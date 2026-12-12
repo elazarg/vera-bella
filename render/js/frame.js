@@ -15,7 +15,8 @@ import { buildHorses, drawHorseMesh, rideAt } from './horses.js';
 import { lightFrame, rainFrame } from './weather.js';
 import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 import { beliefView } from './beliefs.js';
-import { careAt, carePoses, stepBack } from './care.js';
+import { careAt, carePoses, stepBack, teamPoses } from './care.js';
+import { beginLitters, drawLitters, pushLitter, uploadLitters } from './litter.js';
 
 const FX_SORT = [];
 
@@ -55,23 +56,40 @@ function buildFrame() {
   }
   const figCast = !(fig3d && r3d2 === Infinity && M.np > TUNE.figShadowMax) && (FIG.n || 0) <= TUNE.figShadowMax;
   beginFigures();
+  beginLitters();
   const hasVeh = M.platforms && M.platforms.length > 0;
   const bv = beliefView(); // "as he believes" (js/beliefs.js): others where the selected man believes them, or not at all
   const care = !bv && M.care?.length ? careAt(M.care, t) : null;
   const transfer = care ? new Map() : null;
+  const passengers = care ? new Map() : null;
   const step = (i, state) => {
     const r = care?.released.get(i);
     if (r && !care.attached.has(r.patient) && (!care.carriers.has(i) || care.carriers.get(i) === r)) stepBack(M, r, state, t, k);
   };
   const floor = (x, y) => groundZ(x, y) - footDepth(x, y, 0, false);
   if (care && TUNE.fig3dPx < 9999 && cam.zoom * k >= 4) {
+    const visible = c => {
+      const [x, y] = project(c.x, c.y, groundZ(c.x, c.y));
+      return x >= -100 && x <= cam.W + 100 && y >= -100 && y <= cam.H + 140;
+    };
+    const paired = new Set();
+    for (const [patient, rows] of care.teams) {
+      for (const r of rows) paired.add(r.carrier);
+      const bodies = rows.map(r => personAt(M, r.carrier, s0, s1, fr, { ...PS }));
+      if (!bodies.some(visible)) continue;
+      const team = teamPoses(M, rows, bodies, t, k, floor);
+      for (const [i, r] of rows.entries()) transfer.set(r.carrier, team.bearers[i]);
+      passengers.set(patient, team.patient);
+      if (team.litter) pushLitter(team.litter);
+    }
     for (const [i, r] of care.carriers) {
+      if (paired.has(i)) continue;
       const c = personAt(M, i, s0, s1, fr, st);
       step(i, c);
-      const [x, y] = project(c.x, c.y, groundZ(c.x, c.y));
-      if (x < -100 || x > cam.W + 100 || y < -100 || y > cam.H + 140) continue;
+      if (!visible(c)) continue;
       const p = carePoses(M, r, c, t, k, floor);
-      transfer.set(i, p);
+      transfer.set(i, { carrier: p.carrier, face: p.face });
+      passengers.set(r.patient, p);
     }
   }
   for (let i = 0; i < M.np; i++) {
@@ -79,7 +97,7 @@ function buildFrame() {
     if (care?.released.size) step(i, st);
     const attached = care?.attached.get(i);
     if (attached) {
-      const p = transfer.get(attached.carrier);
+      const p = passengers.get(i);
       if (p) {
         const tint = (i === Selection.id ? 1.25 : i === Selection.hover ? 1.12 : 1) * 0.9;
         pushFigure(LOOK.fslot[i], p.x, p.y, p.z, p.f, k, tint, 'carried', 0, 0, t, -1, (i * 0.618) % 7, 0, p.patient);
@@ -93,6 +111,8 @@ function buildFrame() {
     if (hasVeh && aboardAt(i, t)) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } // inside a vehicle (drawn with it)
     let bfade = 1;
     if (bv && i !== bv.h) { const b = bv.of(i); if (!b) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } if (b[0] === b[0]) { st.x = b[0]; st.y = b[1]; } bfade = b[2]; }
+    const carrying = transfer?.get(i);
+    if (carrying?.x !== undefined) { st.x = carrying.x; st.y = carrying.y; }
     const z = groundZ(st.x, st.y);
     let anim;
     const down = st.status >= 2;
@@ -136,7 +156,6 @@ function buildFrame() {
     const bias = (flatNow ? 0.7 : 0.25) * k;
     const dug = footDepth(st.x, st.y, flatNow ? 2 : post, down && !moving);
     const sc = project(st.x, st.y, z);
-    const carrying = transfer?.get(i);
     const in3d = carrying || (!bv && fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120 && (sc[0] - cxs) ** 2 + (sc[1] - cys) ** 2 <= r3d2);
     if (carrying) {
       pushFigure(LOOK.fslot[i], st.x, st.y, floor(st.x, st.y), carrying.face, k, hl * tr, 'carry', 0, 0, t, -1, (i * 0.618) % 7, 0, carrying.carrier);
@@ -352,9 +371,10 @@ function render() {
   updateShadow();
   buildFrame();
   uploadFigures();
+  uploadLitters();
   // sun shadow map: vehicles and men near the camera
   renderShadow(LM => {
-    let q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true); drawHorseMesh(q, true);
+    let q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true); drawHorseMesh(q, true); drawLitters(q, true);
     if (FIG.n <= TUNE.figShadowMax) { q = PR.figDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawFigures(q); }
   });
   gl.viewport(0, 0, glc.width, glc.height);
@@ -406,6 +426,7 @@ function render() {
   wallProg();
   gl.bindVertexArray(S.walls.vao); gl.drawArrays(gl.TRIANGLES, 0, S.walls.count);
   litProg(PR.mesh); drawVehicleMesh(PR.mesh); drawHorseMesh(PR.mesh, false, BIO.dust.map(q => q / 255)); // vehicles: lit, shadowed meshes (models.js); horses (horses.js)
+  drawLitters(PR.mesh);
   litProg(PR.fig); drawFigures(PR.fig); // men close up: 3D figures (figures.js)
   // ground decals: scorch, shadows, markers
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.atlasTex);

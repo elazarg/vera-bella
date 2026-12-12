@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Check whether the historical panel spans scale and categories. No scenario steps."""
+import argparse
+from collections import Counter, defaultdict
+import io
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tarfile
+import tempfile
+import tomllib
+
+sys.dont_write_bytecode = True
+from panel_audit import REGISTRY, ROOT, audit, digest, git, inventory, require, revision
+
+BINS = ("1-50", "51-200", "201-500", "501+")
+
+
+def scale(n):
+    require(n > 0, "empty roster")
+    return BINS[sum(n > limit for limit in (50, 200, 500))]
+
+
+def collect(rev):
+    home = Path.home() / ".cache/rb-agents"
+    home.mkdir(exist_ok=True, parents=True)
+    with tempfile.TemporaryDirectory(dir=home) as d:
+        with tarfile.open(fileobj=io.BytesIO(git("archive", rev, "data/eras"))) as tree:
+            tree.extractall(d, filter="data")
+        packs = sorted(p.parent for p in (Path(d) / "data/eras").glob("*/pack.toml"))
+        cmd = [ROOT / "tools/rbq", "run", "-q", "--rev", rev, "--cpus", "1",
+               "--", "check-pack", "--coverage", *packs]
+        return subprocess.check_output(cmd, text=True, env=dict(os.environ, RB_WIP="1", RBQ_REMOTE="none"))
+
+
+def summarize(rosters, checks):
+    table = {}
+    for r in rosters:
+        key = r["pack"] + "/" + r["scenario"]
+        require(key not in table, f"duplicate roster {key}")
+        table[key] = r
+    require(table, "no #coverage records, use a revision supporting check-pack --coverage")
+    missing = {c["case"] for c in checks} - set(table)
+    require(not missing, f"missing checked rosters: {sorted(missing)}")
+    # Exposure includes fitted exercises. Group every related variant before
+    # assessing fit so a case cannot migrate between train and test by renaming.
+    fitted_classes = set()
+    for c in checks:
+        if c["family_fit"]:
+            fitted_classes.update(table[c["case"]]["classes"])
+    histories = {c["case"]: c for c in checks if c["group"].startswith("history")}
+    groups, by_class = defaultdict(set), defaultdict(set)
+    by_bin, by_pack = defaultdict(set), defaultdict(set)
+    paired = defaultdict(set)
+    rows = []
+    for key, c in sorted(histories.items()):
+        r = table[key]
+        family = c["family"]
+        bucket = scale(r["largest_side"])
+        labels = set(r["classes"])
+        by_bin[bucket].add(family)
+        groups["recorded_fit" if c["family_fit"] else "no_recorded_fit"].add(family)
+        for label in labels:
+            by_class[label].add(family)
+            by_pack[label].add(r["pack"])
+            paired[label].add(bucket)
+        rows.append(dict(family=family, case=key, largest_side=r["largest_side"], people=r["people"],
+                         units=r["units"], roles=r["roles"], wip=r["wip"], scale=bucket,
+                         family_fit=c["family_fit"], category_count=len(labels),
+                         shared_with_fit=len(labels & fitted_classes)))
+    unfit = groups["no_recorded_fit"]
+    families_all = set().union(*groups.values())
+    overlap = set().union(*(by_class[k] for k in fitted_classes if k in by_class))
+    def fold(families):
+        # Test a whole family if any member falls in the target bin.
+        return dict(families=len(families), without_recorded_fit=len(unfit & families),
+                    other_families=len(families_all - families))
+    bins = {k: fold(by_bin[k]) for k in BINS}
+    category_folds = sorted((fold(v) for v in by_class.values()),
+                            key=lambda r: (r["families"], r["without_recorded_fit"]))
+    return dict(built=len(table), packs=len({r["pack"] for r in rosters}), wip=sum(r["wip"] for r in rosters),
+                sections=Counter(r["section"] for r in rosters),
+                non_drill_panel_families=len(families_all), no_recorded_fit=len(unfit),
+                no_fit_but_class_overlap=len(unfit & overlap),
+                categories_new_to_fitted_groups=len(by_class.keys() - fitted_classes),
+                categories=len(by_class), categories_single_family=sum(len(v)==1 for v in by_class.values()),
+                categories_single_pack=sum(len(v)==1 for v in by_pack.values()),
+                categories_single_scale=sum(len(v)==1 for v in paired.values()),
+                categories_multiple_packs_and_scales=sum(len(by_pack[k])>1 and len(paired[k])>1 for k in by_class),
+                scale_folds=bins, category_folds=category_folds, scenarios=rows)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--rev", default="HEAD")
+    p.add_argument("--out", type=Path, help="write a new JSON report")
+    args = p.parse_args()
+    rev = revision(args.rev)
+    raw = REGISTRY.read_bytes()
+    registry = tomllib.loads(raw.decode())["family"]
+    bands, fits = inventory(rev, runpy.run_path(str(ROOT / "tools/panel"))["bands_of"])
+    checks = audit(bands, fits, registry, {})
+    raw_output = collect(rev)
+    rosters = [json.loads(line.removeprefix("#coverage ")) for line in raw_output.splitlines()
+               if line.startswith("#coverage ")]
+    result = dict(rev=rev, registry_sha256=digest(raw), **summarize(rosters, checks))
+    if args.out:
+        with args.out.open("x") as out:
+            json.dump(result, out, indent=2)
+            out.write("\n")
+    print(json.dumps({k:v for k,v in result.items() if k != "scenarios"}, indent=2))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
+        sys.exit(f"coverage: {e}")

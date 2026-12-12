@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Check a local gallery's transfer sizes and decoded replay bytes without unpacking it."""
+
+import argparse
+import gzip
+import hashlib
+import io
+import json
+from pathlib import Path
+import sys
+import zlib
+
+
+BLOCK_SIZE = 128 * 1024
+
+
+class Parts(io.RawIOBase):
+    """Expose the ordered parts as one stream, opening one file at a time."""
+
+    def __init__(self, paths):
+        super().__init__()
+        self.paths = iter(paths)
+        self.part = None
+        self.transferred = 0
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        view = memoryview(buffer)
+        filled = 0
+        while filled < len(view):
+            if self.part is None:
+                path = next(self.paths, None)
+                if path is None:
+                    break
+                self.part = path.open("rb", buffering=0)
+            count = self.part.readinto(view[filled:])
+            if count:
+                filled += count
+            else:
+                self.part.close()
+                self.part = None
+        self.transferred += filled
+        return filled
+
+    def close(self):
+        if self.part is not None:
+            self.part.close()
+            self.part = None
+        super().close()
+
+
+def relative_file(root, name):
+    if not isinstance(name, str) or not name:
+        raise ValueError("expected a nonempty relative filename")
+    path = Path(name)
+    if path.is_absolute() or ".." in path.parts:
+        raise ValueError(f"{name!r} is outside the gallery")
+    path = (root / path).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError(f"{name!r} resolves outside the gallery")
+    return path
+
+
+def checked_size(value, field):
+    if type(value) is not int or value < 0:
+        raise ValueError(f"{field} must be a nonnegative integer")
+    return value
+
+
+def digest(stream, expected):
+    size = 0
+    sha = hashlib.sha256()
+    while chunk := stream.read(BLOCK_SIZE):
+        size += len(chunk)
+        if size > expected:
+            raise ValueError(f"decoded payload exceeds declared {expected} bytes")
+        sha.update(chunk)
+    if size != expected:
+        raise ValueError(f"decoded payload is {size} bytes, expected {expected}")
+    return sha.hexdigest()
+
+
+def audit(entry, gallery, source_dir):
+    filename = entry["file"]
+    paths = entry.get("parts", [filename])
+    if not isinstance(paths, list) or not paths:
+        raise ValueError("parts must be a nonempty list of filenames")
+    expected = checked_size(entry["bytes"], "bytes")
+    expected_transfer = entry.get("transfer_bytes")
+    if expected_transfer is not None:
+        expected_transfer = checked_size(expected_transfer, "transfer_bytes")
+
+    parts = Parts(relative_file(gallery, name) for name in paths)
+    with io.BufferedReader(parts, BLOCK_SIZE) as payload:
+        # The gzip signature may itself be split between two parts.
+        if payload.peek(2)[:2] == b"\x1f\x8b":
+            with gzip.GzipFile(fileobj=payload) as decoded:
+                sha = digest(decoded, expected)
+        else:
+            sha = digest(payload, expected)
+        if expected_transfer is not None and parts.transferred != expected_transfer:
+            raise ValueError(f"transfer is {parts.transferred} bytes, expected {expected_transfer}")
+
+    if source_dir is not None:
+        with relative_file(source_dir, filename).open("rb") as source:
+            original = digest(source, expected)
+        if original != sha:
+            raise ValueError("decoded SHA-256 differs from the source")
+    return sha, parts.transferred
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("index", type=Path, help="gallery index.json")
+    parser.add_argument("--source-dir", type=Path,
+                        help="directory of original replay files for SHA-256 comparison")
+    args = parser.parse_args()
+    index = args.index.resolve()
+    source_dir = args.source_dir.resolve() if args.source_dir else None
+    try:
+        with index.open(encoding="utf-8") as file:
+            entries = json.load(file)["entries"]
+        if not isinstance(entries, list):
+            raise ValueError("entries must be a list")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(1, f"{index}: {error}\n")
+
+    failures = 0
+    for number, entry in enumerate(entries, 1):
+        try:
+            sha, transfer = audit(entry, index.parent, source_dir)
+            print(f"{sha}  {entry['bytes']}  {transfer}  {entry['file']}")
+        except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error) as error:
+            print(f"{index}: entry {number}: {error}", file=sys.stderr)
+            failures += 1
+    print(f"{len(entries) - failures}/{len(entries)} replays verified", file=sys.stderr)
+    return int(failures > 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

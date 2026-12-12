@@ -1,0 +1,79 @@
+{
+  "linked": {
+    "all": {
+      "records": 431,
+      "single_day": 316,
+      "skirmish": 26,
+      "total_present": 285
+    },
+    "single_day": {
+      "records": 316,
+      "single_day": 316,
+      "skirmish": 26,
+      "total_present": 209
+    },
+    "skirmish_only": {
+      "records": 26,
+      "single_day": 26,
+      "skirmish": 26,
+      "total_present": 9
+    }
+  },
+  "linked_principal": 377,
+  "principal": 384,
+  "principal_numeric_strength": 59,
+  "rows": 9972,
+  "sha256": {
+    "cwsac_battles.csv": "952b5d08402a7b77a42de709a87cd96540e460dd6fd4911d30574b5ad3585f1f",
+    "dyer_engagements.csv": "04e78b1faed817fa6d3db79ddb4ce1dd209c961b69c1620401c57e0c91e54280",
+    "dyer_to_cwsac.json": "fbbe0aeabb0de8b8c63ff8207035500d016900ebe1c99a7105e4726998919803",
+    "phisterer_engagements.csv": "bdd76f2d223b27f6456e7f0a6b89b9948f7a9ba68b9362c61325f99d7ce89637"
+  },
+  "source": "https://raw.githubusercontent.com/jrnold/acw_battle_data/ac4ec7822aa8fe92fe9aa4d011c88c02eca00131/build/acw_battle_data/",
+  "unlinked": {
+    "all": {
+      "records": 9541,
+      "single_day": 7575,
+      "skirmish": 5449,
+      "total_present": 1118
+    },
+    "single_day": {
+      "records": 7575,
+      "single_day": 7575,
+      "skirmish": 5400,
+      "total_present": 924
+    },
+    "skirmish_only": {
+      "records": 5449,
+      "single_day": 5400,
+      "skirmish": 5449,
+      "total_present": 593
+    }
+  },
+  "virginia_1863": {
+    "days": {
+      "dyer": 165,
+      "dyer+phisterer": 64,
+      "dyer+phisterer+principal": 12,
+      "dyer+principal": 3,
+      "none": 114,
+      "phisterer": 7
+    },
+    "phisterer_month_only": {
+      "1": 1,
+      "4": 2,
+      "5": 4,
+      "6": 1,
+      "7": 2,
+      "8": 1,
+      "9": 2,
+      "11": 1,
+      "12": 1
+    },
+    "totals": {
+      "dyer": 564,
+      "phisterer": 102,
+      "principal": 18
+    }
+  }
+}

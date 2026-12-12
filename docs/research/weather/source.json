@@ -1,0 +1,41 @@
+{
+  "retrieved_utc_date": "2026-12-12",
+  "definition_version": "Version 3.35",
+  "station_metadata_url": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt",
+  "stations": {
+    "RSM00022408": {
+      "station_line": "RSM00022408  65.2000   31.1700  118.0    UKHTA KALEVALA                         22408",
+      "record_url": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/all/RSM00022408.dly",
+      "full_station_sha256": "f60fe796ec406c1db7ba867a2b6b2ae316d62bb3bf14ddd4a38e506eee6076bf",
+      "monthly_lines": [
+        "RSM00022408193912TMAX  -14  r  -27  r  -32  r  -53  r  -55  r  -36  r  -30  r  -86  r  -69  r  -98  r  -32  r  -24  r  -37  r  -17  r  -24  r  -40  r   21  r   41  r   27  r -125  r -137  r -112  r -105  r -109  r -131  r -115  r  -96  r -122  r -101  r  -88  r  -86  r",
+        "RSM00022408193912TMIN  -33  r  -41  r  -62  r  -87  r  -91  r  -74  r -118  r -237  r -145  r -156  r -123  r -122  r -146  r  -84  r  -49  r  -72  r  -63  r   17  r -129  r -168  r -219  r -208  r -137  r -215  r -220  r -203  r -145  r -232  r -187  r -110  r -116  r",
+        "RSM00022408193912PRCP   67  r    2  r    0  r    0  r   15  r   22  r   14  r    0  r    0  r    2  r    2  r    0T r    0  r    0T r    0  r    0  r    0  r    8  r    0T r    0  r    0  r    3  r    3  r    0  r    1  r    4  r    7  r    0  r   17  r   43  r   12  r",
+        "RSM00022408193912TAVG  -27  r  -34  r  -51  r  -71  r  -70  r  -50  r  -65  r -150  r -108  r -126  r  -71  r  -74  r  -58  r  -46  r  -42  r  -57  r   -6  r   30  r  -60  r -154  r -178  r -126  r -120  r -150  r -154  r -160  r -128  r -160  r -120  r -101  r -108  r",
+        "RSM00022408194001TMAX  -96  r  -85  r  -83  r -134  r -152  r -168  r -208  r -185  r -110  r  -41  r  -42  r   11  r  -54  r  -98  r -230  r -207  r -194  r -192  r -151  r -186  r -164  r -222  r -184  r -143  r -143  r -118  r -107  r -118  r  -80  r  -80  r -100  r",
+        "RSM00022408194001TMIN -142  r -188  r -172  r -179  r -286  r -209  r -290  r -217  r -285  r -110  r  -66  r  -54  r -107  r -285  r -300  r -274  r -273  r -381  r -397  r -317  r -329  r -346  r -242  r -298  r -192  r -181  r -234  r -215  r -147  r -170  r -188  r",
+        "RSM00022408194001PRCP    0T r    9  r    4  r   14  r    0T r    0T r    2  r    1  r    1  r    0  r   16  r   47  r   11  r   27  r    0  r    0T r   15  r   10  r    0T r    0  r    0  r    0  r    0  r   13  r    6  r    0  r    0  r    0  r    2  r    0  r    0  r",
+        "RSM00022408194001TAVG -122  r -120  r -137  r -154  r -195  r -181  r -256  r -195  r -176  r  -65  r  -54  r  -23  r  -99  r -196  r -277  r -236  r -229  r -262  r -260  r -246  r -232  r -297  r -206  r -186  r -164  r -132  r -174  r -168  r -116  r -130  r -140  r",
+        "RSM00022408194002TMAX  -90  r  -81  r  -94  r -212  r -185  r -148  r -138  r  -76  r  -89  r -100  r  -55  r  -72  r -240  r -270  r -166  r -114  r -115  r -156  r -125  r  -87  r  -75  r  -95  r -180  r -148  r -132  r -120  r  -44  r  -44  r  -84  r-9999   -9999   ",
+        "RSM00022408194002TMIN -164  r -130  r -221  r -303  r -340  r -192  r -179  r -149  r -192  r -169  r -102  r -273  r -372  r -414  r -270  r -178  r -225  r -301  r -160  r -195  r -106  r -253  r -347  r -313  r -233  r -283  r -206  r -100  r -175  r-9999   -9999   ",
+        "RSM00022408194002PRCP    1  r    3  r    3  r    0  r    0  r    0T r   11  r   14  r    6  r    1  r    8  r    3  r    0  r    0  r    0T r    9  r    0  r    0T r    0T r    0T r   21  r    0  r    0  r    0T r    0T r    0T r    4  r   25  r    0T r-9999   -9999   ",
+        "RSM00022408194002TAVG -104  r -106  r -170  r -271  r -239  r -168  r -157  r -102  r -124  r -128  r  -72  r -176  r -324  r -339  r -191  r -146  r -188  r -221  r -142  r -132  r  -92  r -190  r -248  r -224  r -174  r -196  r -106  r  -85  r -125  r-9999   -9999   "
+      ]
+    },
+    "RSM00022602": {
+      "station_line": "RSM00022602  63.8200   30.8200  180.0    REBOLY                                 22602",
+      "record_url": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/all/RSM00022602.dly",
+      "full_station_sha256": "665f9addad525785d144ace1162678aa989f6ec95c5771a16024ff8ca42e67ba",
+      "monthly_lines": [
+        "RSM00022602193912TMAX  -11  r  -16  r  -39  r  -37  r  -45  r    3  r   -7  r  -46  r -102  r  -99  r  -70  r  -37  r  -36  r  -52  r  -44  r  -49  r   12  r   27  r   32  r  -76  r -175  r -107  r -112  r -114  r -137  r -156  r -116  r -114  r  -70  r  -40  r  -33  r",
+        "RSM00022602193912TMIN  -33  r  -44  r  -78  r  -90  r  -85  r  -46  r  -48  r -235  r -154  r -114  r -121  r  -73  r  -96  r -106  r  -65  r  -65  r  -63  r    8  r  -78  r -217  r -232  r -224  r -149  r -152  r -254  r -279  r -162  r -216  r -191  r  -73  r -122  r",
+        "RSM00022602193912PRCP    8  r   10  r    0  r    0T r   18  r   25  r   51  r    0  r    7  r    0  r    1  r    3  r    0  r    0T r    0T r    0T r    0  r    5  r   16  r    0  r    0  r    3  r    5  r    4  r    0T r    1  r    3  r    3  r    8  r   29  r    6  r",
+        "RSM00022602193912TAVG  -20  r  -31  r  -60  r  -51  r  -63  r   -6  r  -29  r -158  r -118  r -106  r  -92  r  -47  r  -73  r  -74  r  -56  r  -56  r  -20  r   20  r  -27  r -178  r -200  r -126  r -139  r -132  r -196  r -183  r -137  r -160  r -110  r  -58  r  -70  r",
+        "RSM00022602194001TMAX -122  r  -86  r  -86  r -134  r -166  r -209  r -211  r -168  r -130  r  -51  r  -35  r   20  r  -36  r  -90  r -241  r -244  r -243  r -158  r -160  r -147  r -186  r -152  r -177  r -128  r -100  r -100  r -115  r -100  r -111  r  -85  r  -90  r",
+        "RSM00022602194001TMIN -245  r -273  r -166  r -196  r -317  r -294  r -303  r -247  r -175  r -134  r  -78  r  -40  r  -99  r -276  r -327  r -329  r -324  r -273  r -273  r -308  r -314  r -281  r -224  r -190  r -153  r -146  r -218  r -202  r -151  r -122  r -121  r",
+        "RSM00022602194001PRCP    0  r    5  r   13  r    9  r    0  r    4  r    5  r   32  r    8  r    0  r   23  r   24  r   17  r   27  r    0  r    1  r    8  r    8  r    0T r    3  r    0T r    0  r    0T r   17  r   11  r    0T r    2  r    0T r    2  r    0T r    0T r",
+        "RSM00022602194001TAVG -195  r -124  r -136  r -159  r -267  r -235  r -275  r -183  r -147  r  -90  r  -55  r  -10  r  -90  r -178  r -304  r -290  r -269  r -230  r -194  r -225  r -235  r -200  r -192  r -153  r -126  r -117  r -149  r -116  r -126  r  -97  r -100  r"
+      ]
+    }
+  }
+}

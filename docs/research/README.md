@@ -1,0 +1,107 @@
+# Generalization, scale and ground support
+
+## What can be claimed
+
+The simulator has completed a historical replay with 492 people on one
+side and 1,204 on the other over 1,800 simulated seconds. The generic
+[organization model](../../crates/core/src/org.rs) ends at Company.
+A roster can contain many companies or formed bodies. Headcount alone
+cannot demonstrate a functioning higher headquarters.
+
+The [performance report](../scale-performance.md) separates those saved
+multi-side runs from three new, single-core marches and measures replay
+packaging separately. No new historical engagements were run or fitted.
+The [new support exercise](support.md) adds an assistant bearer and a shared
+litter, with a [checked replay](team-transfer.json) and [viewer image](team-transfer.png).
+
+## Does the existing sample test transfer?
+
+[Machine-readable roster report](coverage.json) generated at `e9d7cb3`.
+
+```sh
+tools/coverage --rev e9d7cb3 --out "$HOME/.cache/rb-agents/coverage-check.json"
+python3 -B tools/test_coverage.py
+```
+
+The coverage command exports the same committed data used by the binary.
+It uses one local queue slot to build each initial roster in turn and never
+steps a scenario. A binary build may use additional queue slots within the
+host budget. The report includes the SHA-256 of the family register used.
+There are 91 built scenarios in 12 packs, including 30 WIP scenarios.
+The smaller analysis below uses only registered, non-drill families with
+scenario-level validation checks, including representative scenarios and
+fitted-only families. It is broader than the held-out subset in
+[the earlier audit](../52-generalization.md).
+
+| Largest side at initialization | Families | Without recorded family fit | Families outside the group |
+|---|---:|---:|---:|
+| 1–50 | 3 | 1 | 16 |
+| 51–200 | 9 | 3 | 10 |
+| 201–500 | 3 | 1 | 16 |
+| 501 or more | 4 | 1 | 15 |
+
+These are descriptive bins I chose to expose sparse coverage. They have
+no organizational meaning. A whole family belongs to a test group if any
+of its variants does. This prevents a sibling from reentering the remaining
+pool. Groups can overlap when variants cross boundaries. The table counts
+initial roster slots, including crew, with no adjustment for later arrivals
+or the number of people active at once.
+
+The check compares anonymous category keys on primary and secondary carried
+equipment. It excludes platform equipment and other inventory. It observes
+presence at initialization only. The exposure proxy is any checked scenario
+in a family with an explicit fit tag or fitted check, including exercises.
+These are opportunities for exposure. They do not establish which parameters
+actually changed.
+
+* All six families without a recorded fit share at least one category with
+  exposed families. All seven categories in the panel occur in those groups.
+* One category appears in all 19 non-drill families. Removing every family
+  containing it leaves no comparison group. The other six exclusions retain
+  9–16 families. The JSON reports counts rather than category identities.
+* All seven span multiple packs and size bins. This alone cannot separate
+  the effects of era, scale, shared inputs and documentation.
+
+This is evidence of limited test coverage. It cannot estimate a performance
+penalty from overfitting. Hiding already-known rows after tuning cannot
+recover the original blind predictions.
+
+## What the archive adds
+
+The [register comparison](selection/README.md) covers 9,972 entries and an
+additional 365-day comparison of Virginia starts. About 4.3% of rows link
+to principal battles. Requiring a numerical total raises that share to 20.3%.
+Retain incomplete rows in the sampling frame and report their missing fields.
+Use rich accounts for checking definitions, ordering and within-case consistency.
+
+The [weather study](weather/README.md) adds 182 regional station-days.
+On 62 paired dates, daily minimum temperatures differed by 3.35 °C on
+average in absolute terms. The entire comparison station's February was
+missing. These data can test assumptions about regional weather coverage.
+They cannot specify hourly conditions at a scenario site.
+
+## Next evaluation cycle
+
+1. **Archive work.** Obtain a continuous service or medical register with
+   recorded shifts, including days with no transfer. The historical start
+   lists do not supply that denominator. Have a reviewer keep outcomes
+   separate from the builder's pre-window inputs. Preserve partial entries.
+2. **Measurement review.** Predeclare one binary endpoint and a fixed
+   observation window per study. For a handover this might be completion by
+   shift close. Keep the share completed and the duration among completions
+   separate. Check whether missing cases cluster by size or record source.
+3. **Coverage review.** Select families by that frame before checking results.
+   Cross size groups with source series. Require category overlap for
+   comparisons intended to isolate size. Where an entire category can be
+   held out, remove every related family from model development as well.
+   Report empty comparison groups explicitly.
+4. **Execution.** Keep five cores total, with small sequential batches.
+   Start with the roster audit. Reserve the same seeds and resource limits
+   for every registered case, then use `tools/panel study freeze` before
+   opening outcomes. If the frame cannot fit the budget, narrow it by a
+   declared calendar rule before running. Use the scored cases as regression
+   checks going forward.
+
+The archived sources, current families and new exercise are development
+material. No blind historical score is claimed. Player controls and
+between-encounter persistence remain deferred.

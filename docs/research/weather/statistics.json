@@ -1,0 +1,207 @@
+{
+  "RSM00022408": {
+    "name": "UKHTA KALEVALA",
+    "latitude_deg": 65.2,
+    "longitude_deg": 31.17,
+    "elevation_m": 118.0,
+    "distance_from_reference_km": 96.4,
+    "elements": {
+      "TMIN": {
+        "present": 91,
+        "missing": 0,
+        "quality_flagged": 0,
+        "accepted": 91,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {
+          "r": 91
+        },
+        "min": -41.4,
+        "max": 1.7,
+        "mean": -19.33
+      },
+      "TMAX": {
+        "present": 91,
+        "missing": 0,
+        "quality_flagged": 0,
+        "accepted": 91,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {
+          "r": 91
+        },
+        "min": -27.0,
+        "max": 4.1,
+        "mean": -10.45
+      },
+      "TAVG": {
+        "present": 91,
+        "missing": 0,
+        "quality_flagged": 0,
+        "accepted": 91,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {
+          "r": 91
+        },
+        "min": -33.9,
+        "max": 3.0,
+        "mean": -14.46
+      },
+      "PRCP": {
+        "present": 91,
+        "missing": 0,
+        "quality_flagged": 0,
+        "accepted": 91,
+        "measurement_flags": {
+          "T": 17
+        },
+        "quality_flags": {},
+        "source_flags": {
+          "r": 91
+        },
+        "min": 0.0,
+        "max": 6.7,
+        "mean": 0.56
+      },
+      "SNOW": {
+        "present": 0,
+        "missing": 91,
+        "quality_flagged": 0,
+        "accepted": 0,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {},
+        "min": null,
+        "max": null,
+        "mean": null
+      },
+      "SNWD": {
+        "present": 0,
+        "missing": 91,
+        "quality_flagged": 0,
+        "accepted": 0,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {},
+        "min": null,
+        "max": null,
+        "mean": null
+      }
+    },
+    "paired_temperature_days": 91,
+    "tmin_exceeds_tmax_days": 0,
+    "tmax_below_zero_days": 87,
+    "tmin_below_minus_20_days": 40,
+    "days_positive_prcp": 44,
+    "sum_observed_prcp_mm": 50.9
+  },
+  "RSM00022602": {
+    "name": "REBOLY",
+    "latitude_deg": 63.82,
+    "longitude_deg": 30.82,
+    "elevation_m": 180.0,
+    "distance_from_reference_km": 136.3,
+    "elements": {
+      "TMIN": {
+        "present": 62,
+        "missing": 29,
+        "quality_flagged": 0,
+        "accepted": 62,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {
+          "r": 62
+        },
+        "min": -32.9,
+        "max": 0.8,
+        "mean": -17.19
+      },
+      "TMAX": {
+        "present": 62,
+        "missing": 29,
+        "quality_flagged": 0,
+        "accepted": 62,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {
+          "r": 62
+        },
+        "min": -24.4,
+        "max": 3.2,
+        "mean": -9.53
+      },
+      "TAVG": {
+        "present": 62,
+        "missing": 29,
+        "quality_flagged": 0,
+        "accepted": 62,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {
+          "r": 62
+        },
+        "min": -30.4,
+        "max": 2.0,
+        "mean": -12.94
+      },
+      "PRCP": {
+        "present": 62,
+        "missing": 29,
+        "quality_flagged": 0,
+        "accepted": 62,
+        "measurement_flags": {
+          "T": 12
+        },
+        "quality_flags": {},
+        "source_flags": {
+          "r": 62
+        },
+        "min": 0.0,
+        "max": 5.1,
+        "mean": 0.69
+      },
+      "SNOW": {
+        "present": 0,
+        "missing": 91,
+        "quality_flagged": 0,
+        "accepted": 0,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {},
+        "min": null,
+        "max": null,
+        "mean": null
+      },
+      "SNWD": {
+        "present": 0,
+        "missing": 91,
+        "quality_flagged": 0,
+        "accepted": 0,
+        "measurement_flags": {},
+        "quality_flags": {},
+        "source_flags": {},
+        "min": null,
+        "max": null,
+        "mean": null
+      }
+    },
+    "paired_temperature_days": 62,
+    "tmin_exceeds_tmax_days": 0,
+    "tmax_below_zero_days": 57,
+    "tmin_below_minus_20_days": 25,
+    "days_positive_prcp": 38,
+    "sum_observed_prcp_mm": 42.5
+  },
+  "calendar": {
+    "first": "1939-12-01",
+    "last": "1940-02-29",
+    "days_per_station": 91
+  },
+  "paired_daily_tmin": {
+    "days": 62,
+    "median_kalevala_minus_reboly_c": -0.1,
+    "mean_absolute_difference_c": 3.35,
+    "days_both_below_minus_20_c": 22
+  }
+}

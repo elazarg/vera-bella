@@ -490,6 +490,9 @@ Each entry says where its look comes from (`source`), or that it is plausible an
 
 An optional `care` array records `{carrier, patient, pickup_s, release_s}` for each carry, in pickup order. `carrier` and `patient` index `persons`. A carrier is attached from `pickup_s` inclusive until `release_s` exclusive. A `null` release means the carry is still active at the end of the replay. Multiple carriers can have overlapping intervals for one patient. Both people retain their usual position tracks throughout. Without the array, each person is drawn independently.
 
+An interval may also carry `litter: true`. When two active carriers of the same patient both designate a litter, the viewer draws one shared litter. Missing or false flags retain manual transport. The flag affects presentation only.
+
+
 ## Moments (V5)
 
 `moments` = `[[t, kind, side, who, other, x, y, n], ...]` in time order (crates/harness/src/export/

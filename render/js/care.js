@@ -25,22 +25,25 @@ function decodeCare(d, M) {
     .sort((a, b) => a.pickup_s - b.pickup_s || a.carrier - b.carrier);
 }
 
-// Draw each patient once, on the carrier who first took their weight. An overlapping handoff
-// between carriers switches support when that carrier releases the patient.
+// Draw each patient once. Keep the primary interval for single carries and track a pair
+// separately when two distinct bearers are attached at once.
 function careAt(rows, t) {
-  const attached = new Map(), released = new Map(), nearby = [];
+  const attached = new Map(), teams = new Map(), released = new Map(), nearby = [];
   for (const r of rows) {
     if (r.pickup_s - REACH_S > t) break;
     const end = r.release_s ?? Infinity;
     if (t >= end && (released.get(r.carrier)?.release_s ?? -1) < end) released.set(r.carrier, r);
     if (t >= end + REACH_S) continue;
     if (t >= r.pickup_s && t < end) {
-      if (!attached.has(r.patient)) attached.set(r.patient, r);
+      const first = attached.get(r.patient);
+      if (!first) attached.set(r.patient, r);
+      else if (first.carrier !== r.carrier && !teams.has(r.patient)) teams.set(r.patient, [first, r]);
     } else nearby.push(r);
   }
   const carriers = new Map([...attached.values()].map(r => [r.carrier, r]));
+  for (const [, second] of teams.values()) carriers.set(second.carrier, second);
   for (const r of nearby) if (!attached.has(r.patient) && !carriers.has(r.carrier)) carriers.set(r.carrier, r);
-  return { attached, carriers, released };
+  return { attached, teams, carriers, released };
 }
 
 function bodyAt(M, i, t) {
@@ -149,4 +152,76 @@ function carePoses(M, r, c, t, scale, floor) {
   return { carrier, face, patient, x, y, z: pz, f };
 }
 
-export { careAt, carePoses, decodeCare, stepBack };
+function teamPoses(M, rows, bodies, t, scale, floor) {
+  const [first, second] = rows;
+  const [a, b] = bodies;
+  const start = second.pickup_s;
+  const end = Math.min(...rows.map(r => r.release_s ?? Infinity));
+  const together = Number.isFinite(end) && first.release_s === second.release_s;
+  const span = end - start;
+  const join = ease((t - start) / Math.min(0.7, span * 0.5));
+  const leave = ease((end - t) / Math.min(LOWER_S, span * 0.5));
+  const teamWeight = together ? join : Math.min(join, leave);
+  const soloIndex = !together && leave < join && first.release_s === end ? 1 : 0;
+  const solo = carePoses(M, rows[soloIndex], bodies[soloIndex], t, scale, floor);
+  const litter = rows.every(r => r.litter === true);
+  const landing = together && t >= end - Math.min(LOWER_S, span * 0.5);
+  const raised = landing ? leave : 1;
+  const rest = landing ? bodyAt(M, first.patient, end) : null;
+  const x = (a.x + b.x) * 0.5, y = (a.y + b.y) * 0.5;
+  const startA = bodyAt(M, first.carrier, first.pickup_s);
+  const startB = bodyAt(M, second.carrier, first.pickup_s);
+  const startAxis = Math.hypot(startB.x - startA.x, startB.y - startA.y) > 0.05
+    ? Math.atan2(startB.y - startA.y, startB.x - startA.x) : startA.f - Math.PI / 2;
+  const separation = Math.hypot(b.x - a.x, b.y - a.y);
+  const facing = separation > 0.05 ? angleBetween(startAxis, Math.atan2(b.y - a.y, b.x - a.x), ease(separation / 0.65)) : startAxis;
+  const phase = (a.dist + b.dist) / 2.2;
+  const bob = 0.023 * Math.cos(phase * Math.PI * 4) * ease((a.speed + b.speed) / 1.2);
+  const body = passengerPose(phase * Math.PI * 2);
+  if (litter) {
+    // Rest the legs and arms inside the canvas instead of hanging them beneath it.
+    for (const j of ['elL', 'elR', 'hL', 'hR', 'kneeL', 'kneeR', 'footL', 'footR']) body[j][2] = Math.max(0.015, body[j][2]);
+  }
+  const teamBody = rest && !litter ? blend(pose('hurt', NO_WEAPON), body, raised) : body;
+  const floorZ = floor(x, y);
+  const patient = {
+    patient: blend(solo.patient, teamBody, teamWeight),
+    x: lerp(solo.x, rest ? lerp(rest.x, x, raised) : x, teamWeight),
+    y: lerp(solo.y, rest ? lerp(rest.y, y, raised) : y, teamWeight),
+    z: lerp(solo.z, rest ? lerp(floor(rest.x, rest.y), floorZ + (0.83 + bob) * scale, raised) : floorZ + (0.83 + bob) * scale, teamWeight),
+    f: angleBetween(solo.f, rest && !litter ? angleBetween(rest.f, facing, raised) : facing, teamWeight),
+  };
+  patient.patient.hurt = true;
+  const [cf, sf] = [Math.cos(facing), Math.sin(facing)];
+  const [pc, ps] = [Math.cos(patient.f), Math.sin(patient.f)];
+  const width = (litter ? 0.29 : 0.16) * scale;
+  const spread = (litter ? 1.10 : 0.92) * scale;
+  const supportZ = litter ? Math.max(floor(patient.x, patient.y) + 0.04 * scale, patient.z - 0.05 * scale) : patient.z - 0.08 * scale;
+  if (litter) patient.z = Math.max(patient.z, supportZ + 0.05 * scale);
+  const bearers = bodies.map((c, i) => {
+    const endSign = i ? 1 : -1;
+    const share = teamWeight * raised;
+    const px = lerp(c.x, x + endSign * spread * cf, share);
+    const py = lerp(c.y, y + endSign * spread * sf, share);
+    const inward = facing + (i ? Math.PI : 0);
+    const face = angleBetween(i === soloIndex ? solo.face : c.f, angleBetween(c.f, inward, 0.78), teamWeight);
+    const ca = Math.cos(face), sa = Math.sin(face);
+    const ground = floor(px, py);
+    const work = blend(carrierPose(c, c.dist / 1.1), pose('kneel', NO_WEAPON), 1 - raised);
+    const carrier = blend(i === soloIndex ? solo.carrier : pose('idle', NO_WEAPON), work, teamWeight);
+    const grip = endSign * (litter ? 0.91 : 0.46 * raised) * scale;
+    const hands = [-width, width].map(w => {
+      const dx = patient.x + pc * grip - ps * w - px, dy = patient.y + ps * grip + pc * w - py;
+      return [(ca * dx + sa * dy) / scale, (-sa * dx + ca * dy) / scale, (supportZ - ground) / scale];
+    }).sort((u, v) => v[1] - u[1]);
+    for (const [j, side] of ['L', 'R'].entries()) handOn(carrier, side, pointBetween(carrier['h' + side], hands[j], teamWeight));
+    return { carrier, face, x: px, y: py };
+  });
+  const canvas = litter && teamWeight > 0 ? {
+    x: patient.x, y: patient.y, z: supportZ,
+    f: patient.f, scale,
+  } : null;
+  return { patient, bearers, litter: canvas };
+}
+
+export { careAt, carePoses, decodeCare, stepBack, teamPoses };

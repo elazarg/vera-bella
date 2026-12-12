@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/viewer-stage [--out DIR] [--max-mb 30] [--batch-mb 60]: stage the viewer and the current
+"""tools/viewer-stage [--out DIR] [--max-mb 30] [--batch-mb 60] [--gzip-level 6]: stage the viewer and the current
 gallery for publishing as the "Real Bellum — battle view" artifact (docs/08-dev-loop.md §9).
 
 Copies the viewer (render/index.html, css/, js/, catalogue/, textures/*.png) and the gallery
@@ -20,9 +20,71 @@ import json
 import os
 import shutil
 import sys
+import tempfile
+from contextlib import contextmanager
 
 ROOT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "render")
 GZIP_THRESHOLD = 10_000_000
+COPY_BLOCK = 128 * 1024
+
+
+def copy_bytes(src, dst, remaining):
+    while remaining:
+        chunk = src.read(min(remaining, COPY_BLOCK))
+        if not chunk:
+            raise OSError("replay ended before its recorded file size")
+        dst.write(chunk)
+        remaining -= len(chunk)
+
+
+@contextmanager
+def select_payload(src, gallery, cap, level):
+    size = os.fstat(src.fileno()).st_size
+    if size > min(cap, GZIP_THRESHOLD):
+        with tempfile.TemporaryFile(dir=gallery) as compressed:
+            with gzip.GzipFile(filename="", fileobj=compressed, mode="wb",
+                               compresslevel=level, mtime=0) as encoder:
+                copy_bytes(src, encoder, size)
+                if src.read(1):
+                    raise OSError("replay grew while staging")
+            compressed_size = compressed.tell()
+            if compressed_size < size:
+                compressed.seek(0)
+                yield compressed, compressed_size, True
+                return
+        src.seek(0)
+    yield src, size, False
+
+
+def stage_replay(entry, gallery, cap, level=6):
+    name = entry["file"]
+    entry.pop("transfer_bytes", None)
+    with open(os.path.join(ROOT, "gallery", name), "rb") as src:
+        with select_payload(src, gallery, cap, level) as (payload, size, encoded):
+            if encoded:
+                entry["transfer_bytes"] = size
+            if size <= cap:
+                parts = [name + ".gz" if encoded else name]
+            elif encoded:
+                # Each fragment contains part of one gzip stream.
+                parts = [f"{name}.gz.part{k + 1}" for k in range((size + cap - 1) // cap)]
+            else:
+                stem = name.removesuffix(".json")
+                parts = [f"{stem}.p{k + 1}.json" for k in range((size + cap - 1) // cap)]
+            staged = []
+            for k, part in enumerate(parts):
+                dst = os.path.join(gallery, part)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with open(dst, "wb") as file:
+                    copy_bytes(payload, file, min(cap, size - k * cap))
+                staged.append(("gallery/" + part, dst))
+            if payload.read(1):
+                raise OSError("replay grew while staging")
+    if encoded or len(parts) > 1:
+        entry["parts"] = parts
+    else:
+        entry.pop("parts", None)
+    return staged
 
 
 def main():
@@ -30,45 +92,20 @@ def main():
     ap.add_argument("--out", default=os.path.expanduser("~/.cache/rb-viewer-stage"))
     ap.add_argument("--max-mb", type=float, default=30)
     ap.add_argument("--batch-mb", type=float, default=60)
+    ap.add_argument("--gzip-level", type=int, choices=range(1, 10), default=6,
+                    help="1 for lowest compression CPU cost, 6 for the usual size tradeoff")
     a = ap.parse_args()
     out, cap, batch = a.out, int(a.max_mb * 2**20), int(a.batch_mb * 2**20)
     if cap <= 0 or batch <= 0:
         ap.error("the file and batch caps must be positive")
     shutil.rmtree(out, ignore_errors=True)
-    os.makedirs(os.path.join(out, "gallery"))
+    gallery = os.path.join(out, "gallery")
+    os.makedirs(gallery)
     man = json.load(open(os.path.join(ROOT, "gallery", "index.json")))
     replays = []
     for e in man["entries"]:
-        name = e["file"]
-        with open(os.path.join(ROOT, "gallery", name), "rb") as src:
-            data = src.read()
-        encoded = False
-        e.pop("transfer_bytes", None)
-        if len(data) > min(cap, GZIP_THRESHOLD):
-            compressed = gzip.compress(data, compresslevel=6, mtime=0)
-            if len(compressed) < len(data):
-                data = compressed
-                encoded = True
-                e["transfer_bytes"] = len(data)
-        if len(data) <= cap:
-            parts = [name + ".gz" if encoded else name]
-        elif encoded:
-            # Fragment names do not end in .gz. Each is only part of one gzip stream.
-            parts = [f"{name}.gz.part{k + 1}" for k in range((len(data) + cap - 1) // cap)]
-        else:
-            stem = name.removesuffix(".json")
-            parts = [f"{stem}.p{k + 1}.json" for k in range((len(data) + cap - 1) // cap)]
-        for k, name in enumerate(parts):
-            dst = os.path.join(out, "gallery", name)
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            with open(dst, "wb") as f:
-                f.write(data[k * cap:(k + 1) * cap])
-            replays.append(("gallery/" + name, dst))
-        if encoded or len(parts) > 1:
-            e["parts"] = parts
-        else:
-            e.pop("parts", None)
-    idx = os.path.join(out, "gallery", "index.json")
+        replays.extend(stage_replay(e, gallery, cap, a.gzip_level))
+    idx = os.path.join(gallery, "index.json")
     json.dump(man, open(idx, "w"))
     viewer = [("index.html", os.path.join(ROOT, "index.html"))]
     for pat in ("css/*.css", "js/*.js", "catalogue/*.json", "textures/*.png"):

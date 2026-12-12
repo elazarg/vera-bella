@@ -1,0 +1,422 @@
+{
+  "rev": "e9d7cb358b6c08064366e8bbffc6982378aefe57",
+  "registry_sha256": "5dae9bca12a234738a56f5eff38592f06975e9d63cdee00dc05638e44196cc00",
+  "built": 91,
+  "packs": 12,
+  "wip": 30,
+  "sections": {
+    "history": 22,
+    "drill": 40,
+    "battle": 17,
+    "other": 3,
+    "cqb": 9
+  },
+  "non_drill_panel_families": 19,
+  "no_recorded_fit": 6,
+  "no_fit_but_class_overlap": 6,
+  "categories_new_to_fitted_groups": 0,
+  "categories": 7,
+  "categories_single_family": 0,
+  "categories_single_pack": 0,
+  "categories_single_scale": 0,
+  "categories_multiple_packs_and_scales": 7,
+  "scale_folds": {
+    "1-50": {
+      "families": 3,
+      "without_recorded_fit": 1,
+      "other_families": 16
+    },
+    "51-200": {
+      "families": 9,
+      "without_recorded_fit": 3,
+      "other_families": 10
+    },
+    "201-500": {
+      "families": 3,
+      "without_recorded_fit": 1,
+      "other_families": 16
+    },
+    "501+": {
+      "families": 4,
+      "without_recorded_fit": 1,
+      "other_families": 15
+    }
+  },
+  "category_folds": [
+    {
+      "families": 3,
+      "without_recorded_fit": 1,
+      "other_families": 16
+    },
+    {
+      "families": 6,
+      "without_recorded_fit": 0,
+      "other_families": 13
+    },
+    {
+      "families": 7,
+      "without_recorded_fit": 1,
+      "other_families": 12
+    },
+    {
+      "families": 9,
+      "without_recorded_fit": 2,
+      "other_families": 10
+    },
+    {
+      "families": 10,
+      "without_recorded_fit": 2,
+      "other_families": 9
+    },
+    {
+      "families": 10,
+      "without_recorded_fit": 3,
+      "other_families": 9
+    },
+    {
+      "families": 19,
+      "without_recorded_fit": 6,
+      "other_families": 0
+    }
+  ],
+  "scenarios": [
+    {
+      "family": "agincourt",
+      "case": "1415/agincourt-centre",
+      "largest_side": 419,
+      "people": 559,
+      "units": 11,
+      "roles": 2,
+      "wip": true,
+      "scale": "201-500",
+      "family_fit": false,
+      "category_count": 1,
+      "shared_with_fit": 1
+    },
+    {
+      "family": "little-round-top",
+      "case": "1863/little-round-top-1863",
+      "largest_side": 290,
+      "people": 464,
+      "units": 29,
+      "roles": 4,
+      "wip": true,
+      "scale": "201-500",
+      "family_fit": true,
+      "category_count": 1,
+      "shared_with_fit": 1
+    },
+    {
+      "family": "little-round-top",
+      "case": "1863/little-round-top-1863-real",
+      "largest_side": 290,
+      "people": 464,
+      "units": 29,
+      "roles": 4,
+      "wip": true,
+      "scale": "201-500",
+      "family_fit": true,
+      "category_count": 1,
+      "shared_with_fit": 1
+    },
+    {
+      "family": "rorke",
+      "case": "1879/rorke-first-assaults",
+      "largest_side": 1103,
+      "people": 1193,
+      "units": 43,
+      "roles": 2,
+      "wip": true,
+      "scale": "501+",
+      "family_fit": false,
+      "category_count": 1,
+      "shared_with_fit": 1
+    },
+    {
+      "family": "flers",
+      "case": "1916/flers-d1-1916",
+      "largest_side": 49,
+      "people": 80,
+      "units": 10,
+      "roles": 15,
+      "wip": true,
+      "scale": "1-50",
+      "family_fit": false,
+      "category_count": 3,
+      "shared_with_fit": 3
+    },
+    {
+      "family": "raid",
+      "case": "1916/raid-1916",
+      "largest_side": 52,
+      "people": 83,
+      "units": 10,
+      "roles": 14,
+      "wip": false,
+      "scale": "51-200",
+      "family_fit": true,
+      "category_count": 4,
+      "shared_with_fit": 4
+    },
+    {
+      "family": "haukila",
+      "case": "1940/haukila-night-cut",
+      "largest_side": 146,
+      "people": 272,
+      "units": 34,
+      "roles": 11,
+      "wip": true,
+      "scale": "51-200",
+      "family_fit": false,
+      "category_count": 4,
+      "shared_with_fit": 4
+    },
+    {
+      "family": "jungle-patrol",
+      "case": "1943-pacific/jungle-patrol-day",
+      "largest_side": 16,
+      "people": 22,
+      "units": 2,
+      "roles": 10,
+      "wip": true,
+      "scale": "1-50",
+      "family_fit": true,
+      "category_count": 4,
+      "shared_with_fit": 4
+    },
+    {
+      "family": "brecourt",
+      "case": "1944/brecourt",
+      "largest_side": 53,
+      "people": 66,
+      "units": 9,
+      "roles": 8,
+      "wip": false,
+      "scale": "51-200",
+      "family_fit": true,
+      "category_count": 4,
+      "shared_with_fit": 4
+    },
+    {
+      "family": "brecourt",
+      "case": "1944/brecourt-real",
+      "largest_side": 55,
+      "people": 68,
+      "units": 12,
+      "roles": 8,
+      "wip": true,
+      "scale": "51-200",
+      "family_fit": true,
+      "category_count": 4,
+      "shared_with_fit": 4
+    },
+    {
+      "family": "kommerscheidt",
+      "case": "1944/kommerscheidt",
+      "largest_side": 133,
+      "people": 226,
+      "units": 30,
+      "roles": 17,
+      "wip": false,
+      "scale": "51-200",
+      "family_fit": true,
+      "category_count": 6,
+      "shared_with_fit": 6
+    },
+    {
+      "family": "kommerscheidt",
+      "case": "1944/kommerscheidt-real",
+      "largest_side": 133,
+      "people": 226,
+      "units": 30,
+      "roles": 17,
+      "wip": true,
+      "scale": "51-200",
+      "family_fit": true,
+      "category_count": 6,
+      "shared_with_fit": 6
+    },
+    {
+      "family": "la-fiere",
+      "case": "1944/la-fiere",
+      "largest_side": 92,
+      "people": 166,
+      "units": 22,
+      "roles": 19,
+      "wip": false,
+      "scale": "51-200",
+      "family_fit": true,
+      "category_count": 6,
+      "shared_with_fit": 6
+    },
+    {
+      "family": "lanzerath",
+      "case": "1944/lanzerath",
+      "largest_side": 140,
+      "people": 162,
+      "units": 21,
+      "roles": 11,
+      "wip": false,
+      "scale": "51-200",
+      "family_fit": true,
+      "category_count": 6,
+      "shared_with_fit": 6
+    },
+    {
+      "family": "lanzerath",
+      "case": "1944/lanzerath-real",
+      "largest_side": 140,
+      "people": 162,
+      "units": 21,
+      "roles": 11,
+      "wip": true,
+      "scale": "51-200",
+      "family_fit": true,
+      "category_count": 6,
+      "shared_with_fit": 6
+    },
+    {
+      "family": "omaha",
+      "case": "1944/omaha-dog-white",
+      "largest_side": 44,
+      "people": 51,
+      "units": 7,
+      "roles": 15,
+      "wip": false,
+      "scale": "1-50",
+      "family_fit": true,
+      "category_count": 6,
+      "shared_with_fit": 6
+    },
+    {
+      "family": "singling",
+      "case": "1944/singling",
+      "largest_side": 118,
+      "people": 181,
+      "units": 27,
+      "roles": 16,
+      "wip": false,
+      "scale": "51-200",
+      "family_fit": true,
+      "category_count": 6,
+      "shared_with_fit": 6
+    },
+    {
+      "family": "valley",
+      "case": "1973/valley-of-tears",
+      "largest_side": 242,
+      "people": 354,
+      "units": 89,
+      "roles": 6,
+      "wip": false,
+      "scale": "201-500",
+      "family_fit": true,
+      "category_count": 2,
+      "shared_with_fit": 2
+    },
+    {
+      "family": "valley",
+      "case": "1973/valley-of-tears-crisis",
+      "largest_side": 240,
+      "people": 352,
+      "units": 88,
+      "roles": 4,
+      "wip": true,
+      "scale": "201-500",
+      "family_fit": true,
+      "category_count": 2,
+      "shared_with_fit": 2
+    },
+    {
+      "family": "goose-green",
+      "case": "1982/goose-green-darwin-hill",
+      "largest_side": 110,
+      "people": 204,
+      "units": 19,
+      "roles": 11,
+      "wip": true,
+      "scale": "51-200",
+      "family_fit": false,
+      "category_count": 5,
+      "shared_with_fit": 5
+    },
+    {
+      "family": "easting",
+      "case": "1991/eagle-troop-73-easting",
+      "largest_side": 183,
+      "people": 255,
+      "units": 82,
+      "roles": 4,
+      "wip": true,
+      "scale": "51-200",
+      "family_fit": false,
+      "category_count": 1,
+      "shared_with_fit": 1
+    },
+    {
+      "family": "hougoumont",
+      "case": "napoleonic/hougoumont-1815",
+      "largest_side": 1204,
+      "people": 1696,
+      "units": 26,
+      "roles": 5,
+      "wip": false,
+      "scale": "501+",
+      "family_fit": true,
+      "category_count": 1,
+      "shared_with_fit": 1
+    },
+    {
+      "family": "hougoumont",
+      "case": "napoleonic/hougoumont-1815-wall",
+      "largest_side": 602,
+      "people": 791,
+      "units": 10,
+      "roles": 5,
+      "wip": false,
+      "scale": "501+",
+      "family_fit": true,
+      "category_count": 1,
+      "shared_with_fit": 1
+    },
+    {
+      "family": "maida",
+      "case": "napoleonic/maida-1806",
+      "largest_side": 802,
+      "people": 1197,
+      "units": 14,
+      "roles": 5,
+      "wip": false,
+      "scale": "501+",
+      "family_fit": true,
+      "category_count": 1,
+      "shared_with_fit": 1
+    },
+    {
+      "family": "quatre-bras",
+      "case": "napoleonic/quatre-bras-1815",
+      "largest_side": 593,
+      "people": 867,
+      "units": 14,
+      "roles": 5,
+      "wip": false,
+      "scale": "501+",
+      "family_fit": true,
+      "category_count": 2,
+      "shared_with_fit": 2
+    },
+    {
+      "family": "quatre-bras",
+      "case": "napoleonic/quatre-bras-1815-69th",
+      "largest_side": 534,
+      "people": 816,
+      "units": 15,
+      "roles": 5,
+      "wip": false,
+      "scale": "501+",
+      "family_fit": true,
+      "category_count": 2,
+      "shared_with_fit": 2
+    }
+  ]
+}
