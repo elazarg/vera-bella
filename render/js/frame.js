@@ -15,6 +15,7 @@ import { buildHorses, drawHorseMesh, rideAt } from './horses.js';
 import { lightFrame, rainFrame } from './weather.js';
 import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 import { beliefView } from './beliefs.js';
+import { careAt, carePoses, stepBack } from './care.js';
 
 const FX_SORT = [];
 
@@ -56,8 +57,39 @@ function buildFrame() {
   beginFigures();
   const hasVeh = M.platforms && M.platforms.length > 0;
   const bv = beliefView(); // "as he believes" (js/beliefs.js): others where the selected man believes them, or not at all
+  const care = !bv && M.care?.length ? careAt(M.care, t) : null;
+  const transfer = care ? new Map() : null;
+  const step = (i, state) => {
+    const r = care?.released.get(i);
+    if (r && !care.attached.has(r.patient) && (!care.carriers.has(i) || care.carriers.get(i) === r)) stepBack(M, r, state, t, k);
+  };
+  const floor = (x, y) => groundZ(x, y) - footDepth(x, y, 0, false);
+  if (care && TUNE.fig3dPx < 9999 && cam.zoom * k >= 4) {
+    for (const [i, r] of care.carriers) {
+      const c = personAt(M, i, s0, s1, fr, st);
+      step(i, c);
+      const [x, y] = project(c.x, c.y, groundZ(c.x, c.y));
+      if (x < -100 || x > cam.W + 100 || y < -100 || y > cam.H + 140) continue;
+      const p = carePoses(M, r, c, t, k, floor);
+      transfer.set(i, p);
+    }
+  }
   for (let i = 0; i < M.np; i++) {
     const P = M.persons[i]; personAt(M, i, s0, s1, fr, st);
+    if (care?.released.size) step(i, st);
+    const attached = care?.attached.get(i);
+    if (attached) {
+      const p = transfer.get(attached.carrier);
+      if (p) {
+        const tint = (i === Selection.id ? 1.25 : i === Selection.hover ? 1.12 : 1) * 0.9;
+        pushFigure(LOOK.fslot[i], p.x, p.y, p.z, p.f, k, tint, 'carried', 0, 0, t, -1, (i * 0.618) % 7, 0, p.patient);
+        const [x, y] = project(p.x, p.y, p.z);
+        M.screen.set([x, y, 1], i * 3);
+      } else {
+        M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN;
+      }
+      continue;
+    }
     if (hasVeh && aboardAt(i, t)) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } // inside a vehicle (drawn with it)
     let bfade = 1;
     if (bv && i !== bv.h) { const b = bv.of(i); if (!b) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } if (b[0] === b[0]) { st.x = b[0]; st.y = b[1]; } bfade = b[2]; }
@@ -104,8 +136,11 @@ function buildFrame() {
     const bias = (flatNow ? 0.7 : 0.25) * k;
     const dug = footDepth(st.x, st.y, flatNow ? 2 : post, down && !moving);
     const sc = project(st.x, st.y, z);
-    const in3d = !bv && fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120 && (sc[0] - cxs) ** 2 + (sc[1] - cys) ** 2 <= r3d2;
-    if (in3d) { // a 3D figure (figures.js): feet on the floor of a cut if he is in one; the ground hides the rest
+    const carrying = transfer?.get(i);
+    const in3d = carrying || (!bv && fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120 && (sc[0] - cxs) ** 2 + (sc[1] - cys) ** 2 <= r3d2);
+    if (carrying) {
+      pushFigure(LOOK.fslot[i], st.x, st.y, floor(st.x, st.y), carrying.face, k, hl * tr, 'carry', 0, 0, t, -1, (i * 0.618) % 7, 0, carrying.carrier);
+    } else if (in3d) { // a 3D figure (figures.js): feet on the floor of a cut if he is in one; the ground hides the rest
       const cls = st.status === 3 ? 4 : down && !moving ? 3 : post === 2 ? 2 : !moving && (st.posture === 1 || st.busy === 5) ? 1 : 0;
       pushFigure(LOOK.fslot[i], st.x, st.y, z - dug + seat, st.f, k, hl * tr, gaitB ? gaitB + '0' : seat > 0 && anim === 'idle' ? 'ride' : anim, gph, cls, t, i, (i * 0.618) % 7);
     } else if (dug > 0) {

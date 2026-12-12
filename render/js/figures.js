@@ -223,7 +223,13 @@ function jointsOf(W, anim, ph) {
   let A = JC.get(key); if (A) return A;
   const base = anim.replace(/\d+$/, ''), cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
   const P = anim === 'crew' ? crewPose() : anim === 'ride' ? ridePose(W) : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined);
-  A = new Float32Array(NJ * 3);
+  A = packPose(P, base);
+  JC.set(key, A);
+  return A;
+}
+
+function packPose(P, base) {
+  const A = new Float32Array(NJ * 3);
   const put = (j, p) => { A[j * 3] = p[0]; A[j * 3 + 1] = p[1]; A[j * 3 + 2] = p[2]; };
   for (const k of ['pelvis', 'chest', 'head', 'shL', 'shR', 'elL', 'elR', 'hL', 'hR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR']) put(J[k], P[k]);
   put(J.neck, [P.chest[0] + (P.head[0] - P.chest[0]) * 0.45, P.chest[1] + (P.head[1] - P.chest[1]) * 0.45, P.chest[2] + (P.head[2] - P.chest[2]) * 0.45]);
@@ -233,7 +239,8 @@ function jointsOf(W, anim, ph) {
   const cl = Math.hypot(...cd) || 1; put(J.crown, [P.head[0] + cd[0] / cl * 0.12, P.head[1] + cd[1] / cl * 0.12, P.head[2] + cd[2] / cl * 0.12]);
   for (const s of ['L', 'R']) {
     const f = P['foot' + s];
-    if (P.dead) put(J['toe' + s], [f[0] - 0.02, f[1], f[2] + 0.13]);
+    if (P['toe' + s]) put(J['toe' + s], P['toe' + s]);
+    else if (P.dead) put(J['toe' + s], [f[0] - 0.02, f[1], f[2] + 0.13]);
     else if (flat) { put(J['foot' + s], [f[0], f[1], 0.13]); put(J['toe' + s], [f[0] + 0.03, f[1], 0.015]); }
     else put(J['toe' + s], [f[0] + 0.13, f[1], Math.max(0.02, f[2] - 0.02)]);
   }
@@ -243,7 +250,6 @@ function jointsOf(W, anim, ph) {
   else if (P.dressing) { put(J.aux0, P.dressing); put(J.aux1, [P.dressing[0], P.dressing[1] - 0.1, P.dressing[2]]); }
   else { put(J.aux0, P.hR); put(J.aux1, [P.hR[0], P.hR[1], P.hR[2] + 0.1]); }
   A.mask = (P.gun ? 1 << G_WPN : 0) | (P.bipod ? 1 << G_BIPOD : 0) | (P.nade ? 1 << G_NADE : 0) | (P.dressing ? 1 << G_DRESS : 0) | (1 << G_PACK) | (P.gun && !P.dead && !P.hurt ? 1 << G_BAY : 0);
-  JC.set(key, A);
   return A;
 }
 // A man seated astride a horse (js/horses.js): knees out round the barrel, feet in the stirrups,
@@ -284,11 +290,13 @@ function beginFigures() { FIG.frame++; for (const L of FIG.list) L.length = 0; }
 // One man: slot, place, facing, scale, tint, anim (sprite names: idle aim fire walkN runN kneel
 // kneelAim kneelFire prone crawlN throw hurt deadA deadB, or crew), gait phase 0-1, posture class
 // (for blending), replay time; id: the person (-1: no blending), seed for the cloth noise.
-function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, extraMask = 0) {
+// `posed` supplies joints directly when two figures share an animation, as in casualty carry.
+function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, extraMask = 0, posed = null) {
   const W = FIG.slots[slot].W, base = anim.replace(/\d+$/, '');
   const cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
   let Jt, mask;
-  if (cyc) { // between the two nearest cached phases
+  if (posed) { Jt = packPose(posed, anim); mask = Jt.mask; }
+  else if (cyc) { // between the two nearest cached phases
     const q = ((phase % 1) + 1) % 1 * cyc, i0 = Math.floor(q) % cyc, i1 = (i0 + 1) % cyc, fr = q - Math.floor(q);
     const A = jointsOf(W, base, i0), B = jointsOf(W, base, i1); Jt = TMP; for (let j = 0; j < NJ * 3; j++) Jt[j] = A[j] + (B[j] - A[j]) * fr; mask = A.mask;
   } else { const A = jointsOf(W, anim, 0); Jt = A; mask = A.mask; }
