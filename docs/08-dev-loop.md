@@ -349,12 +349,27 @@ snapshot of `render/` and the gallery. It does not follow the working tree. Afte
 refresh, or a change under `render/` that should be seen, republish it:
 
 1. `tools/viewer-stage` copies the viewer and the gallery into `~/.cache/rb-viewer-stage`. It
-   splits replays over 30 MB into parts, writes `batches.json` (each list under the host's 64 MB
-   a call), and writes `served.json` (every path the artifact should hold).
+   gzip-compresses replays over 10 MB when it saves space and splits payloads still over the
+   30 MiB file cap into parts. The gallery keeps the original replay URLs and the viewer reads
+   their payloads through the manifest. The tool writes `batches.json` (each list under the
+   host's 64 MB per call) and `served.json` (every path the artifact should hold).
 2. Publish each batch in order with the artifacts tool (`publish_files`, patch mode). Replays go
    first; the last batch holds the viewer and `gallery/index.json`.
 3. Remove the artifact's paths that are not in `served.json`, such as old gallery generations
    (`publish_files` with `remove` and no files).
+
+The gallery holds the built-in packs' scenarios; a pack still only on disk (not in rb's
+registry) is added with `RB_WIP=1 tools/gallery -- --pack data/eras/<id>` (as often as there are
+such packs): its scenarios are planned and run from the directory (`--pack DIR` in place of
+`--era ID`), work-in-progress ones included with `RB_WIP=1`. The browser labels every scenario
+from its own state, "ready for the viewer" or "work in progress", never finished, and marks an
+encounter with held-out bands as a test of the model (manifest `held_out`). Looks of a new pack
+come from its `look.toml` (render/SCHEMA.md "Looks").
+
+A directory pack resolves its base from the adjacent era directories first. For a gallery of a
+particular revision, export the whole `data/eras` tree from that revision and pass paths inside
+that export to `--pack`. Combining a pinned binary with a directory in a dirty checkout can
+produce missing-default errors even when both packs pass on the pinned revision.
 
 ## 11. The cross-battle panel: `tools/panel`
 
