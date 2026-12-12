@@ -16,7 +16,7 @@ const HELMS = new Set(['bare', 'cap', 'kepi', 'shako', 'pith', 'm1', 'm35', 'sta
 // A look colour: a name of catalogue/colours.json or [r, g, b]; undefined if neither.
 function colour(v) {
   if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) return v.map(c => Math.max(0, Math.min(255, c)));
-  if (typeof v === 'string' && COLOURS[v]) return COLOURS[v];
+  if (typeof v === 'string' && Object.hasOwn(COLOURS, v)) return COLOURS[v];
   if (v !== undefined) console.warn(`look: unknown colour ${JSON.stringify(v)}`);
   return undefined;
 }
@@ -25,10 +25,15 @@ function colour(v) {
 function styleOf(e) {
   if (!e) return {};
   const S = {};
-  for (const k of COLOUR_KEYS) { if (k === 'pack' && e.pack === 'none') { S.noPack = true; continue; } const c = colour(e[k]); if (c) S[k] = c; }
+  for (const k of COLOUR_KEYS) {
+    if (k === 'pack' && e.pack === 'none') { S.noPack = true; continue; }
+    const c = colour(e[k]);
+    if (c) { S[k] = c; if (k === 'pack') S.noPack = false; }
+  }
   if (e.helm) S.helm = HELMS.has(e.helm) ? e.helm : 'bare';
   if (e.armour) S.armour = e.armour;
   if (e.arm === 'shield') { S.shield = colour(e.shield_colour) || [148, 116, 82]; S.shieldShape = e.shield || 'round'; }
+  else if (e.arm) { S.shield = null; }
   return S;
 }
 
@@ -62,15 +67,16 @@ function personLooks(M, styles, catMatched) {
     key: i => `${lk(i) ? armyOf(i) : ''}|${wk(i) ? M.persons[i].weapon : ''}`,
     S: i => {
       const p = M.persons[i], a = lk(i);
-      const base = a || !LK || catMatched[p.side] ? styles[p.side] : { ...NEUTRAL, marker: styles[p.side].marker };
+      const base = !LK || catMatched[p.side] ? styles[p.side] : { ...NEUTRAL, marker: styles[p.side].marker };
       return { ...base, ...styleOf(a), ...styleOf(wk(i)) };
     },
-    W: (i, kind, E, W0) => {
+    W: (i, E, W0) => {
       const w = wk(i), a = lk(i);
       const arm = w?.arm || a?.arm;
-      if (!arm) return W0;
-      const len = Number.isFinite(w?.length_m) ? w.length_m : arm === 'bow' ? 1.8 : arm === 'shield' ? 1.2 : E.longLen;
-      return arm === 'firearm' ? W0 : { ...W0, kind: arm === 'none' ? 3 : 0, arm, len, bay: 0, carry: arm === 'bow' || arm === 'long' ? 'shoulder' : W0.carry };
+      const statedLength = w?.length_m ?? a?.length_m;
+      if (!arm || arm === 'firearm') return Number.isFinite(statedLength) ? { ...W0, len: statedLength } : W0;
+      const len = Number.isFinite(statedLength) ? statedLength : arm === 'bow' ? 1.8 : arm === 'shield' ? 1.2 : E.longLen;
+      return { ...W0, kind: arm === 'none' ? 3 : 0, arm, len, bay: 0, carry: arm === 'bow' || arm === 'long' ? 'shoulder' : W0.carry };
     },
   };
 }

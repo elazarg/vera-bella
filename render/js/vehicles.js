@@ -256,10 +256,12 @@ const PAINT = {
 };
 function paintOf(k, S, st, t) {
   const first = prep().stateAt[k];
-  let scheme = S.paint === 'dg' ? 1 : S.paint === 'solomon' ? 3 : 0;
+  const paint = Array.isArray(M.platforms[k].paint) ? M.platforms[k].paint : null;
+  let scheme = paint ? 0 : S.paint === 'dg' ? 1 : S.paint === 'solomon' ? 3 : 0;
   if (BIO.snow && h2(k, 21) < 0.7) scheme = 2;
   const burn = st.destroyed ? 1 : st.burning ? clamp((t - first[2]) / 25, 0, 1) : 0;
-  return { col: PAINT[S.paint] || PAINT.od, scheme, burn, ko: st.ko && !burn ? 0.35 : 0 };
+  const col = paint ? paint.map(c => c / 255) : PAINT[S.paint] || PAINT.od;
+  return { col, scheme, burn, ko: st.ko && !burn ? 0.35 : 0 };
 }
 // Dust and mud by the season's ground.
 function wearOf() {

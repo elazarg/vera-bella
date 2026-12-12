@@ -22,38 +22,37 @@ const FIRST = { sight: 'first sight of the enemy', shot: 'first shot', hit: 'fir
 const COL = { sight: [214, 214, 200], shot: [226, 196, 120], hit: [232, 150, 96], casualty: [214, 90, 72], rout: [190, 120, 220], surrender: [130, 170, 220], knocked_out: [240, 70, 50], unit: [236, 200, 90], report: [239, 230, 207] };
 const LEGEND = { sight: 'first sight', shot: 'first shot', hit: 'first hit', casualty: 'first down', rout: 'routed', surrender: 'surrender', knocked_out: 'knock-out', unit: 'unit state', report: 'report' };
 
-const sideName = s => M.meta.sides?.[s] || `Side ${s + 1}`;
-const unitName = u => M.units?.[u]?.name || `unit ${u}`;
-const personName = i => { const p = M.persons[i]; return p ? `${unitName(p.unit)} ${p.name}` : ''; };
-
-function decodeMoments(M, d) {
+function decodeMoments(model, d) {
+  const sideName = s => model.meta.sides?.[s] || `Side ${s + 1}`;
+  const unitName = u => model.units?.[u]?.name || `unit ${u}`;
+  const personName = i => { const p = model.persons[i]; return p ? `${unitName(p.unit)} ${p.name}` : ''; };
   const L = [];
   if (Array.isArray(d.moments)) {
     for (const [t, kind, side, who, other, x, y, n] of d.moments) {
       const many = n > 1 ? ` (first of ${n})` : '';
       let text;
-      if (kind === 'knocked_out') text = `${M.platforms?.[who]?.name || 'vehicle'} knocked out${other >= 0 ? ` by ${personName(other)}` : ''}`;
-      else if (kind === 'rout' || kind === 'surrender') text = `${unitName(M.persons[who]?.unit)}: ${personName(who)} ${kind === 'rout' ? 'routs' : 'gives himself up'}${many}`;
+      if (kind === 'knocked_out') text = `${model.platforms?.[who]?.name || 'vehicle'} knocked out${other >= 0 ? ` by ${personName(other)}` : ''}`;
+      else if (kind === 'rout' || kind === 'surrender') text = `${personName(who)} ${kind === 'rout' ? 'routs' : 'gives himself up'}${many}`;
       else text = `${sideName(side)}: ${FIRST[kind] || kind}${who >= 0 && kind !== 'casualty' ? ` (${personName(who)})` : ''}${kind === 'casualty' && who >= 0 ? `: ${personName(who)}` : ''}`;
       L.push({ t, kind, side, who: kind === 'knocked_out' ? -1 : who, veh: kind === 'knocked_out' ? who : -1, x, y, text });
     }
   } else { // older replays: the firsts from the event log
     const seen = new Set(), first = (k, e, text, who, extra = {}) => { if (seen.has(k)) return; seen.add(k); L.push({ t: e.t, who, veh: -1, x: null, y: null, text, ...extra }); };
-    for (const e of M.events) {
-      const pa = M.persons[e.a], pb = M.persons[e.b];
+    for (const e of model.events) {
+      const pa = model.persons[e.a], pb = model.persons[e.b];
       if (e.kind === 'hit' && pa && pb && pa.side !== pb.side) first(`hit${pa.side}`, e, `${sideName(pa.side)}: first hit on the enemy (${personName(e.a)})`, e.a, { kind: 'hit', side: pa.side });
       else if ((e.kind === 'down' || e.kind === 'died') && pa) first(`cas${pa.side}`, e, `${sideName(pa.side)}: first man down: ${personName(e.a)}`, e.a, { kind: 'casualty', side: pa.side });
-      else if (e.kind === 'surrender' && pa) first(`sur${pa.unit}`, e, `${unitName(pa.unit)}: ${personName(e.a)} gives himself up`, e.a, { kind: 'surrender', side: pa.side });
-      else if (e.kind === 'vehicle' && /knocked out/i.test(e.text)) L.push({ t: e.t, kind: 'knocked_out', who: -1, veh: (M.platforms || []).findIndex(v => e.text.startsWith(v.name + ':')), x: null, y: null, text: e.text });
+      else if (e.kind === 'surrender' && pa) first(`sur${pa.unit}`, e, `${personName(e.a)} gives himself up`, e.a, { kind: 'surrender', side: pa.side });
+      else if (e.kind === 'vehicle' && /knocked out/i.test(e.text)) L.push({ t: e.t, kind: 'knocked_out', who: -1, veh: model.platforms.findIndex(v => e.text.startsWith(v.name + ':')), x: null, y: null, text: e.text });
     }
   }
-  for (const [unit, list] of M.uform || []) for (const r of list) {
+  for (const [unit, list] of model.uform || []) for (const r of list) {
     if (PACE.has(r.state)) continue;
-    L.push({ t: r.t, kind: 'unit', unit, side: M.units?.[unit]?.side ?? 0, who: -1, veh: -1, x: null, y: null, text: `${unitName(unit)} ${STATE_TEXT[r.state] || r.state}` });
+    L.push({ t: r.t, kind: 'unit', unit, side: model.units?.[unit]?.side ?? 0, who: -1, veh: -1, x: null, y: null, text: `${unitName(unit)} ${STATE_TEXT[r.state] || r.state}` });
   }
-  for (const e of M.events) if (e.kind === 'report') L.push({ t: e.t, kind: 'report', who: e.a, veh: -1, x: null, y: null, text: e.text });
+  for (const e of model.events) if (e.kind === 'report') L.push({ t: e.t, kind: 'report', who: e.a, veh: -1, x: null, y: null, text: e.text });
   L.sort((a, b) => a.t - b.t);
-  M.moments = L;
+  model.moments = L;
 }
 
 // Where a moment happened: its own place, else the man's at its time, else the middle of the
@@ -89,12 +88,13 @@ function drawMomentMarks(g, X, rail) {
 }
 
 // The list beside the timeline: every moment, the one at or before now marked.
-const UI = { open: false, key: '' };
+const UI = { open: false, list: null, current: -1 };
 function renderMoments(tNow) {
   const el = document.getElementById('moments'); if (!el || !UI.open || !M) return;
   const L = M.moments || [];
   let cur = -1; for (let k = 0; k < L.length && L[k].t <= tNow + 0.05; k++) cur = k;
-  const key = `${L.length}|${cur}`; if (key === UI.key) return; UI.key = key;
+  if (L === UI.list && cur === UI.current) return;
+  UI.list = L; UI.current = cur;
   const legend = Object.entries(LEGEND).filter(([k]) => L.some(m => m.kind === k)).map(([k, l]) => `<span><i style="background:rgb(${COL[k].join(',')})"></i>${l}</span>`).join('');
   el.querySelector('.leg').innerHTML = legend;
   el.querySelector('.list').innerHTML = L.length ? L.map((m, k) => `<div class="mo${k === cur ? ' cur' : ''}${m.t > tNow ? ' later' : ''}" data-k="${k}"><i style="background:rgb(${(COL[m.kind] || COL.unit).join(',')})"></i><span class="t">${fmtT(m.t)}</span>${esc(m.text)}</div>`).join('')
@@ -103,13 +103,13 @@ function renderMoments(tNow) {
 }
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 function toggleMoments(on = !UI.open) {
-  UI.open = on; UI.key = '';
+  UI.open = on; UI.list = null;
   document.getElementById('moments')?.classList.toggle('open', on);
   document.getElementById('momBtn')?.classList.toggle('on', on);
 }
 {
   const el = document.getElementById('moments');
-  if (el) el.querySelector('.list').onclick = e => { const r = e.target.closest('.mo'); if (r && M?.moments) jumpTo(M.moments[+r.dataset.k]); UI.key = ''; };
+  if (el) el.querySelector('.list').onclick = e => { const r = e.target.closest('.mo'); if (r && M?.moments) jumpTo(M.moments[+r.dataset.k]); };
   const b = document.getElementById('momBtn'); if (b) b.onclick = () => toggleMoments();
   const x = document.getElementById('momClose'); if (x) x.onclick = () => toggleMoments(false);
 }

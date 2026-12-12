@@ -674,7 +674,7 @@ function buildLook() {
   // 1863: a carbine (cavalry) is shorter than the rifle-musket and takes no bayonet: its own slot
   const carbine = p => era === '1863' && wkind(p.wclass) === 0 && /carbine/i.test(`${p.weapon} ${p.wclass}`);
   const weap = (kind, carb) => carb ? { kind, len: 0.99, bay: 0, carry: E.carry } : { kind, len: E.longLen, bay: kind === 0 ? E.bayonet : 0, carry: E.carry };
-  const pS = i => PL.S(i), pW = (i, kind, carb) => PL.W(i, kind, E, weap(kind, carb));
+  const pS = i => PL.S(i), pW = (i, kind, carb) => PL.W(i, E, weap(kind, carb));
   M.persons.forEach((p, i) => {
     const kind = wkind(p.wclass), carb = carbine(p), k = `${p.side}|${kind}|${carb ? 1 : 0}|${PL.key(i)}`;
     if (!key.has(k)) { key.set(k, slots.length); slots.push({ side: p.side, S: pS(i), W: pW(i, kind, carb) }); }

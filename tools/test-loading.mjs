@@ -8,7 +8,8 @@
 //   node tools/test-loading.mjs [--port 8780] [A.json B.json]   (default: the two smallest
 //   replays of render/gallery/index.json; paths relative to render/)
 //
-// Headless chrome as in tools/shot.mjs (Playwright's chrome-headless-shell, SwiftShader).
+// Also checks that data-driven looks resolve and a moments list follows its replay when the size
+// stays the same. Headless chrome as in tools/shot.mjs (Playwright's chrome-headless-shell, SwiftShader).
 import { spawn } from 'node:child_process';
 import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -75,11 +76,35 @@ ws.onmessage = ev => {
 await new Promise(r => ws.onopen = r);
 await send('Runtime.enable'); await send('Page.enable');
 const builtP = new Promise(r => built = r);
-await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?replay=fast/B.json` });
+await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?replay=fast/B.json&veg=0&shadows=0` });
 await builtP; // a replay is shown: later loads run behind it, progress in #status
 
 const script = `(async () => {
   const L = await import('./js/loading.js');
+  const { decodeMoments, renderMoments, toggleMoments } = await import('./js/moments.js');
+  const { M: shown, set } = await import('./js/state.js');
+  const fixture = name => ({ meta: { sides: [name] }, units: [{ name: 'Section' }], persons: [{ name, unit: 0 }], events: [] });
+  const first = fixture('First'), second = fixture('Second');
+  const d = { moments: [[10, 'shot', 0, 0, -1, null, null, 1]] };
+  decodeMoments(first, d); decodeMoments(second, d);
+  const momentsList = document.querySelector('#moments .list');
+  toggleMoments(true);
+  set({ M: first }); renderMoments(0);
+  const firstText = momentsList.textContent;
+  set({ M: second }); renderMoments(0);
+  const secondText = momentsList.textContent;
+  set({ M: shown }); toggleMoments(false);
+  const moments = firstText.includes('First: first shot (Section First)') && secondText.includes('Second: first shot (Section Second)');
+  const { personLooks, platformLook } = await import('./js/look.js');
+  const appearance = {
+    meta: { look: { army: { custom: { jacket: [10, 20, 30], pack: 'none' } }, weapon: { bow: { arm: 'bow', length_m: 1.9, pack: [40, 50, 60] } }, platform: { cart: { shape: 'wheeled', paint: [70, 80, 90] } } } },
+    units: [{ army: 'custom' }], persons: [{ unit: 0, side: 0, weapon: 'bow' }], platforms: [{ type: 'cart' }],
+  };
+  const person = personLooks(appearance, [{ helm: 'm1', marker: [1, 2, 3] }], [false]);
+  const style = person.S(0), weapon = person.W(0, { longLen: 1.1 }, { kind: 0 });
+  platformLook(appearance);
+  const looks = String(style.jacket) === '10,20,30' && style.helm === 'bare' && !style.noPack &&
+    weapon.arm === 'bow' && weapon.len === 1.9 && appearance.platforms[0].shape === 'wheeled' && String(appearance.platforms[0].paint) === '70,80,90';
   const hist = []; for (const k of ['pushState', 'replaceState']) { const f = history[k].bind(history); history[k] = (s, t, u) => { hist.push(u); return f(s, t, u); }; }
   const el = document.getElementById('status'), seen = [];
   new MutationObserver(() => seen.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true });
@@ -89,12 +114,14 @@ const script = `(async () => {
   const rb = await L.openReplay('fast/B.json', { history: 'push' });
   const ra = await pa;
   await new Promise(r => setTimeout(r, 5000)); // past the end of A's 5-s schedule, had it not been aborted
-  return JSON.stringify({ ra, rb, hist, before: seen.slice(0, mark), after: seen.slice(mark), status: el.textContent, shown: el.style.display, url: location.search });
+  return JSON.stringify({ looks, moments, ra, rb, hist, before: seen.slice(0, mark), after: seen.slice(mark), status: el.textContent, shown: el.style.display, url: location.search });
 })()`;
 const r = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true });
 if (!r.result || r.result.type !== 'string') { console.error('evaluate failed:', JSON.stringify(r).slice(0, 500)); done(1); }
 const res = JSON.parse(r.result.value);
 const checks = [
+  ['pack looks resolve army, weapon, platform and neutral defaults', res.looks],
+  ['moment labels and list use the new replay even when the count is unchanged', res.moments],
   ['B shown (openReplay(B) true)', res.rb === true],
   ['A superseded (openReplay(A) false)', res.ra === false],
   ['one history update, to B', res.hist.length === 1 && /fast\/B\.json/.test(res.hist[0]) && /fast\/B\.json/.test(res.url)],
