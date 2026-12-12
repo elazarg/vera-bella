@@ -1,0 +1,11 @@
+{
+  "institution": "Guy's Hospital",
+  "source_field_for_all_counts": "admitdate",
+  "indexed_rows": 6375,
+  "valid_admission_dates": 6375,
+  "missing_admission_dates": 0,
+  "invalid_admission_dates": 0,
+  "earliest_indexed_admission": "1870-02-01",
+  "latest_indexed_admission": "1902-12-31",
+  "months_with_indexed_admissions": 376
+}
