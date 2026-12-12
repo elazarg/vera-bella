@@ -2,6 +2,26 @@
 
 Spend the implementation day on three short scenarios: **Greek spear infantry on broken ground, American Civil War cavalry scouting in farm country, and a Mark I tank crew on the Western Front**. Each should earn a place in the gallery for a different reason. The first tests whether a formation stays together, the second whether a commander learns something in time, and the third whether an early armoured vehicle can negotiate the ground at all.
 
+## Implementation check, 12 December 2026
+
+All three encounters have runnable WIP scenarios. The Greek pair is `ridge-open` and
+`ridge-outcrop`. The Marsh Creek pair is `vedette-marsh-creek-1863` and
+`vedette-marsh-creek-1863-hold`. Flers shipped a different comparison from the one proposed
+below: `flers-d1-1916` includes the Mark I and its crew, and `flers-d1-notank-1916` omits them.
+The intact-lane versus interrupted-lane comparison is still open.
+[Greek results](29-classical.md) · [Marsh Creek results](30-scouting-1863.md) · [Flers results](33-mark-i-1916.md)
+
+For each of the six scenarios, a seed-1, 90-second `rb replay` export matched the independent
+`rb gallery --one` export byte for byte. The six files totalled 3,762,394 bytes. Chromium
+rendered all six. The local preview is in `out/ground-expansion-preview/` on the shared
+checkout. To browse it locally, run the command below from the repository root and open
+`http://localhost:8000/`. The scenarios' full-duration results and limitations are recorded in
+the three linked reports.
+
+```sh
+python3 -m http.server --bind 127.0.0.1 --directory out/ground-expansion-preview 8000
+```
+
 ## The three builds
 
 | Proposed scenario | Ground assets and battlefield roles | What happens in the replay | Paired check |

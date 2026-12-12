@@ -1,6 +1,6 @@
 # 30. Scouting and the courier, 1863: Marsh Creek
 
-Status: work in progress (December 2026, expansion run wave 2, agent E2); scenarios `wip` (the replay not yet checked in the viewer). The encounter of
+Status: work in progress (December 2026, expansion run wave 2, agent E2); scenarios `wip` (both seed-1 replays opened in Chromium for the first 90 simulated seconds on 2026-12-12; the full courier journey is measured in §5). The encounter of
 docs/26 "Pennsylvania farm roads, 1863", a held-out test of the information side of the model:
 who knows what, when, and what a report actually contains. Its question: does a commander
 learn something in time?
