@@ -261,6 +261,8 @@ pub enum Act {
     /// a `Say` in the same step to cut in with something urgent.
     Interrupt,
     Treat(PersonId),
+    /// Lift a nearby casualty (Some), or put down the casualty currently carried (None).
+    Carry(Option<PersonId>),
     /// Give up: weapon down, hands up. The man is out of the fight from then on, a prisoner of
     /// the enemy who is on him (`Person::out_of_action`; the kernel logs `Event::Surrendered`).
     /// Chosen by the controller like any act (P2): see rb-doctrine `Individual::give_up`.
@@ -309,6 +311,7 @@ impl Act {
             Act::Watch(_) => "watch", Act::Aim(_) => "aim", Act::Fire { .. } => "fire", Act::Reload => "reload",
             Act::ClearStoppage => "clear stoppage", Act::ThrowGrenade { .. } => "grenade", Act::ThrowSmoke { .. } => "smoke",
             Act::Say { .. } => "say", Act::Interrupt => "interrupt", Act::Treat(_) => "treat", Act::Surrender => "surrender",
+            Act::Carry(_) => "carry",
             Act::March { .. } => "march", Act::Strike { .. } => "strike",
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
             Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",

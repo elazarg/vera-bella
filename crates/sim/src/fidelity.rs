@@ -286,6 +286,7 @@ impl AbleGrid {
 
 /// A seat or the observer's focus on unit `u`.
 fn attention(sim: &Sim, u: UnitId) -> Option<&'static str> {
+    if sim.unit_has_carry(u) { return Some("casualty carry") }
     let unit = sim.w.unit(u);
     let near = |at: V2, r: f64| unit.members.iter().any(|&m| sim.w.person(m).pos.dist_le(at, r));
     if sim.seats.iter().any(|&s| sim.w.person(s).unit == u || near(sim.w.person(s).pos, sim.policy.seat_m)) { return Some("seat") }

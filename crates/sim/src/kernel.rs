@@ -19,6 +19,7 @@ pub mod platform_route;
 mod platform_senses;
 pub mod weather;
 pub mod atgun;
+mod care;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
 use rb_core::belief::{ContactKey, FriendStatus};
@@ -160,6 +161,7 @@ pub struct Sim {
     pub policy: FidelityPolicy,
     pub lod: crate::fidelity::LodState,
     pub stats: Stats,
+    care: care::CareState,
     stimuli: Vec<Stimulus>,
     percepts: Vec<Vec<Percept>>,
     /// Received since the last perception step (fed to belief integration).
@@ -305,6 +307,7 @@ impl Sim {
         let eng = engineering::EngState::new(&w);
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
+            care: care::CareState::default(),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None, end_met: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
             lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), body: Default::default(), walls: Default::default(), believed, plat: Default::default(), vehicle_sight: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
@@ -380,6 +383,7 @@ impl Sim {
         // Vehicles move after the men, and carry their crews (docs/14).
         if !self.w.platforms.is_empty() { self.platforms_step(dt); }
         if !self.w.riders.is_empty() { self.horses_step(dt); }
+        self.carry_step();
         self.toc(Stage::Movement, t0);
         let t0 = self.tic();
         self.detonations();
@@ -582,9 +586,8 @@ impl Sim {
     /// 1. **Claims on another person** (a messenger taken to carry a runner message): one
     ///    claimant per messenger, the most senior billet (`Billet::rank`), ties broken by a draw
     ///    from the seeded ARBITRATION stream (P7); the others are refused.
-    /// 2. **Body acts** (move, stop, posture, face, watch, aim, reload, clear stoppage, treat; the
-    ///    leader of a coarse unit steers its element), in roster order. Each touches only the
-    ///    actor's own state, so the order does not matter.
+    /// 2. **Body acts** (move, stop, posture, face, watch, aim, reload, clear stoppage, treat,
+    ///    carry), in roster order. The leader of a coarse unit steers its element.
     /// 3. **Speech** (interrupt, voice, whistle, hand signal), in roster order (it numbers the
     ///    messages).
     /// 4. **Weapons** (fire, grenade, smoke), in roster order, with the effects of the rounds on
@@ -807,6 +810,9 @@ impl Sim {
         let t = self.w.t;
         let p = self.w.person(who);
         if !p.can_act() { return self.refuse(who, "cannot act") }
+        if matches!(act, Act::Move { .. } | Act::March { .. }) && self.is_being_carried(who) {
+            return self.refuse(who, "being carried");
+        }
         let nerve = p.nerve.state;
         match act {
             Act::Move { to, pace } => {
@@ -924,6 +930,7 @@ impl Sim {
             }
             Act::Say { channel, to, content } => self.say(who, channel, to, content),
             Act::Interrupt => self.interrupt(who),
+            Act::Carry(patient) => self.carry(who, patient),
             Act::Treat(patient) => {
                 if !self.free(who) { return self.refuse(who, "busy") }
                 let pp = self.w.person(patient);
