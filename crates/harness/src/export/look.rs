@@ -78,7 +78,17 @@ pub fn meta_look() -> String {
 
 /// The scenario file's table of scenario `name` in the pack in use (None: a scenario built in Rust).
 pub fn scenario_table(name: &str) -> Option<&'static Table> {
-    rb_sim::pack::current().pack.scenarios.iter().map(|(_, t)| t).find(|t| t.get("name").and_then(Value::as_str) == Some(name))
+    find_scenario_table(&rb_sim::pack::current().pack.scenarios, name)
+}
+
+fn find_scenario_table<'a>(scenarios: &'a [(String, Table)], name: &str) -> Option<&'a Table> {
+    scenarios.iter().find_map(|(path, table)| {
+        let declared_name = match table.get("name") {
+            Some(value) => value.as_str()?,
+            None => rb_data::scenario::file_stem(path),
+        };
+        (declared_name == name).then_some(table)
+    })
 }
 
 /// The army id of each unit: its side's army, or the allied army it fights in (rb-core
@@ -180,6 +190,18 @@ pub fn check(t: &Table) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scenario_lookup_uses_the_filename_only_when_name_is_absent() {
+        let scenarios = [
+            ("scenarios/from-file.toml".into(), rb_data::toml::parse("look_for = 'Changing light'\n").unwrap()),
+            ("scenarios/overridden.toml".into(), rb_data::toml::parse("name = 'from-header'\n").unwrap()),
+        ];
+        let table = find_scenario_table(&scenarios, "from-file").unwrap();
+        assert_eq!(table.get("look_for").and_then(Value::as_str), Some("Changing light"));
+        assert!(find_scenario_table(&scenarios, "from-header").is_some());
+        assert!(find_scenario_table(&scenarios, "overridden").is_none());
+    }
 
     /// Every pack's look.toml (data/eras/*/look.toml) states only what the viewer can draw.
     #[test]

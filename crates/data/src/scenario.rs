@@ -1590,7 +1590,9 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing"], ctx);
+    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing"], ctx);
+    // The gallery reads this copy from the source table.
+    let _ = c.ok(opt_str(t, "look_for", ctx));
     let r = parse_in(&mut c, path, t);
     let mut errs = c.errs.into_inner();
     match r {
@@ -1600,10 +1602,14 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     }
 }
 
+/// The scenario name when its header does not specify one.
+pub fn file_stem(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path).trim_end_matches(".toml")
+}
+
 fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<ScenarioDef> {
     let ctx = "scenario";
-    let stem = path.rsplit('/').next().unwrap_or(path).trim_end_matches(".toml");
-    let name = c.ok(opt_str(t, "name", ctx)).flatten().unwrap_or(stem);
+    let name = c.ok(opt_str(t, "name", ctx)).flatten().unwrap_or_else(|| file_stem(path));
     if name.is_empty() || !name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_') { c.ok::<()>(err(format!("name {name:?}: letters, digits, - and _ only"))); }
     let mt = read::table(t, "map", ctx)?;
     (c.width, c.depth) = read::pair(read::get(mt, "size_m", "map")?, "map.size_m")?;
@@ -1752,6 +1758,15 @@ objective = [50, 300]
         let src = format!("order = 1\ntitle = \"t\"\nsummary = \"s\"\nsection = \"drill\"\n{body}\n[[force]]\nunit = \"us_platoon\"\nlayout = \"squad_file\"\nat = [50, 150]\nfacing = \"north\"\n[outcome]\nkind = \"exercise\"\nattacker = \"us\"\nobjective = [50, 190]\n");
         let t: &'static Table = Box::leak(Box::new(crate::toml::parse(&src).unwrap()));
         parse(pack, "scenarios/x.toml", t).map_err(|e| e.0)
+    }
+
+    #[test]
+    fn look_for_is_an_optional_header_string() {
+        let map = "[map]\nsize_m = [100, 200]\ncell_m = 4\n";
+        assert!(parse_src(map).is_ok());
+        assert!(parse_src(&format!("look_for = \"Watch the changing light.\"\n{map}")).is_ok());
+        let error = parse_src(&format!("look_for = true\n{map}")).unwrap_err();
+        assert!(error.contains("scenario.look_for: expected a string"), "{error}");
     }
 
     /// Walls block unless the file says why not (docs/36 §10); the reason goes only with false.

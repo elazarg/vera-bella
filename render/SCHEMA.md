@@ -538,7 +538,7 @@ older grouping, kept for viewers that predate `section`.
 | `build`, `pack` | build id and era pack (`{id, hash}`) that wrote it, as `meta.build`, `meta.pack`, `meta.pack_hash` |
 | `options` | the replay's `meta.options` |
 | `held_out` | additive (V5): the number of the scenario's validation bands kept back to test the model (`role = "held_out"`); the browser marks the scenario as a test. Absent: none |
-| `look_for` | additive (V5): the scenario file's "what to look for" line, when it has one (the scenario reader does not take the key yet: rb-data `scenario.rs` `only` list) |
+| `look_for` | additive (V5): the optional "what to look for" string from the scenario file's top-level `look_for` key |
 | `era_info` | additive (V5): the pack's `[look.era]` (`label`, `long`, `year`, ...), so the browser can name a pack its catalogue does not know |
 
 `title`, `subtitle`, `section`, `group` and `biome` were added with the presentation metadata on
@@ -707,9 +707,8 @@ The change for the data (agent P2's files) and the export:
   `pub utc_offset_h: f64` set in `Sun::new` and written by export/era_meta.rs as
   `meta.sun.utc_offset_h` would let the viewer show the clock the sources use.
 - A unit's state (`uform`) beside its name in the man's label and the inspector's Unit row.
-- The browser's peek pane shows an entry's `look_for` ("what to look for") when the manifest has
-  one (no scenario has the key yet: a `look_for` line in the scenario header, carried by
-  `rb gallery` into the entry, would be the place).
+- To show a "what to look for" line in the browser's peek pane, set `look_for = "..."` in the
+  scenario header. `rb gallery` copies the string into the manifest entry.
 - Not drawn yet, waiting on the export: heard-only comrades (rb-core `FriendMark` has no error
   and no heard flag: `err_m: f64` and `heard: bool`, set by rb-senses when the mark comes from
   sound, would let `fbel` carry them as `ebel` does and the belief view draw a "?" circle);
