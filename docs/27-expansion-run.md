@@ -1228,3 +1228,15 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   per man-hour by tool, light and fire; charges by the manuals' formula; digging in
   action if the sources carry it; the drills, Omaha, the raid before and after, nothing
   tuned back. Twelve agents in flight: C1, D3, E9, E11, E12, I5, K4, N2, O1, U1, V5, X1.
+
+## 8. Work resumed on 12 December
+
+The three ground encounters in the original brief had landed before this pass. The outstanding viewer check now covers all six WIP variants. At seed 1, two independent exports of each 90-second excerpt were byte-identical and Chromium drew all six. The [implementation check](26-next-expansion.md#implementation-check-12-december-2026) names the cases, the local preview and the difference between the Flers control and the original proposal.
+
+**Viewer and gallery.** `6d1cc39` completed the exporter and appearance definitions for 1415, 1879, 1940 and 1982. `3397322` fixed a first-load failure and stale labels when switching replays. `64fc9e9` made gallery guidance work for scenarios that use their filename as their ID. `dbc497f` excluded appearance metadata from the pack audit. `db3f9f6` added lossless compression for staged gallery downloads. All 70 files in the existing local gallery round-tripped byte for byte, including with a forced 2 MiB part limit. The largest default transfer was 8,154,036 bytes. Chromium played the four-part Hougoumont replay through the original manifest URL. These measurements apply to the staged gallery; raw JSON sizes are unchanged.
+
+**Casualty care.** `c058657`, `757b057` and `053aaec` add carrying, sharing a patient's weight, release, and a non-combat aid-post exercise. The scenario data identifies the assigned participants. The same exercise worked under another filename, and a scenario without the assignment kept its ordinary behavior. In the checked run the bearer put the patient down at 32 seconds and the exercise ended at 33 seconds. Reproduce from the repository root with `RB_WIP=1 tools/rbq run -- run --scenario drill-casualty-transfer --seed 1 --log --limit 90`.
+
+**March regressions and workspace checks.** The untouched starting revision `0468b7b` had four failing tests (queue job 5997). On a non-combat march, a platoon leader overheard its own subordinate relay a movement order and switched to the company controller. Restricting inherited orders to the previous headquarters resolved all three march failures, including the coarse/fine route and load checks. On the combined source, job 6011 recorded 314 passed, one failed and five ignored. The remaining failure, `grenades_help_the_pair`, also failed on the untouched starting revision. The six-replay browser preview above predates the march fix.
+
+**Other outstanding work.** The Bénouville directory pack and write-up, ammunition supply, and changes to sensing, field engineering and wall routing have separate implementation or validation work in the checkout. The last cross-pack held-out score above was recorded by T3 before this pass. It is distinct from an executable replay or a passing software test.
