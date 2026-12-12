@@ -51,6 +51,7 @@ what the pack has now, and the sheet says what source would settle it.
 25. Ammunition in action: carried, spent, resupplied (agent B5)
 26. Engineers' tasks as times and rates (agent B5)
 27. Early firearms and their contemporaries, 1500-1700 (agent B5)
+28. Hand-thrown missiles and the sling (agent B5)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -3672,6 +3673,208 @@ Quotations from the period books are copied from the archive.org OCR with long s
 - Any period count of misfires by lock, or a period timing of the loading drill: none found.
 - Match burn rate (length per hour) and smoke per shot by observation for 1600: not found. Use chemistry.
 
+
+## 28. Hand-thrown missiles and the sling
+
+**For the mechanism** (docs/49 §2 and §10: the arced-missile law takes any missile by its mass, frontal area, Cd and launch speed, and protection by stop energy). What the sources give:
+
+(a) **A javelin's range is set by its launch speed, not by drag.** At 13-28 m/s a 0.3-2 kg shaft loses only 2-7 % of its range to air (§28.3). So a measured range gives the launch speed directly, and a launch speed gives the range. This check holds: Milks's measured mean release speed of 15.85 m/s and her mean distance throw of 26.3 m fit each other within 1 %, although they come from different throws.
+
+(b) **The throwing loop (amentum, ankyle) adds about 25 % to the launch speed and 40-58 % to the range.** This comes from two independent modern series (Murray et al., as cited; Klejnowski, measured). Reffye's fourfold gain (20 m to 80 m, docs/43 §8 [GAR]) is not reproduced and is doubted in print.
+
+(c) **The light javelin carries 60-130 J at every range it reaches; the heavy pilum carries about 150-200 J.** At 5 m a pilum went cleanly through 2 cm of plywood. The leaf-headed javelin penetrates "several times" less than a long narrow head. No trial against a bronze-faced aspis was reached.
+
+(d) **The sling outranges the hand-thrown missile by 3-6 times and outranged the Persian bow** (Xenophon, a participant). The only measured sling speeds reached (30-40 m/s, Richardson, as cited) are too low to give the ranges reported. The sling's launch speed is the weakest number on this sheet.
+
+### 28.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| Light javelin, length | ~1.15 (0.9-1.8) | m | Polybius: velite's shaft "about two cubits", head "a span". Gardiner: athletic javelin "nearly equal to the height of a man". Klejnowski's replica 1.15 m | B (A for Polybius as a contemporary) | POLYB, GAR, KLEJ |
+| Light javelin, shaft diameter | "a finger's breadth" (~15-20 mm, D) | mm | Polybius 6.22; Gardiner p. 249 | B (D for mm) | POLYB, GAR |
+| Light javelin, head mass | 77 (max 128) | g | 16 unbroken velite heads, Šmihel hoard | B as cited by KLEJ (Horvat 2002), not verified | KLEJ |
+| Light javelin, total mass | 0.30-0.50 | kg | Klejnowski's replica 495 g with a head made heavy on purpose (210 g). With a 77 g head, ~0.35 kg (D, derived) | B (replica) / D | KLEJ |
+| Pilum, heavy (tanged) | 1.9 kg, 2.13 m, shaft 32 mm, iron 75 cm | — | Junkelmann's Oberaden-type replica. Originals "between 1 and 3 kg" | B | JUNK p. 187 |
+| Pilum, light (socketed) | 1.3 kg, 2.05 m | — | replica | B | JUNK p. 187 |
+| Release speed, modern elite, 800 g javelin | 24.8-29.6 | m/s | eight studies, with run-up | B as cited by CHOW, not verified | CHOW |
+| Release speed, throwers without a run-up (seated) | 9.1-14.7; angle 29.6-35.8° | m/s | wheelchair athletes, 600/800 g javelin, 8.8-27.1 m | B | CHOW |
+| Release speed, trained throwers, heavy spear | 15.85 (11.8-20.1) | m/s | 760-800 g Schöningen replicas, aimed throws, n=19 | B | MILKS Table 1 |
+| Light javelin, range by hand | 31.7 ± 1.3 standing (max 34.4); 35.5 with a 4 m run (max 37.2) | m | 495 g, 1.15 m, one practised thrower | B (one thrower) | KLEJ |
+| Light javelin, range with the loop | 49.2 ± 1.3 standing (max 51.6); 53.8 with a run (max 56.1); record 60.5 with a light wind behind | m | same, loop straight along the shaft (method B) | B | KLEJ |
+| Range, beginners | "did not exceed 20 m" by hand; 31 m with the loop | m | Murray's beginners | B as cited by KLEJ fn 57, not verified | KLEJ |
+| Gain from the loop | range +58 %, speed +26 % | — | Murray et al. 2010, Greek athletic javelin, no run-up | B as cited by KLEJ, not verified | MURRAY |
+| Launch speed implied by the ranges | 17 (hand) / 22 (loop) / 23 (loop, run). Beginners 13.5 / 17 | m/s | point-mass model, release at 1.8 m, Cd 1.3 on 20 mm, best angle (this sheet's calculation) | D (derived from B) | KLEJ |
+| Pilum, greatest range | 22 (heavy) / 26 (light) | m | Junkelmann's group. "Rarely" opened at much over 20 m | B | JUNK p. 188 |
+| Pilum launch speed implied | ~14 (heavy, ~190 J) / ~15.5 (light, ~155 J) | m/s | as above | D (derived) | JUNK |
+| Light javelin with loop, practised thrower | "about 70 m" | m | his statement, no trial given | B (statement) | JUNK p. 192 |
+| Javelin drag coefficient | 1.3 at 0° incidence; ~2.0 at 10°; ~4.5 at 18° | — | modern women's javelin, 2.21 m, 24.7 mm, on the frontal area at the greatest diameter, 25 m/s. Read off Fig. 10a | B | SEO |
+| Hit rate, aimed spear | 25 % at 10 m and 15 m; 17 % at 20 m | — | trained javelin athletes, hay-bale target, 102 throws | B | MILKS Table 2 |
+| Impact energy, aimed spear | 108 (71-179); up to 444 | J | 760-800 g spear | B | MILKS Table 1 |
+| Rate, pilum | one per 3-4 s per man, with the second rank handing forward | s | Junkelmann's trials | B | JUNK p. 190 |
+| Rank interval to throw a pilum with force | ≥ 3 | m | otherwise the butt strikes the man behind | B (trial claim) | JUNK p. 189 |
+| Javelins carried | 2 pila (legionary); 2-5 light javelins held with the shield grip | — | Polybius; Junkelmann | A / B | POLYB 6.23, JUNK p. 192 |
+| Pilum vs board | at 5 m, through 2 cm plywood or 3 cm spruce "glatt" (cleanly) | — | 1.9 kg tanged pilum, ~190 J (D) | B | JUNK p. 187 |
+| Pilum vs scutum | goes through at short range, but "so knapp" (only just) that the man is rarely hurt | — | statement after the trials | B | JUNK p. 175 |
+| Spear vs mail over a cushion | a hard throw at the closest range burst butted (unriveted) mail; head 4 cm into the cushion (12 cm + 3 cm into the floor without mail) | — | one trial; riveted mail judged stronger | B (single trial) | JUNK p. 166 |
+| Light javelin vs 12 mm three-ply oak shield and 0.8 mm bronze plate | penetrated at 15 and 25 m without the loop. Long narrow heads "several times" deeper than a leaf head. Loop adds >30 % penetration (polystyrene) | — | Table 1 values not in the text reached | B (numbers not reached) | KLEJ |
+| Aspis facing | bronze ≤0.5 mm over ~2 cm of wood (poplar or willow) | mm | Seiterle 1982 / Blyth 1982 | C as cited, not verified | — |
+| Sling bullet (lead glans) mass | 20-50 | g | "dattelkernförmig" (date-stone-shaped) | B | JUNK p. 193 |
+| Sling stone | 60 g to 120 m "after only a couple of tries", 80 cm sling | m | Klejnowski fn 46 | B (one man, anecdotal) | KLEJ |
+| Sling launch speed | 30-40 | m/s | Royal Armouries tests | C as cited (tDAR summary), not verified | RICH |
+| Sling launch speed implied by ranges | ≥44 for 120 m (60 g stone). ≥50 for 178 m (30 g lead, Vegetius' 600 ft) | m/s | model, Cd 0.5 (D) | D | — |
+| Sling range | "over 300 m" (Junkelmann, statement). Practice at 600 Roman ft (~178 m) for archers or slingers | m | — | B / B | JUNK p. 193, VEG 2.23 |
+| Sling vs bow and hand-sling, 401 BC | Rhodian lead outranges Persian stones "twice as far", and the Persian bowmen; Greek javelin-men "could not throw far enough" | — | Xenophon, participant | A (events) | XEN-AN |
+| Skin perforation (energy density) | 0.13-0.19 | J/mm² | human lower limbs; .177/.22 pellets and .38 lead bullet at 101/75/58 m/s. Energies computed here from the abstract | B (D for the conversion) | DIMAIO |
+
+**The middle values an engineer would start from:**
+
+- **Peltast javelin:** 0.35 kg, 1.2 m, 18 mm shaft, Cd 1.3 point-first (up to 4 when badly thrown). Launch speed 17 m/s by hand (~50 J) and 22 m/s with the loop (~85 J). Greatest range ~32 m by hand and ~50 m with the loop. Aimed hits on a man-sized mark ~1 in 4 inside 15 m.
+- **Pilum:** 1.9 kg at 14 m/s (~190 J), 22 m.
+- **Sling, lead:** 30 g at 40-50 m/s (24-38 J), 130-180 m. Stone: 60 g at ~44 m/s.
+
+### 28.2 Sources and quotations
+
+**Keys**
+
+- GAR = E. N. Gardiner, "Throwing the javelin", *JHS* 27 (1907) 249-273, https://archive.org/download/journalofhelleni27sociuoft/journalofhelleni27sociuoft_djvu.txt . B. Already in docs/43 §8 for Reffye/Jüthner (pp. 257-258); not repeated here.
+- POLYB = Polybius, *Histories* 6.22-23, tr. Shuckburgh, Perseus:text:1999.01.0234, https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0234%3Abook%3D6%3Achapter%3D22 . A for what he saw of the Roman arms (contemporary; translation).
+- JUNK = M. Junkelmann, *Die Legionen des Augustus* (Mainz 1986), pp. 166, 175, 186-193, https://archive.org/details/die-legionen-des-augustus-1986 (text: `Die Legionen des Augustus (1986)_djvu.txt`). B (published experimental archaeology, replicas thrown by his group).
+- KLEJ = G. Klejnowski, "Hasta Velitaris: the first edge of the Roman army", *Res Militaris* II (Kalisz-Warszawa 2015), English version, https://archive.org/details/hasta-velitaris-the-first-edge-of-the-ro . B (published experiment, one experienced thrower, 4 × 20 throws per method). The English text reached has no page numbers: cite by section ("The impact of amentum on weapon range", "Penetration capabilities"). Table 1 is an image, not reached.
+- MURRAY = S. R. Murray, W. A. Sands, N. A. Keck, D. A. O'Roark, "Efficacy of the Ankyle in Increasing the Distance of the Ancient Greek Javelin Throw", *Nikephoros* 23 (2010) 43-55. **Not reached**: as cited by KLEJ.
+- MILKS = A. Milks, D. Parker, M. Pope, "External ballistics of Pleistocene hand-thrown spears", *Sci. Rep.* 9 (2019) 820, https://pmc.ncbi.nlm.nih.gov/articles/PMC6347593 . B.
+- CHOW = J. W. Chow, A. F. Kuenster, Y.-T. Lim, "Kinematic analysis of javelin throw performed by wheelchair athletes of different functional classes", *J. Sports Sci. Med.* 2 (2003) 36-46, https://jssm.org/jssm-02-36.xml-Fulltext . B. Its list of elite speeds is as cited; the authors' citations do not all match their reference list.
+- SEO = K. Seo et al., "Measurement of aerodynamic force and moment acting on a javelin using a magnetic suspension and balance system", *Sci. Rep.* 13 (2023) 391, https://pmc.ncbi.nlm.nih.gov/articles/PMC9829668/ . B. The values were read off Fig. 10a (±0.1).
+- XEN-AN = Xenophon, *Anabasis* 3.3.7, 3.3.16-17, 3.4.16, tr. Brownson, Perseus:text:1999.01.0202, https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0202%3Abook%3D3%3Achapter%3D3%3Asection%3D16 . A for events (a participant; translation).
+- VEG = Vegetius, *Epitoma rei militaris* 2.23, Latin text, https://www.thelatinlibrary.com/vegetius2.html . B (late compiler of older practice).
+- RICH = T. Richardson, "Ballistic testing of historical weapons", *Royal Armouries Yearbook* 3 (1998) 50-52, and "Ballistic testing of the sling", ibid. 44-49. **Not reached**. Summary in the tDAR record: https://core.tdar.org/document/415995/ballistic-testing-of-historical-weapons . C as cited.
+- DIMAIO = V. J. DiMaio et al., "Minimal velocities necessary for perforation of skin by air gun pellets and bullets", *J. Forensic Sci.* 27 (1982) 894-898, abstract PMID 7175470 (https://pubmed.ncbi.nlm.nih.gov/7175470/). B (abstract read).
+
+| quantity | value | source with page | quotation | grade |
+|---|---|---|---|---|
+| Velite javelin | 2 cubits, finger thick, head a span | POLYB 6.22 | "The spear of the velites has a wooden haft of about two cubits, and about a finger's breadth in thickness; its head is a span long, hammered fine, and sharpened to such an extent that it becomes bent the first time it strikes" | A |
+| Athletic javelin | ~man's height, finger thick | GAR p. 249 | "a straight pole, in length nearly equal to the height of a man, though [occas]ionally longer, and about the thickness of a finger" | B |
+| What the loop does | spin, carry | GAR p. 251 | "it enabled the thrower to give a rotatory motion to the javelin, which not only helped it to keep its direction ... but also increased its carry and its penetrating power" | B (claim) |
+| Greek javelin lighter than 800 g | — | GAR p. 258 | "The old Greek javelin must have been a much lighter weapon." | B (inference) |
+| Pilum mass, length | 1.9 kg, 213 cm, shaft 3.2 cm | JUNK p. 187 | "Unsere Zungenpila haben eine Gesamtlänge von 213 cm ... auf den 3,2 cm starken Schaft ... Das Gewicht liegt bei 1,9 kg." | B |
+| Pilum vs board | 5 m | JUNK p. 187 | "daß das oben beschriebene Zungenpilum auf eine Entfernung von 5 m eine 2 cm starke Sperrholzwand oder eine 3 cm starke Fichtenholzwand glatt durchschlägt" | B |
+| Pilum ranges | 26 / 22 m | JUNK p. 188 | "Die Höchstreichweite, die wir mit dem leichten Pilum erzielten, lag bei 26 m, mit dem schweren Pilum bei 22 m." | B |
+| Rank interval | ≥3 m | JUNK p. 189 | "braucht der Soldat einen Gliederabstand von wenigstens 3 m, um das Pilum mit Wucht schleudern zu können" | B |
+| Rate | 3-4 s | JUNK p. 190 | "daß ein Mann in dieser Weise alle drei bis vier Sekunden ein Pilum abschleudern kann" | B |
+| Pilum vs scutum | only just through | JUNK p. 175 | "Volltreffer mit Ballistageschossen oder schweren Wurfspeeren wie dem pilum können den Schild auf kurze Entfernung durchdringen, die letzteren aber so knapp, daß der Mann selbst nur in Ausnahmefällen eine Verletzung davonträgt." | B |
+| Spear vs mail | 4 cm into the cushion | JUNK p. 166 | "Ein wuchtiger Speerwurf aus kürzester Entfernung durchschlug den Panzer, der die Spitze, nachdem sie ein 4 cm tiefes Loch in das Kissen geschlagen hatte, zurückfedern und abprallen ließ." | B |
+| Light javelin with loop | ~70 m | JUNK p. 192 | "Ein geübter Schleuderer konnte einen solchen leichten Speer mit Hilfe der Schlaufe etwa 70 m weit werfen, also zweieinhalbmal so weit wie das pilum" | B (statement) |
+| Glandes | 20-50 g; >300 m | JUNK p. 193 | "dattelkernförmig gegossene Bleigeschosse (glandes) von 20-50 g Gewicht" ... "ihrer hohen Reichweite, die mit über 300 m die des Bogens weit übertrifft" | B (statement) |
+| Replica | 495 g, 115 cm | KLEJ, "The impact of amentum" | "The overall javelin weight was 495 g and the total length — 115 cm. The weight of the head was 210 g, and the 90-centimeter shaft was made from beech wood" | B |
+| Range by hand / loop | 31.7 / 49.22 m | KLEJ, same | "For all series of standing throws the average distance was 31.7 +1.3 m, and the maximum distance —34.4 m." ... "for technique B the average range rose to 49.22 + 1.3 m, i.e. by 55.28% (maximum distance —51.6m)" | B |
+| Murray's gain | +58 %, +26 % speed | KLEJ, "Previous experiments" | "Murray found that by using the amentum the javelin range increased by 58%. And the prolonged contact between the hand and the weapon shaft led to a 26% increase in velocity" | B as cited |
+| Reffye doubted | — | KLEJ, same | "The credibility of the experiment referred to by Gardiner, which had been conducted by general Reffye at the request of Napoleon III, seems highly questionable." | B |
+| Head masses | 77 g | KLEJ fn 21 | "The average weight of heads found at Šmihel ... (16 pieces in total), is 77 g (and the maximum weight — 128 g)." | B as cited |
+| Shield target | 12 mm oak | KLEJ, "Penetration capabilities" | "The target imitating a shield was made from three layers of oak strips ... with a total thickness of 12 mm" | B |
+| Spear release speed | 11.8-20.11 m/s | MILKS, Results: Velocity | "Release velocities ranged from 11.8–20.11 m/s (Table 1)." | B |
+| Seated throwers | 9.1-14.7 m/s | CHOW, Results | "the average speeds of release and the average angles of release for different classes ranged from 9.1 to 14.7 m·s-1 and 29.6° to 35.8°, respectively" | B |
+| Cd reference area | max. section | SEO, Results, Eq. 1 | "A is the cross-sectional area at the maximum diameter" | B |
+| Sling vs Persians | twice as far | XEN-AN 3.3.16-17 | "their missile carries no less than twice as far as those from the Persian slings. ... For the latter have only a short range because the stones that are used in them are as large as the hand can hold; the Rhodians, however, are versed also in the art of slinging leaden bullets." | A |
+| Sling vs bow | farther | XEN-AN 3.4.16 | "the Rhodian slingers carried farther with their missiles than the Persians, farther even than the Persian bowmen" | A |
+| Javelin-men outranged | — | XEN-AN 3.3.7 | "the Greek javelin-men could not throw far enough to reach the enemy's slingers" | A |
+| Practice range | 600 ft | VEG 2.23 | "ita ut sexcentis pedibus remouerentur a signo, ut sagittis uel certe lapidibus ex fustibalo destinatis signum saepius tangerent" | B |
+| Sling speed | 30-40 m/s | RICH (tDAR summary by J. Whittaker) | "Compared to spear 12.5 m/sec, slings and bows in 30-40s m/sec, arquebus bullet ca 400 m/sec." | C as cited |
+| Skin | 101 / 75 / 58 m/s | DIMAIO abstract | "Caliber .177 air gun pellets weighing 8.25 grains required a minimum velocity of 101 m/s (331 ft/s) to perforate skin." | B |
+
+### 28.3 What is disputed
+
+1. **How much the loop gives.** Reffye: ×4 in range. Jüthner: ×2.6 for a novice (GAR, as cited). Murray: +58 %. Klejnowski: +43-55 %. Harris (1963): +25 %, which he himself thought a failure of method (as cited by KLEJ). Klejnowski's note: the better a man throws by hand, the smaller the gain. Reffye's 20 m by hand is a beginner's throw (~14 m/s); his 80 m with the loop needs ≥28 m/s, an elite modern release speed. **Use +25 % speed (×1.5 range) and treat Reffye as an outlier.**
+2. **Whether drag matters for a javelin.** For a 0.4 kg, 20 mm shaft at 22 m/s, this sheet's point-mass model gives greatest ranges of 51.1 m (no drag), 49.9 m (Cd 1.3) and 47.3 m (Cd 4.5). So Cd cannot be fitted from any range reached, and does not need to be. SEO's Cd is for a modern javelin built to fly; an ancient shaft's Cd is not measured. KLEJ reports a wrongly bound loop making the shaft "swing and fall side-first", which is the case where Cd 4+ applies.
+3. **Sling speed.** RICH's 30-40 m/s (as cited) gives only 80-130 m for a 30 g lead bullet (model). That cannot give Vegetius' 600 ft (≥50 m/s needed), KLEJ's 120 m stone (≥44 m/s) or Junkelmann's "over 300 m". The tDAR summarist also doubts RICH's low atlatl speeds. Skov's thesis (UNL 2013) says earlier work "significantly underestimated" sling velocity, but it was not reached.
+4. **The aspis against a javelin.** No trial was reached. The pilum's ~190 J went cleanly through 2 cm of plywood at 5 m. The light javelin's 50-120 J went through 12 mm of oak ply at 15-25 m with a narrow head, but the depths were not reached. A broad leaf head penetrated "several times" less. The aspis (≤0.5 mm bronze over ~2 cm of poplar or willow, curved; as cited) is probably not pierced deeply by a peltast's leaf-headed akontion. This agrees with Xenophon's Lechaeum account, where the losses came on the unshielded right side (docs/43 §8). This is an inference (D), not a measurement.
+5. **Mail.** Junkelmann's spear burst butted mail at the closest range; riveted mail was not tested against a throw.
+
+### 28.4 The rule, stated generally, with data keys
+
+1. A thrown or slung missile is a J1 missile: mass, frontal diameter, Cd on the frontal area, launch speed. The greatest range follows; it is not given as data. A javelin's launch speed is that of the man (`launch_speed_m_s`), times `loop_speed_factor` if the weapon has a throwing loop.
+2. A javelin thrown point-first has Cd ≈ 1.3. A throw that fails (beginner, wrongly bound loop) tumbles: Cd ≈ 4 and the point does not lead. The point leads with probability `point_first_p`.
+3. Arrival against a shield: perforation if the arrival energy exceeds `stop_energy_j` for that shield and head type. A leaf head needs ~3× the energy of a narrow (pilum-type) head (`head_form_factor`). A missile stuck in a shield without passing through costs the bearer the shield's use with probability `shield_fouled_p`. That probability is high for a pilum or a long soft head, low for a leaf head (KLEJ, JUNK p. 189).
+4. Rate and stock: `throw_interval_s` per throw, `throws_carried` per man. A rank behind throws only if the rank interval is ≥ `throw_rank_m`.
+5. Spent: by energy density (docs/49 §1). Javelins and sling bullets are never spent in the air at the ranges they reach.
+
+| key | unit | default | range | grade | note |
+|---|---|---|---|---|---|
+| `javelin.mass_kg` | kg | 0.35 | 0.25-0.5 | D (from B: KLEJ, POLYB, head 77 g) | peltast/velite light javelin |
+| `javelin.calibre_mm` | mm | 18 | 15-22 | D (POLYB "finger") | frontal area for Cd |
+| `javelin.drag_cd` | — | 1.3 | 1.2-4.5 | B (SEO, modern javelin) | 4+ if tumbling |
+| `javelin.launch_speed_m_s` (by hand, practised) | m/s | 17 | 13.5-20 | D derived from B (KLEJ; MILKS 11.8-20.1 measured) | beginners 13.5 |
+| `loop_speed_factor` | — | 1.25 | 1.15-1.30 | B (KLEJ derived, MURRAY as cited 1.26) | Reffye's ×2 in speed rejected |
+| `javelin.throws_carried` | — | 3 | 2-5 | B (JUNK p. 192) | Roman; Greek peltast not reached |
+| `pilum.mass_kg` / `launch_speed_m_s` | kg; m/s | 1.9 / 14 | 1-3 / 13-16 | B / D | JUNK pp. 187-188 |
+| `throw_interval_s` | s | 3.5 | 3-4 | B (JUNK p. 190) | with ammunition handed forward |
+| `throw_rank_m` | m | 3 | ≥3 | B (JUNK p. 189) | pilum; light javelin not reached |
+| `point_first_p` (practised, with loop) | — | 0.95 | 0.04-1 | D (KLEJ: wrong binding 1 in 25 point-first) | — |
+| `stop_energy_j`, wooden ply shield 12-20 mm, narrow head | J | 150 | 60-200 | D (JUNK: 190 J through 20 mm plywood; KLEJ: 12 mm oak pierced at ≤120 J) | — |
+| `stop_energy_j`, aspis, leaf head | J | 300 | 150-500 | D (the classical pack's 300 J stands; no trial) | test it |
+| `shield_fouled_p`, pilum through | — | 0.8 | 0.5-1 | D from B (JUNK p. 189) | — |
+| `sling.mass_kg` | kg | 0.030 (lead) / 0.06 (stone) | 0.020-0.050 | B (JUNK p. 193) | — |
+| `sling.calibre_mm` | mm | 18 / 35 | — | D | — |
+| `sling.drag_cd` | — | 0.5 | 0.4-0.6 | D (sphere-like; no source reached) | — |
+| `sling.launch_speed_m_s` | m/s | 45 | 30-55 | D (RICH 30-40 C; ranges imply ≥44-50) | the weakest key |
+| `aimed_hit_p` at 10-15 m, spear at a man-sized mark | — | 0.25 | 0.17-0.33 | B (MILKS Table 2) | aiming error source for J1 §3 |
+| `SKIN_ENERGY_DENSITY` | J/mm² | 0.1 | 0.13-0.19 measured | B (DIMAIO, computed here) | the Sellier/Kneubuehl page was not reached |
+
+### 28.5 What would test it
+
+**Drill (no enemy).** Twenty men with 0.35 kg javelins throw at the greatest range by hand and with the loop. Expected: means ~32 m and ~49 m, the ratio 1.4-1.6 (KLEJ); a second series by "beginners", ≤20 m and ~31 m.
+
+The same men throw aimed at a man-sized mark at 10, 15, 20 m. Expected: 25 %, 25 %, 17 % (MILKS).
+
+A company of pilum-armed men, eight deep, throws on one front. Expected: all pila gone in ~25 s, ~7 pila per metre of front (JUNK p. 190).
+
+Slingers against the same mark at 100 and 180 m: the range should be reached (VEG). Archers should not outrange them (XEN-AN 3.4.16).
+
+**Battle.** Lechaeum (docs/43 §8). Peltasts with loops keep out of the hoplites' reach (~2 m spear; a sally of young men is caught at nothing). They throw from 20-50 m at a body whose shields face them, and from the right flank. The test: losses come mostly from hits on the unshielded side, and shields are rarely pierced. The ~250 dead come over a long time (Xenophon, A). If the model pierces shields freely at 40 m, `stop_energy_j` or the javelin's energy is wrong. Cunaxa's retreat (Anabasis 3.3-3.4) tests the sling against the bow and the javelin: Rhodian lead outranges both.
+
+### 28.6 The answers to docs/49 §10 (J1's sources wanted), item by item
+
+1. **Javelin mass and launch speed, with and without the loop.** Light javelin 0.30-0.50 kg (KLEJ replica 495 g; a
+   77 g head from the Šmihel hoard, as cited by KLEJ, gives ~0.35 kg, D); 1.15 m (KLEJ), "about two cubits" (POLYB 6.22,
+   A). Ranges measured: 31.7 m by hand and 49.2 m with the loop, standing (KLEJ, B, one thrower); launch speeds implied
+   17 and 22 m/s (D, derived here); loop gain +26 % in speed and +58 % in range (MURRAY as cited by KLEJ, not verified).
+   Pilum 1.9 kg, 22 m (JUNK pp. 187-188, B). Bertosa 2014 and Pritchett *GSW* V: not reached.
+2. **Drag.** Cd 1.3 on the frontal area point-first, rising to ~4.5 at 18° incidence (SEO Fig. 10a, B, a modern
+   javelin); at these speeds drag costs 2-7 % of range (D, this sheet's calculation). Whether the loop's spin steadies
+   the shaft: claimed, not measured (not reached).
+3. **Energy to pierce a hoplite's aspis.** Not measured. Nearest: a pilum at ~190 J (D) went "glatt" through 2 cm of
+   plywood at 5 m (JUNK p. 187, B); a light javelin went through 12 mm oak and 0.8 mm bronze at 15 and 25 m without the
+   loop (KLEJ, B; the depths are in an image table, not reached). Aspis facing ≤ 0.5 mm bronze over ~2 cm of wood
+   (Seiterle and Blyth 1982, as cited, not verified, C). `stop_missile_j` 300 J stays D.
+4. **Sling bullets.** Lead glandes 20-50 g (JUNK p. 193, B); launch speed 30-40 m/s measured (Richardson, as cited, C,
+   not verified), but the reported ranges need ≥ 44-50 m/s (D). Cd of the almond shape: not reached (0.5 used, D).
+   Skov 2013 and Richardson 1998: not reached.
+5. **Crossbow bolt launch speed.** Not reached: no measured speed of a 15th-c. military crossbow was found; docs/42 §11
+   stands.
+6. **The archer's range-estimation error.** Not reached: no practice record giving an error at the butts was found.
+   The rifleman's figures (§29: untrained median error 20 %, log-sd ~0.30) are the only measured ones and stay D for
+   a man aiming by elevation.
+7. **The interval between ranks.** For the pilum ≥ 3 m between ranks, or the butt strikes the man behind (JUNK p. 189,
+   B, a trial claim); a throw every 3-4 s with the second rank handing forward (JUNK p. 190, B). For archers and
+   slingers who shoot over one another: not reached. J1's finding that at 0.9 m only the front rank can throw agrees
+   with Junkelmann for javelins.
+8. **The skin threshold's page.** Sellier and Kneubuehl: not reached. DiMaio et al. (lower limbs; air-gun pellets and a
+   .38 lead bullet at 58-101 m/s) give 0.13-0.19 J/mm² (B; the conversion to energy density is D, done here).
+
+### Not reached
+
+- Bertosa 2014 and Sekunda & Burliga (no peltast javelin mass).
+- Pritchett, *GSW* V.
+- Connolly, *JRMES* 8 (1997) 41-57.
+- Harris, *G&R* 10 (1963) 26-36 (only as cited by KLEJ).
+- Murray et al. 2010 and 2011 (only as cited).
+- Blyth 1982 (Vatican aspis): no wood thickness from a source read; the facing thickness is as cited only.
+- Hubbard & Rust 1984 (*J. Biomech.* 17: 769-776; coefficients paywalled; SEO used instead).
+- Richardson 1998 (both papers), Skov 2013 (UNL thesis, blocked), Dohrenwend 2002, Korfmann 1973 (*Sci. Am.*, restricted).
+- Sellier & Kneubuehl (page for 0.1 J/mm²; DiMaio used).
+- Olynthus X (sling bullets, javelin heads: restricted).
+- No measured speed for a 15th-c. crossbow (docs/42 §11 stands).
+- No archer's range error at the butts, and no archers' rank interval.
+- Klejnowski's Table 1 (penetration depths) is an image, not reached.
+
 ## Notes
 
 - **Item 1.** This is the document the [Janus] and Biddle papers cite as "Krause, p. 16"; the Wayback PDF has 142 pdf
@@ -3711,3 +3914,4 @@ Quotations from the period books are copied from the archive.org OCR with long s
 - **§25 (agent B5).** Loads, expenditure and resupply from the IDR 1911 paras 550-552, FM 7-10 (1949), ORO-R-13 (Korea), the *Official Records* (Gettysburg reports), Baring in Beamish and Siborne. B5 re-found Baring's 'three to four each' and 'reduced more than one half', Siborne's single ditched cart (1848 *History* pp. 305-306; the sheet cites the *Waterloo Campaign* p. 476 for the same footnote), the IDR's 'never be sent back from the firing line', Rickards's 60 rounds and 'absence of forty-five minutes' and '160 rounds to the man' in OR 27.1; the rest were checked by the sub-agent only. `fire_slackens_below_rounds` rests on La Haye Sainte and two ACW reports (B). Not reached: Hughes *Firepower*, Marshall, FM 7-10 1942/1944, H.Dv. 130/2a, Spion Kop, Arnhem, the Imjin, Chosin.
 - **§26 (agent B5).** Rates from FM 5-35 (1941) Table XCI, FM 5-34 (1962) Table 19, FM 5-31 (1943), FM 21-45 (1942), *Pionierdienst aller Waffen* (1936) and the 1959 expedient Bangalore. B5 re-found FM 5-31's 'two and one-half sections each hour' and FM 21-45's 'fair protection in about 10 minutes' and 'about an hour and a half'; Table XCI, Table 19 and the *Pionierdienst* figures were checked by the sub-agent only. It replaces the docs/20 §4-§6 D values for probe and detector (7-20x too fast against a party's rate) and the Bangalore placing time where a source gives one. No hand wire-cutting rate and no hedgerow-gap time were found. Not reached: the British *Manual of Field Engineering* 1911 and 1933 (image-only scans), MTP 30, FM 5-25 (1945).
 - **§27 (agent B5).** The ballistics stand on the Graz trials of original arms (Krenn, *Military Consultant Review* / MCR, the open translation); B5 re-found the 454 m/s mean, the ~2.5 m/s per metre deceleration and the Augsburg breastplate (907 J, 'only with bruises'); the table values (Tables 1-2) and the drill and order books (de Gheyn 1607, Barriffe, Turner 1683, Orrery 1677, Smythe and Barwick 1590-94, Barret 1598, Lee's 1590 proof) were checked by the sub-agent only. The meaning of Krenn's 'PS' column (perforation or indent) is unsettled; `E1_ball_mild_j` and `n_ball` are D from it. No period count of misfires and no period timing of the loading drill was found; `reload_s` 60 s rests on Eltis as cited (B). Not reached: Kalaus 1989 (the Graz report itself), Hall 1997, Williams 2003, the 1594 letter, Elton, Venn.
+- **§28 (agent B5).** Klejnowski's range series (31.7 m by hand, 49.22 m with the loop, and his 'highly questionable' on Reffye's gain) re-found by B5; Junkelmann (*Die Legionen des Augustus*), Milks et al. 2019, Seo et al. (Cd), Chow et al. (release speeds), Polybius, Xenophon and DiMaio were checked by the sub-agent only. Launch speeds from ranges and the drag share of range are the sub-agent's point-mass calculation (D). §28.6 answers J1's docs/49 §10 list item by item, as the coordinator asked: crossbow bolt speed, the archer's range error, the archers' and slingers' rank interval and Sellier and Kneubuehl's page are not reached. Not reached besides: Bertosa 2014, Pritchett *GSW* V, Connolly 1997, Murray et al. 2010-11 (as cited only), Richardson 1998, Skov 2013, Korfmann 1973, Olynthus X, Klejnowski's Table 1 (an image).
