@@ -32,9 +32,15 @@ after `tools/rbq run --` are the arguments to pass directly to that binary.
 | Pack | Coverage |
 | --- | --- |
 | **1944** | The original calibration set, from infantry and command drills to armour and field engineering. Examples include Lanzerath, Brécourt, Singling, Kommerscheidt, La Fière, and Omaha Dog White. [Sources and vignettes](docs/03-sources-and-vignettes.md) · [Platforms](docs/14-platforms.md) |
-| **1916** | A Western Front night raid and a wire-shelling drill. [Era notes](docs/06-eras.md#the-1916-pack-and-the-raid-as-built-2026-12-08) |
+| **Classical** | Greek spearmen on open ground and around a rocky outcrop. [Greek ridge pair](docs/29-classical.md) |
+| **1863** | Little Round Top and two mounted courier scenarios at Marsh Creek. [Infantry](docs/25-acw-1863.md) · [Scouts and couriers](docs/30-scouting-1863.md) |
+| **1916** | A Western Front night raid, a wire-shelling drill and the D1 Mark I scenario at Flers with its infantry-only comparison. [Era notes](docs/06-eras.md) · [Mark I pair](docs/33-mark-i-1916.md) |
+| **1943 Pacific** | Jungle patrols by day, at dusk and at night. [Patrol scenarios](docs/32-jungle-patrol.md) |
+| **1991** | An armour encounter on desert ground in a sandstorm. [73 Easting scenario](docs/35-desert-1991.md) |
 | **Napoleonic** | Maida, Hougoumont, Quatre Bras, and formation drills for infantry and cavalry. [Napoleonic model and results](docs/07-napoleonic.md) |
 | **1973** | Valley of Tears: the 77th Battalion's ramps and Ben-Hanan's flank force against 60 Syrian tanks, 9 October 1973. Calibrated on outcome, tank losses, exchange ratio and engagement range. [Scenario notes](docs/24-golan-1973.md) |
+
+The [built-in pack list](data/eras/packs.toml) controls which packs the CLI discovers automatically. Additional packs on disk can be loaded with `--pack DIR`.
 
 Scenarios and validation bands live in [`data/eras/`](data/eras/). The CLI selects the pack
 from the named scenario. Use `--era ID` for pack-wide commands and `RB_WIP=1` to include
