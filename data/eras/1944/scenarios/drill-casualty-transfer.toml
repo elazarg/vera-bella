@@ -1,0 +1,53 @@
+# Non-combat fixture for rb run --scenario drill-casualty-transfer --log.
+# The exercise controller assigns the medic the transfer, with no opposing force.
+order = 399
+status = "wip"
+title = "Casualty transfer"
+subtitle = "Training field · patient transfer to an aid post"
+section = "drill"
+group = "Casualty care"
+summary = "Carry a simulated patient who cannot walk to the Aid Post and set them down"
+look_for = "The medic lifts the practice patient, walks to the Aid Post, and sets the patient down."
+
+[gallery]
+limit_s = 90
+
+[points]
+aid_post = [16, 44]
+
+[map]
+size_m = [32, 64]
+cell_m = 2
+
+[[force]]
+side = "us"
+name = "Aid detail"
+echelon = "team"
+at = [16, 20]
+facing = "north"
+
+[[force.man]]
+role = "Medic"
+weapon = "M1 carbine"
+at = [16, 20]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+at = [16, 21]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = "aid_post"
+
+[[outcome.end]]
+label = "Aid Post arrival"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 0.5 }
+at_rest = { side = "attacker", after_s = 0 }
+
+[[outcome.end]]
+label = "transfer incomplete"
+result = "time_limit"
+time_up = true

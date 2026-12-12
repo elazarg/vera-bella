@@ -39,6 +39,8 @@ use rb_core::world::World;
 use rb_core::{PersonId, Rng, Side, UnitId, V2};
 use std::collections::BTreeMap;
 
+pub(crate) mod care;
+
 /// A training-field drill: a scenario of section `Drill`, whatever its name (a copy of a drill
 /// file under another name is the same drill).
 pub fn is_drill(sc: &Scenario) -> bool { sc.section == Section::Drill }
