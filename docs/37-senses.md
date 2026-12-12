@@ -582,3 +582,44 @@ freshness: rb-senses, O1's successor; keeping touch: I3/I4) is named there.
 - 73 Easting: the berm height against the turret, and the crews out of their vehicles (§8.6); both
   the scenario's, each with its own claim record.
 - Tank main-gun rounds per kill needs rounds counted by round type (`stats.rs`, T2's).
+
+### 8.11 Knowing the enemy as the enemy: design for the next senses agent (not built)
+
+The finding (J1 docs/49 §9; E9, E10): `IDENT_RANGE` (150 m, a `Param`, grade D, "uniform/helmet
+shape readable") caps the range at which a man marks a seen man, or a formed body
+(`formations.rs`: `range + radius < IDENT_RANGE * light`), as enemy, unless he is firing inside
+the enemy cone or is mounted (`IDENT_RANGE_MOUNTED` 400 m, coats). So every opening is at
+~149 m: Agincourt's archers never loose at 200 m, Rorke's Drift and Agincourt open at 149 m.
+
+The rule, stated generally. A side is known when *any* of these holds, each a channel of what is
+seen or known, not a range:
+
+1. **Detail resolved** (today's rule, made the optics path's): the cycles across the man,
+   N = f*(C_app) H / R with H his height (§8.2), reach Johnson's identification level
+   (N50 = 6.4 for "which side", Johnson 1958, B; the eye's f* in clear day gives ~150-180 m for a
+   standing man, the old number, so it stays where it was calibrated). Night, fog, smoke and a
+   sight's magnification then move it by the same law as detection (a 6x binocular: ~900 m).
+2. **The body's form**: a formed body (`SawFormation`) is identified by its size and order at the
+   range where its *width* resolves the same N: a company front of 100 m is "a formed body in the
+   enemy's dress and order" far beyond a single helmet. Per pack: `ident_formed_m` per the era's
+   manuals (a battalion in line known at 1,000-1,500 paces in the black-powder drill books, a
+   column's dust and glitter farther; to be sourced per era, D until then). The 1944 open order
+   gives no form: absent key = today's single-man rule.
+3. **Colours, standards, coats**: `ident_mounted_m` (today's 400 m) generalised to
+   `ident_colours_m` for armies that carry them (standards, banners, livery: medieval, horse and
+   musket; none in 1944).
+4. **Where it comes from and what he was told**: a body moving from inside the believed enemy
+   front toward his own line, in the sector his orders name, with no friend expected there, is
+   marked enemy (`belief.threat_bearing`, the order's front, no friendly unit believed in that
+   sector). This is what Agincourt's and Rorke's Drift's observers knew: nobody else was coming
+   from there. Fratricide comes from the failure of exactly this (a friend where none is
+   expected), so the rule must read the friendly units *believed* in the sector, not the truth.
+
+Data and identity: the keys are optional `[params]` per pack (`IDENT_FORMED_M`,
+`IDENT_COLOURS_M`, and a switch `IDENT_BY_FRONT`); `IDENT_RANGE` becomes a `Tunable` with the
+same 150 m; absent keys leave every run bit-identical (fingerprint as §8.8). What it should do to
+the three openings: Agincourt's archers know the advancing French as enemy at their first sight
+of the formed body (rule 2 or 4), so the opening is set by the bow's own range and the order to
+loose, not by 150 m; Rorke's Drift likewise by the defenders' fire order (the Zulu came from the
+believed front); the 1944 battles unchanged (open order, no colours, keys absent). Measure: the
+three openings (J1's, E9's, E10's bands) before and after, with the panel of §8.9 for the rest.
