@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Reproduce the Belfast administrative time split in docs/research/rvh/protocol.md."""
+from argparse import ArgumentParser
+from collections import Counter, defaultdict
+import csv
+from datetime import date, timedelta
+from hashlib import sha256
+import io
+import json
+from pathlib import Path
+from statistics import mean, median
+import subprocess
+from urllib.request import urlopen
+import xml.etree.ElementTree as ET
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+STUDY = Path("docs/research/rvh")
+LOCK = STUDY / "forecast.json"
+URL = "https://www.proni.gov.uk/files/proni/2025-12/RVH%20Spreadsheet%20%281%29.xlsx"
+PIN = "d6e6d78f148780a794e9c4bd7b307bd5f8f327565686c5c3fb98523dd0ed6657"
+START, END = date(1914, 9, 1), date(1916, 11, 30)
+HORIZON = 30
+
+
+def phase(day):
+    if day < date(1915, 12, 1):
+        return "fit"
+    if day < date(1916, 1, 1):
+        return "gap"
+    return "test" if day < date(1916, 11, 1) else "followup"
+
+
+def excel(cell):
+    if cell is None or cell.get("t", "n") != "n":
+        return None
+    value = float(cell.findtext("{*}v", "nan"))
+    if not value.is_integer() or not 0 < value < 100000:
+        return None
+    day = date(1899, 12, 30) + timedelta(days=int(value))
+    return day if START <= day <= END else None
+
+
+def load(local, reveal):
+    if local:
+        content = local.read_bytes()
+    else:
+        with urlopen(URL, timeout=30) as response:
+            content = response.read(1_000_000)
+    if sha256(content).hexdigest() != PIN:
+        raise ValueError("unexpected register snapshot")
+    with zipfile.ZipFile(io.BytesIO(content)) as book:
+        sheet = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
+    rows, undated = defaultdict(list), 0
+    for row in sheet.findall(".//{*}row")[1:]:
+        fields = {c.get("r")[0]: c for c in row.findall("{*}c") if c.get("r")[0] in "GHK"}
+        if "K" not in fields or not fields["K"].findtext("{*}v"):
+            continue
+        day = excel(fields.get("G"))
+        if day is None:
+            undated += 1
+            continue
+        # Never decode a test outcome during the freeze. No row-level export.
+        observe = phase(day) == "fit" or (reveal and phase(day) == "test")
+        end = excel(fields.get("H")) if observe else None
+        elapsed = (end - day).days if end and end >= day else None
+        rows[day].append(elapsed)
+    return dict(sorted(rows.items())), undated
+
+
+def estimate(values):
+    n = len(values)
+    return dict(known=n, p=mean(v <= HORIZON for v in values),
+                capped_days=mean(min(v, HORIZON) for v in values))
+
+
+def freeze(rows, undated):
+    fit = {d: v for d, v in rows.items() if phase(d) == "fit"}
+    split = median(len(v) for v in fit.values())
+    records = [v for vs in fit.values() for v in vs if v is not None]
+    pooled = estimate(records)
+    models = {}
+    for group in ("small", "large"):
+        values = [v for vs in fit.values() if (len(vs) <= split) == (group == "small")
+                  for v in vs if v is not None]
+        models[group] = estimate(values) if values else dict(pooled, known=0)
+    test = {str(d): dict(arrivals=len(vs), group="small" if len(vs) <= split else "large")
+            for d, vs in rows.items() if phase(d) == "test"}
+    return dict(source=URL, source_sha256=PIN, horizon=HORIZON, undated=undated,
+                protocol_sha256=sha256((ROOT / STUDY / "protocol.md").read_bytes()).hexdigest(),
+                counts=Counter(phase(d) for d, vs in rows.items() for _ in vs),
+                fit_dates=len(fit), split=split, pooled=pooled, models=models, test=test)
+
+
+def evaluate(rows, fixed):
+    days, n, yes = [], 0, 0
+    for key, item in fixed["test"].items():
+        values = [v for v in rows[date.fromisoformat(key)] if v is not None]
+        if not values:
+            continue
+        n += len(values)
+        yes += sum(v <= HORIZON for v in values)
+        item_scores = dict(month=key[:7], known=len(values), observed=estimate(values)["capped_days"])
+        for name, model in (("pooled", fixed["pooled"]), ("candidate", fixed["models"][item["group"]])):
+            item_scores[name] = mean((model["p"] - int(v <= HORIZON))**2 for v in values)
+            item_scores[name + "_days"] = model["capped_days"]
+        days.append(item_scores)
+    if not days:
+        raise ValueError("no observable test dates")
+    def scores(sample, by_record=False):
+        def average(k):
+            if by_record:
+                return sum(d[k] * d["known"] for d in sample) / sum(d["known"] for d in sample)
+            return mean(d[k] for d in sample)
+        return dict(pooled=average("pooled"), candidate=average("candidate"),
+                    delta=average("candidate") - average("pooled"))
+    months = sorted({d["month"] for d in days})
+    leave_out = {m: scores([d for d in days if d["month"] != m])["delta"]
+                 for m in months if len(months) > 1}
+    total = fixed["counts"]["test"]
+    return dict(active_dates=len(fixed["test"]), observed_dates=len(days), entries=total,
+                known=n, unknown=total-n, within_deadline=yes, fraction_bounds=[yes/total, (yes+total-n)/total],
+                by_date=scores(days), by_record=scores(days, True), omit_month_delta=leave_out,
+                capped_days_by_date={k: mean(d[k] for d in days) for k in ("observed", "pooled_days", "candidate_days")})
+
+
+def calendar(rows, output):
+    with output.open("x", newline="") as file:
+        writer = csv.writer(file, lineterminator="\n")
+        writer.writerow(["date", "phase", "indexed_starts", "known", "within_30_days"])
+        for offset in range((END-START).days + 1):
+            d = START + timedelta(days=offset)
+            vs = rows.get(d, [])
+            valid = [v for v in vs if v is not None]
+            fields = [len(valid), sum(v <= HORIZON for v in valid)] if phase(d) in ("fit", "test") else ["", ""]
+            writer.writerow([d, phase(d), len(vs), *fields])
+
+
+def main():
+    p = ArgumentParser(description=__doc__)
+    p.add_argument("action", choices=["freeze", "score"])
+    p.add_argument("--local", type=Path)
+    p.add_argument("--out", type=Path, required=True, help="directory for new files")
+    a = p.parse_args()
+    a.out.mkdir(exist_ok=True, parents=True)
+    if a.action == "freeze":
+        fixed = freeze(*load(a.local, False))
+        with (a.out / "forecast.json").open("x") as file:
+            json.dump(fixed, file, indent=2)
+            file.write("\n")
+        print(f"Locked {len(fixed['test'])} active dates. Commit the forecast before scoring.")
+        return
+    def git(*args):
+        return subprocess.check_output(["git", "-C", ROOT, *args])
+    commits = git("log", "--reverse", "--format=%H", "--diff-filter=A", "--", LOCK).decode().splitlines()
+    if not commits:
+        p.error(f"no forecast committed at {LOCK}")
+    fixed = json.loads(git("show", commits[0] + ":" + str(LOCK)))
+    if fixed != freeze(*load(a.local, False)):
+        p.error("the protocol, frame or forecast differs from the first commitment")
+    rows, _ = load(a.local, True)
+    result = dict(forecast_commit=commits[0], **evaluate(rows, fixed))
+    calendar(rows, a.out / "calendar.csv")
+    with (a.out / "results.json").open("x") as file:
+        json.dump(result, file, indent=2, allow_nan=False)
+        file.write("\n")
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
