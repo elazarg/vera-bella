@@ -2615,3 +2615,200 @@ grade = "D"
 quote = "Cort verhael: \"zijnder diueersche ghevanghenen inde stadt in verscheyden plaetsen gheuangen ghelept\" (page image p. 9), https://archive.org/details/ned-kbn-all-00014696-001"
 why = "'some' and 'diverse' prisoners, no count; wide"
 role = "held_out"
+
+# -------------------------------------------------------------------------------- docs/43 §16: La Haye Sainte, 18 June 1815 (agent B5)
+
+# La Haye Sainte (docs/43 §16): ammunition as the visible constraint. Sub-agent "lhs" for B5; Baring (Beamish II App.
+# XXI) and Siborne 1848 quotations re-found by B5. Pack napoleonic. t0 = the first French assault (~13:30). Rounds a man
+# at the start (40-80, D) and the failure of resupply (no rifle rounds arrive) are INPUTS; everything below is held out.
+# Band 11 rests on a garbled OCR row of Schwertfeger p. 630: read the page image before freezing it. Written blind.
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "event_share"
+label = "orchard abandoned by the KGL during the first assault"
+lo = 0.7
+hi = 1.0
+source = "Beamish II (1837) App. XXI pp. 454-455 (Baring, tr. from HMJ 1831)"
+grade = "A"
+quote = "\"It was not possible for our small disjointed numbers fully to withstand this furious attack of such a superior force, and we retired upon the barn\" p. 454; \"the orchard I did not again occupy\" p. 455, https://archive.org/details/historykingsger00beamgoog"
+why = "the one recorded case: three companies left the orchard for the barn under two columns; share of runs in which no KGL man holds the orchard hedge at the end of the first assault (t0 to ~t0+1 h)"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "defender_holds"
+label = "buildings still held by the KGL at the end of the first assault"
+lo = 0.6
+hi = 1.0
+source = "Beamish II p. 455 (Baring); Siborne 1848 p. 256"
+grade = "A"
+quote = "\"Notwithstanding this misfortune, the farm-house itself was still defended by lieutenants George Groeme and Carey, and ensign Frank.\" p. 455, https://archive.org/details/historykingsger00beamgoog"
+why = "the garden and orchard were lost and most of the battalion swept off, but the buildings held; share of runs with KGL in the quadrangle and no French inside at ~t0+1 h; lower bound low because the margin was small"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "event_count"
+label = "French assaults on the farm before it falls"
+lo = 3
+hi = 5
+source = "Beamish II App. XXI pp. 454-459 (Baring)"
+grade = "A"
+quote = "\"This attack may have lasted about an hour and a half, when the French, tired from their fruitless efforts, again fell back.\" p. 458, https://archive.org/details/historykingsger00beamgoog"
+why = "Baring describes four assaults; 3-5 allows for counting a lull within an attack; distinct French advances to the walls separated by a withdrawal, t0 to the fall"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "event_time"
+label = "first French assault to the KGL order to leave the yard (s)"
+lo = 12600
+hi = 19800
+source = "Siborne 1848 pp. 248, 304; Schwertfeger 1907 I p. 620; Baring's intervals (Beamish II pp. 455-458)"
+grade = "B"
+quote = "Siborne p. 248: \"It might then be about half-past one, or perhaps a quarter before two o'clock\"; p. 304: \"It was now about six o'clock\" (https://archive.org/details/historyofwarinfr00sibouoft); Schwertfeger p. 620: \"Gegen 6½ Uhr waren die Franzosen Herren des so lange vergeblich bestürmten Bollwerks\" (OCR normalised)"
+why = "13:30-13:45 to 18:00-18:30 gives 4.25-5 h; Baring's durations sum to ~4.5-5 h; widened to 3.5-5.5 h; Kincaid's and Charras's ~16:00 not admitted (contradicted by Baring's sequence)"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "ammo_fraction_left"
+new_metric = true
+label = "rifle rounds left over rounds issued, KGL garrison, at the end of the second assault"
+lo = 0.30
+hi = 0.50
+source = "Beamish II App. XXI p. 456 (Baring); HMJ 1831 p. 78"
+grade = "A"
+quote = "\"my greatest anxiety was respecting the ammunition, which, I found, in consequence of the continued fire, had been reduced more than one half.\" p. 456, https://archive.org/details/historykingsger00beamgoog"
+why = "'more than one half' spent gives < 0.5 left; 0.3 below because it was not yet critical; fraction over the rifle-armed men in the post after the second assault (~t0+2.5 h)"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "defender_rounds_left_per_man"
+new_metric = true
+label = "mean rifle rounds left a man at the count after the third assault"
+lo = 2
+hi = 6
+source = "Beamish II App. XXI p. 458 (Baring); HMJ 1831 p. 80"
+grade = "A"
+quote = "\"on counting the cartridges, I found that, on an average, there was not more than from three to four each!\" p. 458, https://archive.org/details/historykingsger00beamgoog"
+why = "3-4 as counted, widened by one each way; mean over rifle-armed men present at the end of the third assault (~t0+4 h)"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "resupply_requests"
+new_metric = true
+label = "requests for ammunition sent to the rear by the garrison commander"
+lo = 4
+hi = 6
+source = "Beamish II App. XXI pp. 456-459 (Baring)"
+grade = "A"
+quote = "\"I sent again to the rear with the positive statement that I must and would leave the place if no ammunition was sent me. This was also without effect.\" p. 459, https://archive.org/details/historykingsger00beamgoog"
+why = "three by officer messenger, then 'most urgent representations', then the final message: 5, ±1; t0 to the fall; the model must let a commander ask"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "barn_fires"
+new_metric = true
+label = "fires set in the barn by the French and put out by the garrison before the fall"
+lo = 1
+hi = 3
+source = "Beamish II App. XXI pp. 457, 459 (Baring); Siborne 1848 pp. 293-294, 306"
+grade = "A"
+quote = "\"The contest commenced at the barn, which they again succeeded in setting on fire. It was extinguished, luckily, in the same manner as before.\" p. 459, https://archive.org/details/historykingsger00beamgoog"
+why = "two fires, both put out (third and last assaults); count of barn fires extinguished, t0 to the fall"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "event_count"
+label = "French killed at the open barn entrance in the second assault"
+lo = 10
+hi = 30
+source = "Beamish II App. XXI p. 455 (Baring)"
+grade = "A"
+quote = "\"the most obstinate contest was carried on where the gate was wanting, and where the enemy seemed determined to enter. On this spot seventeen Frenchmen already lay dead\" p. 455, https://archive.org/details/historykingsger00beamgoog"
+why = "17 'already' (possibly more by the end); French killed within ~5 m of the west barn opening during the second assault"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "event_share"
+label = "runs in which the first lasting French entry is by the west side or over the roofs, not the road gate"
+lo = 0.5
+hi = 1.0
+source = "Siborne 1848 pp. xxii-xxiii, 306-307; Waterloo Letters No. 179 p. 407"
+grade = "B"
+quote = "Siborne p. xxiii: \"It was here where the French penetrated, and it was from this side that they ultimately gained possession of the farm. They never effected an entrance from the 'Charleroi road.'\" https://archive.org/details/historyofwarinfr00sibouoft"
+why = "Siborne and Graeme put the entry at the west barn opening and the roofs; Schwertfeger and the French plaque have the road gate broken by engineers; lo 0.5 for that dispute"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "side_count"
+side = "defender"
+what = "incapacitated"
+share = true
+label = "2nd Light Bn NCOs and men killed+wounded+missing by the end of the slice, share of 386"
+lo = 0.25
+hi = 0.50
+source = "Schwertfeger 1907 I pp. 630-631 (from the Hanover lists 1837/42 and medal rolls)"
+grade = "B"
+quote = "loss table row for the 2nd Light Bn: \"386 46 80 29 15[5]\" (strength, killed, wounded, missing, total; garbled OCR, check the page image), https://archive.org/details/geschichtederkn01schwgoog"
+why = "155/386 = 0.40 for the whole day, some later in the hollow road; 0.25-0.50 for both and for the OCR doubt; missing counted as lost to the post"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "event_time"
+label = "from the garrison's mean falling to 4 rounds or fewer a man to the order to leave the yard (s)"
+lo = 900
+hi = 5400
+source = "Beamish II App. XXI pp. 458-459 (Baring); Siborne 1848 pp. 306-307"
+grade = "B"
+quote = "\"Our fire gradually diminished, and in the same proportion did our perplexity increase; already I heard many voices calling out for ammunition\" p. 459, https://archive.org/details/historykingsger00beamgoog"
+why = "the count came after the third assault (~17:30) and the post fell in the next (~18:00-18:30): 15 min to 1.5 h; tests that the fall follows the stock running out"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "fire_rate_ratio"
+new_metric = true
+label = "KGL garrison shots a minute in the last assault over those in the third"
+lo = 0.1
+hi = 0.6
+source = "Beamish II App. XXI p. 459 (Baring)"
+grade = "C"
+quote = "\"Our fire gradually diminished\" p. 459, https://archive.org/details/historykingsger00beamgoog"
+why = "3-4 rounds a man against a 1.5 h third assault implies the last assault's fire was a fraction of the third's; no count, hence C and wide"
+role = "held_out"
+
+[[band]]
+pack = "napoleonic"
+scenario = "la-haye-sainte-1815"
+metric = "share_at"
+label = "2nd Light NCOs and men still under Baring's command at the end of the slice, share of 386"
+lo = 0.08
+hi = 0.40
+source = "Beamish II pp. 354-355 (narrative) and App. XXI p. 462 (Baring); Schwertfeger I p. 630"
+grade = "C"
+quote = "\"Out of nearly four hundred men, with which I commenced the battle, only forty-two remained effective.\" p. 462, https://archive.org/details/historykingsger00beamgoog"
+why = "42 at night is the floor (~0.1, after more fighting in the hollow road); many dispersed in the first assault; 0.40 below the non-casualty share (0.6)"
+role = "held_out"

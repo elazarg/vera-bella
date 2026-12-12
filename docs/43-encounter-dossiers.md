@@ -3698,7 +3698,7 @@ orderlies. No mine detectors - One Coy Comd missing."
 ### 14.8 What this encounter tests and what it needs that the model lacks
 
 **Tests:** a path through mines by hand with no detector at night (docs/20 §4 `Probe`, rate and find chance, grade D;
-docs/42 §29 for the rates); a lane known only to those shown it; Bangalores placed under MG fire, with misfire; men
+docs/42 §26 for the rates); a lane known only to those shown it; Bangalores placed under MG fire, with misfire; men
 keeping to an untaped path in twilight and strays onto mines; flank MGs suppressed by one MMG and a small party
 (docs/42 §19); the garrison's surrender in the casemates (docs/42 §20); the assault's loss share.
 
@@ -3787,7 +3787,7 @@ the Irish ambushes (thin numbers on the Irish side).
 pike and a musket); pike, sword and clubbed musket at the crest of a breach; hand grenades and thrown obstacles
 (ashes, caltrops, stones, fire-hoops); case and chain shot from flanking bastions; an assault timed by the tide,
 wading a channel at low water; a sluice released into the retreat; dusk under a full moon with fires lit on the
-walls; a deliberate "fall flat" order against the attackers' volley. The numbers for the weapons are docs/42 §24.
+walls; a deliberate "fall flat" order against the attackers' volley. The numbers for the weapons are docs/42 §27.
 
 **Slice in space.** The west front of the old town: Sand-hill bulwark and the breach under it, with the abandoned
 false-bray at its foot; the old-town curtain from Sand-hill to the Schottenburch redoubt; the flanking works
@@ -3940,7 +3940,7 @@ courage"); repeated waves beaten off; a defender outnumbered 5:1 holding by posi
 §23); officer losses in a storm (docs/42 §21).
 
 **Needs (one line each):**
-- a matchlock musket and caliver row (rate, misfire, match at night) for both sides (docs/42 §24);
+- a matchlock musket and caliver row (rate, misfire, match at night) for both sides (docs/42 §27);
 - pike-and-shot drill, and one man carrying pike and musket ("double arms");
 - fighting at the crest of a breach: slope, height and the advantage of standing above;
 - thrown obstacles: ashes (blinding), caltrops, stones, fire-hoops, grenades;
@@ -3949,7 +3949,7 @@ courage"); repeated waves beaten off; a defender outnumbered 5:1 holding by posi
 - a "fall flat" order that cuts exposure to a volley;
 - a lit perimeter and full moonlight (the night rules of docs/37);
 - case and chain shot from flanking guns;
-- a breastwork thrown up in 15 minutes (docs/42 §29 for rates);
+- a breastwork thrown up in 15 minutes (docs/42 §26 for rates);
 - a georeferenced 1602 plan (the ground is missing).
 
 ### 15.9 Proposed bands (pack "1600" on "napoleonic", scenario `ostend-west-storm`)
@@ -3987,3 +3987,240 @@ courage"); repeated waves beaten off; a defender outnumbered 5:1 holding by posi
 **Held out.** Every band; in particular the duration, the number of repulses, either side's losses and their ratio,
 the melee and rout shares, the officers killed. Bands 8-11 are disputed by a factor of about 3: they are there to
 catch a model far outside the record, not to be fitted.
+
+## 16. La Haye Sainte, 18 June 1815: the farm under the 2nd Light Battalion KGL, from the first French assault (~13:30) to the order to leave the yard (~18:00-18:30) (agent B5)
+
+Written blind to the model (no runs, no panel files, no render output) by research sub-agent "lhs" of B5, 2026-12-12.
+B5 re-found the key quotations of Baring (Beamish II) and Siborne (1848) in the archive.org texts. Chosen as the action in
+which **the supply of ammunition is the visible, documented constraint**: the commander counted his rounds as a stock,
+asked five times for more and got none, and gave the post up when the fire "gradually diminished". Casualty care plays
+almost no part in the record (§16.1); this dossier serves the ammunition sheet (docs/42 §25) and, in part, the care
+sheet (docs/42 §24). It stands on the napoleonic pack, beside Hougoumont (the same day, a walled farm).
+
+**The weak point first.** The commander's own account was reached, in the German original and the 1837 English
+translation. It is the backbone, and it is one man's account written "a few weeks" after the battle. It gives no clock
+times after "shortly after noon", only durations ("half an hour", "about an hour", "an hour and a half"), which must be
+joined to the army-wide clock of Siborne and Schwertfeger. **Not reached:** Lindau's memoir (the 2009 English edition is
+lending-only; the German of 1846 was not found as open text; one sentence seen via a snippet of Kershaw 2014); Adkin,
+*Waterloo Companion*; Simms, *The Longest Afternoon*; Barbero, *The Battle*; Glover, *Waterloo Archive*; the *Wellington
+Dispatches* morning state; every French primary account (13e léger, Lt Vieux of the engineers, the Donzelot and
+Alix/Quiot division reports). French strengths and losses are **not established**. Two figures need care:
+- **The 42.** Baring's "only forty-two remained effective" counts the men left **with him at night**, not the number
+  who got out of the farm, though Charras (1857) and later writers read it that way.
+- **The day's losses.** Schwertfeger's loss table comes from a badly scanned page: the row must be read on the page
+  image before band 11 is frozen.
+
+### 16.1 Why this encounter, and the slice
+
+**What is new: ammunition as a stock that runs out.**
+- After the second assault more than half was gone; after the third, an average of 3-4 rounds a man was left.
+- He sent at least five messages to the rear; none brought rifle rounds. The rifles could not use the ordinary
+  infantry cartridge ([HMJ] editor's note), and the one cart of rifle ammunition for both light battalions had gone into
+  a ditch on the Brussels road ([SIB] p. 305 n.; [BEA] p. 363).
+- Reinforcements did get in: two companies of the 1st Light, the skirmishers of the 5th Line, 200 Nassauers.
+- The farm was lost when the fire "gradually diminished" and the French climbed the roofs and walls.
+
+**Also tested:** a walled farm with a barn opening that had no gate; two barn fires put out with the Nassauers' camp
+kettles; a close fight at a doorway (17 French dead on one spot); a withdrawal through a narrow house passage.
+
+**Casualty care.** The record shows almost none. Wounded men stayed at their posts ("So long as our officers fight,
+and we can stand, we will not stir from the spot", [BEA] p. 457); Lindau fought on with two head wounds bound with a
+cloth; wounded men left in the dwelling-house were shot when it was entered ([WL] No. 180); one surgeon (G. Heise) is on
+the officers' list ([BEA] p. 463). No evacuation is described. The model needs lightly wounded men who keep fighting,
+and wounded who are lost with the building.
+
+**Slice in space.** About 450 m N-S × 300 m E-W, centred on the farm (50.6780 N, 4.4119 E), from the south end of the
+orchard (~50.6755) to the crossroads with the Ohain road (50.6804); with the sandpit east of the chaussée and the hollow
+road behind the farm.
+
+**Slice in time.** t0 = the first French assault on the orchard: Siborne's d'Erlon advance "about half-past one, or
+perhaps a quarter before two" (p. 248); Baring has "shortly after noon" by his own watch. The slice ends at the order to
+leave the yard, about 18:00-18:30 (Siborne p. 304 "about six o'clock"; Schwertfeger p. 620 "gegen 6½ Uhr"). Kincaid and
+Charras date the fall much earlier (§16.7).
+
+### 16.2 Sources and grades
+
+| Key | Source | Reached? | Grade |
+|---|---|---|---|
+| [HMJ] | G. Baring, "Erzählung der Theilnahme des 2ten leichten Bataillons der königl. deutschen Legion an der Schlacht von Waterloo", *Hannoversches militairisches Journal* 1831, 2. Heft, pp. ~69-88, https://archive.org/details/hannoverschesmi00unkngoog | text (OCR; pages from running heads, ±1) | A ("wenige Wochen nach jenen denkwürdigen Tagen als Privatmittheilung", p. 69) |
+| [BEA] | N. L. Beamish, *History of the King's German Legion* vol. II, 1837: narrative pp. 352-370; App. XXI pp. 453-462 = the English translation of [HMJ]; officers pp. 463-464; Guelphic medal list p. 514, https://archive.org/details/historykingsger00beamgoog | text | narrative B; App. XXI A in translation |
+| [SIB] | W. Siborne, *History of the War in France and Belgium in 1815*, 3rd ed. 1848: the farm pp. 206-208; actions pp. 248, 255-256, 280-281, 293-294, 304-308; reply to Gleig pp. xxii-xxiii, https://archive.org/details/historyofwarinfr00sibouoft | text | B (he lived at the farm six months, p. xxii) |
+| [WL] | H. T. Siborne (ed.), *Waterloo Letters*, 1891: editor's note pp. 403-405; Graeme No. 179 (1842) pp. 406-408; No. 180 (extract, June 1815) pp. 408-409; Leach No. 160 p. 365, https://archive.org/details/waterlooletterss00sibo | text | No. 180 A; No. 179 and Leach D (25+ years on); editor B |
+| [KIN] | J. Kincaid, *Adventures in the Rifle Brigade*, 1830, pp. 332-339, https://archive.org/details/adventuresinrif00kincgoog | text | D (participant next door, 15 years on) |
+| [SCH] | B. Schwertfeger, *Geschichte der Königlich Deutschen Legion 1803-1816* I, 1907: farm p. 589; defence pp. 603-620; losses pp. 630-631; arms p. 63; Rügen issue p. 85, https://archive.org/details/geschichtederkn01schwgoog | text (two-column OCR, garbled in places) | B (Hanover lists of 1837/42, medal rolls) |
+| [CHA] | J.-B.-A. Charras, *Histoire de la campagne de 1815: Waterloo*, 1857, p. 277, https://archive.org/details/histoiredelacamp00char | text | B (French side; his timing disputed) |
+| [HAR] | *Recollections of Rifleman Harris*, 1848, pp. 26-27, https://archive.org/details/recollectionsofr00harr | text | D (95th, 1808: an analogue for the rifleman's load) |
+| [KER], [SIM] | Kershaw 2014 quoting Lindau; Simms 2014 | search snippets only | as cited, not verified |
+| [LIN], [ADK], [GLO], [WD], French primaries | as above | **not reached** | — |
+| [OSM] | OpenStreetMap API, 2026-12-12; ids in §16.3 | data | (positions) |
+
+### 16.3 The ground
+
+From the sources:
+- A quadrangle: on the north the dwelling-house and stables; on the west stables and cow-houses; on the south
+  "principally a large barn"; a brick wall along the chaussée closes the east ([SIB] p. 207).
+- Openings: a large gate onto the road almost facing the east end of the barn, and a doorway by the house; a gate at the
+  south end of the western stables; "a large door from the west end of the great barn" into the fields ([SIB] p. 208).
+  That barn door had been "broken up ... for fire-wood" the evening before ([SIB] p. 208); Baring: "broken and burned by
+  the troops" ([BEA] p. 453).
+- A passage through the house from the yard to the kitchen-garden ([SIB] p. 208; [WL] p. 403); a pond in the yard
+  ([SIB] p. 294).
+- The orchard "about 240 yards long and 80 wide" south ([SIB] p. 207; [SCH] p. 589: 280 m), with a hedge; the garden
+  north, walled on the road side, hedged elsewhere.
+- The pioneers were sent to Hougoumont and the mule with the tools was lost: "I had not even a hatchet" ([BEA] p. 453).
+- An abatis across the road at the south end of the wall ([SIB] p. 208; [WL] p. 404), made by the 95th ([KIN]
+  pp. 332-333), held by Corporal Wiese's few men, who fell back into the yard ([BEA] p. 514).
+- The farm "lies in a hollow"; a small rise in front of the orchard hid the enemy's approach ([BEA] p. 454).
+- Loopholes: disputed (§16.7).
+
+| Point | WGS84 | How fixed |
+|---|---|---|
+| Farm buildings (quadrangle), centroid | 50.67801 N, 4.41187 E | OSM way 105616615 "Ferme de la Haie Sainte", bbox 50.67770-50.67828 N × 4.41155-4.41226 E = **64 m N-S × 50 m E-W** |
+| Barn (south range); its west door | ~50.67772 N, 4.4118 E; door ~50.67772, 4.41160 | estimated from the OSM outline and [SIB] p. 207 |
+| Road-side wall (yard and garden), east | 50.67772 → 50.67873 N along 4.4121-4.4123 E (**112 m**) | OSM way 105616622 barrier=wall |
+| Farmyard plot with the garden | bbox 50.67736-50.67881 N × 4.41070-4.41236 E (161 × 117 m) | OSM way 430920208 (modern; indicative) |
+| Orchard (1815) | ~50.6757-50.6777 N, 4.4112-4.4122 E | estimated: 240 × 80 yd south of the barn, west of the road |
+| Kitchen-garden | ~50.6783-50.6787 N, 4.4115-4.4122 E | estimated |
+| Abatis on the chaussée | ~50.6777 N, 4.4123 E | estimated: [SIB] p. 208 "in prolongation of the south wall" |
+| Sandpit and knoll (95th) | ~50.6788-50.6795 N, ~4.4128 E | estimated: east of the road opposite the garden ([SIB] p. 206); Hanoverian monument OSM way 948692730 (50.67945, 4.41248) beside it |
+| Crossroads with the Ohain road; the elm; the hollow road (1st Light) | 50.68041 N, 4.41198 E | OSM ways 513113841 / 35428814 |
+| La Belle Alliance (French line) | 50.66848 N, 4.41352 E | OSM way 425515585 |
+| Plaque: "Vers 18h30 la ferme ... fut enlevée" | 50.67791 N, 4.41229 E | OSM node 9176179495 (inscription; D) |
+
+Distances (flat-earth): farm to the crossroads 267 m; to La Belle Alliance 1,065 m; barn's south wall to the abatis
+~10 m; the yard's west wall to the hollow road behind ~250-280 m.
+
+The map format (as read from `hougoumont-1815-wall.toml`) has walls with height, thickness and material, gaps, hedges
+and orchards; it has no roofs, no doors that can be barricaded or broken, no fire and no interior passage.
+
+### 16.4 Forces by sub-unit
+
+| Unit | Men | Weapon and ammunition | State | Source |
+|---|---|---|---|---|
+| 2nd Light Bn KGL (Maj. G. Baring), 6 coys: 3 in the orchard, 2 in the buildings, 1 in the garden | "amounting, inclusive of serjeants, to three hundred and seventy-six men" ([BEA] p. 352); "did not number four hundred men" ([BEA] p. 453); 386 NCOs and men by the medal rolls ([SCH] p. 630); ~19 officers ([BEA] p. 463) | rifles, which "could not make use of the ordinary infantry ammunition" ([BEA] p. 458 n.; [SCH] p. 63). Rounds a man **not found for 1815**: 60 an infantryman in the KGL's Rügen order ([SCH] p. 85, analogue), 80 in a 95th rifleman's pouch in 1808 ([HAR] p. 27): take 40-80 (D) | slept in the farm on a wet night ([BEA] p. 453). In the first assault "the greater part reached the main position; the rest secured themselves in the farmyard and buildings" ([BEA] pp. 354-355) | A/B |
+| Lüneburg field bn (Hanoverian, Col. v. Klencke) | a battalion | muskets | arrives in the first assault, broken by cuirassiers, gone | A |
+| 2 coys 1st Light Bn KGL (Capts v. Gilsa, H. v. Marschalck), to the garden after the first assault | not given (~150 if a third of 476, D) | rifles | fresh | [BEA] p. 455; [SCH] p. 630 |
+| Skirmisher coy 5th Line Bn KGL (Capt. v. Wurmb), "in the court" | not given; Wurmb and 14 men killed on the way in ([SCH] pp. 617-618) | rifles ([SCH] p. 63) | arrives in the third assault | A/B |
+| Nassau (1st Regt; flank coys) | "two hundred" ([BEA] p. 457) or "two flank companies" ([SIB] p. 293) | muskets, their own ammunition; large field kettles | arrive in the third assault | A/B |
+| Outside: 2 coys 1st Light and a coy of Hanoverian riflemen to the right of the farm in the first assault; 1/95th in the sandpit | — | rifles | — | [SIB] p. 255 |
+| French, first assault | one brigade in two columns ("one of which attacked the buildings, and the other threw itself in mass into the orchard", [BEA] p. 454): Quiot's (54e, 55e) per [CHA], "the left brigade of Donzelot's division" per [SIB] p. 255 | muskets | — | strengths **not reached** |
+| French, last assault (~18:00) | columns of Donzelot's division, "two columns" ([BEA] p. 458), with engineers (plaque; [SCH] pp. 618-619) | muskets; an axe at a door | — | strengths **not reached** |
+
+### 16.5 The sequence with times
+
+Clock: Siborne's and Schwertfeger's; Baring's own intervals as given.
+
+| Time | Event | Source |
+|---|---|---|
+| 17 Jun evening | the battalion occupies the farm; the barn door burnt; pioneers sent to Hougoumont; the tool mule already lost | [BEA] p. 453; [SIB] p. 208 |
+| 18 Jun dawn-11:00 | work: loopholes or apertures, the abatis | [BEA] p. 453; [WL] p. 407 |
+| ~13:30-13:45 (Baring "shortly after noon") | **Assault 1.** Skirmishers, then two columns; the orchard lost, the KGL fall back on the barn; the Lüneburgers arrive, then cuirassiers; the garden surrounded and lost; the buildings held by Lts Graeme and Carey and Ensign Frank; the Household Cavalry clear the front. Loss "besides three officers killed, and six wounded" a considerable number of men | [SIB] pp. 248, 255-256; [BEA] pp. 454-455 |
+| ~14:30 | two coys of the 1st Light sent in (garden); the orchard not re-occupied | [BEA] p. 455 |
+| +"About half an hour's respite" | **Assault 2**, "by two close columns"; at the open barn entrance "seventeen Frenchmen already lay dead" | [BEA] p. 455 |
+| after it | ammunition "reduced more than one half": **request 1**, "which was promised" | [BEA] p. 456; [SIB] p. 281 |
+| +"About an hour" (~16:00, [SCH] "gegen 4 Uhr") | columns advance: **request 2** | [BEA] p. 456; [SCH] p. 617 |
+| ~16:00-17:30 | **Assault 3.** The 5th Line skirmishers arrive (Wurmb killed); after "half an hour more" **request 3**; 200 Nassauers arrive; the barn set on fire and put out with the Nassau kettles from the pond; "This attack may have lasted about an hour and a half" | [BEA] pp. 456-458; [SCH] pp. 617-618 |
+| ~17:30 | the count: "not more than from three to four each"; "most urgent representations" (**request 4**) | [BEA] p. 458 |
+| ~18:00 ([SIB] p. 304 "about six o'clock") | **Assault 4.** The barn fired again and put out. **Request 5**: "I must and would leave the place if no ammunition was sent me". "Our fire gradually diminished". A door broken in; the French mount the roofs and walls | [BEA] p. 459; [SIB] pp. 304-307 |
+| ~18:00-18:30 | order to retire through the house to the garden; the house entered (Frank hides; wounded shot); the men go back singly to the hollow road | [BEA] pp. 459-460; [SCH] p. 620 |
+| after | in the hollow road: "Although we could not fire a shot, we helped to increase the numbers"; later to the village "in consequence of the total want of ammunition" | [BEA] pp. 460-461 |
+| night | "Out of nearly four hundred men, with which I commenced the battle, only forty-two remained effective" | [BEA] p. 462; [HMJ] p. 87 |
+
+### 16.6 The quantities
+
+| Quantity | Value (range) | Source | Quotation | Grade |
+|---|---|---|---|---|
+| 2nd Light strength at the start | 376-400 (NCOs and men 386) | [BEA] pp. 352, 453; [SCH] p. 630 | "three hundred and seventy-six men"; "did not number four hundred men" | A/B |
+| Posting | 3 coys orchard, 2 buildings, 1 garden | [BEA] p. 453 | "I posted three companies in the orchard, two in the buildings, and one in the garden" | A |
+| Assaults on the farm | 4 | [BEA] pp. 454-459 | (sequence, §16.5) | A |
+| Respite after assault 1 | ~30 min | [BEA] p. 455 | "About half an hour's respite was now given us by the enemy" | A |
+| French dead at the barn opening, assault 2 | 17 | [BEA] p. 455 | "On this spot seventeen Frenchmen already lay dead" | A |
+| Ammunition after assault 2 | more than half spent | [BEA] p. 456 | "my greatest anxiety was respecting the ammunition, which, I found, in consequence of the continued fire, had been reduced more than one half" | A |
+| Interval before assault 3 | ~1 h | [BEA] p. 456 | "About an hour had thus passed when I discovered the enemy's columns again advancing" | A |
+| Duration of assault 3 | ~1.5 h | [BEA] p. 458 | "This attack may have lasted about an hour and a half" | A |
+| Rounds a man after assault 3 | 3-4 (mean) | [BEA] p. 458; [HMJ] p. 80 | "on counting the cartridges, I found that, on an average, there was not more than from three to four each!"; "der Mann im Durchschnitte nur noch 3 bis 4 Stück hatte" | A |
+| Rounds a man at the start | 40-80 (not found for 1815) | [SCH] p. 85; [HAR] p. 27 | "Jeder Infanterist war mit 60 ... Patronen ausgerüstet"; "eighty rounds of ball cartridge in my pouch" | D |
+| Requests for ammunition | 5 | [BEA] pp. 456-459 | "I sent off an officer with the same request. This was as fruitless as the other two applications" | A |
+| Rifle rounds received | 0 | [BEA] p. 363; [SIB] pp. 305-306 n. | "But no rifle ammunition was to be had; the cart which should have brought it, was upset in the general confusion"; "there existed only one cart with rifle ammunition for the two light battalions ... thrown into a ditch" | B |
+| Reinforcements | 2 coys 1st Light; the 5th Line skirmishers; 200 Nassau | [BEA] pp. 455-457 | "two hundred Nassau troops were sent me" | A |
+| Wurmb's company on the way in | captain + 14 killed | [SCH] pp. 617-618 | "wurde ihr Hauptmann Kapitän v. Wurmb ... durch einen Schuß in den Kopf und 14 Mann getötet" (OCR normalised) | B |
+| Barn fires | 2, both put out | [BEA] pp. 457, 459 | "they again succeeded in setting on fire. It was extinguished, luckily, in the same manner as before" | A |
+| Officer loss, assault 1 | 3 killed, 6 wounded | [BEA] p. 455 | "besides three officers killed, and six wounded" | A |
+| Day's loss, 2nd Light NCOs and men | 46 k, 80 w, 29 m = 155 of 386 (0.40); garbled OCR, check | [SCH] p. 630 | row "2 … 386 46 80 29 15[5]" | B |
+| With Baring at night | 42 of ~400 | [BEA] p. 462; [HMJ] p. 87 | "only forty-two remained effective" | A |
+| Time of the fall | ~18:00-18:30 | [SIB] p. 304; [SCH] p. 620 | "It was now about six o'clock"; "Gegen 6½ Uhr waren die Franzosen Herren des so lange vergeblich bestürmten Bollwerks" (OCR normalised) | B |
+| French loss at the farm | ~2,000 rank and file (an estimate) | [SIM] | "the fighting for La Haye Sainte accounted for about 2,000 French casualties among the rank and file" | as cited, not verified (D) |
+
+### 16.7 What is disputed
+
+1. **When the farm fell.** The weight is 18:00-18:30: Siborne p. 304 "about six o'clock"; Schwertfeger p. 620 "gegen 6½
+   Uhr"; the French plaque "Vers 18h30"; Baring's intervals sum to about 4.5-5 h from the first assault. Kincaid p. 338
+   ("Between three and four o'clock ... The Germans, occupying La Haye Sainte, expended all their ammunition, and fled
+   from the post") and Charras p. 277 ("Un peu avant quatre heures") put it near 16:00; Schwertfeger p. 617 n. calls the
+   earlier dating "ganz unzutreffend" (OCR garbled). Band 4 takes 3.5-5.5 h.
+2. **The start.** Baring "Kurz nach Mittag" by his watch; Siborne 13:30-13:45.
+3. **Strength.** 376 with sergeants (Beamish); "not quite 400" (Baring); 386 NCOs and men plus ~19 officers (Schwertfeger).
+4. **The 42** (see the weak point). About 231 of 386 were not casualties (Schwertfeger): most of the gap is men dispersed
+   in the first assault and later, not dead.
+5. **Nassau:** "two hundred" (Baring) or "two flank companies from the 1st regiment of Nassau" (Siborne p. 293).
+6. **Loopholes.** Beamish p. 353: "some loop-holes were made in the wall, and a scaffolding placed behind"; Siborne p. 208:
+   "Loop-holes were pierced through the walls"; Graeme ([WL] No. 179 p. 407, 1842): "We had no loopholes excepting three
+   great apertures, which we made with difficulty ... We had no scaffolding"; the enemy later took the aperture near the
+   pond and fired in through it.
+7. **Where the French got in.** Siborne pp. xxii-xxiii: "It was here [the west opening of the barn] where the French
+   penetrated ... They never effected an entrance from the 'Charleroi road.'"; Schwertfeger pp. 618-619 (from French
+   sources) and the French plaque: the road gate broken open by engineers with an axe. Band 10 is wide.
+8. **Why no ammunition.** The overturned cart (Beamish; Siborne's Hanoverian informant); the calibre (the HMJ editor);
+   Siborne's own doubt that the road was cut: communication was "frequently open" and reinforcements got through
+   (p. 305 n.).
+9. **The barn straw:** Graeme (p. 407): carried off in the night, "a fortunate circumstance"; the barn was fired twice all
+   the same.
+10. **The first attackers:** Quiot's brigade ([CHA]) or "the left brigade of Donzelot's division" ([SIB] p. 255).
+
+### 16.8 What this encounter tests and what it needs that the model lacks
+
+- Ammunition a man as a stock that runs down with fire, by calibre: rifle stock cannot be filled from musket stock;
+  reinforcing riflemen share the scarcity, reinforcing musketeers bring their own (docs/42 §25).
+- A commander's request for resupply as an event carried by an officer messenger; its failure is a scenario input
+  (no rifle rounds arrive).
+- Fire that slackens as the stock nears zero, and the will to hold falling with it (docs/42 §25 `fire_slackens_below_rounds`;
+  docs/42 §20).
+- Buildings: walls with apertures, gates and doors that can be barricaded or broken, one open gateway (the barn), a
+  narrow house passage, roofs the attacker can climb and fire down from (the map has walls and gaps only).
+- Fire in a barn, set by attackers who cannot get in, put out by men carrying water from a pond in borrowed kettles
+  under fire.
+- Reinforcements arriving at times through fire (Wurmb's company lost its captain and 14 men on the way).
+- Cavalry on the flank of a farm (the first assault's rout of men in the open).
+- Lightly wounded men who keep fighting; wounded left in a building that is lost (docs/42 §24).
+- A withdrawal singly over 250 m to a hollow road.
+
+### 16.9 Proposed bands (pack "napoleonic", scenario `la-haye-sainte-1815`)
+
+t0 = the first French assault on the orchard (~13:30). Every band is held out.
+
+| # | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|
+| 1 | event_share | orchard abandoned by the KGL during the first assault | 0.7 | 1.0 | A | [BEA] pp. 454-455 |
+| 2 | defender_holds | buildings still held by the KGL at the end of the first assault | 0.6 | 1.0 | A | [BEA] p. 455; [SIB] p. 256 |
+| 3 | event_count | French assaults on the farm before it falls | 3 | 5 | A | [BEA] pp. 454-459 |
+| 4 | event_time | t0 to the order to leave the yard | 12600 s | 19800 s | B | [SIB] p. 304; [SCH] p. 620 |
+| 5 | ammo_fraction_left (new) | rifle rounds left over issued, at the end of the second assault | 0.30 | 0.50 | A | [BEA] p. 456 |
+| 6 | defender_rounds_left_per_man (new) | mean rifle rounds left a man at the count after the third assault | 2 | 6 | A | [BEA] p. 458 |
+| 7 | resupply_requests (new) | requests for ammunition sent to the rear in the slice | 4 | 6 | A | [BEA] pp. 456-459 |
+| 8 | barn_fires (new) | barn fires set by the French and put out before the fall | 1 | 3 | A | [BEA] pp. 457, 459 |
+| 9 | event_count | French killed at the open barn entrance in the second assault | 10 | 30 | A | [BEA] p. 455 |
+| 10 | event_share | runs in which the first lasting French entry is by the west side or over the roofs, not the road gate | 0.5 | 1.0 | B | [SIB] pp. xxii-xxiii, 306-307 |
+| 11 | side_count | 2nd Light NCOs and men killed+wounded+missing by the end of the slice, share of 386 | 0.25 | 0.50 | B | [SCH] p. 630 |
+| 12 | event_time | from the mean falling to 4 rounds or fewer a man to the order to leave | 900 s | 5400 s | B | [BEA] pp. 458-459 |
+| 13 | fire_rate_ratio (new) | KGL shots a minute in the last assault over those in the third | 0.1 | 0.6 | C | [BEA] p. 459 |
+| 14 | share_at | 2nd Light NCOs and men still under Baring's command at the end of the slice, share of 386 | 0.08 | 0.40 | C | [BEA] pp. 354-355, 462 |
+
+**What a builder may read before building:** the ground and the farm's layout (§16.3); the strengths and postings at the
+start, the reinforcements and their arrival times (§16.4, §16.5 left column); that no rifle ammunition arrives (an
+input); the rifle/musket calibre split; rounds a man at the start as an input in 40-80 (run both ends); the French
+forces as columns of a brigade an assault, timed by §16.5; the cavalry in the first assault; that the barn has no door;
+that the pioneers and tools are absent.
+
+**Held out (not to be tuned to):** the time the farm falls; the number of assaults; rounds left at any point (half after
+the second, 3-4 at the count); the number of requests; the barn fires and whether they are put out; the dead at the
+barn door; where the French get in; the KGL losses and the men left under command; the slackening of the fire.
