@@ -132,12 +132,129 @@ What I expect the model to do, written before any run:
 
 ## 6. Results
 
-(After the first run; nothing above changed after it.)
+Nothing in §1-§5 or in the pack changed after the first run. One change came between the first
+commit (b31bd8c) and the first result read: when T2's event metrics landed (796f40c) the duration
+and gun-round bands were written with them, ranges unchanged (4d028a4, committed before the 8-seed
+result was read; the seed-1 log of job 5519 had been read while that commit was being checked).
 
-## 7. The missing general mechanisms, ranked
+### 6.1 First result (8 seeds, `validate --only haukila-night-cut --runs 8`, HEAD a4a10fd, job 5688)
 
-(After the first run.)
+Runs used a scratch copy of the committed pack beside HEAD's 1944 (the pool resolved the base
+wrongly from the bare directory: `throwable "Mk II".max_range_prone_m: no value`, jobs 5544 and
+5569; a queue matter, reported below). **Cost: ~216 s of CPU per 10,800-s run on the pool** (8 runs,
+433 s wall on 4 cpus), ~550 s locally (a 1,800-s run took 91 s on one local core): 3.5-9
+CPU-minutes a run, 272 men, 20 simulated s per wall s.
+
+| band | range | model (8 seeds) | |
+|---|---|---|---|
+| attacker_wins (half segment taken in 3 h) | 0.6-1.0 | **0.00** | MISS |
+| attacker_loss_share | 0-0.10 | **0.33** (48.8 of 146; Soviets 69.2 of 126) | MISS |
+| time from step-off to the segment held (`event_time`, missing = end) | 3,600-10,800 s | 10,800 (never held: met only formally, the band's top edge is the run's end) | (ok) |
+| Soviet field-gun rounds (`event_count` gun_shot) | 0-3 | 0 (no guns in the slice: by construction) | (ok, untested) |
+| first_volley_m (close-order volley log) | 0-150 m | NaN (no volleys in open order, as foreseen) | MISS (no value) |
+| first Soviet shot range (`event_value`, T2 form) | 0-150 m | **213 m** | MISS |
+| reserve_committed_share | 0-0.3 | (comment: no reserve in the slice) | untested |
+
+**Honest score: 0 of 3 tested held-out bands met** (outcome, losses, opening range); two are met
+only formally (duration at the run's end, gun rounds with no guns); one untested.
+
+### 6.2 Seed 1 against the record (`run --log`, job 5519, 1,800 s; `trace` to 120 s, job 5829)
+
+| record (Chew p. 25) | model, seed 1 |
+|---|---|
+| 23:00-00:30: the battalion on the ridge 366 m out, unseen; "they could see the enemy grouped around numerous campfires" | **t = 0-1 s: every Soviet fire group's leader shouts "get down" and his men go prone "fighting from where I am"**: the `defend` order (the only order the format has for a unit at rest) is a unit that knows it is about to be attacked. At the same moment the six Finnish MG gunners shout "Enemy", "Open fire", then their orders (shouts of 88 dB at 1 m), and their Maxims open on the objective at 3 s from 330-370 m without a target seen (support by fire: "keeping fire on the target"); the Soviets overhear the Finnish shouts at 330 m ("garbled (overheard)", 2 s). First shot of the run at 6-13 s at 330 m in every seed and every variant, day or night. |
+| 00:30: "overran the sentries posted about sixty yards from the roadway, and reached the road with little opposition" | the Finns walk the 310 m to the fires in ~7 min under the Maxims' fire, pinned at times; the first hit is at 7:18, a Soviet at a fire hitting a Finn at 4 m; the sentries fire their first hits at 13 min, on Finns going back past them |
+| the guns "facing west ... their crews were shot down before they could fire a single round"; the artillery battalion "easily captured" | a close fight at the fires from 7 to 13 min (Finnish hits on Soviets at a median 8 m, Soviet hits on Finns at 15 m, max 41; 17 Soviets give themselves up in 30 min); **at 10:00 the company commander orders a rally** (the 1944 company rule: no ground gained, men pinned) and the platoons fall back, then go in again (a second rally at 21:51) |
+| "completed their task in about two hours with only light casualties" | at 30 min: Finns 33 down (17 dead), Soviets 44 down and 17 prisoners; the position not taken; over 8 seeds and 3 h never taken, Finns losing a third of the slice |
+| losses by cause | Finnish hits on Soviets: rifle 85 %, SMG 6 %, grenades 10 %; Soviet hits: all rifle. One Finnish own-side hit by a Maxim at 53 m; 4 own-side hits in all (2 grenades at 2 m). By phase (Finns down / Soviets down): 0-5 min 0/0, 5-10 2/2, 10-15 9/5, 15-20 12/8, 20-30 4/9 (+17 surrenders) |
+| what each side knew | the Soviets knew of the attack from t = 0 by their order; the Finns knew where the Soviets were by their orders and the fires' light |
+
+### 6.3 Pairs (seeds 1-4, 3,600 s, the same seeds; scratch copies of the pack, deleted afterwards)
+
+Medians of 4 seeds (batch at HEAD a4a10fd; jobs 5689-5692, 5874).
+
+| variant (the fact it tests) | taken | Finns down | Soviets down | Soviet prisoners | Finnish own-side hits | first shot |
+|---|---|---|---|---|---|---|
+| as committed (night, fires) | 0/4 | 44 | 73 | 23 | 3 | 6 s, 330 m |
+| daylight (`light = "day"`) | 0/4 | 38 | 81 | 36 | 0 | 6 s, 330 m |
+| no fires (the flares out) | 0/4 | 48 | 71 | 29 | 2 | 6 s, 330 m |
+| hearing on (HEAR_MOVE, HEAR_FOE_VOICE, CANOPY_LIGHT, docs/37) | 0/4 | 49 | 51 | 15 | 5 | 6 s, 330 m |
+| Soviets on `halt`, not `defend` (a column at rest; a scenario-representation test) | (pending: job 5874) | | | | | |
+
+Read: the fires help the attacker a little (as they should: they light the defenders), but **night
+helps the defender, not the attacker** (day: fewer Finnish losses, more Soviet): the darkness that
+hid the Finns in the record hides nothing here, because the Soviets know from t = 0 and the
+Finnish MGs announce the attack. Hearing as physics makes it worse for the attackers (the Finns'
+movement is heard; their own shouts were already heard). None of the variants takes the road.
+
+### 6.4 Verdict
+
+The model loses the Haukila night attack it should win easily: 0 of 8 runs take the road, the
+attackers lose a third of their men, and the defenders' first shot comes at 213 m on average (at the Maxims' fire, from men already prone: not traced further). The trace
+shows why, and it is not a number: **no surprise is possible in the model** — a unit given any
+defensive order is alert at t = 0, there is no state of men at rest round their fires who must
+first be woken, and attackers waiting in the dark announce themselves by shouted drill commands
+heard at 330 m and by machine guns that open on a support-by-fire order before anyone has seen a
+target. Snow, skis and cold (none expressible) would change the speeds and the defenders' state,
+but the first failure comes before any of them matters.
+
+## 7. The missing general mechanisms, ranked (by what the trace shows first)
+
+1. **Men at rest and surprise.** A unit's state before it knows of the enemy: asleep, at rest round
+   a fire, on sentry, at work, with the time to wake, arm and turn out (minutes for men asleep in
+   the cold), set by what the men perceive (a sentry's shot, a shout, the noise of men close) and
+   not by the order the scenario must give them. Today `defend` = alert at t = 0, and nothing else
+   exists for a unit at rest. Where: rb-core belief/alertness and a scenario task (`rest`,
+   `bivouac`) read by rb-doctrine. Needed by: every surprise in the record — Haukila, the 44th
+   Division's other bivouacs, Rorke's Drift's warning, Long Tan's opening, Lanzerath's
+   paratroopers, any dawn attack on a sleeping position.
+2. **Fire discipline of a supporting group before the assault is detected** (hold fire until the
+   assault is seen or fired on, or on a signal) and **quiet orders** (drill commands passed by
+   whisper, touch or runner when the enemy is near; a shout is 88 dB at 1 m and the comms reach
+   ignores the forest, docs/37 §2). Where: rb-doctrine fire control and the support-by-fire task;
+   rb-comms voice level by doctrine. Needed by: every night or ambush approach (Haukila, the
+   jungle patrol, Brécourt's base of fire, the 1916 raid's silent approach, Long Tan).
+3. **Snow as ground and skis as a means of moving** (§5 rows 1-2), with docs/42 §13's numbers:
+   the Finns' approach and the Soviets' inability to leave the road. Needed by: every winter
+   battle.
+4. **Cold on men and weapons** (§5 rows 3-4): the Soviets' state after days in the open, stoppages
+   at -30 to -40 C. Needed by: every winter battle.
+5. **A fire as a beacon and its effect on night sight** (§5 row 7): the flares say only that men
+   near a fire are lit; the effect measured here is small (fires out: Finns 48 down for 44).
+6. **The column as targets and obstacles** (§5 row 8): field guns firing over open sights, trucks
+   as cover, MG mounts that cannot depress.
+7. Format: squads of two kinds in one table; a unit arriving at a time (§5).
 
 ## 8. Lines and numbers stated against inherited; hand-work
 
-(After the first run.)
+**Stated by the pack: 10 entries with 73 numbers** (five weapons, two armies, two doctrine names,
+the band file's ranges counted apart; `check-pack`, which with the six bands counts 84); **taken
+from 1944: 74 entries with 432 numbers** (22 roles, loads, physique, 30 defaults of weapons and
+grenades, four grenades, the two doctrines' every key, the model parameters). Lines: pack.toml 17,
+weapons.toml 91, org 10, doctrine 6 non-comment lines (124 in all); the scenario's 2,467 lines are
+written by a 420-line generator (gen.py), of which ~150 are comments carrying sources. E8 stated 10
+entries with 95 numbers and took 70 entries with 433: the same shape. The pack is simpler than
+1982's in one way: no organisation table (the Finnish platoon could not be one, §5).
+
+Hand-work (minutes; waiting on the queue apart): reading the briefs and docs 30; the pack and its
+sources (four Wikipedia pages, one failed organisation source) 25; ground (`real-ground` 8 s, the
+profiles and the ridge question) 10; the generator and scenario 30; bands and claim record 15;
+fixing what check-pack found (an integer field as a table, two smoke grenades, plan roles, units
+without leaders) 15; reading the runs and the trace 25; this write-up and the ledger 25: **about
+2 h 55 min**. Waiting on the queue: about 75 min (check-packs waited 6-15 min each behind builds;
+a 3-h validate waited 20 min).
+
+## 9. How to run it, and requests
+
+```
+RB_WIP=1 tools/rbq run -q -- check-pack data/eras/1940
+RB_WIP=1 tools/rbq submit -- validate --pack <dir>/1940 --only haukila-night-cut --runs 8   # <dir> holding a copy of 1940 and HEAD's 1944
+RB_WIP=1 tools/rbq submit -- run --pack data/eras/1940 --scenario haukila-night-cut --seed 1 --log
+```
+
+Requests: (a) the queue: a `--pack` job sent to the pool failed to resolve its base 1944 (jobs 5544,
+5569: `throwable "Mk II".max_range_prone_m: no value`) while the same pack ran locally (5519); with a
+copy of HEAD's 1944 beside it, it ran. (b) The second slice (`haukila-roadblock-armour`) was not
+built: it needs T-26s and the Finnish 37 mm Bofors as platforms and a unit arriving at 07:00.
+(c) Mechanisms 1 and 2 of §7 to the infantry and senses agents, with this scenario as their
+held-out test.

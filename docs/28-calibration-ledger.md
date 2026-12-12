@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 56 |
-| sourced | 72 |
-| queued | 48 |
-| suspect | 29 |
-| **total** | **205** |
+| general | 72 |
+| sourced | 87 |
+| queued | 45 |
+| suspect | 31 |
+| **total** | **235** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 77 of 205.)
+Queued and suspect together: 76 of 235.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -100,6 +100,11 @@ The ten rows most likely to be overfit (ID links to the row below):
 | N24 | `close_order.culminate.max_pushes` 3 | as N21 | D | 1-5: Barnes four, Oates five assaults; Peninsula columns seldom came again (memory) | nothing | as N21 | queued |
 | N25 | `close_order.culminate.flank_m` 180, `flank_n` 3 | as N21 | C / D | flank_m 100-300: Oates OR I/27/2 p. 393, "not 200 yards distant" (docs/42 §6.2); flank_n 1-10 estimate | nothing | as N21 | queued |
 | N26 | `[params] WOUND_WILL` (rb-effects `body::pain_handling`, `body::leave_p`; rb-sim kernel `wound_will`, docs/41 §4): pain cuts handling (head/neck 0.9/0.7/0.5, torso 0.9/0.8/0.6, leg 0.95/0.85/0.7 for AIS 1/2/3); a walking man goes back with 0.5/0.8/0.95 | one table | D | Beebe and DeBakey 1952, Wound Ballistics 1962 (incapacitation by region, not fire); Mitchell and Smith 1931 ("remained at duty" a small column); K&S 1965 (A) would set the arm and leg cells (docs/42 §5) | nothing (measured on raid-1916, lanzerath, bocage, hedgerow, counterattack, 2 runs: toward the raid and Lanzerath bands, none entered; bocage attack 0/2 -> 2/2; docs/41 §4.1) | switch, off in every pack | queued |
+| N27 | `[params] BODY_UNDERFOOT`, `UNDERFOOT_R_M` 0.5 m, `UNDERFOOT_PACE_K` 0.5, `UNDERFOOT_TRIP_RATE` 0.05/s (rb-sim `kernel/bodyspace.rs`, docs/41 §10): a man down or lying is ground underfoot; a step over n of them at 0.5^n, a trip at 0.05 n/s | switch 0 compiled · classical 1 (1415 inherits) · napoleonic 1 (1863 inherits) | C / D | disc: a man lying ~1.7 x 0.45 m (anthropometry, memory); pace: obstacle-crossing gait studies (memory) and estimate; trip: estimate; scale: Agincourt chronicles (Gesta ch. 13, Waurin; docs/43 §2.7, disputed) | nothing (held out on the ridge, Agincourt, Maida, Little Round Top) | as stated | queued |
+| N28 | `[params] CROWD_PRESS`, `CROWD_PUSH_N` 6 men, `CROWD_FALL_RATE` 0.1/s (rb-sim `kernel/bodyspace.rs` push chain, `musket::strike` room, docs/41 §11): the weight of the rear ranks that close up passes forward; under 6 men's weight no arm is lifted; held in front under it, knocked down at 0.1/s | as N27 | C / D | Fruin 1993: 4,500 N from six or seven people pushing; Still 2000: above ~6/m2 people pushed off their feet (both memory); fall rate estimate | nothing | as stated | queued |
+| N29 | `[params] CO_CONTACT_HOLD`, `CO_HOLD_M` 2.5 m, `CO_HOLD_BEHIND_M` 1.5 m (rb-senses `close_nerve::held_in_contact`, `integrate::update_nerve`, docs/41 §12): a man of the ranks with an enemy at his face and a friend in the rank behind does not break | as N27 | B (rule) / D (distances) | du Picq 1880; Thucydides 5.72-73 and Krentz 1985 (the rear and the wings go first); Goldsworthy 1996 | nothing | as stated | queued |
+| N30 | `[params] CAV_SQUARE_ORDER`, `CAV_ORDER_R_M` 2 m, `CAV_ORDER_N` 4 (rb-senses `close_nerve::face_closed`, `integrate::cavalry_fear`, docs/41 §13): in square, a man whose face is closed round him has no fear of horse; an opened face, exposure 1 | napoleonic 1 (1863 inherits) | B / D | Gronow, Mercer (men in square felt safe); Siborne (no square broken by the French horse at Waterloo); Oman V pp. 477-481 (Garcia Hernandez: opened by a falling horse) | drill-cavalry-square (N1's finding: rout by nerve to horse that never closes) | napoleonic | queued |
+| N31 | `[params] CONTACT_SCREEN` (rb-senses `close_nerve::screened`, `integrate::contact_threat`, docs/41 §12.1): the fear of an enemy close (CONTACT_FEAR's E and the rushed evidence) counts only the enemies not screened by a nearer enemy (within BODY_W_M/2 of the line to him) | as N27 | D | a man behind the enemy's front cannot come at him until the man in front has gone (du Picq: the men fight the men before them; estimate of the geometry) | nothing (written after E10's Agincourt finding: the English broke before blows to the depth of the column, docs/46 §4.3) | as stated | queued |
 
 ## 4. Fire and gunnery
 
@@ -196,7 +201,7 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 
 | ID | Key | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
 |---|---|---|---|---|---|---|---|
-| C1 | `close_order.ordinary_m_s` Confederate | 0.6 (union 1.07, british 0.95, french 0.82, classical 1.0) | T | "as the men could make it up the rocky slope of ~1 in 10 in the model (0.6 m/s measured, run 2026-12-11)" | little-round-top-1863 r6 | Confederate | suspect: compensates for the authored ground (G2, docs/34 §6.1: on the real ground most of the Alabamians go down 5 m and up 4-5 m, not up 15-18 m at 10 %; the frame keeps 0.6 m/s on any grade; candidate rule: frame pace = drill pace x the kernel's slope factor) |
+| C1 | `close_order.ordinary_m_s` Confederate | 0.6 (union 1.07, british 0.95, french 0.82, classical 1.0) | T | "as the men could make it up the rocky slope of ~1 in 10 in the model (0.6 m/s measured, run 2026-12-11)" | little-round-top-1863 r6 | Confederate | suspect: compensates for the authored ground (G2, docs/34 §6.1: on the real ground most of the Alabamians go down 5 m and up 4-5 m, not up 15-18 m at 10 %; the frame keeps 0.6 m/s on any grade; candidate rule: frame pace = drill pace x the kernel's slope factor) N1 tried Hardee's quick time, 1.30 m/s (docs/42 §5 C1b, A), on 2026-12-11: little-round-top-1863-real fell to 2 of 6 bands; left at 0.6 (docs/27 §7, 23:12). |
 | C2 | `close_order.first_volley_m` british | 120 (1863 100; french 0) | C | "Kempt held his fire to 115-150 yd… A doctrine input taken from the vignette itself: the band on the first-volley range then tests only perception and timing" | maida-1806 (its own band) | napoleonic british | suspect |
 | C3 | paces and geometry: `file_m`, `rank_m`, `closer_m`, `line_ranks`, `column_ranks`, `quick_m_s`, `charge_m_s`, `volley_wait_s`, `firing_ranks` | per army (Dundas 1798, Règlement 1791, Hardee 1855, Asclepiodotus) | B / D | drill books; 1863 "memory" | drill books | close order | sourced |
 | C4 | `fire_control`, `fire_at_will_m`, `charge_m`, `charge_pace_m` | british volley, 0 m, charge 35 m · french at will 90 m, charge pace 150 m · 1863 at will 150 m | C / D | Maida accounts (Oman, Fortescue), Chamberlain | maida-1806 (british, french); little-round-top (1863) | close order | sourced |
@@ -217,9 +222,9 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | S2 | `brecourt` `quality` blocks (US 0.75 mrad / 20 months / 0.75 / 0.8; German 1.3 / 4 / 0.35 / 0.45 and 1.0 / 6 / 0.5 / 0.5) | — | — | none in the file | brecourt | that scenario | suspect (no source in the file; docs/03 V2, docs/23 may hold it) |
 | S3 | `lanzerath` `quality` (US 0.8 / 10 / 0.7 / 0.7; German 1.1 / 3 / 0.35 / 0.4) | — | — | none in the file | lanzerath | that scenario | suspect (as S2; docs/03 V1) |
 | S4 | `valley-of-tears` platform `quality` (Israel 12 months, Syria 4; the rest the trained preset) | — | D | scenario header: "Syrian conscripts of 4 months' training, Israeli regulars of 12 (docs/24 §6, D)" | sources | that scenario | sourced |
-| S5 | `map.walls_block` / `walls_damage` (walls stop movement; walls take damage) | true in bocage, la-fiere, hougoumont-1815-wall, drill-tank-range (block) and la-fiere, singling, kommerscheidt, drill-tank-he (damage); default off | — | "men route to gaps or climb (docs/09 WP 3.2)" | per scenario | per-scenario switch | queued (a rule switched per scenario: docs/27 §1.6 asks for none) |
+| S5 | `map.walls_block` / `walls_damage` (walls stop movement; walls take damage) | true in bocage, la-fiere, hougoumont-1815-wall, drill-tank-range (block) and la-fiere, singling, kommerscheidt, drill-tank-he (damage); default off | — | "men route to gaps or climb (docs/09 WP 3.2)" | per scenario | per-scenario switch | general for `walls_block` (default on since K4, docs/36 §10: `walls_block = false` only with `walls_block_reason`); `walls_damage` still queued |
 | S5b | rb-core `nav` / kernel `walls` (docs/36): a wall nobody can climb is an area to routes (no leg enters its footprint), a waypoint is passed only when the way on is clear, a place inside a wall or out of reach is approached as near as he can; replan on a blocked leg at most every 0.5 s (`REPLAN_BLOCKED_S`, T) | one rule; runs only where `walls_block` is on and a wall cannot be climbed | D (geometry; the 0.5 s is T) | the footprint the body was already held to (`Wall::on_foot`, `climb_cap`) | the eleven drills of crates/sim/tests/walls_routing.rs (docs/36 §3; held-out: none yet) | wherever `walls_block` (S5) is on; maps whose walls can all be climbed step as before | general (panel with S5 on everywhere: docs/36 §6) |
-| S5c | `walls_block` as reported by W1: on in 21 data scenarios (every 1944 battle with walls but approach and Omaha; valley-of-tears, eagle-troop-73-easting, hougoumont-1815 and -wall, ridge-outcrop, drills mg-sustained, tank-he, tank-range), off in the cqb exercises, approach, drill-atgun-displace, omaha-dog-white, little-round-top-1863 and -real | — | — | docs/36 §1 | — | per scenario | queued: proposal to make it the default in docs/36 §6 |
+| S5c | `walls_block` as reported by W1: on in 21 data scenarios (every 1944 battle with walls but approach and Omaha; valley-of-tears, eagle-troop-73-easting, hougoumont-1815 and -wall, ridge-outcrop, drills mg-sustained, tank-he, tank-range), off in the cqb exercises, approach, drill-atgun-displace, omaha-dog-white, little-round-top-1863 and -real | — | — | docs/36 §1 | — | per scenario | general (superseded: walls block by default, K4, docs/36 §10; the flip measured there) |
 | S6 | `valley-of-tears` barrage `fire[].sd_*` and timing | — | D | "the barrage's spread" moved in the §5 fit | valley-of-tears bands | that scenario | suspect |
 | S7 | `valley-of-tears` end rule: disengagement after 540 s with 30 Syrian KO and 2 Israeli survivors | — | — | docs/24 evidence table: "The disengagement cutoff and loss band therefore share an assumption" | valley-of-tears | that scenario | suspect |
 | S8 | `[physique.*]` per pack (mass, VO2max, W') | 1944 70 kg · napoleonic 60 kg · 1863 (Gould 1869) | C / D | army stature series, Knapik, Gould | sources | per pack | sourced |
@@ -227,10 +232,10 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | S10 | `rb-senses RALLY_GLIMPSE_DB` 52, comms calibration | one value | T | "tuned so the comms calibration firefight leaves ~18 m of shouting range" | comms calibration test | everywhere | general |
 | S11 | wound tables, killed/hit bands (rb-effects) | one table | B / C | Beebe & DeBakey 1952, Reister | sources | everywhere | sourced |
 | S12 | 1916 `map.wire[].pass_speed_mps`, `gaps` (raid-1916) | — | D | scenario | raid-1916 | that scenario | sourced (scenario fact) |
-| S13 | `map.walls_block = true` in the scenarios moved from Rust (R1, 2026-12-11): `counterattack` and `meeting` (one Rust ground, so `meeting` had it silently), and (block) not in S5's list: `hedgerow`, `hedgerow-company`, `brecourt`, `lanzerath`, `drill-mg-sustained`, `kommerscheidt`, `singling`, `singling-lite`, `valley-of-tears`, `hougoumont-1815`, `ridge-outcrop` (grep at 2026-12-11) | true there; false in `approach`, `march`, the drills and CQB beds | — | "men route to gaps or climb (docs/09 WP 3.2)" | per scenario (WP 3.2 calibration, commit b2c6ed5) | per-scenario switch | queued (as S5: a rule switched per scenario) |
+| S13 | `map.walls_block = true` in the scenarios moved from Rust (R1, 2026-12-11): `counterattack` and `meeting` (one Rust ground, so `meeting` had it silently), and (block) not in S5's list: `hedgerow`, `hedgerow-company`, `brecourt`, `lanzerath`, `drill-mg-sustained`, `kommerscheidt`, `singling`, `singling-lite`, `valley-of-tears`, `hougoumont-1815`, `ridge-outcrop` (grep at 2026-12-11) | true there; false in `approach`, `march`, the drills and CQB beds | — | "men route to gaps or climb (docs/09 WP 3.2)" | per scenario (WP 3.2 calibration, commit b2c6ed5) | per-scenario switch | general (superseded: the `walls_block = true` lines removed, the default does it; K4, docs/36 §10) |
 | S14 | the CQB beds' fixed troop quality (`quality = "trained"` on every force of the nine `cqb-*` files; in Rust `exercises::Q`) | trained preset whatever `--quality` | — | "so that a difference between the sides comes from the situation, not the men" (exercises.rs) | design of the test beds (docs/03 §6) | cqb-* only | general (a test-bed convention, not a fit; listed because it overrides the run's flag) |
 | S15 | the CQB beds' `alert_toward` (fire heard 5 s before the start: `under_fire_at = -5`, threat bearing) on every man | — | — | exercises.rs module doc | design of the test beds | where written | general (situation; the -5 s is a code constant of `scenario_data`) |
-| S16 | drills built by code still (`drills::lone_squad`, `drills::field_mixed`): the squad drills ignore `--no-whistles` and the variant flags (`no_bar`, `no_mg`) that every file scenario honours | — | — | none | drill-squad-*-mixed, drill-attack-* | those four drills | suspect (a difference by construction, not by source; goes when they become files) |
+| S16 | drills built by code still (`drills::lone_squad`, `drills::field_mixed`): the squad drills ignore `--no-whistles` and the variant flags (`no_bar`, `no_mg`) that every file scenario honours | — | — | none | drill-squad-*-mixed, drill-attack-* | those four drills | general (resolved: the four drills are data files, K4; their ground one `height` formula, 10 % of nodes 1 ulp apart, accepted) |
 | J1 | `1943-pacific` `jungle-patrol-*` `map.vegetation` primary rainforest: extinction 0.26 /m (2 % transmittance at 15 m), height 30 m; the track 0.13 /m, 3 m wide, winding | one value (scenario) | D | sight 5-20 m in primary jungle by day (brief; Bergerud); [Miller] "most targets lay less than fifty yards"; derived ln(50)/15 | sources, before the first run (docs/32 §3) | those scenarios | sourced (scenario fact) |
 | J2 | `jungle-patrol-night` `light = 0.003` (a standing man seen to ~4 m): the light under a closed canopy on a moonless night; `jungle-patrol-dusk` day to 0.003 in 900 s (log-linear) | — | D | "by touch and sound, an arm's length to a few metres" (FM 21-75, 1944; Bergerud); stands in for the missing canopy-light mechanism (docs/32 §6.2) | sources, before the first run | that scenario | queued (replace by canopy light per cell when built) |
 | J3 | `jungle-patrol-*` `ambient_db` 45 by day, 50 at dusk, 55 at night | — | D | rainforest insects and frogs, estimate; [Miller] men firing at night noises | sources | those scenarios | sourced (scenario fact, weak) |
@@ -467,6 +472,72 @@ listed is inherited from 1863 and napoleonic with their rows (N*, C*, the culmin
 | U7 | `[doctrine.zulu.close_order]` `charge_pace_m` 600, `fire_at_will_m` 366 | confederate: 0 m, 150 m | A | Chard 1879 ('advanced at a run'; the ledge 'about 400 yards') | sources | 1879 | sourced |
 | U8 | `1879` org: barricade sections of 8 rifles under 2 leaders; iNdluyengwe 600; uThulwana/uDloko 400 (the cut); 100 with trade muskets, 20 rounds | per table | A (600, ~100 guns), D (splits, the 400, rounds) | Chard 1879; Smith; docs/43 §1.4 | sources | rorke-first-assaults | sourced / suspect (the 400) |
 | U9 | `rorke-first-assaults` ground: Chard's plan laid on the hospital site at axis 093 deg; mealie walls 1.2 x 0.8 m earth, biscuit boxes 0.8 m timber, buildings 3 m stone rings without openings, rock step 1.5 m as a height formula | scenario | A (4 ft), D (the rest) | NFO plan facing p. 45; CHA; docs/43 §1.3 | sources | that scenario | sourced (scenario fact) |
+
+### 8i. The 1940 pack, Haukila (E11, docs/48)
+
+Built from sources before the first run of `haukila-night-cut`; nothing fitted. Everything not
+listed is inherited from 1944 with its rows.
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| X1 | `1940` weapons "M/28-30 rifle": 5 rounds; bullet 9.6 g at 865 m/s, 4.4 kg | one entry | C (capacity) / D (bullet, v0, mass: the Soviet light ball and M91/30 taken) | Wikipedia Mosin-Nagant, read 2026-12-11 | sources | 1940 | sourced (D: D-166 not reached) |
+| X2 | `1940` weapons "Suomi KP/31": 9 mm 7.5 g at 396 m/s, 40-round drum, 825 rpm, 5.8 kg | one entry | C / D (mass) | Wikipedia Suomi KP/-31 | sources | 1940 | sourced |
+| X3 | `1940` weapons "Lahti-Saloranta M/26": 800 m/s, 20 rounds, 500 rpm, 9.3 kg | one entry | C | Wikipedia Lahti-Saloranta M/26 | sources | 1940 | sourced |
+| X4 | `1940` weapons "Maxim M/32-33": 200-round belt, 750 rpm, 24 kg; v0 800 D | one entry | C / D | Wikipedia Maxim M/32-33 | sources | 1940 | sourced |
+| X5 | `1940` weapons "Mosin M1891/30": 9.6 g at 865 m/s, 5 rounds, 4.0 kg | one entry | C | Wikipedia Mosin-Nagant | sources | 1940 | sourced |
+| X6 | `1940` org: grenades Mk II / M24 and smokes M8 HC / Nb.Hgr. 39 as class stand-ins for the Finnish and Soviet ones | army records | D | none reached | none | 1940 | suspect (stand-ins with no source) |
+| X7 | `haukila-night-cut` campfires as 8 flares, radius 6 m, level 0.27 (~2 lux) from 0 to the end | scenario | D | Chew 1981 p. 25 ("grouped around numerous campfires"); the level an estimate on the docs/37 lux mapping | sources (the fact), none (the level) | that scenario | sourced (fact) / suspect (level: no photometry of a wood fire reached) |
+| X8 | `haukila-night-cut` forces: Finnish company 121 (platoon of 2 LMG + 2 rifle squads; 8 Suomis) + 6 Maxims x 4; Soviets 126 round 8 fires, 3 sentry pairs at 55 m, rifles 30 rounds | scenario | B (366 m, 55 m, 12 HMG, 457 m: Chew) / C (platoon) / D (counts, rounds) | Chew 1981 pp. 21-25; Wikipedia L-S M/26 | sources | that scenario | sourced (D: counts) |
+| X9 | `haukila-night-cut` quality trained (Finns), run default (Soviets); ambient 40 dB and wind 3 m/s defaults | scenario knobs | D | none on training, noise or wind | none | that scenario | sourced (D: preset choice) |
+
+### 8j. The scenario kit's ground (K4, docs/36 §10, docs/11 §2)
+
+General constructs of the scenario reader; every key absent leaves a file as it was. Nothing
+fitted.
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| K1 | rb-data `scenario.rs` `WALLS_BLOCK_DEFAULT` (`[map] walls_block`) | true; `false` needs `walls_block_reason` | — (a rule: a wall a man cannot pass is physics) | docs/36 §1-§4; what crosses is the wall's own `climb_s` (S5b) and a vehicle's `wall_pass` | measured on the eleven files that left it out (docs/36 §10) | every scenario file | general |
+| K2 | rb-data `OPENINGS_DEFAULT` (`[map.openings]`, a building's `openings`) | door 1.0 m, one per 40 m of outline; window 1.0 m every 4 m, sill 0.9 m | D | the usual ground floor of a European farmhouse (W1, docs/36 §5) | no battle yet (drill-kit-ground) | `[[map.building]]` entries only | general (default of a new construct) |
+| K3 | rb-data `LOOPHOLE_DEFAULT` (a building's `loophole`, `[[map.loophole]]`) | sill 1.3 m, 0.3 m high, 0.2 m wide | D | K3's proposal (docs/11 §7); loopholes "as high as a man's chest" (Hougoumont, Rorke's Drift accounts) | no battle yet | loopholes only | general (default of a new construct) |
+| K4 | rb-core `terrain::WADE_FOOT` (`[[map.water]] depth_m`) | speed factor 1.0 at 0, 0.9 at 0.2 m, 0.72 at 0.5, 0.5 at 0.9, 0.25 at 1.3, 0.05 past 1.5 m | D (C for waist depth) | aquatic walking at a self-selected pace ~0.5-0.7 m/s against 1.2-1.4 on land (Masumoto et al. 2004; Barela et al. 2006); fording limit ~1.2 m with equipment (FM 90-13) | no battle yet (drill-kit-ground) | water entries only | general (default of a new construct) |
+| K5 | rb-data `BANK_THICKNESS_M`, `FORD_W_M` (`[[map.water]] bank_m`, `fords`, `ford_w_m`) | 1.0 m; 5 m | D | a cut bank climbed in a stride or two; a cart or cattle crossing | no battle yet | water with banks only | general (default of a new construct) |
+| K6 | rb-data `FOG_BELOW_M` (`[weather] obscurant` default) | fog under 1,000 m visibility, haze above | B | WMO, International Meteorological Vocabulary (fog: visibility below 1 km) | — | `[weather] visibility_m` only | general |
+| K7 | rb-data building `roof` default; rb-core `RoofKind::burns` | tile; thatch and timber burn | D (default) / A (that thatch burns) | Rorke's Drift's thatched hospital fired (docs/43 §1.3) | — | buildings only; read: sight from above (`roof_block`) | general |
+| K8 | rb-data trench `width_m`, `depth_m`, `parapet_m`, `fire_step` | defaults the fire trench (1.2, 1.5, 0.3, yes; FM 5-15) | D (as rb-core `Excavation::trench`) | FM 5-15 (1944) | — | entries that state them; read by the vehicle's `trench_m` (docs/33 §8) | general |
+| K9 | `run_on_s` (`[outcome]`, `[[outcome.end]]`) | default 0 | — | — | — | where written | general (situation: the length of what is measured after the end) |
+
+### 8j. One thing, one value; fit_on (D3, 2026-12-11; docs/06 §3.13)
+
+Settled from D2's §8e lists. `tools/pack-lint` now skips `[defaults.*]` provenance headers and
+twins marked `note = "not the same ..."`, matches equipment names loosely, and reports fitted
+numbers (`fit_on`) against held-out bands (its section (e)).
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| F3 | `[defaults.frag]` `burst_db` 165 dB, `max_range_prone_m` 18 m; `[defaults.smoke]` `max_range_prone_m` 15 m (rb-data `defaults.rs`) | one value; 1916, 1944, 1973 stated the same (1916 "as the 1944 pack") | D | "burst level of a hand grenade's ~50-250 g filling, estimate"; "longest throw lying down, estimate" | none (estimates) | every pack with the table | general (an exact refactor: sorted dumps identical but source text, fingerprint identical) |
+| F4 | `[defaults.smoke]` `max_range_standing_m` 30 m | one value; was 1916 25, 1944 30, 1973 30 (all D "estimate") | C | FM 23-30 (1988), AN-M8 HC 0.7 kg: "an average soldier can throw it 30 meters" (also FAS m8-hc); taken for any 0.5-0.7 kg canister | none | every pack with `[defaults.smoke]`; a change for 1916 only (25 -> 30) | general (behaviour change in 1916: see the fingerprint below) |
+| W1 | `weapon.*.calibre_mm`, 1944 small arms (M1 rifle, M1 carbine, BAR, M1919A4 7.62; Kar 98k, MG 42, MG 34 7.92; MP 40 9.0; Thompson 11.43; M2 HB 12.7) | was the pack's `[defaults.weapon]` 8.0 for all; 1973 and 1991 state their own | A | nominal calibre of the cartridge | none | 1944, and 1943-pacific, 1940, 1982 through their base; read by rb-effects cover (stems in a hedge) | sourced (behaviour change; was 8.0 D) |
+| W2 | `weapon M1919A4` 1973 `barrel_hot_rounds` 250, `barrel_cool_s` 400 | was none in 1973 (its barrel never heated), 250/400 in 1944 | D | FM 23-45 (1943) as commonly quoted: cook-offs after ~150-250 rounds; heavy barrel cools slower (estimate) | none | 1973, 1991 by base | sourced (one gun, one value; behaviour change where the 1973 M1919A4 fires long) |
+| W3 | `weapon M2 HB` (1944) against `M2HB` (1991) | bullet 45.9 against 42.8 g, belts 105 against 100, bipod false against true; same .50 BMG | A / C | M2 ball (TM 9-1225) against M33 ball | none | each its pack | sourced (different ammunition of another period and mount; `note` on the 1991 entry) |
+| W4 | `tool Bangalore torpedo` 1916 against 1944 | gap 3.0 against 3.5 m, 3 x 1.8 m against 2 x 1.52 m, 20 against 11.8 kg, fuse 20 against 15 s, place 90 against 40 s | D against B/D | 1916 "estimate, as the 1944 M1A1" (gap); 1944 FM 5-250 via Wikipedia, [OSI] | none | each its pack | suspect (unreconciled, D3: a different charge, noted; the 1916 gap_m says "as the 1944 M1A1" and is not; source it from a 1916-18 RE manual) |
+| W5 | `load.role` AsstAutoRifleman, AmmoBearer `kg` 6 (1916, Lewis pans) against 4 (1944, 1973 BAR magazines); MgAssistant, MgAmmo `crew_ammo_share` 0.35 (MG 08) against 0.4 (MG 42) | as stated | D | each describes its own gun | none | each its pack | sourced (`note` "not the same" on the 1916 entries) |
+| W6 | `load equipment_kg` 30 (1415 harness), 9 (1863 light order, 1916 raiders), 12 (classical panoply), 15 (1944, 1973 fighting load), 19 (napoleonic knapsack) | as stated | C / D | each a description of its kit | none | each its pack | sourced (different kit) |
+| W7 | `role SquadLeader rank` 7 (1916, 1944, 1973) against 6 (napoleonic, classical) | as stated | - | none | none | each its pack | sourced (another scale: the close-order body's leaders and file closers; `note` on the napoleonic and classical entries) |
+| W8 | `[defaults.weapon]` records without a value (unit, grade, source of a pack's own weapon fields): 123 of D2's 133 pairs | grade A in one pack, C or D in another | - | each pack's sources for its own list | none | - | sourced (a pack's statement about its own entries, not a number: the lint no longer counts them) |
+| W9 | 1863 `[defaults.weapon]` cyclic_rpm, min_interval_s, report_db, tracer_ratio, bayonet_interval_s, bayonet_p_wound, bayonet_energy_j | removed: napoleonic's (the base) with the same value, unit and grade | as napoleonic | napoleonic's text; 1863's Medical and Surgical History reference moved into it | none | 1863 by base | general (an exact refactor) |
+| W10 | `fit_on` written: 13 gun platforms' `gunnery` (drill-tank-gunnery; the 1916 Mark I's carried to another pack), 1944 `us.tank.ap_range_m` ("?"), 1973 `israel.tank.shelled_armour_m`, `shelled_quiet_s` (valley-of-tears, rows T6-T7; Syria and the 1982 and 1991 doctrines take them), `params ROUT_ON` napoleonic and classical (maida-1806; carried to classical), 1863 `FALLBACK_ON` (little-round-top-1863), 1863 `horse.union_troop.recovery_k` ("?"), napoleonic dispersion (Scharnhorst's trials) | - | T / D | as the rows | as the rows | - | suspect (the held-out bands they touch: below) |
+
+**Held-out bands a fit touches** (`tools/pack-lint` (e); for T2: no validation file edited).
+Fitted on the band's own scenario, so not held out: 1863 `little-round-top-1863` side_count (x2)
+and hit_range_q (`FALLBACK_ON`); 1973 `valley-of-tears` vehicle_kill_range_q (`shelled_armour_m`,
+`shelled_quiet_s`, rows T6-T7). Fitted on another ground of the same battle (held out only in
+the ground): `little-round-top-1863-real`, 9 bands (defender_breaks, defender_kw_share,
+attacker_kwc_share, attacker_prisoner_share, defender_rounds_per_man, defender_charge_share,
+side_count x2, hit_range_q); `valley-of-tears-crisis`, 6 bands (defender_holds, both
+vehicles_lost, vehicle_exchange_ratio, defender_kill_range_p50 and p10). Fits with `["?"]` (the
+source says fitted or tuned, not on what): 1944 `us.tank.ap_range_m` (and the German, 1940
+Finnish and Soviet doctrines that take it), 1863 `horse.union_troop.recovery_k`.
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
