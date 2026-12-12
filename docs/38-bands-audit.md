@@ -1,5 +1,9 @@
 # 38. The bands audit (2026-12-11, stream G, agent B1)
 
+For family overlap, selection bias and first predictions, see
+[52. What the historical panel can tell us](52-generalization.md).
+`tools/panel audit` checks the inventory without running simulations.
+
 An audit of every validation band of the packs 1944, 1916, napoleonic, 1973 and 1863 against
 the text of its sources (classical, 1943-pacific and 1991 are being built and are left out).
 The coordinator's direction for the run: general rules with minimal per-encounter overfit; a

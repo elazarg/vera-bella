@@ -1,0 +1,49 @@
+# Family review at a8d72df. Keys persist across packs. The first member is
+# just a name, never an extra observation. Unregistered cases stay separate.
+# "purposeful" records a documented selection for coverage (docs/43 intro).
+# "unknown" means no sampling frame established. Neither implies poor sources.
+# All are development cases now. No historical outcome here is sealed.
+[family]
+agincourt = { selection="purposeful", members=["1415/agincourt-centre"] }
+little-round-top = { selection="unknown", members=["1863/little-round-top-1863", "1863/little-round-top-1863-real"] }
+rorke = { selection="purposeful", members=["1879/rorke-first-assaults", "1879/rorke-defence"] }
+flers = { selection="unknown", members=["1916/flers-d1-1916", "1916/flers-d1-notank-1916"] }
+raid = { selection="unknown", members=["1916/raid-1916"] }
+haukila = { selection="purposeful", members=["1940/haukila-night-cut", "1940/haukila-roadblock-5jan", "1940/haukila-roadblock-armour", "1940/haukila-roadblock-west"] }
+jungle-patrol = { selection="unknown", members=["1943-pacific/jungle-patrol-day"] }
+brecourt = { selection="unknown", members=["1944/brecourt", "1944/brecourt-real"] }
+kommerscheidt = { selection="unknown", members=["1944/kommerscheidt", "1944/kommerscheidt-real"] }
+la-fiere = { selection="unknown", members=["1944/la-fiere"] }
+lanzerath = { selection="unknown", members=["1944/lanzerath", "1944/lanzerath-real"] }
+omaha = { selection="unknown", members=["1944/omaha-dog-white"] }
+singling = { selection="unknown", members=["1944/singling", "1944/singling-lite"] }
+valley = { selection="unknown", members=["1973/valley-of-tears", "1973/valley-of-tears-crisis"] }
+goose-green = { selection="purposeful", members=["1982/goose-green-darwin-hill"] }
+easting = { selection="unknown", members=["1991/eagle-troop-73-easting"] }
+hougoumont = { selection="unknown", members=["napoleonic/hougoumont-1815", "napoleonic/hougoumont-1815-wall"] }
+maida = { selection="unknown", members=["napoleonic/maida-1806"] }
+quatre-bras = { selection="unknown", members=["napoleonic/quatre-bras-1815", "napoleonic/quatre-bras-1815-69th"] }
+
+wire-1916 = { selection="drill", members=["1916/drill-wire-shelling-1916"] }
+mine-blunder = { selection="drill", members=["1944/drill-mine-blunder"] }
+mine-lane = { selection="drill", members=["1944/drill-mine-lane"] }
+wire-bangalore = { selection="drill", members=["1944/drill-wire-bangalore"] }
+wire-cutters = { selection="drill", members=["1944/drill-wire-cutters"] }
+cavalry-line = { selection="drill", members=["napoleonic/drill-cavalry-line"] }
+cavalry-square = { selection="drill", members=["napoleonic/drill-cavalry-square"] }
+square-forming = { selection="drill", members=["napoleonic/drill-square-forming"] }
+
+# Additional disclosed targets in claims-next.toml. An unbuilt scenario with
+# a published target is already known. Record aliases here before evaluation.
+ostend = { selection="unknown", members=["1600/ostend-west-storm"] }
+beersheba = { selection="unknown", members=["1917-palestine/beersheba-charge"] }
+snipe = { selection="unknown", members=["1942/snipe-day", "1942/snipe-evening"] }
+ortona = { selection="unknown", members=["1943-italy/ortona-corso-22dec", "1943-italy/ortona-week"] }
+benouville = { selection="unknown", members=["1944/benouville-canal-bridge"] }
+merville = { selection="unknown", members=["1944/merville-battery-breach", "1944/merville-paths"] }
+waal = { selection="purposeful", members=["1944/waal-crossing-bridges", "1944/waal-crossing-first-wave"] }
+long-tan = { selection="purposeful", members=["1966/long-tan-real"] }
+lechaeum = { selection="unknown", members=["390bc/lechaeum-mora"] }
+la-haye-sainte = { selection="unknown", members=["napoleonic/la-haye-sainte-1815"] }
+italy-house = { selection="drill", members=["1943-italy/drill-house-charge"] }
+italy-mouse-hole = { selection="drill", members=["1943-italy/drill-mouse-hole"] }

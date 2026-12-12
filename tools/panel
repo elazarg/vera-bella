@@ -7,6 +7,9 @@ measured before and after on every battle with `panel diff`.
                     [--limit S] [--max-job-min M] [--budget-cpu-min B] [--long-s S] [--force] [--whole-packs]
                     [--dry-run] [--out FILE.json]
   tools/panel collect FILE.json.pending    wait for a submitted panel's jobs again (after an interruption)
+  tools/panel audit [FILE.json] [--rev REV] [--out NEW.json]
+                                           audit families, selection and measurement at one revision, no jobs
+  tools/panel study --help                 record forecasts and score one outcome per family (docs/52)
   tools/panel show FILE.json [--all]       print the matrix of a saved panel (--all: every band)
   tools/panel diff A.json B.json [--all]   what moved from A to B (values, band status, rates;
                                            a band whose range was edited is marked BAND)
@@ -46,7 +49,7 @@ scenario whose job would take over --max-job-min (10) minutes of wall at its cpu
 if the whole panel is over --budget-cpu-min (default 60; 0: none), the costliest scenarios of
 --long-s (120) CPU-s a run or more are cut to 2 runs, costliest first, until it fits or none is left. --dry-run prints the plan and the estimate, submits nothing.
 
-Noise: validate prints pooled values, not per-seed ones, so `diff` estimates noise only where it
+Noise: validate prints pooled statistics, not per-seed values, so `diff` estimates noise only where it
 honestly can: share-of-runs bands and attacker success (binomial, sd = sqrt(p(1-p)/n) with the
 pooled p of both sides; flagged '*' when |change| > 2 sd; paired seeds make this conservative).
 Everything else is printed as numbers. Python 3 standard library only.
@@ -99,6 +102,17 @@ def parse_validate(text):
     out = {"pack_wide": [], "scenarios": {}, "runs": None}
     cur = None
     for line in text.splitlines():
+        if line.startswith("#stat "):
+            # Pair by position AND label. Keep the divisor for means, never quantile arrays.
+            fields, _, label = line[6:].partition(" | ")
+            lo, hi, value, fin, sums, _ = fields.split()
+            rows = cur["bands"] if cur else out["pack_wide"]
+            if not rows or rows[-1]["label"] != label.strip() or "fin" in rows[-1]:
+                die(f"unmatched statistic: {label}")
+            rows[-1].update(lo=float(lo), hi=float(hi), value=jnum(float(value)), fin=fin)
+            if fin == "mean":
+                rows[-1]["mean_n"] = int(float(sums.split(",")[1]))
+            continue
         m = HEADER.match(line)
         if m:
             out["runs"] = int(m.group(2))
@@ -355,6 +369,13 @@ def print_plan(o, jobs, skipped):
     print(f"  total ~{tot / 60:.0f} CPU-min (before the result cache); longest job ~{max([j['est_wall_s'] for j in jobs] or [0]) / 60:.1f} min wall")
 
 
+def stats_args(o):
+    # Keep panels of older revisions runnable.
+    source = (o["rev"] if not o["with"] else "HEAD") + ":crates/harness/src/validate.rs"
+    code = subprocess.run(["git", "-C", REPO, "show", source], capture_output=True)
+    return ["--stats"] if b"STAT_PREFIX" in code.stdout else []
+
+
 def cmd_run(argv):
     o = parse_opts(argv)
     t0 = time.time()
@@ -362,10 +383,12 @@ def cmd_run(argv):
     print_plan(o, jobs, skipped)
     if o["dry"]:
         return 0
+    stats = stats_args(o)
     for j in sorted(jobs, key=lambda j: -j["est_wall_s"]):
         args = ["validate", "--era", j["pack"]] + ([] if j["scenario"] == "*" else ["--only", j["scenario"]]) + ["--runs", str(j["runs"]), "--seed0", str(o["seed0"])]
         if o["limit"]:
             args += ["--limit", o["limit"]]
+        args += stats
         j["args"] = args
         j["job"] = rbq_submit(o, args, j["cpus"], f"panel {j['pack']} {j['scenario']}")
     pending = (o["out"] or os.path.join(os.path.expanduser("~/.cache/rb-agents"), f"panel-{int(t0)}.json")) + ".pending"
@@ -772,6 +795,7 @@ def cmd_heldout(argv):
     heldout_print_plan(o, packs, jobs, skipped, notes)
     if plan_only or o["dry"]:
         return 0
+    stats = stats_args(o)
     t0 = time.time()
     eras = None
     for j in sorted(jobs, key=lambda j: -j["est_wall_s"]):
@@ -780,7 +804,7 @@ def cmd_heldout(argv):
         else:
             eras = eras or export_packs(o)
             sel = ["--pack", os.path.join(eras, j["pack"])]
-        j["args"] = ["validate"] + sel + ["--only", j["scenario"], "--runs", str(j["runs"]), "--seed0", str(o["seed0"])]
+        j["args"] = ["validate"] + sel + ["--only", j["scenario"], "--runs", str(j["runs"]), "--seed0", str(o["seed0"])] + stats
         j["job"] = rbq_submit(o, j["args"], j["cpus"], f"heldout {j['pack']} {j['scenario']}", env={"RB_WIP": "1"})
     rev = (o["rev"] if not o["with"] else subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())[:7]
     o["out"] = o["out"] or os.path.join(REPO, "docs/panel", f"heldout-{rev}{'-with' if o['with'] else ''}.json")
@@ -796,7 +820,8 @@ def cmd_heldout(argv):
 def heldout_score(res):
     """The held-out score by pack, then the held-out misses by points_at (the same runs' fitted
     and unstated bands beside it)."""
-    print("\nheld-out score by pack (bands met of bands run; the same runs' other bands beside):")
+    print("\nBand checks by pack (role labels only, related cases and drills included).")
+    print("Use tools/panel audit FILE.json for family overlap and coverage.")
     packs = res.get("heldout", {}).get("packs") or sorted({s["pack"] for s in res["scenarios"]})
     th = tm = 0
     for p in packs:
@@ -818,6 +843,13 @@ def noise_flag(va, vb, n):
 
 def main():
     argv = sys.argv[1:]
+    if argv and argv[0] in ("audit", "study"):
+        sys.dont_write_bytecode = True
+        import panel_audit
+        try:
+            return panel_audit.main(argv, bands_of)
+        except (ValueError, KeyError, OSError) as e:
+            die(str(e))
     if argv and argv[0] in ("-h", "--help", "help"):
         print(__doc__)
         return 0
