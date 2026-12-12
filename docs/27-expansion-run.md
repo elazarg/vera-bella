@@ -1198,3 +1198,33 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   on the training field with bands from the sheets; identical where the keys are
   absent; then on, with the panel. Twelve agents in flight: C1, D3, E9, E11, E12, I5,
   K4, N2, O1, T3, U1, V5.
+- **00:31, T3 done in 54 minutes** (`8fdf1fb`, `cdacc19`; docs/38 §14;
+  docs/panel/heldout-693c8c5-proof.json, t1-heldout-94424fa.json). **Ranges that
+  followed the model**: of 16 changes to a band after it first existed, one followed a
+  run (drill-wire-cutters: back to 0.8-1.0, now a miss at 0.71) and 12 were sourced;
+  Singling's crew-hit band counted both sides (the US-only band carries the source's
+  quantity and is met); the 1944 "hits under 183 / 274 m" bands now read rounds fired,
+  as their source means; the 1916 wire-shelling range is the texts' 0-1 (the model: 29).
+  No band deleted. **Every band in the built-in packs has a role**: the 30 unstated are
+  fitted (each battle's rules were built on its runs); the classical pack can have no
+  band of its own; one Pacific band added. **`tools/panel heldout`**: every scenario
+  with a held-out band, wip and the packs not built in included, from a clean copy of
+  the revision's data; proof on 1916, 1415 and 1973: 7 of 24 held-out bands met.
+  **The score in one currency**: counting every held-out band with a stored value, **21
+  of 51 met**; fitted bands about 4 in 5. **Held-out misses by what they point at (30)**:
+  tank-duel acquisition 6 (set aside with A4), close-order contact 5 (N2), missile
+  volume 4 (the archers' ranks and the 150 m identification: N2, O1), attack
+  culmination 4 (I5, N2, U1), wound lethality 2, tank-infantry cooperation 2 (Flers),
+  anti-tank fire discipline 1 (La Fière), obscurants 1 and crews away 1 (O1), surrender
+  as a body 1 (I5), rate of fire in line 1 (to C1), wire-cutting by munition 1 and the
+  drill's end rule 1 (to X1, K4). **The final run**: `tools/panel heldout --rev FINAL
+  --runs 4 --force`: about 606 CPU-minutes (Rorke's Drift alone 284 as an upper bound;
+  322 without it; 133 under the 10-minute job cap), and the 1944 whole-pack run for the
+  two fire bands, 40. Not done: D3's contamination report had not arrived; events of I5
+  and N2 not yet committed: for a later measures agent.
+- **Started 00:33: X1** engineers' work as sourced rates: every engineering number
+  against the sheets (the probe and the detector are 7-20 times too fast; the 1916
+  high-explosive rate against wire is shrapnel's); a task as an amount, a front, a rate
+  per man-hour by tool, light and fire; charges by the manuals' formula; digging in
+  action if the sources carry it; the drills, Omaha, the raid before and after, nothing
+  tuned back. Twelve agents in flight: C1, D3, E9, E11, E12, I5, K4, N2, O1, U1, V5, X1.
