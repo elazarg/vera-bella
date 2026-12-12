@@ -34,7 +34,7 @@ CONTACT_FEAR = { value = 1.0, unit = "1", grade = "T", source = "switch on: the 
 # A formed body breaks as a whole at a lower stress than open-order men rout: the threshold the
 # Maida bands were tuned with before docs/10 (BROKEN_ON 0.9; break at 10-35 m after 2-4 volleys,
 # docs/07 §7 N1). Close order always supplies the drive (ROUT_K_CLOSE).
-ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "tuned to the Maida bands (docs/07 §7 N1) as BROKEN_ON before docs/10" }
+ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "tuned to the Maida bands (docs/07 §7 N1) as BROKEN_ON before docs/10", fit_on = ["maida-1806"] }
 # Pinned as the man's own appraisal near contact (docs/10 §6). Men in the ranks of a formed body
 # keep the coarse threshold (CO_PIN_K); the appraisal applies to men out of the ranks (loose order
 # behind cover, docs/07 §11), so Maida, fought in the ranks in the open, is unchanged.

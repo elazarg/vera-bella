@@ -39,7 +39,7 @@ COVER_PEN = { value = 1.0, unit = "1", grade = "T", source = "switch on: cover b
 # 0.68): the regiments of 1863 held positions in the woods under an hour or more of fire at
 # 40-100 m. Tuned on Little Round Top (seed 1, docs/25 §6: with the 1944 values the 20th Maine
 # fell back company by company after 10 min with 12 % down); not yet tested on a second action.
-FALLBACK_ON = { value = 0.9, unit = "1", grade = "T", source = "docs/25 §6, tuned on little-round-top-1863 (fitting seeds); 1944 value 0.8" }
+FALLBACK_ON = { value = 0.9, unit = "1", grade = "T", source = "docs/25 §6, tuned on little-round-top-1863 (fitting seeds); 1944 value 0.8", fit_on = ["little-round-top-1863"] }
 FALLBACK_OFF = { value = 0.75, unit = "1", grade = "T", source = "docs/25 §6, with FALLBACK_ON; 1944 value 0.68" }
 
 # Physique (rb-sim `physique`, docs/19). Union volunteers of 1861-65: mean stature ~171 cm (Gould

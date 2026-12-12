@@ -31,7 +31,7 @@ COVER_PEN = { value = 1.0, unit = "1", grade = "T", source = "switch on: cover b
 # The close-order packs' nerve values, unchanged (held-out: docs/27 §1.1). Formed bodies break as
 # a whole at a lower stress than open-order men rout (napoleonic, tuned to Maida); men out of the
 # ranks appraise being pinned themselves (fidelity switch, docs/10 §6).
-ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "the napoleonic pack's value (tuned to the Maida bands, docs/07 §7 N1), carried unchanged as the 1863 pack did" }
+ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "the napoleonic pack's value (tuned to the Maida bands, docs/07 §7 N1), carried unchanged as the 1863 pack did", fit_on = ["maida-1806"] }
 PIN_FINE = { value = 1.0, unit = "1", grade = "T", source = "fidelity switch on, as the napoleonic and 1863 packs (docs/10 §6)" }
 # The contact between bodies (docs/29 §9; general rules built in the second pass, M1, switched on
 # here first and measured on the panel before any other pack).

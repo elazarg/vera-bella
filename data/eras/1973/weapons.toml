@@ -186,20 +186,18 @@ tracer_ratio = { value = 0.25, source = "Soviet belts: one tracer in four, commo
 # Hand grenades. The Soviet F-1 and RGD-5 and the Israeli M26 (US pattern) are taken as one kind
 # of ~0.6 kg defensive grenade, as in the 1944 pack; smoke grenades the same.
 [defaults.frag]
-# throw_s and land_db: the general defaults (rb-data defaults.rs, docs/06 §3.11).
+# throw_s, land_db, burst_db and max_range_prone_m: the general defaults (rb-data defaults.rs,
+# docs/06 §3.11, §3.13).
 mass_kg = { unit = "kg", grade = "C", source = "grenade mass, as commonly published" }
 fuse_s = { value = 3.5, unit = "s", grade = "D", source = "lever fuze 3.2-4.2 s from release (UZRG / M204), estimate" }
 max_range_standing_m = { value = 33.0, unit = "m", grade = "D", source = "longest throw standing, ~0.5-0.6 kg grenade" }
-max_range_prone_m = { value = 18.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
-burst_db = { value = 165.0, unit = "dB SPL @1m", grade = "D", source = "burst level, estimate" }
 danger_radius_m = { param = "FRAG_RADIUS" }
 
 [defaults.smoke]
-# throw_s, fuse_s, burst_db, danger_radius_m and land_db: the general defaults (rb-data
-# defaults.rs, docs/06 §3.11).
+# throw_s, fuse_s, burst_db, danger_radius_m, land_db and the prone throw: the general defaults
+# (rb-data defaults.rs, docs/06 §3.11, §3.13).
 mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate" }
 max_range_standing_m = { value = 30.0, unit = "m", grade = "D", source = "estimate" }
-max_range_prone_m = { value = 15.0, unit = "m", grade = "D", source = "estimate" }
 
 [[throwable]]
 name = "M26"

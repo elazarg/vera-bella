@@ -11,7 +11,7 @@
 bullet_kg = { unit = "kg", grade = "A", source = "ball mass from balls per Prussian pound, Scharnhorst 1813 pp. 78-82 (docs/07 §1.1, derived)" }
 muzzle_v = { value = 450.0, unit = "m/s", grade = "A", source = "Krenn, Kalaus & Hall 1995 ¶18: original early-modern muskets, mean 454 m/s, 10 of 13 between 400 and 500 (docs/07 §1.1)" }
 bc_g1 = { value = 0.0, unit = "lb/in2", grade = "A", source = "not used: round ball, drag = sphere" }
-dispersion_mrad = { unit = "mrad", grade = "T", source = "weapon, ball and the want of sights, 1 sd per axis; fitted with the standing hold to Scharnhorst 1813 pp. 81-82, 95 (wall 31 m x 1.9 m: 62/49/31/24 % at 100-400 paces; panel 1.26 x 1.88 m: 21 % at 200 paces; docs/07 §1.2)" }
+dispersion_mrad = { unit = "mrad", grade = "T", source = "weapon, ball and the want of sights, 1 sd per axis; fitted with the standing hold to Scharnhorst 1813 pp. 81-82, 95 (wall 31 m x 1.9 m: 62/49/31/24 % at 100-400 paces; panel 1.26 x 1.88 m: 21 % at 200 paces; docs/07 §1.2)", fit_on = ["trial: Scharnhorst 1813 wall and panel"] }
 cyclic_rpm = { value = 0.0, unit = "rounds/min", grade = "A", source = "not automatic" }
 min_interval_s = { value = 0.0, unit = "s", grade = "A", source = "single shot; the next shot waits for the reload" }
 reload_s = { unit = "s", grade = "B", source = "loading cycle of a trained man without stress" }
@@ -27,7 +27,7 @@ smoke_kg = { unit = "kg", grade = "A", source = "solid products ~56 % of the cha
 fouling_per_round = { unit = "1/round", grade = "D", source = "loading slows as black-powder residue builds in the bore; estimate" }
 bayonet_reach_m = { value = 1.9, unit = "m", grade = "A", source = "musket and socket bayonet ~1.9 m from the hand, lunging (Brown Bess 1.4 m with a 0.43 m blade; estimate of the lunge)" }
 bayonet_interval_s = { value = 2.0, unit = "s", grade = "D", source = "a thrust and recovery, estimate (docs/06 §2.3: 1-2 s between strikes)" }
-bayonet_p_wound = { value = 0.08, unit = "1", grade = "D", source = "chance a thrust wounds a man facing it on guard, estimate: most thrusts at a man on guard are parried or not driven home (Guthrie 1862 §23: bayonet wounds rare; none at Maida, docs/07 §3.1); x2.5 against a man turned away, down or fleeing (rb-sim kernel `strike`)" }
+bayonet_p_wound = { value = 0.08, unit = "1", grade = "D", source = "chance a thrust wounds a man facing it on guard, estimate: most thrusts at a man on guard are parried or not driven home (Guthrie 1862 §23: bayonet wounds rare; none at Maida, docs/07 §3.1; in 1861-65 a fraction of a percent of the Union wounds treated, Medical and Surgical History of the War of the Rebellion, memory, as the 1863 pack stated it); x2.5 against a man turned away, down or fleeing (rb-sim kernel `strike`)" }
 bayonet_energy_j = { value = 60.0, unit = "J", grade = "D", source = "energy of a bayonet thrust entering the wound table, estimate (docs/06 §2.3: spear thrust ~100 J)" }
 
 # British infantry musket, India Pattern (from 1797): 0.75 in bore, 39 in barrel. The ball:
@@ -84,7 +84,7 @@ drag = "sphere"
 bullet_kg = 0.0227
 ball_diameter_m = 0.0156
 muzzle_v = { value = 420.0, unit = "m/s", grade = "D", source = "rifle charge smaller than the musket's; estimate below the Graz musket mean" }
-dispersion_mrad = { value = 2.5, unit = "mrad", grade = "T", source = "rifle with sights, patched ball; fitted to Scharnhorst's rifle panel hits (68 % at 150 paces, 49 % at 200; docs/07 §1.2) with the standing hold" }
+dispersion_mrad = { value = 2.5, unit = "mrad", grade = "T", source = "rifle with sights, patched ball; fitted to Scharnhorst's rifle panel hits (68 % at 150 paces, 49 % at 200; docs/07 §1.2) with the standing hold", fit_on = ["trial: Scharnhorst 1813 rifle panel"] }
 reload_s = { value = 45.0, unit = "s", grade = "B", source = "rifle with patched ball: 10 aimed rounds in 7-13 min with the rifle cartridge, 11-26 min loose (Scharnhorst 1813 pp. 91-92), aiming included; docs/07 §1.4" }
 mass_kg = 4.5
 rounds_per_stoppage = 6.5

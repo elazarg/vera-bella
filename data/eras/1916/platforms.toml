@@ -109,7 +109,7 @@ name = "Mark I (male)"
 class = "tank"
 grade = "D"
 source = "[WP-MkI] dimensions, mass, armour range, speed, fuel, crew, armament (C); [TM] D1 a male (C); positions and the rest D"
-gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "the 1944 tanks' table (sights without rangefinder; fitted on drill-tank-gunnery, docs/14 §6.2), carried to 1916 unchanged: no 1916 figure" }
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "the 1944 tanks' table (sights without rangefinder; fitted on drill-tank-gunnery, docs/14 §6.2), carried to 1916 unchanged: no 1916 figure", fit_on = ["drill-tank-gunnery"] }
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "as the 1944 tanks (estimate)" }
 hull = { length_m = 7.75, width_m = 4.19, height_m = 2.09, clearance_m = 0.40 }
 mobility = { road_mps = 1.65, cross_mps = 0.5, reverse_mps = 0.4, turn_deg_s = 3, turret_deg_s = 0, max_slope_deg = 26.6, accel_mps2 = 0.1, mass_t = 28.4, moving_db = 115, idle_db = 100, breach = { hedge = 20.0 }, push_wall_m2 = 0.45, fuel = { capacity_l = 230, road_l_km = 4.0, cross_l_km = 6.0, idle_l_h = 8 }, trench_m = 3.5, step_m = 1.52, mtbf_km = 2.5, wire_lane_m = 0.52, track_gauge_m = 2.0 }

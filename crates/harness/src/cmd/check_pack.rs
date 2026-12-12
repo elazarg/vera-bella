@@ -69,6 +69,8 @@ fn listing(target: &str, flag: &str) -> Result<(), String> {
         let what = if o.from == pack.id { if o.replaces { "stated here, over the base's" } else { "stated here" } } else { "taken" };
         println!("{}\t{}\t{}\t{}\t{} numbers", o.kind, o.entry, o.from, what, o.numbers);
     }
+    // fitted numbers (docs/06 §3.13): the record, the scenarios it was fitted on
+    for f in rb_data::inherit::fits(&pack) { println!("fit_on\t{}\t{}\tfitted\t0 numbers", f.path, f.on.join(",")); }
     Ok(())
 }
 

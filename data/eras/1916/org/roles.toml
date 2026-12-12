@@ -95,15 +95,19 @@ rank = 2
 equipment_kg = { value = 9.0, unit = "kg", grade = "D", source = "raiders in light order: no packs or greatcoats, cap comforter or helmet, cardigan, bandolier, water bottle, entrenching tool or knobkerrie ([7Bn] operation order, [SS-Bombers]; estimate of the weights). The garrison stands in its trench (the load is borne only on the move)" }
 
 [load.role.MgAssistant]
+note = "not the same as the 1944 MgAssistant: the MG 08's crew and belt boxes, not the MG 42's"
 crew_ammo_share = { value = 0.35, unit = "1", grade = "D", source = "the MG 08's belt boxes carried by its crew (estimate)" }
 
 [load.role.MgAmmo]
+note = "not the same as the 1944 MgAmmo: the MG 08's crew"
 crew_ammo_share = { value = 0.35, unit = "1", grade = "D", source = "as MgAssistant" }
 
 [load.role.AsstAutoRifleman]
+note = "not the same as the 1944 AsstAutoRifleman: Lewis pans, not BAR magazines"
 kg = { value = 6.0, unit = "kg", grade = "D", source = "Lewis magazines in a carrier for the gunner (47-round pans ~2 kg each, several per carrier); not fired in the model" }
 
 [load.role.AmmoBearer]
+note = "not the same as the 1944 AmmoBearer: Lewis pans, not BAR magazines"
 kg = { value = 6.0, unit = "kg", grade = "D", source = "as AsstAutoRifleman" }
 
 [load.selection]

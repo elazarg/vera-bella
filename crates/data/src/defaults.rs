@@ -43,6 +43,7 @@ pub struct KeyDefault {
 
 const THROW: &str = "time to take, arm and throw a hand grenade, estimate (general default: one figure for any hand-thrown grenade of 0.4-0.8 kg; stated alike in the 1916, 1944 and 1973 packs before docs/06 §3.11)";
 const LAND: &str = "impact of a 0.5-0.8 kg grenade or canister on hard ground, estimate (general default: a dull thud or clatter, well above quiet-country ambient within a few metres; soft ground and grass damp it, rb-senses LAND_SOFT_DB; stated alike in the 1916, 1944 and 1973 packs before docs/06 §3.11)";
+const PRONE: &str = "longest throw lying down, estimate (general default: about half the standing throw, the arm only; stated alike in the 1916, 1944 and 1973 packs before docs/06 §3.13)";
 const NO_BURST: &str = "no burst: a smoke grenade has no bursting charge (general default, docs/06 §3.11)";
 
 /// The general defaults, by table. Order is the order a default is appended to its table.
@@ -50,12 +51,17 @@ pub const KEYS: &[KeyDefault] = &[
     // Hand grenades (rb-data catalogue: [defaults.frag] completes every frag throwable).
     KeyDefault { path: "defaults.frag", key: "throw_s", value: "1.5", unit: "s", grade: "D", source: THROW },
     KeyDefault { path: "defaults.frag", key: "land_db", value: "70.0", unit: "dB SPL @1m", grade: "D", source: LAND },
+    // D3 (docs/06 §3.13): stated alike in 1916, 1944 and 1973 before.
+    KeyDefault { path: "defaults.frag", key: "max_range_prone_m", value: "18.0", unit: "m", grade: "D", source: PRONE },
+    KeyDefault { path: "defaults.frag", key: "burst_db", value: "165.0", unit: "dB SPL @1m", grade: "D", source: "burst level of a hand grenade's ~50-250 g filling, estimate (general default: one figure for any fragmentation hand grenade; stated alike in the 1916, 1944 and 1973 packs before docs/06 §3.13)" },
     // Smoke grenades ([defaults.smoke]).
     KeyDefault { path: "defaults.smoke", key: "throw_s", value: "1.5", unit: "s", grade: "D", source: THROW },
     KeyDefault { path: "defaults.smoke", key: "fuse_s", value: "0.0", unit: "s", grade: "D", source: "the smoke source starts where the grenade lands, at release (no fuse delay modelled; general default, docs/06 §3.11)" },
     KeyDefault { path: "defaults.smoke", key: "burst_db", value: "0.0", unit: "dB SPL @1m", grade: "D", source: NO_BURST },
     KeyDefault { path: "defaults.smoke", key: "danger_radius_m", value: "0.0", unit: "m", grade: "D", source: NO_BURST },
     KeyDefault { path: "defaults.smoke", key: "land_db", value: "70.0", unit: "dB SPL @1m", grade: "D", source: LAND },
+    // D3 (docs/06 §3.13): stated alike in 1916, 1944 and 1973 before.
+    KeyDefault { path: "defaults.smoke", key: "max_range_prone_m", value: "15.0", unit: "m", grade: "D", source: PRONE },
 ];
 
 /// The record a default is filled in as.

@@ -134,6 +134,8 @@ impl Pack {
         // general defaults (docs/06 §3.11) for keys the pack and its bases leave out
         let mut origins = origins;
         defaults::apply(defaults::KEYS, &mut root, &mut doctrines, &mut origins);
+        // `fit_on = ["scenario", ...]` beside a fitted number: an array of names (docs/06 §3.13)
+        inherit::check_fits(&root).map_err(|e| Error(format!("pack {id}: {e}")))?;
         let mut p = Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, scenarios, terrain, doctrines, base, base_from, local, origins };
         // a local doctrine on a base doctrine: the keys it takes are counted as the base's
         let taken: Vec<inherit::Origin> = p.origins.iter().filter(|o| o.kind == "doctrine" && o.from == p.id).filter_map(|o| {
@@ -376,10 +378,17 @@ pub mod read {
         Ok(match s { "A" => Grade::A, "B" => Grade::B, "C" => Grade::C, "D" => Grade::D, "T" => Grade::T, _ => return err(format!("{ctx}: grade {s:?} is not one of A, B, C, D, T")) })
     }
 
-    /// Every key of `t` is one of `known` (catches misspelt fields).
+    /// Every key of `t` is one of `known` (catches misspelt fields). Two keys are provenance,
+    /// like `source`, allowed in any table and read by no reader of values (docs/06 §3.13):
+    /// `fit_on`, the scenarios a number was fitted on (its form checked by the loader,
+    /// [`crate::inherit::check_fits`]), and `note`, a line for the reader (`tools/pack-lint`
+    /// skips a twin whose note says it is "not the same" thing as another pack's entry).
     pub fn only(t: &Table, known: &[&str], ctx: &str) -> Result<()> {
-        match t.keys().find(|k| !known.contains(k)) { Some(k) => err(format!("{ctx}: unknown key {k}")), None => Ok(()) }
+        match t.keys().find(|k| !known.contains(k) && !PROVENANCE.contains(k)) { Some(k) => err(format!("{ctx}: unknown key {k}")), None => Ok(()) }
     }
+
+    /// Keys of provenance any table may carry (see [`only`]).
+    pub const PROVENANCE: &[&str] = &["fit_on", "note"];
 
     /// Unit, grade and source of a group table (`unit`, `grade`, `source` keys beside the
     /// values): every pack value carries them (docs/06 §3.1).

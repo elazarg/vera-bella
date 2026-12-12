@@ -17,12 +17,24 @@ Four lists:
       battle ("as the 1944 pack", "copied from", "carried over", "fitted on", "fit to", "tuned
       on/to/so", "as in <pack>"): a fit to one battle carried into another place and time;
   (d) weak numbers: grade D, or a source saying "estimate", "not verified", "verify",
-      "suspect", "guess", "placeholder", counted by pack and kind (each pack's own entries only).
+      "suspect", "guess", "placeholder", counted by pack and kind (each pack's own entries only);
+      what each pack states against what it inherits; the weak numbers the most bands stand on;
+  (e) fitted numbers (`fit_on = ["scenario", ...]` beside a number, docs/06 §3.13): for each
+      scenario the numbers of its pack chain fitted on it, and for each band marked
+      `role = "held_out"` whether its scenario (or another ground of the same battle) is one a
+      number of its pack was fitted on: then the band is not held out.
+
+Not twins (docs/06 §3.13): a `defaults.<list>` record without a value (the unit, grade and
+source a pack gives the numbers of its own entries: a statement about its own list, not a
+number), the grades of two defaults with the same value, and an entry whose `note` says it is
+"not the same" thing as the other pack's (counted as marked). Equipment names are compared
+without case, spaces and punctuation ("M2 HB" and "M2HB").
 
 `rb` is --rb, else $RB, else `tools/rbq build` (HEAD's binary; check-pack reads the packs from
 --eras, default data/eras, so any recent rb serves). --json prints every item.
 """
 import argparse
+import tomllib
 import collections
 import json
 import os
@@ -77,13 +89,32 @@ class Pack:
             f = line.split("\t")
             if len(f) < 4 or "(keys of" in f[1]:
                 continue
-            self.origins.append({"kind": f[0], "entry": f[1], "from": f[2], "what": f[3]})
+            if f[0] == "fit_on":
+                continue
+            num = int(f[4].split()[0]) if len(f) > 4 and f[4].split() and f[4].split()[0].isdigit() else 0
+            self.origins.append({"kind": f[0], "entry": f[1], "from": f[2], "what": f[3], "numbers": num})
         # who states each doctrine key (a doctrine on a base doctrine states only some): doctrine-diff
         self.dfrom = {}
         for line in run(rb, d, "--tsv", cmd="doctrine-diff").splitlines()[1:]:
             f = line.split("\t")
             if len(f) >= 8 and f[0] == self.id:
                 self.dfrom[(f[1], f[2])] = f[7]
+        # fitted numbers: `<record>.fit_on = [...]` lines of the dump (docs/06 §3.13)
+        self.fits = {}
+        for k, v in self.lines.items():
+            if k.endswith(".fit_on"):
+                self.fits[k[: -len(".fit_on")]] = re.findall(r'"((?:[^"\\]|\\.)*)"', v)
+        # bands (validation is per pack) and scenario files
+        self.bands = []
+        vf = os.path.join(d, "validation.toml")
+        if os.path.isfile(vf):
+            with open(vf, "rb") as fh:
+                self.bands = tomllib.load(fh).get("band", [])
+        sd = os.path.join(d, "scenarios")
+        self.scenarios = sorted(f[:-5] for f in os.listdir(sd) if f.endswith(".toml")) if os.path.isdir(sd) else []
+        for b in self.bands:
+            if b.get("scenario") and b["scenario"] not in self.scenarios:
+                self.scenarios.append(b["scenario"])
         self.chain = []
         pk = os.path.join(d, "pack.toml")
         base = None
@@ -128,14 +159,25 @@ def records(leaves):
     """Leaves grouped by record: {record path: {attr: value}} (attr value/unit/grade/source/...)."""
     out = collections.defaultdict(dict)
     for k, v in leaves.items():
-        m = re.match(r"(.*)\.(value|unit|grade|source|param)$", k)
+        m = re.match(r"(.*)\.(value|unit|grade|source|param|fit_on|note)$", k)
         rec, attr = (m.group(1), m.group(2)) if m else (k, "value")
         out[rec][attr] = v
     return out
 
 
 def numbers_only(leaves):
-    return {k: v for k, v in leaves.items() if not k.endswith(".source")}
+    return {k: v for k, v in leaves.items() if not k.endswith((".source", ".fit_on", ".note"))}
+
+
+def norm(kind, name):
+    """Equipment names compared without case, spaces and punctuation ("M2 HB" = "M2HB")."""
+    return re.sub(r"[^a-z0-9]", "", name.lower()) if kind in EQUIPMENT else name
+
+
+def marked_different(e):
+    """An entry whose `note` says it is not the same thing as another pack's of its name."""
+    n = e["leaves"].get(".note", "")
+    return "not the same" in n.lower()
 
 
 def main():
@@ -165,31 +207,53 @@ def main():
     by_key = collections.defaultdict(list)
     for p in packs.values():
         for key, e in p.entries.items():
-            if e["origin"]["from"] == p.id and key[0] not in ("army", "band", "run_limit", "oro_ph"):
-                by_key[key].append(p)
-    twins_diff, twins_same = [], []
-    for key, ps in sorted(by_key.items()):
+            if e["origin"]["from"] == p.id and key[0] not in ("army", "band", "run_limit", "oro_ph", "fit_on"):
+                by_key[(key[0], norm(key[0], key[1]))].append((p, key))
+    twins_diff, twins_same, twins_marked, headers = [], [], [], 0
+    for _, ps in sorted(by_key.items(), key=lambda x: x[0]):
         for i in range(len(ps)):
             for j in range(i + 1, len(ps)):
-                a, b = ps[i], ps[j]
+                (a, ka), (b, kb) = ps[i], ps[j]
                 if related(a.id, b.id):
                     continue
                 if only and a.id not in only and b.id not in only:
                     continue
-                ra, rbb = a.own(key), b.own(key)
+                if marked_different(a.entries[ka]) or marked_different(b.entries[kb]):
+                    twins_marked.append({"kind": ka[0], "entry": ka[1], "packs": [a.id, b.id]})
+                    continue
+                ra, rbb = a.own(ka), b.own(kb)
+                ra = {k: v for k, v in ra.items() if k not in (".note",)}
+                rbb = {k: v for k, v in rbb.items() if k not in (".note",)}
                 diffs, alone = [], []
                 for rec in sorted(set(ra) | set(rbb)):
                     if rec not in ra or rec not in rbb:
                         alone.append(rec.lstrip("."))  # a key one of them has: not a different number
                         continue
-                    x = {k: v for k, v in ra[rec].items() if k != "source"}
-                    y = {k: v for k, v in rbb[rec].items() if k != "source"}
+                    strip = lambda r: {k: v for k, v in r.items() if k not in ("source", "fit_on", "note")}
+                    x, y = strip(ra[rec]), strip(rbb[rec])
+                    if ka[0] in EQUIPMENT and set(x) != set(y):
+                        # a bare number takes its unit and grade from the pack's [defaults.<list>]:
+                        # compare what both write
+                        both = set(x) & set(y)
+                        x, y = {k: v for k, v in x.items() if k in both}, {k: v for k, v in y.items() if k in both}
+                    if ka[0].startswith("defaults."):
+                        # a pack's provenance of its own list (no value) is not a number; two
+                        # defaults of one value differing in grade only are two packs' lists
+                        if "value" not in x or "value" not in y:
+                            headers += 1
+                            continue
+                        x, y = {k: v for k, v in x.items() if k != "grade"}, {k: v for k, v in y.items() if k != "grade"}
                     if x != y:
                         diffs.append({"key": rec.lstrip("."), a.id: x, b.id: y,
                                       "source": {a.id: ra[rec].get("source"), b.id: rbb[rec].get("source")}})
-                item = {"kind": key[0], "entry": key[1], "packs": [a.id, b.id], "differs": diffs, "keys_in_one_only": alone}
+                name = ka[1] if ka[1] == kb[1] else f"{ka[1]} / {kb[1]}"
+                item = {"kind": ka[0], "entry": name, "packs": [a.id, b.id], "differs": diffs, "keys_in_one_only": alone}
                 # equipment with a field one of them lacks is told apart too (the M1919A4 without its barrel)
-                (twins_diff if diffs or (key[0] in EQUIPMENT and alone) else twins_same).append(item)
+                if ka[0].startswith("defaults.") and not diffs:
+                    if any(r.get("value") for r in ra.values()) or any(r.get("value") for r in rbb.values()):
+                        twins_same.append(item)
+                    continue
+                (twins_diff if diffs or (ka[0] in EQUIPMENT and alone) else twins_same).append(item)
 
     # (b) dead restatements
     dead = []
@@ -202,11 +266,12 @@ def main():
             if o["from"] != p.id or "over the base" not in o["what"] or not b or key not in b.entries:
                 continue
             mine, theirs = e["leaves"], b.entries[key]["leaves"]
-            if numbers_only(mine) == numbers_only(theirs):
+            header = key[0].startswith("defaults.") and not any(k.endswith(".value") or k == ".value" for k in mine)
+            if numbers_only(mine) == numbers_only(theirs) and not (header and mine != theirs):
                 dead.append({"pack": p.id, "base": b.id, "kind": key[0], "entry": key[1], "source_differs": mine != theirs})
         # keys of a doctrine on a base doctrine restating the parent's value: doctrine-diff's job
     # (c) carried fits and (d) weak numbers: each pack's own entries
-    carried, weak, general = [], collections.Counter(), set()
+    carried, weak, general, general_reads = [], collections.Counter(), set(), []
     weak_items = []
     for p in packs.values():
         if only and p.id not in only:
@@ -225,16 +290,138 @@ def main():
                 if g == "D" or (src and WEAK.search(src)):
                     kind = key[0].split(".")[0]
                     weak[(p.id, kind)] += 1
-                    weak_items.append({"pack": p.id, "path": path, "grade": g or None, "source": src})
+                    weak_items.append({"pack": p.id, "path": path, "grade": g or None, "source": src, "key": key, "rec": rec.lstrip(".")})
+
+    # (d') what each pack states against what it takes (from its bases and the general defaults),
+    # by class of kind; and the weak numbers the most bands stand on
+    def klass(kind):
+        k = kind.split(".")[0].split("[")[0]
+        if k in EQUIPMENT:
+            return "equipment"
+        if kind.startswith("defaults."):
+            return "defaults"
+        if k in ("role", "load", "unit", "physique"):
+            return "roles, loads, physique"
+        if k == "doctrine":
+            return "doctrine"
+        if k == "params":
+            return "params"
+        return "other"
+    stated = collections.defaultdict(lambda: [0, 0, 0, 0])  # (pack, class) -> entries here, numbers here, entries taken, numbers taken
+    for p in packs.values():
+        for o in p.origins:
+            if "(keys of" in o["entry"] or o["kind"] == "fit_on":
+                continue
+            n = o["numbers"]
+            row = stated[(p.id, klass(o["kind"]))]
+            if o["from"] == p.id:
+                row[0] += 1; row[1] += n
+            else:
+                row[2] += 1; row[3] += n
+        # a doctrine on a base doctrine: the keys taken are a line of their own
+        for o in p.origins:
+            if "(keys of" in o["entry"]:
+                stated[(p.id, "doctrine")][2] += 0
+                stated[(p.id, "doctrine")][3] += o["numbers"]
+    readers = {}
+    def reading(p, key):
+        """The packs reading entry `key` as pack `p` states it: p and the packs on it that take it."""
+        if (p.id, key) in readers:
+            return readers[(p.id, key)]
+        out = [q for q in packs.values() if p.id in chain(q.id) and key in q.entries and q.entries[key]["origin"]["from"] == p.id]
+        readers[(p.id, key)] = out
+        return out
+    ranked = []
+    for w in weak_items:
+        p = packs[w["pack"]]
+        key = w["key"]
+        rs = reading(p, key)
+        if key[0] == "doctrine":
+            # a doctrine key is read by every doctrine (of any pack) that takes it from this pack
+            rs = [q for q in packs.values() if any(k == w["rec"] and f == p.id for (d, k), f in q.dfrom.items())] or rs
+        bands = sum(len(q.bands) for q in rs)
+        held = sum(1 for q in rs for b in q.bands if b.get("role") == "held_out")
+        scen = sum(len(q.scenarios) for q in rs)
+        ranked.append(dict(w, bands=bands, held_out=held, scenarios=scen, packs=[q.id for q in rs]))
+    # one sourcing item per key: the same doctrine key of two sides of a pack (us, german) is
+    # one number to source; its readers are the union
+    merged = {}
+    for r in ranked:
+        gk = (r["pack"], f"doctrine.*.{r['rec']}" if r["key"][0] == "doctrine" else r["path"], r["source"])
+        m = merged.get(gk)
+        if m is None:
+            merged[gk] = dict(r, path=gk[1], doctrines=[r["key"][1]] if r["key"][0] == "doctrine" else [])
+        else:
+            m["doctrines"].append(r["key"][1])
+            m["packs"] = sorted(set(m["packs"]) | set(r["packs"]))
+            m["bands"] = sum(len(packs[q].bands) for q in m["packs"])
+            m["held_out"] = sum(1 for q in m["packs"] for b in packs[q].bands if b.get("role") == "held_out")
+            m["scenarios"] = sum(len(packs[q].scenarios) for q in m["packs"])
+    ranked = list(merged.values())
+    kind_rank = {"doctrine": 0, "params": 1, "weapon": 2, "physique": 3, "load": 4, "load.role": 4}
+    ranked.sort(key=lambda r: (-r["bands"], -r["scenarios"], 0 if r["grade"] == "D" else 1, kind_rank.get(r["key"][0], 5), r["path"]))
+    for k, dflt in sorted(general):
+        rs = [q for q in packs.values() if k in q.entries and q.entries[k]["origin"]["from"] == "default"]
+        general_reads.append({"path": f"{k[0]}.{k[1]}", "grade_d": dflt, "packs": [q.id for q in rs], "bands": sum(len(q.bands) for q in rs), "scenarios": sum(len(q.scenarios) for q in rs)})
+
+    # (e) fitted numbers: who states them, what they were fitted on, and the held-out bands they touch
+    def fit_from(p, path):
+        frm = p
+        while frm.base and frm.base in packs and packs[frm.base].fits.get(path) == p.fits[path] \
+                and packs[frm.base].lines.get(path + ".source") == p.lines.get(path + ".source"):
+            frm = packs[frm.base]
+        return frm.id
+    def same_battle(a, b):
+        stem = lambda x: re.sub(r"-(real|lite|crisis|hold|company|notank|authored)\b", "", x)
+        return a != b and (stem(a) == stem(b) or a.startswith(b + "-") or b.startswith(a + "-"))
+    all_scen = {sc: q.id for q in packs.values() for sc in q.scenarios}
+    fits = []
+    for p in packs.values():
+        for path, on in sorted(p.fits.items()):
+            fits.append({"pack": p.id, "from": fit_from(p, path), "path": path, "fit_on": on,
+                         "value": p.lines.get(path + ".value"), "grade": (p.lines.get(path + ".grade") or "").strip('"')})
+    fits_by_pack = collections.defaultdict(list)
+    for f in fits:
+        fits_by_pack[f["pack"]].append(f)
+    per_scenario, contaminated, unnamed, carried_fits = {}, [], [], []
+    for p in packs.values():
+        if only and p.id not in only:
+            continue
+        for sc in p.scenarios:
+            mine = [f for f in fits_by_pack[p.id] if sc in f["fit_on"]]
+            near = [f for f in fits_by_pack[p.id] if any(same_battle(sc, o) for o in f["fit_on"]) and f not in mine]
+            if mine or near:
+                per_scenario[f"{p.id}/{sc}"] = {"fitted_on_it": [f["path"] for f in mine], "fitted_on_another_ground": [f["path"] + " (" + ",".join(f["fit_on"]) + ")" for f in near]}
+        for b in p.bands:
+            if b.get("role") != "held_out":
+                continue
+            sc = b.get("scenario")
+            hit = [f for f in fits_by_pack[p.id] if sc and sc in f["fit_on"]]
+            near = [f for f in fits_by_pack[p.id] if sc and any(same_battle(sc, o) for o in f["fit_on"]) and f not in hit]
+            if hit or near:
+                contaminated.append({"pack": p.id, "scenario": sc, "metric": b.get("metric"), "label": b.get("label"),
+                                     "same_scenario": [f["path"] for f in hit], "same_battle": [f["path"] + " (" + ",".join(f["fit_on"]) + ")" for f in near]})
+        for f in fits_by_pack[p.id]:
+            if f["from"] != p.id:
+                continue
+            if "?" in f["fit_on"]:
+                unnamed.append(f)
+            for o in f["fit_on"]:
+                if o in all_scen and all_scen[o] not in chain(p.id) and o not in p.scenarios:
+                    carried_fits.append(dict(f, scenario_pack=all_scen[o]))
 
     if args.json:
-        json.dump({"twins_differ": twins_diff, "twins_alike": twins_same, "dead_restatements": dead, "carried": carried,
-                   "weak": weak_items, "general_defaults": sorted(k[0][0] + "." + k[0][1] for k in general)}, sys.stdout, indent=1, ensure_ascii=False)
+        json.dump({"twins_differ": twins_diff, "twins_alike": twins_same, "twins_marked_different": twins_marked, "default_headers": headers,
+                   "dead_restatements": dead, "carried": carried,
+                   "weak": [{k: v for k, v in r.items() if k not in ("key", "rec")} for r in ranked], "general_defaults": general_reads,
+                   "stated_taken": [{"pack": p, "class": c, "entries_here": v[0], "numbers_here": v[1], "entries_taken": v[2], "numbers_taken": v[3]} for (p, c), v in sorted(stated.items())],
+                   "fits": fits, "fits_per_scenario": per_scenario, "held_out_contaminated": contaminated,
+                   "fits_unnamed": unnamed, "fits_carried": carried_fits}, sys.stdout, indent=1, ensure_ascii=False)
         print()
         return
     n = args.top
     print(f"pack-lint: {len(packs)} packs ({', '.join(packs)}); rb {rb}")
-    print(f"(a) twins in packs not on one another: {len(twins_diff)} differ, {len(twins_same)} alike (copies)")
+    print(f"(a) twins in packs not on one another: {len(twins_diff)} differ, {len(twins_same)} alike (copies), {len(twins_marked)} marked not the same; {headers} provenance headers of [defaults.*] not counted")
     by_kind = collections.Counter(t["kind"] for t in twins_diff)
     print("    differing, by kind: " + ", ".join(f"{k} {v}" for k, v in by_kind.most_common()))
     # equipment first (the same rifle or tank with two numbers), then by the number of keys that differ
@@ -265,6 +452,36 @@ def main():
     for p, v in per_pack.most_common():
         kinds = sorted(((k, c) for (q, k), c in weak.items() if q == p), key=lambda x: -x[1])
         print(f"    {p:13s} {v:4d}: " + ", ".join(f"{k} {c}" for k, c in kinds[:8]))
+    print("    stated here / taken (from its bases and the general defaults), entries and numbers, by class:")
+    classes = ["equipment", "defaults", "roles, loads, physique", "doctrine", "params", "other"]
+    print("    " + f"{'pack':13s}" + "".join(f"{c[:22]:>24s}" for c in classes) + f"{'all':>24s}")
+    for pid in packs:
+        if only and pid not in only:
+            continue
+        cells, tot = [], [0, 0, 0, 0]
+        for c in classes:
+            v = stated.get((pid, c), [0, 0, 0, 0])
+            tot = [a + b for a, b in zip(tot, v)]
+            cells.append(f"{v[0]}/{v[1]} : {v[2]}/{v[3]}")
+        print("    " + f"{pid:13s}" + "".join(f"{x:>24s}" for x in cells) + f"{f'{tot[0]}/{tot[1]} : {tot[2]}/{tot[3]}':>24s}")
+    print(f"    the {n} weak numbers the most bands stand on (bands and scenarios of the packs that read them as stated):")
+    for r in ranked[:n]:
+        print(f"    {r['bands']:3d} bands ({r['held_out']} held out), {r['scenarios']:3d} scenarios  {r['pack']} {r['path']}{' (' + ', '.join(r['doctrines']) + ')' if r['doctrines'] else ''} ({r['grade']}): {str(r['source']).strip(chr(34))[:90]}")
+    print(f"(e) fitted numbers (fit_on, docs/06 §3.13): {len(fits)} in the resolved packs, {sum(1 for f in fits if f['from'] == f['pack'])} stated; "
+          f"{len(unnamed)} fitted on an unnamed case (\"?\"); {len(carried_fits)} carried into a pack that does not have the scenario")
+    for f in fits:
+        if f["from"] == f["pack"] and (not only or f["pack"] in only):
+            print(f"    {f['pack']} {f['path']} ({f['grade']}): fit on {', '.join(f['fit_on'])}")
+    for f in carried_fits:
+        print(f"    carried: {f['pack']} {f['path']} fitted on {', '.join(f['fit_on'])} (a scenario of {f['scenario_pack']})")
+    print(f"    per scenario, the numbers of its pack fitted on it ({len(per_scenario)} scenarios):")
+    for sc, v in sorted(per_scenario.items()):
+        print(f"    {sc}: on it {len(v['fitted_on_it'])}" + (f" ({', '.join(v['fitted_on_it'][:4])}{' ...' if len(v['fitted_on_it']) > 4 else ''})" if v['fitted_on_it'] else "")
+              + (f"; on another ground of the battle {len(v['fitted_on_another_ground'])} ({', '.join(v['fitted_on_another_ground'][:3])})" if v['fitted_on_another_ground'] else ""))
+    print(f"    held-out bands whose scenario a number of the pack was fitted on (not held out): {sum(1 for c in contaminated if c['same_scenario'])}; "
+          f"on another ground of the same battle: {sum(1 for c in contaminated if not c['same_scenario'])}")
+    for c in contaminated:
+        print(f"    {c['pack']} {c['scenario']} {c['metric']}: " + ("same scenario: " + ", ".join(c["same_scenario"]) if c["same_scenario"] else "same battle: " + ", ".join(c["same_battle"])))
 
 
 if __name__ == "__main__":

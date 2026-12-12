@@ -187,21 +187,19 @@ battle_zero_m = 90.0
 # 4-5 s delay (grade A/B), both weighed ~0.6 kg; the Mk II's delay starts at the release, the
 # M24's at the pull of the cord (see the Mk II entry).
 [defaults.frag]
-# throw_s and land_db: the general defaults (rb-data defaults.rs, docs/06 §3.11).
+# throw_s, land_db, burst_db and max_range_prone_m: the general defaults (rb-data defaults.rs,
+# docs/06 §3.11, §3.13).
 mass_kg = { unit = "kg", grade = "A", source = "grenade mass, published; verify vs TM / H.Dv." }
 fuse_s = { value = 3.5, unit = "s", grade = "D", source = "fuse after release of a friction-lit grenade (M24: 4.5 s from the pull of the cord, less ~1 s to throw), estimate" }
 max_range_standing_m = { value = 33.0, unit = "m", grade = "D", source = "longest throw standing or kneeling, ~0.6 kg grenade (30-35 m, docs/03 row 25)" }
-max_range_prone_m = { value = 18.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
-burst_db = { value = 165.0, unit = "dB SPL @1m", grade = "D", source = "burst level of a ~50-170 g TNT filling, estimate" }
 # The radius beyond which rb-effects ignores fragment hits: one figure for both.
 danger_radius_m = { param = "FRAG_RADIUS" }
 
 [defaults.smoke]
-# throw_s, fuse_s, burst_db, danger_radius_m and land_db: the general defaults (rb-data
-# defaults.rs, docs/06 §3.11).
+# throw_s, fuse_s, burst_db, danger_radius_m, land_db and the prone throw: the general defaults
+# (rb-data defaults.rs, docs/06 §3.11, §3.13).
 mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate; verify vs TM / H.Dv. (not yet in the carried load)" }
 max_range_standing_m = { value = 30.0, unit = "m", grade = "D", source = "longest throw standing or kneeling, estimate" }
-max_range_prone_m = { value = 15.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
 
 [[throwable]]
 name = "Mk II"

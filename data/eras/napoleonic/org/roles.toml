@@ -28,6 +28,7 @@ file_closer = true
 rank = 8
 
 [role.SquadLeader]
+note = "not the same as the 1916, 1944 and 1973 SquadLeader: rank orders who takes command on this pack's own scale (the body's leaders and file closers), not the open-order squad's"
 leader_echelon = "squad"
 hq = true
 file_closer = true

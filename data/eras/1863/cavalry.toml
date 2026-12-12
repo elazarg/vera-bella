@@ -27,7 +27,7 @@ charge_m_s = { value = 8.3, unit = "m/s", grade = "D", source = "as the napoleon
 vo2max = { value = 115.0, unit = "ml/kg/min", grade = "D", source = "as the napoleonic light horse" }
 w_prime_kj = { value = 105.0, unit = "kJ", grade = "D", source = "as the napoleonic light horse, scaled to mass" }
 cp_fraction = { value = 0.7, unit = "1", grade = "D", source = "as the napoleonic horses (docs/22 §2)" }
-recovery_k = { value = 15.0, unit = "1", grade = "T", source = "as the napoleonic horses (tuned there to ~3 min, docs/22 §2)" }
+recovery_k = { value = 15.0, unit = "1", grade = "T", source = "as the napoleonic horses (tuned there to ~3 min, docs/22 §2)", fit_on = ["?"] }
 cost_a = { value = 0.65, unit = "W/kg", grade = "B", source = "Minetti 1999 (docs/22 §1)" }
 cost_b = { value = 2.0, unit = "J/kg/m", grade = "C", source = "Minetti 1999 (docs/22 §1)" }
 cost_c = { value = 0.12, unit = "J s/kg/m2", grade = "D", source = "as the napoleonic horses" }

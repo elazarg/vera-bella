@@ -291,6 +291,64 @@ pub fn dump(p: &Pack) -> String {
     out
 }
 
+/// A fitted number (docs/06 §3.13): the record at `path` (as `dump` writes it: `params.ROUT_ON`,
+/// `weapon["Baker rifle"].dispersion_mrad`, `doctrine.us.tank.ap_range_m`) says `fit_on =
+/// [scenarios]`, the scenarios (or trials) it was fitted on; `"?"`: its source says fitted or
+/// tuned without naming on what. Kept through inheritance like the record's source.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fit { pub path: String, pub on: Vec<String> }
+
+/// Every `fit_on` of a resolved pack (doctrines resolved through their parents), in `dump` order.
+pub fn fits(p: &Pack) -> Vec<Fit> {
+    fn walk(v: &Value, path: &str, kind: &str, out: &mut Vec<Fit>) {
+        match v {
+            Value::Table(t) => for (k, x) in &t.entries {
+                if k == "fit_on" {
+                    let on = x.as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
+                    out.push(Fit { path: path.to_string(), on });
+                } else { walk(x, &format!("{path}.{k}"), kind, out) }
+            },
+            Value::Array(a) if !a.is_empty() && a.iter().all(|x| matches!(x, Value::Table(_))) => {
+                let key = key_field(kind);
+                for (i, x) in a.iter().enumerate() {
+                    let n = x.as_table().and_then(|t| t.get(key)).and_then(Value::as_str).map_or_else(|| i.to_string(), |n| format!("{n:?}"));
+                    walk(x, &format!("{path}[{n}]"), kind, out)
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = vec![];
+    let mut keys: Vec<&str> = p.root.keys().filter(|k| !matches!(*k, "id" | "title" | "version" | "base" | "take" | "drop" | "doctrine")).collect();
+    keys.sort();
+    for k in keys { walk(p.root.get(k).unwrap(), k, k, &mut out) }
+    let mut ids: Vec<&str> = p.root.get("doctrine").and_then(Value::as_table).map(|d| d.keys().collect()).unwrap_or_default();
+    ids.sort();
+    for id in ids { if let Ok(t) = p.doctrine(id) { walk(&Value::Table(t.clone()), &format!("doctrine.{id}"), "doctrine", &mut out) } }
+    out
+}
+
+/// Every `fit_on` in `root` is a non-empty array of names, in a table beside a value.
+pub fn check_fits(root: &Table) -> Result<()> {
+    fn walk(t: &Table, path: &str) -> Result<()> {
+        for (k, v) in &t.entries {
+            let here = if path.is_empty() { k.clone() } else { format!("{path}.{k}") };
+            if k == "fit_on" {
+                let ok = v.as_array().is_some_and(|a| !a.is_empty() && a.iter().all(|x| x.as_str().is_some_and(|s| !s.is_empty())));
+                if !ok { return err(format!("{here}: expected a non-empty array of scenario names (\"?\" when the source does not say), found {}", v.type_name())) }
+                continue
+            }
+            match v {
+                Value::Table(s) => walk(s, &here)?,
+                Value::Array(a) => for x in a { if let Value::Table(s) = x { walk(s, &here)? } },
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+    walk(root, "")
+}
+
 /// Per kind: (kind, entries stated here, of them over a base entry, entries taken, numbers
 /// stated here, numbers taken), in first-seen order.
 pub fn summary(p: &Pack) -> Vec<(String, usize, usize, usize, usize, usize)> {
@@ -482,5 +540,25 @@ name = "b"
         assert_eq!(p.root, root);
         assert!(p.origins.iter().all(|o| o.from == "a"));
         assert!(super::dump(&p).contains("weapon[\"mg\"].mass_kg = 11.0\n"));
+    }
+
+    /// `fit_on` beside a fitted number: kept through inheritance (a child taking the entry, or
+    /// a doctrine on a base doctrine, reports the base's fit at its own path), checked in form,
+    /// and ignored by the readers' unknown-key check (`read::only`), as `note` is.
+    #[test]
+    fn fits_travel_with_their_entry() {
+        let base: &[(&str, &[(&str, &str)])] = &[
+            ("a", &[("pack.toml", "id = \"a\"\ntitle = \"A\"\n[params]\nP = { value = 0.9, unit = \"1\", grade = \"T\", source = \"tuned\", fit_on = [\"maida-1806\"] }\n[doctrine.us]\nx = { value = 1.0, unit = \"m\", grade = \"T\", source = \"fitted\", fit_on = [\"?\"] }\n")]),
+            ("b", &[("pack.toml", "id = \"b\"\ntitle = \"B\"\nbase = \"a\"\n[doctrine.de]\nparent = \"a:us\"\ny = 2\n")]),
+        ];
+        let b = load(base, "b").unwrap();
+        let got: Vec<(String, Vec<String>)> = super::fits(&b).into_iter().map(|f| (f.path, f.on)).collect();
+        assert_eq!(got, [("params.P".to_string(), vec!["maida-1806".to_string()]), ("doctrine.de.x".into(), vec!["?".into()]), ("doctrine.us.x".into(), vec!["?".into()])]);
+        let bad = |s: &str| Pack::from_files(&[("pack.toml", s)]).unwrap_err().0;
+        assert!(bad("id = \"x\"\ntitle = \"t\"\n[params]\nP = { value = 1, fit_on = \"maida\" }\n").contains("params.P.fit_on"));
+        assert!(bad("id = \"x\"\ntitle = \"t\"\n[params]\nP = { value = 1, fit_on = [] }\n").contains("non-empty"));
+        let t = crate::toml::parse("a = 1\nfit_on = [\"s\"]\nnote = \"not the same\"\n").unwrap();
+        assert!(crate::read::only(&t, &["a"], "t").is_ok());
+        assert!(crate::read::only(&t, &["b"], "t").is_err());
     }
 }

@@ -35,6 +35,7 @@ mass_kg = { value = 1.0, unit = "kg", grade = "D", source = "estimate" }
 [[tool]]
 name = "Bangalore torpedo"
 kind = "bangalore"
+note = "not the same as the 1944 Bangalore torpedo (M1A1, two 5-ft sections, friction igniter): an ammonal pipe charge of 1916 in 6-ft lengths with a safety fuse; its gap, length and times are its own estimates (gap_m unreconciled with the M1A1's 3.5 m, ledger D3)"
 section_m = { value = 1.8, unit = "m", grade = "D", source = "6-ft lengths of pipe charged with ammonal (estimate; the 1912 Madras Sappers design had no fixed length)" }
 sections = 3
 gap_m = { value = 3.0, unit = "m", grade = "D", source = "estimate, as the 1944 M1A1" }

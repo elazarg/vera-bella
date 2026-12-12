@@ -141,18 +141,16 @@ battle_zero_m = 25.0
 # the Mills bomb's cast-iron body and the stick grenade's thin-cased blast are not yet told
 # apart (a per-throwable `FragSpec` is the next step; see docs/06 "The 1916 pack").
 [defaults.frag]
-# throw_s and land_db: the general defaults (rb-data defaults.rs, docs/06 §3.11).
+# throw_s, land_db, burst_db and max_range_prone_m: the general defaults (rb-data defaults.rs,
+# docs/06 §3.11, §3.13).
 mass_kg = { unit = "kg", grade = "C", source = "[WP] grenade mass, secondary" }
-max_range_prone_m = { value = 18.0, unit = "m", grade = "D", source = "longest throw lying down, estimate (as the 1944 pack)" }
-burst_db = { value = 165.0, unit = "dB SPL @1m", grade = "D", source = "burst level of a ~60-250 g filling, estimate" }
 danger_radius_m = { param = "FRAG_RADIUS" }
 
 [defaults.smoke]
-# throw_s, fuse_s, burst_db, danger_radius_m and land_db: the general defaults (rb-data
-# defaults.rs, docs/06 §3.11).
+# throw_s, fuse_s, burst_db, danger_radius_m, land_db and the prone throw: the general defaults
+# (rb-data defaults.rs, docs/06 §3.11, §3.13).
 mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate" }
 max_range_standing_m = { value = 25.0, unit = "m", grade = "D", source = "longest throw standing, estimate" }
-max_range_prone_m = { value = 15.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
 
 # Mills bomb No. 5: 765 g [WP, uncited]; lever fuse that "burns about five seconds" from the
 # release [SS-Bombers App. III p. 52, verified] (the 4 s fuse is of 1940 [WP]); thrown "at
