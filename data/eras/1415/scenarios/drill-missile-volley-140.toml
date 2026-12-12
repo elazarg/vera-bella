@@ -1,0 +1,58 @@
+# Drill (docs/49 §6, agent J1): a company of archers shooting at will at a formed body of men-at-arms
+# standing 140 m off on flat dry ground, nothing else. What it measures: arrows loosed and arriving
+# per minute per metre of the body's front, the share that strike a man, the regions struck, the
+# share that wound through the 1415 harness. The expected values were written before the first run
+# (docs/49 §6): nothing here is chosen with a result in view. 140 m: inside the 150 m within which a
+# man tells friend from foe (rb-senses IDENT_RANGE), beyond which no archer in the 200 m drill loosed.
+name = "drill-missile-volley-140"
+order = 90
+status = "wip"
+title = "Drill: archers at a formed body, 140 m"
+subtitle = "1415 · 32 archers against 416 men-at-arms standing"
+section = "drill"
+group = "1415"
+summary = "Arrows against a standing column of men in plate at 140 m: arriving, striking, wounding"
+wind = [0, 0]
+light = "day"
+
+[weather]
+rain_mm_h = 0.0
+ground = "normal"
+
+[map]
+size_m = [60, 220]
+cell_m = 2
+relief = "open_field"
+height = "0"
+
+[points]
+objective = [30, 40]
+
+[[force]]
+label = "Archers"
+formed = "archers_left"
+per_row = 1
+at = [30, 40]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+label = "Men-at-arms standing (the mark)"
+formed = "french_vanguard"
+per_row = 1
+at = [30, 180]
+facing = "south"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "france"
+objective = "objective"
+
+[[outcome.end]]
+result = "time_limit"
+after_s = 300
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true
