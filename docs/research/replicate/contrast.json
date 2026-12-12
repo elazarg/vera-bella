@@ -1,0 +1,158 @@
+{
+  "protocol": "34c2d13",
+  "barts_excluded_admissions": 2,
+  "barts_followup": 48,
+  "barts": {
+    "by_date": {
+      "grouped": 0.25432107661769615,
+      "pooled": 0.27941290086286286,
+      "matched_probability": 0.5054222543173241,
+      "matched_loss": 0.24792824385422038,
+      "delta": 0.00639283276347577,
+      "all_indexed_bounds": [
+        0.003409794669608937,
+        0.010035515639259697
+      ],
+      "groups": {
+        "small": {
+          "indexed_weight": 4367,
+          "weight": 4249,
+          "rate": 0.7006354436337962
+        },
+        "large": {
+          "indexed_weight": 5085,
+          "weight": 5080,
+          "rate": 0.6879965583731795
+        }
+      }
+    },
+    "by_record": {
+      "grouped": 0.26974845998876473,
+      "pooled": 0.2793568181818182,
+      "matched_probability": 0.46407085020242916,
+      "matched_loss": 0.26518267088425107,
+      "delta": 0.004565789104513662,
+      "all_indexed_bounds": [
+        0.002575278711617572,
+        0.006976564637204992
+      ],
+      "groups": {
+        "small": {
+          "indexed_weight": 6500,
+          "weight": 6217,
+          "rate": 0.7008203313495255
+        },
+        "large": {
+          "indexed_weight": 23084,
+          "weight": 22383,
+          "rate": 0.6912388866550507
+        }
+      }
+    },
+    "omit_year_range": [
+      0.006148570935704173,
+      0.006661580337197742
+    ]
+  },
+  "guys": {
+    "by_date": {
+      "grouped": 0.22642659928661762,
+      "pooled": 0.2811644471773249,
+      "matched_probability": 0.5817324407293708,
+      "matched_loss": 0.2228059338721536,
+      "delta": 0.003620665414464014,
+      "all_indexed_bounds": [
+        0.003216541665855135,
+        0.003993448955713101
+      ],
+      "groups": {
+        "small": {
+          "indexed_weight": 3851,
+          "weight": 3820,
+          "rate": 0.7047120418848167
+        },
+        "large": {
+          "indexed_weight": 449,
+          "weight": 449,
+          "rate": 0.7286191536748329
+        }
+      }
+    },
+    "by_record": {
+      "grouped": 0.23571996858078897,
+      "pooled": 0.2815570095313741,
+      "matched_probability": 0.5591379959031814,
+      "matched_loss": 0.22863022151802753,
+      "delta": 0.007089747062761442,
+      "all_indexed_bounds": [
+        0.006302603881120141,
+        0.007813831879523692
+      ],
+      "groups": {
+        "small": {
+          "indexed_weight": 4870,
+          "weight": 4814,
+          "rate": 0.7039883672621521
+        },
+        "large": {
+          "indexed_weight": 1500,
+          "weight": 1481,
+          "rate": 0.7305874409182984
+        }
+      }
+    },
+    "omit_year_range": [
+      0.003396359876873395,
+      0.003776532539520261
+    ]
+  },
+  "belfast": {
+    "by_date": {
+      "grouped": 0.2353578475455747,
+      "pooled": 0.27949797948718186,
+      "matched_probability": 0.5408734602463605,
+      "matched_loss": 0.23577842248518138,
+      "delta": -0.00042057493960667713,
+      "all_indexed_bounds": [
+        -0.00042057493960668657,
+        -0.00042057493960668657
+      ],
+      "groups": {
+        "small": {
+          "indexed_weight": 31,
+          "weight": 31,
+          "rate": 0.7258064516129032
+        },
+        "large": {
+          "indexed_weight": 16,
+          "weight": 16,
+          "rate": 0.6335721326430517
+        }
+      }
+    },
+    "by_record": {
+      "grouped": 0.27020453520582366,
+      "pooled": 0.27296918604651166,
+      "matched_probability": 0.44126070991432065,
+      "matched_loss": 0.2703890762244771,
+      "delta": -0.00018454101865345018,
+      "all_indexed_bounds": [
+        -0.00018454101865347935,
+        -0.00018454101865347935
+      ],
+      "groups": {
+        "small": {
+          "indexed_weight": 37,
+          "weight": 37,
+          "rate": 0.7297297297297297
+        },
+        "large": {
+          "indexed_weight": 393,
+          "weight": 393,
+          "rate": 0.6361323155216285
+        }
+      }
+    },
+    "omit_year_range": null
+  }
+}
