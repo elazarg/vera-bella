@@ -49,11 +49,12 @@ counter-clockwise.
 | `obstacles` | 2 | obstacle belts (wire), see below. Additive: present only on maps that have them |
 | `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession). Additive: `formation: "skirmish"` on a unit extended as a skirmish screen (a light company in open order ahead of its battalion, docs/07 §11.8; its men stand apart in pairs, out of the ranks); absent for every other unit. Additive (V5): `army`, the pack's army id the unit fights in (its side's army, or an allied army: rb-core `Unit::army`), the key of `meta.look.army` |
 | `moments` | 3 | additive (V5): what happened, from the run's record: see [Moments](#moments-v5) |
+| `care` | 3 | additive: casualty carry associations with pickup and release times, see [Casualty carry](#casualty-carry) |
 | `persons[i]` | 1+2 | `{name, side, unit, billet}`. v2 adds `weapon` (catalogue name), `wclass` (`Rifle Carbine Smg Lmg Gpmg Pistol Grenade None`) and `leader` (billet is a leader billet) |
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
 | `frames2` | 2 | change-only samples at `meta.hz`, plus exact-time effects (see below) |
 | `events` | 1 | `[t, text]` log lines |
-| `events2` | 2 | `[t, kind, a, b, text]`. `kind` is one of `hit died down nerve say command lod grenade smoke`. `a` is the actor and `b` the victim of a hit; either is a person index or -1 |
+| `events2` | 2 | `[t, kind, a, b, text]`. `a` and `b` are person indices or -1. For `care` events, they identify the carrier and patient. |
 | `outcome`, `scenario`, `summary` | 1 | strings |
 | `duration` | 2 | simulated seconds at the end of the run |
 | `msgs` | 3 | every message sent, see [Order trace](#order-trace-v3) |
@@ -484,6 +485,10 @@ The fixed lists (the export's tests hold every pack's look to them):
   or `[r, g, b]` (sRGB 0-255).
 
 Each entry says where its look comes from (`source`), or that it is plausible and unchecked.
+
+## Casualty carry
+
+An optional `care` array records `{carrier, patient, pickup_s, release_s}` for each carry, in pickup order. `carrier` and `patient` index `persons`. A carrier is attached from `pickup_s` inclusive until `release_s` exclusive. A `null` release means the carry is still active at the end of the replay. Multiple carriers can have overlapping intervals for one patient. Both people retain their usual position tracks throughout. Without the array, each person is drawn independently.
 
 ## Moments (V5)
 

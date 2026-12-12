@@ -79,6 +79,7 @@ pub struct ScenarioDef {
 pub struct CasualtyTransfer {
     pub bearer: Billet,
     pub patient: Billet,
+    pub pickup_at_s: f64,
 }
 
 /// A vehicle of a scenario (`[[platform]]`, docs/14-platforms.md): its type (a `[[platform]]`
@@ -1689,7 +1690,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     let casualty_transfer = if t.get("casualty_transfer").is_some() {
         let key = "casualty_transfer";
         let transfer = read::table(t, key, ctx)?;
-        read::only(transfer, &["bearer", "patient"], key)?;
+        read::only(transfer, &["bearer", "patient", "pickup_at_s"], key)?;
         let role = |field| crate::org::role(read::string(transfer, field, key)?, &format!("{key}.{field}"));
         let bearer = role("bearer")?;
         let patient = role("patient")?;
@@ -1705,7 +1706,11 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         if bearer == patient || !available(bearer) || !available(patient) {
             return err("casualty_transfer: assign distinct billets to two unambiguous, unconditional exercise participants");
         }
-        Some(CasualtyTransfer { bearer, patient })
+        let pickup_at_s = opt_num(transfer, "pickup_at_s", key)?.unwrap_or(0.0);
+        if !pickup_at_s.is_finite() || pickup_at_s < 0.0 {
+            return err("casualty_transfer.pickup_at_s: expected a nonnegative time in seconds");
+        }
+        Some(CasualtyTransfer { bearer, patient, pickup_at_s })
     } else { None };
     Ok(ScenarioDef {
         path, name, order, ready, title,

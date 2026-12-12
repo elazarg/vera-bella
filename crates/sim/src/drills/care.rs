@@ -16,6 +16,7 @@ impl Controller for Patient {
 struct Bearer {
     patient: PersonId,
     aid_post: V2,
+    pickup_at_s: f64,
     started: bool,
     released: bool,
 }
@@ -28,6 +29,7 @@ impl Controller for Bearer {
             return Vec::new();
         }
         if !self.started {
+            if obs.t < self.pickup_at_s { return Vec::new() }
             self.started = true;
             return vec![Act::Carry(Some(self.patient)), Act::Move { to: self.aid_post, pace: Pace::Walk }];
         }
@@ -59,6 +61,6 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyT
     p.posture = Posture::Prone;
     sim.controllers[patient.0 as usize] = Box::new(Patient);
     sim.controllers[bearer.0 as usize] = Box::new(Bearer {
-        patient, aid_post, started: false, released: false,
+        patient, aid_post, pickup_at_s: transfer.pickup_at_s, started: false, released: false,
     });
 }

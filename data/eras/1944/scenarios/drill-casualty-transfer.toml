@@ -15,6 +15,8 @@ limit_s = 90
 [casualty_transfer]
 bearer = "Medic"
 patient = "Rifleman"
+# Give the replay time to show the patient before pickup.
+pickup_at_s = 3
 
 [points]
 aid_post = [16, 44]
@@ -48,6 +50,7 @@ objective = "aid_post"
 [[outcome.end]]
 label = "Aid Post arrival"
 result = "attacker_took_objective"
+run_on_s = 4
 near = { side = "attacker", within_m = 0.5 }
 at_rest = { side = "attacker", after_s = 0 }
 

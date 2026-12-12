@@ -189,6 +189,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         let end = e.advance(&mut sim);
         // Collect shot lines and hits every tick from the event log.
         let evs = &sim.w.log.events;
+        let mut carry_changed = false;
         for e in &evs[last_ev..] {
             match e {
                 Event::Shot { t, shooter, from, aim, rounds } => {
@@ -203,6 +204,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 Event::Grenade { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},0", t, thrower.0, at.x, at.y)),
                 Event::Smoke { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},1", t, thrower.0, at.x, at.y)),
                 Event::Wounded { t, who, region, ais } => w2.push(format!("{:.2},{},{},{}", t, who.0, *region as u8, ais)),
+                Event::CasualtyCarry { .. } => carry_changed = true,
                 Event::PlatformShot { t, platform, mount, by, round, from, aim } => {
                     let tg = vtarget(&sim, platform.0 as usize).1.map_or("\"\",-1".to_string(), |x| format!("\"{}\",{}", x.0, x.1));
                     pshots.push(format!("[{:.2},{},{},{},\"{}\",{:.1},{:.1},{:.1},{:.1},{}]", t, platform.0, mount, by.0, esc(round), from.x, from.y, aim.x, aim.y, tg))
@@ -213,7 +215,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         }
         last_ev = evs.len();
         bel.tick(&sim.w);
-        if sample_due(sim.w.tick, hz, ticks_per_s) || end.is_some() {
+        if sample_due(sim.w.tick, hz, ticks_per_s) || carry_changed || end.is_some() {
             let w = &sim.w;
             recs.clear();
             for p in &w.persons {
@@ -266,7 +268,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             // which flicker as men stop and start) or of his ammunition forces it.
             const PACE_BITS: i64 = 7 << 6;
             if keyed { near.flush(w.t, &mut n2); }
-            let quiet = o.thin > 0.0 && end.is_none() && w.t - last_sample < o.thin - 1e-6 && w.t - last_combat >= QUIET_S
+            let quiet = o.thin > 0.0 && !carry_changed && end.is_none() && w.t - last_sample < o.thin - 1e-6 && w.t - last_combat >= QUIET_S
                 && lead.is_empty() && smoke.is_empty() && !born && gone.is_empty() && [&s2, &h2, &n2, &g2, &b2, &w2].iter().all(|v| v.is_empty())
                 && recs.iter().zip(&last_rec).all(|(r, l)| l.is_some_and(|l| super::tracks::same_state(l[3], r[3], PACE_BITS) && l[4] == r[4]));
             if !quiet {
@@ -362,6 +364,9 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             Event::FidelityChange { t, unit, to } => Some((*t, format!("{} simulated as {:?}", w.unit(*unit).name, to), "lod", None, None)),
             Event::Grenade { t, thrower, .. } => Some((*t, format!("{} throws a grenade", name(*thrower)), "grenade", Some(*thrower), None)),
             Event::Smoke { t, thrower, .. } => Some((*t, format!("{} throws smoke", name(*thrower)), "smoke", Some(*thrower), None)),
+            Event::CasualtyCarry { t, carrier, patient, carrying } => Some((*t,
+                format!("{} {} {}", name(*carrier), if *carrying { "lifts" } else { "sets down" }, name(*patient)),
+                "care", Some(*carrier), Some(*patient))),
             // Vehicles (events2 only, kind "vehicle"; docs/14).
             Event::PlatformHit { t, platform, by, round, part, face, los_mm, pen_mm, perforated, range_m } => Some((*t, format!("{} hit by {} ({}) on {:?} {:?} at {:.0} m: {:.0} mm vs {:.0} mm{}", w.platforms[platform.0 as usize].name, name(*by), round, part, face, range_m, los_mm, pen_mm, if *perforated { ", perforated" } else { "" }), "vehicle", Some(*by), None)),
             Event::PlatformState { t, platform, what } => Some((*t, format!("{}: {}", w.platforms[platform.0 as usize].name, what), "vehicle", None, None)),
@@ -375,7 +380,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         if let Some((t, l, kind, a, b)) = l {
             // v1 event list: only the kinds it always had.
             // (keyed and --no-legacy: none, as the v1 frames)
-            if kind != "down" && kind != "vehicle" && !(keyed && o.no_legacy) { write!(s, "[{:.1},\"{}\"],", t, esc(&l)).unwrap(); }
+            if !matches!(kind, "down" | "vehicle" | "care") && !(keyed && o.no_legacy) { write!(s, "[{:.1},\"{}\"],", t, esc(&l)).unwrap(); }
             let id = |x: Option<rb_core::PersonId>| x.map(|p| p.0 as i64).unwrap_or(-1);
             write!(ev2, "[{:.2},\"{}\",{},{},\"{}\"],", t, kind, id(a), id(b), esc(&l)).unwrap();
         }
@@ -393,8 +398,63 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     bel.write(&mut s);
     // What happened, from the run's record (`super::moments`; render/SCHEMA.md `moments`).
     s.push_str(&super::moments::moments_json(w, &sim.stats));
+    s.push_str(&care_json(&w.log.events));
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(sc.name), esc(sc.summary), sim.w.t).unwrap();
     (s, sim, outcome)
+}
+
+/// One half-open interval per carrier and patient, in pickup order. An open interval means the
+/// replay finished with that carrier still attached.
+fn care_json(events: &[Event]) -> String {
+    use std::fmt::Write as _;
+    let mut intervals = Vec::new();
+    let mut active = BTreeMap::new();
+    for event in events {
+        let Event::CasualtyCarry { t, carrier, patient, carrying } = *event else { continue };
+        let pair = (carrier, patient);
+        if carrying {
+            active.insert(pair, intervals.len());
+            intervals.push((pair, t, None));
+        } else if let Some(i) = active.remove(&pair) {
+            intervals[i].2 = Some(t);
+        }
+    }
+    if intervals.is_empty() { return String::new() }
+    let mut json = String::from(",\"care\":[");
+    for ((carrier, patient), pickup, release) in intervals {
+        let release = release.map_or_else(|| "null".into(), |t| format!("{t:.3}"));
+        write!(json, "{{\"carrier\":{},\"patient\":{},\"pickup_s\":{pickup:.3},\"release_s\":{release}}},", carrier.0, patient.0).unwrap();
+    }
+    json.pop();
+    json.push(']');
+    json
+}
+
+#[cfg(test)]
+mod care_tests {
+    use super::*;
+    use rb_core::PersonId;
+
+    #[test]
+    fn carry_intervals_preserve_the_pair_and_each_release() {
+        let event = |t, carrier, patient, carrying| Event::CasualtyCarry {
+            t, carrier: PersonId(carrier), patient: PersonId(patient), carrying,
+        };
+        let events = [
+            event(1.0, 2, 4, true),
+            event(2.0, 3, 4, true),
+            event(3.0, 2, 4, false),
+            event(3.0, 2, 5, true),
+            event(4.0, 3, 4, false),
+        ];
+        assert_eq!(care_json(&[]), "");
+        assert_eq!(care_json(&events), concat!(
+            ",\"care\":[",
+            "{\"carrier\":2,\"patient\":4,\"pickup_s\":1.000,\"release_s\":3.000},",
+            "{\"carrier\":3,\"patient\":4,\"pickup_s\":2.000,\"release_s\":4.000},",
+            "{\"carrier\":2,\"patient\":5,\"pickup_s\":3.000,\"release_s\":null}]",
+        ));
+    }
 }
 
 /// Whether tick `tick` carries a track sample at `hz` samples a second of `ticks_per_s` ticks:

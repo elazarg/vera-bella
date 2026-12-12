@@ -55,6 +55,7 @@ impl Sim {
         q.vel = V2::ZERO;
         self.care.carries.push(Carry { carrier, patient, load_kg: 0.0 });
         self.share_carry_load(patient);
+        self.w.log.push(Event::CasualtyCarry { t: self.w.t, carrier, patient, carrying: true });
         self.w.log.push(Event::Note {
             t: self.w.t, who: Some(carrier), text: format!("casualty carried: #{}", patient.0),
         });
@@ -95,6 +96,7 @@ impl Sim {
         } else {
             self.w.person_mut(carry.patient).vel = V2::ZERO;
         }
+        self.w.log.push(Event::CasualtyCarry { t: self.w.t, carrier, patient: carry.patient, carrying: false });
         self.w.log.push(Event::Note {
             t: self.w.t, who: Some(carrier), text: format!("casualty put down: #{}", carry.patient.0),
         });
