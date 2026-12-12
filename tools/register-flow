@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Exploratory calendar simulation for the historical support register. No individual export."""
+import argparse
+from collections import Counter
+import csv
+from datetime import date, timedelta
+import json
+from pathlib import Path
+import runpy
+from statistics import mean
+
+study = runpy.run_path(str(Path(__file__).with_name("register-study")))
+H = study["HORIZON"]
+phase = study["phase"]
+start, end = date(1916, 1, 1), date(1916, 11, 30)
+
+
+def retention(elapsed):
+    """Expected presence at a day close. An exit on that date has already left."""
+    if not elapsed or any(t is None or t < 0 for t in elapsed):
+        raise ValueError("retention requires observed nonnegative durations")
+    histogram = Counter(elapsed)
+    remaining = len(elapsed)
+    curve = []
+    for age in range(H):
+        remaining -= histogram[age]
+        curve.append(remaining / len(elapsed))
+    return curve
+
+
+def add(trace, arrival, curve, count):
+    for age, p in enumerate(curve):
+        trace[arrival + timedelta(days=age)] += count * p
+
+
+def simulate(rows, fixed):
+    # Conditional on the observed calendar of starts. No pre-window occupancy.
+    keys = ("observed", "pooled", "grouped")
+    traces = {k: Counter() for k in keys}
+    def group(vs):
+        return "small" if len(vs) <= fixed["split"] else "large"
+    fit = {d: vs for d, vs in rows.items() if phase(d) == "fit"}
+    test = {d: vs for d, vs in rows.items() if phase(d) == "test"}
+    if not fit or not test or any(t is None for vs in [*fit.values(), *test.values()] for t in vs):
+        raise ValueError("this analysis requires complete observed intervals")
+    pooled = retention([v for vs in fit.values() for v in vs])
+    curves = {g: retention([v for vs in fit.values() if group(vs) == g for v in vs]) for g in ("small", "large")}
+    for day, values in test.items():
+        n = len(values)
+        add(traces["pooled"], day, pooled, n)
+        add(traces["grouped"], day, curves[group(values)], n)
+        for elapsed in values:
+            # Difference array for the observed half-open intervals.
+            traces["observed"][day] += 1
+            traces["observed"][day + timedelta(days=min(elapsed, H))] -= 1
+    calendar = []
+    present = 0
+    for offset in range((end - start).days + 1):
+        day = start + timedelta(days=offset)
+        present += traces["observed"][day]
+        calendar.append(dict(date=str(day), starts=len(test.get(day, [])), observed=present,
+                             pooled=traces["pooled"][day], grouped=traces["grouped"][day]))
+    if present or sum(r["observed"] for r in calendar) != sum(min(H, v) for vs in test.values() for v in vs):
+        raise ValueError("unbalanced register flow")
+    # Post-score sensitivity: fit each active date with equal weight.
+    rates = {d: mean(t <= H for t in vs) for d, vs in fit.items()}
+    pooled_day = mean(rates.values())
+    grouped_day = {g: mean(rates[d] for d in fit if group(fit[d]) == g) for g in curves}
+    def brier(grouped):
+        return mean(mean(((grouped_day[group(vs)] if grouped else pooled_day) - (v <= H)) ** 2
+                         for v in vs) for vs in test.values())
+    result = dict(calendar_days=len(calendar), active_dates=len(test), test_episodes=sum(map(len, test.values())),
+                  episode_days={k: sum(r[k] for r in calendar) for k in keys},
+                  mean_absolute_error={k: mean(abs(r[k] - r["observed"]) for r in calendar)
+                                       for k in ("pooled", "grouped")},
+                  date_weighted_fit_brier={"pooled": brier(False), "grouped": brier(True)})
+    return calendar, result
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--local", type=Path)
+    p.add_argument("--out", type=Path, required=True)
+    a = p.parse_args()
+    folder = study["ROOT"] / study["STUDY"]
+    fixed = json.loads((folder / "forecast.json").read_text())
+    rows, undated = study["load"](a.local, True)
+    if fixed != study["freeze"](rows, undated):
+        p.error("register or original forecast mismatch")
+    trace, results = simulate(rows, fixed)
+    a.out.mkdir(exist_ok=True, parents=True)
+    with (a.out / "flow.csv").open("x", newline="") as out:
+        writer = csv.DictWriter(out, list(trace[0]), lineterminator="\n")
+        writer.writeheader()
+        for row in trace:
+            writer.writerow(dict(row, pooled=round(row["pooled"], 5), grouped=round(row["grouped"], 5)))
+    with (a.out / "flow.json").open("x") as out:
+        json.dump(results, out, indent=2)
+        out.write("\n")
+    print(json.dumps(results, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -82,7 +82,7 @@ def digest(stream, expected):
     return sha.hexdigest()
 
 
-def audit(entry, gallery, source_dir):
+def audit(entry, gallery, source_dir, originals=None):
     filename = entry["file"]
     paths = entry.get("parts", [filename])
     if not isinstance(paths, list) or not paths:
@@ -104,8 +104,11 @@ def audit(entry, gallery, source_dir):
             raise ValueError(f"transfer is {parts.transferred} bytes, expected {expected_transfer}")
 
     if source_dir is not None:
-        with relative_file(source_dir, filename).open("rb") as source:
-            original = digest(source, expected)
+        if originals is not None and "parts" in originals[filename]:
+            original, _ = audit(originals[filename], source_dir, None)
+        else:
+            with relative_file(source_dir, filename).open("rb") as source:
+                original = digest(source, expected)
         if original != sha:
             raise ValueError("decoded SHA-256 differs from the source")
     return sha, parts.transferred
@@ -115,22 +118,29 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("index", type=Path, help="gallery index.json")
     parser.add_argument("--source-dir", type=Path,
-                        help="directory of original replay files for SHA-256 comparison")
+                        help="compare decoded SHA-256, honoring parts in the source index.json if present")
     args = parser.parse_args()
     index = args.index.resolve()
     source_dir = args.source_dir.resolve() if args.source_dir else None
+    originals = None
     try:
         with index.open(encoding="utf-8") as file:
             entries = json.load(file)["entries"]
         if not isinstance(entries, list):
             raise ValueError("entries must be a list")
+        if source_dir and (source_dir / "index.json").is_file():
+            with (source_dir / "index.json").open(encoding="utf-8") as file:
+                source_entries = json.load(file)["entries"]
+            originals = {e["file"]: e for e in source_entries}
+            if len(originals) != len(source_entries):
+                raise ValueError("ambiguous filenames in source index")
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{index}: {error}\n")
 
     failures = 0
     for number, entry in enumerate(entries, 1):
         try:
-            sha, transfer = audit(entry, index.parent, source_dir)
+            sha, transfer = audit(entry, index.parent, source_dir, originals)
             print(f"{sha}  {entry['bytes']}  {transfer}  {entry['file']}")
         except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error) as error:
             print(f"{index}: entry {number}: {error}", file=sys.stderr)

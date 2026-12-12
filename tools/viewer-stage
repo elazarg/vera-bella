@@ -17,6 +17,8 @@ import argparse
 import glob
 import gzip
 import json
+import runpy
+from pathlib import Path
 import os
 import shutil
 import sys
@@ -26,6 +28,7 @@ from contextlib import contextmanager
 ROOT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "render")
 GZIP_THRESHOLD = 10_000_000
 COPY_BLOCK = 128 * 1024
+TRANSPORT = runpy.run_path(str(Path(__file__).with_name("replay-audit")))
 
 
 def copy_bytes(src, dst, remaining):
@@ -56,30 +59,68 @@ def select_payload(src, gallery, cap, level):
     yield src, size, False
 
 
+@contextmanager
+def source_payload(entry, gallery, cap, level):
+    """Parts override file, which can name a stale replay from an older build."""
+    source = (Path(ROOT) / "gallery").resolve()
+    path = TRANSPORT["relative_file"](source, entry["file"])
+    if "parts" not in entry:
+        with path.open("rb") as src:
+            if os.fstat(src.fileno()).st_size != entry["bytes"]:
+                raise ValueError(f"wrong size for {path}")
+            with select_payload(src, gallery, cap, level) as payload:
+                yield payload
+        return
+    paths = entry["parts"]
+    if not isinstance(paths, list) or not paths:
+        raise ValueError(f"bad parts for {path}")
+    # Join fragments in order. Validate before reusing the compressed stream.
+    # This handles a gzip signature split across two files.
+    with tempfile.TemporaryFile(dir=gallery) as tmp:
+        for part in paths:
+            with TRANSPORT["relative_file"](source, part).open("rb") as src:
+                shutil.copyfileobj(src, tmp, COPY_BLOCK)
+        size = tmp.tell()
+        if size != entry.get("transfer_bytes", size):
+            raise ValueError(f"wrong transfer size for {path}")
+        tmp.seek(0)
+        encoded = tmp.read(2) == bytes.fromhex("1f8b")
+        tmp.seek(0)
+        if encoded:
+            with gzip.GzipFile(fileobj=tmp, mode="rb") as decoded:
+                TRANSPORT["digest"](decoded, entry["bytes"])
+            tmp.seek(0)
+            yield tmp, size, True
+        else:
+            if size != entry["bytes"]:
+                raise ValueError(f"wrong decoded size for {path}")
+            with select_payload(tmp, gallery, cap, level) as payload:
+                yield payload
+
+
 def stage_replay(entry, gallery, cap, level=6):
     name = entry["file"]
-    entry.pop("transfer_bytes", None)
-    with open(os.path.join(ROOT, "gallery", name), "rb") as src:
-        with select_payload(src, gallery, cap, level) as (payload, size, encoded):
-            if encoded:
-                entry["transfer_bytes"] = size
-            if size <= cap:
-                parts = [name + ".gz" if encoded else name]
-            elif encoded:
-                # Each fragment contains part of one gzip stream.
-                parts = [f"{name}.gz.part{k + 1}" for k in range((size + cap - 1) // cap)]
-            else:
-                stem = name.removesuffix(".json")
-                parts = [f"{stem}.p{k + 1}.json" for k in range((size + cap - 1) // cap)]
-            staged = []
-            for k, part in enumerate(parts):
-                dst = os.path.join(gallery, part)
-                os.makedirs(os.path.dirname(dst), exist_ok=True)
-                with open(dst, "wb") as file:
-                    copy_bytes(payload, file, min(cap, size - k * cap))
-                staged.append(("gallery/" + part, dst))
-            if payload.read(1):
-                raise OSError("replay grew while staging")
+    with source_payload(entry, gallery, cap, level) as (payload, size, encoded):
+        entry.pop("transfer_bytes", None)
+        if encoded:
+            entry["transfer_bytes"] = size
+        if size <= cap:
+            parts = [name + ".gz" if encoded else name]
+        elif encoded:
+            # Each fragment contains part of one gzip stream.
+            parts = [f"{name}.gz.part{k + 1}" for k in range((size + cap - 1) // cap)]
+        else:
+            stem = name.removesuffix(".json")
+            parts = [f"{stem}.p{k + 1}.json" for k in range((size + cap - 1) // cap)]
+        staged = []
+        for k, part in enumerate(parts):
+            dst = os.path.join(gallery, part)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, "wb") as file:
+                copy_bytes(payload, file, min(cap, size - k * cap))
+            staged.append(("gallery/" + part, dst))
+        if payload.read(1):
+            raise OSError("replay grew while staging")
     if encoded or len(parts) > 1:
         entry["parts"] = parts
     else:

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Belfast 1916 · A register replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1e302e;background:#f5f3ea;font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:34px 5vw}small,header,legend{font:600 12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px}
+header{border-bottom:2px solid;padding-bottom:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.05;letter-spacing:-.035em}h1{font-size:clamp(36px,5vw,60px);margin:26px 0 12px}
+h2{font-size:32px;margin:.5em 0}p{max-width:78ch;margin:.7em 0 1.3em}section{border-top:1px solid #b7bdb1;padding:20px 0}
+.chart{padding:20px;background:#fffefa;border:1px solid #d2d5ca;margin:20px 0 25px}
+.row{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:10px}
+#key span{display:inline-block;font-size:14px;margin-right:10px}#key span:before{display:inline-block;content:"";width:14px;height:3px;vertical-align:middle;margin-right:5px;background:currentColor}
+#key span+span{color:#b44b2a}#key span+span+span{color:#146d7a}
+canvas{display:block;width:100%;height:270px;touch-action:pan-y;cursor:crosshair}input[type=range]{width:100%;accent-color:#1e595c;margin:8px 0}
+#day{padding:8px 0;border-top:1px solid #c8cbbf;display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px}
+label{font-size:14px}select{padding:6px;font:inherit;background:#fffefa;border:1px solid #989f95;color:inherit}
+#headline{font:400 30px/1.25 Georgia,serif;margin:.4em 0 .7em}#score{color:#126764}
+.bar{display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:10px;margin:10px 0;font-size:14px}
+.bar i{background:#b44b2a;height:15px}.bar+.bar i{background:#146d7a}
+a{color:#116871}footer{border-top:2px solid;padding:14px 0;font-size:14px}footer p{margin-top:4px}
+</style>
+<main>
+<header><span>Real Bellum / Support studies</span><span>01 &nbsp; Belfast · 1914–1916</span></header>
+<h1>What changes when a busy day counts once?</h1>
+<p>We used 200 earlier register entries to forecast whether discharge would be recorded within 30 days of admission for 430 later entries. The Royal Victoria Hospital register covers a specific billing category. These figures describe its records only.</p>
+<section>
+<div class="row"><small>01 / Frozen forecasts</small><label>Give equal weight to <select id="unit"><option value="date">each admission date</option><option value="record">each register entry</option></select></label></div>
+<div id="headline">Grouping by daily volume reduced error by <span id="score"></span>.</div>
+<div class="bar">Pooled<i></i><b></b></div>
+<div class="bar">Grouped<i></i><b></b></div>
+<p id="basis"></p>
+<small>Brier score · lower is better · bars start at zero</small>
+</section>
+<section>
+<small>02 / Exploratory replay</small>
+<h2>How many recent entries were still open?</h2>
+<p>Both models receive the actual calendar of January–October 1916 admissions. The pooled model applies one distribution of earlier stays. The grouped model separates days with one or two admissions from days with more. Each entry leaves the count on discharge or after 30 days, whichever comes first.</p>
+<div class="chart">
+<div id="key"><span>Recorded</span><span>Pooled</span><span>Grouped</span></div>
+<canvas id="plot" aria-label="Daily count of recent entries still open compared with the two model estimates. Use the slider below to read each date."></canvas>
+<input type="range" id="cursor" aria-label="Date in 1916" min="0" value="0">
+<div id="day" aria-live="polite"></div>
+</div>
+<p>Mean absolute daily error fell from <strong>5.11 to 5.06</strong> records. The models are close on the administrative workload measure even though they differ more on the date-weighted forecast score. This is a truncated count of one cohort, with November reserved for follow-up.</p>
+</section>
+<footer><strong>Scope and provenance</strong>
+<p>The test covers 47 active dates in one hospital. Neither model predicts arrivals or tracks the entire hospital. Dates without a new entry remain in the replay. Forecasts were committed in <code>be2b36c</code> before scoring. The daily replay came later.</p>
+<a href="https://www.proni.gov.uk/publications/index-royal-victoria-hospital-register-1914-1916">Public Record Office of Northern Ireland · HOS/2/1/4/1</a>
+</footer>
+</main>
+<script type="application/json" id="values">{"rows":[[32,32,32.0,32.0],[0,32,31.84,32.0],[0,32,31.84,32.0],[0,32,31.52,31.66316],[0,29,31.2,31.66316],[1,29,32.2,32.66316],[0,29,30.595,30.87895],[0,29,30.435,30.87895],[0,29,30.105,30.54211],[0,29,29.935,30.17368],[0,29,29.935,30.17368],[0,27,29.245,29.66842],[0,27,29.24,29.56842],[0,27,28.11,28.38947],[0,26,27.625,27.88421],[0,26,26.505,26.70526],[0,26,26.005,26.1],[1,24,26.365,26.42632],[0,23,24.885,24.81053],[0,22,24.23,24.13684],[0,22,23.385,23.29474],[0,22,23.2,23.09474],[0,22,22.7,22.58947],[0,22,22.605,22.58947],[0,19,22.1,21.98421],[0,19,21.585,21.47895],[0,19,21.255,21.04211],[1,20,22.24,22.04211],[0,20,22.055,21.67368],[0,19,20.6,20.15789],[0,0,2.46,1.8],[19,19,21.425,20.6],[0,19,21.295,20.6],[0,19,21.225,20.6],[0,16,20.965,20.3],[0,16,20.155,19.9],[0,16,20.13,19.9],[1,17,20.155,19.9],[0,16,20.03,19.6],[0,16,19.825,19.4],[0,16,19.685,19.3],[0,14,19.645,19.1],[0,14,19.215,18.8],[0,14,19.14,18.8],[1,14,19.45,19.0],[0,14,19.1,18.6],[0,14,18.365,17.9],[0,14,17.48,17.2],[0,14,17.065,16.4],[0,14,16.195,15.5],[0,14,15.73,15.1],[0,14,15.22,14.5],[1,15,16.065,15.5],[0,15,15.745,15.1],[0,12,15.725,15.1],[0,9,15.36,14.7],[0,8,15.0,14.2],[0,8,14.185,13.6],[31,37,45.115,44.5],[0,37,44.81,44.3],[0,37,43.93,43.4],[0,33,32.845,32.17368],[0,33,32.475,32.17368],[0,33,32.425,32.07368],[0,33,30.85,30.44211],[0,33,30.65,30.34211],[0,33,30.265,30.01579],[0,33,29.51,29.45263],[0,33,29.48,29.45263],[0,32,28.825,28.96316],[0,32,28.77,28.96316],[0,32,27.665,27.82105],[0,32,27.17,27.33158],[0,32,26.035,26.08947],[0,27,24.99,25.2],[0,27,24.37,24.54737],[0,24,22.96,23.07895],[0,24,22.325,22.42632],[0,24,21.54,21.61053],[0,24,21.385,21.61053],[0,22,20.915,21.12105],[1,23,21.87,22.12105],[0,23,20.835,21.13158],[0,22,20.37,20.64211],[0,22,20.05,20.31579],[0,22,20.04,20.11579],[0,22,19.885,19.95263],[1,23,19.44,19.48421],[3,4,4.915,4.5],[0,4,4.89,4.5],[0,4,4.875,4.5],[0,4,4.835,4.26842],[0,4,4.785,4.16842],[0,4,4.735,4.16842],[0,4,4.545,3.91053],[0,4,4.505,3.91053],[0,4,4.435,3.87895],[0,4,4.405,3.86316],[0,4,4.365,3.76316],[0,4,4.26,3.71579],[0,4,4.205,3.71579],[0,4,4.06,3.60526],[0,4,3.975,3.45789],[0,4,3.84,3.34737],[0,4,3.775,3.3],[0,4,3.655,3.23684],[0,4,3.485,3.09474],[0,4,3.39,3.03158],[0,4,3.31,2.85263],[0,4,3.275,2.85263],[0,4,3.185,2.80526],[1,4,3.605,3.40526],[0,4,3.54,3.25789],[0,4,3.485,3.21053],[0,4,3.445,3.17895],[0,4,3.43,2.97895],[0,4,3.37,2.96316],[0,4,2.62,2.42105],[0,1,0.92,0.6],[0,1,0.91,0.6],[0,1,0.905,0.6],[0,1,0.905,0.6],[0,1,0.885,0.5],[0,1,0.885,0.5],[0,1,0.85,0.5],[0,1,0.835,0.5],[0,1,0.8,0.5],[0,1,0.785,0.5],[0,1,0.765,0.5],[1,2,1.72,1.5],[1,3,2.695,2.4],[0,3,2.665,2.3],[0,3,2.65,2.2],[0,3,2.615,2.0],[0,3,2.605,1.8],[0,3,2.54,1.8],[0,3,2.47,1.7],[0,2,2.445,1.6],[0,2,2.43,1.6],[0,2,2.42,1.6],[0,2,2.355,1.5],[0,1,1.77,1.0],[0,1,1.735,1.0],[0,1,1.685,1.0],[0,1,1.635,1.0],[0,1,1.585,1.0],[0,1,1.55,1.0],[1,2,2.485,2.0],[1,3,3.415,2.9],[0,3,3.365,2.8],[1,4,4.325,3.7],[0,4,4.28,3.3],[1,5,5.255,4.1],[1,6,6.175,5.0],[0,6,6.075,4.6],[0,5,6.025,4.5],[0,5,5.93,4.3],[0,4,5.905,4.0],[0,4,5.775,3.9],[0,4,5.085,3.3],[0,3,4.47,2.8],[0,3,4.385,2.7],[0,3,4.33,2.7],[0,3,4.225,2.6],[0,3,4.155,2.5],[0,2,4.02,2.5],[0,2,3.89,2.5],[1,3,4.775,3.5],[0,3,4.645,3.3],[0,3,4.57,3.2],[0,3,4.455,3.2],[0,3,4.36,2.9],[0,3,4.27,2.9],[0,3,4.165,2.8],[0,3,4.115,2.6],[0,3,4.07,2.6],[0,3,3.99,2.6],[0,2,3.35,2.2],[0,2,2.735,1.7],[0,2,2.68,1.7],[1,2,3.075,2.3],[0,2,3.005,2.2],[17,18,19.36,18.8],[35,53,53.685,53.4],[1,54,54.48,54.2],[0,54,54.26,53.92105],[0,54,53.67,53.55263],[0,54,53.28,53.45263],[2,56,54.405,54.25789],[0,56,52.54,52.21579],[0,56,52.145,52.03684],[1,57,52.65,52.37895],[0,56,52.425,51.69474],[0,56,52.035,51.42632],[0,56,51.21,50.87368],[0,56,50.535,49.74737],[0,56,48.975,48.18947],[0,56,47.175,46.61053],[0,56,45.63,44.95263],[0,55,44.66,43.84211],[0,55,43.15,42.3],[0,55,41.14,40.18421],[1,56,40.905,39.9],[0,43,39.85,38.87895],[30,73,69.315,68.61053],[1,74,69.555,68.95789],[1,75,70.135,69.38947],[0,75,68.995,68.15263],[0,74,67.85,67.42105],[0,74,67.36,66.55263],[0,74,65.13,64.28421],[0,74,63.96,63.29474],[0,71,52.385,51.36842],[0,36,32.335,30.93158],[0,35,31.735,30.53158],[0,33,31.08,30.05789],[27,60,58.02,56.95789],[0,60,56.68,55.75263],[0,59,55.05,54.47895],[0,59,53.655,53.08947],[0,58,52.795,52.61579],[0,58,51.56,51.58421],[0,58,48.8,48.74211],[0,58,47.995,48.01053],[0,58,46.895,46.93684],[0,58,46.565,46.79474],[0,57,46.07,46.22105],[0,57,45.495,45.69474],[0,57,45.02,45.22105],[0,57,43.61,43.75263],[0,50,42.87,43.01053],[0,49,41.855,42.01579],[0,48,40.725,41.03158],[0,48,38.83,39.04211],[0,27,20.615,20.55263],[0,27,19.465,19.58421],[0,27,18.225,18.47368],[0,27,18.09,18.47368],[0,27,17.685,18.04737],[0,27,17.685,18.04737],[0,26,17.28,17.62105],[0,26,16.875,17.19474],[0,26,16.605,16.91053],[0,7,16.605,16.91053],[41,37,57.47,57.76842],[0,37,56.05,56.48947],[23,53,63.795,64.0],[0,53,63.27,63.56842],[0,53,62.86,63.56842],[0,53,62.63,63.32632],[0,53,60.35,61.16842],[0,51,60.145,61.16842],[1,52,59.585,60.52632],[0,52,59.26,60.21053],[0,52,59.03,59.96842],[0,52,58.085,59.2],[0,44,58.075,59.0],[0,44,56.18,57.12632],[1,45,56.515,57.47895],[0,45,54.265,54.92105],[32,77,85.295,85.91053],[18,95,101.495,102.2],[0,95,99.205,99.69474],[0,95,97.585,97.91053],[0,93,94.975,95.55263],[0,91,94.09,94.96842],[0,91,91.275,92.03158],[0,91,90.06,91.08421],[0,91,88.675,89.73684],[0,91,87.68,88.63158],[0,91,86.79,87.74211],[0,91,85.75,86.87368],[0,91,84.915,86.13158],[0,44,81.91,82.91053],[0,44,57.49,58.1],[0,44,55.045,55.54737],[0,30,40.88,41.18421],[2,32,41.935,42.22632],[0,32,40.09,40.13158],[0,32,38.635,38.50526],[30,62,67.435,67.28421],[0,62,66.61,66.41053],[0,62,65.46,65.50526],[0,62,64.775,64.90526],[0,62,63.975,64.2],[0,62,63.205,63.41053],[0,62,61.1,61.21053],[0,62,60.725,61.02105],[0,62,59.66,59.93684],[2,64,59.98,60.16842],[2,36,43.01,42.75789],[21,57,53.2,52.75789],[30,87,83.005,82.75789],[2,89,83.735,83.25263],[0,89,83.005,81.95789],[0,89,81.255,80.53684],[0,89,80.335,79.86316],[4,93,82.585,81.52632],[0,93,79.57,78.32632],[0,93,78.47,77.47368],[0,93,77.225,75.81579],[0,93,76.795,75.45789],[0,93,75.815,74.65263],[2,95,76.895,75.96842],[0,47,75.54,74.32105],[0,47,73.575,72.36842],[0,46,71.82,70.78421],[0,31,69.145,68.14737],[0,31,67.845,67.01053],[0,31,64.73,63.96316],[0,21,45.76,44.34211],[0,18,44.425,42.89474],[0,18,43.35,41.95789],[0,17,42.745,41.56316],[0,17,42.105,40.60526],[0,17,41.53,40.08421],[0,17,40.595,39.19474],[0,17,39.765,38.39474],[0,17,39.245,38.07895],[0,17,37.81,37.10526],[0,17,35.545,35.15263],[0,4,22.17,21.62105],[0,2,5.03,4.34737],[0,1,3.81,3.50526],[0,1,3.8,3.30526],[0,1,3.75,3.28421],[0,1,3.57,3.09474],[0,0,1.28,0.8],[0,0,1.25,0.8],[0,0,1.23,0.8],[0,0,1.23,0.8],[0,0,1.22,0.8],[0,0,1.13,0.8],[0,0,0.0,0.0],[0,0,0.0,0.0]],"scores":{"forecast_commit":"be2b36cbe302fc029c64418d828563bab978c9e1","active_dates":47,"observed_dates":47,"entries":430,"known":430,"unknown":0,"within_deadline":277,"fraction_bounds":[0.6441860465116279,0.6441860465116279],"by_date":{"pooled":0.2794979794871818,"candidate":0.2353578475455747,"delta":-0.0441401319416071},"by_record":{"pooled":0.2729691860465116,"candidate":0.2702045352058236,"delta":-0.002764650840687999},"omit_month_delta":{"1916-01":-0.03736743662006364,"1916-02":-0.03825878214902853,"1916-03":-0.0472421898547751,"1916-04":-0.04881220002729422,"1916-05":-0.046153838125131796,"1916-06":-0.04110898142454736,"1916-07":-0.05111400689564255,"1916-08":-0.04521677936274193,"1916-09":-0.043213700466844834,"1916-10":-0.04298358939842062},"capped_days_by_date":{"observed":19.85791781174985,"pooled_days":24.04,"candidate_days":19.394400895856663}}}</script>
+<script>
+const data=JSON.parse(document.querySelector('#values').textContent), unit=document.querySelector('#unit');
+function scores(){
+ const date=unit.value==='date', values=date?data.scores.by_date:data.scores.by_record;
+ document.querySelector('#score').textContent=((1-values.candidate/values.pooled)*100).toFixed(1)+'%';
+ document.querySelectorAll('.bar').forEach((bar,i)=>{
+  const v=i?values.candidate:values.pooled;
+  bar.querySelector('i').style.width=(100*v/.30)+'%';
+  bar.querySelector('b').textContent=v.toFixed(4);
+ });
+ document.querySelector('#basis').textContent=date?'Small admission days receive 31 of 47 votes. Their records account for most of the improvement.':'Small admission days now receive 37 of 430 votes. The grouped model did slightly worse for the 393 records on larger days.';
+}
+unit.onchange=scores;scores();
+const plot=document.querySelector('#plot'),cursor=document.querySelector('#cursor'),rows=data.rows;
+cursor.max=rows.length-1;
+cursor.value=rows.findIndex(r=>r[1]===Math.max(...rows.map(a=>a[1])));
+const dateAt=i=>new Date(Date.UTC(1916,0,1+i)),fmt=(i,options)=>dateAt(i).toLocaleDateString('en-GB',{...options,timeZone:'UTC'});
+function draw(){
+ const W=plot.clientWidth,H=plot.clientHeight,ratio=window.devicePixelRatio||1;
+ plot.width=W*ratio;plot.height=H*ratio;
+ const c=plot.getContext('2d');c.scale(ratio,ratio);
+ const max=Math.ceil(Math.max(...rows.flatMap(r=>r.slice(1)))/20)*20,x=i=>32+(W-40)*i/(rows.length-1),y=n=>H-28-n*(H-50)/max;
+ c.font='12px system-ui';c.fillStyle='#536560';c.textAlign='right';
+ const line=(x1,y1,x2,y2,color)=>{c.strokeStyle=color;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
+ for(let n=0;n<=max;n+=20){c.fillText(n,27,y(n)+4);line(32,y(n),W-8,y(n),'#e1e3db')}
+ c.textAlign='left';rows.forEach((_,i)=>{if(dateAt(i).getUTCDate()===1 && (W>540 || dateAt(i).getUTCMonth()%2===0))c.fillText(fmt(i,{month:'short'}),x(i),H-6)});
+ const sel=Number(cursor.value),r=rows[sel],colors=['','#1e302e','#b44b2a','#146d7a'];
+ line(x(sel),14,x(sel),H-28,'#899e9a');
+ for(const k of [2,3,1]){
+  c.strokeStyle=colors[k];c.lineWidth=k===1?1.8:1.55;
+  c.setLineDash(k===2?[4,3]:[]);c.beginPath();
+  rows.forEach((row,i)=>c.lineTo(x(i),y(row[k])));c.stroke();
+  c.beginPath();c.arc(x(sel),y(r[k]),3.5,0,2*Math.PI);c.fillStyle=colors[k];c.fill();
+ }
+ const date=fmt(sel,{month:'short',day:'numeric',year:'numeric'});cursor.setAttribute('aria-valuetext',date);
+ document.querySelector('#day').innerHTML='<strong>'+date+'</strong><span>Starts '+r[0]+'</span><span>Recorded '+r[1]+'</span><span>Pooled '+r[2].toFixed(1)+'</span><span>Grouped '+r[3].toFixed(1)+'</span>';
+}
+plot.onpointermove=plot.onpointerdown=e=>{cursor.value=Math.round((e.offsetX-32)/(plot.clientWidth-40)*(rows.length-1));draw()};
+cursor.oninput=draw;window.addEventListener('resize',draw);draw();
+</script>
+</html>

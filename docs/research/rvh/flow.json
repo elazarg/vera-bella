@@ -1,0 +1,18 @@
+{
+  "calendar_days": 335,
+  "active_dates": 47,
+  "test_episodes": 430,
+  "episode_days": {
+    "observed": 9956,
+    "pooled": 10337.2,
+    "grouped": 10219.073684210527
+  },
+  "mean_absolute_error": {
+    "pooled": 5.111731343283582,
+    "grouped": 5.059324430479183
+  },
+  "date_weighted_fit_brier": {
+    "pooled": 0.2420030454929614,
+    "grouped": 0.23704981887362575
+  }
+}

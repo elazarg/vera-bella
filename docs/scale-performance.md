@@ -96,3 +96,19 @@ rose from 2,161,099 to 3,174,288 bytes (47%). Each decoded replay matched
 the source digest. The default remains level 6. These measurements concern
 export processing only. Simulation stepping and simulation accuracy are
 unchanged by the packaging options.
+
+### Restaging mixed galleries
+
+A later audit found six entries in the local 77-entry manifest with both
+explicit compressed parts and older, differently sized files at their logical
+names. The previous staging path opened those older files. This could replace
+a current replay with a stale one. The new staging path honors ordered parts,
+checks their lengths and decoded sizes, and retains verified gzip bytes.
+A missing part fails staging even when a raw sibling exists. The gzip level
+option applies to fresh compression only.
+
+A full scratch stage using level 1 matched the manifest-directed source on
+all 77 decoded lengths and SHA-256 digests (215,620,150 decoded bytes).
+`tools/replay-audit --source-dir` now honors source manifest parts in addition
+to raw originals. This is a local verification of the staging pipeline.
+No hosted viewer was modified.

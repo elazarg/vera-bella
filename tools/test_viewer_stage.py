@@ -19,6 +19,7 @@ class ViewerStageTest(unittest.TestCase):
             (root / "tools").mkdir()
             tool = root / "tools" / "viewer-stage"
             shutil.copyfile(TOOLS / "viewer-stage", tool)
+            shutil.copyfile(TOOLS / "replay-audit", tool.with_name("replay-audit"))
             render = root / "render"
             source = render / "gallery"
             (source / "nested").mkdir(parents=True)
@@ -34,7 +35,7 @@ class ViewerStageTest(unittest.TestCase):
             for name, content in originals.items():
                 (source / name).write_bytes(content)
             (source / "index.json").write_text(json.dumps({"entries": [
-                {"file": name, "bytes": len(data), "parts": ["stale"], "transfer_bytes": 1}
+                {"file": name, "bytes": len(data), "transfer_bytes": 1}
                 for name, data in originals.items()
             ]}), encoding="utf-8")
 
@@ -80,6 +81,44 @@ class ViewerStageTest(unittest.TestCase):
             stage(out, "--gzip-level", "1")
             subprocess.run([sys.executable, str(TOOLS / "replay-audit"), str(out / "gallery/index.json"),
                             "--source-dir", str(source)], check=True, capture_output=True)
+
+
+    def test_authoritative_parts_replace_stale_sibling(self):
+        import runpy
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            gallery = root / "gallery"
+            gallery.mkdir()
+            (gallery / "case.json").write_bytes(b"obsolete")
+            current = b"complete current replay"
+            compressed = gzip.compress(current)
+            (gallery / "p1").write_bytes(compressed[:1])
+            (gallery / "p2").write_bytes(compressed[1:])
+            entry = dict(file="case.json", bytes=len(current), transfer_bytes=len(compressed),
+                         parts=["p1", "p2"])
+            stage = runpy.run_path(str(TOOLS / "viewer-stage"))["stage_replay"]
+            stage.__globals__["ROOT"] = str(root)
+            out = root / "out"
+            out.mkdir()
+            result = entry.copy()
+            stage(result, out, 10)
+            data = b"".join((out / part).read_bytes() for part in result["parts"])
+            self.assertEqual(gzip.decompress(data), current)
+            self.assertEqual(data, compressed)
+            (gallery / "index.json").write_text(json.dumps({"entries": [entry]}))
+            (out / "index.json").write_text(json.dumps({"entries": [result]}))
+            subprocess.run([sys.executable, str(TOOLS / "replay-audit"), str(out / "index.json"),
+                            "--source-dir", str(gallery)], check=True, capture_output=True)
+            with self.assertRaises(ValueError):
+                stage(dict(entry, bytes=1), out, 10)
+            with self.assertRaises(FileNotFoundError):
+                stage(dict(entry, parts=["missing"]), out, 10)
+            (gallery / "p1").write_bytes(current[:2])
+            (gallery / "p2").write_bytes(current[2:])
+            result = dict(entry, transfer_bytes=len(current))
+            stage(result, out, 200)
+            self.assertEqual((out / "case.json").read_bytes(), current)
+            self.assertNotIn("parts", result)
 
 
 if __name__ == "__main__":

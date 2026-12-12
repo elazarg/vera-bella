@@ -55,6 +55,7 @@ pooled p of both sides; flagged '*' when |change| > 2 sd; paired seeds make this
 Everything else is printed as numbers. Python 3 standard library only.
 """
 import glob
+import io
 import json
 import math
 import os
@@ -613,19 +614,40 @@ def band_files(rev=None):
     out = []
     if rev is None:
         for f in sorted(glob.glob(os.path.join(REPO, "data/eras/*/*.toml"))):
-            out.append((os.path.relpath(f, REPO), tomllib.load(open(f, "rb"))))
+            with open(f, "rb") as file:
+                out.append((os.path.relpath(f, REPO), tomllib.load(file)))
         return out
-    names = subprocess.run(["git", "-C", REPO, "ls-tree", "--name-only", f"{rev}:data/eras/"], capture_output=True, text=True)
-    if names.returncode:
+    git = ["git", "-C", REPO]
+    tree = subprocess.run([*git, "ls-tree", "-rz", f"{rev}:data/eras/"], capture_output=True)
+    if tree.returncode:
         die(f"no commit {rev} with data/eras")
-    for d in sorted(names.stdout.split()):
-        ls = subprocess.run(["git", "-C", REPO, "ls-tree", "--name-only", f"{rev}:data/eras/{d}"], capture_output=True, text=True).stdout.split()
-        for f in sorted(x for x in ls if x.endswith(".toml")):
-            txt = subprocess.run(["git", "-C", REPO, "show", f"{rev}:data/eras/{d}/{f}"], capture_output=True, text=True).stdout
-            try:
-                out.append((f"data/eras/{d}/{f}", tomllib.loads(txt)))
-            except tomllib.TOMLDecodeError as e:
-                print(f"panel: {rev[:12]}:data/eras/{d}/{f} does not parse ({e}): left out", file=sys.stderr)
+    files = []
+    for row in tree.stdout.split(b"\0")[:-1]:
+        info, name = row.split(b"\t", 1)
+        _, kind, oid = info.split()
+        # Only a pack's immediate TOML files, in the same pack-then-file order.
+        if kind == b"blob" and name.count(b"/") == 1 and name.endswith(b".toml"):
+            files.append((name.decode().split("/", 1), oid))
+    files.sort()
+    if not files:
+        return out
+    blobs = subprocess.run([*git, "cat-file", "--batch"], input=b"".join(oid + b"\n" for _, oid in files),
+                           capture_output=True, check=True)
+    stream = io.BytesIO(blobs.stdout)
+    for (pack, name), oid in files:
+        path = f"data/eras/{pack}/{name}"
+        header = stream.readline().split()
+        if len(header) != 3 or header[:2] != [oid, b"blob"]:
+            die(f"cannot read {rev[:12]}:{path}")
+        size = int(header[2])
+        content = stream.read(size)
+        if len(content) != size or stream.read(1) != b"\n":
+            die(f"incomplete Git object for {rev[:12]}:{path}")
+        txt = content.decode().replace("\r\n", "\n").replace("\r", "\n")
+        try:
+            out.append((path, tomllib.loads(txt)))
+        except tomllib.TOMLDecodeError as e:
+            print(f"panel: {rev[:12]}:{path} does not parse ({e}): left out", file=sys.stderr)
     return out
 
 

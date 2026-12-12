@@ -1,5 +1,20 @@
 # Generalization, scale and ground support
 
+## New evidence
+
+* [Belfast register study](rvh/README.md) and [interactive results](rvh/report.html).
+  Forecasts were frozen before revealing 430 later discharge records. A gain
+  that looked large per admission day almost vanished per register entry.
+  The conditional workload replay spans 335 days.
+* [December 1914 ambulance-train diary](duty/README.md). The full calendar
+  contains 19 positive observations, five explicit negative periods and seven
+  unknown dates. Treat silence as missing data.
+* [Roster structure](structure/README.md). The largest historical replay has
+  six independent roots and only two declared levels. Five summaries lack
+  enough metadata to measure depth.
+* [Inventory CPU measurements](panel-cost.md). Two Git processes now replace
+  a sequence of calls per pack and per file.
+
 ## What can be claimed
 
 The simulator has completed a historical replay with 492 people on one
@@ -82,10 +97,10 @@ They cannot specify hourly conditions at a scenario site.
 
 ## Next evaluation cycle
 
-1. **Archive work.** Obtain a continuous service or medical register with
-   recorded shifts, including days with no transfer. The historical start
-   lists do not supply that denominator. Have a reviewer keep outcomes
-   separate from the builder's pre-window inputs. Preserve partial entries.
+1. **Archive work.** Replicate the register study at a second institution
+   with outcomes withheld by an independent reviewer. Preserve partial
+   entries. The Belfast calendar covers recorded admissions. The diary
+   covers reported periods. Neither supplies all shifts on duty.
 2. **Measurement review.** Predeclare one binary endpoint and a fixed
    observation window per study. For a handover this might be completion by
    shift close. Keep the share completed and the duration among completions
@@ -102,6 +117,7 @@ They cannot specify hourly conditions at a scenario site.
    declared calendar rule before running. Use the scored cases as regression
    checks going forward.
 
-The archived sources, current families and new exercise are development
-material. No blind historical score is claimed. Player controls and
+The Belfast experiment is a retrospective, within-site temporal holdout.
+Its labels are now exposed. The current scenario families and support
+exercise remain development material. No blind battle score is claimed. Player controls and
 between-encounter persistence remain deferred.

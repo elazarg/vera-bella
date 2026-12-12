@@ -1,0 +1,32 @@
+date,dated_entry,transport_observation,evidence_basis,evidence_chapter,evidence_entry_date,source_line_start,source_line_end,annotation
+1914-12-01,true,unknown,same_day,V,1914-12-01,2921,2930,Train stood in a siding until midafternoon. Staff painted identification signs. The later departure gives no account of patients.
+1914-12-02,true,positive,same_day,V,1914-12-02,2941,2950,The train began loading patients in the morning.
+1914-12-03,true,positive,same_day,V,1914-12-03,2982,2987,Patients stayed aboard overnight and were unloaded after breakfast.
+1914-12-04,true,positive,same_day,V,1914-12-04,3003,3007,The train loaded patients at three stops. The entry anticipates keeping them aboard overnight.
+1914-12-05,true,positive,retrospective,V,1914-12-06,3031,3035,The next day's entry states that the train unloaded early on the fifth.
+1914-12-06,true,negative,same_day,V,1914-12-06,3057,3060,At the evening update the train was returning without having collected any patients that day. The observation ends at that report.
+1914-12-07,true,negative,same_day,V,1914-12-07,3062,3066,The diarist explicitly records standby without work in the reported period.
+1914-12-08,true,positive,same_day,V,1914-12-08,3082,3091,The diarist's half of the train loaded patients. Unloading is only anticipated in this entry.
+1914-12-09,true,unknown,same_day,V,1914-12-09,3093,3093,The train was in a siding all day. Patient handling is unreported.
+1914-12-10,true,positive,same_day,V,1914-12-10,3096,3104,The train loaded a full complement of patients in the afternoon.
+1914-12-11,true,positive,same_day,V,1914-12-11,3122,3131,A receiving crew unloaded the train in the morning after an overnight delay.
+1914-12-12,true,unknown,same_day,V,1914-12-12,3143,3150,Damage during coupling stranded the train. The entry does not establish whether it handled patients that day.
+1914-12-13,true,unknown,same_day,V,1914-12-13,3153,3162,The train remained delayed by the damaged vehicles. The diarist reports a staffing change and no direct observation of patient handling.
+1914-12-14,true,positive,same_day,V,1914-12-14,3189,3196,A load of patients was taken aboard and unloaded the same evening.
+1914-12-15,true,positive,same_day,V,1914-12-15,3206,3211,The train collected patients from the clearing hospitals again after its morning departure.
+1914-12-16,true,unknown,same_day,V,1914-12-16,3249,3256,The entry records repositioning and mentions a loaded trip on an earlier occasion. There is no same-date patient observation.
+1914-12-17,true,positive,same_day,V,1914-12-17,3267,3284,The entry reports patients aboard the diarist's train.
+1914-12-18,true,positive,same_day,VI,1914-12-18,3341,3358,The train carried patients on the overnight journey and unloaded around midday.
+1914-12-19,true,negative,retrospective,VI,1914-12-20,3389,3395,The following day's entry explicitly puts this day within the interval without patient work after Friday's unloading.
+1914-12-20,true,negative,same_day,VI,1914-12-20,3389,3395,At departure the diarist reports no work since unloading on Friday. Subsequent hours are unobserved.
+1914-12-21,true,positive,retrospective,VI,1914-12-23,3431,3434,The entry on the 23rd reports that patients were loaded late on Monday the 21st.
+1914-12-22,false,positive,retrospective,VI,1914-12-23,3431,3445,No separate entry. The 23rd records that loading continued past midnight and patients were taken off on Tuesday morning.
+1914-12-23,true,positive,same_day,VI,1914-12-23,3460,3465,The train arrived in the morning with another full load of patients.
+1914-12-24,true,positive,same_day,VI,1914-12-24,3489,3495,The evening entry describes the train travelling with patients aboard.
+1914-12-25,true,positive,same_day,VI,1914-12-25,3578,3589,An evening update confirms patients were loaded and the return journey was under way.
+1914-12-26,true,positive,same_day,VI,1914-12-26,3609,3610,The diarist saw patients off the train before breakfast.
+1914-12-27,true,positive,same_day,VI,1914-12-27,3667,3676,"The evening update describes patients aboard, confirming the loading anticipated earlier that day."
+1914-12-28,true,positive,same_day,VI,1914-12-28,3724,3726,The patients were unloaded early in the afternoon.
+1914-12-29,true,negative,same_day,VI,1914-12-29,3729,3733,"The diarist reports a day off for the crew, including personal chores after the previous day's unloading."
+1914-12-30,true,unknown,same_day,VI,1914-12-30,3735,3744,A coach was in repair and the train made a trip to obtain water. The patient-work status is unreported.
+1914-12-31,true,unknown,same_day,VI,1914-12-31,3747,3749,The train remained at the depot. The diary records shortages and ordinary activities without stating a patient-work outcome.

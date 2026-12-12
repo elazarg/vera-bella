@@ -1,0 +1,548 @@
+{
+  "headers_with_hierarchy": 12,
+  "index_sha256": "ff6d554a56e126d5aa8aa2d928a7517b6a3e1bccdc9db01c41cc4cfb9c39656c",
+  "records": [
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 162,
+      "prefix_sha256": "1828bbc51848d92646a51ba9f53eca8c5ee241dc3e29ff75aa385a45e744d963",
+      "scenario": "lanzerath",
+      "seed": 1,
+      "sides": [
+        {
+          "labels": {
+            "Platoon": 1,
+            "Squad": 3
+          },
+          "largest_tree_people": 22,
+          "levels": 2,
+          "people": 22,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 4
+        },
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 4,
+            "Squad": 12
+          },
+          "largest_tree_people": 140,
+          "levels": 3,
+          "people": 140,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 17
+        }
+      ],
+      "units": 21
+    },
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 162,
+      "prefix_sha256": "330d69a27ef0db5d86d904fe96768d86514cee993434acab2bf6b4eb2d6b4cad",
+      "scenario": "lanzerath",
+      "seed": 2,
+      "sides": [
+        {
+          "labels": {
+            "Platoon": 1,
+            "Squad": 3
+          },
+          "largest_tree_people": 22,
+          "levels": 2,
+          "people": 22,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 4
+        },
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 4,
+            "Squad": 12
+          },
+          "largest_tree_people": 140,
+          "levels": 3,
+          "people": 140,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 17
+        }
+      ],
+      "units": 21
+    },
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 66,
+      "prefix_sha256": "7bec6c4cf9f974eae41e26bfc254d85e7af85f5cf0d0092e2cfc091ed25f4634",
+      "scenario": "brecourt",
+      "seed": 1,
+      "sides": [
+        {
+          "labels": {
+            "Platoon": 1,
+            "Squad": 2
+          },
+          "largest_tree_people": 13,
+          "levels": 2,
+          "people": 13,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 3
+        },
+        {
+          "labels": {
+            "Platoon": 1,
+            "Squad": 5
+          },
+          "largest_tree_people": 53,
+          "levels": 2,
+          "people": 53,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 6
+        }
+      ],
+      "units": 9
+    },
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 66,
+      "prefix_sha256": "23804009084fc5b89d4bc12f55b0f3d88b8dedce13b5fd9feb9a40ed004e9592",
+      "scenario": "brecourt",
+      "seed": 2,
+      "sides": [
+        {
+          "labels": {
+            "Platoon": 1,
+            "Squad": 2
+          },
+          "largest_tree_people": 13,
+          "levels": 2,
+          "people": 13,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 3
+        },
+        {
+          "labels": {
+            "Platoon": 1,
+            "Squad": 5
+          },
+          "largest_tree_people": 53,
+          "levels": 2,
+          "people": 53,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 6
+        }
+      ],
+      "units": 9
+    },
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 1197,
+      "prefix_sha256": "00d048d6277bc9349d1fd4dc08ba7fff36322d5b15cdf9160838593e8052c846",
+      "scenario": "maida-1806",
+      "seed": 1,
+      "sides": [
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 4
+          },
+          "largest_tree_people": 395,
+          "levels": 2,
+          "people": 395,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 5
+        },
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 8
+          },
+          "largest_tree_people": 802,
+          "levels": 2,
+          "people": 802,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 9
+        }
+      ],
+      "units": 14
+    },
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 1197,
+      "prefix_sha256": "f78e8b06219aeb07215aabee0105086bb498d03ef7b70c42706770fea8cf6a76",
+      "scenario": "maida-1806",
+      "seed": 2,
+      "sides": [
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 4
+          },
+          "largest_tree_people": 395,
+          "levels": 2,
+          "people": 395,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 5
+        },
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 8
+          },
+          "largest_tree_people": 802,
+          "levels": 2,
+          "people": 802,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 9
+        }
+      ],
+      "units": 14
+    },
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 1696,
+      "prefix_sha256": "923ae61e0aa739b4b9e2ee6a252cabfcfe703e478198f4300b3f5377e5239ce3",
+      "scenario": "hougoumont-1815",
+      "seed": 1,
+      "sides": [
+        {
+          "labels": {
+            "Company": 4,
+            "Platoon": 8
+          },
+          "largest_tree_people": 189,
+          "levels": 2,
+          "people": 492,
+          "roots": 4,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 12
+        },
+        {
+          "labels": {
+            "Company": 2,
+            "Platoon": 12
+          },
+          "largest_tree_people": 602,
+          "levels": 2,
+          "people": 1204,
+          "roots": 2,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 14
+        }
+      ],
+      "units": 26
+    },
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 791,
+      "prefix_sha256": "f8a0ec301f678e0d978f6cf78272f5946acf7d4ea3aec2328dc55570fc6226d8",
+      "scenario": "hougoumont-1815-wall",
+      "seed": 1,
+      "sides": [
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 2
+          },
+          "largest_tree_people": 189,
+          "levels": 2,
+          "people": 189,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 3
+        },
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 6
+          },
+          "largest_tree_people": 602,
+          "levels": 2,
+          "people": 602,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 7
+        }
+      ],
+      "units": 10
+    },
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 867,
+      "prefix_sha256": "a27765905b11528b2a5a7d224ff1a81f55d814f241270a2d9fcfa89d74f3fb33",
+      "scenario": "quatre-bras-1815",
+      "seed": 1,
+      "sides": [
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 10
+          },
+          "largest_tree_people": 593,
+          "levels": 2,
+          "people": 593,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 11
+        },
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 2
+          },
+          "largest_tree_people": 274,
+          "levels": 2,
+          "people": 274,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 3
+        }
+      ],
+      "units": 14
+    },
+    {
+      "build": "b53ba3ea75b4",
+      "hierarchy": true,
+      "people": 816,
+      "prefix_sha256": "1634ddfa79850380880c67ccc69a44096fdaec30ace72d30b6552785395a95e8",
+      "scenario": "quatre-bras-1815-69th",
+      "seed": 1,
+      "sides": [
+        {
+          "labels": {
+            "Company": 2,
+            "Platoon": 10
+          },
+          "largest_tree_people": 534,
+          "levels": 3,
+          "people": 534,
+          "roots": 1,
+          "same_label_edges": 1,
+          "side": 0,
+          "units": 12
+        },
+        {
+          "labels": {
+            "Company": 1,
+            "Platoon": 2
+          },
+          "largest_tree_people": 282,
+          "levels": 2,
+          "people": 282,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 3
+        }
+      ],
+      "units": 15
+    },
+    {
+      "build": "c7f12704ce1e",
+      "hierarchy": true,
+      "people": 354,
+      "prefix_sha256": "385b4a452a62a1ad27f877899d2d8d75ba4c72dcdaa924bebdb4f6a19c49c392",
+      "scenario": "valley-of-tears",
+      "seed": 1,
+      "sides": [
+        {
+          "labels": {
+            "Squad": 28
+          },
+          "largest_tree_people": 4,
+          "levels": 1,
+          "people": 112,
+          "roots": 28,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 28
+        },
+        {
+          "labels": {
+            "Squad": 60,
+            "Team": 1
+          },
+          "largest_tree_people": 4,
+          "levels": 1,
+          "people": 242,
+          "roots": 61,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 61
+        }
+      ],
+      "units": 89
+    },
+    {
+      "build": "e68187cc5e29",
+      "hierarchy": false,
+      "people": 6,
+      "prefix_sha256": "c8775a96e3337dec50699cb5b0aaa4acf105eafc6ee942b306c6b86a7d6c4679",
+      "scenario": "vedette-marsh-creek-1863",
+      "seed": 1,
+      "sides": [
+        {
+          "people": 6,
+          "side": 0,
+          "units": 4
+        }
+      ],
+      "units": 4
+    },
+    {
+      "build": "e68187cc5e29",
+      "hierarchy": false,
+      "people": 5,
+      "prefix_sha256": "904cd50bcee067a19d91be3a9c8f4ac28683dcf22b1cbf292246c35525123e62",
+      "scenario": "vedette-marsh-creek-1863-hold",
+      "seed": 1,
+      "sides": [
+        {
+          "people": 5,
+          "side": 0,
+          "units": 3
+        }
+      ],
+      "units": 3
+    },
+    {
+      "build": "e68187cc5e29",
+      "hierarchy": false,
+      "people": 12,
+      "prefix_sha256": "c29654b653e1d0efad66d735e4b20767bf62941a020ee1a0215135128d563dd1",
+      "scenario": "flers-d1-1916",
+      "seed": 1,
+      "sides": [
+        {
+          "people": 6,
+          "side": 0,
+          "units": 1
+        },
+        {
+          "people": 6,
+          "side": 1,
+          "units": 1
+        }
+      ],
+      "units": 2
+    },
+    {
+      "build": "9ff15aac1287",
+      "hierarchy": true,
+      "people": 72,
+      "prefix_sha256": "ae98e948589e6d98db546d9c1c245e43692d12a9ff8d691d55d86ff86e0b6930",
+      "scenario": "flers-d1-notank-1916",
+      "seed": 1,
+      "sides": [
+        {
+          "labels": {
+            "Platoon": 1,
+            "Squad": 4
+          },
+          "largest_tree_people": 41,
+          "levels": 2,
+          "people": 41,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 0,
+          "units": 5
+        },
+        {
+          "labels": {
+            "Platoon": 1,
+            "Squad": 3
+          },
+          "largest_tree_people": 31,
+          "levels": 2,
+          "people": 31,
+          "roots": 1,
+          "same_label_edges": 0,
+          "side": 1,
+          "units": 4
+        }
+      ],
+      "units": 9
+    },
+    {
+      "build": "e68187cc5e29",
+      "hierarchy": false,
+      "people": 12,
+      "prefix_sha256": "538c9db30af56ddfcbe13dbe23dfdc398f629dc991827dc488017e5ae02579d7",
+      "scenario": "ridge-open",
+      "seed": 1,
+      "sides": [
+        {
+          "people": 6,
+          "side": 0,
+          "units": 1
+        },
+        {
+          "people": 6,
+          "side": 1,
+          "units": 1
+        }
+      ],
+      "units": 2
+    },
+    {
+      "build": "e68187cc5e29",
+      "hierarchy": false,
+      "people": 12,
+      "prefix_sha256": "09ed63c7adc155c292f50abe70f56ea78c9dc44e85613c32b87795c5d475e08e",
+      "scenario": "ridge-outcrop",
+      "seed": 1,
+      "sides": [
+        {
+          "people": 6,
+          "side": 0,
+          "units": 2
+        },
+        {
+          "people": 6,
+          "side": 1,
+          "units": 1
+        }
+      ],
+      "units": 3
+    }
+  ],
+  "replays": 17,
+  "unique_scenarios": 14
+}

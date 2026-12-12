@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Read historical replay headers and measure declared organization without stepping the simulator."""
+
+import argparse
+from collections import Counter
+import gzip
+import hashlib
+import io
+import json
+from pathlib import Path
+import runpy
+import zlib
+
+
+TRANSPORT = runpy.run_path(str(Path(__file__).with_name("replay-audit")))
+MAX_PREFIX = 8 << 20
+BLOCK = 16 << 10
+# The emitter writes this exact top-level boundary after the person array.
+FRAME_BOUNDARY = b',"frames":'
+
+
+def read_header(stream):
+    data = bytearray()
+    while len(data) < MAX_PREFIX:
+        offset = max(0, len(data) - len(FRAME_BOUNDARY) + 1)
+        block = stream.read(min(BLOCK, MAX_PREFIX - len(data)))
+        if not block:
+            break
+        data.extend(block)
+        end = data.find(FRAME_BOUNDARY, offset)
+        if end >= 0:
+            prefix = data[:end]
+            return json.loads(prefix + b'}'), hashlib.sha256(prefix).hexdigest()
+    raise ValueError("missing frames boundary in the first 8 MiB")
+
+
+def header(root, entry):
+    names = entry.get("parts", [entry["file"]])
+    if not isinstance(names, list) or not names:
+        raise ValueError("empty or invalid parts")
+    paths = [TRANSPORT["relative_file"](root, name) for name in names]
+    total = sum(p.stat().st_size for p in paths)
+    if total != entry.get("transfer_bytes", entry["bytes"]):
+        raise ValueError("manifest size mismatch")
+    with io.BufferedReader(TRANSPORT["Parts"](paths), BLOCK) as payload:
+        if payload.peek(2)[:2] == b"\x1f\x8b":
+            with gzip.GzipFile(fileobj=payload) as stream:
+                doc, sha = read_header(stream)
+        else:
+            doc, sha = read_header(payload)
+    for key in ("scenario", "build", "seed"):
+        if doc["meta"][key] != entry[key]:
+            raise ValueError(f"{key} mismatch between header and manifest")
+    return doc, sha
+
+
+def check(ok, error):
+    if not ok:
+        raise ValueError(error)
+
+
+def summarize(units, people):
+    check(isinstance(units, list) and units and isinstance(people, list), "invalid roster arrays")
+    owners = [None] * len(people)
+    children = [[] for _ in units]
+    roots = []
+    # Some summary replays carry no hierarchy metadata at all. A mixed
+    # representation could conceal dangling references, so reject it.
+    hierarchy = any("parent" in u or "echelon" in u for u in units)
+    for i, u in enumerate(units):
+        check(type(u["side"]) is int and u["side"] >= 0, "invalid side")
+        check(isinstance(u["members"], list), "invalid membership list")
+        for m in u["members"]:
+            check(type(m) is int and 0 <= m < len(people), "member index out of range")
+            check(owners[m] is None, "duplicate member")
+            p = people[m]
+            check(type(p["unit"]) is int and p["unit"] == i, "person and unit disagree")
+            check(type(p["side"]) is int and p["side"] == u["side"], "member side mismatch")
+            owners[m] = i
+        if hierarchy:
+            check(isinstance(u.get("echelon"), str) and u["echelon"], "missing echelon")
+            parent = u.get("parent")
+            check(type(parent) is int and -1 <= parent < len(units), "invalid parent reference")
+            if parent == -1:
+                roots.append(i)
+            else:
+                check(units[parent]["side"] == u["side"], "parent side mismatch")
+                children[parent].append(i)
+    check(None not in owners, "person omitted from membership lists")
+
+    levels = [0] * len(units)
+    size = [len(u["members"]) for u in units]
+    if hierarchy:
+        order = roots.copy()
+        # Every non-root has exactly one parent. Any unreachable component
+        # must therefore contain a cycle. Iterative traversal handles deep trees.
+        for i in order:
+            levels[i] = 1 if units[i]["parent"] == -1 else levels[units[i]["parent"]] + 1
+            order.extend(children[i])
+        check(len(order) == len(units), "cycle in parent references")
+        for i in reversed(order):
+            size[i] += sum(size[child] for child in children[i])
+
+    sides = []
+    for side in sorted({u["side"] for u in units}):
+        group = [i for i, u in enumerate(units) if u["side"] == side]
+        row = dict(side=side, people=sum(len(units[i]["members"]) for i in group), units=len(group))
+        if hierarchy:
+            top = [i for i in group if units[i]["parent"] == -1]
+            row.update(levels=max(levels[i] for i in group), roots=len(top),
+                       largest_tree_people=max(size[i] for i in top),
+                       labels=Counter(units[i]["echelon"] for i in group),
+                       same_label_edges=sum(units[i]["echelon"] == units[c]["echelon"]
+                                            for i in group for c in children[i]))
+        sides.append(row)
+    return dict(people=len(people), units=len(units), hierarchy=hierarchy, sides=sides)
+
+
+def audit(index):
+    data = index.read_bytes()
+    records = []
+    seen = set()
+    for entry in json.loads(data)["entries"]:
+        if entry["section"] != "history":
+            continue
+        key = entry["scenario"], entry["build"], entry["seed"]
+        check(key not in seen, f"duplicate replay {key}")
+        seen.add(key)
+        doc, sha = header(index.parent, entry)
+        result = summarize(doc["units"], doc["persons"])
+        if entry.get("sides"):
+            expected = [s["strength"] for s in entry["sides"]]
+            observed = [sum(p["side"] == k for p in doc["persons"]) for k in range(len(expected))]
+            check(observed == expected and sum(observed) == result["people"], f"strength mismatch for {key}")
+        records.append(dict(scenario=key[0], build=key[1], seed=key[2], prefix_sha256=sha, **result))
+    check(records, "no historical replays")
+    return dict(index_sha256=hashlib.sha256(data).hexdigest(), replays=len(records),
+                unique_scenarios=len({r["scenario"] for r in records}),
+                headers_with_hierarchy=sum(r["hierarchy"] for r in records), records=records)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("index", type=Path, help="local replay index.json")
+    args = parser.parse_args()
+    try:
+        report = audit(args.index.resolve())
+        print(json.dumps(report, sort_keys=True, indent=2))
+    except (KeyError, ValueError, OSError, TypeError, EOFError, zlib.error) as error:
+        parser.exit(1, f"{args.index}: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
