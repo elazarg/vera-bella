@@ -1,2 +1,20 @@
 # Validation bands of the 1943-pacific pack (docs/03 §4), read by `rb validate --era 1943-pacific`.
 # Bands are added with the claim record of docs/32 §3.
+
+# Audited by T3 (docs/38 §14.3): the pack's three scenarios are an authored patrol, not a
+# reconstruction of one action (docs/32 §1); of the twelve claims of docs/32 §2 only claim 1 is a
+# number a run can be held against. It set the vegetation's extinction (ledger J1: ln(50)/15 from
+# "most targets lay less than fifty yards"), so the band reads a number fitted on its own source.
+# The night scenario has no contact at all (docs/32 §4.1); the dusk one is the same quantity.
+[[band]]
+scenario = "jungle-patrol-day"
+metric = "event_value"
+event = "shot"
+value = "range"
+q = 0.5
+label = "jungle-patrol-day: median range of fire, m"
+lo = 0.0
+hi = 46.0
+source = "[Miller] ch. XIII (US Army official history, verified by the pack's author 2026-12-11; docs/32 §2 claim 1): 'most targets lay less than fifty yards'"
+grade = "B"
+role = "fitted"  # fitted: the vegetation's extinction 0.26 /m was derived from this sentence (docs/32 §7 J1)

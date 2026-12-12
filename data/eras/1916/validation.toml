@@ -29,6 +29,7 @@ lo = 1.0
 hi = 15.0
 source = "Nicholson: 12 prisoners (7th Bn), 0 (5th Bn, the same night); 47 of 63 British raids 'succeeded', Dec 1915-May 1916"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): in docs/10 step 3's tuning runs of the raid with the other raid bands (docs/38 §13.7)
 
 [[band]]
 scenario = "raid-1916"
@@ -46,10 +47,13 @@ scenario = "drill-wire-shelling-1916"
 metric = "gaps_shelled"
 label = "drill-wire-shelling-1916: lanes cut in 100 m of belt by 600 rounds of 18-pdr HE"
 lo = 0.0
-hi = 10.0
-source = "Monash files, artillery notes, June 1916 (AWM rcdig0000613-5; unofficial): HE 'practically no effect' on wire; 5-6 rounds a yard at 1800-2400 yd for a 10-yd belt is the SHRAPNEL rate. ALTERNATIVE: fire shrapnel in the drill and keep 15-60"
+hi = 1.0
+source = "Monash files, artillery notes, June 1916 (AWM rcdig0000613-5; unofficial): HE 'practically no effect' on wire; docs/42 §4.1: 18-pdr HE before the No. 106 fuze 0-0.2 m2 a round, so 600 rounds clear at most ~120 m2, about one lane through a 10-yd belt (docs/38 §11.4). 5-6 rounds a yard is the SHRAPNEL rate. ALTERNATIVE: fire shrapnel in the drill and band it from that rate"
 grade = "C"
 role = "held_out"
+points_at = "wire-cutting-by-munition"  # the drill fires HE at the pack's 1.4 m2 a round, which is shrapnel's rate (docs/42 §4)
+# (T3, docs/38 §14.1: 0-10 -> 0-1, the range the texts support (B2, docs/38 §11.4); 0-10 was B1's
+# safe band. Moved away from the model (29 lanes), not toward it.)
 
 [[band]]
 scenario = "drill-wire-shelling-1916"

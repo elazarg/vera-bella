@@ -53,6 +53,7 @@ lo = 0.35
 hi = 0.50
 source = "Reister T45 nonfatal: 41.5% lower extremities"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): printed by every full 1944 validate since 9d19a0a; the wound geometry and AIS rows were set with them in view (cce6b8c "lying-head geometry"; docs/17 §3-4)
 
 [[band]]
 metric = "survivor_wound_share"
@@ -62,6 +63,7 @@ lo = 0.20
 hi = 0.33
 source = "Reister T45: 26.6%"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as the lower-limb share
 
 [[band]]
 metric = "survivor_wound_share"
@@ -71,6 +73,7 @@ lo = 0.08
 hi = 0.22
 source = "Reister T45: head 7.4% + face 7.6% (+ neck)"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as the lower-limb share; the head geometry was calibrated in cce6b8c
 
 [[band]]
 metric = "survivor_wound_share"
@@ -90,26 +93,66 @@ lo = 0.04
 hi = 0.11
 source = "Reister T45: 6.9%"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as the lower-limb share
 
+# Where small-arms fire is delivered. ORO-T-160 (Hitchman 1952) pp. 7-8: "For attack and defense in
+# European actions, it was found that about 80 percent of effective rifle and LMG fire takes place
+# at less than 200 yd and 90 percent at less than 300 yd, according to the estimates made by the
+# men interviewed" (docs/38 §3.1). The quantity is fire (rounds by the firers' estimate of range),
+# not hits: rifle, carbine and LMG rounds, the MG 34/42 and M1919 (class gpmg) counted as the
+# section's LMG; the range is the firer's to his aim point. Ranges as before, set from this text.
+# Fitted: the same figures were in view through the hits bands below, which COMBAT_UNAIMED was
+# calibrated to (docs/03 rows 6, 7, 18; 6b1c8dd). (T3, docs/38 §14.1)
 [[band]]
-metric = "share_hits_under"
-range_m = 183.0
-label = "share of hits under 183 m (200 yd)"
+metric = "event_count"
+event = "shot"
+class = ["rifle", "carbine", "lmg", "gpmg"]
+range_max_m = 183.0
+weight = "rounds"
+per = { event = "shot", class = ["rifle", "carbine", "lmg", "gpmg"], weight = "rounds" }
+label = "share of rifle and LMG rounds fired under 183 m (200 yd)"
 lo = 0.65
 hi = 0.95
-source = "ORO-T-160 p.8: ~80% of effective fire < 200 yd (C)"
+source = "ORO-T-160 pp. 7-8: 'about 80 percent of effective rifle and LMG fire takes place at less than 200 yd' (interview estimates, European actions)"
 grade = "C"
 role = "fitted"
 
 [[band]]
-metric = "share_hits_under"
-range_m = 274.0
-label = "share of hits under 274 m (300 yd)"
+metric = "event_count"
+event = "shot"
+class = ["rifle", "carbine", "lmg", "gpmg"]
+range_max_m = 274.0
+weight = "rounds"
+per = { event = "shot", class = ["rifle", "carbine", "lmg", "gpmg"], weight = "rounds" }
+label = "share of rifle and LMG rounds fired under 274 m (300 yd)"
 lo = 0.80
 hi = 1.00
-source = "ORO-T-160 p.8: ~90% < 300 yd (C)"
+source = "ORO-T-160 pp. 7-8: '90 percent at less than 300 yd' (interview estimates, European actions)"
 grade = "C"
 role = "fitted"
+
+# (T3, docs/38 §14.1) Kept as comments: these count hits, where the source counts fire. Hits fall
+# nearer than fire (hit chance falls with range), so a share of hits says little about the share
+# of fire the text gives (B1, docs/38 §3.1: "measures another quantity").
+# [[band]]
+# metric = "share_hits_under"
+# range_m = 183.0
+# label = "share of hits under 183 m (200 yd)"
+# lo = 0.65
+# hi = 0.95
+# source = "ORO-T-160 p.8: ~80% of effective fire < 200 yd (C)"
+# grade = "C"
+# role = "fitted"
+#
+# [[band]]
+# metric = "share_hits_under"
+# range_m = 274.0
+# label = "share of hits under 274 m (300 yd)"
+# lo = 0.80
+# hi = 1.00
+# source = "ORO-T-160 p.8: ~90% < 300 yd (C)"
+# grade = "C"
+# role = "fitted"
 
 # Ratio of the ORO range-trial hit probability (`oro_ph`) to the simulated single-round
 # P(hit) of rifles and carbines, per 50 yd bin from 50 yd out; the lowest and the highest over
@@ -171,6 +214,7 @@ lo = 0.8
 hi = 1.0
 source = "docs/03 V1: three frontal attacks failed"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rules I18-I22, I24 built on lanzerath-real seed 1 (docs/31 §7.3, §8.1; docs/28)
 
 [[band]]
 scenario = "lanzerath-real"
@@ -180,6 +224,7 @@ lo = 4.0
 hi = 100.0
 source = "docs/03 V1: Wijers 92 German vs ~15 US over the whole day"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as above
 
 # Time compressed: the action took ~2–3 h; the scenario runs to the time limit (30 min
 # default), so only the outcome and loss levels are compared.
@@ -286,15 +331,19 @@ source = "docs/13 §6.1: 10-40 (22 historically, 6 killed), halved"
 grade = "C"
 role = "fitted"
 
-[[band]]
-scenario = "singling"
-metric = "crew_hit_per_vehicle_lost"
-label = "singling: crewmen hit per vehicle lost"
-lo = 1.5
-hi = 3.5
-source = "Small Unit Actions (1946), Singling, pp. 187, 201-202, 205-207: crewmen killed or wounded in the five tanks lost: 3, 1, 4, 2, 2 (12 in 5 tanks, 2.4 a tank); every US killed was a tank crewman"
-grade = "B"
-role = "fitted"
+# (T3, docs/38 §14.1) Kept as a comment: the source counts US crewmen in US tanks only; this
+# metric pools both sides' crews over both sides' vehicles lost. The source's quantity is the
+# band "singling: US crewmen hit per US tank lost" below (side_crew_hit_per_vehicle_lost).
+# The range 1.5-3.5 was set blind from the text (B1, dcaf678), not from a run.
+# [[band]]
+# scenario = "singling"
+# metric = "crew_hit_per_vehicle_lost"
+# label = "singling: crewmen hit per vehicle lost"
+# lo = 1.5
+# hi = 3.5
+# source = "Small Unit Actions (1946), Singling, pp. 187, 201-202, 205-207: crewmen killed or wounded in the five tanks lost: 3, 1, 4, 2, 2 (12 in 5 tanks, 2.4 a tank); every US killed was a tank crewman"
+# grade = "B"
+# role = "fitted"
 
 [[band]]
 scenario = "singling"
@@ -323,6 +372,7 @@ lo = 0.5
 hi = 1.0
 source = "docs/13 §6.2: held that day (lost on 7 November)"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): the scenario rewritten and its run limit 30 -> 60 min after its first runs (docs/38 §13.7)
 
 [[band]]
 scenario = "kommerscheidt"
@@ -332,6 +382,7 @@ lo = 1.0
 hi = 5.0
 source = "Three Battles pp. 307-309: 'at least five' attacked; five claimed: three by the Shermans from the rise (claims), Fleig's Panther at 200-300 yd, one bombed by a P-47 and finished by a bazooka (the air is left out); none by artillery"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as above
 
 [[band]]
 scenario = "kommerscheidt"
@@ -341,6 +392,7 @@ lo = 0.0
 hi = 1.0
 source = "MacDonald & Mathews, Three Battles (CMH 1952) p. 309: at least five German tanks knocked out 'without losing one of their own three'; one loss allowed for a single case"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as above
 
 # Kommerscheidt on the real ground (G2, docs/34 §3): the same forces on the SRTM ground; the
 # original's run limit and bands, copied (the sources do not change with the ground).
@@ -435,11 +487,15 @@ role = "held_out"
 scenario = "drill-wire-cutters"
 metric = "crossed_share"
 label = "drill-wire-cutters: share of the squad through the wire"
-lo = 0.6
+lo = 0.8
 hi = 1.0
-source = "a drill without enemy: the squad goes through the lane (a file at 10 m is 120 m long: its tail is still short of the wire when its head is at the objective)"
+source = "a drill without enemy: the squad goes through the lane (eed8fb9, set before any run)"
 grade = "T"
-role = "fitted"
+role = "held_out"
+points_at = "the drill's end rule: the run ends when the file's head reaches the objective, its tail still short of the wire (K4: run_on_s)"
+# (T3, docs/38 §14.1: lo was moved 0.8 -> 0.6 in a613fbb right after the model gave 0.71, with the
+# reason that the file's tail is still short of the wire when its head ends the run: the band
+# followed the model. Restored to the range set before any run; nothing was tuned to it: held out.)
 
 [[band]]
 scenario = "drill-mine-lane"
@@ -619,6 +675,7 @@ lo = 0.5
 hi = 1.0
 source = "docs/39 §4, §6.6: two guns by Winters' party in the DSC citation (1 Jul 1944), three in the later accounts (Ambrose, Winters 2006, the Utah Beach Museum); the outcome is 'taken' with two or more destroyed at 90 min"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rule I26 built on brecourt-real seed 1 and kept with a table of the bands it gained (docs/31 §8.2, §8.6)
 
 [[band]]
 scenario = "brecourt-real"
@@ -628,6 +685,7 @@ lo = 1.0
 hi = 5.0
 source = "as brecourt (docs/38 §3.4, docs/39 §5): Winters' group: Halls and Hill killed, Wynn wounded; Winters 2004 'the loss of only one man'; Speirs' party left out"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as above
 
 [[band]]
 scenario = "brecourt-real"
@@ -637,6 +695,7 @@ lo = 15.0
 hi = 40.0
 source = "as brecourt (docs/38 §3.4): 15 (Ambrose and Winters as cited; mvtdday) or 20 (Wikipedia; beachesofnormandy) killed and 12 prisoners, of ~50-60, gun 4's share included"
 grade = "D"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as above
 
 [[band]]
 scenario = "brecourt-real"
@@ -646,6 +705,7 @@ lo = 2.0
 hi = 15.0
 source = "as brecourt (docs/38 §3.4): 27-32 : 6 with Speirs; without him ~20-28 : 1-3"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as above
 
 [[band]]
 scenario = "brecourt-real"
@@ -655,3 +715,4 @@ lo = 3.0
 hi = 12.0
 source = "docs/39 §5: 12 prisoners for the whole action, Speirs' party at gun 4 included (after Ambrose and Winters as cited); Winters' group's share not known (D) (band audit B2, docs/38 §11, docs/panel/bands-proposed-2.toml, applied after the first result: 4-15 -> 3-12: a top above the attested total of 12 is not from the source)"
 grade = "D"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as above

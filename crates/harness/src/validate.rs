@@ -140,8 +140,14 @@ pub const STAT_PREFIX: &str = "#stat ";
 /// Every metric of every module.
 pub fn metrics() -> impl Iterator<Item = &'static Metric> { MODULES.iter().flat_map(|m| m.iter()) }
 
-/// The metric `name`.
+/// The metric `name` (of either scope: a name may have one of each, docs/38 §14).
 pub fn find(name: &str) -> Option<&'static Metric> { metrics().find(|m| m.name == name) }
+
+/// The metric a band names, of the band's scope (one scenario, or every scenario of the pack).
+pub fn find_for(b: &Band) -> Option<&'static Metric> {
+    let scope = if b.scenario.is_some() { Scope::Scenario } else { Scope::All };
+    metrics().find(|m| m.name == b.metric && m.scope == scope)
+}
 
 /// What a metric reads: the runs (of the scope), the scenario's attacker (`Scope::Scenario`),
 /// the `[oro_ph]` values (empty unless a band uses a metric that reads them).
@@ -191,13 +197,13 @@ pub(crate) fn sa_hits(r: &RunSummary) -> f64 { (0..2).map(|s| r.stats.hits[s][..
 pub fn check(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenario]) -> (Vec<Band>, Vec<f64>, Vec<String>) {
     use rb_sim::scenario::{Section, Status};
     let bands = match rb_data::bands::bands(pack) { Ok(b) => b, Err(e) => return (vec![], vec![], vec![e.to_string()]) };
-    // Work-in-progress battles can carry bands and limits before they join default validation.
+    // Work-in-progress battles and drills can carry bands and limits before they join default
+    // validation (a wip drill with bands is validated with RB_WIP=1, as `drills::registry` lists it).
     let known = |name| registry.iter().any(|sc| sc.name == name) || rb_sim::scenario::find(name).is_some_and(|sc|
-        sc.pack == pack.id && sc.status == Status::Wip && !matches!(sc.section, Section::Cqb | Section::Drill));
+        sc.pack == pack.id && sc.status == Status::Wip && !matches!(sc.section, Section::Cqb));
     let mut errs = vec![];
     for b in &bands {
-        let scope = if b.scenario.is_some() { Scope::Scenario } else { Scope::All };
-        match find(b.metric).filter(|m| m.scope == scope) {
+        match find_for(b) {
             None => errs.push(format!("{:?}: unknown metric {} for a band {}", b.label, b.metric, if b.scenario.is_some() { "of one scenario" } else { "over all scenarios" })),
             // (argument errors name the band themselves)
             Some(m) => if let Some(Err(e)) = m.args.map(|f| f(b)) { errs.push(e) },
@@ -209,7 +215,7 @@ pub fn check(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenari
         Err(e) => errs.push(e.to_string()),
         Ok(ls) => for (s, _) in ls { if !known(s) { errs.push(format!("run_limit: no scenario {s} in the registry")) } },
     }
-    if !bands.iter().any(|b| b.scenario.is_none() && find(b.metric).is_some_and(|m| m.oro_ph)) { return (bands, vec![], errs) }
+    if !bands.iter().any(|b| b.scenario.is_none() && find_for(b).is_some_and(|m| m.oro_ph)) { return (bands, vec![], errs) }
     let oro = (|| -> Result<Vec<f64>, String> {
         let (oro, oro_t) = rb_data::bands::reference(pack, "oro_ph").map_err(|e| e.to_string())?;
         let bin_yd = rb_data::read::num(oro_t, "bin_yd", "oro_ph").map_err(|e| e.to_string())?;
@@ -266,7 +272,7 @@ pub fn run(a: &crate::opts::Opts) {
     let shown = RefCell::new(vec![]);
     let ctx = Ctx { runs: &every, attacker: rb_core::Side(0), oro: &oro, shown: &shown };
     for b in bands.iter().filter(|b| b.scenario.is_none() && only.is_none()) {
-        let m = find(b.metric).expect("metric checked");
+        let m = find_for(b).expect("metric checked");
         band(b, &(m.value)(&ctx, b), stats);
     }
     // The men behind the agent bands, and those in neither (bullet and fragment wounds both).
@@ -290,7 +296,7 @@ pub fn run(a: &crate::opts::Opts) {
         let rph = rs.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum::<f64>() / rs.iter().map(sa_hits).sum::<f64>().max(1.0);
         println!("  {:<14} attacker success {:5.1}%  attacker incap {:5.1}  defender incap {:5.1}  ratio {:5.1}   hits<183m {:4.2} ({} hits)  rounds/hit {:5.0}", name, 100.0 * att_win, att_loss, def_loss, att_loss / def_loss.max(0.1), near, hr.len(), rph);
         for b in bands.iter().filter(|b| b.scenario == Some(name)) {
-            let m = find(b.metric).expect("metric checked");
+            let m = find_for(b).expect("metric checked");
             band(b, &(m.value)(&c, b), stats);
         }
     }
@@ -336,11 +342,11 @@ mod tests {
         assert!(!oro.is_empty() && oro.len() <= RANGE_BINS);
     }
 
-    /// Metric names are unique across the modules.
+    /// Metric names are unique across the modules, for each scope.
     #[test]
     fn metric_names_unique() {
-        let names: Vec<&str> = metrics().map(|m| m.name).collect();
-        for n in &names { assert_eq!(names.iter().filter(|x| *x == n).count(), 1, "metric {n} defined twice"); }
+        let names: Vec<(&str, Scope)> = metrics().map(|m| (m.name, m.scope)).collect();
+        for n in &names { assert_eq!(names.iter().filter(|x| *x == n).count(), 1, "metric {n:?} defined twice"); }
     }
 
     /// A band names a metric of its scope, with its arguments: every problem is reported.
@@ -386,7 +392,7 @@ mod tests {
         let mut checked = std::collections::BTreeSet::new();
         for id in rb_data::BUILTIN {
             let (bands, oro) = prepare(rb_data::builtin(id).unwrap(), &rb_sim::scenario::registry()).unwrap();
-            let stat = |rs: &[&rb_sim::stats::RunSummary], b: &Band| (find(b.metric).unwrap().value)(&Ctx { runs: rs, attacker: rb_core::Side(0), oro: &oro, shown: &shown }, b);
+            let stat = |rs: &[&rb_sim::stats::RunSummary], b: &Band| (find_for(b).unwrap().value)(&Ctx { runs: rs, attacker: rb_core::Side(0), oro: &oro, shown: &shown }, b);
             for b in &bands {
                 let full = stat(&all, b).value();
                 for cuts in [vec![6, 12, 18, 24], vec![1, 11, 29]] {
