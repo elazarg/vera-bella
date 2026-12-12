@@ -9,6 +9,8 @@ use rb_sim::scenario::Quality;
 mod belief;
 pub mod era_meta;
 mod engineering;
+pub mod look;
+mod moments;
 pub mod replay;
 mod tracks;
 pub mod trace;

@@ -3,7 +3,8 @@
 /// `meta.era` and `meta.light` for a replay of another pack than 1944 or of a world not in
 /// daylight (absent otherwise, so 1944 replays are unchanged): the pack id, and the ambient light
 /// and flares (rb-core `Light`).
-pub fn era_meta(w: &rb_core::World) -> String {
+/// `scenario`: its name, for what only its file says (the UTC offset of its clock).
+pub fn era_meta(w: &rb_core::World, scenario: &str) -> String {
     let id = &rb_sim::pack::current().pack.id;
     let mut m = String::new();
     if id != "1944" { m.push_str(&format!("\"era\":{},", super::json_str(id))); }
@@ -22,7 +23,11 @@ pub fn era_meta(w: &rb_core::World) -> String {
         // latitude, longitude, the Julian day (UT) at t = 0 and that instant as a UT date-time,
         // the map bearing of true north. (The scenario's local clock and UTC offset are not
         // kept by rb-core `Sun`: only their difference, in `jd0`.)
-        m.push_str(&format!("\"sun\":{{\"t\":{:.1},\"az_deg\":{:.2},\"el_deg\":{:.2},\"bearing_deg\":{:.2},\"dir\":[{:.4},{:.4},{:.4}],\"lat\":{:.5},\"lon\":{:.5},\"jd0\":{:.6},\"utc\":\"{}\",\"north_deg\":{:.2}}},",
+        // The zone time the sources use (V5): the scenario file's `sun.utc_offset_h` (rb-data
+        // `SunDef`), which rb-core `Sun` folds into `jd0`; read from the file, absent if it has none.
+        let off = super::look::scenario_table(scenario).and_then(|t| t.get("sun")).and_then(rb_data::Value::as_table).and_then(|s| s.get("utc_offset_h")).and_then(rb_data::Value::f64)
+            .map_or(String::new(), |h| format!(",\"utc_offset_h\":{h}"));
+        m.push_str(&format!("\"sun\":{{\"t\":{:.1},\"az_deg\":{:.2},\"el_deg\":{:.2},\"bearing_deg\":{:.2},\"dir\":[{:.4},{:.4},{:.4}],\"lat\":{:.5},\"lon\":{:.5},\"jd0\":{:.6},\"utc\":\"{}\",\"north_deg\":{:.2}{off}}},",
             w.t, p.az_deg, p.el_deg, p.map_bearing_deg, p.dir.x, p.dir.y, p.dir.z, sun.lat_deg, sun.lon_deg, sun.jd0, utc_of_jd(sun.jd0), sun.north_deg));
     }
     // Rain and ground (docs/23), when the scenario has weather.

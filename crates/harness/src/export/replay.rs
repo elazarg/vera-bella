@@ -88,7 +88,9 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         let w = &sim.w;
         let sides: Vec<String> = w.sides.iter().map(|x| format!("\"{}\"", esc(&x.name))).collect();
         write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{},\"build\":\"{}\",\"pack\":\"{}\",\"pack_hash\":\"{}\",{}",
-            esc(sc.name), e.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), e.lod, esc(BUILD_ID), esc(&rb_sim::pack::current().pack.id), rb_sim::pack::current().pack.hash_hex(), era_meta(w)).unwrap();
+            esc(sc.name), e.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), e.lod, esc(BUILD_ID), esc(&rb_sim::pack::current().pack.id), rb_sim::pack::current().pack.hash_hex(), era_meta(w, sc.name)).unwrap();
+        // What things look like, from the pack (`super::look`; render/SCHEMA.md `meta.look`).
+        s.push_str(&super::look::meta_look());
         if sc.status == rb_sim::scenario::Status::Wip {
             write!(s, "\"status\":\"wip\",\"title\":{},\"subtitle\":{},",
                 super::json_str(sc.title), super::json_str(sc.subtitle)).unwrap();
@@ -96,7 +98,11 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 write!(s, "\"biome\":{},", super::json_str(biome)).unwrap();
             }
         }
-        if o.thin > 0.0 { write!(s, "\"track_err_m\":{},", super::tracks::TRACK_ERR_M).unwrap(); }
+        if o.thin > 0.0 {
+            write!(s, "\"track_err_m\":{},", super::tracks::TRACK_ERR_M).unwrap();
+            // V5: the other bounds of a keyed file (render/SCHEMA.md "Keyed tracks").
+            write!(s, "\"sup_err\":{},\"near_per_man\":\"sample\",\"dust_err\":{{\"rel\":{},\"depth\":{}}},", super::tracks::SUP_ERR, super::tracks::DUST_REL, super::tracks::DUST_DEPTH).unwrap();
+        }
         write!(s, "\"options\":{}}},", options_json(o, &e, false)).unwrap();
     }
     s.push_str("\"units\":[");
@@ -104,7 +110,10 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         let parent = u.parent.map(|p| p.0 as i64).unwrap_or(-1);
         // `formation` only for a skirmish screen (docs/07 §11.8; additive).
         let fm = if u.formation == rb_core::org::Formation::Skirmish { ",\"formation\":\"skirmish\"" } else { "" };
-        write!(s, "{{\"name\":\"{}\",\"side\":{},\"echelon\":\"{:?}\",\"parent\":{},\"members\":[{}]{}}},", esc(&u.name), u.side.0, u.echelon, parent,
+        // `army`: the pack's army id (additive, V5): what `meta.look.army` is keyed by.
+        let army = super::look::army_of(u);
+        let army = if army.is_empty() { String::new() } else { format!(",\"army\":{}", super::json_str(army)) };
+        write!(s, "{{\"name\":\"{}\",\"side\":{},\"echelon\":\"{:?}\",\"parent\":{},\"members\":[{}]{}{army}}},", esc(&u.name), u.side.0, u.echelon, parent,
             u.members.iter().map(|m| m.0.to_string()).collect::<Vec<_>>().join(","), fm).unwrap();
     }
     s.pop(); s.push_str("],\"persons\":[");
@@ -122,6 +131,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     // The person records and smoke keys, keyed under --thin (`super::tracks`; render/SCHEMA.md).
     let mut f2 = super::tracks::Frames::new(np, o.thin > 0.0);
     let keyed = f2.keyed();
+    let mut near = super::tracks::Near::new(np);
     let mut last_rec: Vec<Option<[i64; 5]>> = vec![None; np];
     let mut smoke_last: BTreeMap<i64, (f64, String)> = BTreeMap::new();
     let mut last_leader: Vec<i64> = vec![-2; sim.w.units.len()];
@@ -144,6 +154,10 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     // written when they change: render/SCHEMA.md `ptask`.
     let mut ptask: Vec<String> = vec![];
     let mut ptask_last: Vec<String> = vec![];
+    // Towed guns (docs/21): mode, trail, pit, the men serving, last round, written when they
+    // change: render/SCHEMA.md `pgun`.
+    let mut pgun: Vec<String> = vec![];
+    let mut pgun_last: Vec<String> = vec![];
     // Horses (docs/22 §7): a record per horse when its gait, state or rider changes (and where
     // it lies when not under him), and each unit's formation state from its leader's controller
     // (square forming or formed; a squadron's gait, charge, rally) when it changes.
@@ -151,10 +165,6 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     let mut hstat_last: Vec<String> = vec![];
     let mut uform: Vec<String> = vec![];
     let mut uform_last: Vec<&'static str> = vec![];
-    // Towed guns (docs/21): mode, trail, pit, the men serving, last round, written when they
-    // change: render/SCHEMA.md `pgun`.
-    let mut pgun: Vec<String> = vec![];
-    let mut pgun_last: Vec<String> = vec![];
     // A vehicle's current target as [kind, id, x, y]: "v" a vehicle (platform index), "p" a
     // person (index), "a" a point, "" none.
     let vtarget = |sim: &rb_sim::Sim, k: usize| -> (&'static str, Option<(&'static str, i64, f64, f64)>) {
@@ -188,7 +198,8 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 Event::Detonation { t, at } => { booms.push(format!("[{:.1},{:.1}]", at.x, at.y)); b2.push(format!("{:.2},{:.1},{:.1}", t, at.x, at.y)); }
                 Event::Hit { t, shooter, victim, region, range_m, .. } => h2.push(format!("{:.2},{},{},{},{:.0}", t, shooter.0, victim.0, *region as u8, range_m)),
                 // (keyed files: only the near misses the viewer draws)
-                Event::NearMiss { t, victim, miss_m, .. } => if !keyed || *miss_m <= super::tracks::NEAR_DRAWN_M { n2.push(format!("{:.2},{},{:.1}", t, victim.0, miss_m)) },
+                // (and the nearest one per man per sample: `super::tracks::Near`)
+                Event::NearMiss { t, victim, miss_m, .. } => if !keyed { n2.push(format!("{:.2},{},{:.1}", t, victim.0, miss_m)) } else if *miss_m <= super::tracks::NEAR_DRAWN_M { near.add(*t, victim.0 as usize, *miss_m) },
                 Event::Grenade { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},0", t, thrower.0, at.x, at.y)),
                 Event::Smoke { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},1", t, thrower.0, at.x, at.y)),
                 Event::Wounded { t, who, region, ais } => w2.push(format!("{:.2},{},{},{}", t, who.0, *region as u8, ais)),
@@ -254,9 +265,10 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             // person's discrete state (posture, status, nerve, busy, ...; not the pace bits,
             // which flicker as men stop and start) or of his ammunition forces it.
             const PACE_BITS: i64 = 7 << 6;
+            if keyed { near.flush(w.t, &mut n2); }
             let quiet = o.thin > 0.0 && end.is_none() && w.t - last_sample < o.thin - 1e-6 && w.t - last_combat >= QUIET_S
                 && lead.is_empty() && smoke.is_empty() && !born && gone.is_empty() && [&s2, &h2, &n2, &g2, &b2, &w2].iter().all(|v| v.is_empty())
-                && recs.iter().zip(&last_rec).all(|(r, l)| l.is_some_and(|l| (l[3] ^ r[3]) & !PACE_BITS == 0 && l[4] == r[4]));
+                && recs.iter().zip(&last_rec).all(|(r, l)| l.is_some_and(|l| super::tracks::same_state(l[3], r[3], PACE_BITS) && l[4] == r[4]));
             if !quiet {
                 last_sample = w.t;
                 let si = f2.sample(w.t, &recs);
@@ -379,6 +391,8 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     // field engineering (docs/20 §8): wire, gaps, caught men, known minefields, mines, lanes
     if let Some(j) = super::engineering::engineering_json(w) { write!(s, ",\"engineering\":{j}").unwrap(); }
     bel.write(&mut s);
+    // What happened, from the run's record (`super::moments`; render/SCHEMA.md `moments`).
+    s.push_str(&super::moments::moments_json(w, &sim.stats));
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(sc.name), esc(sc.summary), sim.w.t).unwrap();
     (s, sim, outcome)
 }

@@ -31,6 +31,47 @@ const WINDOW: usize = 120;
 /// Near misses farther than this from the man are not drawn by the viewer (render/js/frame.js),
 /// and keyed files leave them out.
 pub const NEAR_DRAWN_M: f64 = 6.0;
+/// Keyed files (V5): a man's suppression (0-3.75) is held from his key until it is more than
+/// this far from the key's value (a key is written then), instead of a key at every 0.25 step:
+/// a reader that holds the key before (every reader) is within this of the simulation's value.
+/// Suppression shows only as the inspector's number.
+pub const SUP_ERR: f64 = 0.5;
+/// Suppression is bits 13-16 of the packed state, in quarters.
+const SUP_SHIFT: i64 = 13;
+const SUP_MASK: i64 = 15 << SUP_SHIFT;
+/// Keyed files (V5): dust clouds (kind 4, raised behind vehicles) are keyed within this share of
+/// their spread (centre and spread) and this optical depth, instead of `CLOUD_REL` and 0.1.
+pub const DUST_REL: f64 = 0.15;
+pub const DUST_DEPTH: f64 = 0.25;
+const DUST_KIND: u8 = 4;
+
+/// Whether packed states `a` and `b` are the same for a keyed file: equal but for the bits in
+/// `ignore` and a suppression within `SUP_ERR`.
+pub fn same_state(a: i64, b: i64, ignore: i64) -> bool {
+    (a ^ b) & !(ignore | SUP_MASK) == 0 && (((a & SUP_MASK) >> SUP_SHIFT) - ((b & SUP_MASK) >> SUP_SHIFT)).abs() as f64 <= SUP_ERR * 4.0 + 1e-9
+}
+
+/// Keyed files' near misses (V5): of each man's near misses within `NEAR_DRAWN_M` between two
+/// samples, only the nearest is written (its time and distance): the viewer draws a near miss as
+/// a puff of dust at the man for about a second, so at 1 Hz the drawing is the same but for the
+/// number of puffs in one second.
+pub struct Near { best: Vec<Option<(f64, f64)>>, who: Vec<usize> }
+
+impl Near {
+    pub fn new(np: usize) -> Near { Near { best: vec![None; np], who: vec![] } }
+    pub fn add(&mut self, t: f64, victim: usize, miss_m: f64) {
+        match &mut self.best[victim] {
+            Some(b) => if miss_m < b.1 { *b = (t, miss_m) },
+            b => { *b = Some((t, miss_m)); self.who.push(victim) }
+        }
+    }
+    /// The kept near misses since the last flush, in time order, as `t,victim,miss` records.
+    pub fn flush(&mut self, _now: f64, out: &mut Vec<String>) {
+        let mut v: Vec<(f64, usize, f64)> = self.who.drain(..).filter_map(|i| self.best[i].take().map(|(t, m)| (t, i, m))).collect();
+        v.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        out.extend(v.into_iter().map(|(t, i, m)| format!("{t:.2},{i},{m:.1}")));
+    }
+}
 
 /// A person's quantised record: x, y (dm), facing (1/64 turn), packed state, ammunition.
 pub type Rec = [i64; 5];
@@ -95,7 +136,8 @@ impl Frames {
         let (ta, tb) = (ts[ka], ts[s]);
         let ok = c.pend.len() < WINDOW && c.pend.iter().all(|(j, vj)| {
             let u = (ts[*j] - ta) / (tb - ta);
-            (0..5).all(|d| (va[d] + (v[d] - va[d]) * u - vj[d]).abs() <= if d < 3 { CLOUD_TOL[d].max(CLOUD_REL * vj[2]) } else { CLOUD_TOL[d] } + 1e-9)
+            let (rel, depth) = if kind == DUST_KIND { (DUST_REL, DUST_DEPTH) } else { (CLOUD_REL, CLOUD_TOL[4]) };
+            (0..5).all(|d| (va[d] + (v[d] - va[d]) * u - vj[d]).abs() <= if d < 3 { CLOUD_TOL[d].max(rel * vj[2]) } else if d == 4 { depth } else { CLOUD_TOL[d] } + 1e-9)
         });
         if ok { c.pend.push((s, v)); return }
         let (j, vj) = c.pend.pop().expect("a sample after the key");
@@ -160,7 +202,7 @@ impl Frames {
 /// Whether the record `rj` at fraction `u` between keys `ra` and `rb` is what a reader gets by
 /// interpolation: state and ammunition as at `ra`, position within the bound, facing to the step.
 fn man_fits(ra: &Rec, rb: &Rec, u: f64, rj: &Rec) -> bool {
-    if rj[3] != ra[3] || rj[4] != ra[4] { return false }
+    if !same_state(rj[3], ra[3], 0) || rj[4] != ra[4] { return false }
     let x = ra[0] as f64 + (rb[0] - ra[0]) as f64 * u - rj[0] as f64;
     let y = ra[1] as f64 + (rb[1] - ra[1]) as f64 * u - rj[1] as f64;
     if x.hypot(y) > TRACK_ERR_M * 10.0 + 1e-9 { return false }
@@ -189,6 +231,41 @@ pub fn compact(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Suppression drifting by quarters is held within SUP_ERR of the key before; any other
+    /// change of state is still a key at its sample.
+    #[test]
+    fn suppression_is_held_within_its_bound() {
+        let mut f = Frames::new(1, true);
+        let mut truth = vec![];
+        for s in 0..40i64 {
+            let sup = (s / 2).min(15);
+            let r: Rec = [0, 0, 0, sup << SUP_SHIFT | if s >= 30 { 2 } else { 0 }, 10];
+            truth.push(r);
+            f.sample(s as f64, &[r]);
+        }
+        f.flush();
+        let keys: Vec<(usize, Rec)> = f.p.iter().enumerate().flat_map(|(s, v)| v.iter().map(move |x| (s, x.1))).collect();
+        assert!(keys.iter().any(|k| k.0 == 30), "the posture change is a key: {keys:?}");
+        assert!(keys.len() < 12, "fewer keys than quarter steps (16): {keys:?}");
+        for (s, r) in truth.iter().enumerate() {
+            let a = keys.iter().rev().find(|k| k.0 <= s).unwrap();
+            assert_eq!(a.1[3] & !SUP_MASK, r[3] & !SUP_MASK, "sample {s}");
+            assert!((((a.1[3] & SUP_MASK) >> SUP_SHIFT) - ((r[3] & SUP_MASK) >> SUP_SHIFT)).abs() <= 2, "sample {s}: {keys:?}");
+        }
+    }
+
+    #[test]
+    fn nearest_near_miss_per_man_per_sample() {
+        let mut n = Near::new(3);
+        n.add(1.1, 2, 4.0); n.add(1.2, 0, 3.0); n.add(1.3, 2, 1.5); n.add(1.4, 0, 5.0);
+        let mut out = vec![];
+        n.flush(2.0, &mut out);
+        assert_eq!(out, vec!["1.20,0,3.0", "1.30,2,1.5"]);
+        n.add(2.5, 2, 2.0);
+        out.clear(); n.flush(3.0, &mut out);
+        assert_eq!(out, vec!["2.50,2,2.0"]);
+    }
 
     #[test]
     fn compact_keeps_the_numbers() {

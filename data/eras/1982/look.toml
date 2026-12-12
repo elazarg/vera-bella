@@ -1,0 +1,36 @@
+# What the viewer draws for this pack (render/SCHEMA.md "meta.look"): presentation only, read by
+# the replay export, by no rule. Shapes from the viewer's fixed lists, colours named
+# (render/catalogue/colours.json) or [r, g, b]; "plausible": not checked against a source.
+
+[look.era]
+label = "1982"
+long = "Falklands War"
+year = 1982
+powder = "smokeless"
+biome = "moor"
+long_m = 1.14
+bayonet_m = 0
+carry = "port"
+source = "grass, gorse and peat of East Falkland in late autumn (the scenario's land cover); the FN FAL / L1A1 1.09-1.14 m"
+
+[look.army.uk]
+jacket = "dpm"
+trousers = "dpm"
+lower = "black"
+boots = "black"
+helmet = "olive_drab"
+helm = "m1"
+kit = "olive_drab"
+pack = "olive_drab"
+source = "plausible: the DPM smock and trousers, a scrimmed para helmet (drawn as a plain helmet), 58-pattern webbing"
+
+[look.army.argentina]
+jacket = "olive"
+trousers = "olive"
+lower = "black"
+boots = "black"
+helmet = "olive_drab"
+helm = "m1"
+kit = "olive_drab"
+pack = "olive_drab"
+source = "plausible: the olive-green field uniform and the US-pattern helmet"

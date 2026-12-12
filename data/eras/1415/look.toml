@@ -1,0 +1,69 @@
+# What the viewer draws for this pack (render/SCHEMA.md "meta.look"): presentation only, read by
+# the replay export, by no rule. Shapes from the viewer's fixed lists, colours named
+# (render/catalogue/colours.json) or [r, g, b]; "plausible": not checked against a source.
+
+[look.era]
+label = "1415"
+long = "Hundred Years' War (Agincourt)"
+year = 1415
+powder = "none"
+biome = "ploughed"
+long_m = 2.5
+bayonet_m = 0
+carry = "shoulder"
+source = "a ploughed and sown field between two woods, wet (the scenario's weather: mud); the lance cut down to ~2.5-3 m (the weapon file)"
+
+[look.army.england]
+armour = "plate"
+helm = "bascinet"
+jacket = "steel"
+trousers = "steel"
+lower = "steel"
+boots = "steel"
+helmet = "steel"
+kit = "brown"
+pack = "none"
+source = "plausible: men-at-arms on foot in full harness of plate with the bascinet (the weapon file: 'the harness is the load')"
+
+[look.army.france]
+armour = "plate"
+helm = "bascinet"
+jacket = "steel"
+trousers = "steel"
+lower = "steel"
+boots = "steel"
+helmet = "steel"
+kit = "dark_blue"
+pack = "none"
+source = "plausible: as the English men-at-arms; heraldic surcoats not drawn"
+
+[look.army.english_archers]
+armour = "padded"
+helm = "kettle"
+jacket = "undyed"
+trousers = "russet"
+lower = "russet"
+boots = "brown"
+helmet = "iron"
+kit = "brown"
+pack = "none"
+source = "plausible: a padded jack, hose and a brimmed iron hat or none; many archers fought without armour (chroniclers as cited in docs/43 §2)"
+
+[look.weapon."English war bow"]
+arm = "bow"
+length_m = 1.9
+source = "war bows of the Mary Rose 1.87-2.11 m (plausible for 1415)"
+
+[look.weapon."Lance cut down, poleaxe and sword"]
+arm = "long"
+length_m = 2.5
+source = "the weapon file: a lance cut down to ~2.5-3 m held two-handed"
+
+[look.wall.earth]
+shape = "bank"
+source = "the scenario's earth walls are the slice's edges (its neighbours in the line), drawn as what the data says: a 3 m bank"
+
+[look.obstacle]
+shape = "stakes"
+colour = "wood"
+source = "the archers' stakes, sharpened at both ends ('a stake six feet long', Gesta, docs/43 §2), are the scenario's obstacle belts"

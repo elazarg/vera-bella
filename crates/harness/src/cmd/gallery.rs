@@ -169,14 +169,19 @@ fn assemble(a: &Opts, args: &[String], file: &str) {
         std::process::exit(1)
     }
     let (_, hz, thin) = settings(a, args);
-    // The pack in use first, then the others in registry order (as `run` lists them).
+    // Entries arrive in plan order. Read the pack that actually produced each replay,
+    // including directory packs whose contents can differ from their built-in namesake.
     let era = rb_sim::pack::current();
     let mut packs = vec![format!("{{\"id\":{},\"hash\":{}}}", js(&era.pack.id), js(&era.pack.hash_hex()))];
-    for sc in rb_sim::scenario::ready() {
-        if let Some(p) = rb_data::builtin(sc.pack) {
-            let p = format!("{{\"id\":{},\"hash\":{}}}", js(&p.id), js(&p.hash_hex()));
-            if entries.iter().any(|e| e.1.contains(&format!("\"pack\":{p}"))) && !packs.contains(&p) { packs.push(p) }
-        }
+    for (_, json) in &entries {
+        // These adjacent fields are emitted by entry(). Looking for the following field
+        // preserves braces within a quoted pack ID.
+        let pack = json.split_once(",\"pack\":").and_then(|(_, tail)| tail.split_once(",\"options\":"));
+        let Some((pack, _)) = pack else {
+            eprintln!("rb gallery --entries: missing pack metadata; the index is not replaced");
+            std::process::exit(1);
+        };
+        if !packs.iter().any(|p| p == pack) { packs.push(pack.to_owned()); }
     }
     write_manifest(&dir, &generation, entries, packs, total, hz, thin);
 }
@@ -213,10 +218,27 @@ fn entry(j: &Job, d: &Done) -> (usize, String) {
     let fl: Vec<String> = flags(&j.opts).iter().map(|f| js(f)).collect();
     let sc = &j.sc;
     let status = if sc.status == rb_sim::scenario::Status::Wip { ",\"status\":\"wip\"" } else { "" };
+    let status = format!("{status}{}", shelf_extras(sc.name));
     (KINDS.iter().position(|k| *k == j.kind).unwrap_or(KINDS.len()),
      format!("{{\"file\":{},\"scenario\":{},\"title\":{},\"subtitle\":{},\"section\":{},\"group\":{},\"biome\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}{status}}}",
         js(&j.file), js(sc.name), js(sc.title), js(sc.subtitle), js(sc.section.id()), js(sc.group), sc.biome.map_or("null".into(), js), js(sc.summary), js(j.kind), js(&j.variant), j.opts.cfg.seed, fl.join(","), js(outcome), dur, sides.join(","), bytes,
         js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::export::options_json(&j.opts, &crate::opts::experiment(&j.opts, &j.sc, j.opts.cfg.seed), false)))
+}
+
+/// What the browser shows beside a scenario (V5, additive): `held_out`, the number of its bands
+/// kept back to test the model (validation `role = "held_out"`: the scenario is a test);
+/// `look_for`, the scenario file's "what to look for" line when it has one; `era_info`, the pack's
+/// `[look.era]` (label, long name, year) for a pack the viewer's catalogue does not know.
+fn shelf_extras(name: &str) -> String {
+    use rb_data::Value;
+    let era = rb_sim::pack::current();
+    let held = era.pack.root.get("band").and_then(Value::as_array).map_or(0, |b| b.iter().filter_map(Value::as_table)
+        .filter(|t| t.get("scenario").and_then(Value::as_str) == Some(name) && t.get("role").and_then(Value::as_str) == Some("held_out")).count());
+    let mut o = if held > 0 { format!(",\"held_out\":{held}") } else { String::new() };
+    if let Some(l) = crate::export::look::scenario_table(name).and_then(|t| t.get("look_for")).and_then(Value::as_str) { write!(o, ",\"look_for\":{}", js(l)).unwrap(); }
+    let look = crate::export::look::look_table(era.pack);
+    if let Some(e) = look.get("era").and_then(Value::as_table) { write!(o, ",\"era_info\":{}", crate::export::look::table_json(e)).unwrap(); }
+    o
 }
 
 /// Sort the entries (by kind, then as given: a stable sort) and publish their manifest.

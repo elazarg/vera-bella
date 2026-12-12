@@ -1,0 +1,58 @@
+# What the viewer draws for this pack (render/SCHEMA.md "meta.look"): presentation only. The
+# replay export copies these tables into a replay's meta (this pack's over its base's, key by
+# key); no rule of the simulation reads them. Shapes from the viewer's fixed lists, colours named
+# (render/catalogue/colours.json) or [r, g, b]; `source` says where a look comes from, and
+# "plausible" that it was not checked against one.
+
+[look.era]
+label = "1879"
+long = "Anglo-Zulu War"
+year = 1879
+powder = "black"
+biome = "veld"
+long_m = 1.25
+bayonet_m = 0.55
+carry = "shoulder"
+source = "Martini-Henry Mk II ~1.25 m overall and its 1876 socket bayonet (blade 21.75 in, 0.55 m): plausible; Natal veld in January (summer) after the scenario's land cover"
+
+[look.army.britain]
+jacket = "scarlet"
+trousers = "dark_blue"
+lower = "black"
+boots = "black"
+helmet = "off_white"
+helm = "pith"
+kit = "white"
+pack = "black"
+cross = "white"
+cuff = "green"
+source = "plausible: the line infantry's scarlet frock, dark blue trousers, the white foreign-service helmet (often stained) and whitened valise equipment; 2/24th grass-green facings"
+
+[look.army.zulu]
+jacket = "skin_dark"
+trousers = "hide"
+lower = "skin_dark"
+boots = "skin_dark"
+skin = "skin_dark"
+helmet = "black"
+helm = "bare"
+kit = "hide"
+pack = "none"
+source = "plausible: bare body, a hide loin covering (umutsha); married regiments (the uThulwana) wore the head-ring, not drawn"
+
+[look.weapon."Iklwa"]
+arm = "shield"
+shield = "oval"
+length_m = 1.0
+shield_colour = "hide"
+source = "the weapon file: a 30-in shaft with its blade, and the war shield (isihlangu) of cowhide ~1.3 x 0.6 m; regimental shield colours not drawn (plausible)"
+
+[look.wall.earth]
+shape = "sacks"
+colour = "linen"
+source = "the scenario's earth walls are the mealie-bag barricades (Chard 1879: 'walls of mealie bags')"
+
+[look.wall.timber]
+shape = "boxes"
+colour = "wood"
+source = "the scenario's timber wall is the biscuit-box line (Chard 1879)"

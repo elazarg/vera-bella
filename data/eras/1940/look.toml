@@ -1,0 +1,36 @@
+# What the viewer draws for this pack (render/SCHEMA.md "meta.look"): presentation only, read by
+# the replay export, by no rule. Shapes from the viewer's fixed lists, colours named
+# (render/catalogue/colours.json) or [r, g, b]; "plausible": not checked against a source.
+
+[look.era]
+label = "1940"
+long = "Winter War (Finland)"
+year = 1940
+powder = "smokeless"
+biome = "snow"
+long_m = 1.23
+bayonet_m = 0
+carry = "port"
+source = "snow on the ground at Haukila, January 1940 (the scenario's date and place); Mosin-type rifles ~1.23 m"
+
+[look.army.finland]
+jacket = "snow"
+trousers = "snow"
+lower = "snow"
+boots = "brown"
+helmet = "snow"
+helm = "hood"
+kit = "brown"
+pack = "field_grey"
+source = "plausible: the snow suit or snow cape with its hood over the field-grey M/36 uniform"
+
+[look.army.ussr]
+jacket = "khaki"
+trousers = "khaki"
+lower = "black"
+boots = "black"
+helmet = "khaki"
+helm = "fur"
+kit = "brown"
+pack = "khaki"
+source = "plausible: the khaki greatcoat and a winter cap; most Soviet riflemen had no white camouflage in the first weeks"
