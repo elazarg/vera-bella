@@ -36,13 +36,13 @@ glc.addEventListener('wheel', e => {
   e.preventDefault(); if (!M) return;
   // eased zoom (see frame) that keeps the ground point under the cursor fixed
   const [gx, gy] = unproject(e.clientX, e.clientY);
-  cam.zoomT = clamp((cam.zoomT || cam.zoom) * Math.pow(1.0018, -e.deltaY), cam.minZoom, 60); cam.anchor = [e.clientX, e.clientY, gx, gy];
+  cam.zoomT = clamp((cam.zoomT || cam.zoom) * Math.pow(1.0018, -e.deltaY), cam.minZoom, cam.maxZoom); cam.anchor = [e.clientX, e.clientY, gx, gy];
 }, { passive: false });
 function clampCam() { cam.tx = clamp(cam.tx, -50, TER.w + 50); cam.ty = clamp(cam.ty, -50, TER.h + 50); }
 function rotate(d) { cam.rot = (cam.rot + d + 4) % 4; cam.yawTarget += d * Math.PI / 2; }
 function zoomBy(factor) {
   if (!M) return;
-  cam.zoomT = clamp((cam.zoomT || cam.zoom) * factor, cam.minZoom, 60);
+  cam.zoomT = clamp((cam.zoomT || cam.zoom) * factor, cam.minZoom, cam.maxZoom);
   cam.anchor = null;
 }
 function dragOn(element, update) {

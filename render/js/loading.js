@@ -5,9 +5,10 @@
 // leaves the current one in place. The first load uses the full-screen loading plate.
 // Each open takes a new load token and aborts the download of the one before (URL or file
 // alike); a superseded load stops at its next step: no progress, no parse, no scene, no history.
+import { selectFilm } from './film.js';
 import { BV } from './beliefs.js';
 import { M, SCENE, Selection, TER, loadToken, set, tNow } from './state.js';
-import { lerp } from './math.js';
+import { clamp, fmtT, lerp } from './math.js';
 import { decode } from './decode.js';
 import { PS, personAt, sampleAt } from './query.js';
 import { cam } from './camera.js';
@@ -30,7 +31,7 @@ function resetView() {
   resetHUD();
   $('ticker').innerHTML = ''; $('inspect').classList.remove('open'); $('inspect').innerHTML = '';
 }
-async function loadJSON(obj, initial, token = loadToken) {
+async function loadJSON(obj, initial, token, opening) {
   status('Building terrain and figures…');
   await new Promise(r => setTimeout(r, 20));
   if (token !== loadToken) return; // superseded by a later load
@@ -53,6 +54,7 @@ async function loadJSON(obj, initial, token = loadToken) {
   cam.tx = lerp(ax, obj2[0], 0.55); cam.ty = lerp(ay, obj2[1], 0.55);
   const span = Math.hypot(obj2[0] - ax, obj2[1] - ay) + 120;
   cam.W = glc.clientWidth; cam.H = glc.clientHeight;
+  cam.maxZoom = next.care?.length ? 140 : 60;
   cam.minZoom = Math.min(0.25, 0.8 * Math.min(cam.W, cam.H) / Math.hypot(TER.w, TER.h));
   cam.zoom = Math.min(12, Math.min(cam.W, cam.H * 1.3) / span);
   if (cam.zoom < 0.6) {
@@ -70,12 +72,53 @@ async function loadJSON(obj, initial, token = loadToken) {
     if (B && (B[2] - B[0]) * (B[3] - B[1]) < 0.5 * TER.w * TER.h) fit(...B);
   }
   set({ tNow: 0 });
+  configureOpening(opening, initial);
   if (initial) applyParams();
   cam.zoomT = cam.zoom; cam.anchor = null;
   $('loading').style.display = 'none'; status('');
   console.log(`scene built in ${(performance.now() - t0).toFixed(0)} ms: ${M.np} persons, ${M.ns} samples, ${SCENE.statics.length} scenery sprites, ${M.nShots} shots`);
   console.log(`scene build: decode ${tDec.toFixed(0)} ms, ` + Object.entries(BUILD_MS).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') + ` ms; terrain ${TER.nx}x${TER.ny} nodes`);
 }
+function configureOpening(opening, initial) {
+  const watch = $('watchCue'), beginning = $('watchBeginning');
+  const hasCue = opening && Number.isFinite(opening.time_s) && opening.time_s >= 0 && opening.time_s < M.duration;
+  $('watchControls').hidden = !hasCue;
+  if (!hasCue) return;
+  const start = { x: cam.tx, y: cam.ty, zoom: cam.zoom };
+  const startAt = (time, play) => {
+    set({ tNow: time, playing: false });
+    $('play').textContent = '▶ Play';
+    cam.follow = -1; cam.followVeh = -1; cam.anchor = null;
+    if (Number.isFinite(opening.rot)) {
+      cam.rot = opening.rot;
+      cam.yaw = cam.yawTarget = cam.yaw0 + cam.rot * Math.PI / 2;
+    }
+    if (typeof opening.markers === 'boolean') setMarkers(opening.markers);
+    if (Number.isInteger(opening.follow) && opening.follow >= 0 && opening.follow < M.np) {
+      cam.follow = opening.follow;
+      const [s0, s1, fr] = sampleAt(M, time);
+      const person = personAt(M, cam.follow, s0, s1, fr, { ...PS });
+      cam.tx = person.x; cam.ty = person.y;
+    } else if (time === 0) {
+      cam.tx = start.x; cam.ty = start.y;
+    } else if (Number.isFinite(opening.x) && Number.isFinite(opening.y)) {
+      const f = (groundZ(opening.x, opening.y) - cam.tz) / Math.tan(TUNE.pitch);
+      cam.tx = opening.x - Math.sin(cam.yaw) * f; cam.ty = opening.y + Math.cos(cam.yaw) * f;
+    }
+    const zoom = time === 0 && cam.follow < 0 ? start.zoom : opening.zoom;
+    if (Number.isFinite(zoom)) cam.zoom = cam.zoomT = clamp(zoom, cam.minZoom, cam.maxZoom);
+    if (Number.isFinite(opening.speed) && opening.speed > 0) setSpeed(opening.speed);
+    if (play) togglePlay();
+  };
+  watch.textContent = (opening.label || 'Watch moment') + ' · ' + fmtT(opening.time_s);
+  watch.onclick = () => startAt(opening.time_s, true);
+  beginning.onclick = () => startAt(0, true);
+  const params = new URLSearchParams(initial ? location.search : '');
+  const explicitPlayback = ['t', 'moment', 'play'].some(key => params.has(key));
+  const time = params.has('t') && Number.isFinite(+params.get('t')) ? clamp(+params.get('t'), 0, M.duration) : opening.time_s;
+  startAt(time, !explicitPlayback && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
 // Box round everyone at sample s0 (men, and vehicles at the start; the outer 2% of each axis left
 // out, so a lone observer far off does not widen it) and the objective, with a margin, within the
 // map: [x0, y0, x1, y1], or null.
@@ -96,6 +139,7 @@ function applyParams() { // URL parameters for scripted views: moments (1: the l
   const q = new URLSearchParams(location.search);
   if (q.has('t')) set({ tNow: +q.get('t') });
   if (q.has('rot')) { const r = +q.get('rot'); cam.rot = r; cam.yaw = cam.yawTarget = cam.yaw0 + r * Math.PI / 2; }
+  if (q.has('x') || q.has('y')) { cam.follow = -1; cam.followVeh = -1; }
   if (q.has('x')) cam.tx = +q.get('x'); if (q.has('y')) cam.ty = +q.get('y');
   if (q.has('zoom')) cam.zoom = cam.zoomT = +q.get('zoom');
   if (q.has('sel')) Selection.id = +q.get('sel');
@@ -150,7 +194,9 @@ async function openReplay(src, { initial = false, history: hist = null } = {}) {
     status((isFile ? 'Reading ' : 'Loading ') + label + '…');
     const obj = isFile ? await textOf(src).then(t => { current(token); return JSON.parse(t); }) : await fetchReplay(src, label, token, ctl.signal);
     if (token !== loadToken) return false;
-    await loadJSON(obj, initial, token);
+    const entry = isFile ? undefined : GAL.entries.find(e => sameURL(e.src, src));
+    await loadJSON(obj, initial, token, entry?.opening);
+    if (token === loadToken) selectFilm(entry, M.duration, initial);
     if (token !== loadToken) return false;
   } catch (err) {
     if (token !== loadToken || err instanceof Superseded) return false;

@@ -515,6 +515,19 @@ from `events2`.
 (`?gallery=URL`, default `gallery/index.json` next to the page). Paths in it are relative to
 the manifest.
 
+A curated gallery can set `featured` to an entry's filename to open directly on that replay.
+An entry's optional `opening` selects an initial viewing cue. Its `time_s` is in replay seconds.
+Optional fields are a button `label`, playback `speed`, camera `zoom` in pixels per metre,
+`rot` in quarter turns, a boolean `markers`, and either a person index `follow` or a
+ground position `x`, `y`. The whole recording remains
+seekable. The viewer offers the cue and the beginning as separate playback buttons.
+
+An entry may also include `film: {file, speed, cue_s, label}` for a recording of the source
+scene. The film path is relative to the manifest. `speed` gives the simulation seconds per
+second of footage, and `cue_s` is a time in the simulation. Closing the film returns the
+interactive view to the corresponding replay time. Optional `caption` describes the
+footage and `playback_rate` sets the native video's initial playback rate.
+
 `{format: "rb-gallery", version: 1, build, pack: {id, hash}, packs: [{id, hash}, ..], hz, thin_s, kinds: [..], total_bytes, entries: [..]}`
 
 `pack` is the pack of the process that wrote the manifest (1944); `packs` lists every pack whose

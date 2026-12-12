@@ -19,8 +19,8 @@ const PACE = new Set(['walk', 'trot', 'canter', 'gallop', '']);
 const STATE_TEXT = { halted: 'halts', recoil: 'recoils', recoiling: 'falls back', rally: 'rallies', retire: 'retires', retiring: 'retires', checked: 'is checked', square: 'is in square', square_forming: 'forms square', charge: 'charges' };
 const FIRST = { sight: 'first sight of the enemy', shot: 'first shot', hit: 'first hit on the enemy', casualty: 'first man down', rout: 'first man routed', surrender: 'gives himself up', knocked_out: 'vehicle knocked out' };
 // colour of a kind's mark (sRGB)
-const COL = { sight: [214, 214, 200], shot: [226, 196, 120], hit: [232, 150, 96], casualty: [214, 90, 72], rout: [190, 120, 220], surrender: [130, 170, 220], knocked_out: [240, 70, 50], unit: [236, 200, 90], report: [239, 230, 207] };
-const LEGEND = { sight: 'first sight', shot: 'first shot', hit: 'first hit', casualty: 'first down', rout: 'routed', surrender: 'surrender', knocked_out: 'knock-out', unit: 'unit state', report: 'report' };
+const COL = { sight: [214, 214, 200], shot: [226, 196, 120], hit: [232, 150, 96], casualty: [214, 90, 72], rout: [190, 120, 220], surrender: [130, 170, 220], knocked_out: [240, 70, 50], unit: [236, 200, 90], report: [239, 230, 207], care: [123, 205, 169] };
+const LEGEND = { sight: 'first sight', shot: 'first shot', hit: 'first hit', casualty: 'first down', rout: 'routed', surrender: 'surrender', knocked_out: 'knock-out', unit: 'unit state', report: 'report', care: 'patient transfer' };
 
 function decodeMoments(model, d) {
   const sideName = s => model.meta.sides?.[s] || `Side ${s + 1}`;
@@ -33,6 +33,7 @@ function decodeMoments(model, d) {
       let text;
       if (kind === 'knocked_out') text = `${model.platforms?.[who]?.name || 'vehicle'} knocked out${other >= 0 ? ` by ${personName(other)}` : ''}`;
       else if (kind === 'rout' || kind === 'surrender') text = `${personName(who)} ${kind === 'rout' ? 'routs' : 'gives himself up'}${many}`;
+      else if (side < 0 && who < 0) text = kind;
       else text = `${sideName(side)}: ${FIRST[kind] || kind}${who >= 0 && kind !== 'casualty' ? ` (${personName(who)})` : ''}${kind === 'casualty' && who >= 0 ? `: ${personName(who)}` : ''}`;
       L.push({ t, kind, side, who: kind === 'knocked_out' ? -1 : who, veh: kind === 'knocked_out' ? who : -1, x, y, text });
     }
@@ -51,6 +52,11 @@ function decodeMoments(model, d) {
     L.push({ t: r.t, kind: 'unit', unit, side: model.units?.[unit]?.side ?? 0, who: -1, veh: -1, x: null, y: null, text: `${unitName(unit)} ${STATE_TEXT[r.state] || r.state}` });
   }
   for (const e of model.events) if (e.kind === 'report') L.push({ t: e.t, kind: 'report', who: e.a, veh: -1, x: null, y: null, text: e.text });
+  for (const carry of model.care || []) {
+    const who = carry.carrier;
+    L.push({ t: carry.pickup_s, who, veh: -1, kind: 'care', text: 'Patient lifted' });
+    if (carry.release_s !== null) L.push({ t: carry.release_s, who, veh: -1, kind: 'care', text: 'Patient set down' });
+  }
   L.sort((a, b) => a.t - b.t);
   model.moments = L;
 }

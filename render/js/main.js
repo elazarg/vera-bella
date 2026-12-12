@@ -46,8 +46,10 @@ function perfRun() {
   console.log(`perf: ${PERF} frames, ${cam.W}x${cam.H}, zoom ${cam.zoom.toFixed(1)}: frame ${mean(T).toFixed(1)} ms mean, ${Math.max(...T).toFixed(1)} ms worst; CPU (build + submit) ${mean(C).toFixed(1)} ms; terrain level ${SCENE.terrain.level}, ${Math.round(SCENE.terrain.drawn / 1000)}k triangles, shadow map ${SHM.on ? 'on' : 'off'}`);
 }
 
+const filmDialog = document.getElementById('filmDialog');
 function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  if (filmDialog.open) { requestAnimationFrame(frame); return; }
   if (M) {
     if (playing) { set({ tNow: tNow + dt * speed }); if (tNow >= M.duration) { set({ tNow: M.duration, playing: false }); $('play').textContent = '▶ Play'; } }
     const dy = cam.yawTarget - cam.yaw; cam.yaw += Math.abs(dy) < 1e-3 ? dy : dy * Math.min(1, dt * 9);
@@ -68,8 +70,22 @@ function frame(now) {
 // else replay.json as before.
 {
   const q = new URLSearchParams(location.search), galURL = q.get('gallery') || 'gallery/index.json', src = q.get('replay');
-  fetch(galURL).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(m => setupGallery(m, galURL)).catch(err => { GAL.err = `No replay list found at ${galURL} (${err.message}).`; }).then(() => {
-    if (src) return openReplay(src, { initial: true });
+  fetch(galURL).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(m => {
+    setupGallery(m, galURL);
+    return GAL.entries.find(e => e.file === m.featured);
+  }).catch(err => { GAL.err = `No replay list found at ${galURL} (${err.message}).`; }).then(featured => {
+    if (src) return openReplay(src, { initial: true }).then(async shown => {
+      if (!shown && !M && featured && await openReplay(featured.src, { initial: true, history: 'replace' })) {
+        const note = 'That recording is unavailable. Showing ' + featured.title + '.';
+        if (filmDialog.open) $('filmCaption').textContent = note;
+        else { $('status').textContent = note; $('status').style.display = 'block'; }
+        return true;
+      }
+      return shown;
+    });
+    const named = GAL.entries.find(e => e.scenario === q.get('scene'));
+    if (named) return openReplay(named.src, { initial: true });
+    if (featured) return openReplay(featured.src, { initial: true, history: 'replace' });
     if (GAL.entries.length) { toggleGallery(true); return openReplay(GAL.entries[GAL.order[0] ?? 0].src, { initial: true, history: 'replace' }); }
     return openReplay('replay.json', { initial: true });
   });

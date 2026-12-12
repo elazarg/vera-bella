@@ -68,7 +68,10 @@ function setupGallery(man, url) {
   if (!man || !Array.isArray(man.entries) || !man.entries.length) return;
   const dir = url.slice(0, url.lastIndexOf('/') + 1); // entry files are relative to the manifest
   const resolve = file => /^[a-z]+:|^\//i.test(file) ? file : dir + file;
-  GAL.entries = man.entries.filter(e => e && typeof e.file === 'string').map(e => ({ ...e, src: resolve(e.file), parts: Array.isArray(e.parts) ? e.parts.map(resolve) : undefined }));
+  GAL.entries = man.entries.filter(e => e && typeof e.file === 'string').map(e => ({
+    ...e, src: resolve(e.file), parts: Array.isArray(e.parts) ? e.parts.map(resolve) : undefined,
+    film: e.film && typeof e.film.file === 'string' ? { ...e.film, src: resolve(e.film.file) } : undefined,
+  }));
   if (!GAL.entries.length) return;
   for (const e of GAL.entries) if (e.biome && e.scenario) manifestBiome.set(e.scenario, e.biome);
   // a pack the catalogue does not know names its era itself (the entry's `era_info`, from the
