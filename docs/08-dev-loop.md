@@ -348,7 +348,8 @@ The viewer the user watches is the published artifact "Real Bellum — battle vi
 snapshot of `render/` and the gallery. It does not follow the working tree. After a gallery
 refresh, or a change under `render/` that should be seen, republish it:
 
-1. `tools/viewer-stage` copies the viewer and the gallery into `~/.cache/rb-viewer-stage`. It
+1. `tools/viewer-stage` writes the gallery payloads and manifest to `~/.cache/rb-viewer-stage`
+   and lists the viewer source assets in the publication batches. It
    gzip-compresses replays over 10 MB when it saves space and splits payloads still over the
    30 MiB file cap into parts. The gallery keeps the original replay URLs and the viewer reads
    their payloads through the manifest. The tool writes `batches.json` (each list under the
