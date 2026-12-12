@@ -3461,3 +3461,292 @@ that would make it a fit). §11 then tests the cavalry and the range-setting rul
 persisting sight state, which serves every rifle battle. §9 waits for 1942 tanks and a vehicle state
 for "recoverable"; §12 waits for buildings with rooms, the largest single piece of work and the one
 that opens a whole arena (towns).
+
+## 14. The Merville Battery, 6 June 1944: paths made by hand through the minefield, two Bangalore gaps in the inner wire, and the assault (agent B5)
+
+Written blind to the model (no runs, no panel files, no render output) by research sub-agent "breach" of B5,
+2026-12-12. B5 checked the key quotations against the war-diary transcription (all found as quoted). Chosen over
+Eben-Emael (hollow charges against concrete: no mechanism, and the 1940 pack has no engineering file), the Amazon
+Bridge on the Gari 1944 and Riqueval 1918 (both need water and bridging that the map format still lacks in part),
+and the Siegfried Line pillbox teams (MacDonald is B but seldom timed in minutes).
+
+**The weak point first.** The German side rests on British estimates and C/D compilations. The battery commander's
+account and the German unit records were **not reached**: Jefferson, *Assault on the Guns of Merville* (1987);
+Tootal, *The Manner of Men* (2013); and Barber, *The Day the Devils Dropped In* (2002) are lending-only on
+archive.org. The garrison's strength, its losses and the gun calibre are therefore ranges (§14.7). Three other gaps:
+- **No time is recorded for the Bangalores themselves.** The battalion's own sheets disagree on when the assault
+  began: the war diary has "0415" for "Assault commenced", the CO's report the plan time of 04:30. Both give the
+  success signal at 04:45.
+- **The sappers never arrived.** The troop of 591 Para Sqn RE and all the engineer stores (detectors, tapes,
+  ladders, footbridges, Wade charges) were lost in the drop. Infantry did the engineers' tasks: the recce party,
+  the taping party and B Company's breaching parties. This is a held-out test of *the engineer act done by men
+  without the engineer kit*, not of trained sappers.
+- **Losses among the breaching parties are not broken out.** Only the battalion total is.
+
+What was reached as text:
+- the 9th Parachute Bn war diary (TNA WO 171/1242), with Op Order No 1 and its Appx A (the battery) and Appx B
+  (the breach drill), the CO's report "Capture of Coastal Bty Position…" and Maj Parry's report of 27 June 1944 (A);
+- the 3rd Parachute Brigade war diary's intelligence on the battery (A);
+- Ellis, *Victory in the West* I, pp. 154-155 (B);
+- *By Air to Battle* (HMSO 1945), pp. 83-85, which quotes the CO's report (B);
+- the Pegasus Archive's compiled narrative (C), and its reproduction of Maj Smith's account (D) with his MC
+  citation (A as reproduced).
+
+### 14.1 Why this encounter, and the slice
+
+It has an A-grade unit record of a breach at company scale:
+- the obstacle dimensions from air photographs (belt depths, mine rows and spacings, wire thickness);
+- the stores that actually arrived (20 Bangalore lengths, no detectors, no tape, no sappers);
+- the parties' sizes (recce 3, taping party about 4-5, two breaching parties of 15);
+- two gaps blown;
+- a success signal timed to the minute;
+- the battalion's losses.
+
+It uses what the 1944 pack already models (double-apron and Dannert wire, AP mines, Bangalores, probing, the
+engineer role, docs/20) and adds what it lacks: paths felt by hand and marked with heel marks, and trip wires.
+
+**What it tests**, from rules built elsewhere:
+- the engineer act of docs/20 §4 done with no detector: crawling and feeling at night, trip wires found by hand;
+- the believed-lane rule (docs/20 §1) when the lane is not taped;
+- Bangalores under fire (place, fuse, misfire);
+- an assault through a minefield in nautical twilight;
+- surrender (docs/42 §20);
+- suppression of flank MGs by one Vickers and a 7-man party (docs/42 §19).
+
+**Slice in space.** About 900 m E-W × 800 m N-S, centred near 49.2675 N, 0.1955 W, from the casemates (NW) to the
+firm base and the edge of "Wood Two" (SE).
+
+**Slice in time** (local clock BDST = UTC+2).
+- **Sub-slice A, the paths:** about 01:00-04:00. Three men of the recce party, joined later by about half of the
+  9-man taping party, cut the outer cattle fence, cross about 100-200 yd of minefield by hand and lie up at the
+  inner wire.
+- **Sub-slice B, the breach and assault:** 04:00 (the CO's O group at the lay-up) to 05:00. Two breaching parties
+  of 15 place Bangalores in the inner wire. Four assault parties of about 12 go through two gaps; the diversion
+  forces the main gate; the success signal goes up at 04:45. B is the main slice; A is a drill-sized slice with
+  its own bands.
+
+### 14.2 Sources and grades
+
+| Key | Source | Reached? | Grade |
+|---|---|---|---|
+| [WD] | War diary 9th Bn The Parachute Regiment, June 1944, TNA WO 171/1242, transcription https://pegasusarchive.org/normandy/war_9thBatt.htm (6 June entries) | text | A |
+| [OO] | 9 Para Bn Op Order No 1, 30 May 44, with Appx A "Details of Bty 155776" and Appx B "Drill for attack on Bty 155776", same page | text | A (plan and air-photo intelligence of the time) |
+| [CO] | Appendix "A" to [WD]: "Capture of Coastal Bty Position at 155775 by 9 Para Bn 6 Jun 44" (the CO's report; *By Air to Battle* p. 83 calls it Otway's "staccato official report"), same page | text | A |
+| [PAR] | Appendix "B" to [WD]: Maj A.J.M. Parry, "Report on Assault on 'Salemmelles Bty'", "Field 27.6.44", same page | text | A (participant, three weeks after) |
+| [OPS] | Appendix "C" to [WD]: "Report on Operations of 9 Para Bn 6-12 June 1944", same page | text | A |
+| [BDE] | War diary 3rd Parachute Bde, intelligence appreciation (battery at 155776), https://pegasusarchive.org/normandy/war_3rdBde.htm | text | A (estimate of the time) |
+| [ELL] | L.F. Ellis, *Victory in the West* I, HMSO 1962, pp. 154-155, https://archive.org/download/victory-west-vol-1/VictoryWestVol1_djvu.txt | text | B |
+| [BATB] | *By Air to Battle*, HMSO 1945, pp. 83-85, https://archive.org/download/byairtobattle/%20ByAirToBattle_djvu.txt (the file name begins with a space) | text | B |
+| [PA] | Pegasus Archive, "The Merville Battery" (compiled), https://pegasusarchive.org/normandy/depth_merville.htm | text | C |
+| [SMI] | Maj G. Smith's account and MC citation, as reproduced from Barber 2002 at https://pegasusarchive.org/normandy/george_smith.htm | text | D (memory; date of writing not given); citation A as reproduced |
+| [RYM] | C. Rymen, "The Merville Gun Battery and its Role After 9th Parachute Battalion's Attack", https://pegasusarchive.org/normandy/repMervilleBattery.htm (quotes Jefferson, Tootal and Steiner's 1997 letter) | text | C (Steiner D as cited, not verified) |
+| [OSM] | OpenStreetMap, Overpass and Nominatim 2026-12-12, ids in §14.3 | data | (positions) |
+| [JEF], [TOO], [BAR], [SHI] | Jefferson 1987; Tootal 2013; Barber 2002; Shilleto 1999 | **not reached** (lending-only) | B/C |
+| [6AD] | 6th Airborne Div report on operations | **not reached** | — |
+| [591] | 591 Para Sqn RE war diary | **not reached** (no Pegasus Archive page found: 404) | — |
+| — | German records of 1./AR 1716 and 716 ID | **not reached** | — |
+
+### 14.3 The ground
+
+**Points.**
+
+| Point | WGS84 | How fixed |
+|---|---|---|
+| Casemate (E) | 49.26981 N, 0.19681 W | OSM way 188104765 (bunker, casemate) |
+| Casemate | 49.26968 N, 0.19768 W | OSM way 262987421 |
+| Casemate | 49.26962 N, 0.19835 W | OSM way 262987438 |
+| Casemate (W) | 49.26920 N, 0.19865 W | OSM way 262987442 |
+| Battery (relation centre) | 49.26949 N, 0.19704 W | OSM relation 5206803 "Batterie d'artillerie de Merville" |
+| Museum | 49.26981 N, 0.19680 W | OSM node 1236676693 |
+| Firm base, road junctions 158773-159774 | about 49.2669 N, 0.1937 W, ±150 m | derived: grid offset +300 m E, −300 m N from 155776, taking 155776 as the casemate centroid (49.2696, −0.1979); not checked on a 1944 sheet |
+| Bn RV, wood 169757 | about 49.2525 N, 0.1785 W, ±200 m | derived the same way |
+
+- The numbering of the casemates 1-4 is not fixed by OSM; [OO] says Nos 1 and 2 were earthed. They lie in an arc
+  about 150 m long facing NW (E to W: 134 m E-W, 68 m N-S).
+- Firm base to the inner wire on the south-east: about 300 yd planned ([CO]: "A 'Firm base' to be established about
+  300 yds outside the Perimeter"). RV to the battery: "2400 yds approx" by the marching route ([OO] para 15).
+
+**Obstacle belts** ([OO] Appx A from air photographs, A as intelligence; [CO]; [SMI]).
+
+| Belt | Kind and size | Source |
+|---|---|---|
+| Outer fence | "probably no more than a cattle fence", enclosing "725 yds x 515 yds" | [OO] Appx A |
+| Minefield between the fences | the "lane between the two belts of wire varies from 90 yds on the EAST side to approx 170 yds on the NORTH and SOUTH"; [CO]: "a minefield of an approximate average depth of 100 yds" | [OO]; [CO] |
+| Mine pattern, seen NE | "a belt of seven rows 180 ft long, total width 55 ft, average distance between mines approx 6 ft" | [OO] Appx A |
+| Mine pattern, set off by bombs in a field to the E | "four rows, 13 ft between each row and 11 ft between mines" | [OO] bomb-damage report 19-20 May |
+| Inner wire | "a Dannart wire fence 15 ft thick and 5 ft high. In places this inner fence was doubled" ([CO]); [OO]: "approx 10 ft wide"; [ELL] p. 154: "fifteen feet thick and five feet high" | A/B |
+| Inner wire at the assault point | Smith: "This was the only place where there was one" belt; bombs had broken it and "the Germans had joined the wire together around the inner sides of these craters" | [SMI] D |
+| Anti-tank ditch | "15 ft wide and 10 ft deep" on one side ([CO]); not on the south-east approach used ([SMI]) | A/D |
+| Booby traps | trip wires on the approach: "Several trip wires were encountered and neutralised as they felt their way forward with their hands" | [CO] A |
+| Craters | "approx 400 bomb craters, the largest being approx 60 ft in diameter" (raid of 19-20 May); the D-Day raid "had missed the Bty completely"; Parry: "Progress was slow on account of the cratered condition of the ground" | [OO]; [CO]; [PAR] A |
+
+**Planned gaps.** Smith chose three: one on the track, one "about seventy yards to the right by a telegraph pole",
+and one "about seventy yards to the right again" ([SMI], D). Two were used.
+
+**Light** (computed by the sub-agent with a low-precision solar and lunar series, about 1°, for 49.2695 N,
+0.1975 W; D until checked against an almanac):
+
+| Local time | Sun altitude | Moon altitude, azimuth |
+|---|---|---|
+| 04:00 | −13.2° | 14° at 219° |
+| 04:15 | −12.0° | 13° at 223° |
+| 04:30 | −10.7° | 11° at 226° |
+| 04:45 | −9.2° | 9° at 229° |
+| 05:00 | −7.6° | 8° at 232° |
+
+The moon was about 99 % lit (as at Bénouville, §10.3); the assault falls in nautical twilight. Cloud heavy: a glider
+pilot flew "beneath cloud which was 10/10ths at 1,000 feet" ([BATB] p. 84). Wind "at least twenty-five miles an hour
+gusting to thirty" at take-off ([SMI]).
+
+### 14.4 Forces by sub-unit
+
+**British: 9 Para Bn group at 02:50, "approximately 150 all ranks"** ([WD]; [CO]). The CO's list of what had
+arrived: "Each Coy was about 30 strong. Enough signals to carry on - no 3" Mortars - One MG - one half of one Sniping
+party - No 6-pr guns - No Jeeps or trailers, or any glider stores - No sappers - No Fd Amb, but 6 unit medical
+orderlies. No mine detectors - One Coy Comd missing."
+
+| Party | Men | Kit | Source |
+|---|---|---|---|
+| Recce (Troubridge) party | 3 (Maj Smith, CSMIs Miller and Harold) | wire cutters; no detector ("decided was too burdensome") | [OO] para 17; [SMI] |
+| Taping party | planned "1 Off and 8 ORs" with "Polish mine detectors"; "Half the Taping party got away fairly easily, but without tape" (about 4-5) | no tape, no detector | [CO] |
+| Breaching (B Coy) | 2 × 15 | 20 lengths of Bangalore ("10 lengths" by 02:35 plus "an additional 10" by 02:50) | [CO] |
+| Assault (A + C Coys amalgamated) | 4 parties of "about twelve men" (about 48) | Sten, rifles, Bren, grenades, Gammon bombs | [PAR] |
+| Diversion | "now only 1 Sgt and 6 men" | | [CO] |
+| Vickers | one MMG | | [CO] |
+| Sniping | half of one party | | [CO] |
+| Firm base | "a mere handful of men" and the MO | | [SMI] |
+
+- **Gliders.** Of three Horsas one tow parted over England; one landed about half a mile away ([BATB]) or "4 and 5
+  miles away" ([CO]); Kerr's came down outside the battery ("fifty yards from the perimeter", [BATB] p. 85; "in an
+  orchard behind the bn", [CO]; "about two hundred yards away", [ELL]) and its men fought a German platoon outside
+  the slice. None landed inside.
+- **Planned stores, all lost** ([CO]): "24 lengths of scaling ladder", "60 lengths of lightweight Bangalore
+  Torpedo", "12 specially constructed duralumin foot bridges"; "A further 120 lengths of Bangalore Torpedo, and 48
+  lengths of scaling ladder to drop with parachutists".
+- **The Bangalore**: "5-foot lengths of 2-inch pipe … When exploded it blows a gap about 12 feet wide" ([ELL] p. 155
+  fn). The British lightweight pattern's mass was not found.
+
+**German: 1st Bty, Artillery Regiment 1716 (716 ID)** ([RYM], C).
+
+| Item | Value | Source |
+|---|---|---|
+| Strength | "Approx 120 - 160. Large proportion low category consisting of elderly German or foreign conscripts" | [BDE] (A, estimate) |
+| | "not above 160 all ranks of which approx 100 - 120 would be manning the guns, defs and comns at action stas" | [OO] Appx A |
+| | "180 to 200 all ranks" | [CO] |
+| | "approximately numbered one hundred and thirty" | [PA] (C) |
+| Weapons | "6 enemy MGs from positions outside the wire, 3 on each flank, and … 4 MGs from positions inside the wire" | [CO] |
+| | a 20 mm flak gun inside, "Not more than thirty yards" from Smith at the wire | [SMI] |
+| | four guns in casemates: "75 mm only" ([CO], [ELL], [BATB]); "obsolete 100mm" ([PA]); LFH 14/19(t) ([RYM] quoting [TOO]) | |
+| State | alert after a glider overflew: "a frightful hullabaloo in the Battery" | [SMI] D |
+| | supporting fire: "shelled by enemy" during the approach; after capture "the Germans began to shell the position accurately and fast from FRANCEVILLE PLAGE" | [CO] |
+
+### 14.5 The sequence with times (local, UTC+2)
+
+| Time | Event | Source |
+|---|---|---|
+| 00:20 | Recce party drops "accurately" | [WD] |
+| 00:30 | "OBOE of 100 Lancasters bombed DZ area"; the bombs miss the battery and nearly hit the recce party | [WD]; [CO] |
+| 00:50 | Main body drops "over a wide area"; taping party in a marsh, tape lost | [WD]; [CO] |
+| about 01:00-03:30 | Recce party walks about 2,400 yd, cuts the cattle fence and crosses the minefield on hands and knees, feeling for wires (not timed); "waited for half an hour observing" at the inner wire ([CO]); Smith crawls half-way into the wire and takes "a good five minutes" to get clear ([SMI]); the taping party joins and marks the routes "by digging their heels in the dust" ([CO]); [PA] (C): "four paths" | [CO]; [SMI]; [PA] |
+| 02:35 | 110 at the RV, 10 Bangalore lengths | [WD]; [CO] |
+| 02:50 | 150 strong, 20 lengths; the battalion moves off ([ELL]: "At five minutes to three") | [WD]; [ELL] |
+| about 03:00-04:00 | Approach march under shelling; a German patrol of 20 avoided | [CO] |
+| 04:00 | "C.O. summoned 'O' Group and issued orders for the assault"; two gaps, 15 men each | [WD]; [CO] |
+| about 04:00-04:30 | Six MGs fire from the flanks; the Vickers silences the left, the diversion party deals with the right; two gliders circle, none lands in the battery | [CO]; [BATB] |
+| 04:15 (WD) / about 04:30 (plan, [PA]) | Bangalores blown: "As soon as the gaps were blown the Assault Party went in for the guns"; the diversion forces the main gate "at the same time"; mines inside: "two men were I believed killed"; Parry wounded "Approximately 50 yds inside the wire" | [WD]; [CO]; [PAR] |
+| after the guns are reached | "some thirty to forty Bosches came out of the casemates and surrendered" | [PAR] |
+| 04:45 | Success signal | [CO]; [ELL] "at quarter to five" |
+| about 05:00 | "by 05:00 it was all over" | [PA] (C) |
+| 06:00 | Battalion reorganised, "Strength now approximately 80 all ranks" | [WD] |
+
+### 14.6 The quantities
+
+| Quantity | Value (range) | Source | Quotation | Grade |
+|---|---|---|---|---|
+| Men making the paths | 3 recce + about 4-5 taping | [OO]; [CO] | "Half the Taping party got away fairly easily, but without tape" | A |
+| Their losses | 0 | [CO]; [BATB] p. 84 | "It is an amazing fact that these two parties accomplished what they did without mine detectors, and without a single casualty." | A |
+| Paths through the minefield | 2 used; 3 planned; 4 made ([PA]) | [CO]; [SMI]; [PA] | "As a result of OC Recce Party's report the CO decided to make two gaps only, detailing 15 men to each gap from the Breaching Coy." | A/C |
+| Minefield depth crossed | 90-170 yd (about 100 average) | [OO]; [CO] | "minefield of an approximate average depth of 100 yds" | A |
+| Path-making time | at most about 3 h (00:30-03:45), not timed | [WD]; [CO] | (inferred from the drop and march times) | C |
+| Breaching parties | 2 × 15 | [CO] | as above | A |
+| Bangalore lengths available | 20 | [CO]; [ELL] p. 155 | "By 0250 hrs the Bn had grown to 150 strong with an additional 10 lengths of Bangalore Torpedo"; "twenty Bangalore torpedoes" | A/B |
+| Lengths needed a gap | at least 3 (15 ft of wire, 5-ft lengths); at most 10 | [CO]; [ELL] fn | "15 ft thick"; "5-foot lengths" | A/B (derived) |
+| Gaps blown | 2 of 2 | [CO]; [BATB] p. 85 | "Two gaps were blown by the Bangalore torpedoes in the wire" | A/B |
+| Gap width | about 12 ft | [ELL] p. 155 fn | "blows a gap about 12 feet wide" | B |
+| Gaps blown to success signal | 15-30 min | [WD]; [CO] | "0415 - Assault commenced"; "The success signal was fired at 0445 hrs" | A |
+| British losses, 02:50-06:00 | 5 officers + 65 OR (70 of 150) | [CO]; [ELL] p. 155 | "Casualties - 1 Officer killed and 4 wounded, 65 ORs killed, wounded and missing." | A |
+| Strength at the finish | 80 | [CO]; [WD] | "The bn strength at the finish was 80" | A |
+| Killed by mines inside the wire | about 2 (plus strays) | [PAR]; [PA] | "Minefields were crossed during the passage of which two men were I believed killed" | A/C |
+| Prisoners | 22 ([OPS], [BATB]); 30-40 surrendered ([PAR]) | [OPS]; [BATB] p. 85; [PAR] | "The CO further had 22 prisoners on his hands, and his wounded personnel to consider."; "such as were left alive, twenty-two in number, surrendered" | A/B |
+| German unhurt | "only six were unscathed" of about 130 | [PA] | as quoted | C |
+| German MGs engaging | 6 outside + 4 inside | [CO] | "fire was opened by 6 enemy MGs from positions outside the wire" | A |
+
+### 14.7 What is disputed
+
+1. **Assault time:** 04:15 ([WD]) against 04:30 ([PA], following the plan's glider time). Gap to success is 15-30 min.
+2. **The gliders:** Kerr's at 50 yd ([BATB]), 200 yd ([ELL]), an orchard behind the battalion ([CO]) or 750 yd ([PA]).
+   All agree none landed inside.
+3. **Paths:** 2 used ([CO]), 4 made ([PA]). How many were cleared of mines, as distinct from walked and marked, is
+   unknown: the record says trip wires were felt and neutralised, not whether pressure mines were found or lifted.
+4. **German strength** 120-200 by estimate, 130 by [PA]. Losses: 22 prisoners, or 30-40 surrendering, or "six …
+   unscathed".
+5. **The guns:** 75 mm, 100 mm or 150 mm, and whether they were disabled (Steiner says three worked: [RYM], D as
+   cited). Outside the bands, which judge the breach and the assault, not the guns' later firing.
+6. **British losses:** the 70 cover the approach (shelling), the assault and the firm base; those in the minefield
+   and the gaps are not separated.
+
+### 14.8 What this encounter tests and what it needs that the model lacks
+
+**Tests:** a path through mines by hand with no detector at night (docs/20 §4 `Probe`, rate and find chance, grade D;
+docs/42 §26 for the rates); a lane known only to those shown it; Bangalores placed under MG fire, with misfire; men
+keeping to an untaped path in twilight and strays onto mines; flank MGs suppressed by one MMG and a small party
+(docs/42 §19); the garrison's surrender in the casemates (docs/42 §20); the assault's loss share.
+
+**Needs (one line each):**
+- A British 1944 side (organisation, Sten, Bren, No. 36, Gammon No. 82, Vickers, the British lightweight Bangalore
+  in 5-ft lengths); the pack's sides are `us`/`german` only. Shared with Bénouville (§10).
+- Trip-wire (pull-fuzed) mines, and a hand search that finds and neutralises the wires.
+- A lane marked by heel marks: a lane mark seen only within a few metres, not tape.
+- A fence material (the cattle fence; docs/11 §6 lists fences as missing).
+- Crater fields as ground (about 400 craters, up to 60 ft): cover and slow going.
+- Casemates as buildings with steel doors.
+- The guns as objects to disable (no act exists).
+- Defender flares, and German shelling on fixed lines (scripted fire exists).
+- Bugle signals as codes.
+- A glider overflight as a stimulus that alerts the garrison (no aircraft).
+- A start state with the recce and taping men at the wire (sub-slice B).
+
+### 14.9 Proposed bands (pack "1944", scenarios `merville-paths` (sub-slice A) and `merville-battery-breach` (sub-slice B))
+
+| # | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|
+| 1 | event_time | merville-paths: seconds for the parties to make a path from the cattle fence to the inner wire (90-170 yd) | 1800 | 10800 | C | [CO], [WD] |
+| 2 | side_count | merville-paths: recce + taping men hit while making the paths | 0 | 1 | A | [CO] |
+| 3 | event_count | merville-paths: paths made to the inner wire | 2 | 4 | A/C | [CO], [SMI], [PA] |
+| 4 | attacker_wins | battery overrun by 05:00 | 0.6 | 1.0 | A | [CO], [ELL] |
+| 5 | event_time | seconds from the O group (04:00) to both gaps blown | 600 | 2400 | A | [WD], [CO] |
+| 6 | event_count | gaps opened in the inner wire, mean per run | 1.5 | 2.0 | A | [CO], [BATB] |
+| 7 | charges_per_breach (new) | Bangalore sections fired a gap | 3 | 10 | A/B | [CO], [ELL] |
+| 8 | event_time | seconds from the first gap blown to the garrison overcome (success) | 600 | 2400 | A | [WD], [CO] |
+| 9 | side_count | British killed+wounded+missing, 04:00-05:00, of about 150 | 30 | 75 | A | [CO], [ELL] |
+| 10 | side_count | the same as a share of the about 150 | 0.2 | 0.5 | A | [CO] |
+| 11 | event_count | British hit by mines, 04:00-05:00 | 1 | 10 | C | [PAR], [PA] |
+| 12 | prisoners_taken (new) | Germans surrendering in the slice | 15 | 45 | A/B | [OPS], [BATB], [PAR] |
+| 13 | side_count | German incapacitated or captured, share of the garrison inside the wire | 0.5 | 1.0 | D | [PA] |
+| 14 | event_count | flank MGs (of 6 outside the wire) silenced or quiet before the gaps are blown | 3 | 6 | A | [CO], [BATB] |
+
+Note on #9: the 70 casualties include the approach (02:50-04:00) and the firm base, so the slice band is 30-75 (the
+lower bound allows up to about half to have fallen before 04:00).
+
+**What a builder may read before building:**
+- §14.3: the ground, the belts and their dimensions, the mine patterns as air-photographed, and the light;
+- §14.4: forces as they arrived, with stores (20 Bangalore lengths, no detector, no tape);
+- [OO] Appx B, the drill (the plan as briefed);
+- the CO's decisions at 04:00 (two gaps, 15 men each, four assault parties, diversion at the gate);
+- the German weapons and positions as reported (6 MGs on the flanks, 4 inside, the 20 mm flak);
+- shelling on the approach as scripted fire.
+
+**Held out (the builder must not tune):** the time to make the paths and their zero losses; the time to blow the gaps
+and the sections used; the time from the gaps to success; the British losses and the mine casualties; the prisoners;
+whether the flank MGs are silenced. The German losses (#13) are D: recorded so that a model which annihilates the
+garrison, or leaves it intact, is seen, not to be fitted.
