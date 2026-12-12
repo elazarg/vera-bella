@@ -153,10 +153,13 @@ pub(crate) fn holds_plan(obs: &Observation, ind: &Individual) -> bool {
     b.is_leader && !b.subordinates.is_empty() && known_orders(obs, ind).iter().any(|o| b.subordinates.iter().any(|s| s.0 == o.to) && !matches!(o.task, Task::Signal { .. } | Task::Word { .. }))
 }
 
-/// The orders a leader knows: his belief's, those he holds, those he overheard; one per id.
+/// The leader's orders and any orders overheard from a predecessor in the same headquarters.
 fn known_orders(obs: &Observation, ind: &Individual) -> Vec<Order> {
     let mut v: Vec<Order> = Vec::new();
-    for o in obs.belief.orders.iter().chain(ind.held.iter()).chain(ind.noted.iter()) {
+    let inherited = ind.noted.iter().filter(|o| {
+        successor(obs) && o.issuer != obs.me.id && obs.billet.unit_members.contains(&o.issuer)
+    });
+    for o in obs.belief.orders.iter().chain(&ind.held).chain(inherited) {
         if !v.iter().any(|x| x.id == o.id) {
             v.push(o.clone());
         }

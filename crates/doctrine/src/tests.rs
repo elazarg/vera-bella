@@ -1683,6 +1683,42 @@ fn company_billet(me: Billet, leader: bool) -> BilletView {
 }
 
 #[test]
+fn overheard_move_orders_only_pass_from_a_predecessor() {
+    let fx = Fx::new();
+    let me = me_at(2, V2::new(500.0, 205.0), None);
+    let billet = company_billet(Billet::PlatoonSergeant, true);
+    let mut belief = Belief::default();
+    let mut individual = crate::individual::Individual::new(Billet::PlatoonSergeant, us());
+    let mut movement = order(42, 1, Task::Move {
+        to: V2::new(500.0, 600.0), formation: Formation::Column, pace: Pace::Walk,
+    }, Trigger::Now);
+    let holds_plan = |individual: &crate::individual::Individual, belief: &Belief, billet: &BilletView| {
+        crate::company::holds_plan(&Observation {
+            t: 1.0, me: &me, percepts: &[], inbox: &[], belief, billet, map: &fx.map,
+            seed: 1, wind: fx.wind, vehicle: None,
+        }, individual)
+    };
+
+    movement.issuer = PersonId(10);
+    individual.noted = vec![movement.clone()];
+    assert!(!holds_plan(&individual, &belief, &billet), "a subordinate's relay does not create a plan");
+
+    movement.issuer = me.id;
+    individual.noted = vec![movement.clone()];
+    assert!(!holds_plan(&individual, &belief, &billet), "a leader cannot be his own predecessor");
+
+    movement.issuer = PersonId(1);
+    individual.noted = vec![movement.clone()];
+    let mut original = billet.clone();
+    original.unit_members.swap(0, 1);
+    assert!(!holds_plan(&individual, &belief, &original), "the original leader does not inherit a plan");
+    assert!(holds_plan(&individual, &belief, &billet), "a successor can inherit a predecessor's order");
+
+    belief.orders.push(movement);
+    assert!(holds_plan(&individual, &belief, &original), "a directly held plan remains eligible");
+}
+
+#[test]
 fn second_in_command_goes_on_with_the_company_plan_from_the_rally() {
     // He heard the commander send both platoons in (t = 10) and call them back to the rally
     // (t = 200). The commander falls; he takes over at 300: he gives no order again at once
