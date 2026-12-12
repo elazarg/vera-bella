@@ -1,5 +1,6 @@
 use rb_core::body::Gait;
 use rb_core::control::{Act, Controller, Observation};
+use rb_core::events::Event;
 use rb_core::person::Pace;
 use rb_core::{PersonId, V2};
 use rb_sim::experiment::Experiment;
@@ -74,11 +75,54 @@ fn explicit_carry_shares_load_and_moves_patient() {
 }
 
 fn transfer_exercise() -> (Experiment, Sim) {
-    let sc = find("drill-casualty-transfer").unwrap();
+    care_exercise("drill-casualty-transfer")
+}
+
+fn care_exercise(name: &str) -> (Experiment, Sim) {
+    let sc = find(name).unwrap();
     let cfg = ScenarioConfig { seed: 1, time_limit_s: 90.0, ..Default::default() };
     let exercise = Experiment::resolve(&sc, &cfg, false, &Default::default());
     let sim = exercise.sim(&(sc.terrain)(), false);
     (exercise, sim)
+}
+
+#[test]
+fn team_transports_one_patient_with_shared_load_and_joint_setdown() {
+    let (exercise, mut sim) = care_exercise("drill-team-patient-transfer");
+    let [bearer, assistant, patient] = [PersonId(0), PersonId(1), PersonId(2)];
+    assert_eq!(sim.controllers[assistant.0 as usize].kind(), "assistant bearer");
+    assert!(sim.w.persons.iter().all(|p| {
+        p.kit.weapon.is_none() && p.kit.second.is_none() && p.kit.grenades == 0 && p.kit.smoke_grenades == 0
+    }));
+    let initial = [bearer, assistant].map(|p| sim.w.person(p).kit.carried_kg);
+    assert_eq!(sim.litter_patient(), Some(patient));
+    let half_patient = (sim.w.person(patient).physio.mass_kg + 6.8) / 2.0;
+    while sim.w.t < 4.0 { exercise.step(&mut sim); }
+    assert_load(&sim, bearer, initial[0] + half_patient);
+    assert_load(&sim, assistant, initial[1] + half_patient);
+
+    let outcome = loop {
+        if let Some(outcome) = exercise.advance(&mut sim) { break outcome }
+    };
+    assert_eq!(outcome, Outcome::AttackerTookObjective);
+    assert!(sim.w.person(patient).pos.dist_le(exercise.sc.objective, 0.5));
+    assert_load(&sim, bearer, initial[0]);
+    assert_load(&sim, assistant, initial[1]);
+    let releases: Vec<_> = sim.w.log.events.iter().filter_map(|event| match *event {
+        Event::CasualtyCarry { t, carrier, patient: who, carrying: false } if who == patient => Some((t, carrier)),
+        _ => None,
+    }).collect();
+    assert!(matches!(releases.as_slice(), [(a, first), (b, second)] if a == b && *first == bearer && *second == assistant));
+}
+
+#[test]
+fn team_handover_requires_the_assistant_to_carry() {
+    let (exercise, mut sim) = care_exercise("drill-team-patient-transfer");
+    let initial = sim.w.person(PersonId(2)).pos;
+    sim.w.person_mut(PersonId(1)).pos = V2::new(23.0, 20.0);
+    assert_eq!(finish_transfer(&exercise, &mut sim), Outcome::TimeLimit);
+    assert_eq!(sim.w.person(PersonId(2)).pos, initial);
+    assert_eq!(sim.end_met.as_ref().unwrap().label, "transfer incomplete");
 }
 
 fn finish_transfer(exercise: &Experiment, sim: &mut Sim) -> Outcome {

@@ -78,6 +78,8 @@ pub struct ScenarioDef {
 #[derive(Clone, Copy, Debug)]
 pub struct CasualtyTransfer {
     pub bearer: Billet,
+    pub assistant: Option<Billet>,
+    pub litter_kg: f64,
     pub patient: Billet,
     pub pickup_at_s: f64,
 }
@@ -1690,10 +1692,15 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     let casualty_transfer = if t.get("casualty_transfer").is_some() {
         let key = "casualty_transfer";
         let transfer = read::table(t, key, ctx)?;
-        read::only(transfer, &["bearer", "patient", "pickup_at_s"], key)?;
+        read::only(transfer, &["bearer", "assistant", "patient", "litter_kg", "pickup_at_s"], key)?;
         let role = |field| crate::org::role(read::string(transfer, field, key)?, &format!("{key}.{field}"));
         let bearer = role("bearer")?;
         let patient = role("patient")?;
+        let assistant = transfer.get("assistant").map(|_| role("assistant")).transpose()?;
+        let litter_kg = opt_num(transfer, "litter_kg", key)?.unwrap_or(0.0);
+        if !litter_kg.is_finite() || litter_kg < 0.0 || (litter_kg > 0.0 && assistant.is_none()) {
+            return err("casualty_transfer.litter_kg: expected nonnegative mass and an assistant for a litter");
+        }
         if section != "drill" || outcome.kind != "exercise" {
             return err("casualty_transfer: expected a drill with an exercise outcome");
         }
@@ -1706,11 +1713,14 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         if bearer == patient || !available(bearer) || !available(patient) {
             return err("casualty_transfer: assign distinct billets to two unambiguous, unconditional exercise participants");
         }
+        if assistant.is_some_and(|a| a == bearer || a == patient || !available(a)) {
+            return err("casualty_transfer.assistant: expected one distinct unconditional participant");
+        }
         let pickup_at_s = opt_num(transfer, "pickup_at_s", key)?.unwrap_or(0.0);
         if !pickup_at_s.is_finite() || pickup_at_s < 0.0 {
             return err("casualty_transfer.pickup_at_s: expected a nonnegative time in seconds");
         }
-        Some(CasualtyTransfer { bearer, patient, pickup_at_s })
+        Some(CasualtyTransfer { bearer, assistant, litter_kg, patient, pickup_at_s })
     } else { None };
     Ok(ScenarioDef {
         path, name, order, ready, title,

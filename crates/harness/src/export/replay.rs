@@ -398,14 +398,14 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     bel.write(&mut s);
     // What happened, from the run's record (`super::moments`; render/SCHEMA.md `moments`).
     s.push_str(&super::moments::moments_json(w, &sim.stats));
-    s.push_str(&care_json(&w.log.events));
+    s.push_str(&care_json(&w.log.events, sim.litter_patient()));
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(sc.name), esc(sc.summary), sim.w.t).unwrap();
     (s, sim, outcome)
 }
 
 /// One half-open interval per carrier and patient, in pickup order. An open interval means the
 /// replay finished with that carrier still attached.
-fn care_json(events: &[Event]) -> String {
+fn care_json(events: &[Event], litter_patient: Option<rb_core::PersonId>) -> String {
     use std::fmt::Write as _;
     let mut intervals = Vec::new();
     let mut active = BTreeMap::new();
@@ -423,7 +423,8 @@ fn care_json(events: &[Event]) -> String {
     let mut json = String::from(",\"care\":[");
     for ((carrier, patient), pickup, release) in intervals {
         let release = release.map_or_else(|| "null".into(), |t| format!("{t:.3}"));
-        write!(json, "{{\"carrier\":{},\"patient\":{},\"pickup_s\":{pickup:.3},\"release_s\":{release}}},", carrier.0, patient.0).unwrap();
+        let litter = if Some(patient) == litter_patient { ",\"litter\":true" } else { "" };
+        write!(json, "{{\"carrier\":{},\"patient\":{},\"pickup_s\":{pickup:.3},\"release_s\":{release}{litter}}},", carrier.0, patient.0).unwrap();
     }
     json.pop();
     json.push(']');
@@ -447,8 +448,9 @@ mod care_tests {
             event(3.0, 2, 5, true),
             event(4.0, 3, 4, false),
         ];
-        assert_eq!(care_json(&[]), "");
-        assert_eq!(care_json(&events), concat!(
+        assert_eq!(care_json(&[], None), "");
+        assert_eq!(care_json(&events, Some(PersonId(4))).matches("\"litter\":true").count(), 2);
+        assert_eq!(care_json(&events, None), concat!(
             ",\"care\":[",
             "{\"carrier\":2,\"patient\":4,\"pickup_s\":1.000,\"release_s\":3.000},",
             "{\"carrier\":3,\"patient\":4,\"pickup_s\":2.000,\"release_s\":4.000},",

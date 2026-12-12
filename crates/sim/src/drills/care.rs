@@ -6,6 +6,8 @@ use rb_data::scenario::CasualtyTransfer;
 use crate::Sim;
 
 pub(crate) const ARRIVAL_M: f64 = 0.5;
+/// Side-by-side stations span 1.4 m so each person can come to rest separately.
+const STATION_OFFSET_M: f64 = 0.7;
 
 struct Patient;
 impl Controller for Patient {
@@ -19,10 +21,11 @@ struct Bearer {
     pickup_at_s: f64,
     started: bool,
     released: bool,
+    assistant: bool,
 }
 
 impl Controller for Bearer {
-    fn kind(&self) -> &'static str { "exercise bearer" }
+    fn kind(&self) -> &'static str { if self.assistant { "assistant bearer" } else { "exercise bearer" } }
 
     fn step(&mut self, obs: &Observation) -> Vec<Act> {
         if self.released {
@@ -54,14 +57,41 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyT
         });
         return;
     };
-    sim.assign_casualty_transfer(bearer, patient, aid_post);
+    let carrier = sim.w.person(bearer);
+    let mut stations = vec![(bearer, aid_post)];
+    if let Some(role) = transfer.assistant {
+        let Some(assistant) = assigned(role).map(|id| sim.w.person(id)).filter(|a| a.pos != carrier.pos) else {
+            sim.w.log.push(rb_core::events::Event::Note {
+                t: sim.w.t, who: None, text: "team transfer requires an assistant with a distinct starting position".into(),
+            });
+            return;
+        };
+        let offset = (carrier.pos - assistant.pos).norm() * STATION_OFFSET_M;
+        stations[0].1 = aid_post + offset;
+        stations.push((assistant.id, aid_post - offset));
+        // The roster format requires equipment entries. The team exercise starts without them.
+        for who in [bearer, assistant.id, patient] {
+            let kit = &mut sim.w.person_mut(who).kit;
+            kit.weapon = None;
+            kit.second = None;
+            kit.grenades = 0;
+            kit.smoke_grenades = 0;
+            kit.load.crew_ammo_kg = 0.0;
+            kit.load.mates_ammo_kg = 0.0;
+            kit.carried_kg = kit.load.equipment_kg + kit.load.role_kg;
+        }
+    }
     let p = sim.w.person_mut(patient);
     // The exercise starts with a live simulated patient who cannot walk.
     p.body.capacities.gait = Gait::Immobile;
     p.body.capacities.mobility = 0.0;
     p.posture = Posture::Prone;
     sim.controllers[patient.0 as usize] = Box::new(Patient);
-    sim.controllers[bearer.0 as usize] = Box::new(Bearer {
-        patient, aid_post, pickup_at_s: transfer.pickup_at_s, started: false, released: false,
-    });
+    for &(who, station) in &stations {
+        sim.controllers[who.0 as usize] = Box::new(Bearer {
+            patient, aid_post: station, pickup_at_s: transfer.pickup_at_s,
+            started: false, released: false, assistant: who != bearer,
+        });
+    }
+    sim.assign_casualty_transfer(stations, patient, aid_post, transfer.litter_kg);
 }

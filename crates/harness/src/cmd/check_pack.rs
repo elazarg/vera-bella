@@ -33,21 +33,23 @@ use rb_sim::scenario::{Scenario, ScenarioConfig};
 
 pub const CMD: Command = Command { name: "check-pack", group: Group::Dev, run: main, help:
 "  rb check-pack [DIR|ID...] [--dump|--origins]      load a pack and run every cross-check, no simulation
+  rb check-pack [DIR|ID...] --coverage              also emit initial roster statistics for tools/coverage
 " };
 
 fn main(args: &[String]) {
     let flag = args[1..].iter().find(|a| a.starts_with('-')).cloned();
     let given: Vec<String> = args[1..].iter().filter(|a| !a.starts_with('-')).cloned().collect();
     let targets: Vec<String> = if !given.is_empty() { given } else { rb_data::BUILTIN.iter().map(|s| s.to_string()).collect() };
-    if args[1..].iter().filter(|a| a.starts_with('-')).count() > 1 || flag.as_deref().is_some_and(|f| f != "--dump" && f != "--origins") {
-        eprintln!("usage: rb check-pack [DIR|ID...] [--dump|--origins] (a pack directory or a built-in pack id: {})", rb_data::BUILTIN.join(", ")); std::process::exit(2)
+    if args[1..].iter().filter(|a| a.starts_with('-')).count() > 1 || flag.as_deref().is_some_and(|f| !matches!(f, "--dump" | "--origins" | "--coverage")) {
+        eprintln!("usage: rb check-pack [DIR|ID...] [--dump|--origins|--coverage] (a pack directory or a built-in pack id: {})", rb_data::BUILTIN.join(", ")); std::process::exit(2)
     }
-    if let Some(f) = &flag { for t in &targets { if let Err(e) = listing(t, f) { eprintln!("rb check-pack {t}: {e}"); std::process::exit(1) } } return }
-    if let [one] = &targets[..] { std::process::exit(check(one)) }
+    let coverage = flag.as_deref() == Some("--coverage");
+    if let Some(f) = flag.as_ref().filter(|_| !coverage) { for t in &targets { if let Err(e) = listing(t, f) { eprintln!("rb check-pack {t}: {e}"); std::process::exit(1) } } return }
+    if let [one] = &targets[..] { std::process::exit(check(one, coverage)) }
     let exe = std::env::current_exe().unwrap_or_else(|e| { eprintln!("rb: {e}"); std::process::exit(1) });
     let mut worst = 0;
     for t in &targets {
-        let st = std::process::Command::new(&exe).args(["check-pack", t]).status().unwrap_or_else(|e| { eprintln!("rb check-pack {t}: {e}"); std::process::exit(1) });
+        let st = std::process::Command::new(&exe).args(["check-pack", t]).args(flag.iter()).status().unwrap_or_else(|e| { eprintln!("rb check-pack {t}: {e}"); std::process::exit(1) });
         worst = worst.max(st.code().unwrap_or(1));
     }
     std::process::exit(worst)
@@ -90,7 +92,7 @@ pub fn base_summary(pack: &rb_data::Pack) -> Option<String> {
 }
 
 /// Check one pack; the exit status.
-fn check(target: &str) -> i32 {
+fn check(target: &str, coverage: bool) -> i32 {
     let start = std::time::Instant::now();
     let Some((pack, from)) = parse(target) else {
         eprintln!("rb check-pack: {target}: neither a directory nor a built-in pack ({})", rb_data::BUILTIN.join(", "));
@@ -148,7 +150,33 @@ fn check(target: &str) -> i32 {
         for sc in &scs {
             let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let e = rb_sim::experiment::Experiment::resolve(sc, &ScenarioConfig::default(), true, &Default::default());
-                e.sim(&(sc.terrain)(), false).w.persons.len()
+                let sim = e.sim(&(sc.terrain)(), false);
+                let w = &sim.w;
+                if coverage {
+                    use crate::export::json_str as js;
+                    use std::collections::{BTreeMap, BTreeSet, HashSet};
+                    let mut sides = BTreeMap::new();
+                    let mut roles = HashSet::new();
+                    let mut classes = BTreeSet::new();
+                    for p in &w.persons {
+                        *sides.entry(p.side.0).or_insert(0usize) += 1;
+                        roles.insert(p.billet);
+                        for item in p.kit.weapon.iter().chain(&p.kit.second) {
+                            // Stable equality keys for category overlap across packs.
+                            let mut key = crate::devtools::Fnv::new();
+                            key.bytes(format!("{:?}", w.catalogue.weapon(item.ty).class).as_bytes());
+                            classes.insert(js(&key.hex()));
+                        }
+                    }
+                    println!(concat!("#coverage {{\"pack\":{},\"scenario\":{},\"section\":{},",
+                        "\"wip\":{},\"people\":{},\"largest_side\":{},\"units\":{},\"roles\":{},",
+                        "\"radio\":{},\"platforms\":{},\"classes\":[{}]}}"),
+                        js(&pack.id), js(sc.name), js(sc.section.id()), sc.status == rb_sim::scenario::Status::Wip,
+                        w.persons.len(), sides.values().max().copied().unwrap_or(0), w.units.len(),
+                        roles.len(), w.persons.iter().any(|p| p.kit.radio.is_some()), w.platforms.len(),
+                        classes.into_iter().collect::<Vec<_>>().join(","));
+                }
+                w.persons.len()
             }));
             match r {
                 Ok(n) => built.push(format!("{} {n}", sc.name)),

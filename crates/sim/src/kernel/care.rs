@@ -20,7 +20,9 @@ struct Carry {
 
 #[derive(Clone, Debug)]
 struct TransferExercise {
-    bearer: PersonId,
+    bearers: Vec<(PersonId, V2)>,
+    litter_kg: f64,
+    waiting: Option<PersonId>,
     patient: PersonId,
     aid_post: V2,
     delivered: bool,
@@ -33,8 +35,13 @@ pub(super) struct CareState {
 }
 
 impl Sim {
-    pub(crate) fn assign_casualty_transfer(&mut self, bearer: PersonId, patient: PersonId, aid_post: V2) {
-        self.care.exercise = Some(TransferExercise { bearer, patient, aid_post, delivered: false });
+    pub(crate) fn assign_casualty_transfer(&mut self, bearers: Vec<(PersonId, V2)>, patient: PersonId, aid_post: V2, litter_kg: f64) {
+        self.care.exercise = Some(TransferExercise { bearers, patient, aid_post, litter_kg, waiting: None, delivered: false });
+    }
+
+    /// The practice litter is associated with one specific patient.
+    pub fn litter_patient(&self) -> Option<PersonId> {
+        self.care.exercise.as_ref().filter(|e| e.litter_kg > 0.0).map(|e| e.patient)
     }
 
     pub(crate) fn casualty_transfer_delivered(&self) -> bool {
@@ -47,18 +54,13 @@ impl Sim {
 
     pub(super) fn carry(&mut self, carrier: PersonId, patient: Option<PersonId>) {
         let Some(patient) = patient else {
-            let Some(patient) = self.leave_carry(carrier) else {
+            if let Some(e) = self.care.exercise.as_mut().filter(|e| e.waiting == Some(carrier)) {
+                e.waiting = None;
+                return;
+            }
+            if self.exercise_setdown(carrier) { return }
+            if self.leave_carry(carrier).is_none() {
                 return self.refuse(carrier, "carrying nobody");
-            };
-            if let Some(exercise) = &mut self.care.exercise {
-                let p = self.w.person(patient);
-                if exercise.bearer == carrier && exercise.patient == patient && !p.body.dead
-                    && p.pos.dist_le(exercise.aid_post, crate::drills::care::ARRIVAL_M)
-                    && self.w.person(carrier).pos.dist_le(exercise.aid_post, crate::drills::care::ARRIVAL_M)
-                    && !self.care.carries.iter().any(|c| c.patient == patient)
-                {
-                    exercise.delivered = true;
-                }
             }
             return;
         };
@@ -81,6 +83,29 @@ impl Sim {
         if q.pos.dist(p.pos) > CARRY_REACH_M {
             return self.refuse(carrier, "patient not within reach");
         }
+        // Decisions need not arrive on the same tick. A lone bearer cannot
+        // lift the practice litter. Recheck the first volunteer at joint pickup.
+        if let Some(e) = self.care.exercise.as_mut().filter(|e| e.patient == patient && e.litter_kg > 0.0) {
+            if !e.bearers.iter().any(|x| x.0 == carrier) {
+                return self.refuse(carrier, "not assigned to the litter");
+            }
+            let Some(other) = e.waiting.filter(|id| *id != carrier) else {
+                e.waiting = Some(carrier);
+                return;
+            };
+            e.waiting = None;
+            let first = self.w.person(other);
+            if !self.free(other) || !self.can_carry(first) || q.pos.dist(first.pos) > CARRY_REACH_M
+                || self.care.carries.iter().any(|c| c.carrier == other)
+            {
+                return self.refuse(carrier, "litter team unavailable");
+            }
+            self.join_carry(other, patient);
+        }
+        self.join_carry(carrier, patient);
+    }
+
+    fn join_carry(&mut self, carrier: PersonId, patient: PersonId) {
         let q = self.w.person_mut(patient);
         q.move_to = None;
         q.vel = V2::ZERO;
@@ -90,6 +115,30 @@ impl Sim {
         self.w.log.push(Event::Note {
             t: self.w.t, who: Some(carrier), text: format!("casualty carried: #{}", patient.0),
         });
+    }
+
+    /// At the post a team waits for both bearers, then sets down together.
+    fn exercise_setdown(&mut self, actor: PersonId) -> bool {
+        let Some(exercise) = &self.care.exercise else { return false };
+        let Some((_, station)) = exercise.bearers.iter().find(|(bearer, _)| *bearer == actor) else { return false };
+        let within = crate::drills::care::ARRIVAL_M;
+        if !self.w.person(actor).pos.dist_le(*station, within) { return false }
+        // A second team member can request the same handover in this decision step.
+        if exercise.delivered {
+            return exercise.bearers.len() > 1 && !self.care.carries.iter().any(|c| c.carrier == actor);
+        }
+        let patient = self.w.person(exercise.patient);
+        let ready = !patient.body.dead && patient.pos.dist_le(exercise.aid_post, within)
+            && self.care.carries.iter().filter(|c| c.patient == patient.id).count() == exercise.bearers.len()
+            && exercise.bearers.iter().all(|&(bearer, station)| {
+                self.w.person(bearer).pos.dist_le(station, within)
+                    && self.care.carries.iter().any(|c| c.carrier == bearer && c.patient == patient.id)
+            });
+        if !ready { return exercise.bearers.len() > 1 }
+        let bearers = exercise.bearers.clone();
+        for (bearer, _) in bearers { self.leave_carry(bearer); }
+        self.care.exercise.as_mut().unwrap().delivered = true;
+        true
     }
 
     pub(super) fn is_being_carried(&self, patient: PersonId) -> bool {
@@ -134,7 +183,8 @@ impl Sim {
 
     fn share_carry_load(&mut self, patient: PersonId) {
         let count = self.care.carries.iter().filter(|c| c.patient == patient).count();
-        let each = self.w.person(patient).physio.mass_kg / count as f64;
+        let litter_kg = self.care.exercise.as_ref().filter(|e| e.patient == patient).map_or(0.0, |e| e.litter_kg);
+        let each = (self.w.person(patient).physio.mass_kg + litter_kg) / count as f64;
         for carry in self.care.carries.iter_mut().filter(|c| c.patient == patient) {
             self.w.person_mut(carry.carrier).kit.carried_kg += each - carry.load_kg;
             carry.load_kg = each;
@@ -156,6 +206,12 @@ impl Sim {
         }).collect();
         for carrier in release {
             self.leave_carry(carrier);
+        }
+        if let Some(id) = self.litter_patient() {
+            let mut team = self.care.carries.iter().filter(|c| c.patient == id);
+            if let (Some(last), None) = (team.next(), team.next()) {
+                self.leave_carry(last.carrier);
+            }
         }
         let mut patients: Vec<_> = self.care.carries.iter().map(|c| c.patient).collect();
         patients.sort_unstable();
