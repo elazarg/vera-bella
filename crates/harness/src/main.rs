@@ -14,6 +14,7 @@ const COMMANDS: &[&Command] = &[
     &cmd::validate::CMD,
     &cmd::lodcheck::CMD,
     &cmd::scale::CMD,
+    &cmd::aid_station::CMD,
     &cmd::probe::CMD,
     &cmd::belief_track::CMD,
     &cmd::friend_track::CMD,

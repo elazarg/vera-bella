@@ -1,0 +1,29 @@
+# Synthetic noncombat exercise. Whole seconds from start. All counts, delays,
+# arrivals and interruptions are authored test inputs, not historical estimates.
+title = "1916 · The dressing station"
+duration = 900
+arrivals = [0, 15, 38, 65, 109, 110, 118, 144, 176, 227, 274, 337, 394, 507, 641, 787]
+
+# A single desk operator and pooled foot messengers.
+phone_seconds = 6
+phone_down = [100, 350]
+runners = 1
+runner_seconds = 22
+
+# Bearer pairs work as indivisible resources. A flooded passage suspends entry.
+teams = 2
+shelter_places = 3
+outbound_seconds = 24
+loaded_seconds = 45
+mud = true
+mud_delay_seconds = 15
+passage_closed = [210, 320]
+
+# A clerk records the handover, then a bay is held through departure.
+clerks = 1
+register_seconds = 20
+orderlies = 1
+bays = 2
+service_seconds = 42
+ambulance_interval = 120
+ambulance_seats = 3
