@@ -8,6 +8,8 @@ pub struct Station {
     pub title: String,
     pub duration: u64,
     pub arrivals: Vec<u64>,
+    /// Completed transfers delivered directly to intake by an external exercise.
+    pub handovers: Vec<u64>,
     pub phone_seconds: u64,
     pub phone_down: [u64; 2],
     pub runners: u64,
@@ -92,6 +94,7 @@ impl Station {
                 "title",
                 "duration",
                 "arrivals",
+                "handovers",
                 "phone_seconds",
                 "phone_down",
                 "runners",
@@ -128,18 +131,26 @@ impl Station {
         };
         let duration = positive("duration")?;
         let arrivals = times(&t, "arrivals")?;
-        if arrivals.len() > 100_000
+        let handovers = if t.get("handovers").is_some() {
+            times(&t, "handovers")?
+        } else {
+            Vec::new()
+        };
+        if arrivals.len() + handovers.len() > 100_000
+            || !handovers.is_sorted()
+            || handovers.last().is_some_and(|&t| t > duration)
             || !arrivals.is_sorted()
             || arrivals.last().is_some_and(|&t| t > duration)
         {
             return Err(Error(
-                "arrivals: expected at most 100000 sorted times through duration".into(),
+                "arrivals and handovers: expected sorted times through duration, at most 100000 total".into(),
             ));
         }
         Ok(Self {
             title: read::string(&t, "title", "station")?.to_owned(),
             duration,
             arrivals,
+            handovers,
             phone_seconds: positive("phone_seconds")?,
             phone_down: window("phone_down")?,
             runners: positive("runners")?,
@@ -166,7 +177,7 @@ impl Station {
     pub fn simulate(&self) -> Vec<Case> {
         let mut phone_free = 0;
         let mut runners = pool(self.runners);
-        let mut cases = Vec::with_capacity(self.arrivals.len());
+        let mut cases = Vec::with_capacity(self.arrivals.len() + self.handovers.len());
         for (i, &arrive) in self.arrivals.iter().enumerate() {
             let mut c = Case {
                 id: i + 1,
@@ -204,6 +215,21 @@ impl Station {
                 c.door
             };
             teams.push(Reverse((c.post, id)));
+        }
+        // Already inside the post. Zero-width upstream phases consume no
+        // dispatch, carrier or shelter capacity. Intake capacity is shared.
+        for &t in &self.handovers {
+            cases.push(Case {
+                id: cases.len() + 1,
+                arrive: t,
+                report: t,
+                notified: t,
+                assign: t,
+                pickup: t,
+                door: t,
+                post: t,
+                ..Case::default()
+            });
         }
         // Constant service durations preserve arrival order from here on.
         // A clerk is released after recording, an orderly on readiness, and
@@ -396,6 +422,24 @@ mod tests {
         assert_eq!(a.outside_seconds, b.sheltered_seconds);
         assert_eq!((a.sheltered_seconds, b.outside_seconds), (0, 0));
         assert_eq!(s.simulate(), trace);
+    }
+
+    #[test]
+    fn outside_handovers_share_only_downstream_capacity() {
+        let mut s = Station::parse(&format!("{TEMPLATE}\nhandovers = [28, 89]")).unwrap();
+        s.arrivals = vec![0];
+        let trace = s.simulate();
+        assert_eq!(trace.len(), 3);
+        assert_eq!(
+            (trace[1].team, trace[1].post, trace[1].registered),
+            (0, 28, 48)
+        );
+        assert_eq!((trace[0].post, trace[0].register), (90, 109));
+        let m = s.summary(&trace);
+        assert_eq!(m.sheltered_seconds + m.outside_seconds, 30);
+        for bad in ["[23, 21]", "[901]", "false"] {
+            assert!(Station::parse(&format!("{TEMPLATE}\nhandovers = {bad}")).is_err());
+        }
     }
 
     #[test]

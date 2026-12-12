@@ -4,9 +4,12 @@ use crate::{devtools::die, export::json_str};
 use rb_sim::aid_station::Station;
 use std::fmt::Write;
 
-pub const CMD: Command=Command{name:"aid-station",group:Group::Sim,run:main,help:
-"  rb aid-station [FILE.toml] [--out NEW.json]       unarmed dressing-station exercise, event ledger
-"};
+pub const CMD: Command = Command {
+    name: "aid-station",
+    group: Group::Sim,
+    run: main,
+    help: "  rb aid-station [FILE.toml] [--out NEW.json]       unarmed dressing-station exercise, event ledger\n",
+};
 
 fn main(args: &[String]) {
     let mut args = args[1..].iter();
@@ -69,7 +72,13 @@ fn ledger(s: &Station) -> String {
             c.arrive,
             c.report,
             c.notified,
-            if c.messenger == 0 { "phone" } else { "runner" },
+            if c.team == 0 {
+                "handover"
+            } else if c.messenger == 0 {
+                "phone"
+            } else {
+                "runner"
+            },
             c.messenger,
             c.assign,
             c.team,
