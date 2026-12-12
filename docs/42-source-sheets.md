@@ -48,6 +48,7 @@ what the pack has now, and the sheet says what source would settle it.
 22. Fire past and over one's own troops (agent B4)
 23. Pursuit and the losses of a broken body (agent B4)
 24. The care and evacuation of casualties at company scale and below (agent B5)
+25. Ammunition in action: carried, spent, resupplied (agent B5)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -3142,6 +3143,175 @@ at about 1 m/s moving and about 0.5 m/s over a shift; 6 bearers in mud or on slo
 - First-field-dressing issue dates by army, apart from the 1876 French doubt (HERM p. 216), the British 1940 issue and
   the US 1943 packet; Rice et al. (1996a, b, USARIEM), only as cited by KNAP.
 
+
+## 25. Ammunition in action: carried, spent, resupplied
+
+**For the mechanism.** Packs can already give a man or a weapon a count of rounds (`rounds_carried`, `ammo`, `rounds_total`, `ready_rounds`, `crew_ammo_share` in data/eras). Earlier sheets give single figures. docs/42 §12 has the British 1879 load of 70 rounds a man, a reserve box of 600 rounds (~78 lb), 25-30 rounds a man for the French at Metz, St Privat at 90 a man and then a retirement "purely for want of ammunition", the Zulu-war expenditures and Kambula. docs/42 §11 has 60-72 arrows an archer. docs/42 §20 has the Tobruk posts held "until their ammunition was exhausted". docs/43 §1 covers Rorke's Drift (supply at the wall), §5 Goose Green (the mortars run dry; the 2IC brings ammunition about 1 h after Jones fell), §6 Long Tan (60 rounds on the rifleman; the helicopter drop at 18:00) and §9 Snipe.
+
+What the sources add:
+- (a) First-line loads have stayed within about 60-150 rifle rounds a man for 200 years. Behind each man the reserve held by his own unit is about the same again, and higher echelons hold as much once more.
+- (b) In an open fight a man fires far less than he carries: 6-50 rounds in an ACW battle, about 20 at Vitoria. A defence pressed at close range for hours runs through the whole load and more: 60-160 rounds a man at Gettysburg, and the Korean basic load lasted "2 and 8 hours". The night rate is 2-4 times the day rate.
+- (c) Every manual from 1911 on says the same three things. Ammunition goes forward and men do not go back for it. Carriers who come forward stay in the line. Men take the cartridges of the dead and wounded.
+- (d) Where a post was lost or a line nearly broke for want of ammunition, the source names a resupply that failed, not a shortage of stocks. At La Haye Sainte there was one rifle-ammunition cart for two battalions, and it went into a ditch. The Glosters' ammunition was left in the valley.
+
+**The answer: ammunition should be a count per man and per weapon, spent per shot. It is refilled from three places: casualties within reach, carriers who come forward from a company or battalion reserve after a delay, and nothing beyond that inside the time of one small action. Fire slackens and men stop holding when the count falls to a few rounds a man. The rule belongs at post and company scale. Clark (docs/42 §6) found ammunition "did not play a major role" in battalion breakpoints.**
+
+### 25.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| Rounds on the man, French line infantry | 50 cartridges + 3 flints | rounds | 1800-1815 | C | UNIF |
+| Rounds on the man, ACW | 40 in the box + 20 in the pockets = 60 | rounds | 1861-65; "60 rounds per man" stated in several Gettysburg reports | A | MANN, OR27 |
+| Rounds on the man, German infantry | 120 (+72 in company wagons, 130 in corps columns = 322) | rounds/rifle | c. 1905 | A/B | BRON |
+| Same, issued at mobilization | 150 | rounds | 1st Jäger Bn, Aug 1914 | B (quoting A) | OH14 |
+| Rounds per British infantry rifle | 120 on the soldier; 100 regimental reserve; 80 bde amm. col.; 50 div. amm. col. = 350 with field units; 550 in the field | rounds/rifle | 1914 | A | FSPB |
+| Rounds per British infantry MG | 3,500 with the gun; 8,000 regt reserve; 5,000 + 5,000 columns = 21,500 with field units; 41,500 in the field | rounds/gun | 1914 (my reading of a garbled OCR table; the sums check) | A | FSPB |
+| German MG, all echelons | 14,550 | rounds/gun | c. 1905 | A/B | BRON |
+| Carrier capacities | SAA cart 16,000; limbered GS wagon 16,000; GS wagon 40,000; pack animal 2,000; 3-ton lorry 80,000 | rounds | 1914 | A | FSPB |
+| Held-back reserve on the man | 30 (right pocket of the belt; bandoleers spent first) | rounds | US 1911 | A | IDR |
+| German rifleman | 60 (two pouches); one pouch for men "not expected to use a great deal" | rounds | 1939-45 | A/B | TME |
+| US M1 rifleman | 80 belt + 48 bandoleer | rounds | 1942-45 | C | ROTT |
+| US M1 rifleman, "natural load" | 94-120 | rounds | Korea 1950-51 | B | ORO13 |
+| US company weapons, Korea | MG 3-4 boxes a gun; 60 mm 50-100 rounds a tube; bazooka ~10; 57 mm RCL 10-20; BAR 4-8 magazines; ≤2 grenades a man | per weapon | Korea, going into the attack | B | ORO13 |
+| Rounds fired per man in a battle (open battle) | ~20 (Vitoria); 6 to ~50 (ACW; 35 Perryville, 40 Stones River) | rounds/man | whole battle | B (as cited) | MUIR, HESS |
+| Rounds fired per man, close defence under pressure | 60 to 160 | rounds/man | Gettysburg, regiments with resupply | A | OR27 |
+| Rounds fired before falling back, a regiment in a fire fight | ~25 average | rounds/man | 4th Maine, 2 July 1863 | A | OR27 |
+| How long the company basic load lasts | 2-8 (night, veteran company: 6-8) | h | Korea, heavy close pressure | B | ORO13 |
+| Night expenditure : day | 2-4 | ratio | same | B | ORO13 |
+| Strong thrusts per night attack | ~3 (1-7) | count | same | B | ORO13 |
+| Time to go back, refill and return | 45 | min | a regiment relieved in line, Culp's Hill | A | OR27 |
+| Request to arrival, airdrop | 6 | h | Kapyong, Apr 1951 | B | EBB |
+| Request to arrival, battalion 2IC | ~1 | h | Goose Green | B/C | docs/43 §5 |
+| Rounds left when fire slackened and the post was given up | 3-4 a man | rounds | La Haye Sainte, KGL rifles | A | BAR |
+| Field-gun expenditure, 3-day battle | >100 a gun of 270 carried | rounds/gun | Army of the Potomac, Gettysburg | A | OR27 (Hunt) |
+
+**Middle values an engineer would start from:**
+- About 100 rifle rounds on a man after 1870, 60 in the ACW, 50 for a Napoleonic musketeer.
+- A unit reserve equal to the man's load.
+- Spending about 1/4 to 1/2 of the load in an open fight. A close-pressed defence spends all of it in 1-3 hours of fighting by day, faster by night.
+- A resupply from the battalion that takes 45-60 min, and a resupply from outside that takes hours.
+
+### 25.2 Sources and quotations
+
+**Keys**
+
+- BAR = G. Baring, narrative of La Haye Sainte (Hannoversches Militärisches Journal 1831), tr. in N. L. Beamish, *History of the King's German Legion* vol. II (1837), appendix pp. 456-459, https://archive.org/download/historykingsger00beamgoog/historykingsger00beamgoog_djvu.txt . A (participant, the commander; translation).
+- BEAM = the same volume, Beamish's narrative p. 373. B.
+- SIB = W. Siborne, *The Waterloo Campaign* (4th ed.), pp. 476-477 and footnote, https://archive.org/download/waterloocampaign00sibouoft/waterloocampaign00sibouoft_djvu.txt . B.
+- WL = H. T. Siborne (ed.), *Waterloo Letters* (1891), pp. 19-20 (Sir Horace Seymour), https://archive.org/details/in.ernet.dli.2015.279259 . A (participant letter, written years later).
+- MUIR = R. Muir, *Tactics and the Experience of Battle in the Age of Napoleon* (1998), citing Hughes, *Firepower* (1974), https://archive.org/details/tacticsexperienc0000muir . B. Search snippet only, page not seen.
+- UNIF = *L'Uniforme et les armes des soldats du Premier Empire* t. 1, snippet, https://archive.org/details/l-uniforme-et-les-armes-des-soldats-du-premier-empire-tome-1 . C, page not seen.
+- OR27 = *War of the Rebellion: Official Records*, ser. I vol. 27 pt 1 (1889), https://archive.org/download/warofrebellion271unit/warofrebellion271unit_djvu.txt . A (reports written days after the battle). Pages: Hunt 241; Doubleday 249; Wister 333; Dana 336; Sawyer 510; Trepp 517; Barnes 603; Rice 617-618; Chamberlain 624-625; Rickards 852; Walker 855.
+- MANN = *Colonel Mann's Infantry and Cavalry Accoutrements* (1864), p. 12, https://archive.org/download/colonelmannsinf00manngoog/colonelmannsinf00manngoog_djvu.txt . A for the box size. C for his loss claim (he was selling a new box).
+- HESS = E. J. Hess, *The Rifle Musket in Civil War Combat* (2008), https://archive.org/details/riflemusketinciv0000hess . B. Snippets only, pages not seen.
+- BRON = P. Bronsart von Schellendorff, *The Duties of the General Staff* (4th ed., War Office tr. 1905), ch. II p. 273, https://archive.org/download/dutiesofgenerals00bron/dutiesofgenerals00bron_djvu.txt . A/B.
+- FSPB = *Field Service Pocket Book 1914*, tables 13-14 pp. 162-163 and sec. 33 pp. 164-165, https://archive.org/details/b28998558 . A.
+- OH14 = J. E. Edmonds, *Military Operations France and Belgium 1914* vol. I (3rd ed. 1933), p. 55 fn and p. 400, https://archive.org/download/3edmilitaryopera01edmouoft/3edmilitaryopera01edmouoft_djvu.txt . B.
+- IDR = *Infantry Drill Regulations, US Army, 1911* (corr. to Nov 1913), paras 547-553, pp. 124-125, https://archive.org/download/infantrydrillreg00unit/infantrydrillreg00unit_djvu.txt . A.
+- FM49 = FM 7-10 *Rifle Company, Infantry Regiment* (1949), para 48 pp. 41-42 and para 357 pp. 348-350, https://archive.org/details/FM7_10_1949 . A. The 1942/44 editions were not reached.
+- TME = TM-E 30-451 *Handbook on German Military Forces* (15 Mar 1945), personal equipment section (page not found in the text file), https://archive.org/details/TME-30-4511945 . A/B.
+- ROTT = G. Rottman, *US Army in World War II* / *WWII US Army Combat Equipment* (Osprey), snippet, https://archive.org/details/isbn_1841764418 . C.
+- ORO13 = S. L. A. Marshall, *Commentary on Infantry Operations and Weapons Usage in Korea, Winter 1950-51*, ORO-R-13 (1951), pp. 9-12 and ch. V "The Natural Load", https://archive.org/details/commentary_on_infantry_weapons_korea_1950_51 . B: interviews after action; see 25.3.
+- SLOAD = Marshall, *The Soldier's Load and the Mobility of a Nation* (1950), https://archive.org/details/soldiersload0000slam . Lending copy, snippet only. C.
+- SPILLER = R. J. Spiller, "S.L.A. Marshall and the Ratio of Fire", *RUSI Journal* 133:4 (1988) p. 68, https://archive.org/details/pdfy-zueukhIJDa6woF9R . B.
+- EBB = B. C. Mossman, *Ebb and Flow* (CMH 1990), pp. 407, 411, https://archive.org/download/DTIC_ADA232745/DTIC_ADA232745_djvu.txt . B.
+
+| quantity | value | source with page | quotation | grade |
+|---|---|---|---|---|
+| La Haye Sainte, first state | > half spent after two attacks | BAR p. 456 | "my greatest anxiety was respecting the ammunition, which, I found, in consequence of the continued fire, had been reduced more than one half. I immediately sent an officer back with this account, and requested ammunition, which was promised." | A |
+| requests, timing | ~1 h, then +0.5 h, then more; none arrived | BAR pp. 456-457 | "About an hour had thus passed when I discovered the enemy's columns again advancing on the farm; I sent another officer back ... and repeated the request for ammunition." / "after half an hour more of uninterrupted fighting, I sent off an officer with the same request." | A |
+| rounds left | 3-4 a man | BAR p. 458 | "on counting the cartridges, I found that, on an average, there was not more than from three to four each!" | A |
+| fire slackens; the post is given up | — | BAR p. 459 | "Our fire gradually diminished, and in the same proportion did our perplexity increase; already I heard many voices calling out for ammunition, adding:—"We will readily stand by you, but we must have the means of defending ourselves!"" | A |
+| wrong calibre | rifles could not use musket rounds | BAR p. 458 fn (editor of the Hanoverian journal) | "the battalion were armed with rifles, and, therefore, could not make use of the ordinary infantry ammunition." | A/B |
+| why none came | one cart, ditched | SIB p. 476 fn | "there existed only one cart with rifle ammunition for the two Light Battalions of the King's German Legion; and that this cart was involved in the precipitate retreat of a great part of the baggage, &c., and thrown into a ditch." | B |
+| battalion leaves the field | — | BEAM p. 373 | "they had been obliged to leave the field from the want of ammunition!" | B |
+| Hougoumont, a cart got through | — | WL pp. 19-20 | "I fell in with a private of the Waggon Train in charge of a tumbril on the crest of the position. I merely pointed out to him where he was wanted, when he gallantly started his horses, and drove straight down the hill to the Farm, to the gate of which I saw him arrive." | A |
+| Vitoria, rounds a man | ~20 | MUIR (snippet; after Hughes) | "about twenty rounds per man, or a full sixty rounds to one third of the" [infantry; rest of the line not seen] | B (as cited, not verified) |
+| ACW box | 40 + 20 | MANN p. 12 | "contains but forty rounds. The extra twenty must be carried in the pockets, and is almost invariably wasted." | A / C (the "wasted" claim) |
+| ACW range per battle | 6 to ~50; 59th Ill. up to 80 | HESS (snippet) | "it ranged from six rounds per man to nearly fifty. But the Fifty-ninth Illinois fired up to eighty rounds per man"; "Cheatham's Division fired thirty-five rounds per man at Perryville, while Hardee's Corps fired forty" | B (as cited, not verified) |
+| 60 a man spent and renewed | 60 | OR27 p. 333 (Wister, quoting a subordinate's report) | "The supply of ammunition, 60 rounds per man, becoming exhausted, was here renewed." | A |
+| average before falling back | 25 | OR27 p. 510 (Sawyer, 4th Maine) | "the men expending on an average 25 rounds before falling back." | A |
+| rotation and refill time | 60 rounds; 45 min | OR27 p. 852 (Rickards, 29th Pa.) | "My regiment, having fired their 60 rounds of ammunition, was relieved by the One hundred and eleventh Pennsylvania Volunteers, and moved to the field to replenish. After an absence of forty-five minutes, I returned" | A |
+| long defence with rotation | 160 a man | OR27 p. 855 (Walker, 111th Pa.) | "We expended 160 rounds to the man." | A |
+| state found on checking | ~5 a man | OR27 p. 517 (Trepp, 1st USSS) | "I found that we had not more than about 5 rounds per man." | A |
+| from casualties | — | OR27 p. 249 (Doubleday) | "When out of ammunition, their boxes were replenished from those of their killed or wounded comrades." | A |
+| 20th Maine, from casualties, then out | — | OR27 p. 603 (Barnes) | "Their ammunition was exhausted; they replenished it from the cartridge-boxes of the men lying around them, whether friends or foes, but even this resource soon failed them" | A |
+| same, the colonel | — | OR27 p. 624 (Chamberlain) | "The intervals of the struggle were seized to remove our wounded ... to gather ammunition from the cartridge-boxes of disabled friend or foe on the field"; "My ammunition was soon exhausted. My men were firing their last shot and getting ready to "club" their muskets." | A |
+| brigade resupply by messengers | "promptly", no time given | OR27 pp. 617-618 (Rice) | "Colonel Chamberlain and other officers immediately informed me that their commands were out of ammunition." / "I sent four of them, one after another, with orders for ammunition. The ammunition came promptly, was distributed at once, and the fight went on." | A |
+| artillery | 32,781 rounds; >100 a gun; 270 carried | OR27 p. 241 (Hunt) | "The expenditure of ammunition in the three days amounted to 32,781 rounds, averaging over 100 rounds per gun." / "The supply carried with the army being 270 rounds per gun, left sufficient to fill the ammunition chests and enable the army to fight another battle." | A |
+| German c. 1905 | 120 / 72 / 130 | BRON p. 273 | "for every rifle in the Infantry and Rifle Battalions (reckoning 800 rifles per battalion) 120 rounds are carried on the man, 72 in the Company ammunition wagons, 130 in the four Infantry Ammunition Columns of the Army Corps ; a total of 322 rounds per rifle. 14,550 rounds are carried for each machine gun." | A/B |
+| German 1914, issued | 150 | OH14 p. 55 fn (quoting *Im Yorckschen Geist*) | "Every man received 150 rounds of ammunition." | B |
+| British 1914 doctrine | never go back | FSPB sec. 33 p. 164 | "A fundamental principle of this system is that troops in action should never have to go back to fetch ammunition. It is the business of the troops in rear to send it forward." | A |
+| distances of reserves | refilling points ~2 miles behind bde cols; bde cols ~1 mile behind battery wagon lines | FSPB sec. 33 p. 165 | "should usually be about two miles in rear of brigade ammunition columns"; "about a mile in rear of the battery wagon lines" | A |
+| US 1911 | casualties; hold 30 rounds; carriers stay | IDR paras 550-552, pp. 124-125 | "In the firing line the ammunition of the dead and wounded should be secured whenever practicable." / "Thirty rounds in the right pocket section of the belt will be held as a reserve, to be expended only when ordered by an officer." / "Men will never be sent back from the firing line for ammunition. Men sent forward with ammunition remain with the firing line." | A |
+| US 1949, squad | casualties | FM49 para 48 p. 41 | "he sees that his squad collects ammunition from casualties." | A |
+| US 1949, company point | supply sergeant; hand carry | FM49 para 357b, e, pp. 349-350 | "each rifle company establishes a company ammunition supply point as close to the forward elements as enemy fire, defilade, and vehicular routes permit"; "When conditions prohibit the movement of weapons carriers forward of the company supply point, the ammunition is distributed by hand carry from that point." | A |
+| German WWII | 60 | TME | "Normally two pouches are worn, one on each side of the belt buckle, allowing the rifleman to carry 60 rounds of ammunition." | A/B |
+| Korea natural load | 94-120 M1 | ORO13 ch. V | "For men with carbines, the natural load was four clips; for men with M1s, between 94 and 120 rounds." | B |
+| Korea duration | 2-8 h; night 2-4x | ORO13 p. 10 | "The answer is anywhere between 2 and 8 hours"; "the rate of ammunition expenditure in night engagement will be from two to four times as rapid as during daylight fighting" | B |
+| Korea, automatic weapons first | — | ORO13 pp. 9, 12 | "In perimeter defense, the time almost invariably comes when the automatic weapons run short of ammunition, with the local issue still to be decided."; "when the BARs and machine guns fire excessively and exhaust ammunition supply in the early stages of the fight, the position becomes bankrupt." | B |
+| Omaha | "as many as 15" | SLOAD (snippet) | "number of riflemen had expended as many as 15 rounds on the first day" (context not seen) | C |
+| Kapyong airdrop | 6 h | EBB p. 407 | "C-119s from Japan delivered the supplies six hours later. By that time, however, the Chinese fire had begun to diminish" | B |
+| Glosters, reserve abandoned | — | EBB p. 411 | "the valley, where much of the battalion's ammunition, food, and other supplies lay abandoned after the hasty evacuation of the headquarters site" | B |
+| Aisne 1914 | — | OH14 p. 400 | "with more than half of the men down and with ammunition failing, the Highlanders gradually dribbled back" | B |
+
+### 25.3 What is disputed
+
+- **Marshall's numbers.** Spiller (p. 68) found that his "68 surviving field notebooks show no signs of statistical compilations" and that his "systematic collection of data" "appears to have been an invention". That doubt is about the ratio of men who fired. The Korean loads and the durations in ORO-R-13 are his estimates from interviews: use them as bands (B), not as measured values. The Omaha snippet is C until the page is read.
+- **The British 1914 load.** The FSPB gives "120" rounds on the soldier. The 1908 web equipment is commonly said to hold 150 (C, not verified). Either may hold: the table may count only what is issued, and men may have carried extra.
+- **Losses as against firing.** Mann (1864) says half the ammunition issued was lost from poor boxes. Rundgren says the same of Rorke's Drift (docs/42 §12). Rounds "expended" in reports include rounds dropped and lost. Treat expenditure as an upper bound on rounds fired.
+- **Gettysburg expenditures** come from regiments that were relieved and refilled (Culp's Hill). 160 rounds a man is a long fight with a rotation, not one load.
+- **La Haye Sainte.** Siborne doubts that the road was cut, and blames the single cart. The KGL rifles' calibre is the agreed cause.
+- **Isandlwana** stays unsettled (docs/42 §12). **Spion Kop, Le Cateau, Arnhem bridge and Chosin were not reached** (see below).
+- **Vitoria's ~20 a man** is Hughes's figure seen through Muir. The total number of cartridges was not seen.
+
+### 25.4 The rule, stated generally, with data keys
+
+1. **Count.** Each man and each weapon carries a count of rounds, set by era and role. A shot spends one round. A burst spends its length.
+2. **Held reserve.** In eras where doctrine says so (US 1911: 30 rounds), the last rounds are held unless an officer releases them. They are spent freely in the final crisis.
+3. **Casualties.** A man within reach of a down friend, or of a down enemy with a compatible calibre, takes his rounds in a lull. Chamberlain did this "in the intervals of the struggle". Different calibres cannot be shared (KGL rifles).
+4. **Carriers.** A request goes back by runner or radio. After a delay, carriers come forward from the reserve, hand over the rounds and stay in the line. Men in the line never go back to fetch ammunition, except when a body is relieved as a whole to refill (Culp's Hill). If the reserve is cut off or lost, nothing comes.
+5. **Rate by circumstance.** A man fires at what he sees. In close defence at night the rate rises 2-4 times. Automatic weapons run dry first.
+6. **Slackening.** When a body's average count falls below a threshold, its fire thins. Its men ask to fall back, and the body's will to hold drops sharply. With no rounds, the body charges with the bayonet (20th Maine), surrenders (Tobruk S7), or gives the post up (La Haye Sainte).
+
+| key | unit | default | range | grade | note |
+|---|---|---|---|---|---|
+| `rounds_carried` (exists) | rounds | napoleonic 50; 1863 60; 1879 70; 1914 120 (GB), 150 (DE); 1944 60 (DE), 128 (US M1); 1951 US 100; 1966 AUS 60 | 40-250 | A/B/C | UNIF, MANN, §12, FSPB, OH14, TME, ROTT, ORO13, docs/43 §6 |
+| `mg_rounds_with_gun` | rounds | 1914: 3,500; 1951: 3-4 boxes | 750-3,500 | A/B | FSPB; ORO13 |
+| `reserve_rounds_per_rifle` | rounds | 1914 GB 100 (regt); DE 72 (coy wagons) | 50-150 | A | FSPB, BRON |
+| `reserve_held_rounds` | rounds | 0; 30 for US 1911 | 0-30 | A | IDR |
+| `carrier_capacity` | rounds | pack animal 2,000; SAA cart 16,000; man ~1,000 (D) | — | A / D | FSPB; man-load not sourced |
+| `redistribute_from_casualties` | bool | true | — | A | IDR, FM49, OR27 |
+| `redistribute_time_s` | s per casualty | 30 | 10-60 | D | none measured |
+| `resupply_delay_s` (battalion, in contact) | s | 2,700 | 1,800-3,600 | A/B | Culp's Hill 45 min; Goose Green ~1 h |
+| `resupply_delay_s` (from outside: air, brigade) | s | 21,600 | 10,800-36,000 | B | Kapyong 6 h; Long Tan drop |
+| `resupply_fails_p` (cut off or mismatched calibre) | probability | 0.3 | 0-1 | D | La Haye Sainte, Glosters; set by the scenario where known |
+| `night_expenditure_mult` | ratio | 3 | 2-4 | B | ORO13 |
+| `fire_slackens_below_rounds` | rounds/man (mean) | 5 | 3-10 | A (one case) / D | BAR 3-4; Trepp 5; Chamberlain "last shot" |
+| `out_of_ammo_hold_penalty` | weight toward giving up | 0.8 | 0.5-1.0 | B | same as `w_weapons_silenced` (docs/42 §20) |
+| `rounds_per_man_battle` (a test, not a key) | rounds | open battle 20; close defence 60+ | 6-160 | A/B | MUIR, HESS, OR27, §12 |
+| `basic_load_duration_h` (a test) | h | 4 | 2-8 | B | ORO13 |
+
+### 25.5 What would test it
+
+- **Drill, "hold with what you carry"** (no enemy). A section with its era load fires at pop-up targets that come in waves, with a reserve 300 m behind and carriers on call. Read: time to the section's mean count falling below `fire_slackens_below_rounds`. Band: 1-3 h by day and a third to a half of that by night (ORO13). Also read the time from a request to carriers in the line. Band: 30-60 min within the battalion. The number of men who go back for ammunition should be 0 (IDR). Variant: the reserve is the wrong calibre. Band: no refill (BAR).
+- **Drill, "lull and gather"**: a body with casualties among its own men and the enemy's, with compatible calibres. Band: rounds recovered between attacks, so that the body fires on after its load (OR27 p. 624).
+- **La Haye Sainte** (napoleonic): ~400 KGL rifles, then the Nassauers. Band: after two attacks about half the rounds are left. Three requests go back and nothing arrives. At 3-4 rounds a man fire slackens and the post is given up (BAR, SIB).
+- **Little Round Top** (1863, in the repo, held-out bands): the 20th Maine refills from casualties between attacks, is out by the last assault, then charges. Also the 4th Maine's ~25 rounds a man before falling back.
+- **Culp's Hill** (1863): regiments relieved in turn and refilled in ~45 min; 60-160 rounds a man over the morning.
+- **Goose Green and Long Tan** (docs/43 §5, §6): the mortars run dry; resupply about 1 h later by the 2IC; the helicopter drop at 18:00.
+- **A Korean perimeter** (if built): automatic weapons dry first, then the M1s decide; the basic load lasts 6-8 h by night for a veteran company.
+
+### Not reached
+
+- Hughes, *Firepower* (1974) and Nosworthy: only Muir's snippet citing Hughes was seen. Total Allied cartridges at Vitoria and Waterloo not seen.
+- Marshall, *Men Against Fire* and *The Soldier's Load* (lending copies): snippets only.
+- FM 7-10 of 1942/1944; FM 23-55; *Infantry Training* 1937; H.Dv. 130/2a: not found as text. The 1949 FM 7-10 was used instead. The German WWII rifle-company bulletin (MIS 15, 1942) is in Fraktur OCR and could not be read.
+- ORO studies of Korean ammunition expenditure by unit and day (beyond ORO-R-13): not found. DTIC AD0000346 (Hall, ORO 1952) deals with hits, not loads.
+- Mons and Le Cateau rounds a man a day in the Official History: no figure found in OH 1914 vol. I.
+- Spion Kop; Arnhem bridge (Frost); Imjin, the Glosters' final ammunition state (Farrar-Hockley); Chosin (Appleman): not searched for want of time.
+- Isandlwana boxes: as in docs/42 §12, not settled.
+
 ## Notes
 
 - **Item 1.** This is the document the [Janus] and Biddle papers cite as "Krause, p. 16"; the Wayback PDF has 142 pdf
@@ -3178,3 +3348,4 @@ at about 1 m/s moving and about 0.5 m/s over a shift; 6 bearers in mud or on slo
 - **§20 (agent B4).** Rowland's 2:1 (taken to killed once a position is entered, 'not sensitive ... to anything except to being totally surrounded') is from his own MORIMOC II paper (ADA227842 p. 589); *The Stress of Battle* itself, the RUSI article and his JORS urban paper were not reached (a 3:1 and a 20/60/20 split are seen only as cited, D). Tobruk 1941 from the Australian official history ch. 6 (posts by name, Fell's account). Shils and Janowitz 1948 read as page images. Mercer's journal for the gunners' order. Not reached: Ferguson 2004, ORO-T-40, Dupuy's books, Kellett, Marshall's text, Watson. The sheet's sub-agent opened docs/39 for Brécourt's historical record; no model result is used in the sheet.
 - **§22 (agent B4).** Overhead and flanking limits read in FM 23-55 (1945) §185c, FM 23-45 (1943), SS 192 (1918) Sec. 12, Small Arms Training Pam. 7 Pt. III (1939) Lesson 126, FM 23-67 (1984), MCWP 3-15.1 (1996), FM 7-8 (1992), TC 7-9 (1993; a peacetime range rule), the 1917 barrage pamphlet, the 1791 Règlement and Vegetius III.14. Not reached: H.Dv. 73 and 130/2a (MG 34 manual snippets only, ~4 m clearance, page not seen), FM 17-12 (the source of ledger V8's 6 m), WWII FM 23-90, SS 135, FM 6-20, Arrian, Dundas; FM 23-55 Table II is garbled in the scan.
 - **§24 (agent B5).** No source reached measures the share of unwounded men who leave the line with a casualty: orders (US 1861 ¶734, Letterman's GO 85 1863, FM 21-11 1943, *Corporal to Field Officer* 1940) and complaints (Hammond 1862 via Longmore, Percy, the Crimea via Hermant) are A/B but qualitative, so `care_carry_p` and `care_escort_return_p` are D. Litter rates from FM 8-10 (1942), Longmore, Knapik ARL-TR-1596, the NZ medical history and Wiltse. B5 re-found Hammond's letter, the 1861 regulation, Longmore's 2½ mph and Knapik's 2.7 ± 1.4 min in the archive.org texts; the other quotations were checked by the sub-agent only. FM 8-10's '300 to 800 yards' is OCR '3 to 800': read the page image. Not reached: Marshall, Beebe and DeBakey, Macpherson, the Kriegs-Sanitätsordnung, the 1791 Règlement.
+- **§25 (agent B5).** Loads, expenditure and resupply from the IDR 1911 paras 550-552, FM 7-10 (1949), ORO-R-13 (Korea), the *Official Records* (Gettysburg reports), Baring in Beamish and Siborne. B5 re-found Baring's 'three to four each' and 'reduced more than one half', Siborne's single ditched cart (1848 *History* pp. 305-306; the sheet cites the *Waterloo Campaign* p. 476 for the same footnote), the IDR's 'never be sent back from the firing line', Rickards's 60 rounds and 'absence of forty-five minutes' and '160 rounds to the man' in OR 27.1; the rest were checked by the sub-agent only. `fire_slackens_below_rounds` rests on La Haye Sainte and two ACW reports (B). Not reached: Hughes *Firepower*, Marshall, FM 7-10 1942/1944, H.Dv. 130/2a, Spion Kop, Arnhem, the Imjin, Chosin.
