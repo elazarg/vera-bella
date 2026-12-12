@@ -293,6 +293,9 @@ pub struct Scenario {
     /// Named end conditions (a data scenario's `[[outcome.end]]`) that replace the built-in
     /// rules of `kind` (`crate::outcome`); `None`: those rules.
     pub ends: Option<Arc<Vec<rb_data::scenario::End>>>,
+    /// Seconds the run goes on after the built-in rules of `kind` are met, other than at the
+    /// time limit (`[outcome] run_on_s`; named rules carry their own). 0: it ends then.
+    pub run_on_s: f64,
     pub attacker: Side,
     pub objective: V2,
     /// Id of the era pack the scenario is built from (a built-in pack, rb-data `BUILTIN`; docs/06

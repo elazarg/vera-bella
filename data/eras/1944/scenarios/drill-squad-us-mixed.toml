@@ -1,0 +1,114 @@
+# drill-squad-us-mixed: training-field drill without live enemy (rb-sim `drills`): a US rifle squad moves 1 km on a
+# timetable of formations (FM 21-100, 1941; FM 22-5; FM 7-10, 1944) over mixed ground.
+# (Moved from crates/sim/src/scenarios/1944/drills/squad_us_mixed.rs, K4.)
+# Format: docs/11-scenario-authoring.md.
+order = 310
+title = "US squad formations, mixed ground"
+subtitle = "Copse, wheat, wall, hedgerow, fold"
+section = "drill"
+group = "Movement and formations"
+summary = "Training field, mixed ground (copse, wheat, wall, hedgerow, fold): the US squad movement drill"
+
+[gallery]
+limit_s = 1200
+seeds = 1
+
+# The training field with mixed ground on the line of march (was rb-sim `drills::field_mixed`):
+# the open field's farmland micro-relief and long gentle rise, a fold of ground 4 m high across
+# y = 820, a copse astride the line, a field of standing wheat, a stone wall and a hedgerow bank
+# across it. One height formula, summed in f64 and rounded once to the f32 grid (the Rust
+# builder rounded the open field and then added the fold in f32: 10 % of the nodes differ by one
+# unit in the last place; accepted, docs/11 §6).
+[map]
+size_m = [600, 1300]
+cell_m = 4
+relief = "open_field"
+height = "0.004 * y + 0.6 * sin(x / 110) * cos(y / 190) + 4 * exp(-((y - 820) / 60)^2)"
+
+[[map.vegetation]]
+label = "copse"
+where = "hypot(x - 330, y - 330) < 45"
+height_m = 8
+extinction = 0.14
+
+[[map.vegetation]]
+label = "standing wheat"
+where = "y >= 520 && y < 640"
+height_m = 0.9
+extinction = 0.04
+
+[[map.wall]]
+label = "stone wall"
+from = [150, 450]
+to = [450, 452]
+height_m = 1.0
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "hedgerow bank: the earth"
+from = [80, 900]
+to = [520, 900]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+label = "hedgerow bank: the hedge on it"
+from = [80, 900]
+to = [520, 900]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.gap]]
+label = "a gap in the hedge on the line of march"
+material = "hedge"
+at = [[300, 900]]
+width_m = 4
+
+# The squad of the platoon table alone, in file at 10 m from the start line, facing north.
+[[force]]
+unit = "us_platoon"
+layout = "squad_file"
+at = [300, 100]
+facing = "north"
+
+[[force.timetable]]
+at_s = 0
+task = "move"
+to = [300, 1100]
+formation = "file"
+
+[[force.timetable]]
+at_s = 120
+task = "move"
+to = [300, 1100]
+formation = "wedge"
+
+[[force.timetable]]
+at_s = 240
+task = "halt"
+
+[[force.timetable]]
+at_s = 270
+task = "move"
+to = [300, 1100]
+formation = "wedge"
+
+[[force.timetable]]
+at_s = 330
+task = "move"
+to = [300, 1100]
+formation = "skirmish"
+
+[[force.timetable]]
+at_s = 450
+task = "move"
+to = [300, 1100]
+formation = "file"
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [300, 1100]

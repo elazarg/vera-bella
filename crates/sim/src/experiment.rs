@@ -64,7 +64,7 @@ impl Experiment {
         self.step(sim);
         if !Self::end_check_due(sim) { return None }
         let t0 = sim.tic();
-        let o = crate::outcome(sim, &self.sc, self.cfg.time_limit_s);
+        let o = crate::end(sim, &self.sc, self.cfg.time_limit_s);
         sim.toc(crate::profile::Stage::Outcome, t0);
         o
     }
@@ -95,6 +95,7 @@ impl Experiment {
         s.element_man_s = sim.lod.element_man_s;
         s.refined = sim.lod.refined.clone();
         s.rec.track = track.finish(&sim.w);
+        if let Some(m) = &sim.end_met { s.rec.end_met_s = Some(m.t); s.rec.end_rule = m.label.clone(); }
         (sim, s)
     }
 }

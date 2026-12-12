@@ -13,7 +13,7 @@ use crate::{err, Error, Pack, Result, Table, Value};
 use rb_core::c2::{Command, Task};
 use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::{Pace, Posture};
-use rb_core::terrain::{Excavation, Going, HedgeWood, Material, Obstacle, Wall, Way};
+use rb_core::terrain::{Excavation, Going, HedgeWood, Loophole, Material, Obstacle, Openings, Roof, RoofKind, Wall, Way};
 use rb_core::world::SmokeKind;
 use rb_core::V2;
 use std::cell::RefCell;
@@ -121,9 +121,18 @@ pub struct LightChangeDef { pub to: LightDef, pub from_s: f64, pub to_s: f64 }
 /// Named states of the ground (`[weather] ground`; rb-core `Ground`).
 pub const GROUNDS: &[&str] = &["normal", "dusty", "wet", "mud"];
 
-/// `[weather]`: rain rate, mm/h, and the ground (one of `GROUNDS`).
+/// What makes a reduced visibility (`[weather] obscurant`), in the order of rb-senses
+/// `optics::Obscurant` codes.
+pub const OBSCURANTS: &[&str] = &["haze", "fog", "dense_fog", "rain", "snow", "dust", "smoke"];
+/// A visibility under this is fog, over it mist or haze (WMO, International Meteorological
+/// Vocabulary; grade B): the default obscurant of a `visibility_m` given without one.
+pub const FOG_BELOW_M: f64 = 1000.0;
+
+/// `[weather]`: rain rate, mm/h, the ground (one of `GROUNDS`), and the visibility (Koschmieder,
+/// m; 0: clear air), what makes it (an index of `OBSCURANTS`) and the sky-to-ground ratio (0:
+/// the senses' default).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct WeatherDef { pub rain_mm_h: f64, pub ground: &'static str }
+pub struct WeatherDef { pub rain_mm_h: f64, pub ground: &'static str, pub visibility_m: f64, pub obscurant: u8, pub sgr: f64 }
 
 /// `sun = { lat, lon, date = "YYYY-MM-DD", time = "HH:MM", utc_offset_h, north_deg }`: the
 /// place (degrees, north and east positive), the date and the local clock time at t = 0, the
@@ -190,21 +199,85 @@ pub struct MapDef {
     pub gaps: Vec<Gap>,
     /// Gaps cut after the forces' firing ports (`after_ports = true`).
     pub late_gaps: Vec<Gap>,
-    /// Walls block movement (rb-core `TerrainRules::walls_block`, docs/09 WP 3.2); default off.
+    /// Walls block movement (rb-core `TerrainRules::walls_block`, docs/09 WP 3.2, docs/36 §10);
+    /// default on: `walls_block = false` needs `walls_block_reason`.
     pub walls_block: bool,
     /// Walls take damage (rb-core `TerrainRules::walls_damage`, docs/14 §12); default off.
     pub walls_damage: bool,
     /// The wood in the map's hedges (rb-core `HedgeWood`): `hedge = "kind"` or a table with a
     /// `kind` and any field overridden; default the `field` kind.
     pub hedge: HedgeWood,
+    /// Fire ports through walls (`[[map.loophole]]`, a building's `loopholes`).
+    pub loopholes: Vec<Loophole>,
+    /// Roofs of the buildings (`[[map.building]] roof`).
+    pub roofs: Vec<Roof>,
+    /// Water (`[[map.water]]`), after the vegetation: its area and depth, m.
+    pub water: Vec<(Area, f64)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Relief { None, OpenField, M(f64) }
 
+/// Where an area entry holds: a formula in x and y (`where`) or a polygon (`polygon = [[x, y],
+/// ...]`, with `holes = [[[x, y], ...], ...]`; the even-odd rule, edges joined last to first).
+#[derive(Clone, Debug)]
+pub enum Area {
+    Formula(Expr),
+    Polygon { ring: Vec<V2>, holes: Vec<Vec<V2>>, lo: V2, hi: V2 },
+}
+
+impl Area {
+    pub fn polygon(ring: Vec<V2>, holes: Vec<Vec<V2>>) -> Area {
+        let mut lo = V2::new(f64::INFINITY, f64::INFINITY);
+        let mut hi = V2::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
+        for p in &ring { lo = V2::new(lo.x.min(p.x), lo.y.min(p.y)); hi = V2::new(hi.x.max(p.x), hi.y.max(p.y)); }
+        Area::Polygon { ring, holes, lo, hi }
+    }
+    pub fn holds(&self, x: f64, y: f64) -> bool {
+        match self {
+            Area::Formula(e) => e.holds(x, y),
+            Area::Polygon { ring, holes, lo, hi } => {
+                if x < lo.x || x > hi.x || y < lo.y || y > hi.y { return false }
+                let inside = |r: &[V2]| {
+                    let mut c = false;
+                    for k in 0..r.len() {
+                        let (a, b) = (r[k], r[(k + 1) % r.len()]);
+                        if (a.y > y) != (b.y > y) && x < a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y) { c = !c }
+                    }
+                    c
+                };
+                inside(ring) && !holes.iter().any(|h| inside(h))
+            }
+        }
+    }
+}
+
+/// An area entry's `where` formula or `polygon` (and `holes`): exactly one of the two.
+fn area(c: &Ctx, v: &Table, vc: &str) -> Result<Area> {
+    match (v.get("where").is_some(), v.get("polygon").is_some()) {
+        (true, false) => { if v.get("holes").is_some() { return err(format!("{vc}.holes: only with polygon")) } Ok(Area::Formula(expr(v, "where", vc)?)) }
+        (false, true) => {
+            let ring = c.points(v, "polygon", vc)?;
+            if ring.len() < 3 { return err(format!("{vc}.polygon: 3 or more points (the last joins the first)")) }
+            let holes = match v.get("holes") {
+                None => vec![],
+                Some(h) => h.as_array().ok_or_else(|| Error(format!("{vc}.holes: a list of rings")))?.iter().enumerate().map(|(i, r)| {
+                    let ctx = format!("{vc}.holes[{i}]");
+                    let pts = r.as_array().ok_or_else(|| Error(format!("{ctx}: a ring of points")))?.iter().enumerate().map(|(j, p)| c.point(p, &format!("{ctx}[{j}]"))).collect::<Result<Vec<_>>>()?;
+                    if pts.len() < 3 { return err(format!("{ctx}: 3 or more points")) }
+                    Ok(pts)
+                }).collect::<Result<Vec<_>>>()?,
+            };
+            Ok(Area::polygon(ring, holes))
+        }
+        (true, true) => err(format!("{vc}: where or polygon, not both")),
+        (false, false) => err(format!("{vc}: where = \"formula in x, y\" or polygon = [[x, y], ...]")),
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Vegetation {
-    pub area: Expr,
+    pub area: Area,
     /// Optics (None: the entry leaves what is there, e.g. a track through a wood).
     pub optics: Option<(f32, f32)>,
     /// Going (trafficability, rb-core terrain `Going`): None keeps the law read from the optics.
@@ -461,6 +534,9 @@ pub struct OutcomeDef {
     pub objective: V2,
     /// Named end conditions, first that holds wins; empty: the built-in rules of `kind`.
     pub ends: Vec<End>,
+    /// `[outcome] run_on_s`: how long the run goes on after an end rule is met, s (the default
+    /// of every rule but the time limit's, and of the built-in rules; 0: it ends then).
+    pub run_on_s: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -469,6 +545,10 @@ pub struct End {
     pub result: &'static str,
     /// All must hold.
     pub when: Vec<Cond>,
+    /// The run goes on this long after the rule is first met, s, and then ends with its result
+    /// (a pursuit, a withdrawal, a consolidation measured; docs/11 §4). The entry's own
+    /// `run_on_s`, else `[outcome] run_on_s`; 0 for a rule with `time_up`.
+    pub run_on_s: f64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -669,7 +749,7 @@ fn height_file(pack: &Pack, t: &Table, width_m: f64, depth_m: f64) -> Result<cra
 
 fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let ctx = "map";
-    c.only(t, &["size_m", "cell_m", "relief", "height", "height_file", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_damage", "hedge", "believed_maps"], ctx);
+    c.only(t, &["size_m", "cell_m", "relief", "height", "height_file", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_block_reason", "walls_damage", "hedge", "believed_maps", "openings", "building", "loophole", "water"], ctx);
     let (width_m, depth_m) = read::pair(read::get(t, "size_m", ctx)?, "map.size_m")?;
     if width_m <= 0.0 || depth_m <= 0.0 || width_m > 20_000.0 || depth_m > 20_000.0 { return err("map.size_m: each side must be in (0, 20000] m") }
     (c.width, c.depth) = (width_m, depth_m);
@@ -684,13 +764,31 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let height_file = t.get("height_file").and_then(|_| c.ok(height_file(c.pack, t, width_m, depth_m)));
     let mut vegetation = vec![];
     for (vc, v) in c.ok(tables(t, "vegetation", ctx)).unwrap_or_default() {
-        c.only(v, &["label", "where", "height_m", "extinction", "kind", "stem_spacing_m", "stem_diam_m", "brush", "ground", "way"], &vc);
-        if let Some(x) = c.ok(vegetation_entry(v, &vc)) { vegetation.push(x) }
+        c.only(v, &["label", "where", "polygon", "holes", "height_m", "extinction", "kind", "stem_spacing_m", "stem_diam_m", "brush", "ground", "way"], &vc);
+        if let Some(x) = c.ok(area(c, v, &vc).and_then(|a| vegetation_entry(v, a, &vc))) { vegetation.push(x) }
     }
     let mut walls = vec![];
     for (wc, w) in c.ok(tables(t, "wall", ctx)).unwrap_or_default() {
         c.only(w, &["label", "from", "to", "height_m", "thickness_m", "material"], &wc);
         if let Some(x) = c.ok((|| Ok(Wall { a: c.point_at(w, "from", &wc)?, b: c.point_at(w, "to", &wc)?, height_m: read::num(w, "height_m", &wc)?, thickness_m: read::num(w, "thickness_m", &wc)?, material: material(read::string(w, "material", &wc)?, &wc)? }))()) { walls.push(x) }
+    }
+    // Buildings (closed outlines with doors, windows, loopholes and a roof), after the walls.
+    let (mut loopholes, mut roofs) = (vec![], vec![]);
+    let openings = match t.get("openings") { None => OPENINGS_DEFAULT, Some(v) => c.ok(openings(v, OPENINGS_DEFAULT, "map.openings")).unwrap_or(OPENINGS_DEFAULT) };
+    for (bc, b) in c.ok(tables(t, "building", ctx)).unwrap_or_default() {
+        c.only(b, &["label", "outline", "height_m", "thickness_m", "material", "roof", "front", "doors", "openings", "loopholes", "loophole"], &bc);
+        if let Some((ws, ls, r)) = c.ok(building(c, b, openings, &bc)) { walls.extend(ws); loopholes.extend(ls); roofs.extend(r); }
+    }
+    for (lc, l) in c.ok(tables(t, "loophole", ctx)).unwrap_or_default() {
+        c.only(l, &["label", "at", "sill_m", "height_m", "width_m"], &lc);
+        if let Some(x) = c.ok((|| { let shape = loophole_shape(l, &lc)?; c.points(l, "at", &lc).map(|at| at.into_iter().map(|p| Loophole { at: p, ..shape }).collect::<Vec<_>>()) })()) { loopholes.extend(x) }
+    }
+    // Water: an area with a depth (men wade: rb-core `wade_foot`), its banks steps of earth
+    // along a polygon's edges, cut at the fords.
+    let mut water = vec![];
+    for (wc, w) in c.ok(tables(t, "water", ctx)).unwrap_or_default() {
+        c.only(w, &["label", "where", "polygon", "holes", "depth_m", "bank_m", "fords", "ford_w_m"], &wc);
+        if let Some((a, d, banks)) = c.ok(water_entry(c, w, &wc)) { water.push((a, d)); walls.extend(banks); }
     }
     // Dug positions in the order their keys first appear in the file.
     let mut excavations = vec![];
@@ -698,10 +796,10 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     for key in keys {
         for (ec, e) in c.ok(tables(t, &key, ctx)).unwrap_or_default() {
             if key == "trench" {
-                c.only(e, &["label", "trace", "zigzag"], &ec);
+                c.only(e, &["label", "trace", "zigzag", "width_m", "depth_m", "parapet_m", "fire_step"], &ec);
                 if let Some((trace, past)) = c.ok(trench(c, e, &ec)) {
                     if let Some(l) = opt_str(e, "label", &ec).ok().flatten() { c.trenches.push(TrenchLine { label: l.to_string(), trace: trace.clone(), past_end_y: past }) }
-                    excavations.push(Excavation::trench(trace));
+                    if let Some(x) = c.ok(trench_profile(e, trace, &ec)) { excavations.push(x) }
                 }
                 continue
             }
@@ -734,11 +832,141 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
         let r = (|| Ok((Gap { material: material(read::string(g, "material", &gc)?, &gc)?, at: c.points(g, "at", &gc)?, width_m: read::num(g, "width_m", &gc)? }, read::opt_bool(g, "after_ports", &gc)?)))();
         if let Some((x, late)) = c.ok(r) { if late { late_gaps.push(x) } else { gaps.push(x) } }
     }
-    let walls_block = c.ok(read::opt_bool(t, "walls_block", ctx)).unwrap_or(false);
+    // Walls block movement unless the file says otherwise, with its reason (docs/36 §10): a wall
+    // a man cannot pass is physics, and what crosses it and how is the wall's own data
+    // (`Wall::climb_s` by material, height and thickness; gaps; vehicles by their `WallPass`).
+    let walls_block = if t.get("walls_block").is_none() { WALLS_BLOCK_DEFAULT } else { c.ok(read::boolean(t, "walls_block", ctx)).unwrap_or(true) };
+    match (walls_block, c.ok(opt_str(t, "walls_block_reason", ctx)).flatten()) {
+        (false, None) if t.get("walls_block").is_some() => { c.ok::<()>(err("map.walls_block = false: walls block movement by default (docs/36 §10); say why this map's walls do not, in map.walls_block_reason = \"...\"")); }
+        (true, Some(_)) => { c.ok::<()>(err("map.walls_block_reason: only with walls_block = false (walls block by default)")); }
+        (false, Some(r)) if r.trim().is_empty() => { c.ok::<()>(err("map.walls_block_reason: empty; say why the walls do not block")); }
+        _ => {}
+    }
     let walls_damage = c.ok(read::opt_bool(t, "walls_damage", ctx)).unwrap_or(false);
     let believed_maps = c.ok(read::opt_bool(t, "believed_maps", ctx)).unwrap_or(false);
     let hedge = match t.get("hedge") { None => HedgeWood::FIELD, Some(v) => c.ok(hedge_wood(v, "map.hedge")).unwrap_or(HedgeWood::FIELD) };
-    Ok(MapDef { width_m, depth_m, cell_m, relief, height, height_file, vegetation, walls, excavations, obstacles, wire_kinds, believed_maps, gaps, late_gaps, walls_block, walls_damage, hedge })
+    Ok(MapDef { width_m, depth_m, cell_m, relief, height, height_file, vegetation, walls, excavations, obstacles, wire_kinds, believed_maps, gaps, late_gaps, walls_block, walls_damage, hedge, loopholes, roofs, water })
+}
+
+/// Openings of a building outline when neither `[map.openings]` nor the building says (rb-core
+/// `Openings`, docs/36 §5): a door 1.0 m wide on the face toward `front` (else the longest
+/// face) and one more per 40 m of outline, a window 1.0 m wide every 4 m of each face with a
+/// 0.9 m sill. Grade D: the usual ground floor of a European farmhouse (W1's proposal); a
+/// building the sources describe otherwise says so (`openings`, `doors`).
+pub const OPENINGS_DEFAULT: Openings = Openings { door_w_m: 1.0, door_per_m: 40.0, window_w_m: 1.0, window_every_m: 4.0, sill_m: 0.9 };
+/// A loophole when the file does not give its shape: the hole's bottom 1.3 m over the ground
+/// (a man standing to fire), 0.3 m high, 0.2 m wide (under a man's shoulders, `MAN_HOLE_M`
+/// 0.6 m). Grade D (K3's proposal, docs/11 §7; Hougoumont's and Rorke's Drift's loopholes were
+/// knocked through with picks and bayonets "as high as a man's chest").
+pub const LOOPHOLE_DEFAULT: Loophole = Loophole { at: V2 { x: 0.0, y: 0.0 }, sill_m: 1.3, height_m: 0.3, width_m: 0.2 };
+
+/// Walls block movement in every map that does not say otherwise (docs/36 §10, K4).
+pub const WALLS_BLOCK_DEFAULT: bool = false;
+
+/// Thickness of a bank drawn as an earth wall along the water's edge, m (grade D: a cut bank
+/// a man scrambles up in a stride or two; its height is the file's `bank_m`).
+pub const BANK_THICKNESS_M: f64 = 1.0;
+/// Width of a ford cut through a bank when the file gives none, m (grade D: a cattle or cart
+/// crossing).
+pub const FORD_W_M: f64 = 5.0;
+
+/// A `[[map.water]]`: its area (`polygon` or `where`), `depth_m`, and with `bank_m` the bank as
+/// earth walls along the polygon's edges (climbed as any earth wall, a vehicle against its
+/// `step_m`), cut `ford_w_m` wide at each of `fords`.
+fn water_entry(c: &Ctx, w: &Table, wc: &str) -> Result<(Area, f64, Vec<Wall>)> {
+    let a = area(c, w, wc)?;
+    let depth = read::num(w, "depth_m", wc)?;
+    if !(0.0..=100.0).contains(&depth) { return err(format!("{wc}.depth_m: {depth}: metres in [0, 100]")) }
+    let bank = opt_num(w, "bank_m", wc)?.unwrap_or(0.0);
+    if !(0.0..=10.0).contains(&bank) { return err(format!("{wc}.bank_m: {bank}: metres in [0, 10]")) }
+    let ford_w = opt_num(w, "ford_w_m", wc)?.unwrap_or(FORD_W_M);
+    let fords = if w.get("fords").is_some() { c.points(w, "fords", wc)? } else { vec![] };
+    let mut walls = vec![];
+    if bank > 0.0 {
+        let Area::Polygon { ring, .. } = &a else { return err(format!("{wc}.bank_m: banks need a polygon (the edge they stand on)")) };
+        for k in 0..ring.len() { walls.push(Wall { a: ring[k], b: ring[(k + 1) % ring.len()], height_m: bank, thickness_m: BANK_THICKNESS_M, material: Material::Earth }); }
+        for f in &fords {
+            if !walls.iter().any(|x| rb_core::geom::point_segment(*f, x.a, x.b).0 <= 1.0) { return err(format!("{wc}.fords: [{}, {}] is not on the bank (within 1 m of the polygon's edge)", f.x, f.y)) }
+            walls = walls.into_iter().flat_map(|x| {
+                let (dist, t) = rb_core::geom::point_segment(*f, x.a, x.b);
+                let len = x.a.dist(x.b);
+                if dist > 1.0 || len < 1e-6 { return vec![x] }
+                let h = 0.5 * ford_w / len;
+                let mut v = vec![];
+                if t - h > 0.0 { v.push(Wall { b: x.a.lerp(x.b, t - h), ..x.clone() }); }
+                if t + h < 1.0 { v.push(Wall { a: x.a.lerp(x.b, t + h), ..x.clone() }); }
+                v
+            }).collect();
+        }
+    } else if !fords.is_empty() { return err(format!("{wc}.fords: only with bank_m (a ford is a gap in the bank)")) }
+    Ok((a, depth, walls))
+}
+
+/// `openings`: `"sealed"` (no door, no window: entered only through a breach) or a table of any
+/// of `door_w_m`, `door_per_m`, `window_w_m`, `window_every_m`, `sill_m` over `base`.
+fn openings(v: &Value, base: Openings, ctx: &str) -> Result<Openings> {
+    if v.as_str() == Some("sealed") { return Ok(Openings::SEALED) }
+    let t = v.as_table().ok_or_else(|| Error(format!("{ctx}: \"sealed\" or a table of door_w_m, door_per_m, window_w_m, window_every_m, sill_m")))?;
+    read::only(t, &["door_w_m", "door_per_m", "window_w_m", "window_every_m", "sill_m"], ctx)?;
+    let mut o = base;
+    for (k, f, lo, hi) in [("door_w_m", &mut o.door_w_m, 0.0, 10.0), ("door_per_m", &mut o.door_per_m, 1.0, 1e6), ("window_w_m", &mut o.window_w_m, 0.0, 10.0), ("window_every_m", &mut o.window_every_m, 0.5, 1e6), ("sill_m", &mut o.sill_m, 0.0, 5.0)] {
+        if let Some(x) = opt_num(t, k, ctx)? { if !(lo..=hi).contains(&x) { return err(format!("{ctx}.{k}: {x}: in [{lo}, {hi}] m")) } *f = x; }
+    }
+    Ok(o)
+}
+
+/// A loophole's shape: `sill_m`, `height_m`, `width_m` over `LOOPHOLE_DEFAULT`.
+fn loophole_shape(t: &Table, ctx: &str) -> Result<Loophole> {
+    let mut l = LOOPHOLE_DEFAULT;
+    for (k, f, lo, hi) in [("sill_m", &mut l.sill_m, 0.0, 5.0), ("height_m", &mut l.height_m, 0.05, 2.0), ("width_m", &mut l.width_m, 0.02, 0.59)] {
+        if let Some(x) = opt_num(t, k, ctx)? { if !(lo..=hi).contains(&x) { return err(format!("{ctx}.{k}: {x}: in [{lo}, {hi}] m (a hole a man can pass is a window or a door)")) } *f = x; }
+    }
+    Ok(l)
+}
+
+/// A `[[map.building]]`: the walls of its outline with its openings (rb-core `outline_walls`),
+/// door gaps at `doors` (then the rule gives no door of its own), its loopholes, and its roof.
+fn building(c: &Ctx, b: &Table, base: Openings, bc: &str) -> Result<(Vec<Wall>, Vec<Loophole>, Option<Roof>)> {
+    let outline = c.points(b, "outline", bc)?;
+    if outline.len() < 3 { return err(format!("{bc}.outline: a closed ring needs 3 or more points (the last joins the first)")) }
+    let height_m = read::num(b, "height_m", bc)?;
+    let thickness_m = read::num(b, "thickness_m", bc)?;
+    if !(0.5..=60.0).contains(&height_m) || !(0.05..=5.0).contains(&thickness_m) { return err(format!("{bc}: height_m in [0.5, 60], thickness_m in [0.05, 5] m")) }
+    let material = material(opt_str(b, "material", bc)?.unwrap_or("stone"), bc)?;
+    if material == Material::Hedge { return err(format!("{bc}.material: a building of stone, brick, earth or timber")) }
+    let mut o = match b.get("openings") { None => base, Some(v) => openings(v, base, &format!("{bc}.openings"))? };
+    let doors = if b.get("doors").is_some() { c.points(b, "doors", bc)? } else { vec![] };
+    let door_w = o.door_w_m;
+    if !doors.is_empty() { if door_w <= 0.0 { return err(format!("{bc}.doors: the openings give doors no width (door_w_m)")) } o.door_w_m = 0.0; }
+    let front = c.opt_point(b, "front", bc)?;
+    let mut walls = rb_core::terrain::outline_walls(&outline, height_m, thickness_m, material, &o, front);
+    for d in &doors {
+        if !walls.iter().any(|w| rb_core::geom::point_segment(*d, w.a, w.b).0 <= 1.0) { return err(format!("{bc}.doors: [{}, {}] is not on the outline (within 1 m)", d.x, d.y)) }
+        walls = walls.into_iter().flat_map(|w| {
+            let (dist, t) = rb_core::geom::point_segment(*d, w.a, w.b);
+            let len = w.a.dist(w.b);
+            if dist > 1.0 || len < 1e-6 { return vec![w] }
+            let h = 0.5 * door_w / len;
+            let mut v = vec![];
+            if t - h > 0.0 { v.push(Wall { b: w.a.lerp(w.b, t - h), ..w.clone() }); }
+            if t + h < 1.0 { v.push(Wall { a: w.a.lerp(w.b, t + h), ..w.clone() }); }
+            v
+        }).collect();
+    }
+    let shape = match b.get("loophole") { None => LOOPHOLE_DEFAULT, Some(v) => loophole_shape(v.as_table().ok_or_else(|| Error(format!("{bc}.loophole: a table of sill_m, height_m, width_m")))?, &format!("{bc}.loophole"))? };
+    let at = if b.get("loopholes").is_some() { c.points(b, "loopholes", bc)? } else { vec![] };
+    let mut loopholes = vec![];
+    for p in at {
+        let Some(w) = walls.iter().filter(|w| w.height_m >= shape.sill_m + shape.height_m).min_by(|x, y| rb_core::geom::point_segment(p, x.a, x.b).0.total_cmp(&rb_core::geom::point_segment(p, y.a, y.b).0)) else { return err(format!("{bc}.loopholes: no wall high enough")) };
+        let (d, t) = rb_core::geom::point_segment(p, w.a, w.b);
+        if d > 1.0 { return err(format!("{bc}.loopholes: [{}, {}] is not on a full-height piece of the outline (within 1 m; not in a door or window)", p.x, p.y)) }
+        loopholes.push(Loophole { at: w.a.lerp(w.b, t), ..shape });
+    }
+    let roof = match opt_str(b, "roof", bc)?.unwrap_or("tile") {
+        "none" => None,
+        r => Some(Roof::new(outline, height_m, RoofKind::named(r).ok_or_else(|| Error(format!("{bc}.roof {r:?}: none or one of {}", rb_core::terrain::ROOF_KINDS.join(", "))))?)),
+    };
+    Ok((walls, loopholes, roof))
 }
 
 /// `[map] hedge`: a kind's name (`HEDGE_KINDS`), or a table with an optional `kind` (default
@@ -760,8 +988,7 @@ fn hedge_wood(v: &Value, ctx: &str) -> Result<HedgeWood> {
 
 /// A `[[map.vegetation]]` entry: optics (`height_m`, `extinction`, both or neither) and going
 /// (`kind` with its defaults, each field overridable; docs/14 §11). One of the two is needed.
-fn vegetation_entry(v: &Table, vc: &str) -> Result<Vegetation> {
-    let area = expr(v, "where", vc)?;
+fn vegetation_entry(v: &Table, area: Area, vc: &str) -> Result<Vegetation> {
     let optics = match (v.get("height_m").is_some(), v.get("extinction").is_some()) {
         (true, true) => {
             let (h, k) = (num32(v, "height_m", vc)?, num32(v, "extinction", vc)?);
@@ -789,6 +1016,26 @@ fn vegetation_entry(v: &Table, vc: &str) -> Result<Vegetation> {
     };
     if optics.is_none() && going.is_none() { return err(format!("{vc}: give height_m and extinction, or a kind (going), or both")) }
     Ok(Vegetation { area, optics, going })
+}
+
+/// A cut along a trace with its profile (docs/11 §2.3): `width_m` at the top, `depth_m` of the
+/// floor, `parapet_m` of spoil, `fire_step`; each absent key the fire trench's (rb-core
+/// `Excavation::trench`, FM 5-15: 1.2 m, 1.5 m, 0.3 m, a fire step). An anti-tank ditch or a
+/// sunken road is a cut wider than a hull spans (platform `trench_m`: the hull stops at the
+/// lip and its route goes round, docs/33 §8).
+fn trench_profile(e: &Table, trace: Vec<V2>, ec: &str) -> Result<Excavation> {
+    let d = Excavation::trench(trace.clone());
+    let num = |k: &str, lo: f64, hi: f64, def: f64| -> Result<f64> {
+        match opt_num(e, k, ec)? {
+            None => Ok(def),
+            Some(x) if (lo..=hi).contains(&x) => Ok(x),
+            Some(x) => err(format!("{ec}.{k}: {x}: metres in [{lo}, {hi}]")),
+        }
+    };
+    let (w, dp, pa) = (num("width_m", 0.3, 30.0, d.width_m)?, num("depth_m", 0.1, 10.0, d.depth_m)?, num("parapet_m", 0.0, 3.0, d.parapet_height_m)?);
+    let step = if e.get("fire_step").is_some() { read::boolean(e, "fire_step", ec)? } else { d.has_fire_step };
+    if [("width_m", w), ("depth_m", dp), ("parapet_m", pa)].iter().all(|(k, _)| e.get(k).is_none()) && e.get("fire_step").is_none() { return Ok(d) }
+    Ok(Excavation::new(d.kind, trace, w, dp, pa, step, 0.0))
 }
 
 /// A trench's centre line: `trace = [[x, y], ...]`, or `zigzag = { from, to, legs, swing_m }`
@@ -1224,20 +1471,31 @@ const CONDS: &[&str] = &["time_up", "after_s", "able_below", "near", "clear", "v
 
 fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
     let ctx = "outcome";
-    c.only(t, &["kind", "attacker", "objective", "end"], ctx);
+    c.only(t, &["kind", "attacker", "objective", "end", "run_on_s"], ctx);
+    let run_on = |e: &Table, ec: &str| -> Result<Option<f64>> {
+        match opt_num(e, "run_on_s", ec)? {
+            Some(x) if !(0.0..=86_400.0).contains(&x) => err(format!("{ec}.run_on_s: {x}: seconds the run goes on after the rule is met, in [0, 86400]")),
+            x => Ok(x),
+        }
+    };
+    let run_on_s = c.ok(run_on(t, ctx)).flatten().unwrap_or(0.0);
     let kind = read::string(t, "kind", ctx)?;
     let kind = KINDS.iter().find(|k| **k == kind).copied().ok_or_else(|| Error(format!("outcome.kind: {kind:?}: one of {}", KINDS.join(", "))));
     let kind = c.ok(kind);
     let mut ends = vec![];
     for (ec, e) in c.ok(tables(t, "end", ctx)).unwrap_or_default() {
-        let mut known = vec!["label", "result"];
+        let mut known = vec!["label", "result", "run_on_s"];
         known.extend_from_slice(CONDS);
         c.only(e, &known, &ec);
         let r = (|| {
             let result = read::string(e, "result", &ec)?;
             let result = RESULTS.iter().find(|r| **r == result).copied().ok_or_else(|| Error(format!("{ec}.result: {result:?}: one of {}", RESULTS.join(", "))))?;
             let when = e.entries.iter().filter(|(k, _)| CONDS.contains(&k.as_str())).filter_map(|(k, v)| c.ok(cond(c, k, v, &ec))).collect::<Vec<_>>();
-            Ok(End { label: opt_str(e, "label", &ec)?.unwrap_or(""), result, when })
+            let own = run_on(e, &ec)?;
+            let timed = when.contains(&Cond::TimeUp);
+            if timed && own.is_some_and(|x| x > 0.0) { return err(format!("{ec}.run_on_s: a rule with time_up cannot run on (the time limit ends the run)")) }
+            let run_on_s = if timed { 0.0 } else { own.unwrap_or(run_on_s) };
+            Ok(End { label: opt_str(e, "label", &ec)?.unwrap_or(""), result, when, run_on_s })
         })();
         if let Some(x) = c.ok(r) { ends.push(x) }
     }
@@ -1247,7 +1505,7 @@ fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
     let attacker = c.ok(c.side(read::get(t, "attacker", ctx)?, "outcome.attacker"));
     let objective = c.ok(c.point_at(t, "objective", ctx));
     match (kind, attacker, objective) {
-        (Some(kind), Some(attacker), Some(objective)) => Ok(OutcomeDef { kind, attacker, objective, ends }),
+        (Some(kind), Some(attacker), Some(objective)) => Ok(OutcomeDef { kind, attacker, objective, ends, run_on_s }),
         _ => err(""),
     }
 }
@@ -1384,10 +1642,20 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         Some(LightChangeDef { to, from_s, to_s })
     });
     let weather = t.get("weather").and_then(|v| c.ok(v.as_table().ok_or_else(|| Error("weather: expected a table".into())))).and_then(|wt| {
-        c.only(wt, &["rain_mm_h", "ground"], "weather");
+        c.only(wt, &["rain_mm_h", "ground", "visibility_m", "obscurant", "sgr"], "weather");
+        let vis = c.ok(opt_num(wt, "visibility_m", "weather").and_then(|x| match x { Some(v) if !(10.0..=100_000.0).contains(&v) => err(format!("weather.visibility_m: {v}: metres in [10, 100000] (Koschmieder: the range a black object on the horizon is just seen at; leave it out for clear air)")), x => Ok(x.unwrap_or(0.0)) }))?;
+        let obscurant = c.ok(match opt_str(wt, "obscurant", "weather") {
+            Ok(Some(_)) if vis <= 0.0 => err("weather.obscurant: only with visibility_m"),
+            Ok(Some(o)) => OBSCURANTS.iter().position(|x| *x == o).map(|i| i as u8).ok_or_else(|| Error(format!("weather.obscurant {o:?}: one of {}", OBSCURANTS.join(", ")))),
+            // Fog is a visibility under 1 km in suspended droplets, mist or haze above it (WMO,
+            // International Meteorological Vocabulary; grade B).
+            Ok(None) => Ok(if vis > 0.0 && vis < FOG_BELOW_M { 1 } else { 0 }),
+            Err(e) => Err(e),
+        })?;
+        let sgr = c.ok(opt_num(wt, "sgr", "weather").and_then(|x| match x { Some(v) if !(0.5..=50.0).contains(&v) => err(format!("weather.sgr: {v}: the sky-to-ground ratio, 0.5-50 (V&J 2004 Table 8.1: desert 1.4 clear, 7 overcast; forest 5 / 25; typical 3)")), x => Ok(x.unwrap_or(0.0)) }))?;
         let rain_mm_h = c.ok(opt_num(wt, "rain_mm_h", "weather").and_then(|x| if x.unwrap_or(0.0) >= 0.0 { Ok(x.unwrap_or(0.0)) } else { err("weather.rain_mm_h: not negative") }))?;
         let ground = c.ok(opt_str(wt, "ground", "weather").and_then(|g| { let g = g.unwrap_or("normal"); GROUNDS.iter().find(|x| **x == g).copied().ok_or_else(|| Error(format!("weather.ground {g:?}: one of {}", GROUNDS.join(", ")))) }))?;
-        Some(WeatherDef { rain_mm_h, ground })
+        Some(WeatherDef { rain_mm_h, ground, visibility_m: vis, obscurant, sgr })
     });
     let sun = t.get("sun").and_then(|v| c.ok(v.as_table().ok_or_else(|| Error("sun: expected a table".into())).and_then(sun_def)));
     let fires = fires(c, t);
@@ -1477,5 +1745,104 @@ objective = [50, 300]
             assert!(e.contains(want), "missing {want:?} in:\n{e}");
         }
         assert!(e.lines().count() >= 6, "{e}");
+    }
+
+    fn parse_src(body: &str) -> std::result::Result<ScenarioDef, String> {
+        let pack = crate::builtin("1944").unwrap();
+        let src = format!("order = 1\ntitle = \"t\"\nsummary = \"s\"\nsection = \"drill\"\n{body}\n[[force]]\nunit = \"us_platoon\"\nlayout = \"squad_file\"\nat = [50, 150]\nfacing = \"north\"\n[outcome]\nkind = \"exercise\"\nattacker = \"us\"\nobjective = [50, 190]\n");
+        let t: &'static Table = Box::leak(Box::new(crate::toml::parse(&src).unwrap()));
+        parse(pack, "scenarios/x.toml", t).map_err(|e| e.0)
+    }
+
+    /// Walls block unless the file says why not (docs/36 §10); the reason goes only with false.
+    #[test]
+    fn walls_block_default_and_its_exception() {
+        let m = "[map]\nsize_m = [100, 200]\ncell_m = 4\n";
+        assert_eq!(parse_src(m).unwrap().map.walls_block, WALLS_BLOCK_DEFAULT);
+        let e = parse_src(&format!("{m}walls_block = false\n")).unwrap_err();
+        assert!(e.contains("walls_block_reason"), "{e}");
+        let d = parse_src(&format!("{m}walls_block = false\nwalls_block_reason = \"a test bed\"\n")).unwrap();
+        assert!(!d.map.walls_block);
+        let e = parse_src(&format!("{m}walls_block = true\nwalls_block_reason = \"x\"\n")).unwrap_err();
+        assert!(e.contains("only with walls_block = false"), "{e}");
+    }
+
+    /// A building: walls of its outline with a door where the file puts it, windows by the
+    /// rule, loopholes on full-height pieces, a roof; a polygon area; water with banks and a
+    /// ford; a trench's profile; the weather's visibility and its default obscurant.
+    #[test]
+    fn buildings_water_trench_and_weather() {
+        let d = parse_src(r#"[weather]
+visibility_m = 400
+[map]
+size_m = [100, 200]
+cell_m = 4
+[[map.vegetation]]
+label = "copse"
+polygon = [[10, 10], [30, 10], [30, 30], [10, 30]]
+holes = [[[15, 15], [20, 15], [20, 20]]]
+height_m = 8
+extinction = 0.12
+[[map.building]]
+label = "store"
+outline = [[40, 60], [64, 60], [64, 72], [40, 72]]
+height_m = 4
+thickness_m = 0.5
+material = "brick"
+roof = "thatch"
+doors = [[52, 60]]
+openings = { window_w_m = 0 }
+loopholes = [[46, 72], [58, 72]]
+[[map.water]]
+label = "stream"
+polygon = [[0, 100], [100, 100], [100, 108], [0, 108]]
+depth_m = 0.9
+bank_m = 1.5
+fords = [[50, 100], [50, 108]]
+[[map.trench]]
+label = "anti-tank ditch"
+trace = [[0, 130], [100, 130]]
+width_m = 4.5
+depth_m = 2.5
+fire_step = false
+"#).unwrap();
+        let m = &d.map;
+        assert!(m.vegetation[0].area.holds(12.0, 12.0) && !m.vegetation[0].area.holds(19.0, 16.0) && !m.vegetation[0].area.holds(35.0, 12.0));
+        // the store: a ring of 4 faces, the south face split by the door: 5 pieces, no window
+        let store: Vec<&Wall> = m.walls.iter().filter(|w| w.material == Material::Brick).collect();
+        assert_eq!(store.len(), 5, "{store:?}");
+        assert!(store.iter().all(|w| w.height_m == 4.0));
+        assert_eq!(m.loopholes.len(), 2);
+        assert!((m.loopholes[0].at.y - 72.0).abs() < 1e-9 && m.loopholes[0].sill_m == 1.3 && m.loopholes[0].width_m == 0.2);
+        assert_eq!(m.roofs.len(), 1);
+        assert!(m.roofs[0].kind.burns() && m.roofs[0].covers(V2::new(50.0, 65.0)) && !m.roofs[0].covers(V2::new(30.0, 65.0)));
+        // the stream: 4 bank pieces round it, the two long ones cut at the fords: 6
+        let banks: Vec<&Wall> = m.walls.iter().filter(|w| w.material == Material::Earth).collect();
+        assert_eq!(banks.len(), 6, "{banks:?}");
+        assert_eq!(m.water.len(), 1);
+        assert!(m.water[0].0.holds(50.0, 104.0) && m.water[0].1 == 0.9);
+        let ditch = m.excavations.last().unwrap();
+        assert!(ditch.width_m == 4.5 && ditch.depth_m == 2.5 && !ditch.has_fire_step);
+        let w = d.weather.unwrap();
+        assert!(w.visibility_m == 400.0 && OBSCURANTS[w.obscurant as usize] == "fog" && w.rain_mm_h == 0.0);
+        // bad input, one line each
+        let e = parse_src("[weather]\nobscurant = \"fog\"\n[map]\nsize_m = [100, 200]\n[[map.building]]\noutline = [[1, 1], [5, 1]]\nheight_m = 3\nthickness_m = 0.5\n[[map.water]]\nwhere = \"y < 5\"\ndepth_m = 1\nbank_m = 1\n[[map.trench]]\ntrace = [[0, 50], [10, 50]]\nwidth_m = 99\n").unwrap_err();
+        for want in ["weather.obscurant: only with visibility_m", "outline: a closed ring needs 3", "banks need a polygon", "width_m: 99"] { assert!(e.contains(want), "missing {want:?} in:\n{e}"); }
+    }
+
+    /// `run_on_s`: per rule, else the outcome's; never on the time limit's rule.
+    #[test]
+    fn run_on_per_rule_and_default() {
+        let m = "[map]\nsize_m = [100, 200]\ncell_m = 4\n";
+        let pack = crate::builtin("1944").unwrap();
+        let src = format!("order = 1\ntitle = \"t\"\nsummary = \"s\"\nsection = \"drill\"\n{m}[[force]]\nunit = \"us_platoon\"\nlayout = \"squad_file\"\nat = [50, 150]\nfacing = \"north\"\n[outcome]\nkind = \"attack\"\nattacker = \"us\"\nobjective = [50, 190]\nrun_on_s = 600\n[[outcome.end]]\nresult = \"defender_broken\"\nable_below = {{ side = \"defender\", share = 0.25 }}\n[[outcome.end]]\nresult = \"attacker_broken\"\nable_below = {{ side = \"attacker\", share = 0.25 }}\nrun_on_s = 120\n[[outcome.end]]\nresult = \"time_limit\"\ntime_up = true\n");
+        let t: &'static Table = Box::leak(Box::new(crate::toml::parse(&src).unwrap()));
+        let d = parse(pack, "scenarios/x.toml", t).unwrap();
+        let r: Vec<f64> = d.outcome.ends.iter().map(|e| e.run_on_s).collect();
+        assert_eq!(r, vec![600.0, 120.0, 0.0]);
+        assert_eq!(d.outcome.run_on_s, 600.0);
+        let bad = src.replace("time_up = true\n", "time_up = true\nrun_on_s = 5\n");
+        let t: &'static Table = Box::leak(Box::new(crate::toml::parse(&bad).unwrap()));
+        assert!(parse(pack, "scenarios/x.toml", t).unwrap_err().0.contains("cannot run on"));
     }
 }

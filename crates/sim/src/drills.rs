@@ -25,134 +25,26 @@
 //! (it is not in the units), but acts only on bodies (a wound from the body model, or death). The
 //! units learn of it as they would of a real casualty, by seeing him fall or hearing him call.
 use crate::experiment::Experiment;
-use crate::pack;
 use crate::scenario::*;
-use crate::scenarios::era1944::sides::{GER, US};
+use crate::scenarios::era1944::sides::US;
 use crate::stats::{Outcome, RunSummary};
 use crate::Sim;
 use rb_core::body::{Consciousness, Mechanism, Region};
 use rb_core::c2::{Order, Task, Trigger};
 use rb_core::events::Event;
 use rb_core::org::{Billet, Echelon, Formation};
-use rb_core::person::Pace;
 use rb_core::ports::Hit;
-use rb_core::terrain::{Material, Terrain, Wall};
+use rb_core::terrain::Terrain;
 use rb_core::world::World;
 use rb_core::{PersonId, Rng, Side, UnitId, V2};
 use std::collections::BTreeMap;
-use std::f64::consts::FRAC_PI_2;
-
-/// Start line and direction of every drill: the units start near y = 100 facing north.
-const START_Y: f64 = 100.0;
-/// Destination of the movement drills, m north of the start (~11 min at the walk).
-const MOVE_M: f64 = 1000.0;
-/// Marked objective of the platoon attack drills, 450 m north (the squad's fire and movement
-/// drills, data files, have theirs 300 m north).
-pub const ATTACK_OBJ: V2 = V2 { x: 300.0, y: 550.0 };
-pub const MOVE_TO: V2 = V2 { x: 300.0, y: START_Y + MOVE_M };
 
 /// A training-field drill: a scenario of section `Drill`, whatever its name (a copy of a drill
 /// file under another name is the same drill).
 pub fn is_drill(sc: &Scenario) -> bool { sc.section == Section::Drill }
 
-/// The training field, 600 × 1300 m, open: farmland micro-relief and a long gentle rise.
-pub fn field_open() -> Terrain {
-    let mut t = Terrain::flat(600.0, 1300.0, 4.0);
-    t.relief_m = rb_core::terrain::RELIEF_OPEN_FIELD.v();
-    for j in 0..t.ny { for i in 0..t.nx {
-        let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
-        t.height_m[j * t.nx + i] = (0.004 * y + 0.6 * (x / 110.0).sin() * (y / 190.0).cos()) as f32;
-    }}
-    t
-}
-
-/// The training field with mixed ground on the line of march: a copse astride it, a field of
-/// standing wheat, a stone wall and a hedgerow bank across it (walls do not stop movement in the
-/// model), and a fold of ground.
-pub fn field_mixed() -> Terrain {
-    let mut t = field_open();
-    for j in 0..t.ny { for i in 0..t.nx {
-        let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
-        let k = j * t.nx + i;
-        t.height_m[k] += (4.0 * (-((y - 820.0) / 60.0).powi(2)).exp()) as f32;
-        if (x - 330.0).hypot(y - 330.0) < 45.0 { t.veg_height_m[k] = 8.0; t.veg_extinction[k] = 0.14; } // copse
-        if (520.0..640.0).contains(&y) { t.veg_height_m[k] = 0.9; t.veg_extinction[k] = 0.04; } // wheat
-    }}
-    t.walls.push(Wall { a: V2::new(150.0, 450.0), b: V2::new(450.0, 452.0), height_m: 1.0, thickness_m: 0.5, material: Material::Stone });
-    t.walls.push(Wall { a: V2::new(80.0, 900.0), b: V2::new(520.0, 900.0), height_m: 1.0, thickness_m: 1.8, material: Material::Earth });
-    t.walls.push(Wall { a: V2::new(80.0, 900.0), b: V2::new(520.0, 900.0), height_m: 2.8, thickness_m: 1.5, material: Material::Hedge });
-    t.cut_gaps(Material::Hedge, &[V2::new(300.0, 900.0)], 4.0);
-    t
-}
-
-fn drill_world(cfg: &ScenarioConfig, terrain: &Terrain, blank: bool) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
-    w.blank_fire = blank;
-    w
-}
-
-/// A lone squad of the era pack's organisation table `org` (its first squad: name, roster
-/// with every member, grenades), in file at 10 m from `base`, facing north. US: the 12-man
-/// rifle squad (FM 7-10, 1944); German: the 10-man Gruppe in Reihe.
-fn lone_squad(b: &mut Builder, org: &str, base: V2, cfg: &ScenarioConfig) -> UnitId {
-    let era = pack::current();
-    let t = era.unit(org);
-    let side = era.side_of(t.army);
-    let q = cfg.quality(side);
-    let sqs = &t.squads;
-    let sq = b.unit(sqs.names[0], side, sqs.echelon, None, era.signals(side), q);
-    b.w.unit_mut(sq).formation = Formation::File;
-    for (i, m) in sqs.group.roster(&|_| false).into_iter().enumerate() {
-        let j = b.jitter(0.5);
-        b.person(sq, m.role, m.weapon, m.spare, sqs.group.grenades, base - V2::new(0.0, i as f64 * 10.0) + j, FRAC_PI_2, q);
-    }
-    sq
-}
-
-/// Orders held by `unit`'s leader from the start, each in force from its time (the exercise
-/// briefing). `issued_at` is the trigger time, so the latest triggered is the one in force.
-fn timetable(w: &mut World, unit: UnitId, steps: &[(f64, Task)]) {
-    let leader = w.unit_leader(unit).expect("unit has a leader");
-    for (k, (at, task)) in steps.iter().enumerate() {
-        let trigger = if *at <= 0.0 { Trigger::Now } else { Trigger::AtTime(*at) };
-        let o = Order { id: 5000 + 100 * unit.0 as u64 + k as u64, issuer: leader, to: unit, task: task.clone(), trigger, fire_at_will: true, issued_at: *at };
-        w.unit_mut(unit).orders.push(o.clone());
-        w.person_mut(leader).belief.orders.push(o);
-    }
-}
-
-fn mv(f: Formation) -> Task { Task::Move { to: MOVE_TO, formation: f, pace: Pace::Walk } }
-
-/// US squad timetable (FM 21-100, 1941; FM 22-5; FM 7-10, 1944): squad column, wedge, halt,
-/// resume, as skirmishers, column. German (H.Dv. 130/2a): Reihe, Schützenkette, halt, resume,
-/// Reihe. Both squad drills use the same times.
-fn squad_steps(side: Side) -> Vec<(f64, Task)> {
-    let open = if side == US { Formation::Wedge } else { Formation::Skirmish };
-    vec![(0.0, mv(Formation::File)), (120.0, mv(open)), (240.0, Task::Halt), (270.0, mv(open)), (330.0, mv(Formation::Skirmish)), (450.0, mv(Formation::File))]
-}
-
-fn squad_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
-    let mut w = drill_world(cfg, terrain, false);
-    let sq = { let mut b = Builder::new(&mut w); lone_squad(&mut b, if side == US { "us_platoon" } else { "german_platoon" }, V2::new(300.0, START_Y), cfg) };
-    timetable(&mut w, sq, &squad_steps(side));
-    w
-}
-pub fn drill_squad_us(cfg: &ScenarioConfig, t: &Terrain) -> World { squad_drill(cfg, t, US) }
-pub fn drill_squad_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { squad_drill(cfg, t, GER) }
-
-/// Platoon attack on a marked objective 450 m ahead, blank fire: the platoon leader's own plan
-/// (base of fire + manoeuvre, assault, consolidation).
-fn attack_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
-    let mut w = drill_world(cfg, terrain, true);
-    let plt = { let mut b = Builder::new(&mut w); build_unit(&mut b, if side == US { "us_platoon" } else { "german_platoon" }, V2::new(300.0, START_Y), FRAC_PI_2, Some(120.0), cfg) };
-    timetable(&mut w, plt, &[(0.0, Task::Assault { obj: ATTACK_OBJ })]);
-    w
-}
-pub fn drill_attack_us(cfg: &ScenarioConfig, t: &Terrain) -> World { attack_drill(cfg, t, US) }
-pub fn drill_attack_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { attack_drill(cfg, t, GER) }
-
 /// The training-field drills: the finished scenarios of section `Drill` (the pack's
-/// `drill-*.toml` scenario files and the files under src/scenarios/1944/drills/), in registry
+/// `drill-*.toml` scenario files), in registry
 /// order.
 pub fn registry() -> Vec<Scenario> { crate::scenario::ready().into_iter().filter(|s| s.section == Section::Drill).collect() }
 

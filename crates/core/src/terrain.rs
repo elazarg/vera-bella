@@ -265,6 +265,93 @@ pub fn outline_walls(pts: &[V2], height_m: f64, thickness_m: f64, material: Mate
     out
 }
 
+// ------------------------------------------------------------------ loopholes and roofs
+//
+// A loophole is a fire port through a wall that a man cannot pass (docs/36 §5, §9): the wall
+// stays whole for movement (the router and the body see the wall), and a line of sight or fire
+// passes the wall only through the hole: within its height (`sill_m` to `sill_m + height_m`
+// over the ground at the wall) and through both faces within its width, so its field of view
+// narrows with the wall's thickness (a 0.2 m hole through 0.6 m of wall: about ±18°). Hougoumont's
+// garden wall and Rorke's Drift's hospital and store were loopholed this way (docs/36 §5;
+// docs/43 §1.3). A roof is the top of a building: it stops sight from above into the building
+// (a slab at the eaves over the outline); what it does to a falling round is the fire model's
+// (`Terrain::roof_over`), and whether it burns is data only (`RoofKind::burns`).
+
+/// A fire port through a wall at `at` (a point on the wall's centre line).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Loophole {
+    pub at: V2,
+    /// Height of the hole's bottom over the ground at the wall, m.
+    pub sill_m: f64,
+    /// Height of the hole, m.
+    pub height_m: f64,
+    /// Width of the hole, m (under a man's shoulders: he cannot pass it).
+    pub width_m: f64,
+}
+
+/// What a roof is made of (data only: whether it burns; the fire model reads the rest).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoofKind { Thatch, Timber, Tile, Slate, Iron, Concrete }
+
+pub const ROOF_KINDS: &[&str] = &["thatch", "timber", "tile", "slate", "iron", "concrete"];
+
+impl RoofKind {
+    pub fn named(s: &str) -> Option<RoofKind> {
+        Some(match s { "thatch" => RoofKind::Thatch, "timber" => RoofKind::Timber, "tile" => RoofKind::Tile, "slate" => RoofKind::Slate, "iron" => RoofKind::Iron, "concrete" => RoofKind::Concrete, _ => return None })
+    }
+    /// Thatch and shingle or plank roofs burn (Rorke's Drift's hospital, 1879; grade A for the
+    /// kind); tile, slate, corrugated iron and concrete do not.
+    pub fn burns(self) -> bool { matches!(self, RoofKind::Thatch | RoofKind::Timber) }
+}
+
+/// A roof over a closed outline, at `eaves_m` over the ground (the walls' height).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Roof {
+    pub outline: Vec<V2>,
+    pub eaves_m: f64,
+    pub kind: RoofKind,
+    /// Bounding box of the outline (min, max).
+    pub bbox: (V2, V2),
+}
+
+impl Roof {
+    pub fn new(outline: Vec<V2>, eaves_m: f64, kind: RoofKind) -> Roof {
+        let mut lo = V2::new(f64::INFINITY, f64::INFINITY);
+        let mut hi = V2::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
+        for p in &outline { lo = V2::new(lo.x.min(p.x), lo.y.min(p.y)); hi = V2::new(hi.x.max(p.x), hi.y.max(p.y)); }
+        Roof { outline, eaves_m, kind, bbox: (lo, hi) }
+    }
+    /// Is p under the roof (inside the outline; even-odd rule)?
+    pub fn covers(&self, p: V2) -> bool {
+        if p.x < self.bbox.0.x || p.x > self.bbox.1.x || p.y < self.bbox.0.y || p.y > self.bbox.1.y { return false }
+        let n = self.outline.len();
+        let mut inside = false;
+        for k in 0..n {
+            let (a, b) = (self.outline[k], self.outline[(k + 1) % n]);
+            if (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y) { inside = !inside }
+        }
+        inside
+    }
+}
+
+impl Loophole {
+    /// Does the line a→b cross wall `w` through this hole? `t`, `u`: where it crosses the wall's
+    /// centre line (along a→b, along the wall), `z` its height there, `g` the ground there.
+    pub fn passes(&self, w: &Wall, a: V2, b: V2, u: f64, z: f64, g: f64) -> bool {
+        if z < g + self.sill_m || z > g + self.sill_m + self.height_m { return false }
+        let wd = (w.b - w.a).norm();
+        let (d, _) = crate::geom::point_segment(self.at, w.a, w.b);
+        if d > 0.5 * w.thickness_m + 0.05 { return false }
+        let p = w.a.lerp(w.b, u);
+        let along = (p - self.at).dot(wd).abs();
+        let dir = (b - a).norm();
+        let cos = dir.dot(wd.perp()).abs();
+        if cos < 1e-6 { return false }
+        let tan = dir.dot(wd).abs() / cos;
+        along + 0.5 * w.thickness_m * tan <= 0.5 * self.width_m
+    }
+}
+
 // ------------------------------------------------------------------ excavations
 //
 // Dug positions: foxholes, trenches, weapon pits. A man in one stands on its floor (or on its
@@ -491,6 +578,10 @@ pub struct Terrain {
     pub wall_damage: Vec<WallDamage>,
     /// The wood in the map's hedges (`HedgeWood`): stems and trunks that stop or turn rounds.
     pub hedge: HedgeWood,
+    /// Fire ports through walls (`Loophole`); empty: every wall is whole to sight and fire.
+    pub loopholes: Vec<Loophole>,
+    /// Roofs over buildings (`Roof`); empty: nothing over any outline.
+    pub roofs: Vec<Roof>,
 }
 
 // ------------------------------------------------------------------ going (trafficability)
@@ -561,6 +652,24 @@ impl Going {
         let stems = if self.stem_spacing_m > 0.0 { 0.5 / self.stem_spacing_m.max(0.5) } else { 0.0 };
         self.ground / (1.0 + 2.0 * self.brush + stems)
     }
+}
+
+/// A man wading: his speed over his speed on firm ground at water `depth_m` deep (piecewise
+/// linear between the points; past the last he swims or is carried: the floor of `Going::ground`).
+/// Grade D: walking in water at a self-selected pace falls to about half the speed on land at
+/// waist depth (aquatic-treadmill and pool studies, e.g. Masumoto et al. 2004, Barela et al.
+/// 2006: 0.5-0.7 m/s against 1.2-1.4 m/s); knee-deep water costs about a quarter; at chest
+/// depth a loaded man barely keeps his feet (field manuals' fording limit, FM 90-13: men wade
+/// to about 1.2 m with equipment held up). Read by `[[map.water]]` (rb-data scenario).
+pub const WADE_FOOT: [(f64, f64); 6] = [(0.0, 1.0), (0.2, 0.9), (0.5, 0.72), (0.9, 0.5), (1.3, 0.25), (1.5, 0.05)];
+
+/// `WADE_FOOT` at a depth, m.
+pub fn wade_foot(depth_m: f64) -> f64 {
+    let d = depth_m.max(0.0);
+    for w in WADE_FOOT.windows(2) {
+        if d <= w[1].0 { return w[0].1 + (w[1].1 - w[0].1) * (d - w[0].0) / (w[1].0 - w[0].0) }
+    }
+    WADE_FOOT[WADE_FOOT.len() - 1].1
 }
 
 /// The law of men's speed in vegetation before going existed (from the optics): kept for cells
@@ -782,7 +891,7 @@ impl Terrain {
     pub fn flat(width_m: f64, height_m: f64, cell_m: f64) -> Terrain {
         let nx = (width_m / cell_m).ceil() as usize + 1;
         let ny = (height_m / cell_m).ceil() as usize + 1;
-        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![], going: vec![], goings: vec![], wall_damage: vec![], hedge: HedgeWood::FIELD }
+        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![], going: vec![], goings: vec![], wall_damage: vec![], hedge: HedgeWood::FIELD, loopholes: vec![], roofs: vec![] }
     }
     pub fn width_m(&self) -> f64 { (self.nx - 1) as f64 * self.cell_m }
     pub fn depth_m(&self) -> f64 { (self.ny - 1) as f64 * self.cell_m }
@@ -898,8 +1007,10 @@ impl Terrain {
         let opaque = self.any_wall_crossing(a.xy(), b.xy(), |_, w| {
             if let Some((t, u)) = seg_intersect(a.xy(), b.xy(), w.a, w.b) {
                 let z = a.z + (b.z - a.z) * t;
-                let top = self.ground(w.a.lerp(w.b, u)) + w.height_m;
+                let g = self.ground(w.a.lerp(w.b, u));
+                let top = g + w.height_m;
                 if z < top {
+                    if self.loopholes.iter().any(|l| l.passes(w, a.xy(), b.xy(), u, z, g)) { return false }
                     if w.material.opaque() { return true }
                     // (the path through the foliage, longer when seen obliquely: `Wall::path_m`)
                     optical_depth += w.material.optical_depth_per_m() * w.path_m(dir);
@@ -907,10 +1018,23 @@ impl Terrain {
             }
             false
         });
-        if opaque { return Sight { blocked: true, transmittance: 0.0 } }
+        if opaque || self.roof_block(a, b) { return Sight { blocked: true, transmittance: 0.0 } }
         if self.cut_block(a, b).is_some() { return Sight { blocked: true, transmittance: 0.0 } }
         Sight { blocked: false, transmittance: (-optical_depth).exp() }
     }
+
+    /// Does the line a→b pass through a roof (from above the eaves to below them, or the
+    /// reverse, inside the outline)? False on a map without roofs.
+    pub fn roof_block(&self, a: V3, b: V3) -> bool {
+        self.roofs.iter().any(|r| {
+            let c = r.outline.first().map_or(0.0, |&p| self.ground(p)) + r.eaves_m;
+            if (a.z - c) * (b.z - c) >= 0.0 { return false }
+            let t = (c - a.z) / (b.z - a.z);
+            r.covers(a.xy().lerp(b.xy(), t))
+        })
+    }
+    /// The roof over p, if any (for the fire model: a round falling on a building meets it).
+    pub fn roof_over(&self, p: V2) -> Option<&Roof> { self.roofs.iter().find(|r| r.covers(p)) }
 
     /// Obstacles crossed by a straight path a→b, sorted by t. Used for fire and splinters.
     pub fn crossings(&self, a: V3, b: V3) -> Vec<Crossing> {
@@ -930,8 +1054,9 @@ impl Terrain {
         self.for_walls_crossing(a.xy(), b.xy(), |index, w| {
             if let Some((t, u)) = seg_intersect(a.xy(), b.xy(), w.a, w.b) {
                 let z = a.z + (b.z - a.z) * t;
-                let top = self.ground(w.a.lerp(w.b, u)) + w.height_m;
-                if z < top {
+                let g = self.ground(w.a.lerp(w.b, u));
+                let top = g + w.height_m;
+                if z < top && !self.loopholes.iter().any(|l| l.passes(w, a.xy(), b.xy(), u, z, g)) {
                     out.push(Crossing { t, kind: CrossingKind::Wall { index, path_thickness_m: w.path_m(dir) } });
                 }
             }
@@ -1246,7 +1371,7 @@ impl Terrain {
     }
     fn clone_rasters(&self) -> Terrain {
         Terrain { cell_m: self.cell_m, nx: self.nx, ny: self.ny, height_m: self.height_m.clone(), veg_height_m: self.veg_height_m.clone(), veg_extinction: self.veg_extinction.clone(),
-            walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![], going: self.going.clone(), goings: self.goings.clone(), wall_damage: vec![], hedge: self.hedge }
+            walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![], going: self.going.clone(), goings: self.goings.clone(), wall_damage: vec![], hedge: self.hedge, loopholes: self.loopholes.clone(), roofs: self.roofs.clone() }
     }
 
     /// The speed limit walls put on a man at `p` heading `dir` (None: any heading), m/s, with
@@ -1273,6 +1398,32 @@ impl Terrain {
 #[cfg(test)]
 mod mutation_tests {
     use super::*;
+
+    #[test]
+    fn a_loophole_passes_sight_and_fire_in_its_cone_and_a_roof_stops_sight_from_above() {
+        let mut t = Terrain::flat(100.0, 100.0, 4.0);
+        t.walls.push(Wall { a: V2::new(10.0, 50.0), b: V2::new(90.0, 50.0), height_m: 3.0, thickness_m: 0.6, material: Material::Brick });
+        let eye = V3::new(50.0, 49.0, 1.45);
+        let straight = V3::new(50.0, 90.0, 1.45);
+        assert!(t.sight(eye, straight).blocked, "no loophole: the wall");
+        t.loopholes.push(Loophole { at: V2::new(50.0, 50.0), sill_m: 1.3, height_m: 0.3, width_m: 0.2 });
+        assert!(!t.sight(eye, straight).blocked, "through the hole");
+        assert!(t.crossings(eye, straight).is_empty(), "fire through the hole");
+        // through the hole's centre 10 degrees off the normal passes (0.3 x tan 10 = 0.05 < 0.1 m); 30 degrees does not
+        let through = |tan: f64| t.sight(V3::new(50.0 - tan, 49.0, 1.45), V3::new(50.0 + 40.0 * tan, 90.0, 1.45)).blocked;
+        assert!(!through(0.176) && through(0.577));
+        // below the sill (kneeling) and beside the hole: the wall
+        assert!(t.sight(V3::new(50.0, 49.0, 1.0), V3::new(50.0, 90.0, 1.0)).blocked);
+        assert!(t.sight(V3::new(52.0, 49.0, 1.45), V3::new(52.0, 90.0, 1.45)).blocked);
+        // a roof: seen from a tower over the building, a man inside is hidden; with no roof, not
+        let ring = vec![V2::new(20.0, 10.0), V2::new(40.0, 10.0), V2::new(40.0, 30.0), V2::new(20.0, 30.0)];
+        let (tower, inside) = (V3::new(5.0, 20.0, 30.0), V3::new(30.0, 20.0, 1.0));
+        assert!(!t.sight(tower, inside).blocked);
+        t.roofs.push(Roof::new(ring, 5.0, RoofKind::Tile));
+        assert!(t.sight(tower, inside).blocked && t.roof_over(V2::new(30.0, 20.0)).is_some() && t.roof_over(V2::new(50.0, 20.0)).is_none());
+        assert!(!t.sight(V3::new(30.0, 20.0, 1.5), V3::new(35.0, 25.0, 1.5)).blocked, "under the roof, below the eaves");
+        assert!((wade_foot(0.9) - 0.5).abs() < 1e-12 && wade_foot(3.0) == 0.05 && wade_foot(0.0) == 1.0);
+    }
 
     #[test]
     fn a_building_outline_gets_a_door_on_the_street_and_windows() {

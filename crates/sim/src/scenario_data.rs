@@ -105,7 +105,7 @@ pub fn scenario(def: &'static ScenarioDef, pack: &'static Pack) -> Scenario {
         terrain: Arc::new(move || terrain(&def.map)),
         build: Arc::new(move |cfg: &ScenarioConfig, t: &Terrain| world(def, cfg, t)),
         kind: kind(o.kind), attacker: Side(o.attacker), objective: o.objective, pack: pack.id.as_str(),
-        ends: (!o.ends.is_empty()).then(|| Arc::new(o.ends.clone())),
+        ends: (!o.ends.is_empty()).then(|| Arc::new(o.ends.clone())), run_on_s: o.run_on_s,
         gallery_limit_s: def.gallery_limit_s.unwrap_or(DEFAULT_LIMIT_S), gallery_hz: def.gallery_hz, gallery_seeds: def.gallery_seeds,
     }
 }
@@ -118,7 +118,7 @@ pub fn terrain(m: &MapDef) -> Terrain {
     t.rules.walls_block = m.walls_block;
     t.rules.walls_damage = m.walls_damage;
     t.hedge = m.hedge;
-    if m.height.is_some() || m.height_file.is_some() || !m.vegetation.is_empty() {
+    if m.height.is_some() || m.height_file.is_some() || !m.vegetation.is_empty() || !m.water.is_empty() {
         for j in 0..t.ny { for i in 0..t.nx {
             let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
             let k = j * t.nx + i;
@@ -134,9 +134,15 @@ pub fn terrain(m: &MapDef) -> Terrain {
                 // Going given: set; optics alone: the law read from them (as before going).
                 match v.going { Some(g) => t.set_going(k, g), None => if let Some(x) = t.going.get_mut(k) { *x = 0 } }
             }
+            // Water over whatever grows there: men wade at its depth (rb-core `wade_foot`).
+            for (a, d) in &m.water {
+                if a.holds(x, y) { t.set_going(k, rb_core::terrain::Going { ground: rb_core::terrain::wade_foot(*d).max(0.05), ..rb_core::terrain::Going::OPEN }); }
+            }
         }}
     }
     t.walls.extend(m.walls.iter().cloned());
+    t.loopholes.extend(m.loopholes.iter().copied());
+    t.roofs.extend(m.roofs.iter().cloned());
     t.excavations.extend(m.excavations.iter().cloned());
     t.obstacles.extend(m.obstacles.iter().cloned());
     crate::scenario_eng::wire(&mut t, m);
@@ -381,7 +387,7 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
     if let Some(wd) = def.weather {
         use rb_core::world::Ground;
         let ground = match wd.ground { "dusty" => Ground::Dusty, "wet" => Ground::Wet, "mud" => Ground::Mud, _ => Ground::Normal };
-        w.weather = rb_core::world::Weather { rain_mm_h: wd.rain_mm_h, ground };
+        w.weather = rb_core::world::Weather { rain_mm_h: wd.rain_mm_h, ground, visibility_m: wd.visibility_m, obscurant: wd.obscurant, sgr: wd.sgr };
         // Rain on the ground and the leaves masks sound (docs/23): its noise is added (as power)
         // to the ambient level.
         w.noise.ambient_db = crate::kernel::weather::with_rain_noise(w.noise.ambient_db, wd.rain_mm_h);
@@ -588,6 +594,23 @@ fn sub_units(w: &World, u: UnitId, f: &ForceDef) -> Vec<UnitId> {
 /// with `ends`). The counts are those of the built-in rules: able = can act and not a casualty;
 /// `able_below` also leaves out the broken (`Sim::side_able`).
 pub fn outcome(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<Outcome> {
+    end_rule(sim, sc, ends, limit).map(|i| result(&ends[i]))
+}
+
+/// The outcome an end rule gives.
+pub fn result(e: &End) -> Outcome {
+    match e.result {
+        "attacker_took_objective" => Outcome::AttackerTookObjective,
+        "defender_held" => Outcome::DefenderHeld,
+        "attacker_broken" => Outcome::AttackerBroken,
+        "defender_broken" => Outcome::DefenderBroken,
+        "withdrew" => Outcome::Withdrew,
+        _ => Outcome::TimeLimit,
+    }
+}
+
+/// The index of the first of a scenario's named end conditions that holds (see `outcome`).
+pub fn end_rule(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<usize> {
     let w = &sim.w;
     let att = sc.attacker;
     let def = if att == Side(0) { Side(1) } else { Side(0) };
@@ -617,14 +640,7 @@ pub fn outcome(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<Out
             w.t >= after_s && !scheduled && !w.persons.iter().any(|p| p.side == s && p.can_act() && (p.moving() || p.move_to.is_some() || matches!(p.busy, Busy::Speaking { .. })))
         }
     };
-    ends.iter().find(|e| e.when.iter().all(&holds)).map(|e| match e.result {
-        "attacker_took_objective" => Outcome::AttackerTookObjective,
-        "defender_held" => Outcome::DefenderHeld,
-        "attacker_broken" => Outcome::AttackerBroken,
-        "defender_broken" => Outcome::DefenderBroken,
-        "withdrew" => Outcome::Withdrew,
-        _ => Outcome::TimeLimit,
-    })
+    ends.iter().position(|e| e.when.iter().all(&holds))
 }
 
 /// Checks of a pack's scenario files that need the pack loaded (`rb check-pack`): parse errors,

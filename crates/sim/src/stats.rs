@@ -19,6 +19,12 @@ pub const RANGE_BIN_M: f64 = 45.72;
 pub const RANGE_BINS: usize = 10;
 pub fn range_bin(r: f64) -> usize { ((r / RANGE_BIN_M).max(0.0) as usize).min(RANGE_BINS - 1) }
 
+/// The end rule a run first met (`crate::end`): when, which (its label, or the outcome's name for
+/// the built-in rules), its result, and how long the run goes on after it (`run_on_s`, docs/11
+/// §4: a pursuit, a withdrawal or a consolidation measured past the moment the rule held).
+#[derive(Clone, Debug, PartialEq)]
+pub struct EndMet { pub t: f64, pub label: String, pub outcome: Outcome, pub run_on_s: f64 }
+
 #[derive(Clone, Debug, Default)]
 pub struct Stats {
     /// Rounds of area fire (shells, rb-core `AreaFire`) landed, and men struck by them (not

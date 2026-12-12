@@ -87,6 +87,26 @@ pub fn outcome(sim: &Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome
     None
 }
 
+/// The end of a run, with run-on (docs/11 §4): the first end rule met (`outcome`) is recorded
+/// in `sim.end_met` with its time; with a run-on the run goes on that long (or to the time
+/// limit) and then ends with that rule's result, whatever holds by then. Without one (every
+/// scenario that does not write `run_on_s`) the result is `outcome`'s, on the same tick.
+pub fn end(sim: &mut Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome> {
+    if let Some(m) = &sim.end_met { return (sim.w.t >= m.t + m.run_on_s || sim.w.t >= limit).then_some(m.outcome) }
+    let (o, label, run_on_s) = match &sc.ends {
+        Some(ends) => {
+            let i = scenario_data::end_rule(sim, sc, ends, limit)?;
+            (scenario_data::result(&ends[i]), if ends[i].label.is_empty() { ends[i].result.to_string() } else { ends[i].label.to_string() }, ends[i].run_on_s)
+        }
+        None => {
+            let o = outcome(sim, sc, limit)?;
+            (o, format!("{o:?}"), if sim.w.t >= limit { 0.0 } else { sc.run_on_s })
+        }
+    };
+    sim.end_met = Some(stats::EndMet { t: sim.w.t, label, outcome: o, run_on_s });
+    (run_on_s <= 0.0 || sim.w.t >= limit).then_some(o)
+}
+
 /// Build and run one engagement of any registered scenario.
 pub fn run(sc: &scenario::Scenario, cfg: &ScenarioConfig, terrain: &rb_core::terrain::Terrain, verbose: bool, lod: bool) -> (Sim, RunSummary) {
     run_with(sc, cfg, terrain, verbose, lod, false)

@@ -1,0 +1,87 @@
+# drill-attack-ger: training-field drill without live enemy (rb-sim `drills`): a German Zug attacks a marked
+# objective 450 m ahead with blank fire (the platoon leader's own plan: base of fire and
+# manoeuvre, assault, consolidation) over mixed ground.
+# (Moved from crates/sim/src/scenarios/1944/drills/attack_ger.rs, K4.)
+# Format: docs/11-scenario-authoring.md.
+order = 390
+title = "German Zug attack"
+subtitle = "Objective 450 m ahead"
+section = "drill"
+group = "Platoon attack · blank fire"
+summary = "Training field, blank fire: Zug attack on a marked objective 450 m ahead"
+blank_fire = true    # weapons fire, no round is resolved (rb-sim `drills`, "Blank fire")
+
+[gallery]
+limit_s = 1200
+seeds = 1
+
+# The training field with mixed ground on the line of march (was rb-sim `drills::field_mixed`):
+# the open field's farmland micro-relief and long gentle rise, a fold of ground 4 m high across
+# y = 820, a copse astride the line, a field of standing wheat, a stone wall and a hedgerow bank
+# across it. One height formula, summed in f64 and rounded once to the f32 grid (the Rust
+# builder rounded the open field and then added the fold in f32: 10 % of the nodes differ by one
+# unit in the last place; accepted, docs/11 §6).
+[map]
+size_m = [600, 1300]
+cell_m = 4
+relief = "open_field"
+height = "0.004 * y + 0.6 * sin(x / 110) * cos(y / 190) + 4 * exp(-((y - 820) / 60)^2)"
+
+[[map.vegetation]]
+label = "copse"
+where = "hypot(x - 330, y - 330) < 45"
+height_m = 8
+extinction = 0.14
+
+[[map.vegetation]]
+label = "standing wheat"
+where = "y >= 520 && y < 640"
+height_m = 0.9
+extinction = 0.04
+
+[[map.wall]]
+label = "stone wall"
+from = [150, 450]
+to = [450, 452]
+height_m = 1.0
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "hedgerow bank: the earth"
+from = [80, 900]
+to = [520, 900]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+label = "hedgerow bank: the hedge on it"
+from = [80, 900]
+to = [520, 900]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.gap]]
+label = "a gap in the hedge on the line of march"
+material = "hedge"
+at = [[300, 900]]
+width_m = 4
+
+# The platoon of the table, squads abreast on the start line, facing north.
+[[force]]
+unit = "german_platoon"
+at = [300, 100]
+facing = "north"
+frontage_m = 120
+
+[[force.timetable]]
+at_s = 0
+task = "assault"
+obj = [300, 550]
+
+[outcome]
+kind = "exercise"
+attacker = "german"
+objective = [300, 550]

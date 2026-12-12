@@ -1,0 +1,78 @@
+# drill-kit-ground: training field (K4, docs/36 §10, docs/11 §2): what the map can say about ground,
+# in one scene. A US rifle squad walks north from a start line, crosses a stream at its ford
+# (0.9 m deep, banks 1.5 m high: men wade at half pace, the banks are climbed elsewhere), passes
+# an anti-tank ditch 4.5 m wide and 2.5 m deep (a cut the men climb through; a hull wider than its
+# span stops at the lip), and goes round a closed brick store with a door on its south face,
+# loopholes in its north wall and a thatched roof, to a point beyond it, in fog (visibility 300 m).
+# Walls block by default. No enemy: what is seen is the ground working.
+order = 348
+status = "wip"
+title = "Ground: stream, ditch, loopholed store, fog"
+subtitle = "Ford and banks · anti-tank ditch · building with door, loopholes, roof"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field: a US squad crosses a stream at its ford, a ditch, and passes a loopholed store, in fog"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[weather]
+visibility_m = 300           # fog (the obscurant defaults to fog under 1 km, WMO)
+
+[map]
+size_m = [200, 400]
+cell_m = 4
+relief = "open_field"
+
+[[map.vegetation]]
+label = "orchard by the store"
+polygon = [[20, 250], [70, 250], [70, 300], [20, 300]]
+kind = "orchard"
+height_m = 5
+extinction = 0.05
+
+[[map.water]]
+label = "stream"
+polygon = [[0, 140], [200, 140], [200, 148], [0, 148]]
+depth_m = 0.9
+bank_m = 1.5
+fords = [[100, 140], [100, 148]]
+
+[[map.trench]]
+label = "anti-tank ditch"
+trace = [[0, 200], [200, 200]]
+width_m = 4.5
+depth_m = 2.5
+parapet_m = 0.5
+fire_step = false
+
+[[map.building]]
+label = "store"
+outline = [[88, 260], [112, 260], [112, 272], [88, 272]]
+height_m = 4
+thickness_m = 0.6
+material = "brick"
+roof = "thatch"
+doors = [[100, 260]]
+openings = { window_w_m = 0 }
+loopholes = [[94, 272], [100, 272], [106, 272]]
+
+[[force]]
+unit = "us_platoon"
+layout = "squad_file"
+at = [100, 125]
+facing = "north"
+quality = "trained"
+
+[[force.timetable]]
+at_s = 0
+task = "move"
+to = [100, 330]
+formation = "file"
+fire_at_will = false
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [100, 330]

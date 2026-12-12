@@ -203,6 +203,11 @@ pub struct Record {
     /// The distinct texts of the notes (`Kind::Note`).
     pub texts: Vec<String>,
     pub track: Track,
+    /// When the run's end rule was first met, s, and its label (the outcome's name for the
+    /// built-in rules); the run ended then, or `run_on_s` later (docs/11 §4). None: the run
+    /// stopped before any rule held (a probe), or was not run through `Experiment::run`.
+    pub end_met_s: Option<f64>,
+    pub end_rule: String,
 }
 
 impl Record {

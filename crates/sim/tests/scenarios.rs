@@ -58,6 +58,7 @@ fn vehicle_objective_counts_only_platforms_still_in_action() {
             condition(SideRef::Attacker, 1, usize::MAX),
             condition(SideRef::Defender, 0, 0),
         ],
+        run_on_s: 0.0,
     }];
     for platform in &mut sim.w.platforms {
         platform.pos = sc.objective + V2::new(100.0, 0.0);

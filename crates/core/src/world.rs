@@ -237,6 +237,15 @@ pub struct Weather {
     /// Rain rate, mm/h (0 none; ~1 light, ~4 moderate, 8 and more heavy).
     pub rain_mm_h: f64,
     pub ground: Ground,
+    /// Visibility (Koschmieder, m: the range at which a black object against the horizon sky is
+    /// just seen); 0: clear air (the calibrated case). Fog, mist, haze, dust, snow (scenario
+    /// `[weather] visibility_m`; read by rb-senses `optics::Atmosphere`, docs/37).
+    pub visibility_m: f64,
+    /// What makes it: rb-senses `optics::Obscurant` code (0 haze, 1 fog, 2 dense fog, 3 rain,
+    /// 4 snow, 5 dust, 6 smoke).
+    pub obscurant: u8,
+    /// Sky-to-ground ratio (V&J 2004 Table 8.1); 0: the senses' default.
+    pub sgr: f64,
 }
 
 /// A flare (an illuminating star) burning above `at` from `from` to `until`: a man within
