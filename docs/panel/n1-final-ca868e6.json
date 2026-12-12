@@ -1,0 +1,221 @@
+{
+ "rev": "ca868e6306d5e2dc06ac5e790a5113c481b57aa1",
+ "with": null,
+ "runs": 4,
+ "seed0": 1,
+ "limit": null,
+ "created": "2026-12-12 00:00:23",
+ "skipped": [
+  {
+   "pack": "1863",
+   "scenario": "little-round-top-1863",
+   "note": "SKIPPED: one run ~13 CPU-min, over the 10-min job cap (--force to run it)"
+  }
+ ],
+ "wall_s": 2300.8496165275574,
+ "cpu_s": 5103.48,
+ "scenarios": [
+  {
+   "pack": "napoleonic",
+   "scenario": "maida-1806",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 141.5,
+    "defender_incap": 13.5,
+    "ratio": 10.5,
+    "hits_lt183m": 1.0,
+    "hits": 1354,
+    "rounds_per_hit": 4.0
+   },
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "lo": 0.6,
+     "hi": 1.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "one historical case; Muir: well-handled lines usually won the firefight (docs/07 \u00a77 N1)"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.2,
+     "ok": true,
+     "role": "fitted",
+     "source": "Bunbury p. 245, Oman p. 57, Fortescue p. 347; Guthrie \u00a723: no bayonet wounds at Maida"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.25,
+     "lo": 2.0,
+     "hi": 4.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "three volleys in Oman p. 54 and Fortescue p. 347"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.56,
+     "lo": 90.0,
+     "hi": 150.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "Fortescue vol. V p. 347: 115 yd (105 m); Oman, Studies (1929) p. 54: 150 yd (137 m); the band spans both"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 17.97,
+     "lo": 10.0,
+     "hi": 35.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "20-30 yd (Oman, Fortescue); Reynier's 15 paces (Oman p. 54)"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.1,
+     "lo": 0.03,
+     "hi": 0.15,
+     "ok": true,
+     "role": "fitted",
+     "source": "51 of ~694 (7%), Oman p. 70 table"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.3,
+     "lo": 0.15,
+     "hi": 0.35,
+     "ok": true,
+     "role": "fitted",
+     "source": "Oman, Studies (1929) p. 57: 427 killed or wounded of 1,810 (strength: table p. 71, not p. 72), counted at a muster a month later, pursuit included"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 6.33,
+     "lo": 4.0,
+     "hi": 20.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "~427 : 51, ~8:1 (Oman pp. 62, 70, 72)"
+    }
+   ],
+   "job": 5518,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 481.56,
+   "cpu_s": 1926.24,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1863",
+   "scenario": "little-round-top-1863-real",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 117.5,
+    "defender_incap": 26.5,
+    "ratio": 4.4,
+    "hits_lt183m": 1.0,
+    "hits": 1520,
+    "rounds_per_hit": 20.0
+   },
+   "bands": [
+    {
+     "label": "the 20th Maine breaks (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.25,
+     "ok": true,
+     "role": "held_out",
+     "source": "as little-round-top-1863: OR I/27/1 p. 624 (Chamberlain): driven from its position locally and recovered it ('Forced from our position, we desperately recovered it'); Rice pp. 616-619: 'repulsed the enemy at every point'. A single case: the band allows the occasional loss"
+    },
+    {
+     "label": "20th Maine killed and wounded, share",
+     "value": 0.36,
+     "lo": 0.18,
+     "hi": 0.42,
+     "ok": true,
+     "role": "held_out",
+     "source": "as little-round-top-1863: OR I/27/1 p. 626 (Chamberlain): 386 all told, 358 guns; loss 136, 30 killed; return p. 179 (1-3 July): 29 killed, 91 wounded, 5 missing: K+W 120/386 = 0.31, 136/386 = 0.35"
+    },
+    {
+     "label": "Alabamians killed, wounded and captured, share",
+     "value": 0.67,
+     "lo": 0.2,
+     "hi": 0.5,
+     "ok": false,
+     "role": "held_out",
+     "source": "as little-round-top-1863: Oates's report, OR I/27/2 p. 393: 15th Alabama killed 17, wounded 54, missing 90, total 161, of 'less than four hundred' to 'about five hundred' (Oates 1905): 0.32-0.40; 47th, seven companies, 154 men, ~25-34 lost (Oates 1905) or 'about one-third' K+W (Campbell, p. 395); together ~0.29-0.36"
+    },
+    {
+     "label": "Alabamians taken prisoner, share",
+     "value": 0.02,
+     "lo": 0.05,
+     "hi": 0.3,
+     "ok": false,
+     "role": "held_out",
+     "source": "as little-round-top-1863: Oates 1905: 84 of the 15th captured unwounded (muster rolls); report's 90 missing include wounded left; of ~550-650 in the fight: 0.13-0.18. Chamberlain (OR I/27/1 p. 625) claims 400, Barnes 368, from several regiments including Texans and the wounded"
+    },
+    {
+     "label": "rounds fired by the 20th Maine, per man",
+     "value": 27.24,
+     "lo": 30.0,
+     "hi": 65.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "as little-round-top-1863: OR I/27/1 p. 624 (Chamberlain): ammunition gathered 'from the cartridge-boxes of disabled friend or foe', then 'soon exhausted ... firing their last shot'; Barnes: 'even this resource soon failed them'. The load carried is not in the reports ('sixty rounds' and 'utterly exhausted' are not in the OR text): range unsourced (D)"
+    },
+    {
+     "label": "the 20th Maine charges (share of runs; thrusts made or 5+ prisoners)",
+     "value": 0.75,
+     "lo": 0.5,
+     "hi": 1.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "it charged once, on the colonel's decision; plausibility asks that the decision come in most runs, not all"
+    },
+    {
+     "label": "Alabamians killed (mean)",
+     "value": 66.0,
+     "lo": 21.0,
+     "hi": 50.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "as little-round-top-1863: Oates's report p. 393 (15th killed 17), Oates 1905 (47th 4-5 killed), Chamberlain p. 625 (50 dead buried) (docs/38 \u00a77)"
+    },
+    {
+     "label": "Alabamians killed and wounded (mean)",
+     "value": 187.5,
+     "lo": 96.0,
+     "hi": 150.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "as little-round-top-1863: Oates's report p. 393 and Oates 1905 (~96), Chamberlain p. 625 (150 killed and wounded in front) (docs/38 \u00a77)"
+    },
+    {
+     "label": "median range of hits on men, m (both sides)",
+     "value": 30.41,
+     "lo": 0.0,
+     "hi": 38.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "as little-round-top-1863: 'within a dozen yards' (Chamberlain), 'within 10 paces' (Barnes), the line first seen 'within forty or fifty steps' (Oates 1905) (docs/38 \u00a77)"
+    }
+   ],
+   "job": 5517,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 794.31,
+   "cpu_s": 3177.24,
+   "remote": "worker-2",
+   "note": ""
+  }
+ ],
+ "pack_wide": {}
+}

@@ -1135,3 +1135,11 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   1500-1700, hand-thrown missiles and the sling, sights and ranging under stress; two
   or three dossiers for those roles. Twelve agents in flight: B5, D3, E9, E11, I5, J1,
   K4, N2, O1, T3, U1, V5.
+- **00:00, N1's final state measured** (the coordinator; 85 CPU-minutes on the pool;
+  docs/panel/n1-final-ca868e6.json; 4 runs): **Maida 8 of 8**: the three unmeasured
+  change sets cost it nothing. Little Round Top on the real ground 4 of 9 (nine bands
+  now, five held out and missed): Alabamians killed and wounded 187.5 for 96-150 (222
+  before the culmination rule), lost as a share 0.67 for 0.2-0.5, killed 66 for 21-50
+  (points at wound lethality), prisoners 0.02 for 0.05-0.3, rounds fired by the 20th
+  Maine 27 per man for 30-65. The authored ground was skipped by the panel's 10-minute
+  job cap. To N2: no repair needed.
