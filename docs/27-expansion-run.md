@@ -1169,3 +1169,32 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   its start and again at its end, to see whether tonight's rules (command passing on,
   surrender, hearing by night, suppression) help an encounter they never saw. Twelve
   agents in flight: B5, D3, E9, E11, E12, I5, K4, N2, O1, T3, U1, V5.
+- **00:27, B5 done in 30 minutes** (sheets `2a6895a`, `50c8c2a`, `d66ee43`, `7be7a20`,
+  `b972ec7`, `c00311f`, `001a247`; dossiers `8af7510`, `ba4ca85`, `aa2f748`; ranking
+  `33b3645`; docs/42 §24-§29, docs/43 §14-§17; 44 new held-out bands, 202 in all).
+  **Sheets**: §24 care and evacuation (orders from 1861 to 1943 forbid fighting men to
+  leave the ranks with the wounded; where no bearers were organised they left and
+  "seldom return"; four bearers to a litter, a 500-yard carry 20 minutes the round
+  trip; no study of the share who leave); §25 ammunition (60-150 rounds a man for two
+  centuries; 6-50 fired in an open fight, 60-160 in a close defence; resupply 45-60
+  minutes; never men sent back); §26 engineers' rates (digging by the hour; a probed
+  path through mines 16-22 man-hours per 100 m: **the model's probe and detector are
+  7-20 times too fast**); §27 early firearms 1500-1700 (the Graz trials: 454 m/s mean,
+  33-83 % hits on a man-sized target at 100 m from a fixed gun); §28 javelin and sling
+  (a 0.35 kg javelin 32 m by hand, 49 m with the loop; a pilum needs 3 m between
+  ranks); §29 sights and ranging (range misjudged by a median 20 %: the model's 0.30 is
+  supported; **the sight stays where the leader set it**: the model's return to the
+  battle sight inside 350 m contradicts the drill books). **Dossiers**: Merville
+  Battery 1944 (paths through a minefield by hand at night; needs the British pack),
+  Ostend 1602 (a night storm of a rampart; needs a 1600 pack), La Haye Sainte 1815 (a
+  post lost for want of ammunition). **Ranking now**: La Haye Sainte, Merville,
+  Lechaeum, Beersheba, Snipe, Ortona, Ostend. One caution for blindness: §25 takes its
+  "fire slackens at 3-5 rounds a man" from La Haye Sainte itself: C1 is told not to use
+  it.
+- **Started 00:29: C1** ammunition in action and the care of the wounded, two roles the
+  model has not had (the carrier and the bearer): rounds redistributed and brought
+  forward, the leader's fire control as they run low; the wounded left for the bearers
+  or carried by comrades who seldom return, litters, the aid post at a distance; drills
+  on the training field with bands from the sheets; identical where the keys are
+  absent; then on, with the panel. Twelve agents in flight: C1, D3, E9, E11, E12, I5,
+  K4, N2, O1, T3, U1, V5.
