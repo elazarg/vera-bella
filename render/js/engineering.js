@@ -24,6 +24,7 @@ import { clamp, h2, lerp } from './math.js';
 import { cam } from './camera.js';
 import { Batch, lineQuad } from './gl.js';
 import { groundZ } from './scene.js';
+import { colour } from './look.js';
 
 // ---------------------------------------------------------------------------------------------
 // Decode (called from decode.js with the raw replay): belts, gaps over time, and the rest as is.
@@ -34,6 +35,9 @@ function decodeEngineering(d, M) {
     return { k, a, b, depth: (arr ? o[4] : o.depth_m) || 3, height: 1.0, kind: '', gaps0: ((arr ? o[5] : o.gaps) || []).map(g => [g[0], g[1]]) };
   });
   for (const w of E?.wire || []) { const B = belts[w.belt]; if (B) { B.kind = String(w.kind || ''); B.height = w.height_m || B.height; if (w.depth_m) B.depth = w.depth_m; } }
+  // the pack's look of its obstacle belts (meta.look.obstacle: wire or stakes), over the kind's
+  const ob = d.meta?.look?.obstacle;
+  if (ob?.shape === 'stakes') for (const B of belts) { B.kind = 'stakes'; B.col = colour(ob.colour) || null; }
   const gaps = [];
   for (const B of belts) for (const [c, w] of B.gaps0) gaps.push({ t: -1, belt: B.k, along: c, w, how: 'start' });
   for (const g of E?.gaps || []) { const [t, belt, along, w, how, x, y] = g; if (w > 0 && belts[belt]) gaps.push({ t, belt, along, w, how: String(how || ''), x, y }); }
@@ -60,9 +64,17 @@ function decodeEngineering(d, M) {
 // ---------------------------------------------------------------------------------------------
 // Wire: primitives in the belt's frame (s along a→b, o across, z up), clipped by the open gaps.
 const POST = [0.22, 0.18, 0.13], STRAND = [0.34, 0.32, 0.3], RUST = [0.4, 0.27, 0.18];
-function belt(B, P) { // P.post(s, o, h), P.line(s0, o0, z0, s1, o1, z1, sag)
+function belt(B, P) { // P.post(s, o, h), P.line(s0, o0, z0, s1, o1, z1, sag), P.stake(s, o, lean, h)
   const L = Math.hypot(B.b[0] - B.a[0], B.b[1] - B.a[1]), D = B.depth, Hh = clamp(B.height || 1, 0.3, 2), kind = B.kind;
   const jit = (k, r) => (h2(k + r * 97, B.k * 131 + 7) - 0.5);
+  if (kind === 'stakes') { // a pack's look (meta.look.obstacle): stakes driven slanting, staggered rows across the depth, ~0.7 m apart
+    const rows = clamp(Math.round(D / 0.7), 1, 8), n = Math.max(1, Math.round(L / 0.7));
+    for (let r = 0; r < rows; r++) for (let i = 0; i <= n; i++) {
+      const s = L * (i + (r % 2) * 0.5) / n + jit(i, r) * 0.15; if (s > L) continue;
+      P.stake(s, (rows > 1 ? -D / 2 + D * r / (rows - 1) : 0) + jit(r, i) * 0.12, 0.55, Hh * (1.0 + 0.2 * jit(i + 3, r)));
+    }
+    return;
+  }
   if (/apron/.test(kind)) {
     const sp = 3, n = Math.max(1, Math.round(L / sp));
     for (let i = 0; i <= n; i++) {
@@ -132,6 +144,7 @@ function buildWireAt(eng, nOpen) {
     const seg = (p, q, w, col, a = 0.85) => Lb.push(p[0], p[1], p[2], w, q[0], q[1], q[2], 1, col[0], col[1], col[2], a, 0, 0, 0, 0);
     const P = {
       post(s, o, h) { if (inGap(s)) return; const g = W(s, o); seg([g[0], g[1], g[2] - 0.05], [g[0], g[1], g[2] + h], 1.3, POST, 0.95); },
+      stake(s, o, lean, h) { if (inGap(s)) return; const g = W(s, o), q = W(s, o + lean); seg([g[0], g[1], g[2] - 0.05], [q[0], q[1], g[2] + h], 1.6, B.col ? B.col.map(c => c / 255) : POST, 0.95); },
       line(s0, o0, z0, s1, o1, z1, sag) {
         // clip [s0, s1] by the gaps; a cut end hangs from where it was cut toward the ground
         let parts = [[0, 1]];

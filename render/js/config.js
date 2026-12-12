@@ -9,10 +9,13 @@ const SIDES = [
   { name: 'Side 3', marker: [120, 170, 214], jacket: [96, 96, 100], trousers: [80, 80, 84], helmet: [70, 72, 76], kit: [120, 110, 90], boots: [40, 36, 32], helm: 'cap' },
   { name: 'Side 4', marker: [214, 196, 110], jacket: [110, 96, 80], trousers: [90, 80, 68], helmet: [80, 72, 60], kit: [120, 110, 90], boots: [40, 36, 32], helm: 'cap' },
 ];
-// Era of a replay: an explicit era, else the pack id, else the weapons carried.
+// Era of a replay: an explicit era, else the pack id, else the weapons carried. A pack the
+// catalogue does not know is its own era when the replay carries its look (meta.look, js/look.js),
+// else the nearest base pack the catalogue knows (meta.look.bases), else 'neutral': never a guess.
 function detectEra(meta, persons) {
   const tag = String(meta.era || meta.pack || '').toLowerCase();
   if (Object.hasOwn(ERAS, tag)) return tag;
+  if (meta.look) return meta.look.era ? tag : ((meta.look.bases || []).find(b => Object.hasOwn(ERAS, b)) || 'neutral');
   const yr = +(/(1[0-9]\d\d)/.exec(tag) || [0, 0])[1];
   if (/napol|musket|line|flint/.test(tag) || (yr && yr < 1870)) return 'napoleonic';
   if (/ww1|great.?war|trench|raid/.test(tag) || (yr >= 1900 && yr < 1930)) return '1916';
@@ -22,15 +25,22 @@ function detectEra(meta, persons) {
   if (/lee.?enfield|smle|lewis|mills|gew(ehr)? ?98|mg ?08|lebel|chauchat|vickers/.test(w)) return '1916';
   return '1944';
 }
-// Uniform of each side for the era (by side name, else by index among the era's styles).
-function sideStyles(era, names, n) {
+// Uniform of each side for the era (by side name, else by index among the era's styles; `byName`:
+// by name only, for a replay that carries its own look: a side nobody names is then drawn
+// neutral, js/look.js). Also returns which sides the catalogue matched (`matched`).
+function sideStyles(era, names, n, byName = false) {
   const eraStyles = UNIFORMS.filter(u => u[0] === era);
-  return Array.from({ length: n }, (_, s) => {
+  const matched = [];
+  const out = Array.from({ length: n }, (_, s) => {
     const nm = names[s] || SIDES[s % SIDES.length].name;
-    const hit = eraStyles.find(u => u[1].test(nm)) || eraStyles[s % Math.max(1, eraStyles.length)];
+    const named = eraStyles.find(u => u[1].test(nm));
+    const hit = named || (byName ? null : eraStyles[s % Math.max(1, eraStyles.length)]);
+    matched[s] = !!hit;
     const base = SIDES[s % SIDES.length];
     return { ...base, ...(hit ? hit[2] : {}), marker: base.marker };
   });
+  out.matched = matched;
+  return out;
 }
 const TUNE = {
   pitch: 40 * Math.PI / 180, // camera elevation

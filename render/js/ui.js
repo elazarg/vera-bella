@@ -12,6 +12,7 @@ import { horseRows, uformAt } from './horses.js';
 import { engPersonRows } from './engineering.js';
 import { courierRows, drawCouriers, drawRiderGlyphs, prettyRunner } from './messages.js';
 import { beliefRows, drawBeliefOverlay } from './beliefs.js';
+import { drawMomentMarks, renderMoments } from './moments.js';
 
 const $ = id => document.getElementById(id);
 const ov = $('ov'), og = ov.getContext('2d');
@@ -33,7 +34,7 @@ function setKicker(status = M?.meta.status) {
   const m = txt.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?=[^.]*\b1[5-9]\d\d\b)/);
   const season = m ? MONTH_SEASON[m[1]] : BIO.season;
   const era = [LOOK.E.label, season].filter(Boolean).join(' · ');
-  $('kick').innerHTML = `<span class="replay-kicker">After-action replay · </span>${esc(era)}${status === 'wip' ? ' · Work in progress' : ''}`;
+  $('kick').innerHTML = `<span class="replay-kicker">After-action replay · </span>${esc(era)}${status === 'wip' ? ' · <b class="wip">Work in progress</b>' : ' · Ready for the viewer'}`;
 }
 function setupUI() {
   $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1); // browser.js describeCurrent names it properly
@@ -95,6 +96,7 @@ function drawTimeline() {
     tg.fillStyle = rgb(SIDES[m.side].marker, 1, m.died ? 1 : 0.7);
     tg.fillRect(X(m.t) - 0.5, rail + (m.side ? 6 : 4), 1.5, m.died ? 5 : 3);
   }
+  drawMomentMarks(tg, X, rail); // what happened (js/moments.js)
   // Choose ticks by available label width and always show the end time.
   tg.font = '10px "Courier New", monospace';
   tg.fillStyle = '#a69d86';
@@ -177,6 +179,7 @@ function updateHUD() {
     $('ticker').innerHTML = recent.reverse().map(e => `<div class="${e.kind === 'hit' || e.kind === 'died' || e.kind === 'down' ? 'hit' : e.kind === 'report' ? 'report' : ''}"><span class="t">${fmtT(e.t)}</span>${esc(prettyEvent(e.text))}</div>`).join('');
   }
   updateInspect(s0, s1, fr);
+  renderMoments(tNow);
 }
 const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const prettyEvent = s => prettyRunner(s).replace(/\(Voice \{ shout: (true|false) \}\)/g, (m, a) => a === 'true' ? '(shouts)' : '(says)').replace(/\(Runner\)/g, '(runner)').replace(/Person\((\d+)\)/g, (m, i) => M.persons[+i] ? M.persons[+i].name : m).replace(/Unit\((\d+)\)/g, (m, i) => M.units[+i] ? M.units[+i].name : m);

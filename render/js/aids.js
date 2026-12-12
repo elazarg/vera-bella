@@ -3,7 +3,10 @@
 //   V  cycles the canopy: cut-away circles (default; translucent when most men start under tall
 //      trees, vegetation.js autoCanopy) -> trunks and branches only -> translucent -> full.
 //      The cut-away opens the canopy (and the roofs) in a circle round the cursor and round the
-//      selected man or vehicle; trunks stay.
+//      selected man or vehicle; trunks stay. Close up (CLOSE_ZOOM px a metre and nearer) with no
+//      cursor over the view (a still, a screenshot, a touch screen), the circle is round the middle of
+//      the view instead, so that a close camera is not filled with leaves; the view says so (#aidnote),
+//      lest the opening be taken for a clearing. Translucent mode opens in the same circles.
 //   X  toggles X-ray (default on): men and vehicles hidden behind trees, walls, roofs or the ground
 //      show as silhouettes in their side's colour, men inside smoke too, and smoke thins out in the
 //      circles round the cursor and the selection.
@@ -25,7 +28,8 @@ import { groundZ } from './scene.js';
 const Q = new URLSearchParams(location.search);
 const MODES = ['full', 'cut', 'trunks', 'ghost'];
 const MODE_TEXT = ['Canopy: full (V: cut-away)', 'Canopy: cut away round the cursor and the selection (V: trunks only)', 'Canopy: trunks and branches only (V: translucent)', 'Canopy: translucent (V: full)'];
-const AIDS = { xray: Q.get('xray') !== '0', mx: -1, my: -1, over: false, fixed: null, smoke: [] };
+const AIDS = { xray: Q.get('xray') !== '0', mx: -1, my: -1, over: false, fixed: null, smoke: [], centre: false };
+const CLOSE_ZOOM = 6;
 if (Q.has('canopy')) VEG.mode = Math.max(0, MODES.indexOf(Q.get('canopy')));
 if (Q.has('cursor')) { const [x, y] = Q.get('cursor').split(',').map(Number); AIDS.fixed = [x, y]; }
 
@@ -51,7 +55,10 @@ function aidsPreFrame() {
   if (Selection.id >= 0 && Selection.id < M.np) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, Selection.id, s0, s1, fr, ST); put(0, st.x, st.y, groundZ(st.x, st.y) + 1); }
   else if (Selection.veh >= 0) { const p = vehiclePos(Selection.veh, tNow); if (p) put(0, p[0], p[1], groundZ(p[0], p[1]) + 1.5); }
   const cur = AIDS.fixed || (AIDS.over ? [AIDS.mx, AIDS.my] : null);
+  const centre = !cur && cam.zoom >= CLOSE_ZOOM && (VEG.mode === 1 || VEG.mode === 3) && TER.vegH && SCENE;
   if (cur) C.set([cur[0] * dpr, Hd - cur[1] * dpr, r * dpr, 1], 4);
+  else if (centre) C.set([cam.W / 2 * dpr, Hd - cam.H / 2 * dpr, Math.min(cam.W, cam.H) * 0.4 * dpr, 1], 4);
+  if (!!centre !== AIDS.centre) { AIDS.centre = !!centre; const n = document.getElementById('aidnote'); if (n) n.style.display = centre ? 'block' : 'none'; }
   // smoke thinning (sprite program, effects only) when X-ray is on
   const p = PR.sprite; gl.useProgram(p.p);
   { const L = p.u.u_cut || p.u['u_cut[0]']; if (L) gl.uniform4fv(L, AIDS.xray ? C : new Float32Array(8)); }

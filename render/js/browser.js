@@ -70,6 +70,9 @@ function setupGallery(man, url) {
   GAL.entries = man.entries.filter(e => e && typeof e.file === 'string').map(e => ({ ...e, src: /^[a-z]+:|^\//i.test(e.file) ? e.file : dir + e.file }));
   if (!GAL.entries.length) return;
   for (const e of GAL.entries) if (e.biome && e.scenario) manifestBiome.set(e.scenario, e.biome);
+  // a pack the catalogue does not know names its era itself (the entry's `era_info`, from the
+  // pack's [look.era]: render/SCHEMA.md "Gallery manifest")
+  for (const e of GAL.entries) { const id = e.pack?.id, x = e.era_info; if (id && x && !ERA_INFO[id] && x.label) ERA_INFO[id] = { label: x.label, long: x.long || x.label, year: Number.isFinite(x.year) ? x.year : 9999 }; }
   for (const e of GAL.entries) { e.cat = catOf(e); e.era = eraOf(e); e.shelf = shelfOf(e); e.sub = subOf(e, e.shelf); e.when = whenOf(e); e.hay = [e.scenario, e.cat.title, e.cat.place, e.description, e.variant, ERA_INFO[e.era]?.long, e.era, outcomeOf(e, e.cat.sec)[0], ...(e.sides || []).map(x => x.name)].join(' ').toLowerCase(); }
   document.querySelectorAll('#keys .galk').forEach(r => { r.style.display = 'table-row'; });
   const eras = [...new Set(GAL.entries.map(e => e.era))].sort((a, b) => (ERA_INFO[a]?.year ?? 9999) - (ERA_INFO[b]?.year ?? 9999));
@@ -146,7 +149,7 @@ function renderGallery() {
     html += `<div class="row${cur ? ' cur' : ''}${first === GAL.peek ? ' pk' : ''}" data-i="${first}" tabindex="-1">` +
       `<span class="nm">${esc(e.cat.title)}${e.variant ? ` <i>· ${esc(e.variant)}</i>` : ''}</span>` +
       `<span class="pl">${esc(e.cat.place)}</span>` +
-      `<span class="era">${e.status === 'wip' ? '<b class="wip">WIP</b> ' : ''}${esc(era ? era.label : e.era)}</span><span class="dots">${dots}</span></div>`;
+      `<span class="era">${stateBadge(e)}${heldBadge(e)}${esc(era ? era.label : e.era)}</span><span class="dots">${dots}</span></div>`;
   }
   $('galList').innerHTML = html || `<div class="empty">No replays match${GAL.q ? ` “${esc(GAL.q)}”` : ''}${GAL.era !== 'all' ? ` in ${esc(ERA_INFO[GAL.era]?.label || GAL.era)}` : ''}.</div>`;
   const nScen = new Set(shown.map(([e]) => e.scenario + '|' + (e.variant || ''))).size;
@@ -159,6 +162,11 @@ function renderGallery() {
   renderPeek();
   if (GAL.open) $('galList').querySelector('.row.cur')?.scrollIntoView({ block: 'nearest' });
 }
+// A scenario's state, from its own data (the manifest's `status`): work in progress, or ready for
+// the viewer. Nothing is called finished. A held-out encounter (bands kept back to test the
+// model: the manifest's `held_out`) is marked as a test.
+const stateBadge = e => e.status === 'wip' ? '<b class="wip" title="Work in progress: the scenario is still being built">WIP</b> ' : '<b class="rdy" title="Ready for the viewer">ready</b> ';
+const heldBadge = e => e.held_out > 0 ? `<b class="test" title="A test: ${e.held_out} of its bands were kept back to test the model, not used to fit it">test</b> ` : '';
 // The peek pane: the scenario of entry GAL.peek in full, each run with its result and losses.
 function renderPeek() {
   document.querySelectorAll('#galList .row').forEach(r => r.classList.toggle('pk', +r.dataset.i === GAL.peek));
@@ -166,10 +174,11 @@ function renderPeek() {
   if (!e) { el.innerHTML = '<div class="empty">Point at a scenario to see it here.</div>'; return; }
   const era = ERA_INFO[e.era], runs = runsOf(GAL.peek);
   const side = r => (r.sides || []).map(s => `<tr><td>${esc(s.name)}</td><td>${s.strength > 0 ? `${s.incapacitated}/${s.strength}` : '—'}</td><td>${s.vehicles_fielded > 0 ? `${s.vehicles_knocked_out}/${s.vehicles_fielded}` : '—'}</td></tr>`).join('');
-  el.innerHTML = `<div class="kick">${esc(SHELVES.find(x => x[0] === e.shelf)?.[1] || '')}${era ? ` · ${esc(era.label)} · ${esc(era.long)}` : ''}${e.status === 'wip' ? ' · <b class="wip">work in progress</b>' : ''}</div>` +
+  el.innerHTML = `<div class="kick">${esc(SHELVES.find(x => x[0] === e.shelf)?.[1] || '')}${era ? ` · ${esc(era.label)} · ${esc(era.long)}` : ''}${e.status === 'wip' ? ' · <b class="wip">work in progress</b>' : ' · <b class="rdy">ready for the viewer</b>'}${e.held_out > 0 ? ` · <b class="test">held-out test</b>` : ''}</div>` +
     `<h3>${esc(e.cat.title)}${e.variant ? ` <i>· ${esc(e.variant)}</i>` : ''}</h3>` +
     (e.cat.place ? `<div class="pl">${esc(e.cat.place)}</div>` : '') +
     `<p>${esc(blurbOf(e))}</p>` +
+    (e.held_out > 0 ? `<p class="look"><b>A test of the model:</b> ${e.held_out} of this encounter's bands were written before it was run and kept back: they were not used to fit any number.</p>` : '') +
     (e.look_for ? `<p class="look"><b>What to look for:</b> ${esc(e.look_for)}</p>` : '') + // the scenario's own line, when the manifest carries it
     `<div class="runs">${runs.map(i => { const r = GAL.entries[i], [oc, cls] = outcomeOf(r, r.cat.sec); return `<button class="run${i === GAL.cur ? ' cur' : ''}" data-i="${i}"><span class="hd"><span class="dot ${cls}"></span><b>Seed ${esc(String(r.seed ?? '?'))}</b> ${esc(oc)}${r.duration_s !== undefined ? ` · ${fmtT(r.duration_s)}` : ''}${i === GAL.cur ? ' · <em>showing</em>' : ''}</span>` +
       ((r.sides || []).length ? `<table><tr><th></th><th>people down</th><th>vehicles out</th></tr>${side(r)}</table>` : '') + `</button>`; }).join('')}</div>` +

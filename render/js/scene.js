@@ -3,6 +3,7 @@
 import { BIO, LOOK, M, SCENE, TER, manifestBiome, set, tNow } from './state.js';
 import { BIOMES, ERAS, SCENARIO_BIOME } from './catalogue.js';
 import { TUNE, detectEra, sideStyles } from './config.js';
+import { eraLook, personLooks, platformLook, setWallLooks, wallLook } from './look.js';
 import { clamp, fbm, h2, h3, lerp, mix3, smooth, vnoise } from './math.js';
 import { cam } from './camera.js';
 import { buildSoldierAtlas, fxSprites, makeAtlas, treeSprite, wkind } from './sprites.js';
@@ -545,7 +546,10 @@ function buildWalls(scen) {
     const dx = w.bx - w.ax, dy = w.by - w.ay, L = Math.hypot(dx, dy); if (L < 0.05) continue;
     if (/wire/i.test(w.mat)) { scen.wire.push(w); continue; }
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
-    const hedge = w.mat === 'Hedge', bags = !!w.parapet && LOOK.E.revet === 'sandbag', earth = w.mat === 'Earth' && !bags;
+    // the pack's look for the material (meta.look.wall, js/look.js) before the material itself
+    const wl = w.parapet ? null : wallLook(w.mat), ws = wl?.shape;
+    const hedge = ws ? ws === 'hedge' : w.mat === 'Hedge', bags = ws ? ws === 'sacks' : !!w.parapet && LOOK.E.revet === 'sandbag', earth = ws ? ws === 'bank' : w.mat === 'Earth' && !bags;
+    const kindMat = ws === 'boxes' || ws === 'timber' ? 'Timber' : ws === 'stone' ? 'Stone' : ws === 'brick' ? 'Brick' : w.mat;
     const shadow = (x0, y0, g0, x1, y1, g1, height, opacity) => {
       wsh.push((x0 + x1) / 2, (y0 + y1) / 2, (g0 + g1) / 2, -height, (x1 - x0) / 2 + ux * 0.3, (y1 - y0) / 2 + uy * 0.3, 0, 0, shUV.u0, shUV.v0, shUV.u1, shUV.v1, 1, 1, 1, opacity);
     };
@@ -553,10 +557,10 @@ function buildWalls(scen) {
       buildEarthBank(w, L, quad, shadow);
       continue;
     }
-    const tall = w.hgt >= 3 && (w.mat === 'Stone' || w.mat === 'Brick');
-    const mat = bags ? 2 : earth || hedge ? 1 : w.mat === 'Timber' ? 3 : tall ? (w.mat === 'Brick' ? 11 : 10) : w.mat === 'Brick' ? 13 : 0;
+    const tall = w.hgt >= 3 && (kindMat === 'Stone' || kindMat === 'Brick');
+    const mat = bags ? 2 : earth || hedge ? 1 : kindMat === 'Timber' ? 3 : tall ? (kindMat === 'Brick' ? 11 : 10) : kindMat === 'Brick' ? 13 : 0;
     const coping = (mat === 0 || mat === 13) && w.hgt >= 0.6;
-    let col = bags ? [150, 132, 98] : earth ? B.soil : hedge ? (w.th >= 1.4 ? mix3(B.soil, mix3(B.hedge, [30, 34, 22], 0.4), 0.45) : mix3(B.hedge, [30, 34, 22], 0.4)) : w.mat === 'Brick' ? [150, 84, 62] : w.mat === 'Timber' ? [110, 86, 60] : B.stone;
+    let col = wl?.col || (bags ? [150, 132, 98] : earth ? B.soil : hedge ? (w.th >= 1.4 ? mix3(B.soil, mix3(B.hedge, [30, 34, 22], 0.4), 0.45) : mix3(B.hedge, [30, 34, 22], 0.4)) : kindMat === 'Brick' ? [150, 84, 62] : kindMat === 'Timber' ? [110, 86, 60] : B.stone);
     // a hedge stands on its bank: a bocage bank (thick hedges: Normandy's banks are 1-2 m, with 3-5 m
     // of growth on top, vegetation.js) of 1-1.6 m, else a low one
     if (hedge) w.bank = w.th >= 1.4 ? clamp(w.hgt * 0.5, 1.0, 1.6) : clamp(w.hgt * 0.15, 0.2, 0.4);
@@ -657,29 +661,37 @@ function buildStaticBatches(scen) {
   return { sb, sh };
 }
 
-// Era, side uniforms and the figure slot of each person (one slot per side × weapon kind drawn).
+// Era, side uniforms and the figure slot of each person (one slot per side × weapon kind × pack
+// look drawn). The pack's look in the replay (meta.look, js/look.js) comes first, the catalogue
+// after it; what neither describes is drawn neutral.
 function buildLook() {
-  const era = detectEra(M.meta, M.persons), E = ERAS[era];
+  const era = detectEra(M.meta, M.persons), E = eraLook(M.meta, era);
   const nS = Math.max(M.meta.sides?.length || 0, 1 + M.persons.reduce((m, p) => Math.max(m, p.side), 0));
-  const styles = sideStyles(era, M.meta.sides || [], nS);
+  const styles = sideStyles(era, M.meta.sides || [], nS, !!M.meta.look);
+  const PL = personLooks(M, styles, styles.matched);
+  platformLook(M); setWallLooks(M.meta);
   const slots = [], key = new Map(), pslot = new Int16Array(M.np);
   // 1863: a carbine (cavalry) is shorter than the rifle-musket and takes no bayonet: its own slot
   const carbine = p => era === '1863' && wkind(p.wclass) === 0 && /carbine/i.test(`${p.weapon} ${p.wclass}`);
   const weap = (kind, carb) => carb ? { kind, len: 0.99, bay: 0, carry: E.carry } : { kind, len: E.longLen, bay: kind === 0 ? E.bayonet : 0, carry: E.carry };
+  const pS = i => PL.S(i), pW = (i, kind, carb) => PL.W(i, kind, E, weap(kind, carb));
   M.persons.forEach((p, i) => {
-    const kind = wkind(p.wclass), carb = carbine(p), k = p.side * 8 + kind + (carb ? 4 : 0);
-    if (!key.has(k)) { key.set(k, slots.length); slots.push({ side: p.side, S: styles[p.side], W: weap(kind, carb) }); }
+    const kind = wkind(p.wclass), carb = carbine(p), k = `${p.side}|${kind}|${carb ? 1 : 0}|${PL.key(i)}`;
+    if (!key.has(k)) { key.set(k, slots.length); slots.push({ side: p.side, S: pS(i), W: pW(i, kind, carb) }); }
     pslot[i] = key.get(k);
   });
   // 3D figure slots (figures.js): side uniform, or tank crew dress for men of a vehicle crew, × weapon
   const crew = new Set(); for (const v of M.platforms || []) for (const c of v.crew || []) if (c[1] >= 0) crew.add(c[1]);
   const fslots = [], fkey = new Map(), fslot = new Int16Array(M.np), crewSlot = [];
-  const slotFor = (side, kind, isCrew, carb = false) => {
-    const k = `${isCrew ? 'c' : 's'}${side}|${kind}${carb ? 'c' : ''}`;
-    if (!fkey.has(k)) { fkey.set(k, fslots.length); fslots.push({ side, crew: isCrew, S: isCrew ? { ...styles[side], ...CREW_DRESS[side === 1 ? 1 : 0] } : styles[side], W: weap(kind, carb) }); }
+  const slotFor = (side, kind, isCrew, carb = false, i = -1) => {
+    const k = `${isCrew ? 'c' : 's'}${side}|${kind}${carb ? 'c' : ''}|${i >= 0 && !isCrew ? PL.key(i) : ''}`;
+    if (!fkey.has(k)) {
+      const S = i >= 0 && !isCrew ? pS(i) : styles[side];
+      fkey.set(k, fslots.length); fslots.push({ side, crew: isCrew, S: isCrew ? { ...S, ...CREW_DRESS[side === 1 ? 1 : 0] } : S, W: i >= 0 && !isCrew ? pW(i, kind, carb) : weap(kind, carb) });
+    }
     return fkey.get(k);
   };
-  M.persons.forEach((p, i) => { fslot[i] = slotFor(p.side, wkind(p.wclass), crew.has(i), carbine(p)); });
+  M.persons.forEach((p, i) => { fslot[i] = slotFor(p.side, wkind(p.wclass), crew.has(i), carbine(p), i); });
   for (const v of M.platforms || []) if (crewSlot[v.side] === undefined) crewSlot[v.side] = slotFor(v.side, 3, true);
   setupFigures(fslots, era, M.np);
   return { era, E, styles, slots, pslot, fslot, crewSlot };

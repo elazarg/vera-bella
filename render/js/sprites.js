@@ -28,7 +28,9 @@ const nrm3 = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / 
 const along = (a, d, s) => [a[0] + d[0] * s, a[1] + d[1] * s, a[2] + d[2] * s];
 const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
-// W: { kind (wkind), len (long-arm length, m), bay (bayonet length, m), carry ('port' | 'shoulder') }
+// W: { kind (wkind), len (long-arm length, m), bay (bayonet length, m), carry ('port' | 'shoulder'),
+//   arm (a pack's look, js/look.js: 'long' spear or pole, 'shield' short arm and shield, 'bow';
+//   absent: by kind) }. A bow's "gun" is its stave: upright in the bow hand when he shoots.
 // phase (0-1, optional): the point in the gait cycle for walk, run and crawl (else the frame digit).
 function pose(anim, W, phase) {
   // Joints in body frame: x forward, y left, z up (metres). Returns a part list.
@@ -61,11 +63,17 @@ function pose(anim, W, phase) {
   };
   const aimGun = (z) => {
     const c = P.chest;
+    if (W.arm === 'bow') { // the bow arm straight out, the string drawn to the face
+      P.hL = [c[0] + 0.6, 0.04, z]; P.hR = [c[0] + 0.06, -0.08, z + 0.04];
+      P.gun = [[c[0] + 0.62, 0.04, z - L * 0.42], [c[0] + 0.62, 0.04, z + L * 0.58]];
+      P.head = [c[0] + 0.06, -0.02, P.head[2] - 0.02];
+      return;
+    }
     P.hR = [c[0] + 0.14, -0.14, z - 0.05]; P.hL = [c[0] + Math.min(0.62, 0.16 + L * 0.34), -0.04, z - 0.07];
     P.gun = [[c[0] - 0.02, -0.15, z - 0.02], [c[0] - 0.02 + L, -0.06, z]];
     P.head = [c[0] + 0.08, -0.04, P.head[2] - 0.03];
   };
-  const recoil = () => { for (const q of [P.gun[0], P.gun[1], P.hR, P.hL]) q[0] -= 0.05; P.gun[1][2] += 0.07; P.hL[2] += 0.03; P.head[0] -= 0.03; P.shR = [P.shR[0] - 0.04, P.shR[1], P.shR[2]]; };
+  const recoil = () => { if (W.arm === 'bow') { P.hR[0] += 0.3; return; } for (const q of [P.gun[0], P.gun[1], P.hR, P.hL]) q[0] -= 0.05; P.gun[1][2] += 0.07; P.hL[2] += 0.03; P.head[0] -= 0.03; P.shR = [P.shR[0] - 0.04, P.shR[1], P.shR[2]]; };
   if (anim === 'idle' || anim === 'aim' || anim === 'fire' || anim === 'throw') {
     legs(0.05, 0.6, 0.93, 0.05); P.footL[0] += 0.08; upper(1.43, 0);
     if (anim === 'aim' || anim === 'fire') { aimGun(1.4); if (anim === 'fire') recoil(); } else port();
@@ -200,8 +208,9 @@ function drawFigure(g, ox, oy, S, W, anim, facingIdx) {
   seg(lerp3(P.chest, P.head, 0.25), neckTop, 0.1, 0.09, skin, 'neck');
   seg(lerp3(P.chest, P.head, 0.12), lerp3(P.chest, P.head, 0.3), across(0.16, 0.13), 0.11, rgbK(S.jacket, 0.85), 'collar', -0.004);
   // pack (and blanket roll) on the back, haversack and canteen at the hip
-  const hop = !!S.shield; // a hoplite (classical era): spear and round shield, no pack
-  if (!P.dead && !P.hurt && !hop) {
+  const hop = !!S.shield; // a shield (the classical era's hoplite; a pack's look, js/look.js): no pack
+  const plate = S.armour === 'plate';
+  if (!P.dead && !P.hurt && !hop && !S.noPack && !plate) {
     if (P.chest[2] > 0.5) {
       seg([P.chest[0] - 0.15, 0, P.chest[2] - 0.02], [P.chest[0] - 0.15, 0, P.chest[2] - 0.27], across(0.3, 0.16), across(0.28, 0.15), pack, 'pack');
       if (S.roll) seg([P.chest[0] - 0.17, 0.17, P.chest[2] + 0.04], [P.chest[0] - 0.17, -0.17, P.chest[2] + 0.04], 0.1, 0.1, S.roll, 'pack');
@@ -226,18 +235,23 @@ function drawFigure(g, ox, oy, S, W, anim, facingIdx) {
       mag(0.36, 0.13, 0.06, rgbK(steel, 0.85));
     } else if (W.kind === 2) {
       seg(b, at(0.32), 0.06, 0.045, wood, 'gun'); seg(at(0.3), m, 0.055, 0.04, steel, 'gun'); mag(0.55, 0.17, 0.035, rgbK(steel, 0.8));
-    } else if (hop) { // spear: ash shaft, bronze butt-spike, iron head
+    } else if (W.arm === 'bow') { // the stave, bent away from him at the grip, and the string
+      const mid = along(at(0.42), [Math.abs(d[2]) > 0.7 ? 1 : 0, 0, 0], 0.1);
+      seg(b, mid, 0.025, 0.04, [120, 86, 52], 'gun'); seg(mid, m, 0.04, 0.022, [120, 86, 52], 'gun');
+      seg(b, m, 0.008, 0.008, [214, 206, 180], 'steel', 0.002);
+    } else if (hop || W.arm === 'long' || W.arm === 'shield') { // spear or pole: ash shaft, butt, iron head
       seg(b, at(0.06), 0.03, 0.04, [150, 112, 56], 'steel'); seg(at(0.05), at(0.9), 0.04, 0.035, [150, 118, 76], 'gun'); seg(at(0.89), m, 0.06, 0.012, [150, 152, 156], 'steel');
     } else {
       seg(b, at(0.3), 0.08, 0.045, wood, 'gun'); seg(at(0.28), at(0.9), 0.045, 0.036, wood, 'gun'); seg(at(0.3), m, 0.024, 0.022, steel, 'steel', -0.002);
     }
     if (W.kind === 0 && W.bay > 0) seg(m, along(m, d, W.bay), 0.025, 0.012, [178, 182, 188], 'steel');
   }
-  if (hop) { // the aspis, ~0.9 m across, before the left of the body (edge-on in profile); flat on the ground when he is
-    const R = 0.45, rim = [176, 128, 60];
-    if (flatBody) { const c = [P.pelvis[0], 0.45, 0.06]; seg(c, c, 2 * R, 2 * R, rim, 'shield'); seg(c, c, 1.7 * R, 1.7 * R, S.shield, 'shield', -0.001); }
+  if (hop) { // the shield before the left of the body (edge-on in profile); flat on the ground when he is:
+    // round (the aspis, ~0.9 m across), or oval / kite, taller than wide (S.shieldShape)
+    const oval = S.shieldShape === 'oval' || S.shieldShape === 'kite', R = oval ? 0.62 : 0.45, Rw = oval ? 0.3 : R, rim = oval ? rgbK(S.shield, 0.7) : [176, 128, 60];
+    if (flatBody) { const c = [P.pelvis[0], 0.45, 0.06]; seg(c, c, 2 * Rw, 2 * Rw, rim, 'shield'); seg(c, c, 1.7 * Rw, 1.7 * Rw, S.shield, 'shield', -0.001); }
     else {
-      const c = [P.chest[0] + 0.3, 0.14, Math.max(R, P.chest[2] - 0.22)], w = across(2 * R, 0.12), half = Math.max(0, R - w / 2);
+      const c = [P.chest[0] + 0.3, 0.14, Math.max(R, P.chest[2] - 0.22)], w = across(2 * Rw, 0.12), half = Math.max(0, R - w / 2);
       seg([c[0], c[1], c[2] + half], [c[0], c[1], c[2] - half], w, w, rim, 'shield', -0.004);
       seg([c[0], c[1], c[2] + half * 0.86], [c[0], c[1], c[2] - half * 0.86], w * 0.86, w * 0.86, S.shield, 'shield', -0.005);
     }
@@ -255,7 +269,7 @@ function drawFigure(g, ox, oy, S, W, anim, facingIdx) {
   // parts back to front: shaded fill, then a faint rim where one part lies over another
   g.lineJoin = 'round';
   for (const p of parts) {
-    const metal = p.kind === 'gun' || p.kind === 'steel';
+    const metal = p.kind === 'gun' || p.kind === 'steel' || (plate && p.kind !== 'head' && p.kind !== 'neck' && p.kind !== 'hand');
     capsule(g, p.A, p.B, p.ra, p.rb);
     g.fillStyle = Math.max(p.ra, p.rb) > 1 ? shadeFill(g, p, metal || p.kind === 'boot') : rgb(p.col); g.fill();
     if (!metal && p.ra > 1.6) { g.strokeStyle = 'rgba(20,16,10,0.38)'; g.lineWidth = 0.8; g.stroke(); }
@@ -287,6 +301,7 @@ function torsoKit(g, p, S, P) {
 // peak, plate and plume. Pieces at the front are drawn after the crown when they face the viewer.
 function hat(g, p, S, pr, outline) {
   const c = p.P3, ppm = SPR.ppm, sp = Math.sin(TUNE.pitch), type = S.helm || 'm1', H = S.helmet;
+  if (type === 'bare') return;
   const at = (dx, dz) => pr([c[0] + dx, c[1], c[2] + dz]);
   const DARK = 'rgba(18,16,11,0.92)', e = outline ? 1 : 0;
   const ell = (q, rx, ry, col, part) => { // part: 0 full, 1 upper half, 2 lower half
@@ -328,13 +343,18 @@ function hat(g, p, S, pr, outline) {
     if (outline) ell(q, rx, 0.16 * ppm, null, 0);
     else { const grd = g.createRadialGradient(q[0] - rx * 0.35, q[1] - rx * 0.6, 0.5, q[0], q[1], rx * 1.3); grd.addColorStop(0, rgb(H, 1.5)); grd.addColorStop(1, rgb(H, 0.8)); g.fillStyle = grd; g.beginPath(); g.ellipse(q[0], q[1], rx, 0.16 * ppm, 0, 0, 7); g.fill(); }
     if (S.plume) line([at(-0.13, 0.12), at(0, 0.24), at(0.12, 0.14)], Math.max(1.2, 0.05 * ppm), rgb(S.plume));
+  } else if (type === 'hood' || type === 'fur') { // a cloth hood over the head, or a fur cap
+    const q = at(type === 'hood' ? -0.01 : 0.06, type === 'hood' ? 0.02 : 0.08), rx = (type === 'hood' ? 0.13 : 0.12) * ppm, ry = (type === 'hood' ? 0.14 : 0.09) * ppm;
+    if (outline) ell(q, rx, ry, null, 0);
+    else { const grd = g.createRadialGradient(q[0] - rx * 0.3, q[1] - ry * 0.5, 0.5, q[0], q[1], rx * 1.2); grd.addColorStop(0, rgb(H, 1.25)); grd.addColorStop(1, rgb(H, 0.82)); g.fillStyle = grd; g.beginPath(); g.ellipse(q[0], q[1], rx, ry, 0, 0, 7); g.fill(); }
   } else if (type === 'cap') {
     const b = at(0, 0.05), t = at(0, 0.11);
     if (!front) ell(at(0.1, 0.04), 0.06 * ppm, 0.04 * ppm * sp + 0.5, rgb(H, 0.7), 0);
     dome(b, 0.11 * ppm, b[1] - t[1] + 0.6);
     if (front) ell(at(0.1, 0.04), 0.06 * ppm, 0.04 * ppm * sp + 0.5, rgb(H, 0.7), 0);
   } else { // helmets
-    const spec = { m1: [0.02, 0.15, 0.15, 0.1, 0], m35: [0, 0.132, 0.132, 0.1, 1], stahl: [0, 0.14, 0.14, 0.11, 2], brodie: [0.03, 0.2, 0.11, 0.1, 0], adrian: [0.02, 0.16, 0.12, 0.11, 0] }[type] || [0.02, 0.15, 0.15, 0.1, 0];
+    const spec = { m1: [0.02, 0.15, 0.15, 0.1, 0], m35: [0, 0.132, 0.132, 0.1, 1], stahl: [0, 0.14, 0.14, 0.11, 2], brodie: [0.03, 0.2, 0.11, 0.1, 0], adrian: [0.02, 0.16, 0.12, 0.11, 0],
+      bascinet: [-0.02, 0.12, 0.12, 0.2, 0], kettle: [0.03, 0.22, 0.11, 0.11, 0], pith: [0.02, 0.17, 0.13, 0.16, 0] }[type] || [0.02, 0.15, 0.15, 0.1, 0];
     const [bz, brimR, domeR, topZ, flare] = spec;
     const brim = at(0, bz), top = at(0, topZ), rx = brimR * ppm;
     ell(brim, rx, rx * sp, rgb(H, 0.8), 0);
@@ -342,6 +362,7 @@ function hat(g, p, S, pr, outline) {
     dome(brim, domeR * ppm * (type === 'm1' ? 0.8 : 1), (brim[1] - top[1]) + (flare ? 1.2 : 0.6));
     if (type === 'adrian') line([at(0.09, 0.09), at(0, 0.135), at(-0.09, 0.09)], Math.max(1, 0.025 * ppm), rgb(H, 1.3));
     if (type === 'pickel') line([at(0, 0.1), at(0, 0.2)], Math.max(1, 0.025 * ppm), 'rgba(200,190,150,1)');
+    if (type === 'bascinet') line([at(-0.02, 0.17), at(-0.03, 0.24)], Math.max(1, 0.03 * ppm), rgb(H, 1.1)); // the pointed skull
   }
   g.restore();
 }

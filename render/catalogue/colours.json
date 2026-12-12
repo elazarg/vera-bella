@@ -1,0 +1,12 @@
+{
+  "_": "Named cloth and paint colours for pack looks (render/SCHEMA.md meta.look; crates/harness/src/export/look.rs COLOURS): sRGB 0-255, as a cloth or paint reads in daylight at a distance (faded, not the dye's swatch). Plausible values, not measurements.",
+  "scarlet": [168, 38, 32], "madder": [150, 48, 38], "dark_blue": [40, 42, 62], "navy": [34, 38, 64],
+  "light_blue": [116, 136, 166], "green": [52, 92, 56], "rifle_green": [40, 56, 42], "white": [226, 224, 214],
+  "off_white": [212, 204, 182], "snow": [222, 226, 230], "black": [32, 30, 28], "grey": [112, 112, 110],
+  "field_grey": [94, 100, 90], "dark_grey": [62, 62, 64], "khaki": [118, 106, 74], "khaki_drill": [176, 156, 108],
+  "olive": [92, 98, 68], "olive_drab": [84, 86, 58], "dpm": [96, 96, 64], "brown": [92, 66, 44],
+  "russet": [124, 72, 46], "buff": [200, 176, 124], "tan": [168, 140, 100], "sand": [190, 168, 124],
+  "hide": [148, 116, 82], "undyed": [178, 162, 134], "linen": [196, 184, 150], "steel": [150, 154, 160],
+  "bronze": [170, 124, 62], "iron": [84, 84, 88], "gold": [200, 168, 80], "skin_light": [196, 152, 120],
+  "skin_dark": [92, 62, 44], "wood": [114, 84, 56]
+}

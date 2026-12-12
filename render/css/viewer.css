@@ -165,6 +165,9 @@ button:focus-visible, select:focus-visible, #tl:focus-visible, .file:focus-withi
 #galList .dot.cur { box-shadow:0 0 0 2px var(--brass); }
 #gallery .dot.a { background:#9cc276; } #gallery .dot.d { background:#d9945f; } #gallery .dot.n { background:#a8a18c; }
 #gallery .wip { font-weight:600; color:#e6c25a; letter-spacing:.06em; }
+#gallery .rdy { font-weight:500; color:#9fc48a; letter-spacing:.04em; }
+#gallery .test { font-weight:600; color:#8fb6e0; letter-spacing:.06em; }
+#kick .wip { color:#e6c25a; }
 #galPeek { overflow:auto; padding:12px 16px 14px; color:var(--gdim); font-size:13px; line-height:1.5; scrollbar-width:thin; scrollbar-color:rgba(201,168,90,.35) transparent; }
 #galPeek .kick { color:var(--brass); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
 #galPeek h3 { font:600 19px/1.25 var(--serif); color:var(--gfg); margin:5px 0 3px; }
@@ -229,3 +232,18 @@ button:focus-visible, select:focus-visible, #tl:focus-visible, .file:focus-withi
 }
 /* ?ui=0: the battle alone (screenshots): hide the plates and the overlay labels */
 body.noui .plate, body.noui #ticker, body.noui #ov { display: none !important; }
+
+/* What happened (js/moments.js) */
+#moments { right:var(--edge); bottom:var(--above-bar); width:min(380px, calc(100% - 2 * var(--edge))); max-height:min(46vh, calc(100% - var(--above-bar) - var(--edge))); padding:8px 10px; display:none; flex-direction:column; z-index:11; }
+#moments.open { display:flex; }
+#moments .hd { display:flex; align-items:center; margin-bottom:4px; } #moments .hd .kicker { flex:1; } #moments .hd button { padding:1px 7px; }
+#moments .leg { display:flex; flex-wrap:wrap; gap:2px 10px; font-size:10px; color:var(--faint); margin-bottom:4px; }
+#moments .leg i, #moments .mo i { display:inline-block; width:7px; height:7px; margin-right:4px; vertical-align:middle; }
+#moments .list { overflow:auto; flex:1; min-height:0; font-size:11px; color:var(--dim); }
+#moments .mo { padding:2px 4px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-left:2px solid transparent; }
+#moments .mo:hover { background:rgba(236,227,204,.08); color:var(--ink); }
+#moments .mo.cur { border-left-color:#c9a85a; color:var(--ink); }
+#moments .mo.later { opacity:.6; }
+#moments .mo .t { color:var(--faint); margin-right:6px; }
+#moments .hint { font-size:10px; color:var(--faint); margin-top:4px; }
+#aidnote { left:50%; top:calc(var(--edge) + 4px); transform:translateX(-50%); padding:3px 10px; font-size:11px; color:var(--dim); z-index:6; pointer-events:none; }

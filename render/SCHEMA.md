@@ -39,12 +39,16 @@ counter-clockwise.
 | `schema_version` | 2 | integer. Absent means v1 |
 | `meta` | 2+3 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}`. v3 adds `build` and `options`, see below. Additive, only where they differ from 1944 daylight: `era` (the pack id, e.g. `"1916"`, for a pack other than 1944) and `light: {ambient, flares:[{at:[x,y], from, until, radius_m, level}]}` (rb-core `Light`: light as a fraction of daylight's reach of the eye; 1 is day, the 1916 raid's dark night is 0.04; a flare lights a disc of `radius_m` at `level` from `from` to `until` s). Absent `light` means daylight. `light.change: {from, to, from_s, to_s}` when the light changes over the run (dawn, dusk; docs/23): the ambient level at t is `from` before `from_s`, `to` after `to_s`, log-linear between (rb-core `LightChange::at`); `ambient` is the level at the start. `weather: {rain_mm_h, ground}` (ground `normal`, `dusty`, `wet` or `mud`) when the scenario has weather (docs/23); absent means no rain, normal ground. `sun: {t, az_deg, el_deg, bearing_deg, dir:[x,y,z]}` when the scenario places the sun (docs/11 `sun`): the sun at time `t` (the start of the run): its true azimuth (degrees clockwise from true north) and elevation (degrees above the horizon, with refraction; negative below it), its bearing on the map (degrees clockwise from map +y) and the unit vector toward it in the map frame (z up). Since 2026-12-11 (V3) also the place and the time, so a reader can move it with the clock: `lat`, `lon` (degrees, north and east positive), `jd0` (the Julian day, UT, at t = 0), `utc` (that instant as `YYYY-MM-DDTHH:MMZ`) and `north_deg` (the map bearing of true north, degrees clockwise from map +y; 0: +y is north); the sun at t is NOAA's solar position at `jd0 + t/86400` (rb-core `Sun::at`, ported in render/js/sun.js). The scenario's local clock and UTC offset are not kept (rb-core `Sun` holds only `jd0`). The viewer lights the scene from the sun at the replay's time (elevation kept within 5-85°), from `dir` in files without `jd0`; absent, it lights the opening view from the left at the biome's elevation |
 | `meta.track_err_m` | 3 | additive (V4, 2026-12-11), present only in keyed files (`--thin`, the gallery): the person records of `frames2` are keys to interpolate between, each man within this many metres (0.3) of his recorded track at every sample time; see [Keyed tracks](#keyed-tracks-v4) |
+| `meta.sup_err`, `meta.near_per_man`, `meta.dust_err` | 3 | additive (V5, 2026-12-12), keyed files only: the other bounds of a keyed file, see [Keyed tracks](#keyed-tracks-v4): a man's suppression is within `sup_err` (0.5, on its 0-3.75 scale) of the key before; of his near misses only the nearest per sample is kept (`"sample"`); a dust cloud is keyed within `dust_err.rel` (0.15) of its spread and `dust_err.depth` (0.25) of its optical depth |
+| `meta.look` | 3 | additive (V5): what things look like, from the pack (data/eras/<id>/look.toml): see [Looks](#looks-v5). Absent for a pack with no look and no base |
+| `meta.sun.utc_offset_h` | 3 | additive (V5): the scenario's UTC offset, hours (its file's `sun.utc_offset_h`), so the viewer shows the zone time the sources use; absent when the file gives none |
 | `terrain` | 1 | `{w, h, cell, nx, ny, sx, sy, height[sx*sy], veg[sx*sy], walls[]}`. The rasters are downsampled ×2, row-major from the south |
 | `terrain.walls[k]` | 1+2 | `[ax, ay, bx, by, material, height_m, thickness_m]`. v1 has the first 5 only. `material` is one of `Stone Brick Earth Timber Hedge` |
 | `terrain2` | 2 | full-resolution rasters, see below |
 | `excavations` | 2 | dug positions (foxholes, trenches, weapon pits), see below. Additive: absent in older v2 files, and empty on maps without fieldworks |
 | `obstacles` | 2 | obstacle belts (wire), see below. Additive: present only on maps that have them |
-| `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession). Additive: `formation: "skirmish"` on a unit extended as a skirmish screen (a light company in open order ahead of its battalion, docs/07 §11.8; its men stand apart in pairs, out of the ranks); absent for every other unit |
+| `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession). Additive: `formation: "skirmish"` on a unit extended as a skirmish screen (a light company in open order ahead of its battalion, docs/07 §11.8; its men stand apart in pairs, out of the ranks); absent for every other unit. Additive (V5): `army`, the pack's army id the unit fights in (its side's army, or an allied army: rb-core `Unit::army`), the key of `meta.look.army` |
+| `moments` | 3 | additive (V5): what happened, from the run's record: see [Moments](#moments-v5) |
 | `persons[i]` | 1+2 | `{name, side, unit, billet}`. v2 adds `weapon` (catalogue name), `wclass` (`Rifle Carbine Smg Lmg Gpmg Pistol Grenade None`) and `leader` (billet is a leader billet) |
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
 | `frames2` | 2 | change-only samples at `meta.hz`, plus exact-time effects (see below) |
@@ -202,6 +206,14 @@ With `--thin` (the gallery) the file says `meta.track_err_m` (0.3) and three thi
   spread, the larger, height within 0.5 m, optical depth within 0.1 of the cloud's state at each
   sample written); a reader always interpolated
   between a cloud's keys, so no reader changes. A cloud born forces a sample.
+* **Suppression is held** (V5, `meta.sup_err`): a man's suppression (bits 13-16) does not make a
+  key by itself while it stays within 0.5 of the key before's (two quarter steps); every other bit
+  of his state is exact as before. A reader holding the key before reads it within the bound.
+* **Near misses** (V5, `meta.near_per_man`): of a man's near misses between two samples only the
+  nearest is written (at its time and distance); the viewer draws a near miss as a puff at the man
+  for ~0.9 s, so at 1 Hz it draws one per man per second as before, fewer puffs within the second.
+* **Dust clouds** (kind 4, V5, `meta.dust_err`) are keyed within 15 % of their spread and 0.25 of
+  their optical depth (other clouds as below).
 * **Effects are smaller:** near misses (`n`) farther than 6 m are left out (the viewer draws a
   puff only within 6 m), numbers in the effect lists lose trailing zeros (`12.5`, not `12.50`:
   the same numbers), and with `--no-legacy` the v1 `events` list and the v1 rasters
@@ -429,6 +441,66 @@ seat (in, head out, bailed out; wounded, down, killed), parts, ammunition and th
 `{t, p:[[x, y, status, nerve, posture, suppression, lod] per person], shots:[[t, shooter, fx, fy, ax, ay, rounds]], booms:[[x, y]], smoke:[[x, y, sigma, depth]]}`
 `nerve` as in v2 (0–4; 4 falling back).
 
+## Looks (V5)
+
+`meta.look` is the pack's `[look]` tables (data/eras/<id>/look.toml; crates/harness/src/export/look.rs),
+its base's first and its own over them key by key, copied as they are, plus `bases`: the packs it
+stands on, nearest first. Presentation only: no rule of the simulation reads them. The viewer reads
+them before its catalogue (render/catalogue/*.json), which stays the fallback for packs and replays
+without them; a man, wall or vehicle that neither describes is drawn as a plain neutral marker
+(grey cloth, bare head, the weapon by its class) with its name in the labels, never as another era's
+model. A new pack is drawn right by stating, in its own data:
+
+| table | keys | what the viewer does with it |
+|---|---|---|
+| `look.era` | `label`, `long`, `year`, `biome` (a key of render/catalogue/biomes.json), `powder` (`black`, `smokeless`, `none`), `long_m` (a long arm's length), `bayonet_m`, `carry` (`port`, `shoulder`), `source` | the era's name in the browser (the manifest's `era_info`), the ground's palette (a scenario's own `biome` wins), the smoke of firing, a long arm's length |
+| `look.army.<army id>` | colours `jacket`, `trousers`, `lower`, `boots`, `helmet`, `kit`, `pack` (`"none"`: no pack), `cross`, `cuff`, `plume`, `roll`, `skin`; `helm` (headgear shape); `armour`; `source` | the men of every unit whose `units[k].army` is that id |
+| `look.weapon."<weapon name>"` | `arm`, `length_m`, `shield`, `shield_colour`, and any key of an army's look; `source` | the men who carry that weapon (`persons[i].weapon`), over their army's look |
+| `look.platform."<type name>"` | `shape`, `model`, `paint`, `source` | a vehicle of that type (`platforms[k].type`) whose record has no `shape` / `look` of its own |
+| `look.wall.<material>` | `shape`, `colour`, `source` (material `stone`, `brick`, `earth`, `timber`, `hedge`, as `terrain.walls`) | every wall of that material, at its own height and thickness |
+| `look.obstacle` | `shape`, `colour`, `source` | every obstacle belt (`obstacles`) |
+
+The fixed lists (the export's tests hold every pack's look to them):
+
+* `arm`: `firearm` (the default for any weapon class but none), `long` (spear, pike, poleaxe, lance:
+  `length_m` overall), `bow` (a stave of `length_m`, upright in the bow hand when he shoots), `shield`
+  (a short arm of `length_m` and a shield: `shield` = `round`, `oval` or `kite`, `shield_colour`),
+  `none`.
+* `armour`: `none`, `plate` (steel from head to foot, drawn with a metal sheen; no pack), `mail`,
+  `padded`, `bronze` (the last three by their colours).
+* `helm`: `bare`, `cap`, `kepi`, `shako`, `pith`, `m1`, `m35`, `stahl`, `brodie`, `adrian`, `corinthian`,
+  `bascinet`, `kettle`, `hood`, `fur`.
+* vehicle `shape`: `turreted`, `casemate`, `rhomboid`, `half_track`, `wheeled`, `truck`, `towed`;
+  `model` one of the detailed models of [Vehicle shapes](#vehicle-shapes-from-data-proposed-the-viewer-reads-it-when-present).
+* wall `shape`: `stone`, `brick`, `bank` (an earth bank), `sacks` (sandbags, mealie bags), `boxes`
+  (crates, biscuit boxes), `timber`, `hedge`.
+* obstacle `shape`: `wire` (by the belt's kind, as before), `stakes` (sharpened stakes driven slanting,
+  staggered rows across the belt's depth).
+* colours: a name of render/catalogue/colours.json (`scarlet madder dark_blue navy light_blue green
+  rifle_green white off_white snow black grey field_grey dark_grey khaki khaki_drill olive olive_drab
+  dpm brown russet buff tan sand hide undyed linen steel bronze iron gold skin_light skin_dark wood`)
+  or `[r, g, b]` (sRGB 0-255).
+
+Each entry says where its look comes from (`source`), or that it is plausible and unchecked.
+
+## Moments (V5)
+
+`moments` = `[[t, kind, side, who, other, x, y, n], ...]` in time order (crates/harness/src/export/
+moments.rs): the moments of the run read from its record (rb-sim `stats::record`, docs/38 §13.1),
+chosen by kind, never by scenario. `kind`: per side `sight` (the first enemy man seen), `shot`,
+`hit` (the first on an enemy), `casualty` (the first man out of the fight: `side` his); per unit
+`rout` (its first man routed) and `surrender` (its first man to give himself up); every
+`knocked_out` vehicle (`who` its index in `platforms`, `other` the man whose round went through).
+`who` and `other` are person indices otherwise, -1 none; `x, y` the mark's own place or null (a man's
+place at `t` is in his track); `n` the number of marks of that kind and key in the run (the first of
+`n`).
+
+The viewer (js/moments.js) marks them on the timeline with the units' states (`uform`: halted,
+recoil, rally, retire, checked, square; a squadron's gaits left out) and the reports handed over,
+and lists them beside it (`K`, the bar's Moments button): a line jumps to a few seconds before the
+moment, centres the view on its place and selects the man. Replays without `moments` get the firsts
+from `events2`.
+
 ## Gallery manifest
 
 `rb gallery --out DIR` writes the replays (each a normal v3 file, `--no-legacy`, by default
@@ -465,6 +537,9 @@ older grouping, kept for viewers that predate `section`.
 | `bytes` | size of the replay file |
 | `build`, `pack` | build id and era pack (`{id, hash}`) that wrote it, as `meta.build`, `meta.pack`, `meta.pack_hash` |
 | `options` | the replay's `meta.options` |
+| `held_out` | additive (V5): the number of the scenario's validation bands kept back to test the model (`role = "held_out"`); the browser marks the scenario as a test. Absent: none |
+| `look_for` | additive (V5): the scenario file's "what to look for" line, when it has one (the scenario reader does not take the key yet: rb-data `scenario.rs` `only` list) |
+| `era_info` | additive (V5): the pack's `[look.era]` (`label`, `long`, `year`, ...), so the browser can name a pack its catalogue does not know |
 
 `title`, `subtitle`, `section`, `group` and `biome` were added with the presentation metadata on
 `Scenario` (additive; same `version`). The viewer uses them first and falls back to

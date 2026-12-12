@@ -9,6 +9,7 @@ import { GAL, galKey, stepRun, stepScenario, toggleGallery } from './browser.js'
 import { pickVehicle } from './vehicles.js';
 import { BV, hasBeliefs } from './beliefs.js';
 import { toggleAsLit } from './weather.js';
+import { toggleMoments } from './moments.js';
 
 glc.addEventListener('pointerdown', e => {
   if (!M || !e.isPrimary || e.button !== 0) return;
@@ -142,6 +143,7 @@ addEventListener('keydown', e => {
   else if (k === '+' || k === '=') zoomBy(1.25); else if (k === '-') zoomBy(1 / 1.25);
   else if (k === 't') { TUNE.trueScale = !TUNE.trueScale; localStorage.setItem('rb.scale', TUNE.trueScale ? 'true' : 'big'); const el = $('status'); el.textContent = TUNE.trueScale ? 'True scale: men drawn at their real size' : 'Readable scale: men enlarged, so spacing looks tighter than it is'; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2500); }
   else if (k === 'c') { TUNE.contours = !TUNE.contours; localStorage.setItem('rb.contours', TUNE.contours ? '1' : '0'); flash(TUNE.contours ? 'Contour lines every 10 m (heavier every 50 m)' : 'Contour lines off'); }
+  else if (k === 'k') toggleMoments();
   else if (k === 'b') toggleBelief(); else if (k === 'l') flash(toggleAsLit());
   else if (k === 'm') $('mk').click(); else if (k === 'f' && Selection.id >= 0) { cam.follow = Selection.id; cam.followVeh = -1; } else if (k === 'f' && Selection.veh >= 0) { cam.followVeh = Selection.veh; cam.follow = -1; }
   else if (k === 'escape') { Selection.id = -1; Selection.veh = -1; cam.follow = -1; cam.followVeh = -1; }

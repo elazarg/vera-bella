@@ -21,6 +21,9 @@
 //   biome id -> ground, foliage and light palette (sRGB 0-255; sun/amb linear multipliers, sunEl
 //   degrees). The biome is the replay's meta.biome, else the scenario's, else the era's, else summer.
 //   Optional `rock` mixes exposed stone into the ground texture.
+// catalogue/colours.json
+//   The named cloth and paint colours a pack's look may use (render/SCHEMA.md meta.look; the same
+//   list as crates/harness/src/export/look.rs COLOURS): name -> sRGB 0-255.
 // catalogue/scenarios.json
 //   Fallback presentation for gallery manifests that predate the per-entry presentation fields
 //   (title, subtitle, section, group, biome); the manifest's own fields win (browser.js).
@@ -32,15 +35,16 @@ const load = name => fetch(new URL(`../catalogue/${name}.json`, import.meta.url)
   if (!r.ok) throw new Error(`catalogue/${name}.json: HTTP ${r.status}`);
   return r.json();
 });
-let eras, biomes, scen;
+let eras, biomes, scen, colours;
 try {
-  [eras, biomes, scen] = await Promise.all([load('eras'), load('biomes'), load('scenarios')]);
+  [eras, biomes, scen, colours] = await Promise.all([load('eras'), load('biomes'), load('scenarios'), load('colours')]);
 } catch (err) {
   document.getElementById('lmsg').textContent = `Could not load the viewer catalogue (${err.message}).`;
   throw err;
 }
 
 const BIOMES = biomes;
+const COLOURS = Object.fromEntries(Object.entries(colours).filter(([k]) => k !== '_'));
 const ERAS = Object.fromEntries(Object.entries(eras.eras).map(([k, { browser, ...look }]) => [k, look]));
 const UNIFORMS = eras.uniforms.map(({ era, side, ...look }) => [era, new RegExp(side, 'i'), look]);
 // Replay browser: era filter labels by pack id.
@@ -51,4 +55,4 @@ const CAT = scen.scenarios;
 // Scenario name -> biome. Unknown scenarios use their era's biome (ERAS), else 'summer'.
 const SCENARIO_BIOME = Object.fromEntries(Object.entries(CAT).filter(([, c]) => c.biome).map(([k, c]) => [k, c.biome]));
 
-export { BIOMES, CAT, ERAS, ERA_INFO, KIND_SEC, SCENARIO_BIOME, SECTIONS, UNIFORMS };
+export { BIOMES, CAT, COLOURS, ERAS, ERA_INFO, KIND_SEC, SCENARIO_BIOME, SECTIONS, UNIFORMS };

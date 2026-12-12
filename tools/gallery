@@ -3,7 +3,9 @@
 replays spread over this machine and the remote workers (docs/08-dev-loop.md).
 
   SOURCE        rbq's (--rev REV, --with FILE..., --bin PATH; default HEAD), built once
-  GALLERY ARGS  as `rb gallery` takes them; --out DIR (default render/gallery)
+  GALLERY ARGS  as `rb gallery` takes them; --out DIR (default render/gallery); --pack DIR, as often
+                as wanted: also the replays of the pack in DIR (a pack not built into rb, run with
+                RB_WIP=1 for its work-in-progress scenarios); its jobs run `--pack DIR` for `--era ID`
 
 1. `rb gallery --plan` lists the replays of every pack; 2. each is a job `rb gallery --era ID
 --one STEM --out DIR/STEM.TAG.json` (generation TAG in RB_GALLERY_GEN), the slowest known first;
@@ -43,6 +45,11 @@ def main(argv):
     if "--out" in ga:
         k = ga.index("--out")
         out, ga = ga[k + 1], ga[:k] + ga[k + 2:]
+    dirs = []  # --pack DIR: packs not built in, planned and run from their directory
+    while "--pack" in ga:
+        k = ga.index("--pack")
+        dirs.append(os.path.abspath(ga[k + 1]))
+        ga = ga[:k] + ga[k + 2:]
     d = os.path.abspath(out)
     os.makedirs(d, exist_ok=True)
 
@@ -57,6 +64,17 @@ def main(argv):
     items = [l.split()[1:4] for l in plan.splitlines() if l.startswith("PLAN ")]
     if rc != 0 or not items:
         sys.exit("gallery: --plan failed")
+    where = {}  # pack id -> the flags that select it in a job
+    for pd in dirs:
+        rc, plan = rbq("run", "-q", "--bin", binp, "--name", "gallery-plan", "--", "gallery", "--plan", "--pack", pd, *ga, env=env)
+        more = [l.split()[1:4] for l in plan.splitlines() if l.startswith("PLAN ")]
+        if rc != 0:
+            sys.exit(f"gallery: --plan --pack {pd} failed")
+        for e, s, lim in more:
+            if any(s == s2 for _, s2, _ in items):
+                sys.exit(f"gallery: {s} of {pd} is also in another pack")
+            where[e] = ["--pack", pd]
+        items += more
 
     # Slowest known first: HRRN priority from the last generation's walls (else the time limit).
     try:
@@ -72,7 +90,7 @@ def main(argv):
         # get 4 (Hougoumont 300 s: 297 s on one core, 105 s on four; docs/05 §15).
         cpus = "4" if est[s] >= LONG_S else "1"
         rc, o = rbq("submit", "--bin", binp, "--name", f"gal {s}", "--cpus", cpus, "--priority", str(prio), "--",
-                    "gallery", "--era", e, "--one", s, "--out", f"{d}/{s}.{tag}.json", *ga, env=env)
+                    "gallery", *where.get(e, ["--era", e]), "--one", s, "--out", f"{d}/{s}.{tag}.json", *ga, env=env)
         if rc != 0:
             fail(ids, d, tag, f"submit {s}")
         ids[(e, s)] = o.strip().splitlines()[-1]

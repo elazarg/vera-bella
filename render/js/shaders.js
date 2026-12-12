@@ -662,7 +662,7 @@ void main(){
   float keep = 1.0;
   if (u_mode == 1 && !(mat < 0.5 && v_hz < 2.6)) keep = cutKeep();
   else if (u_mode == 2 && leaf) discard;
-  else if (u_mode == 3 && leaf) keep = 0.3;
+  else if (u_mode == 3 && leaf) keep = 0.3*cutKeep();
   if (keep < 0.999 && keep <= ign(gl_FragCoord.xy)) discard;
   float s = clamp((a - 0.5)/max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0);
   if (s <= 0.0 || (u_msaa == 0 && s < 0.5)) discard;
@@ -711,7 +711,7 @@ ${HAZE_GLSL}
 ${AIDS_GLSL}
 void main(){
   vec4 c = texture(u_imp, v_uv); float a = c.a; if (a < 0.02) discard;
-  float keep = u_mode == 1 ? cutKeep() : u_mode == 3 ? 0.3 : 1.0;
+  float keep = u_mode == 1 ? cutKeep() : u_mode == 3 ? 0.3*cutKeep() : 1.0;
   if (keep < 0.999 && keep <= ign(gl_FragCoord.xy)) discard;
   float s = clamp((a - 0.45)/max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0);
   if (s <= 0.0 || (u_msaa == 0 && s < 0.5)) discard;

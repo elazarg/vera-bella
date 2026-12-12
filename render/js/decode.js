@@ -4,6 +4,7 @@ import { TER } from './state.js';
 import { decodeEngineering } from './engineering.js';
 import { decodeHorses } from './horses.js';
 import { decodeBeliefs } from './beliefs.js';
+import { decodeMoments } from './moments.js';
 
 // Model: everything the view needs, in dense arrays. Built once per replay.
 const REGIONS = ['head', 'neck', 'thorax', 'abdomen', 'pelvis', 'left arm', 'right arm', 'left leg', 'right leg'];
@@ -107,6 +108,7 @@ function decode(d) {
   decodeTrace(M, d);
   decodeCouriers(M, d); // carried messages and their handing-over (js/messages.js)
   decodeBeliefs(M, d); // what each man believes (js/beliefs.js; fbel, ebel, sightings)
+  decodeMoments(M, d); // what happened: the run's record, units' states, reports (js/moments.js)
   return M;
 }
 
