@@ -50,6 +50,7 @@ what the pack has now, and the sheet says what source would settle it.
 24. The care and evacuation of casualties at company scale and below (agent B5)
 25. Ammunition in action: carried, spent, resupplied (agent B5)
 26. Engineers' tasks as times and rates (agent B5)
+27. Early firearms and their contemporaries, 1500-1700 (agent B5)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -3497,6 +3498,180 @@ Metric conversions are mine (1 cu ft = 0.0283 m³; 1 lb = 0.454 kg; 1 ft = 0.305
 
 The British *Manual of Field Engineering* 1911 and 1933 vol. I (archive.org holds only 125-670 MB PDFs with no text layer). MTP 30 and *Field Engineering (All Arms)* parts other than VI (mines, obstacles, digging task tables). FM 5-25 (1943/1945) with its Table XI. FM 5-34 (1945). FM 20-32 (1945; the 1985 file failed to download). FM 5-15 (1944) wire-breaching paragraphs (§16 has its digging). German Pionier mine-laying and lifting rates (H.Dv. 316 1936 has nothing on mines; the wartime *Merkblätter* were not found). US Engineer Board wire tests. A hand wire-cutting rate in any manual: FM 21-75 and the scouting manuals (1939/1943) say only "To cut a gap wastes time. A scout must walk over the low wire" (full-text snippet, page not seen). Stacey, *Six Years of War* (the Puys wire). 29th Division and 121st Engineer Combat Battalion after-action reports (time per hedgerow gap). The No. 75 grenade's filling weight.
 
+
+## 27. Early firearms and their contemporaries, 1500-1700
+
+**For the mechanism.** This sheet asks what the black-powder rules of the napoleonic pack (`drag = "sphere"`, `muzzle_v`, `bullet_kg`, `ball_diameter_m`, `dispersion_mrad`, `reload_s`, `rounds_per_stoppage`, `misfire`, `smoke_kg`, `fouling_per_round`, the rain misfire chance of docs/07 §1.5) and the bow rules (docs/49: mass, launch speed, frontal diameter, `drag_cd`; perforation by energy against `E0·t^n`; glance by angle) need as data to work back to 1600. The rule needs no change. The data does:
+- (a) The ball and the barrel did not change in ballistics from 1570 to 1750 (Graz). The 1806 sphere law and the Graz speeds hold as they are. Only the ball mass changes: an arquebus or caliver ball is ~17-20 g, a musket ball is 30-50 g.
+- (b) The lock changes the stoppage, the weather, the light and the loading time, but not the ball.
+- (c) A ball against plate needs its own perforation curve, because a lead sphere flattens where an arrow bites.
+- (d) Rate of fire was set by a long drill: de Gheyn gives 30 words of command from "Give fire" back to "Try your match". This explains the deep files: ten ranks at first, six by the mid-century.
+- (e) The pike is a reach in front of a deep file. Pikes 16.5-18 ft (5.0-5.5 m) with ranks 3 ft (0.9 m) apart put 5 rows of points before a horse (Orrery).
+
+**Key result.** A 1600 musket ball leaves at 400-530 m/s like an 1806 one. It loses ~2 m/s per metre near the muzzle and is around 260-350 m/s at 100 m. With ~600-1,200 J left at 100 m, it goes through ~1-2 mm of mild steel. Good hardened plate of ~3 mm stopped a 900 J pistol ball at 8.5 m. Plate made "proof" stopped what it was proved against. A musket ball could still kill at short range through common armour. Fixed in a frame, the guns scattered so widely that half of them hit a man-sized target at 100 m only by chance. Drill and period writers put fire at about one shot a minute at best. They held volleys to 20-40 paces (veterans, Smythe) or 8-10 score yards (musketeers, ~150-180 m).
+
+### 27.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| muzzle velocity, original arms 1571-c.1750 | 454 mean (385-543); matchlock LG 1514: 449; wheellock musket RG 33 (c.1595): 456; Doppelhaken G 358: 533 | m/s | modern hunting powder, charge ~1/3 ball weight, fixed frame, electric ignition | A (trial) | KRENN T1, ¶18 |
+| velocity at 30 m / 100 m | LG 1514: 378 / 264. RG 33: 394 / 287. G 358: 470 / 349. RG 117: 349 / 238 | m/s | same | A | KRENN T1 |
+| deceleration, first 24 m | ~2.5 (modern bullets 0.6-1.0) | m/s per m | same | A | KRENN ¶20 |
+| drag coefficient of the ball (derived) | 0.95-1.05 to 30 m, 0.9-1.0 from 30 to 100 m | — | v = v0·exp(-ρCdA x/2m) fitted to LG 1514 and RG 33, ρ 1.2 | D (derived from A) | KRENN T1 |
+| ball mass, arquebus/caliver class | 10.8-17.4 | g | RG 117 (1593), LG 1514 (early 17th c.) | A | KRENN T1 |
+| ball mass, musket | 30-32 (Graz muskets); 45 (10 to the lb, Dutch c.1630); 38 (12 to the lb, 1670s); 32 (14 to the lb, Danish 1657, "too small") | g | lb taken as 453.6 g (avoirdupois); a Dutch pound would give ~10 % more | A / derived | KRENN T1; TURNER p.175 |
+| ball mass, heavy "Spanish" musket / Doppelhaken | 38-49 | g | 1571-1580s, 13-18 kg guns | A | KRENN T1 |
+| bore - ball (windage) | 0.5-1.3 (LG 1514: 15.1 vs 14.3) | mm | | A | KRENN T1 |
+| charge : ball | 0.33-0.41 (Graz, modern powder); 1/2 fine powder, 2/3 common powder (1680s) | ratio | | A | KRENN ¶5, T1; TURNER p.175 |
+| muzzle energy | matchlock 1,752; muskets 2,463-3,774; pistols 917-1,071 | J | | A | KRENN T2 |
+| hits on a 167 x 30 cm target at 100 m, gun fixed | 33-83 % (matchlock 61; wheellocks 55; flintlocks 33-83); pistols at 30 m: 85, 99 | % | ~18 shots each; enclosing rectangle 29-118 cm high, 40-108 cm wide | A | KRENN T2, ¶9, ¶15 |
+| dispersion of the gun alone (derived) | ~1.5-2.0 | mrad, 1 sd per axis | from hit % and spread width at 100 m; the napoleonic 8.5 mrad includes the man | D (derived from A) | KRENN T2 |
+| plate penetrated by ball ("PS") | at 30 m: 2-4 mm; at 100 m: 1-2 mm | mm mild steel | Table 2; whether perforation or indent depth is unclear (27.3) | A (meaning B) | KRENN T2 |
+| hardened breastplate vs pistol | 2.8-3.0 mm, 290 HB, Augsburg 1570-80: perforated, ball stopped in the linen; "bruises" only | — | 9.54 g ball at 436 m/s, 907 J, 8.5 m | A | KRENN ¶13 |
+| 3 mm mild steel + 2 linen vs musket at 9 m | perforated; soap cavity 25 cm³ (369 bare); splinters 80 mm deep | — | STG 1288, 26.7 g | A | KRENN ¶12 |
+| proof by pistol, 1590 | Greenwich breast of "Hungere" metal: a dent only; English-iron breast of the same weight: shot clean through | — | equal weighed charges, same pistol | A | LEE p.171 |
+| proof grades of the 1680s | pikeman's head, breast, belly "Carrabine-proof", back "Pistol-proof"; horse armour "Musket-proof" exists "of no considerable weight" | — | a recommendation | A (statement) | TURNER pp.169-70 |
+| period claim of musket reach | kills "the armed of proofe at ten skore yardes [183 m], the common armours at twenty score [366 m], and the vnarmed at thirty skore [549 m]" | — | an advocate's claim against archers; not a trial | A (as claim) / D (as data) | BARWICK |
+| max range | 834-1,279 (muskets), 812-883 (pistols) | m | calculated, 60° elevation | A (calc) | KRENN T2 |
+| volley range, practice | veterans: "20, 30 or 40 paces"; harquebusiers not above 3-4 score yd (55-73 m); musketeers not above 8-12 score (146-219 m) | — | Spanish practice as Smythe reports it | A (witness) | SMYTHE fol.15v-16, 28 |
+| caliver's ranges | point blank "twelve score" (219 m) does more than an archer; "at randon" 20-24 score (366-439 m) | — | Barret's dialogue | A (statement) | BARRET bk 1 |
+| shots per hour, harquebus | captain's guess 10; Barwick offers to fire 40 "single Bullettes" in an hour (90 s per shot) | /h | a wager, not made | A (witness) | BARWICK |
+| musket shot a minute | "one musket shot a minute was considered good"; unskilled up to 10 min between shots | /min | 17th c. | B (as cited by Eltis, page not seen) | ELTIS |
+| drill: words of command, musket | 43; from "Give fire" (12) to "Try your match" (42): 30 | commands | de Gheyn 1607; caliver 42 | A | GHEYN |
+| ranks for continuous fire | proposed 6 (1594); "ten ranks were needed at first"; later 6, then 5 | ranks | Dutch, then Swedish/British | A (TURNER) / B (PARKER) | PARKER p.19; TURNER pp.215-16 |
+| file depth, foot | 6, 8 or 10; Spaniards 12; "for service in the field ... 10" (1635); "our Foot-Batallions, which are six deep" (1683) | men | | A | BARRIFFE ch. IV; TURNER |
+| file and rank intervals | order 3 ft, open 6, double 12; on the march the pike needs 6 ft between ranks | ft | | A | TURNER p.212; MARKHAM (OCR poor) |
+| pike length | 17-18 ft (5.2-5.5 m) "at the least" (1598); 16.5 ft (5.0 m) standard, "as 'tis among the Switzers" (1677) | ft | ash staff, 3-4 ft iron cheeks | A | BARRET p.34; ORRERY p.27 |
+| pike points before a horse | 5 ranks (16.5, 13.5, 10.5, 7.5, 4.5 ft out) | ranks | 3 ft between ranks, levelled | A (reasoned) | ORRERY p.27 |
+| pike : shot | 1/3 pike, 2/3 shot (1670s); Orrery wanted 1/2 | ratio | English | A | ORRERY p.25 |
+| multiple balls | 4 balls (Champlain 1609, 27 m); 5-6 pistol balls per musket "fired near" | balls | | A (witness, as cited) | KRENN ¶17; ORRERY p.30 |
+
+### 27.2 Sources and quotations
+
+**Keys**
+
+- KRENN = P. Krenn, P. Kalaus and B. Hall, "Material Culture and Military History: Test-Firing Early Modern Small Arms", *Material History Review* 42 (1995), https://journals.lib.unb.ca/index.php/MCR/article/download/17669/22312. Tables are images: https://journals.lib.unb.ca/journalimages/MCR/1995/Vol_42/mcr42art09_ta1.jpg and .../mcr42art09_ta2.jpg. Part 1 (the trial) is A; Part 2 (Hall's reading) is B. Read in full, tables included.
+- SMYTHE = Sir John Smythe, *Certain Discourses* (1590), EEBO scan, https://archive.org/details/bim_early-english-books-1641-1700_certain-discourses-c_smythe-sir-john_1590 (OCR at .../download/<id>/<id>_djvu.txt). A for Spanish practice as he saw it. He is a partisan of the bow.
+- BARWICK = Humfrey Barwick, *A Breefe Discourse, concerning the force and effect of all manuall weapons of fire* (c.1594), https://archive.org/details/bim_early-english-books-1475-1640_a-breefe-discourse-conce_bavarick-h_1594. A (witness). He is a partisan of the gun. Folio numbers are not legible in the OCR.
+- BARRET = Robert Barret, *The Theorike and Practike of Moderne Warres* (1598), https://archive.org/details/bim_early-english-books-1475-1640_the-theorike-and-practik_barret-robert_1598. A.
+- GHEYN = Jacob de Gheyn, *The Exercise of Armes* (1607, English text), https://archive.org/details/bim_early-english-books-1475-1640_the-exercise-of-armes-fo_gheyn-jakob-de_1607. A for the drill.
+- BARRIFFE = William Barriffe, *Military Discipline: or, the Yong Artillery Man* (1635), https://archive.org/details/militarydiscipli00barr. A for the drill.
+- MARKHAM = Gervase Markham, *The Souldiers Accidence* (1625), https://archive.org/details/bim_early-english-books-1475-1640_the-souldiers-accidence_markham-gervase_1625. The OCR is too poor to quote, so it is not used for numbers.
+- ORRERY = Roger Boyle, Earl of Orrery, *A Treatise of the Art of War* (1677), https://archive.org/details/bim_early-english-books-1641-1700_a-treatise-of-the-art-of_orrery-roger-boyle-ear_1677. A (a commander's own experience).
+- TURNER = Sir James Turner, *Pallas Armata* (1683, written 1670-71), https://archive.org/details/bim_early-english-books-1641-1700_pallas-armata-military-_turner-sir-james_1683. A. Page numbers are from OCR running heads and are approximate (±1).
+- LEE = H. A. Dillon, "A Letter of Sir Henry Lee, 1590, on the trial of Iron for Armour", *Archaeologia* 51 (1888) 167-172, https://archive.org/details/archaeologiaopt151sociuoft. A (the Master of the Armoury's holograph letter, 12 Oct 1590, printed in full).
+- PARKER = G. Parker, *The Military Revolution* (1988), p. 18-19 and plate 5 (the letter of William Louis to Maurice, Groningen, 8 Dec 1594). Lending copy https://archive.org/details/militaryrevoluti00geof_0, seen only in full-text search snippets. B (as cited, not verified; page not seen).
+- ELTIS = D. Eltis, *The Military Revolution in Sixteenth-Century Europe* (1995), https://archive.org/details/militaryrevoluti0000elti, seen only in snippets. B (as cited, not verified; page and his source not seen).
+
+Quotations from the period books are copied from the archive.org OCR with long s printed as s. Where the OCR is broken, obvious misreads are mended in [brackets]. B5 should check these against the page images.
+
+| quantity | value | source with page | quotation | grade |
+|---|---|---|---|---|
+| no ballistic progress 1570-1750 | — | KRENN ¶24 | "the Graz investigators expressly noted that there is no ballistically significant improvement in the firearms they tested" | A |
+| accuracy, gun fixed | 6 of 10 long arms at chance | KRENN ¶15 | "six out often [of ten] long-barrelled weapons scattered their bullets so badly that they effectively hit the intended target solely by random variation" | A |
+| hardened plate vs pistol | stopped | KRENN ¶13 | "The breast-plate was completely penetrated by the bullet, but the shot lost all its kinetic energy in piercing the armour." | A |
+| mild plate vs musket, 9 m | perforated, small wound | KRENN ¶12 | "There was splintering of the shot and the armour plate, leaving splinters some 80-mm deep in the cavity." | A |
+| proof of 1590 | pass/fail by metal | LEE p.171 | "I chose a good and stronge pystolle, I took very good powder and weighed it, so I dyde the bulletes" ... "that made in the Offyce and of the mettell of Hungere helde out and more than a littell dent of the pellet nothinge perced, the other clene shotte thereowe" | A |
+| proof grades | carbine/pistol | TURNER pp.169-70 | "the Armour for their Heads, Breasts and Bellies, should be Carrabine-[p]roof, and that for their Backs, Pistol-proof" | A |
+| musket vs armour (claim) | 10/20/30 score | BARWICK | "it will kill the armed of p[r]ofe at ten skore [y]ardes, the [c]ommon armours at twenty score, and the vnarmed at thirty sko[r]e" | A (claim) |
+| volley range | 8-10 score | SMYTHE fol.15 | "[would not] permit their Mosquettiers to giue anie volees from their restes, either at horsemen or footmen in march, or anie motion, aboue 8, or 10. scores at the farthest" | A |
+| veteran's range | 20-40 paces | SMYTHE fol.15v-16 | "they will neuer Skirmish, nor otherwise giue anie volee aboue ... 20. 30. or 40. paces off at the farthest" | A |
+| harquebus rate | 40/h offered | BARWICK | "how many shot a harquebuzier might discharge in one hower" ... "[to] shot 40. ... fortie in the like time, single Bullettes" | A |
+| musket rate | 1/min good | ELTIS | "In the seventeenth century one musket shot a minute was considered good." "An unskilled musketeer might take ten minutes between shots" | B (as cited) |
+| ranks for constant fire | 6 proposed, 10 needed | PARKER p.19 | "argued that six rotating ranks of musketeers could replicate the continuous hail" ... "In the event, ten ranks were needed at first to maintain constant fire" | B (as cited) |
+| why ten deep | reload = 9 ranks' firing | TURNER pp.215-16 | "after the first rank had fired their Guns, they could not be ready to fire again till the other nine ranks had all fired" | A |
+| fire by rank, then back | — | BARRET bk 3 p.33 | "so retire, trailing his rest or forke by the stringe, and giuing place to others, go charge again" | A |
+| file depth | 10 for the field | BARRIFFE ch. IV | "consisting (sometimes of 6. 8. or 10. men. on some occasions the Spaniards make them 12. deepe" ... "for service in the field ... 10. men is the fittest number" | A |
+| pike length 1598 | 17-18 ft | BARRET p.34 | "a good Pike of ground Ashe, of seventeen or eighteen foote long at the least" | A |
+| pike length 1677 | 16.5 ft | ORRERY p.27 | "sixteen Foot and a half ought to be the general length and standard of all the Pikes, as 'tis among the Switzers" | A |
+| pike vs horse | 5 ranks of points | ORRERY p.27 | "an Enemies Cavalry will have as it were five Ranks at once to break, ere they can make their impression" | A |
+| pike : shot | 1 : 2 | ORRERY p.25 | "Our Foot Soldiers generally are two thirds Shot, and one third Pikes" | A |
+| match at night | betrays | ORRERY p.30 | "Marching in the Nights ... the Matches often discover you, and informs the Enemy where you are" | A |
+| match in rain and wind | fails | ORRERY p.30-31 | "In wet weather ... the Rain often deads the Powder, and the Match too; and in windy weather, blows away the Powder, ere the Match can touch the Pan" ... "if they are to fight on a sudden, and in the Rain, you lose the use of your Small Shot" | A |
+| firelock vs matchlock motions | one vs several | ORRERY p.30 | "with the Fire-lock you have only to Cock, and you are prepared to Shoot; but with your Match-lock, you have several motions" | A |
+| match must be re-blown | — | ORRERY p.30 | "if you Fire not the Match-lock Musket as soon as you have blown your Match ... you must a second time blow your Match" | A |
+| loose ball drops out | low aim fails | ORRERY p.31 | "if they aim low, the Bullet drops out ere the Musket is fired" | A |
+| bore and charge | 10/lb, then 12/lb | TURNER p.175 | "the Estates of Holland to receive a Bullet, whereof ten were to be cast of one pound of Lead" ... "most allow twelve balls of one pound of Lead for a Musket" ... "A Musket requires the half weight of her ball in fine Powder, and two thirds of common Powder" | A |
+| match carried | 3-4 yd | BARRET bk 3 | "some three or foure yards of match, in seuerall peeces hanging at his girdle, with one peece of match of a yard long in his left hand" | A |
+
+### 27.3 What is disputed
+
+- **What Graz's "PS" column measures.** The table's heading reads "penetration, steel target". Hall's text (¶12) calls it "the indenting test tabulated above". It may be the thickest mild-steel plate perforated, or the depth of a dent. Read as perforation, the column is self-consistent with the energies at the plate (derived): 1 mm ≤ ~300 J; 2 mm ≈ 600-650 J (RG 117 at 30 m, 660 J, perforated 2 mm; LG 1514 at 100 m, 606 J, only 1 mm); 3 mm ≈ 1,900-2,000 J; 4 mm ≈ 2,300-2,800 J, with scatter. Kalaus's German report (Krenn ed. 1989, pp. 41-113) settles this and was not reached.
+- **Modern powder vs period powder.** Graz used modern hunting powder at the charge that worked best (~1/3). Period writers load 1/2 (fine) to 2/3 (common) of the ball's weight, which implies weaker powder. Hughes's 320 m/s (no source, KRENN n.10) is the low view. Muzzle velocity with period powder is therefore 400-480 (B), not known (D at the low end).
+- **Rate of fire.** No period trial timed a matchlock. Barwick's 40 an hour is an offer of a wager. Eltis's "one a minute" is unsourced as seen. De Gheyn's 30 commands give a drill tempo, not seconds. Reenactor timings (often 30-60 s) are D and were not used.
+- **Misfire by lock.** No period count was found for matchlock, wheellock or early flintlock. Orrery gives only reasons (re-blowing, ash, wind, rain, the ball dropping out). Graz bypassed the locks with electric ignition.
+- **Barwick against Smythe.** Each is a partisan, Barwick for the gun and Smythe for the bow. Barwick's 200/400/600 yd lethal ranges are a claim. Graz's ~600-1,200 J at 100 m and the plate figures put "proof" armour safe well inside 200 yd. Smythe's 8-10 score (150-180 m) is the outer limit of volleys allowed, not of effect.
+- **Six ranks or ten.** Parker reports the 1594 proposal of six and "ten at first"; Barriffe in 1635 still says ten "for service in the field"; Turner in the 1670s-80s argues for six or five and gives the ten-deep reason. The fall in depth may come from faster loading (cartridges, Orrery), or from volley by several ranks at once (the Swedish practice), or both.
+- **Lb.** The pound in Turner's "ten to the pound" may be Dutch (~494 g), which would make the ball ~49 g, not 45 g.
+
+### 27.4 The rule, stated generally, with data keys
+
+1. **Ball flight.** Use the napoleonic sphere law unchanged (`drag = "sphere"`). Graz is the check: v(30 m)/v0 ≈ 0.84-0.88 and v(100 m)/v0 ≈ 0.59-0.66 for 17-32 g balls. The spent rule (docs/49 §1) applies as is.
+2. **The gun.** Its dispersion is small (~1.5-2 mrad), and the man's hold and the want of sights dominate. Keep the napoleonic `dispersion_mrad` fitted to the man, with the gun's part as a floor.
+3. **The lock.** `lock = "match" | "wheel" | "flint"` decides:
+   - (a) the dry stoppage chance;
+   - (b) the rain factor (match worst: rain also puts out the match);
+   - (c) a wind chance of a pan blown dry or an early discharge (match);
+   - (d) `match_glow`, a light source visible at night (a sense cue, docs/49 §9.2 style);
+   - (e) a re-blow delay if the man holds fire longer than `match_hold_s`.
+   None of these changes the ball.
+4. **Loading.** `reload_s` is set by drill and by cartridge or flask (Orrery: the cartridge saves motions). A "loose ball" without wadding gives a chance that the ball drops out when the man aims low.
+5. **Fire by rank (countermarch).** A file of n ranks keeps up continuous fire if each rank's fire-and-retire time t satisfies n·t ≥ `reload_s` + t (TURNER's reason). The doctrine key is `fire_by_rank` with `ranks_for_continuous_fire`, and the interval follows from `reload_s / (n-1)`. With reload 60 s and 10 ranks this is ~6.7 s per rank (derived D).
+6. **Ball against plate.** The ball's energy over the plate (normal impact × cos, glance as docs/49 §4) must exceed `E_ball(t) = E1_ball·(t/1 mm)^n_ball`. Mild steel: E1 ≈ 160 J, n ≈ 2 (fit to Graz read as perforation; 27.3). Hardened ("proof") plate: a 2.8-3 mm plate stopped 907 J. Treat proof as a pass/fail attribute, `proof = "pistol" | "carbine" | "musket"`: the item stops what it was proved against at the proof range (assumed ~10 m), and is perforated by heavier balls at the energy the curve gives × a hardness factor ≥ 1.4 (D).
+7. **Pike.** Reach = `pike_length_m` ahead of the front rank. With `rank_m` 0.9 the k-th rank's point is `pike_length_m - (k-1)·0.9` ahead, and ranks with points ahead of the front man count against a horse (ORRERY). A body counts as "unbroken against horse" while its angles are guarded (ORRERY p.25: his horse broke in "by the Angles").
+
+| key | unit | default | range | grade | note |
+|---|---|---|---|---|---|
+| `bullet_kg` (exists), arquebus/caliver | kg | 0.017 | 0.011-0.020 | A | KRENN T1 |
+| `bullet_kg`, musket c.1600-1640 | kg | 0.040 | 0.030-0.049 | A | KRENN T1; TURNER p.175 (10-12/lb) |
+| `ball_diameter_m` (exists) | m | from mass (lead sphere) | — | A | windage 0.5-1.3 mm (KRENN) |
+| `muzzle_v` (exists) | m/s | 450 | 385-533 (modern powder); 320-480 with period powder | A / D | KRENN ¶18; 27.3 |
+| `cartridge_kg` / charge | kg | 0.5 × ball (fine), 0.67 × ball (common) + priming | 0.33-0.67 × ball | A | TURNER p.175; KRENN ¶5 |
+| `smoke_kg` (exists) | kg | 0.56 × charge | — | A (chemistry, docs/07 §1.6) | larger than 1806 per shot: more powder per ball |
+| `dispersion_mrad` (exists) | mrad | 8.5 (napoleonic man+gun) | gun alone 1.5-2.0 | T / D | KRENN T2 (gun part) |
+| `reload_s` (exists), musket, matchlock, flask/bandolier | s | 60 | 40-120 (drill); up to 600 untrained | B / D | ELTIS (as cited); BARWICK 90 s for a caliver |
+| `reload_s`, firelock with cartridge | s | 30 | 20-45 | D | ORRERY (fewer motions), docs/07 §1.4 for 1790s |
+| `lock` | enum | "match" | match / wheel / flint | A | KRENN ¶6 |
+| `rounds_per_stoppage` (exists), match, dry | rounds | 6 | 3-10 | D | no period count; Orrery's reasons |
+| `rain_misfire_mult` by lock | factor | match 2.0, wheel 1.2, flint 1.0 | match 1.5-4 | D | ORRERY pp.30-31; docs/07 §1.5 rain rule |
+| `wind_pan_fail_p` (match) | per pull in high wind | 0.1 | 0-0.3 | D | ORRERY p.30 |
+| `match_glow_visible_m` | m | 300 | 100-1,000 | D | ORRERY p.30 (no distance given) |
+| `match_hold_s` before re-blow | s | 20 | 10-60 | D | ORRERY p.30 |
+| `loose_ball_drop_p` (aimed below horizontal, no wad) | per shot | 0.1 | 0-0.3 | D | ORRERY p.31 |
+| `balls_per_load` | count | 1 | 1-6 at close range | A | ORRERY p.30; Champlain via KRENN ¶17 |
+| `E1_ball_mild_j`, `n_ball` | J; — | 160; 2.0 | 100-300; 1.6-2.8 | D (from A) | 27.3 caveat |
+| `proof` on an item | enum | none | pistol / carbine / musket | A | TURNER pp.169-70; LEE |
+| breastplate `thickness_mm` | mm | 3.0 | 2-4 (infantry); heavier cavalry plate not measured here | A / B | KRENN ¶13 |
+| `pike_length_m` | m | 5.0 | 4.6 (15 ft) - 5.5 (18 ft) | A | BARRET p.34; ORRERY p.27 |
+| `rank_m` (exists) | m | 0.9 (3 ft, order) | 0.9-1.8 (6 ft marching) | A | TURNER p.212; ORRERY p.27 |
+| `file_depth` | men | 10 (1600-35); 6 (1660-80) | 5-12 | A | BARRIFFE; TURNER |
+| `ranks_for_continuous_fire` | ranks | 10 (c.1600), 6 (later) | 5-10 | A / B | TURNER; PARKER |
+| `pike_share` | fraction of foot | 0.33 (1670s) | 0.33-0.5 (to source for 1600) | A | ORRERY p.25 |
+| `volley_open_m` (doctrine) | m | 35 (veterans) | 15-180 | A | SMYTHE fol.15v-16 |
+
+### 27.5 What would test it
+
+- **Training field, no enemy: the Graz frame.** Fire a matchlock with a 17 g ball and a musket with a 30 g ball from a rest at a 167 × 30 cm board at 100 m, gun dispersion only. Bands:
+  - velocity at 30 and 100 m within ±5 % of KRENN T1 (LG 1514 378/264; RG 33 394/287);
+  - hits 50-65 % for the matchlock and musket;
+  - pistol at 30 m: 85-99 %.
+- **Training field: plate.** A 9.5 g pistol ball at 8.5 m against a 3 mm hardened item (`proof = "pistol"`): no wound beyond a bruise. A 27 g musket ball at 9 m against 3 mm mild steel over linen: through, with a small wound.
+- **Training field: the countermarch.** Musketeers 10 deep, then 6 deep, with `reload_s` 60. Band: continuous fire (no gap > `reload_s/(n-1)` + 2 s) at 10 deep. At 6 deep, gaps appear unless `reload_s` ≤ 40.
+- **Training field: rain and night.** The same company in rain at 4 mm/h with match and with flint. Band: match fails at least twice as often (ORRERY; D). By night, matches seen at ≥ 100 m by the watching side.
+- **Training field: horse at pikes.** A squadron charges a 10-deep pike block with `pike_length_m` 5.0 and `rank_m` 0.9. Bands: 5 ranks' points ahead of the front; the horse stops or swerves unless the block is already broken or an angle is open (ORRERY p.25).
+- **A battle (held out):** from the source list that follows this sheet (B5's choice). Useful when it comes: Orrery's own 1651 Irish fight (ORRERY p.25: twelve "handed" pikes without shot charged his horse, which had already routed the enemy's horse and shot, and did him more harm than the rest of the fight; it broke in at the angles). It is a small action with a commander's own account, and a band could be that a pike body without shot stands against horse while its angles hold.
+
+### Not reached
+
+- Kalaus, "Schießversuche ...", in Krenn (ed.), *Von alten Handfeuerwaffen* (Graz 1989), pp. 41-113: no open copy found. It would settle the "PS" column and give the gelatin and soap data in full.
+- Krenn, *Zeitschrift für historische Waffen- und Kostümkunde* 32 (1990); Krenn/Schmidl, *Military Illustrated* 33 (1991): not searched.
+- B. S. Hall, *Weapons and Warfare in Renaissance Europe* (1997): no archive.org copy found (title and full-text search). Its pages on misfire and rate (pp. 134-56, 176-79 as cited by Chase) not seen.
+- A. Williams, *The Knight and the Blast Furnace* (2003), and Williams 1986 (*Metals and Materials* 2): no open copy. No published plate-thickness vs musket-ball figure was reached beyond Graz. Museum proof-mark pages (Met, Worcester) refused automated fetch (429/403).
+- Parker's quotation of the 1594 letter itself: only snippets seen (lending copy). The letter (Koninklijk Huisarchief) is not reached.
+- Elton (1650), Hexham (1637: OCR read for depth only, "ten deepe"), Venn (1672): not read for timings. Markham (1625): OCR unusable.
+- Any period count of misfires by lock, or a period timing of the loading drill: none found.
+- Match burn rate (length per hour) and smoke per shot by observation for 1600: not found. Use chemistry.
+
 ## Notes
 
 - **Item 1.** This is the document the [Janus] and Biddle papers cite as "Krause, p. 16"; the Wayback PDF has 142 pdf
@@ -3535,3 +3710,4 @@ The British *Manual of Field Engineering* 1911 and 1933 vol. I (archive.org hold
 - **§24 (agent B5).** No source reached measures the share of unwounded men who leave the line with a casualty: orders (US 1861 ¶734, Letterman's GO 85 1863, FM 21-11 1943, *Corporal to Field Officer* 1940) and complaints (Hammond 1862 via Longmore, Percy, the Crimea via Hermant) are A/B but qualitative, so `care_carry_p` and `care_escort_return_p` are D. Litter rates from FM 8-10 (1942), Longmore, Knapik ARL-TR-1596, the NZ medical history and Wiltse. B5 re-found Hammond's letter, the 1861 regulation, Longmore's 2½ mph and Knapik's 2.7 ± 1.4 min in the archive.org texts; the other quotations were checked by the sub-agent only. FM 8-10's '300 to 800 yards' is OCR '3 to 800': read the page image. Not reached: Marshall, Beebe and DeBakey, Macpherson, the Kriegs-Sanitätsordnung, the 1791 Règlement.
 - **§25 (agent B5).** Loads, expenditure and resupply from the IDR 1911 paras 550-552, FM 7-10 (1949), ORO-R-13 (Korea), the *Official Records* (Gettysburg reports), Baring in Beamish and Siborne. B5 re-found Baring's 'three to four each' and 'reduced more than one half', Siborne's single ditched cart (1848 *History* pp. 305-306; the sheet cites the *Waterloo Campaign* p. 476 for the same footnote), the IDR's 'never be sent back from the firing line', Rickards's 60 rounds and 'absence of forty-five minutes' and '160 rounds to the man' in OR 27.1; the rest were checked by the sub-agent only. `fire_slackens_below_rounds` rests on La Haye Sainte and two ACW reports (B). Not reached: Hughes *Firepower*, Marshall, FM 7-10 1942/1944, H.Dv. 130/2a, Spion Kop, Arnhem, the Imjin, Chosin.
 - **§26 (agent B5).** Rates from FM 5-35 (1941) Table XCI, FM 5-34 (1962) Table 19, FM 5-31 (1943), FM 21-45 (1942), *Pionierdienst aller Waffen* (1936) and the 1959 expedient Bangalore. B5 re-found FM 5-31's 'two and one-half sections each hour' and FM 21-45's 'fair protection in about 10 minutes' and 'about an hour and a half'; Table XCI, Table 19 and the *Pionierdienst* figures were checked by the sub-agent only. It replaces the docs/20 §4-§6 D values for probe and detector (7-20x too fast against a party's rate) and the Bangalore placing time where a source gives one. No hand wire-cutting rate and no hedgerow-gap time were found. Not reached: the British *Manual of Field Engineering* 1911 and 1933 (image-only scans), MTP 30, FM 5-25 (1945).
+- **§27 (agent B5).** The ballistics stand on the Graz trials of original arms (Krenn, *Military Consultant Review* / MCR, the open translation); B5 re-found the 454 m/s mean, the ~2.5 m/s per metre deceleration and the Augsburg breastplate (907 J, 'only with bruises'); the table values (Tables 1-2) and the drill and order books (de Gheyn 1607, Barriffe, Turner 1683, Orrery 1677, Smythe and Barwick 1590-94, Barret 1598, Lee's 1590 proof) were checked by the sub-agent only. The meaning of Krenn's 'PS' column (perforation or indent) is unsettled; `E1_ball_mild_j` and `n_ball` are D from it. No period count of misfires and no period timing of the loading drill was found; `reload_s` 60 s rests on Eltis as cited (B). Not reached: Kalaus 1989 (the Graz report itself), Hall 1997, Williams 2003, the 1594 letter, Elton, Venn.
