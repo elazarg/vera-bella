@@ -49,6 +49,7 @@ what the pack has now, and the sheet says what source would settle it.
 23. Pursuit and the losses of a broken body (agent B4)
 24. The care and evacuation of casualties at company scale and below (agent B5)
 25. Ammunition in action: carried, spent, resupplied (agent B5)
+26. Engineers' tasks as times and rates (agent B5)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -3312,6 +3313,190 @@ What the sources add:
 - Spion Kop; Arnhem bridge (Frost); Imjin, the Glosters' final ammunition state (Farrar-Hockley); Chosin (Appleman): not searched for want of time.
 - Isandlwana boxes: as in docs/42 §12, not settled.
 
+
+## 26. Engineers' tasks as times and rates
+
+**For the mechanism** (docs/20 §4-§6: wire cutters "rate 1" D; Bangalore M1A1 place 40 s, fuse 15 s D, gap 3.5 m; SCR-625 0.04 m/s with a 1.5 m lane, lift 60 s D; probe 0.02 m/s with a 0.9 m lane, lift 60 s D; docs/42 §16 digging 20-30 cu ft/h, foxhole 1½ man-hours, Beach 1907 lying trench and 1 cu yd/h; §17 a loophole 15 man-minutes). The sources give five things.
+
+(a) **Digging falls off with the hours.** One table of the time gives cumulative output for each of eight hours in three soils (FM 5-35, 1941). A man's second and later hours give about half his first. Night work is two-thirds as effective in the 1941 table (+50 % labour in the 1962 one). Hard soil gives about 0.65 of average and light soil about 1.3. With the small individual tool, a hole takes about 1.5 times as long as with full-size tools (FM 21-45, 1942; it agrees with Beach 1907).
+
+(b) **Mine laying by a platoon costs ~770-1,000 man-seconds per mine**, all parties together. The figure is the same in 1943 and 1962.
+
+(c) **Lane clearing by hand is slow.** A probed footpath costs 16-22 man-hours per 100 m, about 5 m² per man-hour for the whole party. The model's one-man probe (65 m²/h) and detector (216 m²/h) are 7-20 times faster than doctrine. The model's figures are an operator's sweep speed; doctrine's are a party's.
+
+(d) **Breaching walls and wire by charge goes by one law across three armies.** The charge grows with the cube of the breaching radius for a concentrated charge (US P = R³KC; German L = W³·c·d). A line charge grows with the square (German L = W²·c·d per metre). About 3 kg per metre of line charge clears a 3-5 m lane in wire (German 1936; US expedient Bangalore 1959). Placing a ready charge takes minutes (German: 5 min, 3 men). Making it takes far longer (1½ h for a group).
+
+(e) **Expedient crossings take minutes for a squad and an hour for a platoon-sized bridge.** A one-man float of a wagon sheet takes 2 men 20 min. A board mat takes 4 men 10 min per metre. A kapok footbridge takes 30 men 35 min to assemble and 90 men 20-40 min to shove across. An M1935 footbridge (432 ft) takes 43 men 1 h.
+
+No source reached gives a **hand wire-cutting rate**, a **time per hedgerow gap**, or a **time to lift one mine**. Those keys stay D.
+
+### 26.1 The engineer's table
+
+Metric conversions are mine (1 cu ft = 0.0283 m³; 1 lb = 0.454 kg; 1 ft = 0.305 m). "Replaces" names the docs/20 or docs/42 value a row replaces or checks.
+
+| quantity | value (range) | unit | conditions | grade | key | replaces |
+|---|---|---|---|---|---|---|
+| Digging, cumulative, hard soil | 15, 24, 32, 40, 47, 54, 61, 67 | cu ft per man after 1…8 h | day, single relief, pioneer (full-size) tools, 10 min rest per hour after the first; "all must be loosened with pick" | A | FM535-41 | new (fatigue) |
+| same, average soil | 23, 37, 49, 60, 71, 81, 91, 100 | cu ft | "a pick for each shovel" | A | FM535-41 | checks §16's 20-30 cu ft/h (holds for the 1st hour only) |
+| same, light soil | 30, 50, 66, 80, 94, 108, 121, 133 | cu ft | "little or no picking" | A | FM535-41 | new |
+| Hourly output, hour 1 → hour 8 (average soil) | 0.65 → 0.25 (23 → 9 cu ft) | m³/h | derived from the row above | A (derived) | FM535-41 | new |
+| Night factor, digging and clearing | 0.67 of day output (1941); +50 % labour (1962) | factor | night | A | FM535-41; FM534-62 | new |
+| Soil factor vs average, first hour | hard 0.65, light 1.3 | factor | | A (derived) | FM535-41 | new |
+| Small-tool factor | ~0.67 (foxhole 1 h with standard tools, ~1½ h with individual tools) | factor | average soil, standing foxhole | A | FM2145-42 | checks Beach 1907's 15 vs 20-25 min |
+| Skirmisher's trench, lying down, individual tools | fair protection ~10 min; finished < 1 h | min | under small-arms fire, average soil | A | FM2145-42 | new |
+| German use of natural cover (ditch, field bank) | 0.30 m³ in 20-30 min | per man | 1936, one rifleman | A | PDAW-36 | new |
+| German kneeling rifle pit | 0.70 m³ in 1 h | 1 man | 1936; prone hollow 0.50 m³, "according to the tactical situation" | A | PDAW-36 | new |
+| 1962 US task table | crawl trench 0.5 m³/m, 3 men ¼ h; standard trench 1.5 m³/m, 3 men ⅔ h; prone emplacement 0.7 m³, 1 man 1 h; 1-man foxhole 1 m³, 1 man 2 h; 2-man foxhole 1.8 m³, 2 men 1½ h | | average unfrozen soil, day | A (1962) | FM534-62 T.23 | new; the foxhole is slower than 1944's 1½ man-h |
+| Weapon pits 1962 | M14 foxhole 1 m³ 2 man-h; LMG horseshoe 3.5 m³ 7 man-h; 81 mm pit 3 m³ 6 man-h; 106 mm RR pit 11 m³ 30 man-h | | medium soil, day | A (1962) | FM534-62 T.24 | checks §16 (1944 values alike) |
+| Earthwork, 1862, a day's task | untrained 6 cu yd (4.6 m³); with a relay 4-5 cu yd; expert 8-10 cu yd at task-work | per man per day | ordinary soil, thrown ≤ 6 ft; length of day not stated | A | MAHAN-62 | new (period) |
+| Clearing a field of fire | medium (undergrowth, trees < 12 in) 5; light (small brush) 2.5 | man-h per 100 m² | day; night +50 % | A (1962) | FM534-62 T.22 | new (hand gap in brush) |
+| Mine laying, platoon, deliberate belt | 1st hour 2 sections (~100 yd, ~144 mines), then 2½ sections (~180 mines) per hour | per platoon (~38-40 men) | 1.5 mines per yd of front; standard 48-yd section | A | FM531-43 | new |
+| same, per man | ~1,000 s (1st h), ~800 s (later) | man-s per mine | derived; covers siting, laying, burying, marking, recording | A (derived) | FM531-43 | new key `mine_lay_man_s` |
+| Mine laying, 1962 | 1,071 mines / 230 man-h; 1,989 / 415; 2,127 / 445; 2,264 / 445 per 100 m of front | | defensive and barrier fields | A (1962) | FM534-62 T.16 | same ~770 man-s per mine |
+| Lane by probing, footpath 1 m | 16-22 | man-h per 100 m | "average conditions of visibility and moderate enemy activity" | A (1962) | FM534-62 T.19 | model probe D (0.02 m/s) |
+| same, vehicle lane 3.65 m | 38-44 | man-h per 100 m | | A (1962) | FM534-62 T.19 | |
+| detector, assisted by probing, 3.65 m lane | 27-33 | man-h per 100 m | | A (1962) | FM534-62 T.19 | model detector D (0.04 m/s) |
+| same, 23 m lane | 220-247 | man-h per 100 m | | A (1962) | FM534-62 T.19 | |
+| Bangalore footpath through a minefield | 3.5-4.5 | man-h per 100 m | | A (1962) | FM534-62 T.19 | |
+| Derived area rates | probe 4.5-6.3; probe, vehicle lane 8.3-9.6; detector + probe 9.3-13.5 | m² per man-hour (whole party) | from the rows above | A (derived) | FM534-62 | model: probe 65, detector 216 m²/h per man |
+| Detector operator relief | ≤ 20 min continuous sweeping; one operator sweeps a 9-ft front | | 1943 | A | FM531-43 | new (fatigue) |
+| Humanitarian manual clearance (comparator only) | 1.6-17.4 m² in 4 working hours (0.4-4.4 m²/h) | per deminer | trials of drills, full depth, 2005 | B | GICHD-05 | lower bound only |
+| Wire: line charge | ~3 kg per m → lane 3-5 m wide; 30 kg concentrated → ~5 m radius | | German 1936, area wire obstacle | A | PDAW-36 | checks Bangalore gap 3.5 m |
+| Wire: expedient Bangalore | ~2 lb per ft (~3 kg/m) → path 10-15 ft (3-4.6 m) | | US 1959; also sets off AP and most AT mines in a narrower path | A (1959) | FM525-59 | checks the 3.5 m gap |
+| Wire: hand-cut gap | no rate found; one case: a gap cut in ~40 min through a gully "choked" with wire (~7 ft deep), Puys, Dieppe 1942, under fire | | | C (as cited) | ATB | `cut_s_per_m` stays D |
+| Safety fuse burning rate | ~40 s per ft (~131 s/m) | | time / safety fuse M700 | A (1959) | FM525-59 | model fuse 15 s = ~0.11 m of fuse |
+| Breaching formula (US) | P = R³KC (lb TNT; R ft); +50 % for walls ≤ 1 ft; +10 % for charges < 50 lb; N = W/2R charges | | concrete, masonry, rock | A (1959) | FM525-59 | new |
+| Material factor K | earth 0.05; poor masonry, timber and earth 0.23; good masonry, ordinary concrete, rock 0.35 (R < 3 ft); dense concrete, first-class masonry 0.45; reinforced concrete 0.70 (R < 3 ft; does not cut the steel) | | | A (1959) | FM525-59 T.X | new |
+| Tamping factor C | 1.0 to 4.5 as printed; untamped values 2.5, 3.5, 4.5 (the position for each was not pinned from the OCR) | | | A (1959) | FM525-59 fig. 83 | new |
+| Breaching formula (German) | concentrated L = W³·c·d (kg); line L per m = W²·c·d | | 1936 | A | PDAW-36 | new |
+| German brick-wall breach, worked example | 0.4 m brick wall, 4 m lane: W 0.4, c 5, d 4.5 → 3.6 kg/m (Tafel 6: 3.8 kg/m) → 5 boxes per m, 20 for 4 m; making containers ~1½ h; placing 5 min; 1 group to make, 3 men to place and fire | | | A | PDAW-36 | new keys `charge_prep_s`, `charge_place_s` |
+| British mousehole | 4 No. 75 grenades on a 2 ft × 1 ft frame, held by a pole: a hole "sufficiently large for a man to crawl through" in an 18-in brick, masonry or unreinforced-concrete wall | | 1945, other arms | A | FEAA-45 | new |
+| British wall demolition | ≤ 9 in brick: 1 grenade per 2 ft of length, 6 in above the base; 9-18 in: continuous line of grenades; not for reinforced concrete | | 1945 | A | FEAA-45 | new |
+| Hedgerow (Normandy) | earth bank 1-4 ft thick at the base, 3-15 ft high; hedge on top 1-3 ft thick, 3-15 ft high | | 1944 | B | DOUBLER | new |
+| Hedgerow gap, charges | 2 × 24 lb, 8 ft apart, 18 in up, untamped: not always big enough for a Sherman; 50 lb tried; 2 × 15 lb in holes rammed by a pipe-fitted tank, in 105 mm cases: enough; 83rd Div: 2 × 25 lb buried 2 ft by hand and tamped | | 1944 | B | DOUBLER | new key `hedge_gap_charge_kg` |
+| Hedgerow gap, time | not found; burying by hand "too laborious" in an attack | | | — | DOUBLER | `gap_hedge_s` D |
+| Footbridge M1935 | 432 ft, 43 men, 1 h | | material unloaded on the spot | A | FM535-41 T.XXV | new |
+| Kapok footbridge | assemble on the bank 264 ft, 30 men, 35 min; shove across 90 men, 20-40 min | | | A | FM535-41 T.XXV | new |
+| Spar bridge | 40 ft, 40 men, 3 h | | | A | FM535-41 T.XXV | new |
+| German expedients (materials at hand, not carried up) | wagon-sheet float (1 man): 2 men 20 min; round-log raft (1 man): 4 men 15 min; pole raft (1 man, no pack): 4 men 25 min; board mat (Bretterteppich), per running metre: 4 men 10 min; quick board footbridge on wagon-sheet bundles: 8 men 30 min | | 1936 | A | PDAW-36 | new |
+| Concertina, erecting | 300 m of triple standard concertina: "a platoon job normally requiring less than 1 hour" | | 1962 | A (1962) | FM534-62 para 46 | new (obstacle building) |
+
+**The middle values an engineer would start from.** Digging: 0.65 m³ in the first hour in average soil with full-size tools, then ~0.35 m³/h, times 0.65 in hard soil, 1.3 in light, 0.67 at night, 0.67 with the small tool. A party lays a mine for ~800 man-seconds. A probed footpath costs ~5 m² per man-hour of the party. A ready charge takes ~5 min to place. A line charge of ~3 kg/m opens a 3-5 m lane in wire or a 0.4 m brick wall.
+
+### 26.2 Sources and quotations
+
+**Keys**
+
+- FM535-41 = War Department, FM 5-35 *Engineer Field Manual: Reference Data* (15 Feb 1941), Table XXV p. 78 and Table XCI p. 209. Page images: https://archive.org/download/FM5-35/FM5-35_jp2.zip/FM5-35_jp2%2FFM5-35_0043.jp2&ext=jpg (pp. 78-79) and https://archive.org/download/FM5-35/FM5-35_jp2.zip/FM5-35_jp2%2FFM5-35_0115.jp2&ext=jpg (pp. 208-209). Item: https://archive.org/details/FM5-35 . A. The OCR text is garbled in both tables; the numbers were read off the page images.
+- FM534-62 = Dept of the Army, FM 5-34 *Engineer Field Data* (June 1962), Tables 16 (p. 59), 19 (p. 70), 22-24 (pp. 79-80), para 46. PDF: https://archive.org/download/FM_5_34_E_F_D_1962/FM%205-34%20Engineer%20Field%20Data%20%281962%29.pdf (PDF pp. 61, 72, 81-82). A for 1962. For WWII packs it is a later manual, so grade it B there. Numbers were read off page images; the text layer drops them.
+- FM531-43 = War Department, FM 5-31 *Land Mines and Booby Traps* (1 Nov 1943), paras 31.04, 32.02, 33.10 (printed "33.10"; it sits in section 32), 43.12, 44.13. Text: https://archive.org/download/FM5-31/FM5-31_djvu.txt . A.
+- FM525-59 = Dept of the Army, FM 5-25 *Explosives and Demolitions* (1959), paras 17, 125-126 (pp. 16-17, 127-129), fuse para (p. ~68), Table X, fig. 83. Text: https://archive.org/download/FM_5_25_E_D_1959/FM%205-25%20Explosives%20and%20Demolitions%20%281959%29_djvu.txt . A (1959). **The 1945 edition was not reached**; the formula is the same form in later editions, but the 1945 K and C values are not checked.
+- FM2145-42 = War Department, FM 21-45 *Protective Measures, Individuals and Small Units* (10 Mar 1942), paras 22-24, pp. 41-43. https://archive.org/download/1308036R.nlm.nih.gov/1308036R_djvu.txt . A.
+- PDAW-36 = *Pionierdienst aller Waffen* (H.Dv. 316, 1936), paras 71, 73-76, 117, 122, 349-350. Pages: brick wall pp. 68-69; wire p. 105; rifle pits pp. 262-263 (Bild 214-215); floats pp. ~113-120 (Bild 78, 86, 87); footbridges pp. 193-198 (Bild 141-142). PDF: https://archive.org/download/wehrmacht-1936-pionierdienst-aller-waffen/Wehrmacht%20-%201936%20-%20Pionierdienst%20aller%20Waffen.pdf (printed p. = PDF p. − 13; pp. 69 and 263 checked on the page image). Text: …/Wehrmacht%20-%201936%20-%20Pionierdienst%20aller%20Waffen_djvu.txt . A. Quotations are given in modern spelling (the original uses long s).
+- FEAA-45 = War Office, *Field Engineering (All Arms) Part VI, Demolitions* (March 1945), Sections 11-12, p. 24 (fig. 16 p. 23). https://archive.org/download/pam30/pam30.pdf (PDF p. 29). A. Read off the page image; the OCR is unusable.
+- MAHAN-62 = D. H. Mahan, *A Treatise on Field Fortification* (1862 ed.), para 67, pp. 34-35. https://archive.org/download/treatiseonfieldf00maha/treatiseonfieldf00maha_djvu.txt . A (the West Point text of the time).
+- DOUBLER = M. D. Doubler, *Busting the Bocage* (CSI, 1988), pp. 15, 32-34, 41, 48. DTIC ADA211817, https://archive.org/download/DTIC_ADA211817/DTIC_ADA211817_djvu.txt . B.
+- GICHD-05 = GICHD, *A Study of Manual Mine Clearance*, Book 3 *Operational Systems in Manual Mine Clearance* (2005), summary, PDF p. 7. https://www.gichd.org/fileadmin/uploads/gichd/Media/GICHD-resources/info-documents/Manual-mine-clearance-Aug2005/Manual_Mine_Clearance_Book3.pdf . B (comparator only).
+- ATB = *After the Battle*, "Dieppe and Eben Emael" (1974), archive.org `after-the-battle-dieppe-and-eben-emael`, full-text-search snippet only (page not seen). C as cited, not verified; the official history (Stacey, *Six Years of War*) was not reached.
+
+**Quotations**
+
+| quantity | value | source (page) | quotation (verbatim) | grade |
+|---|---|---|---|---|
+| fatigue, night, soil | Table XCI | FM535-41 p. 209 | "TABLE XCI.—Man-hour estimates for day work, single relief, using pioneer tools" … "Number of cubic feet of excavation per man in—" … "Night work is two-thirds as effective as day work." "Contemplates rest of 10 minutes every hour after first hour." "All must be loosened with pick. Requires 2 picks to 1 shovel." "Requires a pick for each shovel." "Requires little or no picking. Requires 1 pick to 2 shovels." | A |
+| footbridges | Table XXV | FM535-41 p. 78 | "Footbridge, M1935 … 432 feet … 43 men … 1 hour"; "Kapok footbridge: Assembling on bank … 264 feet … 30 men … 35 minutes … Successive bays. Shoving across … 90 men … 20-40 minutes … Launched as a unit." "Spar bridge … 40 feet … 40 men … 3 hours." "NOTE.—Material is assumed unloaded on the spot, with average conditions." | A |
+| entrenchment times 1962 | Table 23 | FM534-62 p. 79 | "Crawl trench (per linear meter) 0.5 3 ¼"; "Standard trench (per linear meter) 1.5 3 2/3"; "Prone emplacement 0.7 1 1"; "1-man foxhole 1 1 2"; "2-man foxhole 1.8 2 1½"; "Time pertains to average, unfrozen soil." | A |
+| night factor 1962 | +50 % | FM534-62 pp. 79-80 | "Figures are for daylight; for work at night, increase labor by 50 percent" | A |
+| clearing | 5 / 2.5 man-h per 100 m² | FM534-62 p. 79, T.22 | "Medium clearing: Clearing undergrowth and trees less than 12" in diameter … Saws, axes … 5"; "Light clearing: Clearing small brush … Axes, brush-hooks, machetes, and hatchets … 2.5" | A |
+| mine laying 1962 | ~4.7-5 mines per man-hour | FM534-62 p. 59, T.16 | "Defensive 1-2-4 … 1071 … 230"; "Defensive 1-4-8 … 1989 … 415"; "Barrier 3-4-8 … 2264 … 445" (total mines; man-hours per 100 m); note 4: "Time required based on a laying rate of mines per hour per man in an A/T and A/Pers field (these figures are subject to revision upon publication of CONARC tests)." (the rate itself is not printed) | A |
+| lane clearing | Table 19 | FM534-62 p. 70 | "Location by probing. Removal by rope or explosives. 1 (footpath) 16 - 22"; "3.65 (vehicle lane) 38 - 44"; "Location by detector, assisted by probing. Removal by rope or explosives. 3.65 (vehicle lane) 27 - 33"; "23 220 - 247"; "Bangalore torpedo … 1 (footpath) 3.5 - 4.5"; "NOTE: Based upon average conditions of visibility and moderate enemy activity" | A |
+| laying speed 1943 | 2 then 2½ sections/h | FM531-43 para 33.10 | "It is estimated that in the first hour an engineer platoon can complete two sections, or approximately 100 yards of front, and two and one-half sections each hour thereafter." | A |
+| section, density | 48 yd, 1½ per yd | FM531-43 para 32.02b | "its base is 48 yards wide … Its density is one and one-half mines per yard of front." | A |
+| prodding | — | FM531-43 paras 43.04, 43.12 | "Prodding, for mines, followed by hand removal, is slow."; "The bayonet is inserted 2 to 4 inches in the ground at a 45° angle"; "The basic prodding party consists of one noncommissioned officer, eight prodders who also mark mines found, and two lifters. Breaching a 16-yard lane is a platoon task." | A |
+| detector fatigue | 20 min | FM531-43 para 44.13 | "A trained detector operator can sweep a 9-foot front." … "operators should be relieved regularly, at no time using the detector for longer than 20 minutes continuously." | A |
+| skirmisher's trench, foxhole | 10 min; < 1 h; 1 h vs 1½ h | FM2145-42 paras 23-24, pp. 41-43 | "In average soil you can get fair protection in about 10 minutes and finish the trench in less than an hour." … "In average soil you can dig the standing type, using standard size tools, in 1 hour or less; with individual infantry tools, in about an hour and a half." | A |
+| German natural cover | 0.30 m³, 20-30 min | PDAW-36 para 349, p. 262 | "Aushub: für einen Schützen etwa 0,30 m³. Zeit: 20—30 Minuten für einen Mann." | A |
+| German rifle pits | 0.50 / 0.70 m³ | PDAW-36 p. 263 (Bild 214-215) | "Schützenloch für liegenden Schützen (Schützenmulde). … Aushub: etwa 0,50 m³. Zeit: nach taktischer Lage." "Schützenloch für knienden Schützen. … Aushub: etwa 0,70 m³. Zeit: bei 1 Mann 1 Stunde." | A |
+| brick-wall breach | 3.6-3.8 kg/m; 1½ h; 5 min | PDAW-36 pp. 68-69 | "In eine 0,4 m starke Ziegelmauer ist eine 4 m breite Gasse zu sprengen." "W = 0,4, c = 5, d = 4,5. L für 1 lfd m = 0,4² · 5 · 4,5 = 0,16 · 5 · 4,5 = 3,6 kg = 4 Sprengbüchsen." "Nach Tafel 6: L für 1 lfd. m = 3,8 kg" … "Zeit: für Herstellen der Behälter etwa 1½ Stunden, für Anbringen der Ladung 5 Minuten. Kräfte: etwa 1 Gruppe für Herstellen der Ladungen und Zündungen; 1 Trupp (3 Mann) für Anbringen der Ladungen und Zünden." | A |
+| line charge law | W² | PDAW-36 para 76, p. 67 | "Reihenladungen (41 b) werden nach Tafel 6 u. 7 ermittelt. L für 1 lfd. m = W²·c·d" | A |
+| walls to 1 m by line charge | — | PDAW-36 para 71 | "Ziegelmauern bis 1 m Stärke sprengt man auch durch Reihenladungen, die man am Mauerfuß … festlegt und durch Anschütten von Erde oder Aufpacken von Rasen- … oder Sandsäcken verdämmt" (OCR "Im" read as "1 m") | A |
+| wire by charge | 3 kg/m → 3-5 m | PDAW-36 para 117, p. 105 | "Für 1 lfd. m Reihenladung benötigt man etwa 3 kg Pionier-Sprengmittel. Man erzielt dadurch Gassen von 3—5 m Breite." … "Geballte Ladungen von 30 kg zerstören das Hindernis in einem Umkreis von etwa 5 m um die Sprengstelle." | A |
+| German expedients | | PDAW-36 Bild 78, 86, 87, 141, 142 | "Floß aus einer Wagenplane. Kräfte: 2 Mann. … Tragkraft: 1 Mann. Zeit: 40 Arbeitsminuten, bei 2 Mann 20 Minuten, ohne Anbefördern der Baustoffe."; (Bild 141 Bretterteppich) "Für das lfd. m … Kräfte: 4 Mann. … Tragkraft: 1 Mann. Zeit: 40 Minuten, bei 4 Mann 10 Minuten"; (Bild 142) "Zeit: 4 Arbeitsstunden, bei 8 Mann ½ Stunde, ohne Anbefördern der Baustoffe." | A (OCR text; Bild 141-142 not checked on the image) |
+| breaching formula | P = R³KC | FM525-59 para 125, p. 127 | "The size of a TNT charge to breach concrete, masonry, rock, or similar material is calculated by the following formula." … "Note. For breaching walls 1 foot in thickness and under, increase the total calculated charge by 50 percent. Add 10 percent for charges under 50 lbs." | A |
+| breaching radius | — | FM525-59 para 125b | "The breaching radius, for external charges, may be taken as the thickness of the mass to be breached." | A |
+| Bangalore path; expedient | 10-15 ft; 2 lb/ft | FM525-59 para 17, pp. 16-17 | "packing it well with approximately 2 pounds of explosives per foot of length" … "The bangalore torpedo is capable of clearing a path from 10 to 15 feet wide through a barbed wire entanglement." | A |
+| fuse | 40 s/ft | FM525-59 | "burns approximately at a uniform rate of 40 seconds per foot allowing the personnel firing a charge to walk to a place of safety" | A |
+| mousehole | 4 grenades, man-size hole | FEAA-45 Sec. 11, p. 24 | "An 18-in brick, masonry or un-reinforced concrete wall may be holed successfully by placing against it four grenades lashed to a suitable wooden frame 2 ft by 1 ft" … "This charge will give a hole sufficiently large for a man to crawl through. It cannot be used against reinforced concrete walls" … "In a case like this where speed is normally essential it is best to light the safety fuze with percussion igniters so that no fumbling with matches is necessary." | A |
+| wall demolition | 1 per 2 ft | FEAA-45 Sec. 12, p. 24 | "A brick wall up to 9 ins thick may be demolished by placing one grenade firmly against it every 2 ft of its length." "For walls over 9 ins and up to 18 ins thick use a continuous line of grenades placed flat end to flat end." | A |
+| task-work 1862 | 6; 4-5; 8-10 cu yd | MAHAN-62 para 67, pp. 34-35 | "From troops unaccustomed to the use of ditching tools, six cubic yards may be considered a fair day's work in ordinary soils, when the earth is not thrown higher than six feet ; but when a relay is placed on an offset in the ditch, from four to five cubic yards may be taken as the result of a day's work for each man. Expert workmen will throw up from eight to ten cubic yards at task-work." | A |
+| hedgerow size | | DOUBLER p. 15 | "At their base, they resemble dirt parapets and vary in thickness from one to four feet, with heights that range from three to fifteen feet. Growing out of this earthen wall is a hedge … This vegetation has a thickness of between one to three feet and varies in height from three to fifteen feet." | B |
+| hedgerow charges | 2 × 24 lb; 50 lb; 2 × 15 lb; 2 × 25 lb | DOUBLER pp. 32-34 | "Two 24-pound explosive charges placed eight feet apart and eighteen inches above ground level blew a sizable hole in a hedgerow." … "the 24-pound charges did not always create a hole large enough for the Shermans." … "each tank company needed seventeen tons of explosives." … "Digging holes large and deep enough for the explosives in earthen embankments covered with vines and filled with roots proved too laborious." … "two charges of only fifteen pounds each could blow a gap large enough for a Sherman tank." … "The 83d Infantry Division … used two 25-pound explosive charges. Engineers packed the explosives in a sandbag, buried them by hand two feet into the hedgerow embankment, and then tamped the hole full of dirt" | B |
+| demining comparator | 1.6-17.4 m² / 4 h | GICHD-05 Book 3 p. 7 | "During the trials of different manual clearance systems, the rates achieved by the deminers varied from 1.6 square metres to 17.4 square metres in four working hours." | B |
+| hand-cut gap, Puys | ~40 min | ATB (snippet) | "Lieutenant-Colonel Catto with his company worked for forty minutes to cut a gap in the wire." | C (as cited) |
+
+### 26.3 What is disputed
+
+- **Day's work: 1862 against 1941.** Mahan's untrained man moves 6 cu yd (4.6 m³) a day. FM 5-35 has 100 cu ft (2.8 m³) in 8 hours in average soil. Beach 1907 has 1 cu yd/h for 4 h (3.1 m³). Mahan's "day" may be longer, his soil easier, and his earth only thrown, with no trench shaped. Take the 1941 curve as the default and Mahan as the top of the range for long earthworks.
+- **The 1944 foxhole against 1962.** The 1944 foxhole is 37 cu ft (1.05 m³) in 1½ man-hours (§16). The 1962 one is 1 m³ in 2 man-hours. Both are "medium soil". The 1962 hole may be finished to a higher standard. Range 1.5-2 man-hours.
+- **Doctrinal lane rates are for a party, not a man.** FM 5-34's man-hours cover prodders, markers, lifters and supervisors under "moderate enemy activity". The model's 0.02 m/s probe and 0.04 m/s detector are one man's speed, and they are 7-20 times doctrine's area per man-hour. If a lane party is ~1 NCO, 8 prodders and 2 lifters (FM 5-31), prodders are ~0.7 of the man-hours, which still leaves the model ~5-15 times too fast. The default should come from the party rate. Humanitarian rates (0.4-4.4 m²/h) are lower again, because they demand full depth and full certainty. Treat them as a floor, never as a wartime rate.
+- **Breaching formula: C by placement.** The C values in fig. 83 (FM 5-25 1959) were read but not matched to their placements (the figure OCR is lost). The 1945 edition and its Table XI were not reached. Worked through for an 18-in good-masonry wall with an untamped contact charge (R 1.5 ft, K 0.35, C 2.5-4.5), it gives ~3-6 lb (1.4-2.6 kg) TNT (my arithmetic, D). The British 1945 answer is four No. 75 grenades; their filling weight was not read here.
+- **Safe distance.** The model's engineer gets 12 m back from a Bangalore. FM 5-25 1959's personnel safe-distance formula (300 × √lb ft) is a training-range rule, not combat practice. The British 1945 pamphlet asks only that the firing party get "behind a *solid* wall" when mouseholing. No combat stand-off distance was found. Keep 12 m, D.
+- **Hedgerow gap time.** Doubler gives charges, not minutes. The point he makes is that hand burying was too slow in an attack. The tank-rammed holes (pipes) removed the digging. A time comes only from unit after-action reports, which were not reached.
+- **Night.** 1941: work two-thirds as effective. 1962: +50 % labour. These are the same factor. The German manual says camouflaged work by day under cover is so slow that "Nachts oder bei Nebel arbeitet man daher oft schneller" (para 338). So the night factor is for work in the open; it does not apply to work that must be hidden.
+- **Frozen ground.** FM 5-15 (1949) para 12b says digging may be impossible and that explosives are used, but gives no factor. Any frozen-soil key is D.
+
+### 26.4 The rule, stated generally, with data keys
+
+1. **Digging.** A man's output in hour *h* of a single relief is `dig_m3_per_h[soil] × dig_fatigue[h] × tool_factor × night_factor`. Hour 1 has fatigue 1.0. The fatigue values come from Table XCI's increments (average soil: 1.0, 0.61, 0.52, 0.48, 0.48, 0.43, 0.43, 0.39). A new relief starts again at hour 1. A man digging lying down under fire uses `tool_factor` small and gets "fair protection" (`prone_cover_s`) before his trench is done.
+2. **Laying mines.** A party lays at `mine_lay_man_s` per mine. The time is the number of mines × `mine_lay_man_s` ÷ men. It covers siting, burying, marking and recording, and is not split among them.
+3. **Clearing a lane by hand.** A party clears at `probe_m2_per_man_h` (probing) or `detector_m2_per_man_h` (detector with probing). The lane time is its area ÷ (rate × men). One operator sweeps for at most `detector_relief_s` before relief. Lifting a found mine (`mine_lift_s`) is inside the party rate; it is a separate key only for a lone man.
+4. **Charges.** A concentrated breaching charge is `P = R³·K·C` (with the thin-wall and small-charge additions). A line charge per metre is `R²·K·C` (the German form). Preparing is `charge_prep_s`, done before the action where it can be. Placing a ready charge is `charge_place_s`. The fuse delay is its length × `fuse_s_per_m`. A line charge of `line_kg_per_m` opens `wire_gap_m` in wire.
+5. **Crossings.** An expedient crossing is built at `xing_man_s` per unit (per man-float, per metre of mat, per bridge), with materials at hand. Carrying the materials up is extra.
+6. **Hedge or bank gap.** Two charges of `hedge_gap_charge_kg` each, in holes or tamped, give a gap a tank can pass. Untamped surface charges need about twice the weight. The time is `hedge_hole_s` (D) + `charge_place_s`.
+
+| key | unit | default | range | grade | note |
+|---|---|---|---|---|---|
+| `dig_m3_per_h.average` | m³/h, hour 1 | 0.65 | 0.57-0.85 | A | FM535-41; FM 5-15 1944 20-30 cu ft/h |
+| `dig_m3_per_h.hard` / `.light` | m³/h | 0.42 / 0.85 | | A | FM535-41 |
+| `dig_fatigue` | factor by hour 1-8 | 1, .61, .52, .48, .48, .43, .43, .39 | hard soil similar (1, .60, .53, .53, .47, .47, .47, .40) | A (derived) | includes 10 min rest per hour |
+| `dig_night_factor` | × output | 0.67 | 0.67 | A | FM535-41; FM534-62 |
+| `dig_tool_factor.small` | × output | 0.67 | 0.6-0.75 | A | FM2145-42; Beach 1907 |
+| `dig_frozen_factor` | × output | 0.25 | 0-0.5 | D | no source figure; FM 5-15 1949: often impossible without explosives |
+| `prone_cover_s` | s to "fair protection" lying down | 600 | 300-900 | A (value), D (range) | FM2145-42 |
+| `foxhole_man_h` | man-hours | 1.5 | 1-2 (1.5 with small tool from ≤1 h) | A | FM515-44; FM534-62; FM2145-42 |
+| `mine_lay_man_s` | man-s per mine, party | 800 | 700-1,000 | A | FM531-43; FM534-62 |
+| `probe_m2_per_man_h` | m² per man-hour, party | 5 | 4.5-9.6 | A (1962) | replaces the 0.02 m/s D for a party |
+| `detector_m2_per_man_h` | m² per man-hour, party | 11 | 9.3-13.5 | A (1962) | replaces the 0.04 m/s D for a party |
+| `detector_relief_s` | s | 1,200 | ≤ 1,200 | A | FM531-43 |
+| `mine_lift_s` | s per mine, one man | 60 | 30-300 | D | no source found |
+| `bangalore_man_h_per_100m` | man-h | 4 | 3.5-4.5 | A (1962) | minefield footpath |
+| `line_kg_per_m` → `wire_gap_m` | kg/m → m | 3 → 3.5 | 3-5 m | A | PDAW-36; FM525-59 |
+| `fuse_s_per_m` | s/m | 131 | ~120-140 (test each roll) | A | FM525-59 |
+| `charge_place_s` | s, ready charge, 3 men | 300 | 60-600 | A (value), D (range) | PDAW-36; model's Bangalore 40 s stays D for one man pushing one |
+| `charge_prep_s` | s, making containers, a group | 5,400 | | A | PDAW-36; normally done before the action |
+| `breach_K` | factor | earth 0.05; poor masonry 0.23; good masonry/concrete 0.35; dense 0.45; reinforced 0.70 (R < 3 ft) | lower for larger R | A | FM525-59 T.X |
+| `breach_C` | factor | untamped contact 3.5 | 1.0-4.5 | A (values), D (mapping) | FM525-59 fig. 83 |
+| `breach_thin_wall_factor` | × | 1.5 for ≤ 1 ft; ×1.1 under 50 lb | | A | FM525-59 |
+| `mousehole_kg` | kg, 18-in brick | 4 × No. 75 grenade | | A (count), D (kg) | FEAA-45 |
+| `hedge_gap_charge_kg` | kg × 2 | in holes 6.8; buried and tamped 11.3; surface 11-23 | | B | DOUBLER |
+| `hedge_hole_s` | s to dig a charge hole by hand | 1,800 | 900-3,600 | D | Doubler: "too laborious" |
+| `gap_hedge_s` (by hand, infantry gap in brush) | s per m² for one man | 1.8 per m² × 100 → use 5 man-h/100 m² | 2.5-5 man-h/100 m² | A (1962) | FM534-62 T.22 |
+| `xing.float_1man` | men × min | 2 × 20 | | A | PDAW-36 |
+| `xing.board_mat_per_m` | men × min | 4 × 10 | | A | PDAW-36 |
+| `xing.kapok_assemble` / `_launch` | men × min, 264 ft | 30 × 35 / 90 × 20-40 | | A | FM535-41 |
+| `xing.footbridge_M1935` | men × min, 432 ft | 43 × 60 | | A | FM535-41 |
+| `cut_s_per_m` (hand, by wire kind) | s per m of lane | stays D | | D | no rate found (§Not reached) |
+
+### 26.5 What would test it
+
+**Training field, no enemy.** (1) A squad digs in for 8 hours in average soil, one relief, by day, and again by night. The volume dug in hours 1, 4 and 8 must fall within ±20 % of Table XCI, and the night volume must be 0.6-0.75 of the day's. (2) A rifleman goes prone, digs with the small tool, and is "fairly" covered in 5-15 min, with a full skirmisher's trench in under 60 min. (3) An engineer platoon lays one 48-yd standard section and a second; two sections in the first hour, ±25 %. (4) A lane party of 11 (1 + 8 + 2) probes a 1 m × 100 m footpath through a marked field: 16-22 man-hours, i.e. 1.5-2 h. The same party with detectors on a 3.65 m lane: 27-33 man-hours. (5) A German group breaches a 0.4 m brick wall with a ready 4 m line charge: placing to firing ≤ 5 min plus the fuse; a 3-5 m lane. (6) A kapok footbridge: assemble 35 min, launch 20-40 min.
+
+**Battles.** The Normandy bocage, June-July 1944 (29th Division, 747th Tank Battalion; 83rd Division): the rate of advance per hedgerow when engineers gap each one by charge. The ammunition limit is Ploger's "seventeen tons" per company. Dieppe, Puys (Blue Beach), 19 Aug 1942: the wire in the gully and the 40 min gap. The Rapido and Rhine crossings (docs/42 §14), now with bridge building times. The Ortona street fighting (B4 §12): mouseholing by charge, which tests `breach_K` and `charge_place_s` in a town.
+
+### Not reached
+
+The British *Manual of Field Engineering* 1911 and 1933 vol. I (archive.org holds only 125-670 MB PDFs with no text layer). MTP 30 and *Field Engineering (All Arms)* parts other than VI (mines, obstacles, digging task tables). FM 5-25 (1943/1945) with its Table XI. FM 5-34 (1945). FM 20-32 (1945; the 1985 file failed to download). FM 5-15 (1944) wire-breaching paragraphs (§16 has its digging). German Pionier mine-laying and lifting rates (H.Dv. 316 1936 has nothing on mines; the wartime *Merkblätter* were not found). US Engineer Board wire tests. A hand wire-cutting rate in any manual: FM 21-75 and the scouting manuals (1939/1943) say only "To cut a gap wastes time. A scout must walk over the low wire" (full-text snippet, page not seen). Stacey, *Six Years of War* (the Puys wire). 29th Division and 121st Engineer Combat Battalion after-action reports (time per hedgerow gap). The No. 75 grenade's filling weight.
+
 ## Notes
 
 - **Item 1.** This is the document the [Janus] and Biddle papers cite as "Krause, p. 16"; the Wayback PDF has 142 pdf
@@ -3349,3 +3534,4 @@ What the sources add:
 - **§22 (agent B4).** Overhead and flanking limits read in FM 23-55 (1945) §185c, FM 23-45 (1943), SS 192 (1918) Sec. 12, Small Arms Training Pam. 7 Pt. III (1939) Lesson 126, FM 23-67 (1984), MCWP 3-15.1 (1996), FM 7-8 (1992), TC 7-9 (1993; a peacetime range rule), the 1917 barrage pamphlet, the 1791 Règlement and Vegetius III.14. Not reached: H.Dv. 73 and 130/2a (MG 34 manual snippets only, ~4 m clearance, page not seen), FM 17-12 (the source of ledger V8's 6 m), WWII FM 23-90, SS 135, FM 6-20, Arrian, Dundas; FM 23-55 Table II is garbled in the scan.
 - **§24 (agent B5).** No source reached measures the share of unwounded men who leave the line with a casualty: orders (US 1861 ¶734, Letterman's GO 85 1863, FM 21-11 1943, *Corporal to Field Officer* 1940) and complaints (Hammond 1862 via Longmore, Percy, the Crimea via Hermant) are A/B but qualitative, so `care_carry_p` and `care_escort_return_p` are D. Litter rates from FM 8-10 (1942), Longmore, Knapik ARL-TR-1596, the NZ medical history and Wiltse. B5 re-found Hammond's letter, the 1861 regulation, Longmore's 2½ mph and Knapik's 2.7 ± 1.4 min in the archive.org texts; the other quotations were checked by the sub-agent only. FM 8-10's '300 to 800 yards' is OCR '3 to 800': read the page image. Not reached: Marshall, Beebe and DeBakey, Macpherson, the Kriegs-Sanitätsordnung, the 1791 Règlement.
 - **§25 (agent B5).** Loads, expenditure and resupply from the IDR 1911 paras 550-552, FM 7-10 (1949), ORO-R-13 (Korea), the *Official Records* (Gettysburg reports), Baring in Beamish and Siborne. B5 re-found Baring's 'three to four each' and 'reduced more than one half', Siborne's single ditched cart (1848 *History* pp. 305-306; the sheet cites the *Waterloo Campaign* p. 476 for the same footnote), the IDR's 'never be sent back from the firing line', Rickards's 60 rounds and 'absence of forty-five minutes' and '160 rounds to the man' in OR 27.1; the rest were checked by the sub-agent only. `fire_slackens_below_rounds` rests on La Haye Sainte and two ACW reports (B). Not reached: Hughes *Firepower*, Marshall, FM 7-10 1942/1944, H.Dv. 130/2a, Spion Kop, Arnhem, the Imjin, Chosin.
+- **§26 (agent B5).** Rates from FM 5-35 (1941) Table XCI, FM 5-34 (1962) Table 19, FM 5-31 (1943), FM 21-45 (1942), *Pionierdienst aller Waffen* (1936) and the 1959 expedient Bangalore. B5 re-found FM 5-31's 'two and one-half sections each hour' and FM 21-45's 'fair protection in about 10 minutes' and 'about an hour and a half'; Table XCI, Table 19 and the *Pionierdienst* figures were checked by the sub-agent only. It replaces the docs/20 §4-§6 D values for probe and detector (7-20x too fast against a party's rate) and the Bangalore placing time where a source gives one. No hand wire-cutting rate and no hedgerow-gap time were found. Not reached: the British *Manual of Field Engineering* 1911 and 1933 (image-only scans), MTP 30, FM 5-25 (1945).
