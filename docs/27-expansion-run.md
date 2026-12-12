@@ -1143,3 +1143,29 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   (points at wound lethality), prisoners 0.02 for 0.05-0.3, rounds fired by the 20th
   Maine 27 per man for 30-65. The authored ground was skipped by the panel's 10-minute
   job cap. To N2: no repair needed.
+- **00:14, J1 done in 1 h 27** (`a432bcb`, `a1db801`, `8bab9ef`; docs/49; ledger G21-G26,
+  Q8-Q9). **Slow and arcing missiles as general physics**: a projectile is spent when it
+  can no longer break skin (energy over frontal area; rifle 32, musket 39, arrow 17 m/s),
+  not at 90 m/s; form drag for slow missiles (the arrow's flight matches the sheet at
+  25-250 m); aim by elevation with the range error carried through the arc (the spread is
+  longer along the line of fire than across it); a friend in the line of fire judged by
+  the arc's height over him; arrival against armour by the angle of descent with a glance
+  chance on rigid plate; protection stated per body (`armies`, `rigid`, `mass_kg`: the
+  harness is load). With the new switch off every firearm pack is identical (12 of 12);
+  on, only 1863 moves (balls through trees fly on: Little Round Top hits 86 -> 94 in
+  300 s): recommended on in 1863 and napoleonic after a band check (to N2 or the final
+  integration). **Agincourt, unchanged scenario and bands, 8 seeds**: arrows now hit (0
+  -> 63 on seed 1; French incapacitated 5 -> 17) and the score is still 1 of 11: the
+  French column breaks the English centre at about 320 s in every run: the encounter now
+  waits on the press and fallen men (N2). Found on the way: only the front rank of the
+  archers shoots (0.9 m between ranks inherited from the classical pack: a rank interval
+  as doctrine data: to N2); no arrow at 200 m and openings at 149 m in three encounters
+  because friend is told from foe only within 150 m (`IDENT_RANGE`: to O1); the arrow
+  wound still uses the bullet table. Not built: the javelin (no source reached: to B5).
+- **Started 00:16: E12** the canal bridge at Bénouville, 6 June 1944, from B4's dossier
+  (docs/43 §10): a glider company's coup de main at night and the first counter-attack;
+  a new pack `1944-british` on 1944 (the British army as data, reusable for Ortona and
+  Outpost Snipe); bands written before the first run, all held out; measured on HEAD at
+  its start and again at its end, to see whether tonight's rules (command passing on,
+  surrender, hearing by night, suppression) help an encounter they never saw. Twelve
+  agents in flight: B5, D3, E9, E11, E12, I5, K4, N2, O1, T3, U1, V5.
