@@ -12,6 +12,10 @@ look_for = "The medic lifts the practice patient, walks to the Aid Post, and set
 [gallery]
 limit_s = 90
 
+[casualty_transfer]
+bearer = "Medic"
+patient = "Rifleman"
+
 [points]
 aid_post = [16, 44]
 

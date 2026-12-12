@@ -41,8 +41,8 @@ impl Experiment {
         }
         let mut sim = Sim::new(w, models, ctrls);
         sim.policy.enabled = self.lod;
-        if self.sc.name == crate::drills::care::SCENARIO {
-            crate::drills::care::setup(&mut sim, &self.sc).expect("invalid casualty transfer drill");
+        if let Some(transfer) = self.sc.casualty_transfer {
+            crate::drills::care::setup(&mut sim, self.sc.attacker, self.sc.objective, transfer);
         }
         sim
     }

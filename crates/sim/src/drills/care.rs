@@ -1,11 +1,10 @@
 use rb_core::body::Gait;
 use rb_core::control::{Act, Controller, Observation};
-use rb_core::org::Billet;
 use rb_core::person::{Pace, Posture};
-use rb_core::{PersonId, V2};
-use crate::{scenario::Scenario, Sim};
+use rb_core::{PersonId, Side, V2};
+use rb_data::scenario::CasualtyTransfer;
+use crate::Sim;
 
-pub(crate) const SCENARIO: &str = "drill-casualty-transfer";
 const ARRIVAL_M: f64 = 0.5;
 
 struct Patient;
@@ -40,15 +39,18 @@ impl Controller for Bearer {
     }
 }
 
-/// Configure only the named non-combat exercise. All experiment entry points use this setup.
-pub(crate) fn setup(sim: &mut Sim, sc: &Scenario) -> Result<(), &'static str> {
-    let [first, second] = sim.w.persons.as_slice() else {
-        return Err("Casualty transfer needs one bearer and one exercise patient");
+/// Configure the exercise participants selected by the scenario data.
+pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyTransfer) {
+    let assigned = |role| {
+        let mut people = sim.w.persons.iter().filter(|p| p.side == side && p.billet == role);
+        let who = people.next()?.id;
+        people.next().is_none().then_some(who)
     };
-    let (bearer, patient) = match (first.billet, second.billet) {
-        (Billet::Medic, Billet::Rifleman) => (first.id, second.id),
-        (Billet::Rifleman, Billet::Medic) => (second.id, first.id),
-        _ => return Err("Assign the Medic as bearer and the Rifleman as patient"),
+    let (Some(bearer), Some(patient)) = (assigned(transfer.bearer), assigned(transfer.patient)) else {
+        sim.w.log.push(rb_core::events::Event::Note {
+            t: sim.w.t, who: None, text: "casualty transfer assignments are unavailable in the built roster".into(),
+        });
+        return;
     };
     let p = sim.w.person_mut(patient);
     // The exercise starts with a live simulated patient who cannot walk.
@@ -57,8 +59,6 @@ pub(crate) fn setup(sim: &mut Sim, sc: &Scenario) -> Result<(), &'static str> {
     p.posture = Posture::Prone;
     sim.controllers[patient.0 as usize] = Box::new(Patient);
     sim.controllers[bearer.0 as usize] = Box::new(Bearer {
-        patient, aid_post: sc.objective, started: false, released: false,
+        patient, aid_post, started: false, released: false,
     });
-
-    Ok(())
 }

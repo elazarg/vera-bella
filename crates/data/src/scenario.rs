@@ -68,9 +68,17 @@ pub struct ScenarioDef {
     pub flares: Vec<FlareDef>,
     /// Vehicles with their crews (`[[platform]]`, docs/14), built after the forces.
     pub platforms: Vec<PlatformDef>,
+    /// Explicit participant assignments for a casualty-transfer drill.
+    pub casualty_transfer: Option<CasualtyTransfer>,
     pub outcome: OutcomeDef,
     /// Minefields and the measured crossing (docs/20 §6).
     pub eng: EngDef,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct CasualtyTransfer {
+    pub bearer: Billet,
+    pub patient: Billet,
 }
 
 /// A vehicle of a scenario (`[[platform]]`, docs/14-platforms.md): its type (a `[[platform]]`
@@ -1590,7 +1598,7 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing"], ctx);
+    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer"], ctx);
     // The gallery reads this copy from the source table.
     let _ = c.ok(opt_str(t, "look_for", ctx));
     let r = parse_in(&mut c, path, t);
@@ -1678,6 +1686,27 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     let ambient_db = c.ok(opt_num(t, "ambient_db", ctx)).flatten();
     let (Some(section), Some(outcome), Some(order), Some(title), Some(summary)) = (section, outcome, order, title, summary) else { return err("") };
     if forces.len() != n_forces { return err("") }
+    let casualty_transfer = if t.get("casualty_transfer").is_some() {
+        let key = "casualty_transfer";
+        let transfer = read::table(t, key, ctx)?;
+        read::only(transfer, &["bearer", "patient"], key)?;
+        let role = |field| crate::org::role(read::string(transfer, field, key)?, &format!("{key}.{field}"));
+        let bearer = role("bearer")?;
+        let patient = role("patient")?;
+        if section != "drill" || outcome.kind != "exercise" {
+            return err("casualty_transfer: expected a drill with an exercise outcome");
+        }
+        let roles = forces.iter().filter(|f| f.side == outcome.attacker && matches!(f.body, Body::Custom { .. }))
+            .flat_map(|f| &f.men);
+        let available = |role| {
+            let mut matching = roles.clone().filter(|m| m.role == role);
+            matching.next().is_some_and(|m| m.only.is_none() && m.unless.is_none()) && matching.next().is_none()
+        };
+        if bearer == patient || !available(bearer) || !available(patient) {
+            return err("casualty_transfer: assign distinct billets to two unambiguous, unconditional exercise participants");
+        }
+        Some(CasualtyTransfer { bearer, patient })
+    } else { None };
     Ok(ScenarioDef {
         path, name, order, ready, title,
         subtitle: c.ok(opt_str(t, "subtitle", ctx)).flatten().unwrap_or(""),
@@ -1686,7 +1715,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         biome: c.ok(opt_str(t, "biome", ctx)).flatten(),
         summary,
         gallery_limit_s: gl, gallery_hz: gh, gallery_seeds: gs,
-        map, wind, blank_fire, light, ambient_db, light_change, weather, sun, forces, fires, smoke, flares, platforms, outcome, eng,
+        map, wind, blank_fire, light, ambient_db, light_change, weather, sun, forces, fires, smoke, flares, platforms, casualty_transfer, outcome, eng,
     })
 }
 
