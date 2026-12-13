@@ -98,7 +98,10 @@ impl<'a> Builder<'a> {
         let grenade_kg = grenade_type.map_or(0.0, |g| self.w.catalogue.throwable(g).mass_kg.v());
         let phy = &pack::current().physique;
         let role_kg = phy.role(billet).map_or(0.0, |r| r.kg);
-        let equipment_kg = phy.equipment_kg + if self.approach_load { phy.approach_kg } else { 0.0 };
+        // the load of the man's army (`[load.army.<id>]`), else the pack's
+        let army = match self.w.unit(unit).army { 0 => pack::current().army(side).id, k => pack::current().allies[k as usize - 1].0.id };
+        let (eq_kg, ap_kg) = phy.load_of(army);
+        let equipment_kg = eq_kg + if self.approach_load { ap_kg } else { 0.0 };
         let build = phy.build(q.name());
         let seed = self.w.seed;
         let r = &mut self.rng;

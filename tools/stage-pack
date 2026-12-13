@@ -12,7 +12,8 @@ read their half-done edits and name no commit for them (found on Bénouville, 20
 
 What it does: copies DIR as it lies in the checkout (your uncommitted files included: that is
 the point of a pack under construction) into a new directory, and beside it every pack DIR
-stands on or names (`base`, and `"<id>:..."` in its TOML, such as a doctrine's `parent`),
+stands on or names (`base`, and `"<id>:..."` in its TOML, such as a doctrine's `parent` or an
+entry's `like`),
 followed through their own bases, each as committed at REV (default HEAD). Prints the path of
 the staged DIR and, on stderr, the commit. Staged copies older than a day are removed.
 """
@@ -44,6 +45,8 @@ def named_packs(texts):
     for t in texts:
         ids.update(re.findall(rf'^base\s*=\s*"({ID})"', t, re.M))
         ids.update(m for m in re.findall(rf'"({ID}):[A-Za-z0-9._-]+"', t))
+        # `like = "<pack>:<name>"` (docs/06 §3.15): an entry of any pack, its name may hold spaces
+        ids.update(re.findall(rf'\blike\s*=\s*"({ID}):[^"\n]+"', t))
     return ids
 
 

@@ -20,9 +20,9 @@ use crate::{err, Error, Pack, Result, Table, Value};
 /// Kinds a pack never takes from its base: identity, its own armies, its validation.
 pub const NEVER: &[&str] = &["id", "title", "version", "base", "take", "drop", "sides", "army", "band", "run_limit", "oro_ph"];
 
-/// Whether `key` of keyed kind `kind` is a keyed kind of its own (`load.role`, every
+/// Whether `key` of keyed kind `kind` is a keyed kind of its own (`load.role`, `load.army`, every
 /// `defaults.<list>`), merged entry by entry rather than replaced whole.
-pub fn nested(kind: &str, key: &str) -> bool { kind == "defaults" || (kind, key) == ("load", "role") }
+pub fn nested(kind: &str, key: &str) -> bool { kind == "defaults" || (kind, key) == ("load", "role") || (kind, key) == ("load", "army") }
 
 /// The field naming an entry of a named list.
 fn key_field(kind: &str) -> &'static str { if kind == "shell_cut" { "munition" } else { "name" } }
@@ -247,6 +247,186 @@ pub fn resolve(id: &str, local: &Table, base: Option<&Pack>) -> Result<(Table, V
         if let Some(k) = l.unused() { return err(format!("pack.toml {}.{k}: no kind {k} in this pack or in its base {}", l.what, cx.base_id())) }
     }
     Ok((if base.is_some() { out } else { local.clone() }, cx.origins))
+}
+
+/// One entry written `like` another (docs/06 §3.15): the entry at `kind`.`entry` (a doctrine's
+/// sub-table counts as its doctrine) took `taken` numbers it does not write from `pack`:`name`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Like { pub kind: String, pub entry: String, pub pack: String, pub name: String, pub taken: usize }
+
+/// The pack ids named by `like = "<pack>:<name>"` anywhere in `local` (in first-seen order, `id`
+/// itself left out): the packs a pack takes entries from besides its base chain.
+pub fn like_packs(id: &str, local: &Table) -> Vec<String> {
+    fn walk(t: &Table, out: &mut Vec<String>) {
+        for (k, v) in &t.entries {
+            match v {
+                Value::Str(s) if k == "like" || k == "cartridge" => if let Some((p, _)) = s.split_once(':') { if !out.iter().any(|x| x == p) { out.push(p.to_string()) } },
+                Value::Table(s) => walk(s, out),
+                Value::Array(a) => for x in a { if let Value::Table(s) = x { walk(s, out) } },
+                _ => {}
+            }
+        }
+    }
+    let mut out = vec![];
+    for (k, v) in &local.entries {
+        if NEVER.contains(&k.as_str()) { continue }
+        match v { Value::Table(t) => walk(t, &mut out), Value::Array(a) => for x in a { if let Value::Table(s) = x { walk(s, &mut out) } }, _ => {} }
+    }
+    out.retain(|p| p != id);
+    out
+}
+
+/// The table at `path` below a pack's resolved root (`doctrine.<id>...`: the doctrine resolved
+/// through its parents; a named list's entry by its name).
+fn table_at<'a>(p: &'a Pack, path: &[&str]) -> Option<&'a Table> {
+    let (first, rest) = path.split_first()?;
+    let (mut t, rest): (&Table, &[&str]) = if *first == "doctrine" {
+        let (id, rest) = rest.split_first()?;
+        (p.doctrine(id).ok()?, rest)
+    } else {
+        match p.root.get(first)? {
+            Value::Table(t) => (t, rest),
+            Value::Array(a) => {
+                let (name, rest) = rest.split_first()?;
+                let key = key_field(first);
+                (a.iter().filter_map(Value::as_table).find(|e| e.get(key).and_then(Value::as_str) == Some(*name))?, rest)
+            }
+            _ => return None,
+        }
+    };
+    for k in rest { t = t.get(k)?.as_table()?; }
+    Some(t)
+}
+
+/// The same in a pack's own merged files, before inheritance.
+fn local_at<'a>(root: &'a Table, path: &[&str]) -> Option<&'a Table> {
+    let (first, rest) = path.split_first()?;
+    let (mut t, rest): (&Table, &[&str]) = match root.get(first)? {
+        Value::Table(t) => (t, rest),
+        Value::Array(a) => {
+            let (name, rest) = rest.split_first()?;
+            let key = key_field(first);
+            (a.iter().filter_map(Value::as_table).find(|e| e.get(key).and_then(Value::as_str) == Some(*name))?, rest)
+        }
+        _ => return None,
+    };
+    for k in rest { t = t.get(k)?.as_table()?; }
+    Some(t)
+}
+
+/// Expand every `like` of a pack's own merged files (docs/06 §3.15), before inheritance: an entry
+/// (or a doctrine's sub-table) that says `like = "<pack>:<name>"` is the entry `<name>` of that
+/// pack, resolved, at the same path (the same kind; for a doctrine's sub-table the same sub-table
+/// of doctrine `<name>`), with each key it writes itself replacing the source's whole (a record
+/// with its own grade, source and fit; a sub-table: write it whole, or put the `like` in it). `<pack>` is any pack,
+/// whether or not this pack stands on it (`packs`, found as a base is); `like = "<name>"`: an
+/// entry of this pack's own files, else of its base chain. Grade, source and `fit_on` travel with
+/// every key taken. Returns the expanded root and what each entry took.
+pub fn expand_likes(id: &str, local: &Table, base: Option<&Pack>, packs: &[Pack]) -> Result<(Table, Vec<Like>)> {
+    struct Cx<'a> { id: &'a str, orig: &'a Table, base: Option<&'a Pack>, packs: &'a [Pack], likes: Vec<Like> }
+    impl Cx<'_> {
+        /// The entry segment of a path (the one `like`'s name replaces): `load.role.X`'s third.
+        fn entry_ix(path: &[String]) -> usize { if path.len() > 2 && nested(&path[0], &path[1]) { 2 } else { 1 } }
+        fn expand(&mut self, path: &[String], t: &mut Table, depth: usize) -> Result<()> {
+            let here = path.join(".");
+            if depth > 8 { return err(format!("{here}.like: a chain of likes too long (a cycle?)")) }
+            for (k, v) in t.entries.iter_mut() {
+                if let Value::Table(s) = v { let mut p = path.to_vec(); p.push(k.clone()); self.expand(&p, s, depth)?; }
+            }
+            // a weapon's cartridge (`cartridge = "<pack>:<name>"` or `"<name>"`, an entry of the
+            // `[cartridge]` kind): its keys the weapon does not write (docs/06 §3.15)
+            if path.len() == 2 && path[0] == "weapon" {
+                if let Some(c) = t.get("cartridge") {
+                    let c = c.as_str().ok_or_else(|| Error(format!("{here}.cartridge: expected \"<pack>:<name>\" or \"<name>\", found {}", c.type_name())))?.to_string();
+                    let (pack, name) = match c.split_once(':') { Some((p, n)) if p != self.id => (Some(p.to_string()), n.to_string()), Some((_, n)) => (None, n.to_string()), None => (None, c.clone()) };
+                    let cp = ["cartridge".to_string(), name.clone()];
+                    let sp = ["cartridge", name.as_str()];
+                    let (src, from) = match &pack {
+                        Some(p) => {
+                            let q = self.packs.iter().find(|q| q.id == *p).ok_or_else(|| Error(format!("{here}.cartridge = {c:?}: no pack {p}")))?;
+                            (table_at(q, &sp).cloned().ok_or_else(|| Error(format!("{here}.cartridge = {c:?}: pack {p} has no cartridge.{name}")))?, p.clone())
+                        }
+                        None => match local_at(self.orig, &sp) {
+                            Some(s) => { let n = self.likes.len(); let mut s = s.clone(); self.expand(&cp, &mut s, depth + 1)?; self.likes.truncate(n); (s, self.id.to_string()) }
+                            None => (self.base.and_then(|b| table_at(b, &sp)).cloned().ok_or_else(|| Error(format!("{here}.cartridge = {c:?}: no cartridge.{name} in this pack{}", self.base.map_or(String::new(), |b| format!(" or its base {}", b.id)))))?, self.base.unwrap().id.clone()),
+                        },
+                    };
+                    t.entries.retain(|(k, _)| k != "cartridge");
+                    let before = numbers(&Value::Table(t.clone()));
+                    for (k, v) in src.entries { if k != "like" && t.get(&k).is_none() { t.entries.push((k, v)); } }
+                    let taken = numbers(&Value::Table(t.clone())) - before;
+                    self.likes.push(Like { kind: path[0].clone(), entry: path[1].clone(), pack: from, name: format!("cartridge.{name}"), taken });
+                }
+            }
+            let Some(like) = t.get("like") else { return Ok(()) };
+            let like = like.as_str().ok_or_else(|| Error(format!("{here}.like: expected \"<pack>:<name>\" or \"<name>\", found {}", like.type_name())))?.to_string();
+            let (pack, name) = match like.split_once(':') { Some((p, n)) if p != self.id => (Some(p.to_string()), n.to_string()), Some((_, n)) => (None, n.to_string()), None => (None, like.clone()) };
+            let ix = Self::entry_ix(path);
+            if path.len() <= ix { return err(format!("{here}.like: only an entry of a kind (or a table inside one) can be like another")) }
+            let mut src_path: Vec<String> = path.to_vec();
+            src_path[ix] = name.clone();
+            let sp: Vec<&str> = src_path.iter().map(String::as_str).collect();
+            let (src, from) = match &pack {
+                Some(p) => {
+                    let q = self.packs.iter().find(|q| q.id == *p).ok_or_else(|| Error(format!("{here}.like = {like:?}: no pack {p}")))?;
+                    let mut t = table_at(q, &sp).cloned().ok_or_else(|| Error(format!("{here}.like = {like:?}: pack {p} has no {}", sp.join("."))))?;
+                    // a general default filled into that pack is not taken from it: this pack's
+                    // own defaults fill the same keys (counted as the default's)
+                    let at = if sp[0] != "doctrine" && matches!(q.root.get(sp[0]), Some(Value::Array(_))) { format!("{}[{}]{}", sp[0], sp[1], sp[2..].iter().map(|x| format!(".{x}")).collect::<String>()) } else { sp.join(".") };
+                    t.entries.retain(|(k, _)| !q.origins.iter().any(|o| o.from == "default" && o.kind == at && o.entry == *k));
+                    (t, p.clone())
+                }
+                None => {
+                    if src_path == path { return err(format!("{here}.like = {like:?}: an entry cannot be like itself (name the pack: \"<base>:{name}\")")) }
+                    let own = if sp[0] == "doctrine" { None } else { local_at(self.orig, &sp) };
+                    match own {
+                        // the entry named is expanded again here (its own `like` recorded once, where it stands)
+                        Some(s) => { let n = self.likes.len(); let mut s = s.clone(); self.expand(&src_path, &mut s, depth + 1)?; self.likes.truncate(n); (s, self.id.to_string()) }
+                        None => {
+                            let b = self.base.and_then(|b| table_at(b, &sp)).ok_or_else(|| Error(format!("{here}.like = {like:?}: no {} in this pack{}", sp.join("."), self.base.map_or(String::new(), |b| format!(" or its base {}", b.id)))))?;
+                            (b.clone(), self.base.unwrap().id.clone())
+                        }
+                    }
+                }
+            };
+            t.entries.retain(|(k, _)| k != "like");
+            // each key written replaces the source's whole (a record with its own grade, source
+            // and fit; an inline table such as `staff_names`); the others are the source's
+            let mut out = src;
+            for (k, v) in &t.entries {
+                match out.entries.iter_mut().find(|(x, _)| x == k) { Some(slot) => slot.1 = v.clone(), None => out.entries.push((k.clone(), v.clone())) }
+            }
+            let taken = numbers(&Value::Table(out.clone())).saturating_sub(numbers(&Value::Table(t.clone())));
+            *t = out;
+            let (kind, entry) = if path[0] == "doctrine" { ("doctrine".to_string(), path[1].clone()) } else if ix == 2 { (format!("{}.{}", path[0], path[1]), path[2].clone()) } else { (path[0].clone(), path[1].clone()) };
+            let shown = if path.len() > ix + 1 { format!("{}:{}", from, src_path[1..].join(".")) } else { format!("{from}:{name}") };
+            let (pk, nm) = shown.split_once(':').unwrap();
+            self.likes.push(Like { kind, entry, pack: pk.to_string(), name: nm.to_string(), taken });
+            Ok(())
+        }
+    }
+    let mut out = local.clone();
+    let mut cx = Cx { id, orig: local, base, packs, likes: vec![] };
+    for (k, v) in out.entries.iter_mut() {
+        if NEVER.contains(&k.as_str()) { continue }
+        match v {
+            Value::Table(t) => for (e, ev) in t.entries.iter_mut() {
+                let Value::Table(et) = ev else { continue };
+                if nested(k, e) {
+                    for (e2, ev2) in et.entries.iter_mut() { if let Value::Table(s) = ev2 { cx.expand(&[k.clone(), e.clone(), e2.clone()], s, 0)?; } }
+                } else {
+                    cx.expand(&[k.clone(), e.clone()], et, 0)?;
+                }
+            },
+            Value::Array(a) => for x in a.iter_mut() {
+                let Value::Table(s) = x else { continue };
+                let Some(n) = s.get(key_field(k)).and_then(Value::as_str).map(str::to_string) else { continue };
+                cx.expand(&[k.clone(), n], s, 0)?;
+            },
+            _ => {}
+        }
+    }
+    Ok((out, cx.likes))
 }
 
 /// Canonical text of a pack's resolved tables, one `path = value` line per leaf, for diffing a
@@ -540,6 +720,59 @@ name = "b"
         assert_eq!(p.root, root);
         assert!(p.origins.iter().all(|o| o.from == "a"));
         assert!(super::dump(&p).contains("weapon[\"mg\"].mass_kg = 11.0\n"));
+    }
+
+    /// `like = "<pack>:<name>"` (docs/06 §3.15): an entry of a pack this one does not stand on,
+    /// with the keys written here over it whole; a doctrine's sub-table; an entry of the pack's
+    /// own; origins split between the two packs; the named pack's hash in this one's; errors.
+    #[test]
+    fn like_takes_entries_across_packs() {
+        let src = "id = \"n\"\ntitle = \"N\"\n[horse.light]\nmass_kg = { value = 430.0, unit = \"kg\", grade = \"D\", source = \"n\" }\ntrot_m_s = { value = 3.6, unit = \"m/s\", grade = \"B\", source = \"Nolan\" }\nk = { value = 15.0, unit = \"1\", grade = \"T\", source = \"tuned\", fit_on = [\"drill\"] }\n[doctrine.fr]\nname = \"FR\"\n[doctrine.fr.cavalry]\nfile_m = 0.91\nrally_m = 150.0\nwords = { walk = 21 }\n[cartridge.c303]\nbullet_kg = { value = 0.01128, unit = \"kg\", grade = \"C\", source = \"Mk VII\" }\nbc_g1 = 0.47\n";
+        let x_pack = "id = \"x\"\ntitle = \"X\"\nbase = \"a\"\n[[weapon]]\nname = \"r\"\ncartridge = \"n:c303\"\nbc_g1 = 0.5\nmuzzle_v = 744.0\n[horse.waler]\nlike = \"n:light\"\nmass_kg = { value = 450.0, unit = \"kg\", grade = \"D\", source = \"x\" }\n[horse.waler2]\nlike = \"waler\"\nk = { value = 9.0, unit = \"1\", grade = \"D\", source = \"own\" }\n[doctrine.au]\nparent = \"a:us\"\n[doctrine.au.cavalry]\nlike = \"n:fr\"\nfile_m = 8.2\n";
+        let (a, n, x) = (files_a(), [("pack.toml", src)], [("pack.toml", x_pack)]);
+        let packs: [(&str, &[(&str, &str)]); 3] = [("a", &a), ("n", &n), ("x", &x)];
+        let p = load(&packs, "x").unwrap();
+        let h = p.table("horse").unwrap();
+        let w = h.get("waler").unwrap().as_table().unwrap();
+        assert!(w.get("like").is_none());
+        assert_eq!(w.get("mass_kg").unwrap().as_table().unwrap().get("value").unwrap().f64(), Some(450.0));
+        assert_eq!(w.get("trot_m_s").unwrap().as_table().unwrap().get("source").unwrap().as_str(), Some("Nolan"), "grade and source travel");
+        assert!(w.get("k").unwrap().as_table().unwrap().get("fit_on").is_some(), "a fit travels with a number taken");
+        let w2 = h.get("waler2").unwrap().as_table().unwrap();
+        assert_eq!(w2.get("mass_kg").unwrap().as_table().unwrap().get("value").unwrap().f64(), Some(450.0), "like an entry of its own pack");
+        assert!(w2.get("k").unwrap().as_table().unwrap().get("fit_on").is_none(), "a number restated is not the fit");
+        let au = p.doctrine("au").unwrap();
+        assert_eq!(au.get("range").unwrap().f64(), Some(300.0), "the parent's keys");
+        let cav = au.get("cavalry").unwrap().as_table().unwrap();
+        assert_eq!((cav.get("file_m").unwrap().f64(), cav.get("rally_m").unwrap().f64()), (Some(8.2), Some(150.0)));
+        assert_eq!(p.doctrine_key_from("au", &["cavalry", "rally_m"]), "n");
+        assert_eq!(p.doctrine_key_from("au", &["cavalry", "file_m"]), "x");
+        let o = |e: &str| p.origins.iter().find(|o| o.kind == "horse" && o.entry == e).unwrap().clone();
+        assert_eq!((o("waler").from.as_str(), o("waler").numbers), ("x", 1));
+        assert_eq!((o("waler (keys of n:light)").from.as_str(), o("waler (keys of n:light)").numbers), ("n", 2));
+        // a weapon's cartridge: its keys the weapon does not write, with their provenance
+        let wr = p.root.get("weapon").and_then(|v| v.as_array()).unwrap().iter().filter_map(|v| v.as_table()).find(|t| t.get("name").and_then(|v| v.as_str()) == Some("r")).unwrap().clone();
+        assert!(wr.get("cartridge").is_none());
+        assert_eq!(wr.get("bullet_kg").unwrap().as_table().unwrap().get("source").unwrap().as_str(), Some("Mk VII"));
+        assert_eq!(wr.get("bc_g1").unwrap().f64(), Some(0.5), "the weapon's own key stands");
+        let m = load(&[("a", &a[..]), ("n", &n[..]), ("z", &[("pack.toml", "id = \"z\"\ntitle = \"Z\"\n[[weapon]]\nname = \"r\"\ncartridge = \"n:c7\"\n")][..])], "z").unwrap_err().0;
+        assert!(m.contains("pack n has no cartridge.c7"), "{m}");
+        // the named pack's files are in this pack's hash
+        let n2 = [("pack.toml", &*src.replace("3.6", "3.7"))];
+        let packs2: [(&str, &[(&str, &str)]); 3] = [("a", &a), ("n", &n2), ("x", &x)];
+        assert_ne!(load(&packs2, "x").unwrap().hash, p.hash);
+        // errors name the entry and what is missing
+        let bad = |s: &str| { let y = [("pack.toml", s)]; let packs: [(&str, &[(&str, &str)]); 3] = [("a", &a), ("n", &n), ("y", &y)]; load(&packs, "y").unwrap_err().0 };
+        let m = bad("id = \"y\"\ntitle = \"Y\"\n[horse.w]\nlike = \"q:light\"\n");
+        assert!(m.contains("like") && m.contains("\"q\""), "{m}");
+        let m = bad("id = \"y\"\ntitle = \"Y\"\n[horse.w]\nlike = \"n:heavy\"\n");
+        assert!(m.contains("horse.w.like") && m.contains("pack n has no horse.heavy"), "{m}");
+        let m = bad("id = \"y\"\ntitle = \"Y\"\n[horse.w]\nlike = \"w\"\n");
+        assert!(m.contains("itself"), "{m}");
+        let m = bad("id = \"y\"\ntitle = \"Y\"\n[horse.w]\nlike = \"v\"\n");
+        assert!(m.contains("no horse.v in this pack"), "{m}");
+        // without a `like` nothing changes (the hash and the root of a pack without one)
+        assert_eq!(super::like_packs("a", &crate::toml::parse(A_PACK).unwrap()), Vec::<String>::new());
     }
 
     /// `fit_on` beside a fitted number: kept through inheritance (a child taking the entry, or

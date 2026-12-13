@@ -249,7 +249,9 @@ impl<T: Controller + Explain> ExplainingController for T {}
 /// The AI controller for a person of billet `role` under doctrine `doc`.
 pub fn controller_for(role: Billet, doc: Arc<DoctrineParams>) -> Box<dyn Controller> {
     if doc.close_order.is_some() && doc.regiment.is_some() { return Box::new(regiment::Regimental::new(role, doc)) }
-    if doc.close_order.is_some() { return Box::new(close_order::Formed::new(role, doc)) }
+    // a cavalry drill without a close-order one (an army of mounted bodies only, docs/06 §3.15):
+    // its riders ride the drill, a man on foot fights in open order (`Formed` hands him over)
+    if doc.close_order.is_some() || doc.cavalry.is_some() { return Box::new(close_order::Formed::new(role, doc)) }
     Box::new(Soldier::new(role, doc))
 }
 

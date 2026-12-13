@@ -39,7 +39,6 @@ column_gap_m = { value = 2.0, unit = "m", grade = "D", source = "closed column, 
 ordinary_m_s = { value = 1.07, unit = "m/s", grade = "D", source = "common time, 90 steps a minute of 28 in (Hardee 1855; memory, derived)" }
 quick_m_s = { value = 1.30, unit = "m/s", grade = "D", source = "quick time, 110 steps a minute of 28 in (Hardee 1855; memory, derived)" }
 charge_m_s = { value = 2.0, unit = "m/s", grade = "D", source = "double-quick time 165 steps of 33 in (2.3 m/s, Hardee 1855; memory), down a rocky wooded slope a little less (estimate)" }
-word_s = { value = 0.8, unit = "s", grade = "D", source = "one beat between words, as the napoleonic pack" }
 fire_control = "at_will"
 first_volley_m = { value = 100.0, unit = "m", grade = "D", source = "not used for fire (at will); a company officer under his commanding officer acts on his own judgement only within 0.6 of this (rb-doctrine close_order `commanded`), estimate" }
 volley_wait_s = { value = 20.0, unit = "s", grade = "D", source = "loading cycle (reload_s 18 s with aiming)" }
@@ -49,12 +48,9 @@ charge_m = { value = 0.0, unit = "m", grade = "D", source = "a company officer d
 waver_frac = { value = 0.3, unit = "fraction", grade = "D", source = "as the napoleonic pack, estimate" }
 pursue_m = { value = 150.0, unit = "m", grade = "D", source = "the 20th Maine's charge swept down the spur and across the saddle, a few hundred yards, before it was halted (Chamberlain's report; Desjardin 1995; memory); the near end taken" }
 surrender_m = { value = 5.0, unit = "m", grade = "D", source = "a broken man gives himself up to an enemy this close: the 20th Maine took ~100 prisoners in the charge (Chamberlain's report, OR 27/1 p. 624, memory); estimate" }
-charge_pace_m = { value = 0.0, unit = "m", grade = "D", source = "the defender receives the attack at the halt" }
 cover_m = { value = 40.0, unit = "m", grade = "D", source = "as the napoleonic pack: in the woods each man used the trees and boulders at hand (Chamberlain's report; Oates 1905; memory)" }
 cover_losses = { value = 0.01, unit = "fraction", grade = "D", source = "a defending line in the woods of 1863 went to the rocks and trees at the first losses (the 20th Maine fought from behind the boulders of the spur: Chamberlain's report, Desjardin 1995, memory); in effect the first man seen to fall within 40 m, estimate" }
 loose_k = { value = 2.0, unit = "1", grade = "D", source = "the line spread only a little behind the rocks (estimate)" }
-reform_quiet_s = { value = 60.0, unit = "s", grade = "D", source = "as the napoleonic pack" }
-words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7, cover = 8, form = 9 }
 
 # The regimental commander's rules (rb-doctrine `regiment`, docs/25 §3): cartridges called for
 # and reported up the chain; the colonel's charge on believed ammunition and a wavering enemy;

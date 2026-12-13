@@ -45,40 +45,30 @@ sides = ["sparta", "athens"]
 formed = ["hoplites_plain", "hoplites_ridge", "thyrea_argos", "thyrea_sparta"]
 protection = ["corslet"]
 
-# What a hoplite wears in 390: the classical tables restated only to name their wearers (`armies`,
-# docs/49 §5): without it the peltasts would carry the aspis and the bronze helmet. Every number is
-# the classical pack's, with its grade and source (unchanged).
+# What a hoplite wears in 390: the classical tables, taken whole (`like`, docs/06 §3.15: every
+# number the classical pack's, with its grade and source) only to name their wearers (`armies`,
+# docs/49 §5): without it the peltasts would carry the aspis and the bronze helmet. The aspis: at
+# Lechaeum the javelins came 'on their unprotected side' (τὰ γυμνά, [XEN] 4.5.13, A for the event);
+# docs/42 §28.4 keeps its stop_missile_j 300 J (150-500, D, no trial): the light javelin carries
+# 50-85 J, an aspis met is not pierced (the trial that would source it: a leaf-headed javelin at
+# 17-22 m/s against a bronze-faced poplar aspis, Bertosa 2014, not reached). The helmet: the
+# Spartans of 390 wore the pilos ([KON] p. 109, B), open at the face: a lower coverage would
+# follow, but no number was reached (D, the classical 0.8 kept).
 [protection.aspis]
+like = "classical:aspis"
 armies = ["sparta", "athens"]
-regions = ["thorax", "abdomen", "pelvis", "arm_l"]
-coverage = { value = 0.85, unit = "1", grade = "D", source = "classical pack (unchanged): the aspis, ~0.9 m across, covers him from chin to knee and his left arm from the front (Schwartz 2009, memory; estimate)" }
-arc_deg = { value = 75.0, unit = "deg", grade = "D", source = "classical pack (unchanged): held before the left side and the front; from his right, past 75 deg, it does not cover. At Lechaeum the javelins came 'on their unprotected side' (τὰ γυμνά, [XEN] 4.5.13, A for the event)" }
-stop_blade_j = { value = 300.0, unit = "J", grade = "D", source = "classical pack (unchanged): 2 cm of wood faced with ~0.5 mm bronze" }
-stop_missile_j = { value = 300.0, unit = "J", grade = "D", source = "classical pack (unchanged); docs/42 §28.4 keeps it: 'stop_energy_j, aspis, leaf head 300 J (150-500), D (no trial)'. The light javelin carries 50-85 J (docs/42 §28.1): an aspis met is not pierced. The trial that would source it: a leaf-headed javelin at 17-22 m/s against a bronze-faced poplar aspis (Bertosa 2014, not reached)" }
 
 [protection.aspis_lower]
+like = "classical:aspis_lower"
 armies = ["sparta", "athens"]
-regions = ["leg_l", "leg_r"]
-coverage = { value = 0.35, unit = "1", grade = "D", source = "classical pack (unchanged)" }
-arc_deg = { value = 75.0, unit = "deg", grade = "D", source = "classical pack (unchanged)" }
-stop_blade_j = { value = 300.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
-stop_missile_j = { value = 300.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
 
 [protection.helmet]
+like = "classical:helmet"
 armies = ["sparta", "athens"]
-regions = ["head"]
-coverage = { value = 0.8, unit = "1", grade = "D", source = "classical pack (unchanged). The Spartans of 390 wore the pilos ([KON] p. 109, B), open at the face: a lower coverage would follow, but no number was reached (D, kept)" }
-arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "classical pack (unchanged)" }
-stop_blade_j = { value = 80.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
-stop_missile_j = { value = 60.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
 
 [protection.greaves]
+like = "classical:greaves"
 armies = ["sparta", "athens"]
-regions = ["leg_l", "leg_r"]
-coverage = { value = 0.4, unit = "1", grade = "D", source = "classical pack (unchanged)" }
-arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "classical pack (unchanged)" }
-stop_blade_j = { value = 60.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
-stop_missile_j = { value = 50.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
 
 # The peltast's shield: the pelta, of wicker, "mostly no helmet" ([KON] pp. 93-94, docs/43 §8.4,
 # B for the kit). No trial or measure of a pelta reached (Bertosa 2014 not reached): every number

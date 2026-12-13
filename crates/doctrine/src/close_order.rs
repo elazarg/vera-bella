@@ -288,6 +288,9 @@ pub struct Formed {
     /// The square against horse (`square`), and a man on a horse (rb-doctrine `cavalry`).
     sq: square::State,
     cav: Option<Box<crate::cavalry::Rider>>,
+    /// A man on foot of an army with a cavalry drill and no close-order table (docs/06 §3.15:
+    /// an army of mounted bodies needs none): the open-order soldier.
+    foot: Option<Box<crate::Soldier>>,
     /// An officer over formed bodies (`superior`): the words of his orders already given.
     given: Vec<u64>,
     /// The culmination of an attack (`culminate`): recoil, retreat, the commander's count.
@@ -300,7 +303,7 @@ struct Frame { anchor0: V2, facing: f64, s: f64, speed: f64, goal: Option<f64> }
 impl Formed {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Formed {
         Formed { doc, role, frame: None, mode: Mode::Ranks, pending: vec![], presented: None, at_will: false, volley: Volley::Idle, last_volley: -1e9, volleys: 0, charged: false,
-            seen_range: vec![], relay: vec![], superior_word_at: -1e9, formation_report_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None, given: vec![], cu: Default::default() }
+            seen_range: vec![], relay: vec![], superior_word_at: -1e9, formation_report_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None, foot: None, given: vec![], cu: Default::default() }
     }
 
     fn co(&self) -> &CloseOrder { self.doc.close_order.as_ref().expect("close-order doctrine") }
@@ -568,8 +571,8 @@ impl Formed {
 
 impl Controller for Formed {
     fn kind(&self) -> &'static str { "close order" }
-    fn reason(&self) -> &str { self.reason }
-    fn formation_state(&self) -> Option<&'static str> { if let Some(c) = &self.cav { return Some(c.state()) } self.square_state(self.last_t).or_else(|| self.culminate_state()) }
+    fn reason(&self) -> &str { if let Some(f) = &self.foot { return f.reason() } self.reason }
+    fn formation_state(&self) -> Option<&'static str> { if let Some(c) = &self.cav { return Some(c.state()) } if let Some(f) = &self.foot { return f.formation_state() } self.square_state(self.last_t).or_else(|| self.culminate_state()) }
 
     fn step(&mut self, obs: &Observation) -> Vec<Act> {
         let me = obs.me;
@@ -583,6 +586,11 @@ impl Controller for Formed {
             let acts = cav.step(&self.doc, self.role, off, obs);
             self.reason = cav.reason;
             return acts;
+        }
+        // On foot in an army that has a cavalry drill and no close-order drill: the open order.
+        if self.doc.close_order.is_none() {
+            let (role, doc) = (self.role, self.doc.clone());
+            return self.foot.get_or_insert_with(|| Box::new(crate::Soldier::new(role, doc))).step(obs);
         }
         let (off, _ranks, rank) = self.place(obs);
         if self.frame.is_none() { self.init_frame(obs, off); }

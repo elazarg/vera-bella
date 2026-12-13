@@ -18,6 +18,9 @@
 # at racing speed (Hoyt & Taylor 1981 ponies, ~0.2 ml O2/kg/m). Critical power is cp_fraction of
 # VO2max (rb-sim physique, the man's law); above it W' is spent and the horse is blown at
 # blown_at of it used (no faster than the trot until it is back to recover_at).
+# The species' numbers (the canter, cp_fraction, recovery_k, cost_a/b/c, blown_at, recover_at)
+# are general defaults (rb-data defaults.rs `horse.*`, docs/06 §3.15), with these sources: a
+# horse states its breed's size, gaits, VO2max and W'.
 
 [horse.heavy]
 mass_kg = { value = 520.0, unit = "kg", grade = "D", source = "a troop horse of 15.2-15.3 hands (the cuirassier remount of 1.55-1.60 m) of the Norman and German breeds; mass by withers height of modern warmbloods, estimate" }
@@ -26,18 +29,10 @@ length_m = { value = 2.4, unit = "m", grade = "C", source = "a horse's length ~7
 width_m = { value = 0.7, unit = "m", grade = "D", source = "a troop horse's barrel and the rider's knees, estimate (a file of 0.86-0.91 m knee to knee, 1799 Regulations, Nolan)" }
 walk_m_s = { value = 1.7, unit = "m/s", grade = "C", source = "the regulation walk ~4 mph (1799 Regulations); de Brack ~1.4 m/s for light cavalry on the march" }
 trot_m_s = { value = 3.6, unit = "m/s", grade = "B", source = "Nolan 1853: the trot 8 miles an hour" }
-canter_m_s = { value = 5.0, unit = "m/s", grade = "D", source = "between Nolan's trot and gallop, estimate" }
 gallop_m_s = { value = 6.3, unit = "m/s", grade = "B", source = "Nolan 1853: the gallop 14 miles an hour" }
 charge_m_s = { value = 8.0, unit = "m/s", grade = "D", source = "the last 50-80 yd at the horse's best (1799 Regulations: 'Charge!' at 80 yd; Warnery: full speed at 70-80 yd); a loaded troop horse's full gallop ~28-30 km/h, estimate" }
 vo2max = { value = 110.0, unit = "ml/kg/min", grade = "D", source = "below the Thoroughbred's 160-180 (Mukai 2023) and the fit warmblood's ~140: a campaign remount on short forage, estimate" }
 w_prime_kj = { value = 120.0, unit = "kJ", grade = "D", source = "anaerobic capacity scaled from the man's (~0.3 kJ per kg of muscle-bearing mass), estimate: a horse charging at 8 m/s is blown after ~500 m" }
-cp_fraction = { value = 0.7, unit = "1", grade = "D", source = "critical power ~70 % of VO2max as in man (docs/19); horses' lactate threshold (VLa4) near 9.5 m/s in fit warmbloods (Léguillette 2020) lies above, estimate" }
-recovery_k = { value = 15.0, unit = "1", grade = "T", source = "a horse blown by a charge needs minutes to recover its wind (heart rate back toward rest in 5-10 min after a gallop); the man's Skiba recovery (tau = W'/(CP-P)) gives seconds at a horse's power, so it is slowed this many times; tuned to ~3 min", fit_on = ["drill-cavalry-line", "drill-cavalry-square"] }
-cost_a = { value = 0.65, unit = "W/kg", grade = "B", source = "standing metabolic rate 1.94 ml O2/kg/min (Minetti 1999)" }
-cost_b = { value = 2.0, unit = "J/kg/m", grade = "C", source = "cost of transport ~1.5-2.2 J/kg/m at the walk, trot and gallop (Minetti 1999), with load" }
-cost_c = { value = 0.12, unit = "J s/kg/m2", grade = "D", source = "the cost rising toward ~4 J/kg/m at racing speed (Hoyt & Taylor 1981), estimate" }
-blown_at = { value = 0.85, unit = "1", grade = "D", source = "estimate: blown (no more than a trot) when most of W' is spent" }
-recover_at = { value = 0.35, unit = "1", grade = "D", source = "estimate: its wind back when two thirds of W' has come back" }
 
 [horse.light]
 mass_kg = { value = 430.0, unit = "kg", grade = "D", source = "light cavalry and lancer remounts of 1.47-1.52 m (14.2-15 hands), estimate" }
@@ -46,18 +41,10 @@ length_m = { value = 2.3, unit = "m", grade = "C", source = "a smaller horse tha
 width_m = { value = 0.65, unit = "m", grade = "D", source = "estimate" }
 walk_m_s = { value = 1.7, unit = "m/s", grade = "C", source = "as the heavy horse (1799 Regulations walk; de Brack)" }
 trot_m_s = { value = 3.6, unit = "m/s", grade = "B", source = "Nolan 1853: the trot 8 miles an hour" }
-canter_m_s = { value = 5.0, unit = "m/s", grade = "D", source = "estimate" }
 gallop_m_s = { value = 6.3, unit = "m/s", grade = "B", source = "Nolan 1853: the gallop 14 miles an hour" }
 charge_m_s = { value = 8.3, unit = "m/s", grade = "D", source = "lighter horse and load, a little faster at its best than the heavy, estimate" }
 vo2max = { value = 115.0, unit = "ml/kg/min", grade = "D", source = "as the heavy horse, a little higher for the lighter, finer breeds, estimate" }
 w_prime_kj = { value = 100.0, unit = "kJ", grade = "D", source = "as the heavy horse, scaled to mass" }
-cp_fraction = { value = 0.7, unit = "1", grade = "D", source = "as the heavy horse" }
-recovery_k = { value = 15.0, unit = "1", grade = "T", source = "as the heavy horse", fit_on = ["drill-cavalry-line", "drill-cavalry-square"] }
-cost_a = { value = 0.65, unit = "W/kg", grade = "B", source = "Minetti 1999" }
-cost_b = { value = 2.0, unit = "J/kg/m", grade = "C", source = "Minetti 1999" }
-cost_c = { value = 0.12, unit = "J s/kg/m2", grade = "D", source = "as the heavy horse" }
-blown_at = { value = 0.85, unit = "1", grade = "D", source = "as the heavy horse" }
-recover_at = { value = 0.35, unit = "1", grade = "D", source = "as the heavy horse" }
 
 # ---------------------------------------------------------------- blades (rb-core mount::Blade)
 # Reach from the rider (the horse's centre) to the man struck: the horse's forehand ~1.2 m
@@ -156,27 +143,18 @@ source = "cuirassiers: straight sword AN XI and pistol"
 # ---------------------------------------------------------------- drills
 # The French cavalry's charge as a drill of ranges (rb-doctrine `cavalry::Drill`). The
 # Ordonnance of 1 vendémiaire XIII was not read; the ranges are those of the British 1799
-# Regulations and Warnery, which describe the same practice (docs/22 §2).
+# Regulations and Warnery, which describe the same practice (docs/22 §2). The keys no source
+# distinguishes between armies (officer_ahead_m, the rally, recharge, pursuit, melee, pistol,
+# guide and incline keys, the words) are general defaults (rb-data defaults.rs
+# `doctrine.*.cavalry`, docs/06 §3.15).
 [doctrine.french.cavalry]
 file_m = { value = 0.91, unit = "m", grade = "B", source = "Nolan 1853: a squadron of 160 horses has a front of 80 yards in two ranks" }
 rank_m = { value = 3.2, unit = "m", grade = "B", source = "1799 Regulations: the rear rank half a horse's length (3.5 ft) behind the front rank's horses (~7 ft): ~10.5 ft from rank to rank" }
-officer_ahead_m = { value = 3.0, unit = "m", grade = "D", source = "the squadron leader a horse's length ahead of the centre, estimate" }
 trot_m = { value = 500.0, unit = "m", grade = "D", source = "the advance at the walk until within ~600 paces, then the trot (estimate; the 1799 Regulations take the brisk trot to 250 yd)" }
 gallop_m = { value = 229.0, unit = "m", grade = "B", source = "1799 Regulations: the trot to within 250 yards, then the gallop (Warnery: the gallop at 150-200 paces)" }
 charge_m = { value = 73.0, unit = "m", grade = "B", source = "1799 Regulations: 'Charge!' at 80 yards, the horses at their best (Warnery: full speed at 70-80 yd)" }
 through_m = { value = 40.0, unit = "m", grade = "D", source = "the charge rides through and past a broken body before the rally, estimate" }
-rally_m = { value = 150.0, unit = "m", grade = "D", source = "the squadron rallies behind, out of musket range of a square's face, estimate (Siborne p. 160: the lancers drew off to re-form)" }
-rally_s = { value = 120.0, unit = "s", grade = "D", source = "to rally and dress the ranks, estimate" }
-recharge_fatigue = { value = 0.3, unit = "1", grade = "D", source = "the officer waits for his horses' wind (W' used) before he charges again, estimate" }
 max_charges = { value = 3.0, unit = "charges", grade = "D", source = "Ney's cuirassiers charged the squares at Quatre Bras and Waterloo again and again; three here, estimate" }
-pursue_m = { value = 60.0, unit = "m", grade = "D", source = "a trooper rides at a fleeing man this close, estimate" }
-melee_s = { value = 60.0, unit = "s", grade = "D", source = "the mêlée or pursuit before the trumpet sounds the rally, estimate" }
-pistol_m = { value = 8.0, unit = "m", grade = "D", source = "pistols fired at a few paces (troopers riding round a square), estimate" }
-guide_cone_rad = { value = 0.52, unit = "rad", grade = "D", source = "the squadron leader directs the charge on the body in front of him, within ~30 degrees either side of his front, estimate (docs/22 §4: the guide)" }
-guide_gap_m = { value = 10.0, unit = "m", grade = "D", source = "men closer than this across the front are one body to ride at (a line's company intervals are a few paces; separate rallying squares stand farther apart), estimate" }
-incline_rad = { value = 0.46, unit = "rad", grade = "D", source = "the incline at the walk and trot: each horse half a length aside for every length forward (~26 degrees), the line kept parallel; estimate after the 1799 Regulations' incline (the angle not read)" }
-charge_incline_rad = { value = 0.25, unit = "rad", grade = "D", source = "at the gallop and the charge the files keep knee to knee only on a slight oblique (~14 degrees), estimate; Siborne pp. 159-160: the lancers came across the 42nd's front onto it" }
-words = { walk = 21, trot = 22, gallop = 23, charge = 24, halt = 25, rally = 26 }
 
 # The British square against horse (rb-doctrine `close_order::square`).
 [doctrine.british.close_order.square]

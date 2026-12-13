@@ -1023,6 +1023,196 @@ figures (napoleonic's, but a physique entry is replaced whole: not removable alo
 1863 `union` table and the classical `hoplite` state alike: candidates for a general default of
 the close-order table (N3's).
 
+### 3.15 An entry like another pack's; defaults of the species and the drill; a load per army; what a new pack must state (as built, 2026-12-13, D5)
+
+D4's table (§3.14) measured what each new pack states. Three of this week's builders then had to
+restate numbers they did not mean to state: Beersheba (1917-palestine on 1916) about 70 of its 120,
+because `take` reaches only a pack's own base chain and 1916 has no horse, no blade and no cavalry
+drill; Lechaeum (390bc on classical) 52 of its 124, the classical armour restated whole only to add
+the line saying who wears it; and Lechaeum's peltasts carry the hoplite's 12 kg of bronze, because a
+load was per pack. This pass gives each of those one general construct.
+
+**`like`: an entry of any pack, with only what differs written** (rb-data `inherit::expand_likes`).
+Any entry of a kind (`[horse.X]`, `[protection.X]`, `[formed.X]`, a `[[weapon]]` by its name, a
+`[load.role.X]`) or any table inside a doctrine (`[doctrine.X.cavalry]`) may say
+
+```toml
+[horse.waler]
+like = "napoleonic:light"          # <pack>:<entry>: any pack, whether or not this one stands on it
+mass_kg = { value = 450.0, unit = "kg", grade = "D", source = "..." }   # what differs, nothing else
+
+[protection.aspis]
+like = "classical:aspis"           # the base's entry, re-scoped: every number the base's
+armies = ["sparta", "athens"]
+
+[formed.lhr4_b]
+like = "lhr4_a"                    # <entry>: an entry of this pack's own files, else of its base chain
+name = "4th LHR B Sqn"
+```
+
+- The entry is the named entry of that pack, resolved (through its own base and doctrine parents), at
+  the same path: the same kind; for a table inside a doctrine, the same table of the named doctrine
+  (`[doctrine.australia.cavalry] like = "napoleonic:french"` is the French doctrine's `cavalry`).
+- Each key the entry writes replaces the named entry's key whole (a record with its own value, unit,
+  grade, source and fit; an inline table such as `staff_names`). Every other key is taken with its
+  unit, grade, source and `fit_on`. A general default filled into the named pack is not taken: this
+  pack's own defaults fill the same key.
+- Done before inheritance, in the loader: no reader knows there was a `like`. The named pack's hash
+  enters this pack's hash (a change there changes this pack's, as a base's does).
+- `rb check-pack --origins` counts what the entry writes as this pack's, and the rest on a line
+  `<entry> (keys of <pack>:<name>)` from that pack; `rb doctrine-diff` gives a key of a doctrine table
+  written `like` its source pack; `tools/pack-lint` (f) counts the keys written, as stated, and the
+  rest as taken, and a key written with the named entry's value as restated.
+- Errors, each naming the entry: `horse.w.like = "n:heavy": pack n has no horse.heavy`; `like
+  "q:...": pack.toml base: no pack "q" ...`; `an entry cannot be like itself (name the pack:
+  "<base>:aspis")`; `no horse.v in this pack or its base 1916`; a chain of more than eight likes.
+- `tools/stage-pack` follows `like = "<pack>:..."` as it follows `base` (a three-line change of the
+  coordinator's tool: a name with spaces, `"1944:M1 rifle"`, is matched too).
+
+Why `like` and not §3.13's `take.from.<pack>.<kind> = [names]`: the three cases are not whole
+entries. The Waler is the napoleonic light horse but for five numbers; the 390 aspis is the classical
+aspis but for one line; a squadron is the one beside it but for its name and staff. A `take` across
+packs would have taken the eighteen numbers of the horse and still left no way to change four of
+them. The type-id order §3.13 worried about does not arise: an entry written `like` another is the
+pack's own entry, in its own place.
+
+**General defaults of the species and the drill** (rb-data `defaults.rs`, `KeyDefault` with two new
+fields: `fit_on`, carried with the default; `raw`, a value written as is: the codes of the words of
+command). Where they live, and why there: §3.11 puts in the general layer a key stated alike
+wherever its table exists, with a source that says why it holds in general; the oldest pack that
+sources it (napoleonic) would tie every pack to that pack's files and hash and would still need a
+`like` in each. So the general layer, with the napoleonic sources moved into it:
+
+| Table | Keys (value, grade) | Restatements removed |
+|---|---|---|
+| `horse.*` (the species; size, gaits, VO2max and W' stay the breed's) | canter 5.0 m/s D; cp_fraction 0.7 D; recovery_k 15 T (fit_on the two napoleonic cavalry drills); cost_a 0.65 W/kg B; cost_b 2.0 J/kg/m C; cost_c 0.12 D; blown_at 0.85 D; recover_at 0.35 D | napoleonic heavy and light, 1863 union_troop: 24 (1917's Waler: 8 more, now by `like`) |
+| `doctrine.*.cavalry` (the drill's keys no source distinguishes; frontage, depth and the trot, gallop, charge and through ranges stay the army's) | officer_ahead 3 m, rally 150 m, rally 120 s, recharge_fatigue 0.3, pursue 60 m, melee 60 s, pistol 8 m, guide cone 0.52 rad, guide gap 10 m, incline 0.46 rad, charge incline 0.25 rad, all D; `words` (walk 21 ... rally 26) | napoleonic French, 1863 Union: 24 |
+| `doctrine.*.close_order` (the keys stated alike in every table: D4's list less the keys that differ between armies) | `words` (make_ready 1 ... form 9); word_s 0.8 s D; reform_quiet_s 60 s D; charge_pace_m 0 m D (0: no charge step, a rule off) | napoleonic British (words, reform, charge pace) and French, 1863 Union, classical hoplite (words, word_s, reform): 13 |
+
+Kept because they differ (both sources stand): the napoleonic British `word_s` is B (Dundas 1798) and
+stays stated; the 1863 troop horse's trot is D ([Cooke], memory) beside the napoleonic B (Nolan);
+1863's `max_charges` 1 against 3; the 1917 Waler's walk 1.8 (CT1912, memory) against the light
+horse's 1.7 and its gallop 6.7 against 6.3; the 390 peltasts' `reform_quiet_s` 10 s (XEN 4.5.15);
+the 1879 Zulu `charge_pace_m` 600 m (Chard, A); the hoplite's and the Confederates' `charge_pace_m` 0
+with their own sources (Thucydides 5.70; Oates). A default changes no number a run reads where a pack
+states its own. D4's seven close-order keys alike in the Union and hoplite tables but not in the
+napoleonic ones (column gap 2.0 m, quick 1.3 m/s, waver 0.3, charge_m 0) are a coincidence of two
+estimates, not a general value: left.
+
+**A table nothing reads is not required.** rb-doctrine `controller_for` gives the close-order
+controller to a doctrine with a `close_order` table, and now also to one with only a `cavalry` table:
+its riders ride the cavalry drill (as before: a man with a horse, even one down, never reads the
+close-order table), and a man on foot of such an army is handed to the open-order soldier (rb-doctrine
+`close_order::Formed::foot`). An army of mounted bodies only (Beersheba's Light Horse) states no
+close-order table. A formed body on foot still needs one (rb-sim `scenario_formed`: its dressing).
+
+**A load per army** (`[load.army.<army id>]`, rb-sim `physique`; `load.army` a keyed kind of its own
+under inheritance, as `load.role`): `equipment_kg` and optionally `approach_kg` for the men of that
+army (an ally army of a side included: rb-core `Unit::army`); an army not named carries the pack's
+`[load]`, so every pack loads and runs as before. A formed body names its army, so a load per formed
+body is a load per army: no second key. For Lechaeum (not applied: it would change the runs of a
+held-out scenario; the value is the builder's to source), in `data/eras/390bc/org/` beside the
+peltasts' army:
+
+```toml
+[load.army.peltasts]
+equipment_kg = { value = <the pelta, javelins, a light helmet or none: sourced>, unit = "kg", grade = "D", source = "..." }
+```
+
+**Cartridges, stated once** (`[cartridge.<name>]`, a keyed kind; a `[[weapon]]` says
+`cartridge = "<name>"` or `"<pack>:<name>"`). The weapon takes every key of the cartridge it does not
+write itself (bullet mass, G1 coefficient, calibre), with their unit, grade and source; a weapon keeps
+its barrel's own numbers (muzzle velocity, dispersion, report). Done in the loader with `like`: the
+named pack's hash enters this pack's; `--origins` shows `<weapon> (keys of <pack>:cartridge.<name>)`.
+A cartridge may itself be `like` another pack's and add a key. Applied: 1916 states the .303 Mk VII
+and the 7.92 mm S once (each was stated by three and two weapons); 1944-british's three .303 arms
+(rifle, Bren, Vickers: the fifth statement) take `1944-british:303 Mk VII`, which is
+`like = "1916:303 Mk VII"` plus its nominal calibre 7.7 mm A. The 1916 pack leaves the .303 at its
+8 mm for all (`[defaults.weapon] calibre_mm`, a hedge stem's width, docs/12 §7a): one cartridge, two
+calibres, both sourced, kept (§3.13's convention is the nominal one; 1916 not moved to it here: it
+would change its runs).
+
+**Applied.**
+- 1917-palestine (allowed: its builder has finished; scenario and bands untouched, held out): the
+  Waler `like = "napoleonic:light"` with its five own numbers (mass, withers, walk, gallop, W'); the
+  squadrons B and C `like` the A and B squadrons beside them; the cavalry drill `like =
+  "napoleonic:french"` with its five own keys (file, rank, trot, gallop, through); the close-order table
+  (25 keys, 9 words) gone. Grades that change in the dump (provenance only): the drill's `charge_m`
+  73 m is the French drill's B (1799 Regulations) where 1917 restated it as D "as the napoleonic"
+  (its source says no 1917 source was reached).
+- 390bc (its builder has finished): the aspis, its lower part, the helmet and the greaves `like =
+  "classical:<name>"` with `armies` (52 restated numbers go; the builder's notes on the aspis and the
+  pilos moved into the file's comment).
+- 1916 `18-pdr HE` `filler_kg = 0.37` (the filling its `burst_db` source already names, D): read only
+  by the suppression law (off in every pack) and by the wall-blast rule (no 1916-family scenario turns
+  `walls_damage` on).
+- Not done, for want of a source: a `grain` material for the mealie bags (docs/36 §10: the law's S for
+  grain has none); `capacity` provenance (a bare integer read by `read::int`: a `[defaults.weapon]`
+  header for it needs the catalogue reader to accept a record there; the per-weapon sources are the
+  builders').
+
+**The measure** (`tools/pack-lint` (f), every pack, before at 1e68a56 with that commit's defaults,
+after with this pass; numbers are keys with a numeric value, rosters apart; restated = the base, the
+doctrine's parent, the entry a `like` names, or a general default says the same value):
+
+| Pack | Base | Stated | Taken | Restated | Unsourced | Alike |
+|---|---|---|---|---|---|---|
+| 1415 | classical | 67 | 551 | 0 | 2 | 0 |
+| 1811 | napoleonic | 0 | 680 → 692 | 0 | 0 | 0 |
+| 1863 | napoleonic | 210 → 173 | 101 → 145 | 5 | 54 → 39 | 38 → 4 |
+| 1879 | 1863 | 87 | 1039 | 1 | 4 | 0 |
+| 1904 | 1916 | 0 | 589 → 594 | 0 | 0 | 0 |
+| 1914 | 1916 | 0 | 589 → 594 | 0 | 0 | 0 |
+| 1916 | - | 340 → 335 | 11 | 3 | 41 | 27 |
+| 1917-palestine | 1916 | 110 → 19 | 745 → 794 | 0 | 15 → 0 | 53 → 0 |
+| 1940 | 1944 | 66 | 432 | 0 | 5 | 0 |
+| 1943-pacific | 1944 | 31 | 217 | 0 | 4 | 0 |
+| 1944 | - | 2120 | 11 | 15 | 89 | 111 |
+| 1944-british | 1944 | 92 → 84 | 3345 → 3353 | 0 | 6 | 0 |
+| 1973 | - | 954 | 11 | 1 | 68 | 109 |
+| 1982 | 1973 | 52 | 434 | 0 | 3 | 0 |
+| 1991 | 1973 | 498 | 427 | 3 | 3 | 4 |
+| 390bc | classical | 73 → 57 | 517 → 533 | 16 → 0 | 4 | 6 |
+| classical | - | 139 → 128 | 0 → 3 | 0 → 1 | 51 → 42 | 44 → 32 |
+| napoleonic | - | 303 → 248 | 0 → 53 | 0 → 1 | 54 → 30 | 108 → 35 |
+| all | | 5142 → 4919 | 9699 → 9894 | 44 → 30 | 403 → 340 | 500 → 328 |
+
+1917-palestine states 19 numbers of its own (its builder's estimate was 25): the Waler's five, the
+cavalry drill's five, the hand bayonet's four, the first squadron's four and its mount's one (the
+other five squadrons state none: `like` the first); the 794 others are taken.
+390bc's 16 restated are gone (52 numbers in check-pack's count, which counts units and grades'
+records too). The roots' restated 0 → 1 is the counting of general defaults at `*` paths, new in
+the lint: the napoleonic British `word_s` (B, Dundas) and the hoplite `charge_pace_m` (Thucydides
+5.70) state the default's value with sources of their own, kept. Stated numbers in all packs
+5142 → 4919; alike 500 → 328.
+
+**What a new pack must state (ten minutes).** The smallest pack that loads is 1811's `pack.toml`
+(20 lines, 0 numbers): `id`, `title`, `version`, `base`, `sides`, one `[army.<side>]` each naming its
+doctrine, and `[take]`/`[drop]` of what it does not field. Then, in order:
+
+1. **Stand on the nearest pack** (`base`, §3.10): the one whose weapons, roles and doctrine your armies
+   share most. `python3 -I tools/new-pack data/eras/<id> --base <pack> --sides a,b` writes the skeleton.
+2. **Armies** (`[army.<id>]`): name, doctrine, grenade and smoke (or none). Never inherited.
+3. **Doctrine per army**: `parent = "<base>:<doctrine>"` and only the keys your sources give otherwise
+   (`rb doctrine-diff` shows what you take). Close order: a table only if a body fights on foot in
+   ranks; `words`, `word_s`, `reform_quiet_s`, `charge_pace_m` are defaults. Cavalry: write
+   `like = "napoleonic:french"` and your frontage, depth and ranges.
+4. **Equipment your armies field that the chain lacks**: a weapon, horse, blade, protection or formed
+   body of any other pack is `like = "<pack>:<name>"` plus what differs (a horse: its size and gaits;
+   the species' physiology is a default). Re-scoping a taken entry (who wears it) is `like` plus
+   `armies`.
+5. **Cartridges**: a weapon names its `cartridge` (`"<pack>:<name>"` for another pack's) and states
+   only its barrel's numbers; a cartridge new to the catalogue is one `[cartridge.<name>]`.
+6. **Loads**: `[load]` only if your men's kit differs from the base's; `[load.army.<id>]` for an army
+   that carries another load.
+7. **Every number you write**: value, unit, grade, source; `fit_on` if it was fitted; a ledger row.
+8. **What is the scenario's, not the pack's**: a unit with no establishment (Merville's parachute
+   parties that night, made up of whoever landed) is stated man by man in the scenario file; an
+   organisation table (`org/`) is for a body the sources give an establishment for. The pack states
+   what holds for every encounter of its armies; one night's improvisation is the encounter's.
+9. **Check**: `rb check-pack data/eras/<id>` (states / takes), `--origins` (from where), and
+   `python3 -I tools/pack-lint --pack <id>` (f): restated should be 0; what is unsourced is yours.
+
 ## 4. Migration plan
 
 Each step must leave `rb batch --scenario all --runs 8` identical (apart from the build hash, timing and thread ids) and all tests passing, unless the step says otherwise. Steps 0–6 are pure refactors; 7–9 change interfaces with 1944 weights equal to today's; 10–12 add mechanisms.

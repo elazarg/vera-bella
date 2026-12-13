@@ -20,7 +20,6 @@ column_gap_m = { value = 2.6, unit = "m", grade = "D", source = "closed column o
 ordinary_m_s = { value = 0.82, unit = "m/s", grade = "B", source = "Règlement 1791 §20: pas ordinaire 76/min of two pieds (0.65 m) (docs/07 §4.2, derived)" }
 quick_m_s = { value = 1.08, unit = "m/s", grade = "B", source = "Règlement 1791 §107-108: pas accéléré 100/min (docs/07 §4.2, derived)" }
 charge_m_s = { value = 1.30, unit = "m/s", grade = "B", source = "Règlement 1791 §108: in the charge up to 120/min (docs/07 §4.2, derived)" }
-word_s = { value = 0.8, unit = "s", grade = "D", source = "one beat between words, as Dundas; estimate for the French commandement" }
 fire_control = "at_will"
 first_volley_m = { value = 0.0, unit = "m", grade = "C", source = "the attacking column does not halt to fire by command (Maida: the 1er Léger came on at the charge pace; Oman 1930 pp. 53-54)" }
 volley_wait_s = { value = 18.0, unit = "s", grade = "B", source = "loading cycle (docs/07 §1.4)" }
@@ -35,8 +34,6 @@ charge_pace_m = { value = 150.0, unit = "m", grade = "D", source = "the column t
 cover_m = { value = 40.0, unit = "m", grade = "D", source = "the officer sends his men to cover this close to the head of his company: Siborne ch. X p. 378, the French at Hougoumont took the cover of the hedge ~30 yd from the wall; estimate" }
 cover_losses = { value = 0.1, unit = "fraction", grade = "T", source = "share of the men round the head of his company (40 m) he has seen fall before he gives the word; estimate, tried on hougoumont-1815-wall only (docs/07 §11.8)", fit_on = ["hougoumont-1815-wall"] }
 loose_k = { value = 3.0, unit = "1", grade = "D", source = "in loose order a file takes about three times its close-order front (skirmish intervals of 2-6 paces, docs/07 §4.3); estimate" }
-reform_quiet_s = { value = 60.0, unit = "s", grade = "D", source = "the officer forms his men again after a minute with no round near him; estimate" }
-words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7, cover = 8, form = 9 }
 
 # Skirmish order (docs/07 §11.8; rb-doctrine `close_order::skirmish`): a battalion's light company
 # (`light` in its [formed.*] table) extended ahead of it as a chain of pairs, the other companies its

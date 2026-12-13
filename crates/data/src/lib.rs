@@ -73,6 +73,9 @@ pub struct Pack {
     /// Who states each entry of `root` (rb-data [`inherit`]): every entry is this pack's when
     /// it has no base.
     pub origins: Vec<inherit::Origin>,
+    /// The packs named by `like = "<pack>:<name>"` in this pack's files (docs/06 §3.15), parsed
+    /// as bases: entries are taken from them whether or not this pack stands on them.
+    pub likes: Vec<Pack>,
 }
 
 /// Finds a pack's base by id: (the base parsed as a base, where it was found). The second
@@ -124,8 +127,23 @@ impl Pack {
                 (Some(Box::new(p)), from)
             }
         };
+        // entries written `like` an entry of another pack (docs/06 §3.15): the packs they name,
+        // found as a base is, and their hashes in this pack's (a change there changes this pack)
+        let mut likes = vec![];
+        for p in inherit::like_packs(&id, &root) {
+            let mut st = stack.to_vec();
+            st.push(id.clone());
+            let (q, _) = find(&p, &st).map_err(|e| Error(format!("like \"{p}:...\": {e}")))?;
+            h.write(b"\0like\0");
+            h.write(p.as_bytes());
+            h.write(&q.hash.to_le_bytes());
+            likes.push(q);
+        }
+        let (expanded, liked) = inherit::expand_likes(&id, &root, base.as_deref(), &likes).map_err(|e| Error(format!("pack {id}: {e}")))?;
+        let written = std::mem::replace(&mut root, expanded);
         let (resolved, origins) = inherit::resolve(&id, &root, base.as_deref()).map_err(|e| match &base { Some(b) if !e.0.starts_with("pack.toml") => Error(format!("{e} (pack {id} on base {})", b.id)), _ => e })?;
-        let local = std::mem::replace(&mut root, resolved);
+        let _ = std::mem::replace(&mut root, resolved);
+        let local = written;
         let mut doctrines = vec![];
         for k in root.get("doctrine").and_then(Value::as_table).map(|t| t.keys().map(str::to_string).collect::<Vec<_>>()).unwrap_or_default() {
             let t = resolve_doctrine(&root, &k, base.as_deref())?;
@@ -136,7 +154,7 @@ impl Pack {
         defaults::apply(defaults::KEYS, &mut root, &mut doctrines, &mut origins);
         // `fit_on = ["scenario", ...]` beside a fitted number: an array of names (docs/06 §3.13)
         inherit::check_fits(&root).map_err(|e| Error(format!("pack {id}: {e}")))?;
-        let mut p = Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, scenarios, terrain, doctrines, base, base_from, local, origins };
+        let mut p = Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, scenarios, terrain, doctrines, base, base_from, local, origins, likes };
         // a local doctrine on a base doctrine: the keys it takes are counted as the base's
         let taken: Vec<inherit::Origin> = p.origins.iter().filter(|o| o.kind == "doctrine" && o.from == p.id).filter_map(|o| {
             let par = p.local.get("doctrine")?.as_table()?.get(&o.entry)?.as_table()?.get("parent")?.as_str()?;
@@ -145,6 +163,11 @@ impl Pack {
             Some(inherit::Origin { kind: "doctrine".into(), entry: format!("{} (keys of {bp}:{bd})", o.entry), from: bp.to_string(), replaces: false, numbers: n })
         }).collect();
         p.origins.extend(taken);
+        // what an entry written `like` another takes: counted as that pack's, not this one's
+        for l in liked {
+            if let Some(o) = p.origins.iter_mut().find(|o| o.kind == l.kind && o.entry == l.entry && o.from == p.id) { o.numbers = o.numbers.saturating_sub(l.taken); }
+            p.origins.push(inherit::Origin { kind: l.kind.clone(), entry: format!("{} (keys of {}:{})", l.entry, l.pack, l.name), from: l.pack.clone(), replaces: false, numbers: l.taken });
+        }
         Ok(p)
     }
 
@@ -169,6 +192,15 @@ impl Pack {
                 return self.base.as_deref().map_or_else(|| self.id.clone(), |b| b.doctrine_key_from(&cur, path))
             };
             if has(t, path) { return self.id.clone() }
+            // a sub-table written `like` another pack's (docs/06 §3.15): the keys it does not write
+            let mut sub = t;
+            for (i, k) in path.iter().enumerate() {
+                let Some(s) = sub.get(k).and_then(Value::as_table) else { break };
+                sub = s;
+                if let Some((bp, bd)) = sub.get("like").and_then(Value::as_str).and_then(|l| l.split_once(':')) {
+                    if let Some(q) = self.likes.iter().find(|q| q.id == bp) { let _ = i; return q.doctrine_key_from(bd, path) }
+                }
+            }
             match t.get("parent").and_then(Value::as_str) {
                 None => return self.id.clone(),
                 Some(p) => match p.split_once(':') {

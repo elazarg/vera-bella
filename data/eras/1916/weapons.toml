@@ -21,15 +21,28 @@ rounds_per_stoppage = { value = 3000, unit = "rounds", grade = "D", source = "st
 cartridge_kg = { value = 0.025, unit = "kg", grade = "D", source = "mass per round carried, one estimate for all calibres (as the 1944 pack)" }
 calibre_mm = { value = 8.0, unit = "mm", grade = "D", source = "width of a bullet striking a stem in a hedge, one figure for all (service calibres 7.7-7.9 mm; as the 1944 pack; docs/12 §7a)" }
 
+
+# Cartridges (docs/06 §3.15): what every weapon firing it shares, stated once; a weapon says
+# `cartridge = "<name>"` and states only its barrel's numbers (muzzle velocity, dispersion, report).
+# Unit, grade and source as this file's [defaults.weapon] header gave them to each weapon before.
+# No calibre here: the pack's 8 mm for all ([defaults.weapon] calibre_mm) stands; the 1944-british
+# .303 states its 7.7 mm (docs/06 §3.15: one cartridge, two calibres, both kept).
+[cartridge."303 Mk VII"]
+bullet_kg = { value = 0.01128, unit = "kg", grade = "C", source = "[WP] bullet mass, secondary: .303 Mk VII ball, 174 gr (11.28 g)" }
+bc_g1 = { value = 0.47, unit = "lb/in2", grade = "D", source = "G1 ballistic coefficient, commonly quoted, unverified" }
+
+[cartridge."7.92 S"]
+bullet_kg = { value = 0.0099, unit = "kg", grade = "C", source = "[WP] bullet mass, secondary" }
+bc_g1 = { value = 0.33, unit = "lb/in2", grade = "C", source = "[WP] S-Patrone G1 BC 0.321-0.337, secondary" }
+
 # .303 Mk VII ball: 174 gr (11.28 g) at 2,440 ft/s (744 m/s) [WP]. SMLE Mk III: 3.96 kg, 10-round
 # magazine loaded from two 5-round chargers [WP]; 20-30 aimed rounds a minute (Hogg 1978 via
 # [WP]): 1.5 s between aimed shots by a trained man. Lowest sight setting 200 yd (183 m).
 [[weapon]]
 name = "SMLE Mk III"
+cartridge = "303 Mk VII"
 class = "rifle"
-bullet_kg = 0.01128
 muzzle_v = 744.0
-bc_g1 = 0.47
 dispersion_mrad = 0.35
 capacity = 10
 cyclic_rpm = 0.0
@@ -46,10 +59,9 @@ battle_zero_m = 183.0
 # [WP]. The Lange-Visier's lowest setting was 400 m (from memory of the sight, grade D).
 [[weapon]]
 name = "Gewehr 98"
+cartridge = "7.92 S"
 class = "rifle"
-bullet_kg = 0.0099
 muzzle_v = 878.0
-bc_g1 = { value = 0.33, unit = "lb/in2", grade = "C", source = "[WP] S-Patrone G1 BC 0.321-0.337, secondary" }
 dispersion_mrad = 0.30
 capacity = 5
 cyclic_rpm = 0.0
@@ -64,10 +76,9 @@ battle_zero_m = 400.0
 # Lewis gun: 12.7-13 kg, 500-600 rounds/min, 47-round pan, .303 at 744 m/s [WP].
 [[weapon]]
 name = "Lewis gun"
+cartridge = "303 Mk VII"
 class = "lmg"
-bullet_kg = 0.01128
 muzzle_v = 744.0
-bc_g1 = 0.47
 dispersion_mrad = 0.45
 capacity = 47
 cyclic_rpm = 550.0
@@ -84,10 +95,9 @@ rounds_per_stoppage = { value = 1000, source = "stoppage rate of the Lewis gun (
 # rounds/min; 250-round fabric belt; S-Patrone at 878 m/s; crew of 4 [WP].
 [[weapon]]
 name = "MG 08"
+cartridge = "7.92 S"
 class = "gpmg"
-bullet_kg = 0.0099
 muzzle_v = 878.0
-bc_g1 = { value = 0.33, unit = "lb/in2", grade = "C", source = "[WP] S-Patrone G1 BC 0.321-0.337, secondary" }
 dispersion_mrad = 0.40
 capacity = 250
 cyclic_rpm = 475.0
@@ -198,6 +208,9 @@ mass_kg = 0.6
 name = "18-pdr HE"
 mass_kg = { value = 8.4, unit = "kg", grade = "C", source = "[WP] Ordnance QF 18-pounder: 18.5 lb shell" }
 burst_db = { value = 180.0, unit = "dB SPL @1m", grade = "D", source = "burst of ~0.37 kg of HE, estimate (a ~0.1 kg grenade filling is taken as 165 dB)" }
+# filler_kg: the ~0.37 kg of HE its burst_db stands for (estimate, D; docs/50 §3: read by the
+# suppression law, off in every pack, and the wall-blast rule, which no 1916-family scenario turns on).
+filler_kg = 0.37
 wire_gap_m = { value = 2.0, unit = "m", grade = "D", source = "lane a graze-fused HE burst blows through a wire belt, estimate (1917: 7.5 shrapnel rounds a yard of front to cut wire [WP])" }
 frag = { count = { value = 800.0, unit = "fragments", grade = "D", source = "effective wounding fragments over 4 pi of an 18-pdr HE graze burst, estimate" }, mass_median_kg = { value = 0.002, unit = "kg", grade = "D", source = "median fragment mass, estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "lognormal spread of fragment mass, estimate" }, v0_mps = { value = 600.0, unit = "m/s", grade = "D", source = "Gurney estimate for a ~4.5 % charge-to-mass steel shell" }, decay_m = { value = 30.0, unit = "m", grade = "D", source = "e-folding distance of a median fragment's speed, estimate" }, e_max_j = { value = 2000.0, unit = "J", grade = "D", source = "cap on fragment energy, estimate" }, burst_height_m = { value = 0.3, unit = "m", grade = "D", source = "graze burst on impact, partly in the ground, estimate" }, radius_m = { value = 40.0, unit = "m", grade = "D", source = "distance beyond which fragment hits are ignored, estimate" } }
 
@@ -209,10 +222,9 @@ frag = { count = { value = 800.0, unit = "fragments", grade = "D", source = "eff
 # Fired only from a tank mount here (platforms.toml); `bipod` stands for the mount.
 [[weapon]]
 name = "Hotchkiss Mk I"
+cartridge = "303 Mk VII"
 class = "lmg"
-bullet_kg = 0.01128
 muzzle_v = { value = 740.0, unit = "m/s", grade = "D", source = ".303 Mk VII from a 23.5 in barrel, a little under the SMLE's 744 m/s (estimate; WP gives no figure)" }
-bc_g1 = 0.47
 dispersion_mrad = 0.45
 capacity = 30
 cyclic_rpm = { value = 500.0, unit = "rounds/min", grade = "C", source = "[WP] 400-600 rounds/min, mid value" }

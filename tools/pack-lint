@@ -52,7 +52,7 @@ REPO = os.path.dirname(HERE)
 CARRIED = re.compile(r"\bas (?:in )?(?:the )?(?:1863|1916|1944|1973|1991|1943-pacific|napoleonic|classical)\b"
                      r"|\bcopied\b|\bcarried over\b|\bfitted on\b|\bfit(?:ted)? (?:to|on)\b|\btuned (?:on|to|so)\b"
                      r"|\bcalibrated on\b|\bfrom the (?:1863|1916|1944|1973|1991|napoleonic|classical) pack\b", re.I)
-EQUIPMENT = ("weapon", "throwable", "round", "platform", "munition", "tool", "mine", "horse", "blade", "protection")
+EQUIPMENT = ("weapon", "throwable", "round", "platform", "munition", "tool", "mine", "horse", "blade", "protection", "cartridge")
 WEAK = re.compile(r"\bestimate\b|\bnot verified\b|\bverify\b|\bsuspect\b|\bguess\b|\bplaceholder\b|\bunverified\b", re.I)
 
 
@@ -91,8 +91,11 @@ class Pack:
             self.lines[k] = v
         # (kind, entry) -> from; the dump prefix of each entry
         self.origins = []
+        self.taken = 0  # numbers this pack takes from another (its base chain, a `like`, a default)
         for line in run(rb, d, "--origins").splitlines():
             f = line.split("\t")
+            if len(f) >= 5 and f[0] not in ("fit_on", "look") and f[2] != self.id and f[4].split() and f[4].split()[0].isdigit():
+                self.taken += int(f[4].split()[0])
             if len(f) < 4 or "(keys of" in f[1]:
                 continue
             if f[0] in ("fit_on", "look"):
@@ -494,11 +497,34 @@ def main():
                         if isinstance(dt, dict):
                             walk(did, dt, "")
         return out
+    def raw_entry(p, key):
+        """Entry `key` (kind, name) as the pack's own files write it (a named list's entry by name;
+        `load.role` and `defaults.x` nested), or None."""
+        kind, name = key
+        for root, dirs, files in os.walk(p.dir):
+            dirs[:] = [x for x in dirs if x not in ("drafts", "scenarios", "terrain")]
+            for f in files:
+                if not f.endswith(".toml"):
+                    continue
+                try:
+                    with open(os.path.join(root, f), "rb") as fh:
+                        t = tomllib.load(fh)
+                except (OSError, tomllib.TOMLDecodeError):
+                    continue
+                for seg in kind.split("."):
+                    t = t.get(seg) if isinstance(t, dict) else None
+                if isinstance(t, dict) and isinstance(t.get(name), dict):
+                    return t[name]
+                if isinstance(t, list):
+                    for x in t:
+                        if isinstance(x, dict) and (x.get("name") == name or x.get("munition") == name):
+                            return x
+        return None
     restate = []
     for p in packs.values():
-        if not p.base or (only and p.id not in only):
+        if only and p.id not in only:
             continue
-        row = {"pack": p.id, "base": p.base, "keys": 0, "restated": 0, "unsourced": 0, "alike_elsewhere": 0,
+        row = {"pack": p.id, "base": p.base or "-", "taken": p.taken, "keys": 0, "restated": 0, "unsourced": 0, "alike_elsewhere": 0,
                "restated_items": [], "unsourced_items": [], "alike_items": []}
         for key, e in p.entries.items():
             if e["origin"]["from"] != p.id or key[0] in ("army", "band", "run_limit", "fit_on", "unit"):
@@ -507,8 +533,25 @@ def main():
             if key[0] == "doctrine":
                 written = raw_doctrine_keys(p).get(key[1], set())
                 recs = {k: v for k, v in recs.items() if k in written or k == ""}
+            raw = raw_entry(p, key) if key[0] != "doctrine" else None
+            liked = raw.get("like") if isinstance(raw, dict) else None
+            if liked or (isinstance(raw, dict) and raw.get("cartridge")):
+                written = set()
+                def wwalk(t, pre):
+                    for k, v in t.items():
+                        if isinstance(v, dict) and not ({"value", "unit", "grade", "source", "param"} & set(v)):
+                            wwalk(v, f"{pre}.{k}")
+                        else:
+                            written.add(f"{pre}.{k}")
+                wwalk(raw, "")
+                recs = {k: v for k, v in recs.items() if k in written or k == ""}
             entry_src = recs.get("", {}).get("source")
             ref = None  # the records the pack would have without this statement
+            if liked:
+                lp, _, ln = liked.rpartition(":")
+                q = packs.get(lp) if lp else p
+                if q and (key[0], ln) in q.entries:
+                    ref = records(q.entries[(key[0], ln)]["leaves"])
             if key[0] == "doctrine":
                 par = parent_of(p, key[1])
                 if par:
@@ -516,7 +559,7 @@ def main():
                     q = packs.get(pk) if pk else p
                     if q and ("doctrine", dn) in q.entries:
                         ref = records(q.entries[("doctrine", dn)]["leaves"])
-            elif key in packs[p.base].entries if p.base in packs else False:
+            elif ref is None and (key in packs[p.base].entries if p.base in packs else False):
                 ref = records(packs[p.base].entries[key]["leaves"])
             for rec, r in recs.items():
                 if "value" not in r or rec in ("", ".name", ".class", ".parent", ".note") or not is_num(r["value"]):
@@ -526,6 +569,12 @@ def main():
                 same = ref is not None and rec in ref and fnum(ref[rec].get("value")) == fnum(r["value"])
                 if not same and key[0].startswith("defaults.") and path in gdef and fnum(gdef[path]) == fnum(r["value"]):
                     same = True
+                if not same:
+                    segs = path.split(".")
+                    for gp_, gv in gdef.items():
+                        gs = gp_.split(".")
+                        if len(gs) == len(segs) and all(a == "*" or a == b for a, b in zip(gs, segs)) and fnum(gv) == fnum(r["value"]):
+                            same = True
                 if same:
                     row["restated"] += 1
                     row["restated_items"].append(f"{path} = {r['value']}")
@@ -616,9 +665,9 @@ def main():
         print(f"    {c['pack']} {c['scenario']} {c['metric']}: " + ("same scenario: " + ", ".join(c["same_scenario"]) if c["same_scenario"] else "same battle: " + ", ".join(c["same_battle"])))
     print("(f) what each pack on a base states (numbers: keys with a numeric value, rosters apart): restated = its base, its doctrine's parent or a general default"
           " says the same value; unsourced = no source text (own, entry, or [defaults.<list>] header); alike = a doctrine, defaults, params, role or load key stated with the same value by an unrelated pack (one value in two places: a general default or a base would say it once)")
-    print(f"    {'pack':13s} {'base':11s} {'keys':>5s} {'restated':>9s} {'unsourced':>10s} {'alike':>6s}")
+    print(f"    {'pack':15s} {'base':11s} {'stated':>6s} {'taken':>6s} {'restated':>9s} {'unsourced':>10s} {'alike':>6s}")
     for r in restate:
-        print(f"    {r['pack']:13s} {r['base']:11s} {r['keys']:5d} {r['restated']:9d} {r['unsourced']:10d} {r['alike_elsewhere']:6d}")
+        print(f"    {r['pack']:15s} {r['base']:11s} {r['keys']:6d} {r['taken']:6d} {r['restated']:9d} {r['unsourced']:10d} {r['alike_elsewhere']:6d}")
     for r in restate:
         for what in ("restated", "unsourced", "alike"):
             items = r[f"{what}_items"]

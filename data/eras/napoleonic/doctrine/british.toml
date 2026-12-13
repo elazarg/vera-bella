@@ -166,11 +166,10 @@ charge_m = { value = 35.0, unit = "m", grade = "C", source = "Kempt's third voll
 waver_frac = { value = 0.4, unit = "fraction", grade = "D", source = "the enemy is seen to waver when he goes back, or when this share of the men seen in front are down: then the officer orders the charge, estimate" }
 pursue_m = { value = 40.0, unit = "m", grade = "D", source = "distance the line follows a broken enemy before halting to re-form, estimate: a formed line kept in hand halts within a few dozen paces (the pursuit that takes most prisoners is left out)" }
 surrender_m = { value = 4.0, unit = "m", grade = "D", source = "a broken man gives himself up when a pursuer is this close, estimate (docs/07 §8.2 item 7: prisoners are a main loss)" }
-charge_pace_m = { value = 0.0, unit = "m", grade = "D", source = "not used: the line receives the attack at the halt" }
-# Words of command carried as codes by the voice (`Content::Code`): the doctrine's vocabulary.
+# Words of command carried as codes by the voice (`Content::Code`): the doctrine's vocabulary,
+# `words`, and `reform_quiet_s` and `charge_pace_m` (0: no charge step) are general defaults
+# (rb-data defaults.rs, docs/06 §3.15).
 # Taking cover in loose order (docs/07 §11 gap 2; rb-doctrine `close_order` Mode::Loose).
 cover_m = { value = 40.0, unit = "m", grade = "D", source = "the officer sends his men to cover this close to the head of his company: Siborne ch. X p. 378, the French at Hougoumont took the cover of the hedge ~30 yd from the wall; estimate" }
 cover_losses = { value = 0.1, unit = "fraction", grade = "T", source = "share of the men round the head of his company (40 m) he has seen fall before he gives the word; estimate, tried on hougoumont-1815-wall only (docs/07 §11.8)", fit_on = ["hougoumont-1815-wall"] }
 loose_k = { value = 3.0, unit = "1", grade = "D", source = "in loose order a file takes about three times its close-order front (skirmish intervals of 2-6 paces, docs/07 §4.3); estimate" }
-reform_quiet_s = { value = 60.0, unit = "s", grade = "D", source = "the officer forms his men again after a minute with no round near him; estimate" }
-words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7, cover = 8, form = 9 }

@@ -1,14 +1,15 @@
 # The Light Horse of the 1917-palestine pack (docs/55; dossier docs/43 §11): the Waler, the
 # bayonet held in the hand, the squadrons of the 4th and 12th Light Horse Regiments as mounted
-# bodies (rb-data `formed` + `mounted`, rb-sim `scenario_mounted`), and the two doctrine tables a
-# mounted body needs (`close_order`, which chooses the close-order controller, and `cavalry`, the
-# drill it hands a man on a horse to: docs/22 §4).
+# bodies (rb-data `formed` + `mounted`, rb-sim `scenario_mounted`), and the cavalry drill a mounted
+# body needs (docs/22 §4).
 #
-# The 1916 pack has no horse, no blade, no mounted body and no close-order or cavalry table, and a
-# pack may `take` entries only from its own base chain (docs/06 §3.13: "Not chosen: a [take] of
-# single entries from a pack that is not one's base"). So every horse and drill number below is
-# stated here; a number "as the napoleonic ..." is the napoleonic pack's value restated, with its
-# grade, and is counted in docs/55 §3 (the finding for the pack-defaults agent, D4).
+# The 1916 pack has no horse, no blade, no mounted body and no cavalry table. What this pack shares
+# with the napoleonic pack it takes from there by `like = "napoleonic:<name>"` (docs/06 §3.15: an
+# entry of any pack, its grade, source and fit kept), writing only what differs; the horse's
+# physiology and the drill's keys no source distinguishes between armies are general defaults
+# (rb-data defaults.rs, docs/06 §3.15). No close-order table: an army whose bodies are all mounted
+# rides the cavalry drill (rb-doctrine `controller_for`, docs/06 §3.15). Until 2026-12-13 (D5)
+# every number below was restated here (docs/55 §3: ~70 of ~120).
 
 # ---------------------------------------------------------------- the Waler (rb-core mount::HorseType)
 # The Light Horse rode Walers, New South Wales remounts of mixed blood (Thoroughbred, Arab and
@@ -17,24 +18,12 @@
 # otherwise. The horses' state that day (fed and rested from ~09:00, NOT watered for ~30 h after a
 # night march of 30+ miles: GUL pp. 394-396, FALLS p. 58) is not a state the model carries.
 [horse.waler]
+like = "napoleonic:light"
 mass_kg = { value = 450.0, unit = "kg", grade = "D", source = "a Waler of 15-15.2 hands in hard condition, ~1,000 lb (memory of the remount descriptions in the secondary literature; not read at source); estimate" }
 withers_m = { value = 1.55, unit = "m", grade = "D", source = "15.1-15.2 hands, the common Light Horse remount (memory); estimate" }
-length_m = { value = 2.3, unit = "m", grade = "C", source = "as the napoleonic light horse (a horse's length ~7-8 ft; 1799 Regulations)" }
-width_m = { value = 0.65, unit = "m", grade = "D", source = "as the napoleonic light horse, estimate" }
 walk_m_s = { value = 1.8, unit = "m/s", grade = "D", source = "the walk ~4 mph (after CT1912, memory, not read)" }
-trot_m_s = { value = 3.6, unit = "m/s", grade = "B", source = "as the napoleonic horses: Nolan 1853, the trot 8 miles an hour (the 1912 manual's trot is the same 8 mph, memory)" }
-canter_m_s = { value = 5.0, unit = "m/s", grade = "D", source = "as the napoleonic light horse, estimate" }
 gallop_m_s = { value = 6.7, unit = "m/s", grade = "D", source = "the gallop ~15 mph (after CT1912, memory, not read); Nolan's 14 mph (6.3 m/s, B) is the napoleonic value" }
-charge_m_s = { value = 8.3, unit = "m/s", grade = "D", source = "as the napoleonic light horse (estimate): a loaded troop horse's best over the last few score yards" }
-vo2max = { value = 115.0, unit = "ml/kg/min", grade = "D", source = "as the napoleonic light horse (a campaign remount), estimate" }
-w_prime_kj = { value = 105.0, unit = "kJ", grade = "D", source = "as the napoleonic light horse scaled to mass (as the 1863 union_troop of 450 kg)" }
-cp_fraction = { value = 0.7, unit = "1", grade = "D", source = "as the napoleonic horses (docs/22 §2)" }
-recovery_k = { value = 15.0, unit = "1", grade = "T", source = "as the napoleonic horses (tuned there to ~3 min of recovery, docs/22 §2)", fit_on = ["drill-cavalry-line", "drill-cavalry-square"] }
-cost_a = { value = 0.65, unit = "W/kg", grade = "B", source = "as the napoleonic horses: Minetti 1999, standing 1.94 ml O2/kg/min" }
-cost_b = { value = 2.0, unit = "J/kg/m", grade = "C", source = "as the napoleonic horses: Minetti 1999, ~1.5-2.2 J/kg/m at the walk, trot and gallop" }
-cost_c = { value = 0.12, unit = "J s/kg/m2", grade = "D", source = "as the napoleonic horses (Hoyt & Taylor 1981), estimate" }
-blown_at = { value = 0.85, unit = "1", grade = "D", source = "as the napoleonic horses, estimate" }
-recover_at = { value = 0.35, unit = "1", grade = "D", source = "as the napoleonic horses, estimate" }
+w_prime_kj = { value = 105.0, unit = "kJ", grade = "D", source = "the napoleonic light horse's 100 kJ scaled to mass (as the 1863 union_troop of 450 kg)" }
 
 # ---------------------------------------------------------------- the bayonet in the hand (rb-core mount::Blade)
 # "ordered to charge with drawn bayonets, held in the hand, as no swords were issued to these
@@ -76,146 +65,61 @@ kit_kg = { value = 45.0, unit = "kg", grade = "D", source = "saddle, bridle, bla
 source = "Light Horse: SMLE and bayonet, no sword (GRANT-2)"
 
 [formed.lhr4_b]
-army = "australia"
+like = "lhr4_a"
 name = "4th LHR B Sqn"
 source = "GRANT-2, GUL: B Sqn (Reid) in the second line"
-weapon = "SMLE Mk III"
-spare = 90
 staff = ["Messenger"]
 companies = ["B Sqn"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 110
-names = { PlatoonLeader = "Major", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Trumpeter", Rifleman = "Trooper" }
 staff_names = { Messenger = "Orderly" }
 
 [mounted.lhr4_b]
-horse = "waler"
-blade = "bayonet_hand"
-kit_kg = { value = 45.0, unit = "kg", grade = "D", source = "as lhr4_a" }
-source = "as lhr4_a"
+like = "lhr4_a"
 
 [formed.lhr4_c]
-army = "australia"
+like = "lhr4_b"
 name = "4th LHR C Sqn"
 source = "GRANT-2, GUL: C Sqn (Parkin) in the third line, 'in close support'"
-weapon = "SMLE Mk III"
-spare = 90
 staff = ["Messenger"]
 companies = ["C Sqn"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 110
-names = { PlatoonLeader = "Major", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Trumpeter", Rifleman = "Trooper" }
 staff_names = { Messenger = "Orderly" }
 
 [mounted.lhr4_c]
-horse = "waler"
-blade = "bayonet_hand"
-kit_kg = { value = 45.0, unit = "kg", grade = "D", source = "as lhr4_a" }
-source = "as lhr4_a"
+like = "lhr4_a"
 
 [formed.lhr12_a]
-army = "australia"
+like = "lhr4_a"
 name = "12th LHR A Sqn"
 source = "12-R, GUL: 12th LHR (Cameron), A Sqn (Hyman) leading"
-weapon = "SMLE Mk III"
-spare = 90
 staff = ["PlatoonLeader", "PlatoonSergeant"]
 companies = ["A Sqn"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 110
-names = { PlatoonLeader = "Major", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Trumpeter", Rifleman = "Trooper" }
 staff_names = { PlatoonLeader = "Lt-Col", PlatoonSergeant = "Adjutant" }
 
 [mounted.lhr12_a]
-horse = "waler"
-blade = "bayonet_hand"
-kit_kg = { value = 45.0, unit = "kg", grade = "D", source = "as lhr4_a" }
-source = "as lhr4_a"
+like = "lhr4_a"
 
 [formed.lhr12_b]
-army = "australia"
+like = "lhr4_b"
 name = "12th LHR B Sqn"
 source = "12-R: B Sqn (Fetherstonhaugh, then Davies) 300 yd behind A"
-weapon = "SMLE Mk III"
-spare = 90
 staff = ["Messenger"]
 companies = ["B Sqn"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 110
-names = { PlatoonLeader = "Major", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Trumpeter", Rifleman = "Trooper" }
 staff_names = { Messenger = "Orderly" }
 
 [mounted.lhr12_b]
-horse = "waler"
-blade = "bayonet_hand"
-kit_kg = { value = 45.0, unit = "kg", grade = "D", source = "as lhr4_a" }
-source = "as lhr4_a"
+like = "lhr4_a"
 
 [formed.lhr12_c]
-army = "australia"
+like = "lhr4_b"
 name = "12th LHR C Sqn"
 source = "12-R: C Sqn with RHQ and a MG sub-section 300 yd behind B (FALLS has one squadron of the 12th with the MG squadron instead: disputed, docs/55 §2)"
-weapon = "SMLE Mk III"
-spare = 90
 staff = ["Messenger"]
 companies = ["C Sqn"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 110
-names = { PlatoonLeader = "Major", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Trumpeter", Rifleman = "Trooper" }
 staff_names = { Messenger = "Orderly" }
 
 [mounted.lhr12_c]
-horse = "waler"
-blade = "bayonet_hand"
-kit_kg = { value = 45.0, unit = "kg", grade = "D", source = "as lhr4_a" }
-source = "as lhr4_a"
+like = "lhr4_a"
 
 # ---------------------------------------------------------------- the Light Horse doctrine
-# The close-order table: required by the reader for any army that fields a formed body
-# (rb-doctrine `controller`: a doctrine with `close_order` gives the close-order controller,
-# which hands a man on a horse to the cavalry drill). A mounted man never reads it; a trooper
-# whose horse is down stays with the cavalry drill ("makes for his own side", docs/22 §4). So the
-# keys below are the napoleonic British table restated, read by nothing in this pack. Counted in
-# docs/55 §3.
-[doctrine.australia.close_order]
-file_m = { value = 0.56, unit = "m", grade = "B", source = "not read for a mounted body; as the napoleonic British table (Dundas 1798)" }
-rank_m = { value = 0.76, unit = "m", grade = "B", source = "not read for a mounted body; as the napoleonic British table" }
-line_ranks = { value = 2, unit = "ranks", grade = "C", source = "not read for a mounted body; as the napoleonic British table" }
-column_ranks = { value = 3, unit = "ranks", grade = "B", source = "not read for a mounted body; as the napoleonic British table" }
-firing_ranks = { value = 2, unit = "ranks", grade = "B", source = "not read for a mounted body; as the napoleonic British table" }
-closer_m = { value = 2.29, unit = "m", grade = "B", source = "not read for a mounted body; as the napoleonic British table" }
-company_gap_m = { value = 4.0, unit = "m", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-column_gap_m = { value = 2.3, unit = "m", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-ordinary_m_s = { value = 0.95, unit = "m/s", grade = "B", source = "not read for a mounted body; as the napoleonic British table" }
-quick_m_s = { value = 1.37, unit = "m/s", grade = "B", source = "not read for a mounted body; as the napoleonic British table" }
-charge_m_s = { value = 1.52, unit = "m/s", grade = "B", source = "not read for a mounted body; as the napoleonic British table" }
-word_s = { value = 0.8, unit = "s", grade = "B", source = "not read for a mounted body; as the napoleonic British table" }
-fire_control = "volley"
-first_volley_m = { value = 120.0, unit = "m", grade = "C", source = "not read for a mounted body; as the napoleonic British table" }
-volley_wait_s = { value = 18.0, unit = "s", grade = "B", source = "not read for a mounted body; as the napoleonic British table" }
-fire_at_will_m = { value = 0.0, unit = "m", grade = "C", source = "not read for a mounted body; as the napoleonic British table" }
-close_fire_m = { value = 20.0, unit = "m", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-charge_m = { value = 35.0, unit = "m", grade = "C", source = "not read for a mounted body; as the napoleonic British table" }
-waver_frac = { value = 0.4, unit = "fraction", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-pursue_m = { value = 40.0, unit = "m", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-surrender_m = { value = 4.0, unit = "m", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-charge_pace_m = { value = 0.0, unit = "m", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-cover_m = { value = 40.0, unit = "m", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-cover_losses = { value = 0.1, unit = "fraction", grade = "D", source = "not read for a mounted body; the napoleonic British value (T there, fitted on hougoumont-1815-wall) restated as D: nothing reads it here" }
-loose_k = { value = 3.0, unit = "1", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-reform_quiet_s = { value = 60.0, unit = "s", grade = "D", source = "not read for a mounted body; as the napoleonic British table" }
-words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7, cover = 8, form = 9 }
-
 # The Light Horse charge (rb-doctrine `cavalry::Drill`). What GRANT-2 and GUL say of this charge's
 # drill: three lines of a squadron, files at about 4 yards (GRANT-2) or 5 yards (GUL), 300-500 yd
 # between lines; "The Brigade started about 1630 and moved at the trot" (GRANT-2); "almost at once
@@ -223,24 +127,14 @@ words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward =
 # and to take the place before it was dark" (GRANT-2): through the works to the town. The drill
 # dresses a squadron two deep (`places`); the Light Horse rode one rank: a drill file here holds
 # two of the record's files, the second `rank_m` behind the first, so a squadron has the record's
-# frontage and density (a single-rank line is not a construct: docs/55 §6).
+# frontage and density (a single-rank line is not a construct: docs/55 §6). Every other key is the
+# napoleonic French drill's (`like`, with its grades and sources: the officer ahead, the charge at
+# 73 m (B there; "no source reached for the Light Horse's last rush"), the rally, the recharge, the
+# pursuit, the melee, the pistol, the guide, the incline and the words).
 [doctrine.australia.cavalry]
+like = "napoleonic:french"
 file_m = { value = 8.2, unit = "m", grade = "B", source = "GRANT-2: 'The files were at about 4 yards interval' (A); GUL p. 395: 'a space of five yards between the horsemen'; two of the record's 4.1 m files to one drill file of two ranks" }
 rank_m = { value = 4.1, unit = "m", grade = "D", source = "the second of the two record files a drill file holds rides one file-interval (4 yd) behind the first, so the line is staggered at the record's density; estimate" }
-officer_ahead_m = { value = 3.0, unit = "m", grade = "D", source = "as the napoleonic French drill: the squadron leader a horse's length ahead of the centre, estimate" }
 trot_m = { value = 8000.0, unit = "m", grade = "A", source = "GRANT-2: 'moved at the trot' from the move-off: the trot from the start (any range beyond the charge's 2.7-5 km)" }
 gallop_m = { value = 3500.0, unit = "m", grade = "D", source = "GUL p. 395: 'almost at once the pace was quickened to a gallop'; read as a few hundred metres of trot from the deployment (3.8 km in this pack's scenario, docs/55 §2); estimate" }
-charge_m = { value = 73.0, unit = "m", grade = "D", source = "as the napoleonic French drill ('Charge!' at 80 yd, 1799 Regulations, B there); no source reached for the Light Horse's last rush: estimate" }
 through_m = { value = 2400.0, unit = "m", grade = "A", source = "the order: 'to attack direct on Beersheba' (GRANT-2) and the riders' aim, 'a bee-line for the mosque' (GUL p. 402): the charge rides on through the works to the town, the main trench to the mosque 2.4 km (dossier §11.3). The drill has no 'ride on to the objective' (docs/55 §6): the order's depth is put here" }
-rally_m = { value = 150.0, unit = "m", grade = "D", source = "as the napoleonic French drill, estimate" }
-rally_s = { value = 120.0, unit = "s", grade = "D", source = "as the napoleonic French drill, estimate" }
-recharge_fatigue = { value = 0.3, unit = "1", grade = "D", source = "as the napoleonic French drill, estimate" }
-max_charges = { value = 3.0, unit = "charges", grade = "D", source = "as the napoleonic French drill, estimate" }
-pursue_m = { value = 60.0, unit = "m", grade = "D", source = "as the napoleonic French drill, estimate" }
-melee_s = { value = 60.0, unit = "s", grade = "D", source = "as the napoleonic French drill, estimate" }
-pistol_m = { value = 8.0, unit = "m", grade = "D", source = "as the napoleonic French drill (the trooper fires his rifle from the saddle at a man this close), estimate" }
-guide_cone_rad = { value = 0.52, unit = "rad", grade = "D", source = "as the napoleonic French drill (docs/22 §4), estimate" }
-guide_gap_m = { value = 10.0, unit = "m", grade = "D", source = "as the napoleonic French drill, estimate" }
-incline_rad = { value = 0.46, unit = "rad", grade = "D", source = "as the napoleonic French drill, estimate" }
-charge_incline_rad = { value = 0.25, unit = "rad", grade = "D", source = "as the napoleonic French drill, estimate" }
-words = { walk = 21, trot = 22, gallop = 23, charge = 24, halt = 25, rally = 26 }

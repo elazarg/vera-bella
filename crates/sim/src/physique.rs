@@ -199,6 +199,10 @@ pub struct PackPhysique {
     /// Added for an approach march (pack, blanket, rations), kg.
     pub approach_kg: f64,
     pub roles: Vec<RoleLoad>,
+    /// The fighting (and approach-march) load of an army that carries another than the pack's
+    /// (`[load.army.<army id>]`, docs/06 §3.15: the peltasts beside the hoplites): (army id,
+    /// equipment_kg, approach_kg). An army not listed carries `equipment_kg` and `approach_kg`.
+    pub armies: Vec<(&'static str, f64, f64)>,
     /// Roles chosen for other reasons than physique (leaders), left out of the selection.
     pub exempt: Vec<Billet>,
     /// Weights of body mass and VO2max (as z-scores within the unit) in the selection, and the
@@ -212,7 +216,7 @@ pub struct PackPhysique {
 /// (body mass 70 ± 7 kg, 15 kg of equipment) and a trained man's fitness; no selection.
 pub fn fallback() -> PackPhysique {
     let b = Build { mass_kg: Dist::new(70.0, 7.0, 55.0, 95.0, "fallback"), vo2max: Dist::new(48.0, 5.0, 35.0, 62.0, "fallback"), w_prime_kj: Dist::new(80.0, 16.0, 40.0, 130.0, "fallback") };
-    PackPhysique { builds: vec![("trained", b)], equipment_kg: 15.0, approach_kg: 0.0, roles: vec![], exempt: vec![], w_mass: 0.0, w_vo2: 0.0, noise_sd: 0.0 }
+    PackPhysique { builds: vec![("trained", b)], equipment_kg: 15.0, approach_kg: 0.0, roles: vec![], armies: vec![], exempt: vec![], w_mass: 0.0, w_vo2: 0.0, noise_sd: 0.0 }
 }
 
 impl PackPhysique {
@@ -221,6 +225,8 @@ impl PackPhysique {
         quality.and_then(|q| self.builds.iter().find(|b| b.0 == q)).or_else(|| self.builds.iter().find(|b| b.0 == "trained")).map(|b| &b.1).expect("physique: no trained build")
     }
     pub fn role(&self, b: Billet) -> Option<&RoleLoad> { self.roles.iter().find(|r| r.role == b) }
+    /// (equipment_kg, approach_kg) of a man of army `army` (an `[army.<id>]` id).
+    pub fn load_of(&self, army: &str) -> (f64, f64) { self.armies.iter().find(|a| a.0 == army).map_or((self.equipment_kg, self.approach_kg), |a| (a.1, a.2)) }
 }
 
 /// Read `[physique]` (pack.toml) and `[load]` (org/roles.toml) of a pack; neither: [`fallback`].
@@ -254,7 +260,7 @@ pub fn load(pack: &'static rb_data::Pack) -> Result<PackPhysique, rb_data::Error
     }
     if let Some(ld) = ld {
         let ld = ld.as_table().ok_or_else(|| e("load: expected a table".into()))?;
-        read::only(ld, &["equipment_kg", "approach_kg", "role", "selection"], "load")?;
+        read::only(ld, &["equipment_kg", "approach_kg", "role", "army", "selection"], "load")?;
         let kg = |t: &'static rb_data::Table, k: &str, ctx: &str| -> Result<f64, rb_data::Error> {
             let p = read::param(t, k, None, &|_| None, ctx)?;
             if p.unit != "kg" { return Err(e(format!("{ctx}.{k}: unit {:?}, expected \"kg\"", p.unit))) }
@@ -274,6 +280,19 @@ pub fn load(pack: &'static rb_data::Pack) -> Result<PackPhysique, rb_data::Error
                 if !(0.0..=1.0).contains(&share) { return Err(e(format!("{ctx}.crew_ammo_share: not in 0..1"))) }
                 if share > 0.0 && role.traits().assistant_to.is_none() { return Err(e(format!("{ctx}: crew_ammo_share on a role that serves no gunner (roles: assistant_to)"))) }
                 out.roles.push(RoleLoad { role, kg: k, crew_ammo_share: share });
+            }
+        }
+        if ld.get("army").is_some() {
+            let at = read::table(ld, "army", "load")?;
+            let armies = pack.table("army");
+            for id in at.keys() {
+                let ctx = format!("load.army.{id}");
+                if armies.and_then(|a| a.get(id)).is_none() { return Err(e(format!("{ctx}: no [army.{id}] in this pack"))) }
+                let t = read::table(at, id, "load.army")?;
+                read::only(t, &["equipment_kg", "approach_kg"], &ctx)?;
+                let eq = kg(t, "equipment_kg", &ctx)?;
+                let ap = if t.get("approach_kg").is_some() { kg(t, "approach_kg", &ctx)? } else { out.approach_kg };
+                out.armies.push((id, eq, ap));
             }
         }
         if ld.get("selection").is_some() {
