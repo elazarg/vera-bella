@@ -308,7 +308,8 @@ from the sent `text`.
   repeat), each read as its 7th element says (what he understood, not what was sent). The observer's record is the addressee's `recv` and `adopt` rows. The inspector
   shows the two apart.
 * To keep files bounded the export leaves out overheard receptions of anything but orders,
-  losses on receivers already incapacitated, reasons that held for less than 1 s, and a
+  losses on receivers already incapacitated, reasons that held for less than 1 s (except
+  a reason change in the same tick as a message sent by that person), and a
   refusal that repeats the person's previous one within 5 s. `rb trace` prints the full log.
 * The active order of a person at time t is the order of his latest `active` row at or before
   t; its task text is that of his `adopt` row with the same order id. A person can hold

@@ -17,7 +17,7 @@ pub fn addressee_name(a: rb_core::c2::Addressee) -> String {
 /// per-person trace rows (receipts, losses, interruptions, adoptions, changes of the order
 /// acted on, reason changes, refusals). Initial orders (held before the run) appear as adoptions at t = 0 with message -1.
 /// To keep the file bounded the export leaves out: overheard receptions of anything but orders,
-/// losses on receivers already incapacitated, reasons that held for less than 1 s, and a
+/// losses on receivers already incapacitated, subsecond reasons except on a message send, and a
 /// refusal repeating the person's previous one within 5 s. `rb trace` prints everything.
 pub fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (String, String, String) { trace_json_with(w, orders0, &BTreeMap::new()) }
 
@@ -29,15 +29,7 @@ pub fn trace_json_with(w: &rb_core::World, orders0: &[(usize, u64, String)], rep
     let esc = super::json_esc;
     let ev = &w.log.events;
     let np = w.persons.len();
-    // Reasons that held at least 1 s (the next change for that person came 1 s or more later).
-    let mut keep_reason = vec![true; ev.len()];
-    let mut last: Vec<Option<(usize, f64)>> = vec![None; np];
-    for (k, e) in ev.iter().enumerate() {
-        if let Event::Reason { t, who, .. } = e {
-            if let Some((j, tj)) = last[who.0 as usize] { if t - tj < 1.0 { keep_reason[j] = false; } }
-            last[who.0 as usize] = Some((k, *t));
-        }
-    }
+    let keep_reason = reason_mask(ev, np);
     let mut reasons: Vec<String> = Vec::new();
     let mut reason_ix: BTreeMap<String, usize> = BTreeMap::new();
     let mut is_order: BTreeMap<u64, bool> = BTreeMap::new();
@@ -81,4 +73,39 @@ pub fn trace_json_with(w: &rb_core::World, orders0: &[(usize, u64, String)], rep
     msgs.pop(); tr.pop();
     let reasons = reasons.iter().map(|r| format!("\"{}\"", esc(r))).collect::<Vec<_>>().join(",");
     (msgs, reasons, tr)
+}
+
+/// Preserve the explanation for a message even when it only lasted one tick.
+/// Reasons and sends can occur in either order within a tick. The log is time ordered.
+fn reason_mask(events: &[Event], people: usize) -> Vec<bool> {
+    let mut keep = vec![true; events.len()];
+    let mut last: Vec<Option<(usize, f64)>> = vec![None; people];
+    let sent: std::collections::BTreeSet<_> = events.iter().filter_map(|e| match e {
+        Event::MsgSent { t, sender, .. } => Some((sender.0, t.to_bits())),
+        _ => None,
+    }).collect();
+    for (k, e) in events.iter().enumerate() {
+        if let Event::Reason { t, who, .. } = e {
+            let i = who.0 as usize;
+            if let Some((j, tj)) = last[i] {
+                if t - tj < 1.0 && !sent.contains(&(who.0, tj.to_bits())) { keep[j] = false; }
+            }
+            last[i] = Some((k, *t));
+        }
+    }
+    keep
+}
+
+#[test]
+fn brief_reason_on_a_send_survives_trace_compaction() {
+    use rb_core::{MsgId, PersonId, c2::{Addressee, Channel}};
+    let reason = |t, i| Event::Reason { t, who: PersonId(i), why: "changed".into() };
+    let send = |t| Event::MsgSent { t, id: MsgId(1), sender: PersonId(0),
+        channel: Channel::Voice { shout: true }, to: Addressee::All, order: None,
+        summary: String::new(), re: None, dur_s: 0.5 };
+    let events = [reason(1.0, 0), reason(1.0, 1), send(1.0),
+        reason(1.5, 0), reason(1.5, 1), send(2.0), reason(2.0, 0),
+        send(2.5), reason(2.5, 0), reason(2.5, 1)];
+    assert_eq!(reason_mask(&events, 2),
+        [true, false, true, false, true, true, true, true, true, true]);
 }
