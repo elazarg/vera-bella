@@ -323,6 +323,18 @@ pub fn all() -> Vec<Scenario> {
     v
 }
 
+/// `all` for one pack, without reading any other: the Rust scenarios of `pack` and those of its
+/// scenario files, `Wip` ones included, in `order`; and the files that did not load. For a host
+/// that holds a single pack (the browser build), where `all` would ask for every built-in one.
+pub fn of_pack(pack: &'static rb_data::Pack) -> (Vec<Scenario>, Vec<rb_data::Error>) {
+    let mut v: Vec<Scenario> = crate::scenarios::collect().into_iter().filter(|s| s.pack == pack.id).collect();
+    let (data, errors) = crate::scenario_data::load(pack);
+    v.extend(data);
+    v.sort_by(|a, b| a.order.cmp(&b.order).then(a.name.cmp(b.name)));
+    for s in &mut v { assign_physique(s); }
+    (v, errors)
+}
+
 /// Apply the same initialization when loading a single pack in isolation.
 pub fn assign_physique(s: &mut Scenario) {
     let build = s.build.clone();

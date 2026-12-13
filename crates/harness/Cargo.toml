@@ -19,6 +19,10 @@ rb-core.workspace = true
 rb-sim.workspace = true
 rb-data.workspace = true
 
+[features]
+# The browser host's allocator zeroes what it frees (`examples/browser.rs`): smaller memory copies.
+zeroing = []
+
 # The browser host exports a small C ABI and needs no JS binding generator.
 [[example]]
 name = "browser"

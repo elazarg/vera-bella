@@ -131,7 +131,7 @@ pub fn person_record(w: &rb_core::World, p: &rb_core::person::Person) -> [i64; 5
 }
 
 /// The same per-sample visual effects for live and recorded observations.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct ViewerEffects {
     s2: Vec<String>, h2: Vec<String>, n2: Vec<String>,
     g2: Vec<String>, b2: Vec<String>, w2: Vec<String>,
@@ -196,86 +196,142 @@ pub fn replay(o: &Opts) -> String { replay_run(o).0 }
 
 /// `replay`, also returning the finished simulation and its outcome (for `rb gallery`).
 pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
-    use std::fmt::Write as _;
-    use rb_core::person::Posture;
     let sc = &scenarios(o)[0];
     // (a drill is watched man by man: `Experiment::resolve` turns its Element tier off)
     let e = experiment(o, sc, o.cfg.seed);
     let mut sim = e.sim(&(sc.terrain)(), true);
-    let esc = super::json_esc;
-    // v3: orders each person holds at the start (briefed before the run).
-    let orders0: Vec<(usize, u64, String)> = sim.w.persons.iter().enumerate().flat_map(|(i, p)| p.belief.orders.iter().map(move |o| (i, o.id, o.task.describe()))).collect();
-    let mut s = scene_header(o, &e, &sim);
-    s.push_str(",\"frames\":[");
-    let mut shots: Vec<String> = vec![];
-    let mut booms: Vec<String> = vec![];
+    let mut rec = Recorder::new(o, &e, &sim, sc.name, sc.summary);
+    let outcome = loop {
+        // one tick and the end check (`Experiment::advance`); the terminal tick is sampled too
+        let end = e.advance(&mut sim);
+        if let Some(oc) = rec.observe(&sim, end) { break oc }
+    };
+    (rec.finish(&sim, &format!("{outcome:?}")), sim, outcome)
+}
+
+/// A recording in progress: the document's head and everything `replay` gathers tick by tick.
+/// `replay_run` makes one at the start of a run and finishes it at the end. A host that shows a
+/// run while it is simulated (the browser, `examples/browser.rs`) asks for the document so far
+/// (`emit`) as often as it likes, and may begin a new window at the current time (`restart`):
+/// the person, vehicle, horse and belief tracks of a window begin at its start (every record
+/// written in full there), while the events, messages, order trace, care and vehicle hits are
+/// read from the world's whole log each time, so they always cover the run from its beginning.
+#[derive(Clone)]
+pub struct Recorder {
+    o: Opts,
+    scenario: String,
+    summary: String,
+    /// The head (`scene_header`) and the v1 frames.
+    s: String,
+    /// v3: orders each person holds at the start of the run (briefed before it).
+    orders0: Vec<(usize, u64, String)>,
+    shots: Vec<String>,
+    booms: Vec<String>,
     // v2 accumulators (flushed every v2 sample).
-    let mut effects = ViewerEffects::default();
-    let np = sim.w.persons.len();
+    effects: ViewerEffects,
     // The person records and smoke keys, keyed under --thin (`super::tracks`; render/SCHEMA.md).
-    let mut f2 = super::tracks::Frames::new(np, o.thin > 0.0);
-    let keyed = f2.keyed();
-    let mut near = super::tracks::Near::new(np);
-    let mut last_rec: Vec<Option<[i64; 5]>> = vec![None; np];
-    let mut smoke_last: BTreeMap<i64, (f64, String)> = BTreeMap::new();
-    let mut last_leader: Vec<i64> = vec![-2; sim.w.units.len()];
-    let ticks_per_s = rb_sim::experiment::ticks_per_s(&sim);
-    let hz = o.hz as u64;
-    let mut last_ev = 0;
-    let mut first = true;
+    f2: super::tracks::Frames,
+    near: super::tracks::Near,
+    last_rec: Vec<Option<[i64; 5]>>,
+    smoke_last: BTreeMap<i64, (f64, String)>,
+    last_leader: Vec<i64>,
+    last_ev: usize,
+    first: bool,
     // Thinning (--thin): the last combat event and the time of the last v2 sample written.
-    const QUIET_S: f64 = 10.0;
-    let (mut last_combat, mut last_sample) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
-    let mut recs: Vec<[i64; 5]> = Vec::with_capacity(np);
+    last_combat: f64,
+    last_sample: f64,
+    recs: Vec<[i64; 5]>,
     // v3 (additive, docs/14): vehicle tracks, one sample a second, only when there are vehicles.
-    let mut ptrack: Vec<String> = vec![];
+    ptrack: Vec<String>,
     // Vehicle shots (every mount) and per-vehicle state records written when they change
     // (crew by seat, hatches, parts, ammunition, fuel; speed), render/SCHEMA.md `pshots`, `pstat`.
-    let mut pshots: Vec<String> = vec![];
-    let mut pstat: Vec<String> = vec![];
-    let mut pstat_last: Vec<String> = vec![];
+    pshots: Vec<String>,
+    pstat: Vec<String>,
+    pstat_last: Vec<String>,
     // Each vehicle's task and target as its commander's doctrine gives them (docs/15),
     // written when they change: render/SCHEMA.md `ptask`.
-    let mut ptask: Vec<String> = vec![];
-    let mut ptask_last: Vec<String> = vec![];
+    ptask: Vec<String>,
+    ptask_last: Vec<String>,
     // Towed guns (docs/21): mode, trail, pit, the men serving, last round, written when they
     // change: render/SCHEMA.md `pgun`.
-    let mut pgun: Vec<String> = vec![];
-    let mut pgun_last: Vec<String> = vec![];
+    pgun: Vec<String>,
+    pgun_last: Vec<String>,
     // Horses (docs/22 §7): a record per horse when its gait, state or rider changes (and where
     // it lies when not under him), and each unit's formation state from its leader's controller
     // (square forming or formed; a squadron's gait, charge, rally) when it changes.
-    let mut hstat: Vec<String> = vec![];
-    let mut hstat_last: Vec<String> = vec![];
-    let mut uform: Vec<String> = vec![];
-    let mut uform_last: Vec<&'static str> = vec![];
-    // A vehicle's current target as [kind, id, x, y]: "v" a vehicle (platform index), "p" a
-    // person (index), "a" a point, "" none.
-    let vtarget = |sim: &rb_sim::Sim, k: usize| -> (&'static str, Option<(&'static str, i64, f64, f64)>) {
-        let w = &sim.w;
-        // (a towed gun: its detachment on foot, docs/21)
-        let gun_men: Vec<rb_core::PersonId> = match (&w.platforms[k].gun, w.platforms[k].unit) { (Some(_), Some(u)) => w.unit(u).members.clone(), _ => vec![] };
-        let Some((why, tgt)) = w.platforms[k].crew.iter().flatten().chain(gun_men.iter()).find_map(|c| sim.controllers[c.0 as usize].vehicle_task()) else { return ("", None) };
-        let t = tgt.map(|a| match a {
-            rb_core::control::AimPoint::Area(p) => ("a", -1, p.x, p.y),
-            rb_core::control::AimPoint::Contact(key) => match rb_core::platform::key_platform(key) {
-                Some(pid) if (pid.0 as usize) < w.platforms.len() => { let q = w.platforms[pid.0 as usize].pos; ("v", pid.0 as i64, q.x, q.y) }
-                _ if (key.0 as usize) < w.persons.len() => { let q = w.persons[key.0 as usize].pos; ("p", key.0 as i64, q.x, q.y) }
-                _ => ("", -1, 0.0, 0.0),
-            },
-        }).filter(|x| !x.0.is_empty());
-        (why, t)
-    };
+    hstat: Vec<String>,
+    hstat_last: Vec<String>,
+    uform: Vec<String>,
+    uform_last: Vec<&'static str>,
     // What the men believe (render/SCHEMA.md "Beliefs"): `super::belief`.
-    let mut bel = super::belief::Beliefs::new(&sim.w, o.thin);
-    let outcome = loop {
-        // one tick and the end check (`Experiment::advance`); the terminal tick is sampled below
-        let end = e.advance(&mut sim);
+    bel: super::belief::Beliefs,
+}
+
+impl Recorder {
+    /// A recording that begins at the simulation's current time (`replay_run`: the start).
+    pub fn new(o: &Opts, e: &rb_sim::experiment::Experiment, sim: &rb_sim::Sim, scenario: &str, summary: &str) -> Recorder {
+        let orders0 = sim.w.persons.iter().enumerate().flat_map(|(i, p)| p.belief.orders.iter().map(move |o| (i, o.id, o.task.describe()))).collect();
+        Recorder::with_orders(o, e, sim, scenario, summary, orders0)
+    }
+
+    fn with_orders(o: &Opts, e: &rb_sim::experiment::Experiment, sim: &rb_sim::Sim, scenario: &str, summary: &str, orders0: Vec<(usize, u64, String)>) -> Recorder {
+        let mut s = scene_header(o, e, sim);
+        s.push_str(",\"frames\":[");
+        let np = sim.w.persons.len();
+        Recorder {
+            o: o.clone(), scenario: scenario.into(), summary: summary.into(), s, orders0,
+            shots: vec![], booms: vec![], effects: ViewerEffects::default(),
+            f2: super::tracks::Frames::new(np, o.thin > 0.0), near: super::tracks::Near::new(np),
+            last_rec: vec![None; np], smoke_last: BTreeMap::new(), last_leader: vec![-2; sim.w.units.len()],
+            // (what the build logged before the first tick belongs to the first sample)
+            last_ev: if sim.w.tick == 0 { 0 } else { sim.w.log.events.len() },
+            first: true, last_combat: f64::NEG_INFINITY, last_sample: f64::NEG_INFINITY, recs: Vec::with_capacity(np),
+            ptrack: vec![], pshots: vec![], pstat: vec![], pstat_last: vec![], ptask: vec![], ptask_last: vec![],
+            pgun: vec![], pgun_last: vec![], hstat: vec![], hstat_last: vec![], uform: vec![], uform_last: vec![],
+            bel: super::belief::Beliefs::new(&sim.w, o.thin),
+        }
+    }
+
+    /// A new window at the current time, with the first sample taken now (`start`): the tracks
+    /// begin here, the orders of the start of the run are kept for the trace.
+    pub fn restart(&self, e: &rb_sim::experiment::Experiment, sim: &rb_sim::Sim) -> Recorder {
+        let mut r = Recorder::with_orders(&self.o, e, sim, &self.scenario, &self.summary, self.orders0.clone());
+        r.start(sim);
+        r
+    }
+
+    /// Take a sample now, before any tick of this window: a shown run begins with the scene as
+    /// it stands (a file written by `replay` begins with its first due sample instead).
+    pub fn start(&mut self, sim: &rb_sim::Sim) { self.step(sim, None, true); }
+
+    /// After each tick (`Experiment::advance`, whose result is `end`): `Some` once the run has
+    /// ended and its last sample is taken.
+    pub fn observe(&mut self, sim: &rb_sim::Sim, end: Option<Outcome>) -> Option<Outcome> { self.step(sim, end, false) }
+
+    /// Roughly the bytes held so far (a host's cue to begin a new window).
+    pub fn held(&self) -> usize {
+        let rows = |v: &Vec<String>| v.iter().map(String::len).sum::<usize>();
+        self.s.len() + self.f2.held() + rows(&self.ptrack) + rows(&self.pshots) + rows(&self.pstat) + rows(&self.ptask) + rows(&self.pgun) + rows(&self.hstat) + rows(&self.uform)
+    }
+
+    /// The document as it stands, the recording left as it is. `outcome`: "" while running.
+    pub fn emit(&self, sim: &rb_sim::Sim, outcome: &str) -> String { self.clone().finish(sim, outcome) }
+
+    fn step(&mut self, sim: &rb_sim::Sim, end: Option<Outcome>, start: bool) -> Option<Outcome> {
+        use std::fmt::Write as _;
+        use rb_core::person::Posture;
+        let esc = super::json_esc;
+        const QUIET_S: f64 = 10.0;
+        let Recorder { o, s, shots, booms, effects, f2, near, last_rec, smoke_last, last_leader, last_ev, first, last_combat, last_sample, recs,
+            ptrack, pshots, pstat, pstat_last, ptask, ptask_last, pgun, pgun_last, hstat, hstat_last, uform, uform_last, bel, .. } = self;
+        let keyed = f2.keyed();
+        let ticks_per_s = rb_sim::experiment::ticks_per_s(sim);
+        let hz = o.hz as u64;
         // Collect shot lines and hits every tick from the event log.
         let evs = &sim.w.log.events;
         let mut carry_changed = false;
-        for e in &evs[last_ev..] {
-            effects.push(e, keyed.then_some(&mut near));
+        for e in &evs[*last_ev..] {
+            effects.push(e, keyed.then_some(&mut *near));
             match e {
                 Event::Shot { t, shooter, from, aim, rounds } => {
                     shots.push(format!("[{:.1},{},{:.1},{:.1},{:.1},{:.1},{}]", t, shooter.0, from.x, from.y, aim.x, aim.y, rounds));
@@ -288,11 +344,11 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 }
                 _ => {}
             }
-            if matches!(e, Event::Shot { .. } | Event::Detonation { .. } | Event::Hit { .. } | Event::NearMiss { .. } | Event::Grenade { .. } | Event::Smoke { .. } | Event::Wounded { .. }) { last_combat = sim.w.t; }
+            if matches!(e, Event::Shot { .. } | Event::Detonation { .. } | Event::Hit { .. } | Event::NearMiss { .. } | Event::Grenade { .. } | Event::Smoke { .. } | Event::Wounded { .. }) { *last_combat = sim.w.t; }
         }
-        last_ev = evs.len();
+        *last_ev = evs.len();
         bel.tick(&sim.w);
-        if sample_due(sim.w.tick, hz, ticks_per_s) || carry_changed || end.is_some() {
+        if start || sample_due(sim.w.tick, hz, ticks_per_s) || carry_changed || end.is_some() {
             let w = &sim.w;
             recs.clear();
             for p in &w.persons {
@@ -334,13 +390,13 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             // which flicker as men stop and start) or of his ammunition forces it.
             const PACE_BITS: i64 = 7 << 6;
             if keyed { near.flush(w.t, &mut effects.n2); }
-            let quiet = o.thin > 0.0 && !carry_changed && end.is_none() && w.t - last_sample < o.thin - 1e-6 && w.t - last_combat >= QUIET_S
+            let quiet = o.thin > 0.0 && !carry_changed && end.is_none() && w.t - *last_sample < o.thin - 1e-6 && w.t - *last_combat >= QUIET_S
                 && lead.is_empty() && smoke.is_empty() && !born && gone.is_empty() && effects.is_empty()
-                && recs.iter().zip(&last_rec).all(|(r, l)| l.is_some_and(|l| super::tracks::same_state(l[3], r[3], PACE_BITS) && l[4] == r[4]));
+                && recs.iter().zip(last_rec.iter()).all(|(r, l)| l.is_some_and(|l| super::tracks::same_state(l[3], r[3], PACE_BITS) && l[4] == r[4]));
             if !quiet {
-                last_sample = w.t;
+                *last_sample = w.t;
                 let si = f2.sample(w.t, &recs);
-                for (l, r) in last_rec.iter_mut().zip(&recs) { *l = Some(*r); }
+                for (l, r) in last_rec.iter_mut().zip(recs.iter()) { *l = Some(*r); }
                 let rest = f2.rest(si);
                 effects.flush(rest, keyed);
                 if !lead.is_empty() { write!(rest, ",\"L\":[{}]", lead.join(",")).unwrap(); }
@@ -352,7 +408,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         if sim.w.tick % ticks_per_s == 0 {
             bel.sample(&sim.w);
             // (and every unit's formation state, horses or not: a body's halt, recoil or rally)
-            horse_records(&sim, &mut hstat, &mut hstat_last, &mut uform, &mut uform_last);
+            horse_records(sim, hstat, hstat_last, uform, uform_last);
             if !sim.w.platforms.is_empty() {
                 let row: Vec<String> = sim.w.platforms.iter().map(|p| {
                     let st = if p.destroyed { 3 } else if p.burning.is_some() { 2 } else if p.knocked_out { 1 } else { 0 };
@@ -401,66 +457,93 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 s.pop();
                 let smoke: Vec<String> = sim.w.smoke.iter().map(|c| format!("[{:.1},{:.1},{:.1},{:.2}]", c.pos.x, c.pos.y, c.sigma_m, c.centre_depth)).collect();
                 write!(s, "],\"shots\":[{}],\"booms\":[{}],\"smoke\":[{}]}},", shots.join(","), booms.join(","), smoke.join(",")).unwrap();
-                first = false;
+                *first = false;
             }
             shots.clear(); booms.clear();
-            if let Some(oc) = end { break oc }
+            if let Some(oc) = end { return Some(oc) }
         }
-    };
-    if !first { s.pop(); }
-    write!(s, "],\"frames2\":[{}],\"events\":[", f2.finish()).unwrap();
-    let w = &sim.w;
-    let name = |p: rb_core::PersonId| { let x = w.person(p); format!("{} {}", w.unit(x.unit).name, x.name).replace('"', "'") };
-    let mut ev2 = String::new();
-    for e in &w.log.events {
-        let l = match e {
-            Event::Hit { t, shooter, victim, region, range_m, .. } => Some((*t, format!("{} hits {} ({:?}) at {:.0} m", name(*shooter), name(*victim), region, range_m), "hit", Some(*shooter), Some(*victim))),
-            Event::Died { t, who } => Some((*t, format!("{} died", name(*who)), "died", Some(*who), None)),
-            Event::Incapacitated { t, who } => Some((*t, format!("{} is down", name(*who)), "down", Some(*who), None)),
-            Event::NerveChange { t, who, to, .. } => Some((*t, format!("{} is {:?}", name(*who), to), "nerve", Some(*who), None)),
-            Event::MsgSent { t, sender, channel, summary, .. } => Some((*t, format!("{} ({:?}): {}", name(*sender), channel, summary).replace('"', "'"), "say", Some(*sender), None)),
-            Event::Succession { t, unit, new_leader } => Some((*t, format!("{} now led by {}", w.unit(*unit).name, name(*new_leader)), "command", Some(*new_leader), None)),
-            Event::Surrendered { t, who } => Some((*t, format!("{} gives himself up", name(*who)), "surrender", Some(*who), None)),
-            Event::FidelityChange { t, unit, to } => Some((*t, format!("{} simulated as {:?}", w.unit(*unit).name, to), "lod", None, None)),
-            Event::Grenade { t, thrower, .. } => Some((*t, format!("{} throws a grenade", name(*thrower)), "grenade", Some(*thrower), None)),
-            Event::Smoke { t, thrower, .. } => Some((*t, format!("{} throws smoke", name(*thrower)), "smoke", Some(*thrower), None)),
-            Event::CasualtyCarry { t, carrier, patient, carrying } => Some((*t,
-                format!("{} {} {}", name(*carrier), if *carrying { "lifts" } else { "sets down" }, name(*patient)),
-                "care", Some(*carrier), Some(*patient))),
-            // Vehicles (events2 only, kind "vehicle"; docs/14).
-            Event::PlatformHit { t, platform, by, round, part, face, los_mm, pen_mm, perforated, range_m } => Some((*t, format!("{} hit by {} ({}) on {:?} {:?} at {:.0} m: {:.0} mm vs {:.0} mm{}", w.platforms[platform.0 as usize].name, name(*by), round, part, face, range_m, los_mm, pen_mm, if *perforated { ", perforated" } else { "" }), "vehicle", Some(*by), None)),
-            Event::PlatformState { t, platform, what } => Some((*t, format!("{}: {}", w.platforms[platform.0 as usize].name, what), "vehicle", None, None)),
-            Event::Dismounted { t, who, platform } => Some((*t, format!("{} gets out of {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
-            Event::RunOver { t, platform, who } => Some((*t, format!("{} run over by {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
-            // Horses (docs/22): kernel notes "horse: ...", events2 kind "horse".
-            Event::Note { t, who, text } if text.starts_with("horse: ") => Some((*t, format!("{}: {}", who.map_or(String::new(), name), &text[7..]), "horse", *who, None)),
-            Event::WallDamaged { t, at, state, open_m } => Some((*t, format!("wall {} at ({:.0}, {:.0}), {:.1} m open", rb_core::terrain::wall_state_name(*state), at.x, at.y, open_m), "wall", None, None)),
-            _ => None,
-        };
-        if let Some((t, l, kind, a, b)) = l {
-            // v1 event list: only the kinds it always had.
-            // (keyed and --no-legacy: none, as the v1 frames)
-            if !matches!(kind, "down" | "vehicle" | "care") && !(keyed && o.no_legacy) { write!(s, "[{:.1},\"{}\"],", t, esc(&l)).unwrap(); }
-            let id = |x: Option<rb_core::PersonId>| x.map(|p| p.0 as i64).unwrap_or(-1);
-            write!(ev2, "[{:.2},\"{}\",{},{},\"{}\"],", t, kind, id(a), id(b), esc(&l)).unwrap();
-        }
+        None
     }
-    if s.ends_with(',') { s.pop(); }
-    ev2.pop();
-    bel.finish(w);
-    let (msgs, reasons, trace) = super::trace::trace_json_with(w, &orders0, &bel.reports);
-    write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
-    if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}],\"ptask\":[{}],\"pgun\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(","), ptask.join(","), pgun.join(",")).unwrap(); }
-    if !w.riders.is_empty() { write!(s, ",{},\"hstat\":[{}],\"uform\":[{}]", horses_json(w), hstat.join(","), uform.join(",")).unwrap(); }
-    else if !uform.is_empty() { write!(s, ",\"uform\":[{}]", uform.join(",")).unwrap(); }
-    // field engineering (docs/20 §8): wire, gaps, caught men, known minefields, mines, lanes
-    if let Some(j) = super::engineering::engineering_json(w) { write!(s, ",\"engineering\":{j}").unwrap(); }
-    bel.write(&mut s);
-    // What happened, from the run's record (`super::moments`; render/SCHEMA.md `moments`).
-    s.push_str(&super::moments::moments_json(w, &sim.stats));
-    s.push_str(&care_json(&w.log.events, sim.litter_patient()));
-    write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(sc.name), esc(sc.summary), sim.w.t).unwrap();
-    (s, sim, outcome)
+
+    /// The finished document. `outcome`: the run's (`{:?}`), "" for one still running.
+    pub fn finish(self, sim: &rb_sim::Sim, outcome: &str) -> String {
+        use std::fmt::Write as _;
+        let esc = super::json_esc;
+        let Recorder { o, scenario, summary, mut s, orders0, f2, first, ptrack, pshots, pstat, ptask, pgun, hstat, uform, mut bel, .. } = self;
+        let keyed = f2.keyed();
+        if !first { s.pop(); }
+        write!(s, "],\"frames2\":[{}],\"events\":[", f2.finish()).unwrap();
+        let w = &sim.w;
+        let name = |p: rb_core::PersonId| { let x = w.person(p); format!("{} {}", w.unit(x.unit).name, x.name).replace('"', "'") };
+        let mut ev2 = String::new();
+        for e in &w.log.events {
+            let l = match e {
+                Event::Hit { t, shooter, victim, region, range_m, .. } => Some((*t, format!("{} hits {} ({:?}) at {:.0} m", name(*shooter), name(*victim), region, range_m), "hit", Some(*shooter), Some(*victim))),
+                Event::Died { t, who } => Some((*t, format!("{} died", name(*who)), "died", Some(*who), None)),
+                Event::Incapacitated { t, who } => Some((*t, format!("{} is down", name(*who)), "down", Some(*who), None)),
+                Event::NerveChange { t, who, to, .. } => Some((*t, format!("{} is {:?}", name(*who), to), "nerve", Some(*who), None)),
+                Event::MsgSent { t, sender, channel, summary, .. } => Some((*t, format!("{} ({:?}): {}", name(*sender), channel, summary).replace('"', "'"), "say", Some(*sender), None)),
+                Event::Succession { t, unit, new_leader } => Some((*t, format!("{} now led by {}", w.unit(*unit).name, name(*new_leader)), "command", Some(*new_leader), None)),
+                Event::Surrendered { t, who } => Some((*t, format!("{} gives himself up", name(*who)), "surrender", Some(*who), None)),
+                Event::FidelityChange { t, unit, to } => Some((*t, format!("{} simulated as {:?}", w.unit(*unit).name, to), "lod", None, None)),
+                Event::Grenade { t, thrower, .. } => Some((*t, format!("{} throws a grenade", name(*thrower)), "grenade", Some(*thrower), None)),
+                Event::Smoke { t, thrower, .. } => Some((*t, format!("{} throws smoke", name(*thrower)), "smoke", Some(*thrower), None)),
+                Event::CasualtyCarry { t, carrier, patient, carrying } => Some((*t,
+                    format!("{} {} {}", name(*carrier), if *carrying { "lifts" } else { "sets down" }, name(*patient)),
+                    "care", Some(*carrier), Some(*patient))),
+                // Vehicles (events2 only, kind "vehicle"; docs/14).
+                Event::PlatformHit { t, platform, by, round, part, face, los_mm, pen_mm, perforated, range_m } => Some((*t, format!("{} hit by {} ({}) on {:?} {:?} at {:.0} m: {:.0} mm vs {:.0} mm{}", w.platforms[platform.0 as usize].name, name(*by), round, part, face, range_m, los_mm, pen_mm, if *perforated { ", perforated" } else { "" }), "vehicle", Some(*by), None)),
+                Event::PlatformState { t, platform, what } => Some((*t, format!("{}: {}", w.platforms[platform.0 as usize].name, what), "vehicle", None, None)),
+                Event::Dismounted { t, who, platform } => Some((*t, format!("{} gets out of {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
+                Event::RunOver { t, platform, who } => Some((*t, format!("{} run over by {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
+                // Horses (docs/22): kernel notes "horse: ...", events2 kind "horse".
+                Event::Note { t, who, text } if text.starts_with("horse: ") => Some((*t, format!("{}: {}", who.map_or(String::new(), name), &text[7..]), "horse", *who, None)),
+                Event::WallDamaged { t, at, state, open_m } => Some((*t, format!("wall {} at ({:.0}, {:.0}), {:.1} m open", rb_core::terrain::wall_state_name(*state), at.x, at.y, open_m), "wall", None, None)),
+                _ => None,
+            };
+            if let Some((t, l, kind, a, b)) = l {
+                // v1 event list: only the kinds it always had.
+                // (keyed and --no-legacy: none, as the v1 frames)
+                if !matches!(kind, "down" | "vehicle" | "care") && !(keyed && o.no_legacy) { write!(s, "[{:.1},\"{}\"],", t, esc(&l)).unwrap(); }
+                let id = |x: Option<rb_core::PersonId>| x.map(|p| p.0 as i64).unwrap_or(-1);
+                write!(ev2, "[{:.2},\"{}\",{},{},\"{}\"],", t, kind, id(a), id(b), esc(&l)).unwrap();
+            }
+        }
+        if s.ends_with(',') { s.pop(); }
+        ev2.pop();
+        bel.finish(w);
+        let (msgs, reasons, trace) = super::trace::trace_json_with(w, &orders0, &bel.reports);
+        write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
+        if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}],\"ptask\":[{}],\"pgun\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(","), ptask.join(","), pgun.join(",")).unwrap(); }
+        if !w.riders.is_empty() { write!(s, ",{},\"hstat\":[{}],\"uform\":[{}]", horses_json(w), hstat.join(","), uform.join(",")).unwrap(); }
+        else if !uform.is_empty() { write!(s, ",\"uform\":[{}]", uform.join(",")).unwrap(); }
+        // field engineering (docs/20 §8): wire, gaps, caught men, known minefields, mines, lanes
+        if let Some(j) = super::engineering::engineering_json(w) { write!(s, ",\"engineering\":{j}").unwrap(); }
+        bel.write(&mut s);
+        // What happened, from the run's record (`super::moments`; render/SCHEMA.md `moments`).
+        s.push_str(&super::moments::moments_json(w, &sim.stats));
+        s.push_str(&care_json(&w.log.events, sim.litter_patient()));
+        write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(&scenario), esc(&summary), sim.w.t).unwrap();
+        s
+    }
+}
+
+/// A vehicle's current target as [kind, id, x, y]: "v" a vehicle (platform index), "p" a
+/// person (index), "a" a point, "" none.
+fn vtarget(sim: &rb_sim::Sim, k: usize) -> (&'static str, Option<(&'static str, i64, f64, f64)>) {
+    let w = &sim.w;
+    // (a towed gun: its detachment on foot, docs/21)
+    let gun_men: Vec<rb_core::PersonId> = match (&w.platforms[k].gun, w.platforms[k].unit) { (Some(_), Some(u)) => w.unit(u).members.clone(), _ => vec![] };
+    let Some((why, tgt)) = w.platforms[k].crew.iter().flatten().chain(gun_men.iter()).find_map(|c| sim.controllers[c.0 as usize].vehicle_task()) else { return ("", None) };
+    let t = tgt.map(|a| match a {
+        rb_core::control::AimPoint::Area(p) => ("a", -1, p.x, p.y),
+        rb_core::control::AimPoint::Contact(key) => match rb_core::platform::key_platform(key) {
+            Some(pid) if (pid.0 as usize) < w.platforms.len() => { let q = w.platforms[pid.0 as usize].pos; ("v", pid.0 as i64, q.x, q.y) }
+            _ if (key.0 as usize) < w.persons.len() => { let q = w.persons[key.0 as usize].pos; ("p", key.0 as i64, q.x, q.y) }
+            _ => ("", -1, 0.0, 0.0),
+        },
+    }).filter(|x| !x.0.is_empty());
+    (why, t)
 }
 
 /// One half-open interval per carrier and patient, in pickup order. An open interval means the

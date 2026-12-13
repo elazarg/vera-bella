@@ -55,6 +55,7 @@ pub fn same_state(a: i64, b: i64, ignore: i64) -> bool {
 /// samples, only the nearest is written (its time and distance): the viewer draws a near miss as
 /// a puff of dust at the man for about a second, so at 1 Hz the drawing is the same but for the
 /// number of puffs in one second.
+#[derive(Clone)]
 pub struct Near { best: Vec<Option<(f64, f64)>>, who: Vec<usize> }
 
 impl Near {
@@ -76,9 +77,10 @@ impl Near {
 /// A person's quantised record: x, y (dm), facing (1/64 turn), packed state, ammunition.
 pub type Rec = [i64; 5];
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Keyer<R> { key: Option<(usize, R)>, pend: Vec<(usize, R)> }
 
+#[derive(Clone)]
 pub struct Frames {
     keyed: bool,
     t: Vec<f64>,
@@ -99,6 +101,11 @@ impl Frames {
     }
 
     pub fn keyed(&self) -> bool { self.keyed }
+
+    /// Roughly the bytes held so far (`replay::Recorder::held`).
+    pub fn held(&self) -> usize {
+        self.rest.iter().map(String::len).sum::<usize>() + 24 * self.p.iter().map(Vec::len).sum::<usize>() + self.k.iter().flatten().map(String::len).sum::<usize>()
+    }
 
     /// A new sample at `t` with every person's record; returns its index.
     pub fn sample(&mut self, t: f64, recs: &[Rec]) -> usize {

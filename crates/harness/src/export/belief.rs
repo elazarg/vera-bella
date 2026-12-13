@@ -59,7 +59,7 @@ fn write_rows(s: &mut String, key: &str, rows: &[Row], err: bool) {
     s.push(']');
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(crate) struct Beliefs {
     /// msg id -> the report's JSON object, from the carrier (taken when he is briefed).
     pub reports: BTreeMap<u64, String>,

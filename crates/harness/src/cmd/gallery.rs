@@ -38,6 +38,14 @@ const KINDS: [&str; 5] = ["battle", "historical vignette", "close-combat exercis
 struct Job { file: String, sc: Scenario, kind: &'static str, variant: String, opts: Opts }
 
 fn jobs(a: &Opts, runs_per: usize, hz: Option<u32>, thin: f64, generation: &Generation) -> Vec<Job> {
+    // Every finished scenario (`Wip` ones only with RB_WIP=1), in registry order; only those of
+    // the pack in use: the others run in a child process each.
+    let scs: Vec<Scenario> = rb_sim::scenario::ready().into_iter().filter(rb_sim::pack::in_use).collect();
+    jobs_of(a, &scs, runs_per, hz, thin, &|stem| generation.file(stem))
+}
+
+/// The gallery's runs of `scs`, in their order; `file` names a run's replay from its stem.
+fn jobs_of(a: &Opts, scs: &[Scenario], runs_per: usize, hz: Option<u32>, thin: f64, file: &dyn Fn(&str) -> String) -> Vec<Job> {
     let user_limit = (a.cfg.time_limit_s != ScenarioConfig::default().time_limit_s).then_some(a.cfg.time_limit_s);
     let mut v = vec![];
     let mut add = |sc: &Scenario, seed: u64, umpire: Option<f64>| {
@@ -50,17 +58,38 @@ fn jobs(a: &Opts, runs_per: usize, hz: Option<u32>, thin: f64, generation: &Gene
         o.umpire = Default::default();
         let mut variant = String::new();
         if let Some(r) = umpire { o.umpire.rate_s = Some(r); variant = format!("umpire casualties 1/{r:.0}s"); }
-        let file = generation.file(&format!("{}{}-s{seed}", sc.name, if umpire.is_some() { "-umpire" } else { "" }));
+        let file = file(&format!("{}{}-s{seed}", sc.name, if umpire.is_some() { "-umpire" } else { "" }));
         v.push(Job { file, sc: sc.clone(), kind: sc.section.legacy_kind(), variant, opts: o });
     };
-    // Every finished scenario (`Wip` ones only with RB_WIP=1), in registry order; only those of
-    // the pack in use: the others run in a child process each.
-    for sc in rb_sim::scenario::ready().into_iter().filter(rb_sim::pack::in_use) {
+    for sc in scs {
         let n = sc.gallery_seeds.map_or(runs_per, |n| n as usize);
-        for s in 0..n as u64 { add(&sc, a.seed0 + s, None); }
-        if sc.name == UMPIRE_DRILL { add(&sc, a.seed0, Some(UMPIRE_RATE_S)); }
+        for s in 0..n as u64 { add(sc, a.seed0 + s, None); }
+        if sc.name == UMPIRE_DRILL { add(sc, a.seed0, Some(UMPIRE_RATE_S)); }
     }
     v
+}
+
+/// The gallery's runs of `scs` for a host that makes them itself (the browser build,
+/// `examples/browser.rs`, which has no process environment and no files): one JSON object per
+/// run, `entry` its manifest entry before the run is made (file `<stem>.live`; outcome,
+/// duration, sides and bytes empty: `result_json` gives the first three once it has run), `kind`
+/// the index of its kind (the manifest's order), `args` what `rb replay` takes for it and
+/// `limit_s` its time limit. `Wip` scenarios are listed too; their entries say so.
+pub fn shelf_json(scs: &[Scenario]) -> String {
+    let (a, _) = crate::opts::parse(&[]);
+    let rows: Vec<String> = jobs_of(&a, scs, 2, None, 0.0, &|stem| format!("{stem}.live")).iter().map(|j| {
+        let mut args = vec!["--scenario".to_string(), j.sc.name.to_string(), "--seed".into(), j.opts.cfg.seed.to_string(), "--hz".into(), j.opts.hz.to_string()];
+        for f in flags(&j.opts) { args.extend(f.splitn(2, ' ').map(String::from)); }
+        let (kind, entry) = entry(j, &(0, String::new(), 0.0, vec![]));
+        format!("{{\"entry\":{entry},\"kind\":{kind},\"args\":[{}],\"limit_s\":{}}}", args.iter().map(|x| js(x)).collect::<Vec<_>>().join(","), j.opts.cfg.time_limit_s)
+    }).collect();
+    format!("[{}]", rows.join(","))
+}
+
+/// What a run adds to its manifest entry once made (`shelf_json`): outcome, duration, sides.
+pub fn result_json(sim: &rb_sim::Sim, outcome: rb_sim::stats::Outcome, seed: u64) -> String {
+    let (_, outcome, dur, sides) = done(0, sim, outcome, seed);
+    format!("{{\"outcome\":{},\"duration_s\":{dur:.1},\"sides\":[{}]}}", js(&outcome), sides.join(","))
 }
 
 /// JSON string literal (the exports' writer, `export::json_str`).
@@ -199,7 +228,14 @@ type Done = (usize, String, f64, Vec<String>);
 fn replay_one(j: &Job, path: &std::path::Path) -> Result<Done, String> {
     let (json, sim, outcome) = replay_run(&j.opts);
     std::fs::write(path, json.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
-    let r = rb_sim::stats::summarise(&sim.w, &sim.stats, outcome, j.opts.cfg.seed, 0.0);
+    let d = done(json.len(), &sim, outcome, j.opts.cfg.seed);
+    eprintln!("  {:<34} {:>6.2} MB  {} after {:.0} s", j.file, json.len() as f64 / 1048576.0, d.1, d.2);
+    Ok(d)
+}
+
+/// What a finished run of `bytes` of replay contributes to its manifest entry.
+fn done(bytes: usize, sim: &rb_sim::Sim, outcome: rb_sim::stats::Outcome, seed: u64) -> Done {
+    let r = rb_sim::stats::summarise(&sim.w, &sim.stats, outcome, seed, 0.0);
     let sides: Vec<String> = r.sides.iter().enumerate().map(|(i, x)| {
         let vehicles = if r.vehicles.fielded[i] == 0 { String::new() } else {
             format!(",\"vehicles_fielded\":{},\"vehicles_knocked_out\":{}", r.vehicles.fielded[i], r.vehicles.knocked_out[i])
@@ -207,8 +243,7 @@ fn replay_one(j: &Job, path: &std::path::Path) -> Result<Done, String> {
         format!("{{\"name\":{},\"strength\":{},\"killed\":{},\"wounded\":{},\"incapacitated\":{},\"broken\":{}{vehicles}}}",
             js(sim.w.sides.get(i).map_or("", |s| s.name.as_str())), x.strength, x.killed, x.wounded, x.incapacitated, x.broken)
     }).collect();
-    eprintln!("  {:<34} {:>6.2} MB  {:?} after {:.0} s", j.file, json.len() as f64 / 1048576.0, outcome, r.duration_s);
-    Ok((json.len(), format!("{:?}", outcome), r.duration_s, sides))
+    (bytes, format!("{:?}", outcome), r.duration_s, sides)
 }
 
 /// A replay's manifest entry and the index of its kind (`KINDS`).
