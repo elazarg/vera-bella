@@ -1965,6 +1965,31 @@ half hours.
   with Callias's hoplites on a cue (the test of N4's rule; bands before its first
   run), the three slips of placing. Nine agents in flight: D5, E17, E18, H1, I8, I9,
   K7, N5, O4.
+- **21:31, D5 done in 2 h 58** (`ed4fcae`, `209c256`, `7d87c48`; docs/06 §3.15 with a
+  nine-step checklist for a new pack; ledger F5-F10). **One value in one place across
+  packs**: an entry, or a table inside a doctrine, may say `like = "<pack>:<entry>"` and
+  write only what differs (every other key comes with its unit, grade, source and
+  `fit_on`; expanded in the loader, so no reader knows); a cartridge is stated once and
+  named by its weapons (the .303 was stated five times); general defaults for what no
+  source distinguishes between armies now cover the horse's physiology (8 keys), the
+  cavalry drill (11) and the words of command; a doctrine with a cavalry table alone
+  gets the close-order controller (Beersheba's 25 unread keys removed); a load per
+  army. **Numbers a pack states, all 18 packs: 5,142 -> 4,919; restated 44 -> 30;
+  unsourced 403 -> 341; alike between packs 500 -> 328.** Beersheba's pack 110 -> 19
+  numbers of its own (its builder's estimate was 25); 1863 210 -> 173; Lechaeum's 16
+  restated -> 0 (E14's finding). **No value changed**: fingerprints identical on 24
+  scenarios of the 8 built-in packs and on 12 scenarios of the directory packs;
+  `check-pack --dump` before and after equal on every value of all 18. Listed, kept:
+  ten numbers that should be one and have two sources. **A fault of D5's own**: a
+  script emptied docs/06 and with it three uncommitted hunks of another session (10
+  lines added, 3 removed); the coordinator found them in a transcript of 15:00 and put
+  them back, uncommitted as they were.
+- **Started 21:34: T6** the readiness of HEAD for the final run: the tests of HEAD
+  whole (a dozen agents committed from private indexes today; nobody has built the
+  combination since about 18:00), every pack checked from the commit, every held-out
+  band added today read once, the final run's plan rewritten with tonight's costs and
+  pools, the working tree's hunks by owner. A second pass at about 00:45. Nine agents
+  in flight: E17, E18, H1, I8, I9, K7, N5, O4, T6.
 
 **The plan for the remaining hours** (the log below says what happened):
 
