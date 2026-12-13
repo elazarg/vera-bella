@@ -2023,6 +2023,20 @@ half hours.
   each one's default should be, Bénouville with the repair on HEAD's file and on
   E18's, the design of the assault order made by surprise that reads the time a
   defender is down. Nine agents in flight: E17, E18, H1, I9, I10, K7, N5, O4, T6.
+- **22:15, the user's word: an agent was stalled and is stopped** (I8: its report was in
+  and logged at 21:53; what still showed was a call of its own that the coordinator's
+  forwarded message had moved to the background). The user cleared the session's
+  standing goal at the same time; the run goes on to its end as planned unless the user
+  says otherwise. **The queue, looked at then: 63 jobs waiting, 40 of them asking for 4
+  cpus, the oldest 52 minutes.** The cause is in tools/rbq's admission: a job of 4 cpus
+  goes to a worker only when 4 slots are free on one host at once, a job blocked too
+  long stops backfilling on this machine but not on the remote workers, and 1-cpu jobs keep
+  filling them, so every 4-cpu job is in effect served one at a time by the
+  local queue. Not repaired now (it needs the daemon restarted under nine agents'
+  jobs): H1, I9, E17, K7, I10 and O4 were told to cancel their waiting 4-cpu jobs and
+  submit them again at 1 cpu, a seed or a scenario a job. To repair before the final
+  run, when the queue is empty: a remote-eligible job blocked past the backfill time
+  reserves the remote workers too.
 
 **The plan for the remaining hours** (the log below says what happened):
 
