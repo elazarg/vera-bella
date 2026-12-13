@@ -1298,6 +1298,37 @@ half hours.
 - **15:12, the test run at `e91d170`** (job 6238, 3.4 minutes): every crate builds and all tests
   pass but one, `grenades_help_the_pair` (crates/sim/tests/cqb.rs), which was failing on
   12 December before that day's work (§8). It is I6's first task.
+- **15:30, the pool**: one worker timed out. Every
+  remote job ran on the remaining worker, and 115 jobs waited. Compute is this wave's limit: slots
+  that free up go to work that needs few runs.
+- **15:52, D4 done in 55 minutes** (`29ca99c`, `bd2283f`, `f2d05fa`; docs/06 §3.13-§3.14;
+  ledger W11-W15). D3's last reconciliation was complete in the checkout and is landed as it
+  was: weapon calibres from their cartridges in 1944 (the cover law reads them), the 1973
+  M1919A4 heats as the 1944 one, the smoke grenade's standing throw 30 m as a general default.
+  It is a change of behaviour: 9 of 45 fingerprint runs differ (Lanzerath, Brécourt, Singling,
+  the 1916 raid); on D3's own panel of 1944, 1916 and 1973 the bands met went from 28 to 30 of
+  45, held-out 9 of 15 unchanged, no band left its range (not run again at HEAD). A fit now
+  stays with its value: a doctrine that restates a number no longer reports its parent's
+  `fit_on`. **What each new pack had to say** (`tools/pack-lint`, section (f)): numbers stated
+  / restated from the base / unsourced: 1415 67/0/2, 1879 87/1/4, 1940 66/0/5, 1944-british
+  70/0/4, 1982 52/0/3; 1811, 1904 and 1914 state none; against 1863 210/5/54 and 1991 498/3/3
+  for the older packs on a base. The new packs restate nothing and state nothing a general
+  default would carry; what they leave unsourced is almost all magazine capacity. **Held-out
+  bands that are not held out**: Little Round Top's `side_count` (two) and `hit_range_q` and
+  the Valley's `vehicle_kill_range_q` read numbers fitted on their own scenario; the nine bands
+  of little-round-top-1863-real and the six of valley-of-tears-crisis read numbers fitted on
+  the same battle's other ground; the 1879 Zulu doctrine carries a pace fitted on Little Round
+  Top through its parent. Not done: 1916 on a 1944 base (30 lines saved against tying 1916 to
+  every 1944 edit); the order of the twenty weak numbers (all are read by the same 77 bands:
+  it needs a sensitivity run). The coordinator runs the identity check D4 could not get
+  through the queue (`bd2283f` against `29ca99c`, eleven scenarios).
+- **Started 16:10: T4** the measures, so that the final score is honest and affordable: the
+  contaminated bands marked by one stated rule and the stored panels rescored; the plan of the
+  final held-out run for sixteen packs on a 16-cpu pool, with cheaper variants; the metric for
+  what a pursuit costs (K4's end rule that runs on); events of the infantry and close-order
+  agents mapped; the builders' bands that no metric could read. D4's notes went to N3 (four
+  close-order items) and E13 (the calibre change under its pack). Nine agents in flight: C2,
+  E13, I6, K5, N3, O2, T4, U2, X2.
 
 **The plan for the remaining hours** (the log below says what happened):
 
