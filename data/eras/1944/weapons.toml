@@ -34,6 +34,7 @@ calibre_mm = { value = 8.0, unit = "mm", grade = "D", source = "width of a bulle
 [[weapon]]
 name = "M1 rifle"
 class = "rifle"
+calibre_mm = { value = 7.62, unit = "mm", grade = "A", source = "nominal calibre of the .30-06 (7.62x63 mm) cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = 0.00972
 muzzle_v = 853.0
 bc_g1 = 0.39
@@ -51,6 +52,7 @@ battle_zero_m = 275.0
 [[weapon]]
 name = "M1 carbine"
 class = "carbine"
+calibre_mm = { value = 7.62, unit = "mm", grade = "A", source = "nominal calibre of the .30 Carbine (7.62x33 mm) cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = 0.00713
 muzzle_v = 600.0
 bc_g1 = 0.17
@@ -68,6 +70,7 @@ battle_zero_m = 140.0
 [[weapon]]
 name = "M1918A2 BAR"
 class = "lmg"
+calibre_mm = { value = 7.62, unit = "mm", grade = "A", source = "nominal calibre of the .30-06 (7.62x63 mm) cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = 0.00972
 muzzle_v = 853.0
 bc_g1 = 0.39
@@ -88,6 +91,7 @@ barrel_cool_s = { value = 300.0, unit = "s", grade = "D", source = "as the MG 42
 [[weapon]]
 name = "Kar 98k"
 class = "rifle"
+calibre_mm = { value = 7.92, unit = "mm", grade = "A", source = "nominal calibre of the 7.92x57 mm Mauser cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = 0.0128
 muzzle_v = 760.0
 bc_g1 = 0.58
@@ -105,6 +109,7 @@ battle_zero_m = 100.0
 [[weapon]]
 name = "MG 42"
 class = "gpmg"
+calibre_mm = { value = 7.92, unit = "mm", grade = "A", source = "nominal calibre of the 7.92x57 mm Mauser cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = 0.0128
 muzzle_v = 755.0
 bc_g1 = 0.58
@@ -127,6 +132,7 @@ barrel_change_s = { value = 7.0, unit = "s", grade = "D", source = "MG 42 barrel
 [[weapon]]
 name = "M1919A4"
 class = "gpmg"
+calibre_mm = { value = 7.62, unit = "mm", grade = "A", source = "nominal calibre of the .30-06 (7.62x63 mm) cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = 0.00972
 muzzle_v = 853.0
 bc_g1 = 0.39
@@ -147,6 +153,7 @@ barrel_cool_s = { value = 400.0, unit = "s", grade = "D", source = "heavy barrel
 [[weapon]]
 name = "MP 40"
 class = "smg"
+calibre_mm = { value = 9.0, unit = "mm", grade = "A", source = "nominal calibre of the 9x19 mm Parabellum cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = 0.0080
 muzzle_v = 395.0
 bc_g1 = 0.15
@@ -168,6 +175,7 @@ rounds_per_stoppage = { value = 1000, source = "stoppage rate, estimate" }
 [[weapon]]
 name = "M1A1 Thompson"
 class = "smg"
+calibre_mm = { value = 11.43, unit = "mm", grade = "A", source = "nominal calibre of the .45 ACP (11.43x23 mm) cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = 0.0149
 muzzle_v = 280.0
 bc_g1 = 0.16
@@ -196,10 +204,9 @@ max_range_standing_m = { value = 33.0, unit = "m", grade = "D", source = "longes
 danger_radius_m = { param = "FRAG_RADIUS" }
 
 [defaults.smoke]
-# throw_s, fuse_s, burst_db, danger_radius_m, land_db and the prone throw: the general defaults
+# throw_s, fuse_s, burst_db, danger_radius_m, land_db and both throws: the general defaults
 # (rb-data defaults.rs, docs/06 §3.11, §3.13).
 mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate; verify vs TM / H.Dv. (not yet in the carried load)" }
-max_range_standing_m = { value = 30.0, unit = "m", grade = "D", source = "longest throw standing or kneeling, estimate" }
 
 [[throwable]]
 name = "Mk II"
@@ -293,6 +300,7 @@ cartridge_kg = { value = 3.25, unit = "kg", grade = "A", source = "rocket (draft
 [[weapon]]
 name = "M2 HB"
 class = "gpmg"
+calibre_mm = { value = 12.7, unit = "mm", grade = "A", source = "nominal calibre of the .50 BMG (12.7x99 mm) cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = { value = 0.0459, unit = "kg", grade = "A", source = ".50 M2 ball, 709 gr (TM 9-1225 as commonly quoted)" }
 muzzle_v = { value = 887.0, unit = "m/s", grade = "A", source = ".50 M2 ball from the 45-in barrel (TM 9-1225 as commonly quoted)" }
 bc_g1 = { value = 0.62, unit = "lb/in2", grade = "B", source = ".50 M2 ball, commonly quoted" }
@@ -495,6 +503,7 @@ source = "penetration ~140 mm (Hafthohlladung 3, as commonly quoted); filler ~1.
 [[weapon]]
 name = "MG 34"
 class = "gpmg"
+calibre_mm = { value = 7.92, unit = "mm", grade = "A", source = "nominal calibre of the 7.92x57 mm Mauser cartridge, the 1973 and 1991 packs' convention (docs/06 §3.13: the pack's 8 mm for all before)" }
 bullet_kg = 0.0128
 muzzle_v = 755.0
 bc_g1 = 0.58

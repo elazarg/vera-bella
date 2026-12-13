@@ -122,7 +122,9 @@ bipod = true
 report_db = 162.0
 battle_zero_m = 275.0
 calibre_mm = 7.62
-tracer_ratio = { value = 0.2, source = ".30 belts linked 4 ball : 1 tracer, common practice" }
+tracer_ratio = { value = 0.2, source = "US .30 belts commonly linked 4 ball (or AP) : 1 tracer, period practice as usually described; verify vs FM 23-45 (as the 1944 pack's M1919A4)" }
+barrel_hot_rounds = { value = 250.0, unit = "rounds", grade = "D", source = "M1919A4: cook-offs after ~150-250 rounds of continuous fire (FM 23-45, 1943, as commonly quoted: fire in bursts, sustained rate ~60 rounds a minute); no quick-change barrel (a change takes the gun apart); the same gun as the 1944 pack's (docs/06 §3.13)" }
+barrel_cool_s = { value = 400.0, unit = "s", grade = "D", source = "heavy barrel of the A4 cools slower than a light one, estimate (as the 1944 pack's M1919A4)" }
 
 # SGMT (7.62x54R) coaxial and bow gun of the T-55; PKT of the T-62 and BMP-1. Same cartridge.
 [[weapon]]
@@ -194,10 +196,9 @@ max_range_standing_m = { value = 33.0, unit = "m", grade = "D", source = "longes
 danger_radius_m = { param = "FRAG_RADIUS" }
 
 [defaults.smoke]
-# throw_s, fuse_s, burst_db, danger_radius_m, land_db and the prone throw: the general defaults
+# throw_s, fuse_s, burst_db, danger_radius_m, land_db and both throws: the general defaults
 # (rb-data defaults.rs, docs/06 §3.11, §3.13).
 mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate" }
-max_range_standing_m = { value = 30.0, unit = "m", grade = "D", source = "estimate" }
 
 [[throwable]]
 name = "M26"

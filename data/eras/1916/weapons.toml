@@ -147,10 +147,9 @@ mass_kg = { unit = "kg", grade = "C", source = "[WP] grenade mass, secondary" }
 danger_radius_m = { param = "FRAG_RADIUS" }
 
 [defaults.smoke]
-# throw_s, fuse_s, burst_db, danger_radius_m, land_db and the prone throw: the general defaults
+# throw_s, fuse_s, burst_db, danger_radius_m, land_db and both throws: the general defaults
 # (rb-data defaults.rs, docs/06 §3.11, §3.13).
 mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate" }
-max_range_standing_m = { value = 25.0, unit = "m", grade = "D", source = "longest throw standing, estimate" }
 
 # Mills bomb No. 5: 765 g [WP, uncited]; lever fuse that "burns about five seconds" from the
 # release [SS-Bombers App. III p. 52, verified] (the 4 s fuse is of 1940 [WP]); thrown "at

@@ -36,6 +36,7 @@ cartridge_kg = { value = 0.0245, unit = "kg", grade = "C", source = "7.62x51 mm 
 [[weapon]]
 name = "M2HB"
 class = "gpmg"
+note = "not the same as the 1944 pack's M2 HB: the M33 ball of 1991 (42.8 g; the 1944 M2 ball 45.9 g), 100-round cans, on the M1A1's cupola mount"
 bullet_kg = 0.0428
 muzzle_v = 890.0
 bc_g1 = 0.62

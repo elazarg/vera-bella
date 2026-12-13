@@ -60,7 +60,9 @@ pub const KEYS: &[KeyDefault] = &[
     KeyDefault { path: "defaults.smoke", key: "burst_db", value: "0.0", unit: "dB SPL @1m", grade: "D", source: NO_BURST },
     KeyDefault { path: "defaults.smoke", key: "danger_radius_m", value: "0.0", unit: "m", grade: "D", source: NO_BURST },
     KeyDefault { path: "defaults.smoke", key: "land_db", value: "70.0", unit: "dB SPL @1m", grade: "D", source: LAND },
-    // D3 (docs/06 §3.13): stated alike in 1916, 1944 and 1973 before.
+    // D3 (docs/06 §3.13): the throws of a 0.5-0.7 kg canister; 1916 stated 25 m standing, 1944 and
+    // 1973 30 m; the prone throw stated alike in the three.
+    KeyDefault { path: "defaults.smoke", key: "max_range_standing_m", value: "30.0", unit: "m", grade: "C", source: "FM 23-30 (1988), the AN-M8 HC smoke grenade (0.7 kg): 'an average soldier can throw it 30 meters' (also FAS, m8-hc); taken for any 0.5-0.7 kg smoke canister thrown standing or kneeling (the 1916 No. 27 and Rauchhandgranate, 0.6 kg; general default, docs/06 §3.13: 1916 stated 25 m, 1944 and 1973 30 m, all estimates)" },
     KeyDefault { path: "defaults.smoke", key: "max_range_prone_m", value: "15.0", unit: "m", grade: "D", source: PRONE },
 ];
 
