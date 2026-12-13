@@ -38,6 +38,12 @@ pub enum Cue {
     AbleBelow { side: Side, share: f64 },
     /// At least `at_least` of the side's vehicles knocked out.
     KnockedOut { side: Side, at_least: usize },
+    /// A shot of `side` (a man's or a vehicle's) aimed within `within_m` of `at` (K7: read from the
+    /// event log, latched once seen: "when the battery is fired on").
+    FiredOn { side: Side, at: V2, within_m: f64 },
+    /// A wall within `within_m` of `at` breached or brought down (the event log's `WallDamaged`
+    /// at state 2, breached, or more: a gap blown in it; K7).
+    Breached { at: V2, within_m: f64 },
 }
 
 /// A named cue and when it was first met.
@@ -46,6 +52,8 @@ pub struct CueState {
     pub label: String,
     pub when: Vec<Cue>,
     pub met_at: Option<Time>,
+    /// For each condition read from the event log (`Cue::from_log`): seen yet (latched).
+    pub seen: Vec<bool>,
 }
 
 /// Men and vehicles held off the field until cue `cue` is met; each with the place it enters at.
@@ -72,6 +80,8 @@ pub struct Arrivals {
     pub cues: Vec<CueState>,
     pub list: Vec<Arrival>,
     pub orders: Vec<CuedOrder>,
+    /// Events of the log read for the cues' log conditions so far.
+    pub log_seen: usize,
     /// Per person (index = PersonId): waiting off the field. Empty when nobody waits.
     pub held: Vec<bool>,
 }
@@ -127,6 +137,20 @@ impl Cue {
                 (a as f64) < share * n as f64
             }
             Cue::KnockedOut { side, at_least } => w.platforms.iter().filter(|pl| pl.side == side && pl.knocked_out).count() >= at_least,
+            // (read from the event log as it grows: rb-sim kernel `arrivals`, `CueState::seen`)
+            Cue::FiredOn { .. } | Cue::Breached { .. } => false,
+        }
+    }
+    /// Is this a condition read from the event log (latched when an event shows it)?
+    pub fn from_log(&self) -> bool { matches!(self, Cue::FiredOn { .. } | Cue::Breached { .. }) }
+    /// Does event `e` show this condition met?
+    pub fn seen_in(&self, e: &crate::events::Event, w: &World) -> bool {
+        use crate::events::Event;
+        match (self, e) {
+            (Cue::FiredOn { side, at, within_m }, Event::Shot { shooter, aim, .. }) => w.persons[shooter.0 as usize].side == *side && aim.dist(*at) <= *within_m,
+            (Cue::FiredOn { side, at, within_m }, Event::PlatformShot { platform, aim, .. }) => w.platforms[platform.0 as usize].side == *side && aim.dist(*at) <= *within_m,
+            (Cue::Breached { at, within_m }, Event::WallDamaged { at: p, state, .. }) => *state >= 2 && p.dist(*at) <= *within_m,
+            _ => false,
         }
     }
 }

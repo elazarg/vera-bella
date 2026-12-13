@@ -136,7 +136,9 @@ starts between two samples is interpolated across the gap, so his speed is appro
 
 * **`p`** is a flat list of 6-tuples, `[i, dx, dy, facing, packed, ammo]`. A person
   appears only when his quantised record has changed since his last appearance. Every
-  person appears in the first sample.
+  person on the field appears in the first sample; a man of a unit waiting to arrive (docs/11
+  §2.7, rb-core `arrival`) appears first in the sample of his arrival, and a reader does not
+  draw him before it (K7, 2026-12-13; before, he was written 50 km off the map).
   * `dx`, `dy` are decimetres relative to his previous record. In his first record they
     are absolute.
   * `facing` is the facing angle quantised to 64 steps: angle = facing·2π/64.

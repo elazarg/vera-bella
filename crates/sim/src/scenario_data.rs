@@ -287,7 +287,7 @@ fn give(w: &mut World, unit: UnitId, orders: &[OrderDef], briefed: bool, anchor:
             TriggerDef::Line(a, b) => phase_line(unit, a, b, anchor),
         };
         let ord = Order { id: o.id.unwrap_or(1000 * (k as u64 + 1) + unit.0 as u64), issuer: leader, to: unit, task: o.task.resolve(anchor, facing), trigger, fire_at_will: o.fire_at_will, issued_at: o.issued_s.unwrap_or(k as f64) };
-        for ord in via_legs(ord, &o.via) {
+        for ord in via_legs(ord, &o.via, anchor) {
             w.unit_mut(unit).orders.push(ord.clone());
             if briefed { for m in w.unit(unit).members.clone() { w.person_mut(m).belief.orders.push(ord.clone()); } } else { w.person_mut(leader).belief.orders.push(ord); }
         }
@@ -297,12 +297,13 @@ fn give(w: &mut World, unit: UnitId, orders: &[OrderDef], briefed: bool, anchor:
 /// An order with `via` points (docs/11 §2.2, K6) as legs: a move to the first point on the
 /// order's own trigger, then a move to each next point, and last the order's own task, each in
 /// force once a man of the unit is on or past the line across the leg through the point just
-/// reached (rb-core `Trigger::OnLine`, its far side ahead). The legs are issued in order a
+/// reached, across the leg that led to it (rb-core `Trigger::OnLine`, its far side ahead; the
+/// first leg from `from`, the unit's place). The legs are issued in order a
 /// millisecond apart (from the order's `at_s` if later), so each is the latest in force once its
 /// line is reached. A move's legs
 /// keep its formation and pace; an assault's or a withdrawal's go in column at the quick.
 /// No `via`: the order itself.
-fn via_legs(ord: Order, via: &[V2]) -> Vec<Order> {
+fn via_legs(ord: Order, via: &[V2], from: V2) -> Vec<Order> {
     if via.is_empty() { return vec![ord] }
     let (formation, pace) = match ord.task { Task::Move { formation, pace, .. } => (formation, pace), _ => (Formation::Column, rb_core::person::Pace::Quick) };
     let end = match ord.task { Task::Move { to, .. } | Task::Withdraw { to } => to, Task::Assault { obj } => obj, _ => unreachable!("via only on move, assault, withdraw (rb-data)") };
@@ -315,8 +316,13 @@ fn via_legs(ord: Order, via: &[V2]) -> Vec<Order> {
         let last = i + 1 == pts.len();
         let task = if last { ord.task.clone() } else { Task::Move { to: p, formation, pace } };
         let trigger = if i == 0 { ord.trigger.clone() } else {
-            // The line through the point reached, across the leg on: its left (far) side ahead.
-            let (q, d) = (pts[i - 1], (p - pts[i - 1]).norm());
+            // The line through the point reached, across the leg that came to it: its left (far)
+            // side ahead. (K7: across the leg on, as before, the next leg was given as soon as the
+            // file's head passed the point's latitude on its way, far short of it at a turn:
+            // drill-kit-via, the leader 17 m and 34 m from the two points, the wood's corner cut.)
+            let q = pts[i - 1];
+            let prev = if i >= 2 { pts[i - 2] } else { from };
+            let d = if q.dist(prev) > 1e-6 { (q - prev).norm() } else { (p - q).norm() };
             let e = V2::new(d.y, -d.x) * 50.0;
             Trigger::OnLine { unit: ord.to, a: q - e, b: q + e }
         };
@@ -443,10 +449,10 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
     }
     // Cues (docs/11 §2.7): the file's, then one for each `arrive_s`.
     let (att, def_side) = (Side(def.outcome.attacker), if def.outcome.attacker == 0 { Side(1) } else { Side(0) });
-    for q in &def.cues { w.arrivals.cues.push(rb_core::arrival::CueState { label: q.name.to_string(), when: q.when.iter().map(|c| cue(c, att, def_side)).collect(), met_at: None }); }
+    for q in &def.cues { w.arrivals.cues.push(rb_core::arrival::CueState { label: q.name.to_string(), when: q.when.iter().map(|c| cue(c, att, def_side)).collect(), met_at: None, seen: vec![] }); }
     let cue_of = |w: &mut World, a: ArriveDef, label: &str| match a {
         ArriveDef::Cue(k) => k,
-        ArriveDef::At(s) => { w.arrivals.cues.push(rb_core::arrival::CueState { label: format!("{label}: arrive_s"), when: vec![rb_core::arrival::Cue::After(s)], met_at: None }); w.arrivals.cues.len() - 1 }
+        ArriveDef::At(s) => { w.arrivals.cues.push(rb_core::arrival::CueState { label: format!("{label}: arrive_s"), when: vec![rb_core::arrival::Cue::After(s)], met_at: None, seen: vec![] }); w.arrivals.cues.len() - 1 }
     };
     let mut built = vec![];
     let mut later = Later::default();
@@ -585,6 +591,8 @@ fn cue(c: &Cond, att: Side, def: Side) -> rb_core::arrival::Cue {
         Cond::Clear { side: s, within_m, at } => Cue::Clear { side: side(s), at: at.expect("a cue's clear has its at (rb-data)"), within_m },
         Cond::AbleBelow { side: s, share } => Cue::AbleBelow { side: side(s), share },
         Cond::KnockedOut { side: s, at_least } => Cue::KnockedOut { side: side(s), at_least },
+        Cond::FiredOn { side: s, at, within_m } => Cue::FiredOn { side: side(s), at, within_m },
+        Cond::Breached { at, within_m } => Cue::Breached { at, within_m },
         ref c => panic!("{c:?} is not a cue's condition (rb-data CUE_CONDS)"),
     }
 }
@@ -724,6 +732,8 @@ pub fn end_rule(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<us
             w.t >= due
         }
         Cond::KnockedOut { side: s, at_least } => w.platforms.iter().filter(|pl| pl.side == side(s) && pl.knocked_out).count() >= at_least,
+        // (a cue's only: rb-data CUE_CONDS; never an end rule's)
+        Cond::FiredOn { .. } | Cond::Breached { .. } => false,
         Cond::AtRest { side: s, after_s } => {
             let s = side(s);
             let scheduled = w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, Trigger::AtTime(at) if at > w.t))) || w.arrivals.pending();

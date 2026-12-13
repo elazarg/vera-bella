@@ -94,6 +94,7 @@ function buildFrame() {
   }
   for (let i = 0; i < M.np; i++) {
     const P = M.persons[i]; personAt(M, i, s0, s1, fr, st);
+    if (st.x !== st.x) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } // not on the field yet (waiting to arrive)
     if (care?.released.size) step(i, st);
     const attached = care?.attached.get(i);
     if (attached || passengers?.has(i)) {

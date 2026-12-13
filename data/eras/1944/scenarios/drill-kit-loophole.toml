@@ -10,6 +10,12 @@
 # (their `defend`), eye 0.3 m, under every sill; the first shot falls at ~30 m (the Germans at the walls),
 # about 400 s in. What is missing is the man's, not the wall's: a defender at a loophole takes
 # the posture his doctrine gives, not the hole's (docs/36 §13). wip until a man stands to his hole.
+# K7's rule (WALL_POSTURE, docs/36 §14), its expectation written before its first run: with the
+# switch on, each of the four takes the posture that puts his eye in his hole (standing: eye 1.6 m
+# in the 1.3-1.6 m hole) from the start, ducks under fire and comes up standing to fire; the store
+# fires first, while the German file is still in the open: first US shot within 150 m of the wall
+# (the file starts 168 m out), Germans hit before any reaches the wall; the Germans' rounds hit
+# brick, not men, unless they pass a hole. Off: identical to K6's runs.
 order = 350
 status = "wip"
 title = "Kit: a loopholed store and an approach by day"

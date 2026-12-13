@@ -357,8 +357,15 @@ fn enemy_cues(tgt: &Tgt, r: f64, obs_pos: V2, light: f64, smoke_ts: f64, dwell: 
 /// Only the top point is needed: any line from the same eye to a lower point of the same target
 /// lies below it at every sample, so it is blocked wherever the top line is, and inside
 /// vegetation or a hedge wherever the top line is. It can never be clearer.
+///
+/// Not through a loophole (K7, docs/36 §14): there the wall above the hole stops the top line
+/// while a lower one passes the hole. On a map with loopholes a blocked top line is tried again
+/// at his eye's height and at mid-height (the head and the body a man at a hole or across from
+/// one shows through it); on any other map nothing changes.
 fn line_of_sight(clr: &clearance::Clearance, terrain: &Terrain, eye: V3, pos: V2, ground: f64, posture: Posture) -> Option<f64> {
-    clr.sight(terrain, eye, pos.with_z(ground + posture.top_m()), k::MIN_TRANSMITTANCE.v())
+    let top = clr.sight(terrain, eye, pos.with_z(ground + posture.top_m()), k::MIN_TRANSMITTANCE.v());
+    if top.is_some() || terrain.loopholes.is_empty() { return top }
+    [posture.eye_height_m(), 0.5 * posture.top_m()].into_iter().find_map(|z| clr.sight(terrain, eye, pos.with_z(ground + z), k::MIN_TRANSMITTANCE.v()))
 }
 
 /// Weapon class recognisable by sight at range r (section 3.2): an MG is a distinctive long

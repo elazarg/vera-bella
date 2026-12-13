@@ -42,6 +42,7 @@ switch!(I8_PLAN_HEARD, 0.0, "docs/31 §12.5: I5's plan passing, repaired: only o
 pub fn tunables() -> Vec<&'static rb_core::data::Tunable> {
     let mut v = vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE, &I9_SIGHT, &I9_OPEN_RANGE, &I8_RENEW, &I8_RUSH, &I8_DEPLOY, &I8_PLAN_HEARD, &I8_BOUND_ROUTE, &IDENT_CHALLENGE];
     v.extend(crate::cavalry::tunables());
+    v.extend(crate::opening::tunables());
     v
 }
 
@@ -337,6 +338,8 @@ pub(crate) fn fighting_spot(map: &Terrain, slot: V2, facing: f64, radius: f64) -
     if let Some(c) = map.cover_near(slot, slot + fwd * 300.0, radius) {
         if c.dist(slot) <= radius + 1.0 {
             if let Some(h) = wall_behind(map, c, fwd) {
+                // (with WALL_POSTURE: the posture the wall's top or a loophole of it allows, docs/36 §14)
+                if let Some((p, at)) = crate::opening::wall_posture_on().then(|| crate::opening::wall_in_front(map, c, fwd, map.max_wall_half_thickness() + 1.0, 0.5)).flatten().and_then(|(_, w)| crate::opening::fire_posture(map, c, &w, radius)) { return (map.clamp(at.unwrap_or(c)), p, true) }
                 let p = if (0.6..=1.2).contains(&h) { Posture::Kneeling } else { Posture::Prone };
                 return (map.clamp(c), p, true);
             }
@@ -370,6 +373,10 @@ pub(crate) fn prepared_position(map: &Terrain, p: V2, facing: f64) -> Option<Pos
             best = Some((d, w.height_m));
         }
     });
+    // (with WALL_POSTURE: the posture the wall's top or a loophole of it within reach allows, docs/36 §14)
+    if crate::opening::wall_posture_on() && best.is_some() {
+        if let Some((p, _)) = crate::opening::wall_in_front(map, p, fwd, 1.5, 0.7).and_then(|(_, w)| crate::opening::fire_posture(map, p, &w, crate::opening::HOLE_REACH_M)) { return Some(p) }
+    }
     best.map(|(_, h)| if (0.6..=1.2).contains(&h) { Posture::Kneeling } else { Posture::Prone })
 }
 

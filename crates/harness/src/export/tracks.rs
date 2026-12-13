@@ -90,13 +90,15 @@ pub struct Frames {
     k: Vec<Vec<String>>,
     kx: Vec<Vec<i64>>,
     last: Vec<Option<Rec>>,
+    /// Men not on the field (waiting to arrive, docs/11 §2.7): left out of the samples.
+    absent: Vec<bool>,
     men: Vec<Keyer<Rec>>,
     clouds: BTreeMap<i64, (u8, Keyer<[f64; 5]>)>,
 }
 
 impl Frames {
     pub fn new(np: usize, keyed: bool) -> Frames {
-        Frames { keyed, t: vec![], rest: vec![], p: vec![], k: vec![], kx: vec![], last: vec![None; np],
+        Frames { keyed, t: vec![], rest: vec![], p: vec![], k: vec![], kx: vec![], last: vec![None; np], absent: vec![false; np],
             men: (0..np).map(|_| Keyer { key: None, pend: vec![] }).collect(), clouds: BTreeMap::new() }
     }
 
@@ -112,6 +114,7 @@ impl Frames {
         let s = self.t.len();
         self.t.push(t); self.rest.push(String::new()); self.p.push(vec![]); self.k.push(vec![]); self.kx.push(vec![]);
         for (i, &r) in recs.iter().enumerate() {
+            if self.absent[i] { continue }
             if !self.keyed {
                 if self.last[i] != Some(r) { self.p[s].push((i, r)); self.last[i] = Some(r); }
                 continue;
@@ -131,6 +134,10 @@ impl Frames {
         }
         s
     }
+
+    /// Person `i` is not on the field (a unit waiting to arrive, rb-core `arrival`): his records
+    /// are left out until he is; his first record then is absolute (render/SCHEMA.md frames2).
+    pub fn absent(&mut self, i: usize, absent: bool) { self.absent[i] = absent; }
 
     /// Unkeyed: a smoke key as the caller made it (`id,x,y,sigma,height,depth,kind`).
     pub fn cloud_key(&mut self, s: usize, rec: String) { self.k[s].push(rec); }
@@ -272,6 +279,34 @@ mod tests {
         n.add(2.5, 2, 2.0);
         out.clear(); n.flush(3.0, &mut out);
         assert_eq!(out, vec!["2.50,2,2.0"]);
+    }
+
+    /// A man waiting to arrive (docs/11 §2.7) is in no sample before he is on the field; his
+    /// first record is absolute, keyed or not.
+    #[test]
+    fn a_man_not_yet_arrived_is_left_out() {
+        for keyed in [false, true] {
+            let mut f = Frames::new(2, keyed);
+            for s in 0..10i64 {
+                f.absent(1, s < 5);
+                let held: Rec = [500_000 + s, 500_000, 0, 0, 10];
+                let here: Rec = [1000 + s * 5, 2000, 0, 0, 10];
+                f.sample(s as f64, &[[s * 7, 0, 0, 0, 10], if s < 5 { held } else { here }]);
+            }
+            let out = f.finish();
+            let mut first = None;
+            for (s, smp) in out.split("{\"t\":").skip(1).enumerate() {
+                let p = &smp[smp.find("\"p\":[").unwrap() + 5..];
+                let p: Vec<i64> = p[..p.find(']').unwrap()].split(',').filter(|x| !x.is_empty()).map(|x| x.parse().unwrap()).collect();
+                for r in p.chunks(6) {
+                    if r[0] == 1 {
+                        assert!(s >= 5, "keyed {keyed}: man 1 in sample {s} before he arrived");
+                        if first.is_none() { first = Some((r[1], r[2])); }
+                    }
+                }
+            }
+            assert_eq!(first, Some((1025, 2000)), "keyed {keyed}: his first record, absolute, where he arrived");
+        }
     }
 
     #[test]

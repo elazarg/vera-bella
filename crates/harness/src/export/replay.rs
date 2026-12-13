@@ -395,6 +395,8 @@ impl Recorder {
                 && recs.iter().zip(last_rec.iter()).all(|(r, l)| l.is_some_and(|l| super::tracks::same_state(l[3], r[3], PACE_BITS) && l[4] == r[4]));
             if !quiet {
                 *last_sample = w.t;
+                // (a man waiting to arrive is not on the field: not in the samples until he is)
+                if !w.arrivals.is_empty() { for i in 0..recs.len() { f2.absent(i, w.arrivals.held(i)); } }
                 let si = f2.sample(w.t, &recs);
                 for (l, r) in last_rec.iter_mut().zip(recs.iter()) { *l = Some(*r); }
                 let rest = f2.rest(si);

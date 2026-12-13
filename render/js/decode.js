@@ -140,6 +140,9 @@ function decodeV2(M, d) {
   M.hz = d.meta?.hz || 2; M.ns = ns; M.T = new Float32Array(ns);
   const X = new Float32Array(ns * np), Y = new Float32Array(ns * np), FA = new Float32Array(ns * np), K = new Int32Array(ns * np), A = new Int32Array(ns * np), D = new Float32Array(ns * np);
   const cx = new Int32Array(np), cy = new Int32Array(np), cf = new Int32Array(np), ck = new Int32Array(np), ca = new Int32Array(np), cd = new Float64Array(np);
+  // A man not yet on the field (a unit waiting to arrive, docs/11 §2.7) has no record before his
+  // arrival: his place is NaN until his first record (frame.js does not draw him).
+  const seen = new Uint8Array(np);
   const shots = [], hits = [], near = [], gren = [], booms = [], wounds = [], leaders = [];
   const clouds = new Map();
   // Keyed tracks (meta.track_err_m, render/SCHEMA.md frames2): a man's records are keys and he
@@ -152,8 +155,8 @@ function decodeV2(M, d) {
     const p = f.p;
     for (let k = 0; k < p.length; k += 6) {
       const i = p[k]; const nx = cx[i] + p[k + 1], ny = cy[i] + p[k + 2];
-      if (s > 0) cd[i] += Math.hypot(nx - cx[i], ny - cy[i]) / 10;
-      if (keyed && s - ks[i] > 1) { // back-fill the samples since his previous key
+      if (s > 0 && seen[i]) cd[i] += Math.hypot(nx - cx[i], ny - cy[i]) / 10;
+      if (keyed && seen[i] && s - ks[i] > 1) { // back-fill the samples since his previous key
         const s0 = ks[i], t0 = M.T[s0], dt = f.t - t0, f0 = cf[i] * Math.PI / 32;
         let df = p[k + 3] * Math.PI / 32 - f0; df = Math.atan2(Math.sin(df), Math.cos(df));
         const d0 = D[s0 * np + i];
@@ -163,10 +166,10 @@ function decodeV2(M, d) {
         }
       }
       if (keyed) ks[i] = s;
-      cx[i] = nx; cy[i] = ny; cf[i] = p[k + 3]; ck[i] = p[k + 4]; ca[i] = p[k + 5];
+      cx[i] = nx; cy[i] = ny; cf[i] = p[k + 3]; ck[i] = p[k + 4]; ca[i] = p[k + 5]; seen[i] = 1;
     }
     const o = s * np;
-    for (let i = 0; i < np; i++) { X[o + i] = cx[i] / 10; Y[o + i] = cy[i] / 10; FA[o + i] = cf[i] * Math.PI / 32; K[o + i] = ck[i]; A[o + i] = ca[i]; D[o + i] = cd[i]; }
+    for (let i = 0; i < np; i++) { X[o + i] = seen[i] ? cx[i] / 10 : NaN; Y[o + i] = seen[i] ? cy[i] / 10 : NaN; FA[o + i] = cf[i] * Math.PI / 32; K[o + i] = ck[i]; A[o + i] = ca[i]; D[o + i] = cd[i]; }
     if (f.s) for (let k = 0; k < f.s.length; k += 7) shots.push(f.s.slice(k, k + 7));
     if (f.h) for (let k = 0; k < f.h.length; k += 5) hits.push({ t: f.h[k], shooter: f.h[k + 1], victim: f.h[k + 2], region: f.h[k + 3], range: f.h[k + 4] });
     if (f.n) for (let k = 0; k < f.n.length; k += 3) near.push(f.n[k], f.n[k + 1], f.n[k + 2]);

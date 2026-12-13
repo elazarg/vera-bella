@@ -130,6 +130,33 @@ fn arrival_at_a_time_and_an_order_on_a_cue() {
     assert!(sim.w.arrivals.cues[0].met_at.is_some_and(|m| m <= at));
 }
 
+/// A cue on the event log (K7, docs/11 §2.7): `fired_on` is met at the first German shot aimed
+/// within the circle about the US squad, not before.
+#[test]
+fn a_cue_is_met_by_the_first_shot_aimed_into_its_circle() {
+    use rb_core::arrival::{Cue, CueState};
+    use rb_core::events::Event;
+    let sc = rb_sim::scenario::find("drill-kit-arrival").unwrap();
+    let t = (sc.terrain)();
+    let mut w = (sc.build)(&ScenarioConfig { seed: 1, ..Default::default() }, &t);
+    let at = w.persons[0].pos;
+    w.arrivals.cues.push(CueState { label: "fired on".into(), when: vec![Cue::FiredOn { side: rb_core::Side(1), at, within_m: 150.0 }], met_at: None, seen: vec![] });
+    let k = w.arrivals.cues.len() - 1;
+    let ctrls = rb_sim::default_controllers(&w);
+    let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
+    let first = |sim: &rb_sim::Sim| sim.w.log.events.iter().find_map(|e| match e {
+        Event::Shot { t, shooter, aim, .. } if sim.w.persons[shooter.0 as usize].side.0 == 1 && aim.dist(at) <= 150.0 => Some(*t),
+        _ => None,
+    });
+    while sim.w.t < 600.0 && sim.w.arrivals.cues[k].met_at.is_none() {
+        sim.step();
+        if first(&sim).is_none() { assert!(sim.w.arrivals.cues[k].met_at.is_none(), "met before any shot at {}", sim.w.t); }
+    }
+    let shot = first(&sim).expect("the Germans fire at the US squad");
+    let met = sim.w.arrivals.cues[k].met_at.expect("the cue is met");
+    assert!(met >= shot && met - shot < 0.5, "shot {shot}, met {met}");
+}
+
 /// Deep water refuses a man but at its bridge (docs/11 §2.6, drill-kit-ground): the squad walks
 /// to a point beyond a canal 2.5 m deep; no man is ever in the canal off the deck, and men get
 /// across by it.

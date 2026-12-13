@@ -710,6 +710,19 @@ or, briefed, by all its men. A cue is the record's ("the cavalry came up after t
 doctrine's. It is not a trigger on what the unit itself sees (that is `on_line`, §2.2, or a
 belief rule of the doctrine).
 
+**Conditions read from the event log (K7, 2026-12-13)**, latched once seen, for cues only (not
+end rules):
+
+```toml
+fired_on = { side = "british", at = "battery", within_m = 60 }   # a shot of the side (a man's or a vehicle's) aimed within the circle
+breached = { at = "casemate 1", within_m = 5 }                  # a wall there breached or brought down (WallDamaged, state breached or more)
+```
+
+Not built: `signal = { side, code }` (a code is a number of the side's signal plan, and its
+sending is not yet an event of its own), and `breached` on wire (a lane cut in a belt is the
+engineers' log, not a `WallDamaged`). Errors: no `at`; `within_m` not over 0. Tests:
+`arrivals_and_cues` (rb-data), `a_cue_is_met_by_the_first_shot_aimed_into_its_circle` (rb-sim).
+
 - **Errors**: `arrive_s` not over 0; `arrive_s` with `arrive_on`; an unknown cue name in
   `arrive_on` or `on_cue`; a cue with no condition, a second cue of the same name, `near` or
   `clear` without `at`.
@@ -1019,7 +1032,8 @@ assault and withdraw orders (§2.2; below). Still open, with designs:
   signal given by anyone of the side: "the gaps are open" as a flare or a whistle), `breached =
   "<wall or wire label>"` (a gap blown or cut in it: rb-effects `structures`, the wire's lane
   log), `fired_on = { side, at, within_m }` (a shot by the side landing within the circle).
-  Not built tonight: each needs its event kind named in the log first.
+  Not built tonight: each needs its event kind named in the log first. **K7 (2026-12-13):
+  `fired_on` and `breached` (on walls) built (§2.7); `signal` and a breach of wire not.**
   (2) *A door that is shut*: a building's `door` is a gap, always open. Design: `door = { at,
   shut = true, kind = "steel" | "timber" }` keeps the door's wall unbroken (no gap cut) and
   records the door as a `late_gap` opened by an act (a man at it for `open_s`, timber 3 s; a

@@ -1,0 +1,57 @@
+# drill-kit-via: training field (K7, docs/11 §2.2 and §7, docs/36 §14): a route by named points.
+# A US rifle squad in file goes from its start line to a point 290 m north, round the west side of
+# a wood that lies across its straight line, by two named points (`via`, K6: the reader keeps the
+# points; the builder gives the squad a move to each in turn, the next when a man of the squad is
+# on or past the line through the point just reached; the order's own task last). No enemy, by
+# day. Walls block by default; the wood is vegetation, which a man may walk through: without
+# `via` the squad walks straight through it.
+# Expectation, written before the first run (K7): the squad's leader passes within 15 m of
+# "west of the wood" and of "north-west corner" in that order; no man of the squad is inside the
+# wood (60 <= x <= 140, 150 <= y <= 250) at any sample; the squad reaches the objective (the
+# exercise ends "taken") within 600 s (290 m straight, about 410 m by the points, at a walk).
+# First result (K7, seed 1, at 9e4c141): taken at 228 s; the squad goes round by the west, but
+# the leader passes 16.9 m from "west of the wood" and 33.5 m from "north-west corner", and men
+# are inside the wood's corner in 4 man-samples: each next leg was given when the file's head
+# crossed the line through the point across the leg ON (here the latitude of the point), far
+# short of the point at a turn. Changed after it (rb-sim scenario_data `via_legs`): the line
+# across the leg that came to the point.
+order = 351
+status = "wip"
+title = "Kit: round a wood by named points"
+subtitle = "A squad in file · two points of a route"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field: a US squad goes round a wood by two named points (`via`) to a point beyond it"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [200, 400]
+cell_m = 4
+relief = "open_field"
+
+[[map.vegetation]]
+label = "wood"
+polygon = [[60, 150], [140, 150], [140, 250], [60, 250]]
+kind = "forest"
+height_m = 15
+extinction = 0.10
+
+[points]
+west_of_wood = [35, 140]
+north_west_corner = [35, 262]
+
+[[force]]
+unit = "us_platoon"
+layout = "squad_file"
+at = [100, 60]
+facing = "north"
+quality = "trained"
+order = { task = "move", to = [100, 350], formation = "file", via = ["west_of_wood", "north_west_corner"], fire_at_will = false }
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [100, 350]

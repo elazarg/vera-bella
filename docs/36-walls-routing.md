@@ -512,3 +512,55 @@ Every other scenario takes the default.
   Lechaeum's 4 runs of `rb batch` print the same numbers as before K6, every metric (the mora
   never comes near the sea in the cut slice); wall time 0.49 simulated s per s against 1.07, on
   a loaded remote pool (not a clean measure).
+
+## 14. The man at an opening (K7, 2026-12-13)
+
+**What there was.** A defender's fighting posture behind a wall was a fixed table in rb-doctrine
+util (`fighting_spot`, `prepared_position`): kneeling behind a wall of 0.6-1.2 m, prone behind
+anything else. Three faults follow from the geometry: a man posted at a loophole in a 4 m
+building wall lay down under it (drill-kit-loophole: eye 0.3 m under a 1.3 m sill: nobody looked
+through a hole, K6's finding); a man behind a 1.3 m parapet lay down behind it; a man kneeling
+behind a 1.1-1.2 m wall had his eye (1.0 m) under its top. And the senses' sight to a man looked
+only at the top of his silhouette ("any lower line is blocked wherever the top line is"), which
+is false through a loophole: the wall above the hole stops the top line while a lower one passes.
+
+**The rule** (rb-doctrine `opening.rs`, switch `WALL_POSTURE`, off by default; one rule for every
+era, for the men the individual doctrine moves; formed bodies in close order stand in their
+ranks as before and are not touched):
+- Behind the wall that faces the enemy (within 1.5 m in front of him, or the wall a fighting spot
+  is snapped behind), he fights from the lowest posture whose eye is at least `OVER_TOP_M`
+  (0.1 m) over the wall's top, the top and his eye each measured from the ground where they
+  stand (a platform or banquette is ground: Hougoumont's garden is raised 1 m in its file).
+- If no posture clears the top and the wall has a loophole within `HOLE_REACH_M` (1.0 m) of him
+  along it, he takes the lowest posture whose eye is within the hole's sill and top, and his place
+  `HOLE_STAND_M` (0.4 m) behind the wall's inner face at the hole.
+- Else as before (prone: he can neither fire over nor through it).
+- Under fire he ducks between shots and comes up to that posture to aim and fire, as he already
+  came up kneeling behind a parapet (individual.rs fire layer: `stand_up`; `line_of_fire` tries
+  standing when his fighting posture is standing).
+- What he exposes is what the posture leaves above the top or in the hole: the senses and the fire
+  model read the wall and the hole already (§10, §13); nothing is set by hand.
+
+What is geometry, sourced or D: the postures' eye heights are rb-core's (1.6, 1.0, 0.3 m);
+`OVER_TOP_M` 0.1 m is D (the eye and the line of the sights just over the top, the rifle rested
+on it); cross-checked against the sourced figure for standing fire over a parapet, "breast
+height" 4 ft 3 in to 4 ft 6 in (1.30-1.37 m) over the banquette (Mahan, Field Fortification,
+1836; Instruction in Military Engineering, 1870: B), which the rule clears standing (up to
+1.5 m), and the 3 ft (0.9 m) cover for kneeling fire of the same manuals, which it clears
+kneeling (up to 0.9 m). `HOLE_REACH_M` and `HOLE_STAND_M` are D. Which posture fits which hole is
+pure geometry. A hole whose sill and top hold no posture's eye (1.05-1.55 m, between kneeling
+and standing) is not used: the model has three postures, no crouch.
+
+**The sight through a loophole** (rb-senses `line_of_sight`): on a map with loopholes a blocked
+line to a man's top is tried again at his eye height and at mid-height. Identical on every map
+without loopholes (the battles of the identity set below have none). It is not behind the switch:
+it is a correction of K6's lines, and it changes the three files that state loopholes
+(drill-kit-ground, drill-kit-loophole, la-haye-sainte-1815: measured below).
+
+**How it composes with I8's `I8_DEPLOY`** (5694c1d, off): I8 gives a squad at the end of its move
+a place in line (the `Task::Move` arm of the individual's movement); the posture rule acts only
+on a `defend` (or support-by-fire) task, through `fighting_spot` and `prepared_position`, which
+are what that task calls. A squad that ends a move at a wall and is then told to defend takes
+its places from `fighting_spot` (snapped behind the wall, with the wall's posture); a squad that
+only ends a move keeps the posture of the move's end (I8's halt), which neither rule changes.
+Both on: no conflict in the code; not measured together.

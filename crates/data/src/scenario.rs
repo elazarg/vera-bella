@@ -617,6 +617,10 @@ pub enum Cond {
     /// At least `at_least` of the side's platforms knocked out (its guns destroyed, its tanks
     /// out of action; range targets included).
     KnockedOut { side: SideRef, at_least: usize },
+    /// A cue's only (K7): a shot of the side aimed within `within_m` of `at` (read from the event log).
+    FiredOn { side: SideRef, at: V2, within_m: f64 },
+    /// A cue's only (K7): a wall within `within_m` of `at` breached or brought down (the event log).
+    Breached { at: V2, within_m: f64 },
 }
 
 // ------------------------------------------------------------------ parsing
@@ -1277,7 +1281,7 @@ fn arrive(c: &Ctx, t: &Table, ctx: &str) -> Result<Option<ArriveDef>> {
 }
 
 /// The cues (`[[cue]]`, docs/11 §2.7): a name, unique, and at least one condition.
-const CUE_CONDS: &[&str] = &["after_s", "near", "clear", "able_below", "knocked_out"];
+const CUE_CONDS: &[&str] = &["after_s", "near", "clear", "able_below", "knocked_out", "fired_on", "breached"];
 fn cues(c: &Ctx, t: &'static Table) -> Vec<CueDef> {
     let mut v: Vec<CueDef> = vec![];
     for (qc, q) in c.ok(tables(t, "cue", "scenario")).unwrap_or_default() {
@@ -1613,6 +1617,13 @@ fn cond(c: &Ctx, key: &str, v: &Value, ctx: &str) -> Result<Cond> {
         "knocked_out" => {
             let t = sub(v, &["side", "at_least"], &ctx)?;
             Cond::KnockedOut { side: side(t)?, at_least: read::int(t, "at_least", &ctx)? as usize }
+        }
+        "fired_on" | "breached" => {
+            let t = sub(v, if key == "fired_on" { &["side", "at", "within_m"][..] } else { &["at", "within_m"][..] }, &ctx)?;
+            let within_m = read::num(t, "within_m", &ctx)?;
+            if !(within_m.is_finite() && within_m > 0.0) { return err(format!("{ctx}.within_m: expected a positive radius")) }
+            let at = c.opt_point(t, "at", &ctx)?.ok_or_else(|| Error(format!("{ctx}.at: give the place (a point or a name of [points])")))?;
+            if key == "fired_on" { Cond::FiredOn { side: side(t)?, at, within_m } } else { Cond::Breached { at, within_m } }
         }
         "at_rest" => {
             let t = sub(v, &["side", "after_s"], &ctx)?;
@@ -2006,6 +2017,15 @@ objective = [50, 300]
         assert!(d.forces[0].orders[1].via.is_empty());
         let e = parse_src(&format!("{m}{cue}{}", ger.replace("task = \"halt\"", "task = \"defend\"\nvia = [[20, 170]]"))).unwrap_err();
         assert!(e.contains("not a field of task defend"), "{e}");
+        // the log's conditions (K7): fired on, breached
+        let d = parse_src(&format!("{m}[[cue]]\nname = \"x\"\nfired_on = {{ side = \"us\", at = [50, 100], within_m = 20 }}\nbreached = {{ at = [50, 120], within_m = 5 }}\n")).unwrap();
+        assert_eq!(d.cues[0].when.len(), 2);
+        assert!(d.cues[0].when.iter().any(|c| matches!(c, Cond::FiredOn { at, within_m, .. } if *at == V2::new(50.0, 100.0) && *within_m == 20.0)));
+        assert!(d.cues[0].when.iter().any(|c| matches!(c, Cond::Breached { within_m, .. } if *within_m == 5.0)));
+        let e = parse_src(&format!("{m}[[cue]]\nname = \"x\"\nbreached = {{ within_m = 5 }}\n")).unwrap_err();
+        assert!(e.contains("give the place"), "{e}");
+        let e = parse_src(&format!("{m}[[cue]]\nname = \"x\"\nfired_on = {{ side = \"us\", at = [5, 5], within_m = 0 }}\n")).unwrap_err();
+        assert!(e.contains("positive radius"), "{e}");
     }
 
     /// Water deeper than a man wades refuses him: its edge is `Material::Water`, cut at a ford

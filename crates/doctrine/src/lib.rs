@@ -37,6 +37,7 @@ pub mod fire_order;
 mod ground;
 mod individual;
 mod messenger;
+mod opening;
 mod pack;
 mod platoon;
 mod squad;

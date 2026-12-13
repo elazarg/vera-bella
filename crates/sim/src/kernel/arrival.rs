@@ -9,9 +9,28 @@ impl Sim {
     pub(crate) fn arrivals(&mut self) {
         let t = self.w.t;
         let mut met = false;
+        // Conditions read from the event log (`fired_on`, `breached`, K7): the events since the
+        // last tick, each latched once seen.
+        let n = self.w.log.events.len();
+        if self.w.arrivals.log_seen > n { self.w.arrivals.log_seen = 0; } // (a streaming host cleared the log)
+        if self.w.arrivals.log_seen < n {
+            let from = self.w.arrivals.log_seen;
+            self.w.arrivals.log_seen = n;
+            let mut cues = std::mem::take(&mut self.w.arrivals.cues);
+            for q in cues.iter_mut().filter(|q| q.met_at.is_none() && q.when.iter().any(|c| c.from_log())) {
+                q.seen.resize(q.when.len(), false);
+                for e in &self.w.log.events[from..n] {
+                    for (j, c) in q.when.iter().enumerate() {
+                        if !q.seen[j] && c.from_log() && c.seen_in(e, &self.w) { q.seen[j] = true; }
+                    }
+                }
+            }
+            self.w.arrivals.cues = cues;
+        }
         for k in 0..self.w.arrivals.cues.len() {
             if self.w.arrivals.cues[k].met_at.is_some() { continue }
-            if self.w.arrivals.cues[k].when.iter().all(|c| c.holds(&self.w)) {
+            let q = &self.w.arrivals.cues[k];
+            if q.when.iter().enumerate().all(|(j, c)| if c.from_log() { q.seen.get(j).copied().unwrap_or(false) } else { c.holds(&self.w) }) {
                 self.w.arrivals.cues[k].met_at = Some(t);
                 met = true;
             }
