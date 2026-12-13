@@ -2116,6 +2116,34 @@ half hours.
   blocked past the backfill time reserves the remote workers too**; the daemon takes it when
   it next starts (it exits after five idle minutes), so before the final run. Six
   agents in flight: E17, E18, H1, I9, I10, K7; T6's second pass at about 00:45.
+- **23:08, I9 done in 3 h 07** (`1fa8890`, `2e64367`, `dcd8d3a`, `40d84cd`, `d2aa769`,
+  `88549b1`; docs/31 §13; ledger I45-I50; docs/panel/i9-on-c2a4708.json). **Nothing
+  switched on: the sight kept set (`I9_SIGHT`) and the opening range by light and order
+  (`I9_OPEN_RANGE`) landed off, I7's rate stays off.** **Singling traced: the first
+  difference under the rate rule is a message, not a shot**: the German leaders' two
+  rate orders take ids from the one global message counter, every later message is
+  renumbered and every later reception drawn again; the American "Forward" then
+  reaches a squad at 1:25 instead of 1:34 and the tanks breach the hedges earlier.
+  **The fitted band (0-2 mediums lost) misses with the rule off too: 3.12 on 8 seeds,
+  3.83 on 24; I7's 2.00 on 4 seeds was a lucky draw.** The rule still adds about 1.5
+  mediums on the same 8 seeds, cause not found; the extra tanks fall to German armour
+  and launchers, not to riflemen kept slow. Two faults of the rate repaired (it stayed
+  in force through the assault; rapid and slow were called by turns every 15 s). The
+  sight: a setting held on the weapon, ordered by the leader beyond the individual
+  range (549 m British, 400 m German, 1909 regulations), set again only on an order or
+  seldom by the man. **Beersheba, held out, 8 seeds: the first rifle fire 384 -> 1,149 m
+  (band 800-2,000: met); sights left high on shots within 400 m 0.00 -> 0.13, 0.26
+  with the fast-closer fix (band 0.5-1); the Light Horse's losses do not move** (141
+  -> 144 against 52-85): the sight is not what kills them. The walk against the
+  gallop does not answer whether speed saves men (the walking regiment never comes
+  within 400 m). Flers loses a held-out band with the opening range on (the bombers
+  hit 14.5 -> 18.5 against 0-15). The panel with all three on: even on the rules' own
+  count. A fault of I9's own: its ledger commit dropped five rows of N5's and K7's
+  from a stale copy, put back in its next commit; the coordinator checked all 368 row
+  ids ever committed since 11 December: all present. For the next plan: message ids
+  from one global counter make any added order reshuffle every later draw, so a rule
+  that adds a message cannot be told from noise on four seeds: ids by sender. Five
+  agents in flight: E17, E18, H1, I10, K7.
 
 **The plan for the remaining hours** (the log below says what happened):
 
