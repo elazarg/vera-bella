@@ -55,11 +55,11 @@ The gallery of the published viewer simulates most of its entries in the page in
 
 ### Saved points
 
-A copy of the engine's memory between calls is a point the run can resume from. The worker keeps such copies as it closes windows. A gallery entry can also name published ones (`sim.snapshots`): each is the gzip of the memory at that time as its difference from the memory at the start, which the page has anyway once the run is opened. With the engine built with `--features zeroing` (freed memory is zeroed) a saved point is roughly the live state: 0.2 MB for a platoon drill at 5:00, 0.7 MB for Brécourt at 7:30, 1.8 MB for Nanshan at 15:00, 3.3 MB for Kommerscheidt at 5:00 (without zeroing 0.35, 1.9, 5.4 and 6.4 MB). `tools/gallery-live.mjs` publishes a saved point only after the run resumed from its file ended with the same result and the same log as the uninterrupted run.
+A copy of the engine's memory between calls is a point the run can resume from. The worker keeps such copies as it closes windows. A gallery entry can also name published ones (`sim.snapshots`): each is the gzip of the memory at that time as its difference from the memory at the start, which the page has anyway once the run is opened. With the engine built with `--features zeroing` (freed memory is zeroed) a saved point is roughly the live state: 0.2 MB for a platoon drill at 5:00, 0.7 MB for Brécourt at 7:30, 1.8 MB for Nanshan at 15:00, 3.3 MB for Kommerscheidt at 5:00 (without zeroing 0.35, 1.9, 5.4 and 6.4 MB). `tools/gallery-live.mjs` publishes a saved point only after the run resumed from its file reached the next saved point with the same memory, byte for byte, and from the last one the same end (result and log) as the uninterrupted run.
 
 ### Which entries are simulated
 
-`tools/gallery-live.mjs measure` lists every pack's gallery runs with the engine itself and runs each to its end in Node on one core. `publish` then decides: a run is simulated in the page when it ran at 3 times real time or better where it was measured; where simulating the whole run takes more than 25 s there, up to three saved points are added on whole minutes (one over 6 MB is left out). Slower runs keep their recordings. The measured speed, memory and saved points are in each entry's `sim`.
+`tools/gallery-live.mjs measure` lists every pack's gallery runs with the engine itself and runs each to its end in Node on one core. `publish` then decides: a run is simulated in the page when it ran at 3 times real time or better where it was measured; where simulating the whole run takes more than a minute there, one or two saved points are added on whole minutes (one over 8 MB is left out). In the gallery of 13 December that is 88 of 111 runs simulated, and 27 saved points for 17 of them, 117 MiB: more than the compressed recordings of those runs would be, so the points buy the jump, not the storage. Slower runs keep their recordings. The measured speed, memory and saved points are in each entry's `sim`.
 
 ```bash
 export RBQ_REMOTE=none
@@ -67,7 +67,7 @@ dir="$PWD/out/live"
 tools/rbq test --cpus 5 -- --live-wasm "$dir" --features zeroing     # writes $dir/rb.wasm from the last commit
 tools/gallery-live.mjs measure --wasm "$dir/rb.wasm" --work "$dir"   # packs as committed, never the working tree
 tools/gallery-live.mjs publish --wasm "$dir/rb.wasm" --work "$dir"   # render/sim/, saved points, render/gallery/index.json
-python3 -I tools/viewer-stage --out "$PWD/target/viewer-stage"       # then publish as docs/08-dev-loop.md §10
+python3 -I tools/viewer-stage --json-names --out "$PWD/target/viewer-stage"   # then publish as docs/08-dev-loop.md §10
 ```
 
 ### Evidence and limits
