@@ -46,7 +46,7 @@ mines = [{ type = "S-mine 35", count = 150 }, { type = "Tellermine 35", count = 
 [[force]]
 unit = "us_platoon"
 layout = "squad_file"
-at = [100, 110]
+at = [100, 115]              # E18: was 110, the file's tail began off the map (check-pack; K6 gave the wire drills the same 5 m)
 facing = "north"
 quality = "trained"
 

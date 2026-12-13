@@ -1129,7 +1129,7 @@ label = "3 Platoon"
 unit = "uk_para_platoon"
 name = "3 Platoon"
 squad_prefix = "3/"
-at = [840, 1255]
+at = [840, 1225]              # E18: was [840, 1255]: 3/1 Section's men stood up to 25 m north of the map (K5's check-pack warning; docs/11 §7); 30 m south, still behind 2 Platoon at the inlet head (places D, 100-150 m, docs/44 §3)
 facing = { toward = "objective" }
 frontage_m = 120
 

@@ -311,7 +311,7 @@ order = { task = "assault", obj = "bridge" }
 label = "Grenadiers 2 (1057 GR)"
 unit = "german_platoon"
 name = "2. Zug"
-at = [30, 420]
+at = [40, 420]                # E18: was [30, 420]; its headquarters stood 6-8 m west of the map's edge (K6, check-pack; docs/11 §7)
 facing = "east"
 frontage_m = 12
 order = { task = "assault", obj = "bridge" }
