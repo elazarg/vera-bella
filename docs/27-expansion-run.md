@@ -1329,6 +1329,28 @@ half hours.
   agents mapped; the builders' bands that no metric could read. D4's notes went to N3 (four
   close-order items) and E13 (the calibre change under its pack). Nine agents in flight: C2,
   E13, I6, K5, N3, O2, T4, U2, X2.
+- **17:15, X2 done in 2 h 18** (`b8f1a0e`; docs/20 §2, §5, §10-§14; ledger E1-E9). X1's
+  hunks were coherent and are finished and landed: a lane through mines is a party's task at
+  the manuals' rate (FM 5-34: 5 m² a man-hour by probing; the party counted by unit within
+  50 m; lifting inside the rate when a mate is at the lane; 0.67 of the rate by moonlight or
+  darker), and **shell cuts in wire add up**: a belt is strips of front one gap wide, a round
+  cuts its area over the gap in depth, and a lane opens when the cuts reach the belt's depth
+  (the source's own form, "6 rounds a yard of front"), in place of a whole lane per round by
+  chance. The 1916 high-explosive rate is its own (0.1 m², not shrapnel's 1.4). Eight runs a
+  drill, no band changed: the 1916 wire-shelling drill, held out, 28.6 lanes -> 0.0 against
+  0-1 (**a miss closed by the source's rule**); the probed footpath 6,562 s against
+  5,340-7,340; **drill-mine-lane, held out, now misses** (20,811 s against 900-2,700): its
+  one engineer is a party of one at the manuals' rate, and the band's 18-36 minutes is a
+  detector team's rate. Omaha and the raid identical. Not built: digging in action (designed,
+  docs/20 §12), charges by formula, mine laying. Its requests went to T4 (a drill's
+  `[[run_limit]]` is refused by validate; the mine-lane band's text), K5 (a key for who digs)
+  and I6 (a squad halts in file on its objective: the wire-cutters drill misses "crossed
+  share" for that alone; who digs).
+- **Started 17:17: E14** Lechaeum, 390 BC (docs/43 §8): javelin men who will not be met against
+  a Spartan regiment on the march; a new pack `390bc` on classical, from data only, the
+  javelin from docs/42 §28, twelve bands frozen before the first run, held out; the pairs
+  without javelins and without sallies. Nine agents in flight: C2, E13, E14, I6, K5, N3, O2,
+  T4, U2.
 
 **The plan for the remaining hours** (the log below says what happened):
 
