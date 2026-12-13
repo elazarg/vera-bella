@@ -1,5 +1,5 @@
-# drill-sight-smoke: drill-tank-range with three HC smoke clouds standing between the firing
-# line and the targets (the cloud form of omaha-dog-white's grass fires: rb-effects smoke, kind
+# drill-sight-smoke: drill-tank-range with a screen of HC smoke clouds (every 80 m across the
+# range, 180 m in front of the firing line) between the firing line and the targets (the cloud form of omaha-dog-white's grass fires: rb-effects smoke, kind
 # "hc"). A check of the path through the air for vehicles (docs/37 §8.4, §12): before O1's
 # change a vehicle read no smoke and the section shot through the screen as through clear air;
 # now a sight line whose smoke transmittance is under SMOKE_OPAQUE finds nothing, and a thinner
@@ -11,31 +11,135 @@ title = "Tank section behind smoke"
 subtitle = "The range drill with a smoke screen in front of the targets"
 section = "drill"
 group = "Weather and light"
-summary = "Training field: the tank range drill with three smoke clouds between the firing line and the targets"
-# Light air (Beaufort 1) along the range, so the screen stays in front of the targets (the default
-# 3 m/s from the west carries it off the range within the first minutes).
-wind = [0, 0.5]
+summary = "Training field: the tank range drill with a smoke screen between the firing line and the targets"
+# Light air (Beaufort 1) along the screen, west to east, so the screen stays a screen in front
+# of the targets (the default 3 m/s carries a few clouds off the range within minutes).
+wind = [0.5, 0]
 
 [[smoke]]
 kind = "hc"
-at = [150, 860]
-sigma_m = 60
+at = [10, 880]
+sigma_m = 50
 height_m = 20
 centre_depth = 4
 emit_until_s = 3600
 
 [[smoke]]
 kind = "hc"
-at = [380, 860]
-sigma_m = 60
+at = [40, 880]
+sigma_m = 50
 height_m = 20
 centre_depth = 4
 emit_until_s = 3600
 
 [[smoke]]
 kind = "hc"
-at = [610, 860]
-sigma_m = 60
+at = [120, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [200, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [280, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [360, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [440, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [520, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [600, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [680, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [760, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [840, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [920, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [1000, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [1080, 880]
+sigma_m = 50
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [1160, 880]
+sigma_m = 50
 height_m = 20
 centre_depth = 4
 emit_until_s = 3600
