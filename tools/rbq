@@ -4,6 +4,10 @@
   rbq run    [SOURCE] [JOB OPTIONS] -- RB ARGS     submit, wait, print the job's output (exit = its exit)
   rbq submit [SOURCE] [JOB OPTIONS] -- RB ARGS     print a job id at once
   rbq wait ID... [--tail]                          block until done; print stdout path and exit code
+  rbq local [off|on]                               off: nothing new starts on this machine: simulation jobs
+                                                   run on the workers only, builds, tests and jobs that cannot
+                                                   go to a worker are held until `rbq local on` (a flag file,
+                                                   read each pass by the daemon); no word: print the state
   rbq build  [SOURCE]                              print the path of an rb built from SOURCE
   rbq test   [SOURCE] [--cpus C] [-- test.sh ARGS] tools/test.sh on a clean copy of SOURCE
   rbq status                                       queue, running, recent, load, memory
@@ -64,6 +68,7 @@ import time
 
 HOME = os.path.expanduser(os.environ.get("RBQ_HOME", "~/.cache/rbq"))
 JOBS = os.path.join(HOME, "jobs")
+LOCAL_OFF = os.path.join(HOME, "local-off")  # the flag of `rbq local off`
 SRCS = os.path.join(HOME, "src")
 REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 REFBIN = os.path.join(REPO, "tools", "refbin.sh")
@@ -736,9 +741,11 @@ class Daemon:
     def prepare(self, src, jobs_of_src):
         """Start preparing a source: build it (tools/refbin.sh) if needed, hash the binary."""
         needs_build = src["type"] != "bin" and not os.path.exists(refbin_out(src))
+        if needs_build and os.path.exists(LOCAL_OFF):
+            return False  # rbq local off: no build starts here
         if any(e.get("exclusive") for e in self.running()):
             return False
-        if self.test_due():
+        if self.test_due() and not os.path.exists(LOCAL_OFF):
             return False  # a test has waited long enough: nothing else starts here before it
         if needs_build:
             if any(e.get("lockuser") for e in self.running()):
@@ -920,7 +927,8 @@ class Daemon:
         lockbusy = any(e.get("lockuser") for e in self.running())
         reserve = False
         reserve_remote = False
-        hold = self.test_due()
+        local_off = os.path.exists(LOCAL_OFF)
+        hold = self.test_due() and not local_off
         t = now()
         for j in sorted((j for j in self.jobs.values() if j["state"] == "queued"), key=lambda j: order_key(self.mem, j, t)):
             if j["kind"] == "test":
@@ -948,6 +956,8 @@ class Daemon:
                 fits = False  # a due test goes first here (test_due); the remote pool is still open
             if any(e.get("exclusive") for e in self.running()) or (j.get("exclusive") and self.running()):
                 fits = False  # an exclusive job runs alone (timings)
+            if local_off:
+                fits = False  # rbq local off: nothing new starts on this machine
             if (not fits or reserve) and self.remote_eligible(j, src):
                 # A remote-eligible job blocked past BACKFILL_S reserves the workers too: until
                 # 2026-12-13 it reserved this machine only, 1-cpu jobs kept backfilling the
@@ -971,6 +981,8 @@ class Daemon:
             else:
                 if hold and j["kind"] != "test":
                     continue  # held for a due test: that does not reserve the queue for this job
+                if local_off and not self.remote_eligible(j, src):
+                    continue  # held until `rbq local on`: it reserves nothing
                 since = self.blocked_since.setdefault(j["id"], now())
                 if now() - since > BACKFILL_S or j.get("exclusive"):
                     reserve = True  # no more backfilling past this job
@@ -1438,7 +1450,9 @@ def cmd_status():
     print(f"daemon: {'running, pid ' + pidinfo[0] if up and pidinfo else 'not running'}   budget: {cpus}/{CPU_BUDGET} cpus, "
           f"{est}/{MEM_BUDGET} MB   load {la[0]:.1f} {la[1]:.1f} {la[2]:.1f}   memory available {mi.get('MemAvailable', 0)} MB "
           f"of {mi.get('MemTotal', 0)}, swap used {mi.get('SwapTotal', 0) - mi.get('SwapFree', 0)} MB"
-          + "".join(f"   {h}: {rcpu[h]}/{c} cpus" for h, c, _ in REMOTES))
+          + "".join(f"   {h}: {rcpu[h]}/{c} cpus" for h, c, _ in REMOTES)
+          + ("   LOCAL WORK OFF (rbq local on to resume: builds, tests and local-only jobs are held)"
+             if os.path.exists(LOCAL_OFF) else ""))
     for s in building:
         print(f"  building  {s['label']}  cores {s.get('cores')}  {fmt_dur(now() - s.get('started', now()))}")
     print(f"running ({len(run)}):")
@@ -1532,6 +1546,18 @@ def main():
         return wait(ids, tail=tail)
     if cmd == "status":
         return cmd_status()
+    if cmd == "local":
+        if rest and rest[0] == "off":
+            os.makedirs(HOME, exist_ok=True)
+            open(LOCAL_OFF, "w").close()
+        elif rest and rest[0] == "on":
+            if os.path.exists(LOCAL_OFF):
+                os.remove(LOCAL_OFF)
+        elif rest:
+            die("rbq local [off|on]")
+        print("local work:", "off (workers only; builds, tests and local-only jobs are held)"
+              if os.path.exists(LOCAL_OFF) else "on")
+        return 0
     if cmd == "cancel":
         return cmd_cancel([int(x) for x in rest])
     if cmd == "log":
