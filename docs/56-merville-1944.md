@@ -295,6 +295,7 @@ Sub-slice B (8 seeds each, 9d36863, remote pool; files and bands in the scratch 
 | as run (paths 1.2 m, breach at once): the fixed file, B of §6.2 (frozen file: 61.4, 7.1, 0.29, 3.25) | 0.00 | 60.0 | 8.3 | 0.34 | 3.50 |
 | paths 3 m wide (not sourced: a test of the representation) | 0.00 | 58.5 | 13.5 | 0.49 | 2.25 |
 | the breaching and assault parties held to the plan's time (1,800 s, the gliders' landing, [OO] Appx B) | 0.00 | 58.1 | 5.4 | 0.21 | 1.12 |
+| the 48 men of the quarters (the largest authored choice, D) in the casemates instead of in trenches | 0.00 | 45.0 (share 0.42: in band) | 10.6 | 0.47 | 4.00 |
 
 - **Wider paths** roughly double the prisoners and the garrison's losses: with 1.2 m between two
   believed marks, men in file drift a few centimetres into a strip, believe themselves on mined
@@ -305,6 +306,10 @@ Sub-slice B (8 seeds each, 9d36863, remote pool; files and bands in the scratch 
   under the flank MGs cost as many men as the assault, and the Vickers, snipers and diversion do not
   silence the six MG teams in that time either. So the speed of the breach is not what loses the
   assault: the fight inside the wire is (§6.2).
+- **The garrison in its shelters** (the 48 of the quarters put in the casemates with the gun crews):
+  British losses fall to 45 (the share band met), German losses rise to 0.47, prisoners to 10.6, but
+  the battery is still never overrun. The authored split moves the loss bands by about a quarter; it
+  does not decide the outcome, which the assault and surrender rules do (§6.2).
 
 ## 8. The claims table (docs/18 §4)
 
