@@ -164,7 +164,7 @@ and its flanks; peltasts caught by men who march past them; the mora turning on 
 sally rule (contact rules inventing a fight). **What would not**: no sally, no re-use, no cavalry, no
 break on seeing the Athenians: the missing constructs of §2.
 
-**First result** (seed 1, `--limit 300 --log`, job 6971, build a3ab7df, the pack at 5b35b89; 0.87
+**First result** (seed 1, `--limit 300 --log`, job 6971, build a3ab7df, the pack at 5b35b89, run with `--pack data/eras/390bc` from the checkout: the classical base read from the working tree, whose pack.toml, doctrine, weapons and org were then as committed at bb17af4 (N3's BODY_UNDERFOOT and CO_CONTACT_HOLD on; the only uncommitted classical file at the time was K5's line in a classical scenario, which this pack does not read). Every later run stages classical from a named commit beside a copy of the pack (`~/.cache/rb-agents/E14/stage.sh`, the coordinator's note of E13's hazard); 0.87
 simulated s per wall s for 1,188 men on 2 cpus, 779 MB): **the mora broken at 271 s, 85 % of it
 routed, after a hand-to-hand fight with the peltasts it walked into.**
 - 0-90 s: the chain company abreast of the mora throws from 37-42 m (first javelin at 10 s, 38.2 m):
@@ -199,3 +199,93 @@ task is `defend` facing the path from where it stands (a javelin's cast off the 
 javelins on their unprotected side", XEN 4.5.13), not an assault onto the road. The record never puts
 the peltasts on the road; the assault was this builder's reading of "attacked". It also removes the
 support company's culmination (an assault's), which no source asks for.
+
+## 6. After the fix: the trace of seed 1 and the counterfactual pairs
+
+All runs below: classical staged from 9eaa041 beside a copy of the pack as committed at 6b29d81
+(`~/.cache/rb-agents/E14/stage.sh`), 600 s, seed 1, `--log`, 1,188 men, 2.5-3.5 simulated s per
+wall s on 2 cpus (650 MB): about 3.5 CPU-minutes a run.
+
+**The trace** (job 6994): the chain throws from 1.5 s (first at 39 m); 498 javelins; 119 hits on
+the mora at 34-49 m (80 in the first minute, 32 in the second, 7 in the third); **1 killed, 33
+incapacitated, 90 wounded on their feet; 554 men shaken and 501 broken (86 %) between 0:54 and 2:32:
+the mora broken at 157 s** (the run ends on DefenderBroken: no flight is run, `[outcome] run_on_s`
+not given). No blow struck, no peltast touched. Hits by region: right arm 24 / left arm 0, right leg
+34 / left leg 4, head 35, neck 8, thorax 5, abdomen 6, pelvis 3: the unshielded side, as XEN 4.5.13.
+
+The record: the mora stood "again and again" for hours, lost 100-150 dead before the hill (KON, D)
+and broke at about 40 % dead on "seeing the Athenian hoplites also coming against them" (XEN 4.5.17,
+A). The model: it breaks in two and a half minutes with one man dead and a fifth of it hit, without
+any enemy within 30 m. **Cause in one sentence**: the nerve of a man in a formed body (Steady ->
+Shaken -> Broken, ROUT_ON 0.9 fitted on Maida's volleys) reaches its break from friends falling
+round him and missiles arriving within a minute or two, and nothing in it weighs that the enemy
+cannot close, that the wounds are light (AIS 1-2 limbs), or a body's drill and pride (Xenophon's
+Spartans "contemptuous of peltasts", 4.5.12). Points at N3 (bodies in close order: the nerve of a
+formed body under missile fire it cannot answer and is not closed by) and U2 (whether a javelin's
+near pass is a suppressing near miss as a bullet's crack is).
+
+**No javelins** (job 6995; the peltasts carry none): nothing happens: no hit, no blow, no nerve
+change in 600 s; the mora marches on past the chain. The contact rules invent no fight when the
+chain stands a javelin's cast off; the first result's fight was the file's (the chain on the road).
+
+**The chain on the mora's left, shielded side** (job 6996; the chain mirrored across the path): 718
+javelins, 192 hits; 10 killed, 38 incapacitated, 103 wounded on their feet; 61 % routed, **not broken
+in 600 s**; hits: left arm 41 / right arm 1, left leg 58 / right leg 9, head 49, neck 12, thorax 10,
+abdomen 10. The aspis does not keep the flank: its arc is ±75 deg about the man's facing, the same on
+both sides, so a javelin from 90 deg left finds the left arm and leg as one from the right finds
+the right. **Finding (M1/J1, protection by arc)**: the aspis on the left forearm covers the front and
+the left, not the right ("the unprotected side", τὰ γυμνά): an arc that is not centred on the facing
+(e.g. from 30 deg right to 120 deg left) is what the record needs; today the "unshielded side" is
+both flanks. More men killed on the left than on the right is the run being longer (no break); the
+rate per javelin is about the same (0.25 and 0.27 hits a javelin).
+
+**Sallies forbidden** is the model as it stands (no sally construct, §2.1): the pair "standing under
+the javelins against chasing" cannot be run until a sally can be said. What standing costs is the
+trace above.
+
+## 7. The bands over 8 seeds
+
+`validate --only lechaeum-mora --runs 8` (job 6997; classical staged from 9eaa041, the pack as at
+6b29d81; 8.1 min on 4 cpus, ~32 CPU-minutes). Every run ended with the mora broken (outcome
+DefenderBroken), mean 157 s after the first javelin; 1,043 hits in all (4 javelins a hit), the
+mora's killed 6.6 and incapacitated 38.5 a run, no attacker hit. The slice is cut (§3): the bands of
+the whole action are not reachable by a run that stops at the break, and the break itself comes in
+the first three minutes.
+
+| # | Band | Range | Grade | Model (8 seeds) | | Note |
+|---|---|---|---|---|---|---|
+| 1 | the mora breaks (side_broke) | 0.7-1.0 | A | 1.00 | met | for the wrong cause: missiles in 157 s, not the Athenian advance after hours |
+| 2 | Lacedaemonians killed | 200-300 | A | 6.6 | miss | the run ends at the break (no flight run); before it, ~150 killed an hour |
+| 3 | killed share | 0.33-0.55 | A | 0.01 | miss | as #2 |
+| 4 | attackers killed per man | 0-0.02 | A/D | 0.00 | met | trivially: nobody can reach them |
+| 5 | share of the dead by hand | 0-0.3 | D | 0.00 | met | trivially: no contact once the chain stands off |
+| 6-9 | the sallies | | A/D | not read | | no sally construct (§2.1) |
+| 10 | first javelin to the break | 3,600-18,000 s | D | 157 s | miss | the nerve (§6) |
+| 11 | share of the dead after the break | 0.3-0.7 | D | 0.30 | met (artefact) | the run stops at the break: these are wounded men dying after it, not a flight |
+| 12 | distance from D at the break | 1,200-3,000 m | D | 133 m | miss | the break comes after two and a half minutes of march |
+
+**Held-out score**: 4 of 8 read bands in, of which only #1 says anything, and for the wrong cause;
+#4 and #5 are met because the mora cannot reach anyone and #11 is an artefact of the end. The model's
+loss rate before the break (6.6 killed and 38.5 incapacitated in 157 s, about 150 killed an hour)
+sits inside the record's 50-250 killed an hour; the javelin's lethality is not what fails. What fails
+is how long a formed body stands under it.
+
+**Each miss, its cause, the mechanism it points at** (by owner's area):
+- #10, #12 and, through them, #2 and #3: the mora breaks on its nerve in two and a half minutes of
+  missile fire with one man dead (§6). N3: the nerve of a formed body under fire it cannot answer
+  and that cannot close (the record: hours; Xenophon's break on the approach of a fresh hoplite
+  body); U2: whether the javelin's near pass suppresses as a bullet's crack does.
+- #2, #3, #11 (as a test): no flight is run after the break (`[outcome] run_on_s` absent in this
+  file, as frozen; the dossier's flight into the sea is §2.9's missing exit). K5/T: a run_on after a
+  formed body's break for every close-order scenario with a pursuit in its record.
+- #6-#9: no sally (N3, §2.1).
+
+## 8. What the next builder of this era inherits
+
+From this pack, standing on classical: the light javelin as a J1 missile with every number sourced
+(docs/42 §28) and its look; the peltast as a skirmish chain of the classical drill (`doctrine
+peltast`, 23 keys over the hoplite's), usable for any javelin men (Sphacteria 425, the Thracians,
+Roman velites with Polybius's numbers); protection per army for hoplites and the pelta; the mora as
+a four-lochos formed body; the ground of the Corinthian plain as a formula from the SRTM profile.
+The next encounter of the era states only its forces, its ground and, where a source gives one, a
+different javelin or drill. What it cannot have yet: §2's nine items.

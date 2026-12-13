@@ -29,13 +29,13 @@ no code is keyed on a scenario's name.)
 | State | Rows |
 |---|---:|
 | general | 80 |
-| sourced | 114 |
+| sourced | 120 |
 | queued | 52 |
 | suspect | 39 |
-| **total** | **285** |
+| **total** | **291** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 91 of 285.)
+Queued and suspect together: 91 of 291.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -616,6 +616,19 @@ is inherited from 1916 with its rows; the napoleonic values restated in it are c
 | R6 | `unit.ottoman_platoon`: the 1916 German Zug restated, sections 30 m apart, men 4 m, spare 100, no grenades | one entry | D | FALLS Note (2nd Regiment); no Ottoman table reached | none | 1917-palestine | suspect (no Ottoman organisation reached) |
 | R7 | `doctrine.ottoman` rifle opening range 400 m, longest 2000 m | 2 keys | C | SCHV 1909 §132, §23 (docs/42 §29.1, A); the use for an Ottoman garrison C | none | 1917-palestine | sourced |
 | R8 | `beersheba-charge`: the main trench 3.8 km from the start, garrison 16 platoons + 5 MG crews (463), light 1.0 -> 0.07 from 16:54 to 17:48, the battery on Hill 1180 540-720 s at 8 rounds/min with the 18-pdr HE for the 13-pdr | scenario | B (distances, light: dossier) / D (counts, the fire) | docs/43 §11.3-§11.5 | none | that scenario | sourced (D: counts) |
+
+### 8o. Lechaeum 390 BC (E14, 2026-12-13; docs/54)
+
+Pack `390bc` on `classical`; every value set from sources before the first run, none fitted (docs/54 §5).
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| P1 | `390bc` weapons.toml "Peltast javelin": 0.35 kg, 22 m/s (the loop), `drag = "form"` Cd 1.3 on 18 mm, `aim = "elevation"` | no thrown weapon in classical | D (from B) / B (Cd) | docs/42 §28.1/§28.4: KLEJ ranges 31.7 / 49.2 m, Šmihel heads as cited, Polybius 6.22, SEO Fig. 10a | sources, before the first run | 390bc | sourced |
+| P2 | "Peltast javelin" dispersion 50 mrad, reload 3.5 s; javelins carried 3 (1 + 2 spare) | — | D (from B) / B / C | MILKS Table 2 (25 % at 10-15 m, 17 % at 20 m: derived); JUNK p. 190; docs/42 §28.4 (2-5), KON pp. 100, 109 (1-2) | sources | 390bc | sourced (re-use of thrown javelins not expressible: docs/54 §2.4) |
+| P3 | `390bc` `[protection.*]`: corslet dropped; aspis, aspis_lower, helmet, greaves restated with `armies = ["sparta", "athens"]`; pelta (peltasts) 0.6 / 60 J / 2 kg | classical corslet 0.6 / 60-70 J worn by every man | B (no corslet) / D (pelta) | KON p. 109; the pelta an estimate (Bertosa 2014 not reached) | sources | 390bc | sourced |
+| P4 | `390bc` doctrine peltast (child of classical:hoplite): open/max range 40/50 m, fire interval 3.5-6 s, fire_at_will_m 40, quick_m_s 2.5, reform_quiet_s 10; skirmish screen_m 100, interval_m 3, fire_m 40, retire_m 25, bound_m 50, commit never | the hoplite has no missile and no skirmish drill | D (orders A) | XEN 4.5.13, 4.5.15 (the orders); KLEJ (range) | sources | 390bc | sourced |
+| P5 | `390bc` formed: mora 576 in 4 lochoi; peltasts 1,500 (15 x 100, 14 in the chain), the slice's 500 + 100; Callias 600 | — | A / B / D | XEN 4.5.12; Sekunda as cited by BMCR; KON n. 52, pp. 94-95 | sources | 390bc | sourced |
+| P6 | `lechaeum-mora` knobs: ground formula from the SRTM profile, sea 1.0 / 2.5 m deep, chain 40 m off the path, the cut (600 s, 750 m of chain, no Callias) | scenario | D | docs/43 §8.3; docs/54 §3 (cost) | sources, cost | lechaeum-mora | sourced |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
