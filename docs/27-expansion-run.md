@@ -1256,3 +1256,55 @@ The three ground encounters in the original brief had landed before this pass. T
 - **Not known**: whether the frame claude.ai shows the artifact in runs WebAssembly and workers. The page says so in its status line if it does not.
 - **Limits found**: the measurement and the saved points run in Node on this machine only; under the load of the day each took about three times its own time. A saved point is about the size of the live state, so two of them cost more than the compressed recording of the same run: they buy the jump, not the storage.
 
+
+## 10. The run resumed (13 December, 14:57 UTC)
+
+The usage limit that stopped the run reset at 13:00 on 13 December. 9 h 50 min of the 24 hours
+were used; 14 h 10 min remain, so the run ends at about 05:10 on 14 December. The coordinator
+holds nine agents in flight, not twelve: twelve for ten hours is what met the limit.
+
+**What the twelve stopped agents left** (read from the history and the checkout at `1e4a04f`):
+
+| Stopped | State at the stop | Now |
+|---|---|---|
+| E9 Rorke's Drift 1879 | landed (`336e9ed`, `000f178`; docs/45): held out, 8 seeds, the post holds 1.00, the garrison never breaks, the Zulu break 0.25 at the edge of its band, opening range 195 m against 320-550 missed; its report was all that was missing | no successor; the gap it names (the opening range) is §8.11 of docs/37, with O2 |
+| E11 Haukila 1940 | landed (`b31bd8c`, `4d028a4`, `0468b7b`; docs/48): held out, 0 of 3 tested bands (the road never taken; no surprise is possible because a defend order is alert at t = 0); missing mechanisms ranked there | no successor; its list goes to the next wave |
+| V5 the viewer | `50298af` (WIP); another session completed the looks, the export and the gallery metadata on 12 December (`6d1cc39`, `3397322`, `64fc9e9`) | done by that session and by §9 |
+| K4 the map reader | `3716a44` (WIP); walls blocking by default switched on in the checkout, unmeasured, 21 scenario files edited | **K5** |
+| U1 suppression by near misses | docs/50 (`248d891`); four unlanded candidates under `refs/rb-agents/U1/` | **U2** |
+| X1 engineers' rates | nothing committed; the probe rate and its drill in the checkout | **X2** |
+| D3 one value per thing | `78f111a`; the next reconciliation in the checkout | **D4** |
+| N2 close order | `e4b2aa9` (four rules, off), `f7398c7`; a fifth (the screen of the front rank) and pack switches in the checkout; docs/41 §10-§13 unwritten | **N3** |
+| C1 ammunition and the wounded | nothing committed; three untracked files; another session built carrying, the litter and the aid post on 12 December (§8) | **C2**, ammunition only |
+| E12 Bénouville 1944 | nothing committed; the pack, the write-up and the ground generator untracked | **E13** |
+| I5 open order | `8b49bec` (WIP, unmeasured); another session narrowed the inheritance of orders (`7d9aa72`) | **I6** |
+| O1 senses | `509f682` (WIP: hearing on by default, no panel logged) | **O2** |
+
+Each successor has its predecessor's brief (kept in `~/.cache/rb-agents/briefs/`, taken from
+the coordinator's record) and one common sheet (`RESUME-COMMON.md` there): take stock in half
+an hour, land or put back what was left in the checkout, then the brief's tasks; three and a
+half hours.
+
+- **Started 14:57: K5, U2, X2, D4, N3, C2, E13, I6, O2.** K5 measures the walls flip first and
+  puts buildings with openings next (Ortona and La Haye Sainte wait on them). D4 adds the
+  seven directory packs to the lint: what each new pack had to restate is the run's measure of
+  "simpler". C2 holds the other session's care model against the sheet (docs/42 §24) and
+  builds ammunition. O2 measures what `509f682` switched on before anything else.
+- **14:58, a fault of the coordinator's, and its repair** (`e91d170`). `1a09b10` (the browser
+  host, 13 December) exported a function named `open`; the native build of that example, which
+  the test run compiles, rejects it, so no test could run at any commit since. Found by the
+  baseline test run at the start of this resumption (job 6232, 27 s); the exports now keep
+  their plain names only in the WebAssembly build. The test run at `e91d170` is in the queue.
+
+**The plan for the remaining hours** (the log below says what happened):
+
+| Hours of the run | Clock, UTC | What |
+|---|---|---|
+| 9:50-13:30 | 14:57-18:30 | the nine successors |
+| 13:30-17:30 | 18:30-22:30 | new encounters from the dossiers of docs/43, each data first and held out (Lechaeum 390 BC: javelin men against a column of spearmen; Beersheba 1917: a mounted charge on trenches; Ostend 1602: matchlock and pike at a breach; La Haye Sainte and Ortona when ammunition and openings have landed); G5, the generalisation pass: every rule that landed switched off, tried on every pack with the panel; second rounds where a successor's report asks |
+| 17:30-21:30 | 22:30-02:30 | the gaps the new encounters and Haukila showed, as general mechanisms; D5 pack defaults from D4's table; the kit from what the builders needed |
+| 21:30-24:00 | 02:30-05:10 | integration: the held-out panel of every pack at the final commit (`tools/panel heldout --runs 4 --force`, about 650 CPU-minutes, most of it on the remote workers), the gallery measured and published again, docs/28's count of queued and suspect rows, the next plan |
+
+Not in the plan until the user decides: indirect fire called by an observer and Long Tan (F1),
+the armour gunnery work (A4, its candidate under `refs/rb-agents/A4/`), and Outpost Snipe 1942
+(guns against tanks, next to A4's subject).
