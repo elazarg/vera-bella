@@ -44,6 +44,6 @@ another manifest.
 To make one recording portable, pass its exact `file` field to
 `tools/viewer-offline FILE --out replay.html`. The HTML contains the main viewer,
 catalogue, textures, opening cues and complete interactive replay. Open it in a
-recent WebGL 2 browser. It needs no local server. Linked films and other gallery
-entries are omitted. To verify the package transport, run
+recent WebGL 2 browser. It needs no local server. List additional filenames before `--out` for a portable gallery. The first entry
+opens automatically and the others are available with G. Linked films are omitted. To verify the package transport, run
 `python3 -B tools/test_viewer_stage.py`.

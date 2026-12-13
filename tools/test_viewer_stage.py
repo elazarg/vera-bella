@@ -30,7 +30,8 @@ class ViewerStageTest(unittest.TestCase):
                          opening={"time_s": 2, "chapters": [{"time_s": 4, "label": "</script>"}]})
             offline["STAGE"]["stage_replay"].__globals__["ROOT"] = directory
             page = offline["export"]({"entries": [entry, {"file": "other.json"}]}, entry)
-            encoded = re.search(r'const encoded = "([^"]+)"', page)[1]
+            pattern = r'const recordings = (.+);\n'
+            encoded = json.loads(re.search(pattern, page)[1])["gallery/full.json"]
             self.assertEqual(gzip.decompress(base64.b64decode(encoded)), payload)
             files = json.loads(re.search(r'const files = (.+);\n', page)[1])
             manifest = files["gallery/index.json"]
@@ -42,6 +43,15 @@ class ViewerStageTest(unittest.TestCase):
             self.assertNotIn("film", single)
             self.assertNotIn('"</script>"', page)
             self.assertNotIn('src="js/main.js"', page)
+
+            other = dict(file="more.json", bytes=2, pack={"id": "second"})
+            (gallery / "more.json").write_bytes(b"{}")
+            pair = offline["export"]({}, entry, other)
+            recordings = json.loads(re.search(pattern, pair)[1])
+            self.assertEqual(list(recordings), ["gallery/full.json", "gallery/more.json"])
+            self.assertEqual(base64.b64decode(recordings["gallery/more.json"]), b"{}")
+            with self.assertRaises(ValueError):
+                offline["export"]({}, entry, entry)
 
     def test_shared_films_are_staged_once_and_must_fit(self):
         import runpy
