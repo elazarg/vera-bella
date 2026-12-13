@@ -15,13 +15,16 @@
 //! names), `platform` (platform type names), `target` (true: range targets and guns only;
 //! false: vehicles only), `lost` (a vehicle hit on a vehicle knocked out then or later),
 //! `infantry` (a round fired by an infantry weapon), `unit` (a unit's name and everything
-//! under it; a trailing `*` matches a prefix), a place (`near` = a point and `within_m`, or
+//! under it; a trailing `*` matches a prefix), `billet` (e.g. ["PlatoonLeader",
+//! "PlatoonSergeant"]: the man the mark names as its doer or the one it happens to; `role` is the
+//! band's own key), a place (`near` = a point and `within_m`, or
 //! `area` = [x0, y0, x1, y1]), a range (`range_min_m` <= the mark's own range < `range_max_m`:
 //! a shot's to its aim point, a hit's, a sight's; marks without one are left out when either is
 //! given), and a window (`after`, `before`: times). A *point* is [x, y] in
 //! map metres, the name of a `[points]` entry of the scenario, or "objective". A *time* is a
-//! number of seconds, "start", "end", or a selection with `n` (the n-th mark, default 1) or
-//! `which = "last"`, or one of the derived times below.
+//! number of seconds, "start", "end", "end_met" (when the run's end rule was first met: the
+//! run went on `run_on_s` after it, docs/11 §4; none if no rule was met), or a selection with
+//! `n` (the n-th mark, default 1) or `which = "last"`, or one of the derived times below.
 //!
 //! Derived times: `event = "condition"` (the first sample at which a side's or unit's men in a
 //! `state`, in a place, or moved more than `moved_m` from where they began, are at least or at
@@ -39,7 +42,10 @@
 //! - `event_count` (selection, `distinct` (count men, not marks), `weight = "rounds"`, `per` =
 //!   "run" (default), "man" (per man of the side's strength) or a selection (the ratio of the
 //!   two counts, pooled), `peak_window_s` (the highest count in any window that long, per run)):
-//!   mean. Also over every scenario of a pack (a band without `scenario`: the pack's battles and
+//!   mean; `missing = "drop"`: runs in which a time of the window (`after`, `before`) does not
+//!   exist are left out (default: they count nothing), e.g. the losses of a side after the end
+//!   rule was met, the pursuit (`event = "casualty"`, `side`, `after = "end_met"`,
+//!   `missing = "drop"`, docs/38 §15.4). Also over every scenario of a pack (a band without `scenario`: the pack's battles and
 //!   vignettes pooled, drills left out), with no `side` (the attacker differs between
 //!   scenarios) and no named point: e.g. the share of rifle and LMG rounds fired under 183 m.
 //! - `event_value` (selection, `value` = "range" (default: the mark's own range), "gap_enemy" or
@@ -179,9 +185,11 @@ fn event_count(c: &Ctx, b: &Band) -> Stat {
     if let Some(w) = num(b.args, "peak_window_s") {
         return mean(c.runs.iter().map(|r| { let e = Env::new(c, b, r); peak(&e.select(&sel), w) }).collect())
     }
+    let drop = b.args.get("missing").and_then(Value::as_str) == Some("drop");
     let (mut num, mut den) = (0.0, 0.0);
     for r in c.runs {
         let e = Env::new(c, b, r);
+        if drop && [&sel.after, &sel.before].into_iter().flatten().any(|t| e.time(t).is_none()) { continue }
         num += count(&e.select(&sel), distinct, rounds);
         den += match b.args.get("per") {
             Some(Value::Table(t)) => { let s2 = Sel::parse(t).unwrap_or_else(|e| super::fail(e)); count(&e.select(&s2), flag(t, "distinct"), t.get("weight").and_then(Value::as_str) == Some("rounds")) }
@@ -284,7 +292,7 @@ fn place(t: &Table) -> Result<Option<Place>, String> {
 
 /// A time (see the module's doc).
 #[derive(Clone, Debug)]
-enum TimeRef { At(f64), Start, End, Marks(Box<Sel>, Pick), Cond(Box<Cond>), StallStart(Box<Stall>), StallEnd(Box<Stall>) }
+enum TimeRef { At(f64), Start, End, EndMet, Marks(Box<Sel>, Pick), Cond(Box<Cond>), StallStart(Box<Stall>), StallEnd(Box<Stall>) }
 #[derive(Clone, Debug)]
 enum Pick { Nth(usize), Last, ShareOfSide(f64) }
 
@@ -294,8 +302,9 @@ impl TimeRef {
             Value::Num(_) => v.f64().map(TimeRef::At).ok_or_else(|| "a time in seconds must be a number".to_string()),
             Value::Str(s) if s == "start" => Ok(TimeRef::Start),
             Value::Str(s) if s == "end" => Ok(TimeRef::End),
+            Value::Str(s) if s == "end_met" => Ok(TimeRef::EndMet),
             Value::Table(t) => TimeRef::of_table(t),
-            _ => Err("a time is seconds, \"start\", \"end\" or an inline table naming an event".into()),
+            _ => Err("a time is seconds, \"start\", \"end\", \"end_met\" or an inline table naming an event".into()),
         }
     }
     fn of_table(t: &Table) -> Result<TimeRef, String> {
@@ -338,6 +347,8 @@ struct Sel {
     lost: Option<bool>,
     infantry: Option<bool>,
     unit: Option<String>,
+    /// Billets (rb-core `Billet as u8`) of the man the mark names (`who`).
+    roles: Vec<u8>,
     /// For notes: any of these texts as a part of the note.
     text: Vec<String>,
     place: Option<Place>,
@@ -372,6 +383,7 @@ impl Sel {
             rounds: strings(t, "round")?, platforms: strings(t, "platform")?,
             target: opt_bool("target")?, lost: opt_bool("lost")?, infantry: opt_bool("infantry")?,
             unit: t.get("unit").map(|v| v.as_str().map(str::to_string).ok_or("unit: a unit's name")).transpose()?,
+            roles: strings(t, "billet")?.iter().map(|r| rb_core::org::Billet::from_name(r).map(|b| b as u8).ok_or(format!("billet {r:?}: one of PlatoonLeader, SquadLeader, Rifleman, ... (rb-core Billet)"))).collect::<Result<_, _>>()?,
             text: strings(t, "text")?,
             place: place(t)?,
             range: match (t.get("range_min_m"), t.get("range_max_m")) {
@@ -426,6 +438,7 @@ fn count_args(t: &Table) -> Result<(), String> {
     Sel::parse(t)?;
     match t.get("per") { None => {}, Some(Value::Str(s)) if s == "run" || s == "man" => {}, Some(Value::Table(p)) => { Sel::parse(p)?; }, Some(_) => return Err("per: \"run\", \"man\" or an inline table naming an event".into()) }
     if let Some(w) = t.get("weight") { if w.as_str() != Some("rounds") { return Err("weight: \"rounds\"".into()) } }
+    if let Some(m) = t.get("missing") { if m.as_str() != Some("drop") { return Err("missing: \"drop\" (runs without the window's times are left out)".into()) } }
     Ok(())
 }
 fn value_args(t: &Table) -> Result<(), String> {
@@ -517,6 +530,7 @@ impl<'a> Env<'a> {
                 let u = if m.kind == Kind::KnockedOut { rec.platforms.get(m.who as usize).map_or(NONE, |p| p.unit) } else { rec.person_unit.get(m.who as usize).copied().unwrap_or(NONE) };
                 if !us.iter().any(|&top| rec.under(u, top)) { return false }
             }
+            if !s.roles.is_empty() && (vehicle || m.kind == Kind::Burst || !rec.person_billet.get(m.who as usize).is_some_and(|b| s.roles.contains(b))) { return false }
             if let Some(p) = &s.place { if !self.place_of(m).is_some_and(|x| self.inside(p, x)) { return false } }
             if let Some((lo, hi)) = s.range { let v = m.v as f64; if !(v.is_finite() && v >= lo && v < hi) { return false } }
             true
@@ -533,6 +547,7 @@ impl<'a> Env<'a> {
             TimeRef::At(x) => Some(*x),
             TimeRef::Start => Some(0.0),
             TimeRef::End => Some(self.r.duration_s),
+            TimeRef::EndMet => self.r.rec.end_met_s,
             TimeRef::Marks(s, pick) => {
                 let ms = self.select(s);
                 match pick {
@@ -746,7 +761,9 @@ mod tests {
     /// Two attackers (men 0, 1) come down x = 100 from y = 0 to y = 100 by t = 30, lie
     /// there to t = 80 and go on to y = 180 by t = 90; man 1 is hit and down at t = 40. Two
     /// defenders (2, 3; units Def/1, Def/2) hold y = 200; man 3 routs at t = 60 and runs to y = 260
-    /// by t = 70; man 2 gives himself up at t = 95. Samples every 10 s.
+    /// by t = 70; man 2 gives himself up at t = 95. The end rule was first met at t = 30 (the run
+    /// went on to 100); the defenders' leader gives a word of command (code 5) at t = 50.
+    /// Samples every 10 s.
     fn run() -> RunSummary {
         let ts: Vec<f64> = (0..=10).map(|k| 10.0 * k as f64).collect();
         let ya = |t: f64| if t <= 30.0 { t * 100.0 / 30.0 } else if t <= 80.0 { 100.0 } else { 100.0 + 80.0 * ((t - 80.0) / 10.0).min(1.0) };
@@ -763,8 +780,12 @@ mod tests {
         let mut hit = mk(40.0, Kind::Hit, 1, 2, 100.0); hit.cause = 0; hit.other = 1; hit.class = 4;
         let mut cas = mk(40.0, Kind::Casualty, 0, 1, f32::NAN); cas.cause = 0; cas.other = 2;
         let mut rout = mk(60.0, Kind::Nerve, 1, 3, 0.0); rout.item = 3;
+        let mut word = mk(50.0, Kind::Said, 1, 2, f32::NAN); word.item = 0;
         let rec = Record {
-            marks: vec![shot, shot2, hit, cas, rout, mk(95.0, Kind::Surrendered, 1, 2, f32::NAN)],
+            marks: vec![shot, shot2, hit, cas, word, rout, mk(95.0, Kind::Surrendered, 1, 2, f32::NAN)],
+            person_billet: vec![rb_core::org::Billet::Rifleman as u8, rb_core::org::Billet::PlatoonLeader as u8, rb_core::org::Billet::PlatoonLeader as u8, rb_core::org::Billet::Rifleman as u8],
+            texts: vec!["Voice → Unit(2): Code 5".into()],
+            end_met_s: Some(30.0), end_rule: "test rule".into(),
             person_side: vec![0, 0, 1, 1], person_unit: vec![0, 0, 2, 3],
             units: vec![("Att".into(), NONE), ("Def".into(), NONE), ("Def/1".into(), 1), ("Def/2".into(), 1)],
             track: tr, ..Default::default()
@@ -775,13 +796,15 @@ mod tests {
     }
 
     /// The value of a band written as TOML (its metric and arguments) over the run above.
-    fn value(band: &str) -> f64 {
+    fn value(band: &str) -> f64 { value_on(band, run()) }
+
+    /// The same over a given run.
+    fn value_on(band: &str, r: RunSummary) -> f64 {
         let src = format!("[[band]]\nlabel = \"x\"\nlo = 0.0\nhi = 1.0\nsource = \"test\"\ngrade = \"T\"\n{band}\n");
         let pack: &'static rb_data::Pack = Box::leak(Box::new(rb_data::Pack::from_files(&[("pack.toml", "id = \"t\"\ntitle = \"t\"\n"), ("validation.toml", Box::leak(src.into_boxed_str()))]).unwrap()));
         let b = rb_data::bands::bands(pack).unwrap().remove(0);
         let m = super::super::find(b.metric).unwrap();
         if let Some(Err(e)) = m.args.map(|f| f(&b)) { panic!("{e}") }
-        let r = run();
         let runs = vec![&r];
         let shown = RefCell::new(vec![]);
         (m.value)(&Ctx { runs: &runs, attacker: rb_core::Side(0), oro: &[], shown: &shown }, &b).value()
@@ -817,6 +840,30 @@ mod tests {
         close("metric = \"event_count\"\nevent = \"shot\"\nrange_max_m = 183\nweight = \"rounds\"\nper = { event = \"shot\", weight = \"rounds\" }", 1.0 / 6.0);
         close("metric = \"event_count\"\nevent = \"shot\"\nrange_min_m = 183", 1.0);
         close("metric = \"event_count\"\nevent = \"shot\"\nrange_min_m = 150\nrange_max_m = 200", 1.0);
+    }
+
+    /// The end rule's time (`end_met`) as a window: the losses after it (a pursuit), the time
+    /// since it; a run in which no rule was met counts nothing, or is left out with
+    /// `missing = "drop"`. Words of command and orders are read as messages (`said`).
+    #[test]
+    fn after_the_end_rule_and_messages() {
+        close("metric = \"event_count\"\nevent = \"casualty\"\nside = \"attacker\"\nafter = \"end_met\"", 1.0);
+        close("metric = \"event_count\"\nevent = \"casualty\"\nside = \"attacker\"\nbefore = \"end_met\"", 0.0);
+        close("metric = \"event_count\"\nevent = \"casualty\"\nside = \"attacker\"\nafter = \"end_met\"\nper = \"man\"\nmissing = \"drop\"", 0.5);
+        close("metric = \"event_time\"\nevent = \"surrendered\"\nsince = \"end_met\"", 65.0);
+        let mut unmet = run();
+        unmet.rec.end_met_s = None;
+        let band = "metric = \"event_count\"\nevent = \"casualty\"\nside = \"attacker\"\nafter = \"end_met\"";
+        assert_eq!(value_on(band, unmet.clone()), 0.0);
+        assert!(value_on(&format!("{band}\nmissing = \"drop\""), unmet).is_nan());
+        close("metric = \"event_count\"\nevent = \"said\"\ntext = \"Code 5\"\nside = \"defender\"", 1.0);
+        close("metric = \"event_time\"\nevent = \"said\"\ntext = \"Code 5\"", 50.0);
+        close("metric = \"event_count\"\nevent = \"said\"\ntext = \"Order Assault\"", 0.0);
+        // a billet: the attackers' platoon leader (man 1) is the attacker's casualty; the
+        // defenders' (man 2) gave himself up
+        close("metric = \"event_count\"\nevent = \"casualty\"\nbillet = [\"PlatoonLeader\", \"PlatoonSergeant\"]\nrole = \"held_out\"", 1.0);
+        close("metric = \"event_count\"\nevent = \"surrendered\"\nbillet = \"PlatoonLeader\"\nbefore = 90", 0.0);
+        close("metric = \"event_count\"\nevent = \"shot\"\nbillet = \"Rifleman\"", 1.0);
     }
 
     /// The pack-wide form of `event_count` takes no side and no named point.

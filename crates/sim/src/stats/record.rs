@@ -196,6 +196,8 @@ pub struct Record {
     pub marks: Vec<Mark>,
     pub person_side: Vec<u8>,
     pub person_unit: Vec<u32>,
+    /// Each man's billet (rb-core `Billet as u8`: his role in the unit, e.g. a platoon leader).
+    pub person_billet: Vec<u8>,
     /// Each unit's name and parent (`NONE`: a top unit).
     pub units: Vec<(String, u32)>,
     pub platforms: Vec<PlatformInfo>,
@@ -231,6 +233,7 @@ pub fn record(w: &World, stats: &Stats) -> Record {
     let mut r = Record {
         person_side: w.persons.iter().map(|p| p.side.0).collect(),
         person_unit: w.persons.iter().map(|p| p.unit.0).collect(),
+        person_billet: w.persons.iter().map(|p| p.billet as u8).collect(),
         units: w.units.iter().map(|u| (u.name.clone(), u.parent.map_or(NONE, |p| p.0))).collect(),
         platforms: w.platforms.iter().map(|pl| PlatformInfo { ty: w.catalogue.platform(pl.ty).name.to_string(), side: pl.side.0, unit: pl.unit.map_or(NONE, |u| u.0), target: pl.target }).collect(),
         rounds: w.catalogue.rounds.iter().map(|x| RoundInfo { name: x.name.to_string(), infantry: x.weapon.is_some() }).collect(),
@@ -425,6 +428,7 @@ mod tests {
         assert_eq!((r.marks[4].cause, r.marks[4].other, r.marks[5].cause), (3, 0, 3));
         assert_eq!((r.marks[6].item, r.marks[6].v), (3, 0.0));
         assert_eq!(r.person_side.len(), w.persons.len());
+        assert_eq!(r.person_billet, w.persons.iter().map(|p| p.billet as u8).collect::<Vec<_>>());
     }
 
     /// The track samples at its interval, interpolates between samples and keeps the last.
