@@ -3,7 +3,7 @@ import { BIO, LOOK, M, SCENE, Selection, TER, depthRange, showMarkers, speed, tN
 import { SIDES, TUNE } from './config.js';
 import { bsearch, clamp, gauss, h2, lerp, mix3 } from './math.js';
 import { NERVE_DOT, footDepth } from './decode.js';
-import { PS, cloudAt, lastBefore, personAt, sampleAt } from './query.js';
+import { PS, cloudAt, groundMoving, lastBefore, personAt, sampleAt } from './query.js';
 import { VP, cam, camF, camR, camU, project, sunDir, sunOff, updateCamera } from './camera.js';
 import { SHM, bindShadow, renderShadow, updateShadow } from './shadow.js';
 import { AI, GAITS, NA, NCRAWL, NWALK, SPR, gaitPhase } from './sprites.js';
@@ -128,7 +128,7 @@ function buildFrame() {
     // What the sim says he is doing (render/SCHEMA.md frames2): a man who moves is drawn in a gait,
     // whatever his status, so no static pose ever slides over the ground.
     let post = st.posture, pace = st.pace;
-    const moving = st.status < 3 && st.speed > (down ? 0.25 : 0.35); // the down shuffle off at ~0.4 m/s
+    const moving = groundMoving(st);
     if (moving && pace === 0 && s1 > s0) { const kb = M.K[s1 * M.np + i]; post = kb & 3; pace = (kb >> 6) & 7; } // he sets off within this sample: his posture on the way
     if (moving && post === 2 && pace !== 1 && st.speed > 1.0) post = 0; // faster than any crawl: up and rushing between samples
     const flatNow = post === 2 || (down && !moving);

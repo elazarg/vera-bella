@@ -222,7 +222,10 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 let st = if p.body.dead { 3 } else if p.is_casualty() { 2 } else if p.body.is_wounded() { 1 } else { 0 };
                 let nv = p.nerve.state.code() as i64;
                 let po = match p.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 };
-                let mv = if !p.moving() { 0 } else { match p.pace { Pace::Crawl => 1, Pace::Walk => 2, Pace::Quick => 3, Pace::Rush => 4 } };
+                // A slow self-propelled crawl can fall below the 0.2 m/s
+                // activity threshold. Preserve it for replay interpolation.
+                let crawling = p.pace == Pace::Crawl && p.move_to.is_some() && p.vel.len() > 1e-6;
+                let mv = if !p.moving() && !crawling { 0 } else { match p.pace { Pace::Crawl => 1, Pace::Walk => 2, Pace::Quick => 3, Pace::Rush => 4 } };
                 let lod = (w.unit(p.unit).fidelity == rb_core::org::Fidelity::Element) as i64;
                 let busy = match p.busy { Busy::Free => 0, Busy::Reloading { .. } => 1, Busy::ClearingStoppage { .. } => 2, Busy::Speaking { .. } => 3, Busy::Throwing { .. } => 4, Busy::Treating { .. } => 5, Busy::ChangingPosture { .. } => 6 };
                 let sup = (p.nerve.suppression * 4.0).round().clamp(0.0, 15.0) as i64;

@@ -263,6 +263,17 @@ pub const CROUCH_SPEED_F: f64 = 0.6;
 pub const SWITCH_WEAPON_S: f64 = 3.0;
 pub fn base_speed(p: Pace) -> f64 { match p { Pace::Crawl => 0.4, Pace::Walk => 1.5, Pace::Quick => 2.7, Pace::Rush => 4.2 } }
 
+/// Apply the same physical limit to a new request and to an existing trip.
+fn foot_pace(gait: Gait, requested: Pace) -> Option<Pace> {
+    match (gait, requested) {
+        (Gait::Immobile, _) => None,
+        (Gait::Crawl, _) => Some(Pace::Crawl),
+        (Gait::Walk, Pace::Quick | Pace::Rush) => Some(Pace::Walk),
+        (Gait::Quick, Pace::Rush) => Some(Pace::Quick),
+        _ => Some(requested),
+    }
+}
+
 /// Metabolic rate while walking with a load, W (Pandolf, Givoni & Goldman 1977).
 /// m body kg, l load kg, v m/s, grade %, eta terrain factor (1.0 treadmill … 1.5 light brush … 2.1 swamp).
 pub fn pandolf_w(m: f64, l: f64, v: f64, grade_pct: f64, eta: f64) -> f64 {
@@ -819,15 +830,8 @@ impl Sim {
                 // His wounds and blood loss give the fastest gait left to him (rb-effects `body`
                 // GAIT, docs/17 §7): a man who cannot walk crawls, one who cannot run walks.
                 let gait = p.body.capacities.gait;
-                if gait == Gait::Immobile { return self.refuse(who, "immobile") }
+                let Some(mut pace) = foot_pace(gait, pace) else { return self.refuse(who, "immobile") };
                 let to = self.w.terrain.clamp(to);
-                let mut pace = pace;
-                pace = match gait {
-                    Gait::Crawl => Pace::Crawl,
-                    Gait::Walk if pace != Pace::Crawl => Pace::Walk,
-                    Gait::Quick if pace == Pace::Rush => Pace::Quick,
-                    _ => pace,
-                };
                 if nerve == NerveState::Pinned && pace != Pace::Crawl {
                     // A pinned man will crawl, not get up (unless the move takes him away from the fire).
                     let away = p.belief.threat_bearing.map_or(false, |b| (to - p.pos).dot(V2::from_angle(b)) < 0.0);
@@ -1366,6 +1370,27 @@ impl Sim {
             let i = i as usize;
             let p = &self.w.persons[i];
             if self.w.units[p.unit.0 as usize].fidelity != Fidelity::Entity && p.carrying.is_none() { continue }
+            // Capacity can change between decisions. Never take a step using
+            // the old gait, including the tick in which a crawl must begin.
+            if p.move_to.is_some() && p.body.capacities.gait != Gait::Run
+                && (self.w.riders.is_empty() || self.w.mounted(p.id).is_none())
+            {
+                match foot_pace(p.body.capacities.gait, p.pace) {
+                    None => self.w.persons[i].move_to = None,
+                    Some(pace) => {
+                        let p = &mut self.w.persons[i];
+                        p.pace = pace;
+                        if pace == Pace::Crawl && p.posture != Posture::Prone {
+                            let id = p.id;
+                            self.change_posture(id, Posture::Prone);
+                            self.w.persons[i].vel = V2::ZERO;
+                            self.book_energy(i, 0., 0., dt);
+                            continue
+                        }
+                    }
+                }
+            }
+            let p = &self.w.persons[i];
             let can_move = p.body.can_act() && p.body.capacities.can_move() && !matches!(p.busy, Busy::ChangingPosture { .. } | Busy::Treating { .. } | Busy::Throwing { .. })
                 && (self.w.riders.is_empty() || !self.trapped(i));
             let handle = litter.as_ref().and_then(|m| m.ids.iter().position(|&id| id == i));

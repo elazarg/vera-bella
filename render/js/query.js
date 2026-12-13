@@ -30,4 +30,11 @@ function cloudAt(c, t) {
   return { x: lerp(a.x, b.x, fr), y: lerp(a.y, b.y, fr), sig: lerp(a.sig, b.sig, fr), h: lerp(a.h, b.h, fr), dep: lerp(a.dep, b.dep, fr), fade };
 }
 
-export { PS, cloudAt, lastBefore, personAt, sampleAt };
+export { PS, cloudAt, groundMoving, lastBefore, personAt, sampleAt };
+
+// Slow crawls can advance less than one position quantum between samples.
+// Trust the exported pace. The gait phase itself advances with distance.
+function groundMoving(st) {
+  return st.status < 3 && ((st.posture === 2 && st.pace === 1)
+    || st.speed > (st.status >= 2 ? 0.25 : 0.35));
+}

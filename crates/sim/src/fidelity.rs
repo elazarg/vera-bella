@@ -288,6 +288,13 @@ impl AbleGrid {
 fn attention(sim: &Sim, u: UnitId) -> Option<&'static str> {
     if sim.unit_has_carry(u) { return Some("casualty carry") }
     let unit = sim.w.unit(u);
+    // Station keeping can require quick time. A living member who
+    // cannot keep that gait needs individual steps, even on a quiet march.
+    if unit.members.iter().any(|&m| {
+        let p = sim.w.person(m);
+        p.body.capacities.gait < rb_core::body::Gait::Quick && p.can_act()
+            && (sim.w.riders.is_empty() || sim.w.mounted(m).is_none())
+    }) { return Some("mobility") }
     let near = |at: V2, r: f64| unit.members.iter().any(|&m| sim.w.person(m).pos.dist_le(at, r));
     if sim.seats.iter().any(|&s| sim.w.person(s).unit == u || near(sim.w.person(s).pos, sim.policy.seat_m)) { return Some("seat") }
     if sim.lod.focus.iter().any(|f| near(f.at, f.radius_m)) { return Some("focus") }
@@ -390,7 +397,8 @@ fn disaggregate(sim: &mut Sim, u: UnitId) {
         let p = sim.w.person_mut(m);
         if p.carrying.is_some() { continue } // detached: was simulated individually throughout
         p.vel = V2::ZERO;
-        p.move_to = go.filter(|_| p.can_act()).map(|(at, d)| p.pos + (d - at));
+        // No new self-propelled march for someone who cannot walk.
+        p.move_to = go.filter(|_| p.can_act() && p.body.capacities.can_walk()).map(|(at, d)| p.pos + (d - at));
     }
     // Members did not perceive while the unit was an Element: the leader perceived for it
     // (element-level perception). Their beliefs are seeded from his: the enemy picture, fire
