@@ -212,11 +212,33 @@ for the officer's order): I6's.
 The table is in no pack: every run is unchanged by construction (the layer returns at once
 without it: `Soldier::step` reads `self.doc.supply`, None). Checked by `rb fingerprint` of
 hedgerow, lanzerath, raid-1916, maida-1806, valley-of-tears-crisis, seed 1, de83206 (the rule)
-against its parent 2738572: PENDING.
+against its parent 2738572 (state mode, the first 300 s, queue jobs 6886 and 6887):
+**identical**, every scenario and the total (ee0cf753297ab669cf6ad34e1fc15787).
 
 ### 4.3 Switched on in the 1944 pack (measured, not landed)
 
-PENDING
+The table of §2 with the values in `~/.cache/rb-agents/C2/us-supply.toml`, appended to
+data/eras/1944/doctrine/us.toml in a commit that was built and run but not landed (40bec04,
+on ba36380). The German doctrine of the pack takes every US key it does not state
+(`parent = "us"`), so the table switches the rule on for both armies; a German table of its
+own, or `drop = ["supply"]`, would be needed to keep them apart. `carrier_roles` has no effect
+in any 1944 battle: none has a man of an AmmoBearer role in a headquarters.
+
+| | hedgerow, seed 1 | lanzerath, seed 1 |
+|---|---|---|
+| defenders out of rounds at 30 min, off → on | 22 of 34 → 1 of 34 | 13 of 22 → 3 of 22 |
+| defenders' rounds a man, off → on | 134 → 110 | 136 → 208 |
+| rounds passed man to man (counts that rose in the replay) | German 128 (15 hand-overs, mostly an MG's assistant to its gunner), US 83 | US 219 (6), German 317 (16) |
+| `validate --only`, 4 runs: incapacitated attacker / defender, off → on | 10.8 / 0.8 → 9.8 / 1.2 | 33.2 / 3.0 → 33.8 / 2.8 |
+| bands | (none of its own under `--only`) | frontal assaults fail ok → ok; losses ratio ok → ok; US incapacitated in the frontal phase (held out) MISS 3.00 → MISS 2.75 |
+
+What moved it: mostly the economy and the hold (fire only at an enemy seen now, at half the
+rate, below 30 rounds; the last 5 held for 50 m), which keep the hedgerow Germans in rounds;
+at Lanzerath the US gunners took the rounds of their casualties and fired more. No band
+changed status. **Not switched on**: two battles and four runs each are not the panel the
+rule must pass (docs/27 §1.4); the panel of the 1944 pack (and 1916, 1973) before and after was
+started and cancelled when the queue held 60-110 jobs and the listing job alone had not started
+after 15 minutes. The request is in §6.
 
 ## 5. What La Haye Sainte would need
 
@@ -257,4 +279,28 @@ The drill of one company at a wall (the brief's last item) was not built in this
 
 ## 6. What is left
 
-PENDING
+In order:
+
+1. **The panel, then the switch.** `tools/panel run --rev <HEAD with the 1944 table> --runs 4
+   --budget-cpu-min 0 --only-pack 1944,1916,1973,1943-pacific` against the same at HEAD (about
+   45 CPU-minutes each, docs/27 §5); the 1944 table is ready (§4.3); 1916 and 1973 need their own
+   values (FSPB 1914 §33 for the British carriers; no held reserve is sourced for 1916 or 1973,
+   so `economy_rounds` there is D).
+2. **The rate of fire by order** (I6, infantry doctrine): the drill shows a squad with a target
+   in view fires its whole load in five minutes at the doctrine's sustained interval; the
+   leader's rate of fire (slow, deliberate, rapid; held for a target worth the round) is the
+   missing rule, and the defences of hedgerow and lanzerath run dry within the half hour
+   because of it (§1.1).
+3. **A request carried to the rear** by a runner (`Report::Ammo` to a headquarters, a carrier
+   party there answering) and the delay of an echelon (docs/42 §25.4 `resupply_delay_s`):
+   needed for Culp's Hill, Goose Green, Hougoumont's tumbril; not for La Haye Sainte.
+4. **The reorganisation's "redistribute ammunition"** (FM 7-10 1949 ¶48): the lines for I6 are
+   in the final report of C2: the squad or platoon leader's reorganisation sets a time during
+   which `Supply::step` levels at any count instead of `level_below`.
+5. **Care:** the decision rule of docs/42 §24.4 rules 2-5 on top of the other session's
+   `Act::Carry` (C1's draft in `~/.cache/rb-agents/C2/c1-care.rs`); the litter speed and the
+   round trip read in a drill against 1.1 m/s and ≥ 20 min; the aid post's distance as a
+   doctrine key replacing the 200 m of docs/17 §7.
+6. **La Haye Sainte**: the wall drill of one KGL company (§5) and the scenario, built blind.
+7. **Night**: men firing at sounds and muzzle flashes, and area fire on a front at night, so
+   that the night rate of docs/42 §25.1 (2-4 times the day's) can come out (§1.1).
