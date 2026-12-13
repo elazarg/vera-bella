@@ -1,0 +1,31 @@
+# Copied from hoplites.toml. Both counts include the two generated leaders.
+
+[formed.thyrea_argos]
+army = "ridge"
+name = "Argos at Thyrea"
+source = "Herodotus 1.82 for total only. Classical pack proxy for organization."
+weapon = "Dory and aspis"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["Lochos"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 298
+names = { PlatoonLeader = "Lochagos", Rifleman = "Hoplite" }
+staff_names = { PlatoonLeader = "Strategos" }
+
+[formed.thyrea_sparta]
+army = "plain"
+name = "Sparta at Thyrea"
+source = "Herodotus 1.82 for total only. Classical pack proxy for organization."
+weapon = "Dory and aspis"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["Lochos"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 298
+names = { PlatoonLeader = "Lochagos", Rifleman = "Hoplite" }
+staff_names = { PlatoonLeader = "Strategos" }

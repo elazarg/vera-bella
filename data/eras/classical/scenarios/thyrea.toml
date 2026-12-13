@@ -1,0 +1,46 @@
+# See docs/research/thyrea/protocol.md for the pre-run choices.
+name = "thyrea"
+order = 902
+status = "wip"
+title = "Thyrea · The contest of the 600"
+subtitle = "Archaic Greece · Argos and Sparta · Herodotus 1.82"
+section = "history"
+group = "Classical Greece"
+summary = "Two parties of 300 meet without their larger armies. This four-minute experiment uses a later Classical proxy and an authored flat field."
+wind = [0, 0]
+
+[gallery]
+limit_s = 240
+seeds = 1
+
+[map]
+size_m = [200, 240]
+cell_m = 2
+
+[[force]]
+label = "Argos"
+formed = "thyrea_argos"
+at = [100, 60]
+facing = "north"
+order = { task = "assault", to_y = 180 }
+
+[[force]]
+label = "Sparta"
+formed = "thyrea_sparta"
+at = [100, 180]
+facing = "south"
+order = { task = "assault", to_y = 60 }
+
+# Schema labels only. No scoring or victory condition.
+[outcome]
+kind = "attack"
+attacker = "ridge"
+objective = [100, 120]
+
+[[outcome.end]]
+result = "time_limit"
+after_s = 240
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

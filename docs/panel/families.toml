@@ -53,3 +53,6 @@ italy-mouse-hole = { selection="drill", members=["1943-italy/drill-mouse-hole"] 
 # All October 14 sectors count as one cluster when evaluating transfer.
 sinai-central-1973-10-14 = { selection="purposeful", members=["1973/hamutal-talisman", "1973/talisman-421", "1973/sinai-central-1973-10-14", "1973/sinai-october-14", "1973/wadi-mabouk"] }
 nafakh = { selection="purposeful", members=["1973/nafakh", "1973/nafah", "1973/nafakh-1973-10-07"] }
+
+# Narrative demonstration, first simulation exposed.
+thyrea = { selection="purposeful", members=["classical/thyrea"] }
