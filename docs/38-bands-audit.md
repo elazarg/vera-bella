@@ -1925,3 +1925,51 @@ but the Maida history before bbc00d3 is in another currency.
 - **Ammunition** (§15.4): the "low"/"out" summary in comms and `Event::Resupplied` (C2's request).
 - **Bénouville** first scored by the panel in the final run (the proof stopped on `bridge_c`,
   fixed by E13 in 004bcd3).
+
+### 15.7 Late findings from the builders (coordinator, 18:30)
+
+**`attacker_breaks` / `defender_breaks` were a trap.** Both read the line log of formed bodies
+(rb-sim `linefight`), which the kernel keeps only when the pack has black-powder weapons
+(`kernel::musket::line_probe`, `smoke_kg`), and which counts men broken, not men taken. In a pack
+without black powder they read 0 in every run by construction; in one with it, a garrison that
+gives itself up is not a break. Three builders fell into it today (N2/N3's cavalry square, E13's
+Bénouville, E15's Beersheba #2). Since this pass the two metrics have **no value (NaN)** in a
+scenario where no run kept a line log, so a band cannot be met or missed by construction; the
+general form is `side_broke` (any era, from the record, men routed or taken). Test: in
+`after_the_end_rule_and_messages`. The bands that used them on a side the log cannot see, whose
+stored scores are wrong:
+
+| Pack: band | Metric | Role | What its stored value was |
+|---|---|---|---|
+| 1415 agincourt-centre: "French first division collapses" | attacker_breaks | held out | 0 by construction (no black powder in 1415): a miss in 693c8c5 that measured nothing; now no value until it reads `side_broke` |
+| 1982 goose-green-darwin-hill: "A Coy goes to ground but does not break" | attacker_breaks | held out | 0 by construction: would be met by construction; now no value |
+| 1917-palestine beersheba-charge: "the charging regiments do not break" | attacker_breaks | held out | as Goose Green (E15's first result counted it met) |
+| napoleonic hougoumont-1815: "wood garrison driven out" | defender_breaks | fitted | black powder, so the log is kept, but a garrison taken in the wood is not counted (taken = 0) |
+| 1863 little-round-top(-real), napoleonic quatre-bras-1815 | defender_breaks | fitted | formed lines in black-powder packs: what the metric was built for |
+
+Lines for the owners (not mine): 1415 (J1/N2), 1982 (E8), 1917-palestine (E15): `metric =
+"side_broke"`, `side = "attacker"`, `share = 0.5` in place of `attacker_breaks`, range unchanged
+(the measurement, not the band, changes: the score after it is a first value, not a re-score).
+
+**Beersheba #16 (`state = "able"` added).** The default state of a condition is already `"able"`
+(`Cond::parse`, since T2's 796f40c): the addition changes nothing, and the NaN on 8 seeds has
+another cause. "Able" (rb-sim record: can act, not a casualty, not routed) includes men pinned
+or shaken in the trench: a garrison that is pinned but neither hit, routed nor taken keeps the
+count above 0, so the time never comes. That is a reading of the model (the garrison does not
+give itself up when ridden over), not of the measure; E15 to re-run before reading it.
+
+**Wanted forms.** A count of horses killed: `horses_killed` (new, rb-harness `validate/cavalry.rs`:
+the attacker's horses killed by fire, mean per run; Beersheba #15 is then `metric =
+"horses_killed"`, 45-110). A grade as two letters (value and attribution, as the dossiers give
+them): not built; the reader takes one `grade`; the convention until it is, as E15's files already
+do, is the weaker letter in `grade` and the pair in a comment. Building it means rb-data `bands`
+reading `grade = "B/C"` and every consumer of the grade (tools/panel, pack-lint) choosing one: a
+change of format for the next measures agent.
+
+**Beersheba in the final run.** 1917-palestine (15 held-out bands, bands frozen at 7dcedb2, two
+measurements corrected after the first result at b97889f and not re-run) is found by
+`tools/panel heldout` through its pack directory; at ~6 CPU-min a seed it adds ~24 CPU-min at 4
+runs (one job, ~6-10 min wall on 4 cpus), so the full plan of §15.3 is ~470 CPU-min and still
+~57 min wall (Rorke's Drift). Its bands #2 and #16 were changed after a result: they stay held out
+under §15.2's rule (no number of the model was moved), but the report should say they were
+re-measured.

@@ -887,6 +887,11 @@ mod tests {
         let share = |extra: &str| value_on(&format!("metric = \"event_share\"\nevent = \"condition\"\nside = \"attacker\"\narea = [0, 150, 300, 300]\ncount_at_least = 1\n{extra}"), run());
         assert_eq!(share("given = { event = \"casualty\", billet = \"PlatoonLeader\", side = \"attacker\" }\nafter = { event = \"casualty\", billet = \"PlatoonLeader\", side = \"attacker\" }"), 1.0);
         assert!(share("given = { event = \"surrendered\", side = \"attacker\" }").is_nan());
+        // a break read from the line log has no value where the run kept none (docs/38 §15.4)
+        assert!(value_on("metric = \"attacker_breaks\"", run()).is_nan());
+        assert!(value_on("metric = \"defender_breaks\"", run()).is_nan());
+        // the attacker's horses killed by fire, a count per run (none here)
+        assert_eq!(value_on("metric = \"horses_killed\"", run()), 0.0);
     }
 
     /// A scenario's points are found by its `name`, or by its file's stem when it has no `name`

@@ -1,6 +1,6 @@
 //! Cavalry against infantry (docs/22), over the runs of one scenario (rb-sim `linefight`
 //! `LineLog`, the cavalry fields): the scenario's attacker is the horse. Men of the defender
-//! ridden down per man; horses of the attacker killed by fire per man; share of runs a colour
+//! ridden down per man; horses of the attacker killed by fire per man, and their count per run; share of runs a colour
 //! is taken; the time half the defender stands in square (runs where it does) and the most of
 //! it ever in square at once.
 use super::{Ctx, Fin, Metric, Scope, Stat};
@@ -14,6 +14,11 @@ pub const METRICS: &[Metric] = &[
     Metric { name: "horses_killed_share", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| {
         let (a, d) = (c.att(), c.def());
         Stat::new(Fin::Ratio, vec![c.sum(|r| r.stats.line.horses_killed[d] as f64), c.sum(|r| r.sides[a].strength as f64).max(1.0)])
+    } },
+    // (the count, mean per run: a dossier's "horses killed", E15 Beersheba #15)
+    Metric { name: "horses_killed", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| {
+        let d = c.def();
+        Stat::new(Fin::Mean, vec![c.sum(|r| r.stats.line.horses_killed[d] as f64), c.runs.len() as f64])
     } },
     Metric { name: "colour_taken", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| {
         let a = c.att() as u8;
