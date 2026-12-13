@@ -906,7 +906,58 @@ target and his halts), so it needs its own switch and the panel of 1944/1973/199
 
 ### 10.5 Measured
 
-(below, when the runs are in)
+All at the binary f691106 (the code commit), packs staged from it (`tools/stage-pack --rev
+f691106`), the switches put on in the staged copy's `[params]` only. Held out: no number was
+moved after a run.
+
+- **Identity.** 16 scenarios (raid-1916, lanzerath, singling, brecourt, drill-dawn-patrol,
+  maida-1806, hedgerow, la-fiere, omaha-dog-white, bocage, quatre-bras-1815-69th, ridge-open,
+  thyrea, little-round-top-1863, valley-of-tears, eagle-troop-73-easting), seed 1, 300 s, state
+  mode, f691106 plus the fingerprint's cut of `readiness: Posts` (b74e0e8) against the parent's
+  binary (8e9e365 = c16d8d9): IDENTICAL, 16 of 16 (job 7622). Without the cut every run differs
+  by the new field's text alone (job 7464). The three stated files against their frozen copies at f691106 (300 s): equal
+  (haukila-night-cut a9baa7c6, benouville-canal-bridge aa941d9b, rorke-first-assaults 61e444c8).
+- **drill-surprise-night** (1940, 4 runs): first shot 130 m off, 125 m with READINESS and with all
+  three (band 0-150: met either way); time to it 85 s off, 87 s on (band 120-600: missed either
+  way). The sentries at their posts see the squad at the moonlit edge and fire; the sleepers wake on
+  that shot. What the band asked for (the sentry's challenge first, fire later) is I6's challenge,
+  not built (§10.6).
+- **drill-open-ground-1879** (4 runs): opening range 149 m off, 549 m with all three (band
+  320-550: missed off, met on). IDENT_BY_FRONT moves it; 549 m is the pack's own `first_volley_m`,
+  the close-order doctrine's hold, now the limit instead of the 150 m of IDENT_RANGE.
+- **Haukila 1940** (4 runs, 3600 s): frozen (docs/48 §6.1): the post alert at t = 0, the road not
+  taken. Stated, off: road taken 0.00 (0.6-1.0 MISS), Finnish losses 0.37 (0-0.1 MISS), time 3600
+  (ok), guns 0 (ok), first fire range NaN / first Soviet shot 139 m (0-150 ok). READINESS on: 0.00,
+  0.33, 3600, 0, NaN / 148 m: the same bands met and missed. The Finnish support-by-fire opens at
+  3 s and the shots wake the bivouac (a shot heard is an alarm, §10.1): the surprise is spent by
+  the attacker's own fire plan, not by the defender's readiness.
+- **Bénouville 1944** (4 runs): frozen (docs/51 §8): first German shot 4.7 s, bridge held 0 of 8.
+  Stated, off: bridge 0.00 (MISS), time to hold 1809 s (300-900 MISS), first German shot 3.25 s
+  (10-120 MISS), British killed 37 (0-3 MISS), British K+W 48.5 (3-12 MISS), per man 0.45
+  (0.03-0.11 MISS), garrison breaks 0.00 (MISS), prisoners 3.0 (1-15 ok), PIAT range NaN (MISS),
+  vehicles 0 (MISS), PIAT bombs 0 (MISS), German K+W 14.5 (3-20 ok). READINESS on: 0.00, NaN,
+  3.25, 34.5, 52.0, 0.49, 0.00, 0.75 (MISS), NaN, 0, 0, 13.0 (ok): one band lost (prisoners).
+  The first shot is the two sentries' at their posts, who are awake by the record; the record's
+  sentries took the gliders for a crashed bomber (an identification by expectation), which no rule
+  here makes.
+- **Rorke's Drift 1879** (2 seeds, 900 s): frozen (docs/45 §4): opening range 195 m. Stated, off
+  at f691106: post held 1.00 (ok), opening range 349 m (320-550 ok: moved since docs/45 by others'
+  commits), check gap 72 m (30-60 MISS), first line time NaN (MISS), hospital 0 (MISS), no break 0
+  (ok), Zulu recoil 0 (ok). All three on: 1.00 (ok), 298 m (MISS), NaN (MISS), NaN, 0, 0 (ok), Zulu
+  rout 1.00 (0-0.3 MISS). Two seeds: noise not separated; IDENT_BY_FRONT lets volleys begin
+  farther but the rush now breaks before the wall.
+- **Merville** (merville-paths, the coordinator's fourth test): at f691106 nothing moves in either
+  column (no paths, 0 s, no losses): the scenario needs commits after f691106; not measured. The
+  flak post that kills a prone man at 80-90 m by 0.02 lux is detection, not identification: the
+  1944 doctrine fires at a contact whose side is unknown (`Belief::hostiles` includes `None`), and
+  no rule here changes what is detected. Missing: a sourced table of men lying still or crawling
+  seen by night (docs/42 §30: not reached) and I6's challenge.
+
+The switches stay off: no panel was run. Wanted before any goes on: `tools/panel run --rev CAND
+--runs 4 --only-pack 1944,1916,1973` with READINESS and IDENT_BY_FRONT on against its parent.
+Haukila's and Bénouville's "before" here is with hearing on, as HEAD has it (G5, docs/57 §5).
+`VEHICLE_LOST_IN_OBSCURANT` (G5's verdict: on, docs/57 §4) was not switched by O3: no build was
+left; it goes to the next senses agent.
 
 ### 10.6 Lines needed from other owners
 

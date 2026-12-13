@@ -165,6 +165,9 @@ fn one(args: &[String]) {
     // (`Kit::second` and `Kit::radio`, added 2026-12-09 with combined arms, docs/15: cut when
     // empty, the same; a man issued either digests differently, as he should)
     let persons = format!("{:?}", sim.w.persons).replace(", second: None, radio: None }", " }");
+    // (`Nerve::readiness`, added 2026-12-13 with surprise, docs/37 §10: cut at its default, the
+    // same; a man not at his post digests differently, as he should)
+    let persons = persons.replace(", readiness: Posts", "");
     // (`SignalPlan::flare`, added 2026-12-09 with lift signals, docs/16 §2.3: cut, the same;
     // a flare fired shows in the events)
     let cut_flare = |mut s: String| { while let Some(a) = s.find(", flare: [") { let b = a + s[a..].find(']').unwrap(); s.replace_range(a..=b, ""); } s };
