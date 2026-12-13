@@ -14,4 +14,8 @@ end = 1020
 company_count = 4
 pause_base_pct = 18
 recover_pct = 25
-shared_pct = 25
+# Individual cue weights, no common random draw. Each missing cue returns its weight to private judgement.
+local_pct = 25
+report_pct = 12
+confirmed_pct = 12
+delivery_pct = 75

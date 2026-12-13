@@ -1,0 +1,722 @@
+{
+  "600": {
+    "schema": 1,
+    "size": 600,
+    "totals": [
+      105,
+      86
+    ],
+    "split": [
+      [
+        35,
+        35,
+        35
+      ],
+      [
+        28,
+        29,
+        29
+      ]
+    ],
+    "alt": [
+      35,
+      24,
+      24
+    ],
+    "start": 240,
+    "end": 1020,
+    "open": [
+      330,
+      540,
+      630
+    ],
+    "step": 5,
+    "sha256": "135665308bc177373ba5b9dc116a3da78077c6e1ccb09956c65d1ef78a16bfe8",
+    "variants": [
+      {
+        "alternative": false,
+        "sharing": true,
+        "person_steps": 11898000,
+        "seed1": {
+          "peak": [
+            29,
+            31
+          ],
+          "first": [
+            345,
+            335
+          ],
+          "minutes": [
+            9305,
+            12005
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 9572.5,
+            "range_minutes": [
+              8785,
+              10285
+            ],
+            "mean_peak": 28.75,
+            "seeds_paused": 16
+          },
+          {
+            "mean_minutes": 11630.3125,
+            "range_minutes": [
+              10870,
+              12200
+            ],
+            "mean_peak": 32.75,
+            "seeds_paused": 16
+          }
+        ]
+      },
+      {
+        "alternative": false,
+        "sharing": false,
+        "person_steps": 11898000,
+        "seed1": {
+          "peak": [
+            0,
+            9
+          ],
+          "first": [
+            null,
+            375
+          ],
+          "minutes": [
+            0,
+            1465
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 0,
+            "range_minutes": [
+              0,
+              0
+            ],
+            "mean_peak": 0,
+            "seeds_paused": 0
+          },
+          {
+            "mean_minutes": 1423.4375,
+            "range_minutes": [
+              1045,
+              1840
+            ],
+            "mean_peak": 8,
+            "seeds_paused": 16
+          }
+        ]
+      },
+      {
+        "alternative": true,
+        "sharing": true,
+        "person_steps": 10749600,
+        "seed1": {
+          "peak": [
+            26,
+            30
+          ],
+          "first": [
+            345,
+            335
+          ],
+          "minutes": [
+            9495,
+            9895
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 9553.125,
+            "range_minutes": [
+              8800,
+              10340
+            ],
+            "mean_peak": 28.5,
+            "seeds_paused": 16
+          },
+          {
+            "mean_minutes": 9558.75,
+            "range_minutes": [
+              8800,
+              10165
+            ],
+            "mean_peak": 27.4375,
+            "seeds_paused": 16
+          }
+        ]
+      },
+      {
+        "alternative": true,
+        "sharing": false,
+        "person_steps": 10749600,
+        "seed1": {
+          "peak": [
+            4,
+            5
+          ],
+          "first": [
+            605,
+            375
+          ],
+          "minutes": [
+            440,
+            920
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 510,
+            "range_minutes": [
+              325,
+              725
+            ],
+            "mean_peak": 4.75,
+            "seeds_paused": 16
+          },
+          {
+            "mean_minutes": 869.6875,
+            "range_minutes": [
+              660,
+              1060
+            ],
+            "mean_peak": 5.9375,
+            "seeds_paused": 16
+          }
+        ]
+      }
+    ],
+    "paired_minutes": [
+      {
+        "alternative": false,
+        "mean_delta": 19779.375,
+        "more": 16,
+        "deltas": [
+          19845,
+          19270,
+          19980,
+          19225,
+          19890,
+          20025,
+          19595,
+          20195,
+          20325,
+          19795,
+          20355,
+          20035,
+          19215,
+          19780,
+          19335,
+          19605
+        ]
+      },
+      {
+        "alternative": true,
+        "mean_delta": 17732.1875,
+        "more": 16,
+        "deltas": [
+          18030,
+          17475,
+          17445,
+          17540,
+          17965,
+          17670,
+          17655,
+          18355,
+          17700,
+          17645,
+          18580,
+          18005,
+          17005,
+          17965,
+          17220,
+          17460
+        ]
+      }
+    ]
+  },
+  "800": {
+    "schema": 1,
+    "size": 800,
+    "totals": [
+      105,
+      86
+    ],
+    "split": [
+      [
+        35,
+        35,
+        35
+      ],
+      [
+        28,
+        29,
+        29
+      ]
+    ],
+    "alt": [
+      35,
+      24,
+      24
+    ],
+    "start": 240,
+    "end": 1020,
+    "open": [
+      330,
+      540,
+      630
+    ],
+    "step": 5,
+    "sha256": "3d730076a9546239bc8820f97aa41bf6b783dd6bf6ef4b42989b4cc8ebb0e22c",
+    "variants": [
+      {
+        "alternative": false,
+        "sharing": true,
+        "person_steps": 15864000,
+        "seed1": {
+          "peak": [
+            26,
+            36
+          ],
+          "first": [
+            340,
+            340
+          ],
+          "minutes": [
+            9475,
+            11895
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 9647.8125,
+            "range_minutes": [
+              8960,
+              10185
+            ],
+            "mean_peak": 29.6875,
+            "seeds_paused": 16
+          },
+          {
+            "mean_minutes": 11666.5625,
+            "range_minutes": [
+              10680,
+              12555
+            ],
+            "mean_peak": 33.625,
+            "seeds_paused": 16
+          }
+        ]
+      },
+      {
+        "alternative": false,
+        "sharing": false,
+        "person_steps": 15864000,
+        "seed1": {
+          "peak": [
+            0,
+            5
+          ],
+          "first": [
+            null,
+            430
+          ],
+          "minutes": [
+            0,
+            565
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 0,
+            "range_minutes": [
+              0,
+              0
+            ],
+            "mean_peak": 0,
+            "seeds_paused": 0
+          },
+          {
+            "mean_minutes": 500.3125,
+            "range_minutes": [
+              280,
+              675
+            ],
+            "mean_peak": 3.75,
+            "seeds_paused": 16
+          }
+        ]
+      },
+      {
+        "alternative": true,
+        "sharing": true,
+        "person_steps": 14332800,
+        "seed1": {
+          "peak": [
+            26,
+            29
+          ],
+          "first": [
+            340,
+            340
+          ],
+          "minutes": [
+            9630,
+            9800
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 9552.1875,
+            "range_minutes": [
+              9050,
+              10150
+            ],
+            "mean_peak": 27.875,
+            "seeds_paused": 16
+          },
+          {
+            "mean_minutes": 9660.9375,
+            "range_minutes": [
+              8805,
+              10395
+            ],
+            "mean_peak": 27.6875,
+            "seeds_paused": 16
+          }
+        ]
+      },
+      {
+        "alternative": true,
+        "sharing": false,
+        "person_steps": 14332800,
+        "seed1": {
+          "peak": [
+            2,
+            5
+          ],
+          "first": [
+            700,
+            430
+          ],
+          "minutes": [
+            90,
+            415
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 143.75,
+            "range_minutes": [
+              75,
+              285
+            ],
+            "mean_peak": 2.25,
+            "seeds_paused": 16
+          },
+          {
+            "mean_minutes": 327.1875,
+            "range_minutes": [
+              135,
+              470
+            ],
+            "mean_peak": 2.875,
+            "seeds_paused": 16
+          }
+        ]
+      }
+    ],
+    "paired_minutes": [
+      {
+        "alternative": false,
+        "mean_delta": 20814.0625,
+        "more": 16,
+        "deltas": [
+          20805,
+          20495,
+          21390,
+          20905,
+          20795,
+          20310,
+          20660,
+          21185,
+          21595,
+          21035,
+          20665,
+          20285,
+          20640,
+          20775,
+          20750,
+          20735
+        ]
+      },
+      {
+        "alternative": true,
+        "mean_delta": 18742.1875,
+        "more": 16,
+        "deltas": [
+          18925,
+          18740,
+          18515,
+          18680,
+          18495,
+          17985,
+          18650,
+          19190,
+          18950,
+          18800,
+          19175,
+          18525,
+          18835,
+          19145,
+          18480,
+          18785
+        ]
+      }
+    ]
+  },
+  "1000": {
+    "schema": 1,
+    "size": 1000,
+    "totals": [
+      105,
+      86
+    ],
+    "split": [
+      [
+        35,
+        35,
+        35
+      ],
+      [
+        28,
+        29,
+        29
+      ]
+    ],
+    "alt": [
+      35,
+      24,
+      24
+    ],
+    "start": 240,
+    "end": 1020,
+    "open": [
+      330,
+      540,
+      630
+    ],
+    "step": 5,
+    "sha256": "dc4c1e478cf2191b0921a0869267b4710c87f95cb20a8f3816207295087872f7",
+    "variants": [
+      {
+        "alternative": false,
+        "sharing": true,
+        "person_steps": 19830000,
+        "seed1": {
+          "peak": [
+            28,
+            38
+          ],
+          "first": [
+            340,
+            340
+          ],
+          "minutes": [
+            8905,
+            12025
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 9316.25,
+            "range_minutes": [
+              8880,
+              9965
+            ],
+            "mean_peak": 28.6875,
+            "seeds_paused": 16
+          },
+          {
+            "mean_minutes": 11710.625,
+            "range_minutes": [
+              11120,
+              12255
+            ],
+            "mean_peak": 33.875,
+            "seeds_paused": 16
+          }
+        ]
+      },
+      {
+        "alternative": false,
+        "sharing": false,
+        "person_steps": 19830000,
+        "seed1": {
+          "peak": [
+            0,
+            2
+          ],
+          "first": [
+            null,
+            430
+          ],
+          "minutes": [
+            0,
+            165
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 0,
+            "range_minutes": [
+              0,
+              0
+            ],
+            "mean_peak": 0,
+            "seeds_paused": 0
+          },
+          {
+            "mean_minutes": 180.9375,
+            "range_minutes": [
+              75,
+              250
+            ],
+            "mean_peak": 2.4375,
+            "seeds_paused": 16
+          }
+        ]
+      },
+      {
+        "alternative": true,
+        "sharing": true,
+        "person_steps": 17916000,
+        "seed1": {
+          "peak": [
+            30,
+            27
+          ],
+          "first": [
+            340,
+            340
+          ],
+          "minutes": [
+            9085,
+            9875
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 9364.375,
+            "range_minutes": [
+              8570,
+              10250
+            ],
+            "mean_peak": 29.125,
+            "seeds_paused": 16
+          },
+          {
+            "mean_minutes": 9683.75,
+            "range_minutes": [
+              9155,
+              10500
+            ],
+            "mean_peak": 28.4375,
+            "seeds_paused": 16
+          }
+        ]
+      },
+      {
+        "alternative": true,
+        "sharing": false,
+        "person_steps": 17916000,
+        "seed1": {
+          "peak": [
+            1,
+            2
+          ],
+          "first": [
+            700,
+            430
+          ],
+          "minutes": [
+            45,
+            120
+          ]
+        },
+        "sides": [
+          {
+            "mean_minutes": 61.5625,
+            "range_minutes": [
+              15,
+              165
+            ],
+            "mean_peak": 1.4375,
+            "seeds_paused": 16
+          },
+          {
+            "mean_minutes": 122.8125,
+            "range_minutes": [
+              45,
+              225
+            ],
+            "mean_peak": 1.875,
+            "seeds_paused": 16
+          }
+        ]
+      }
+    ],
+    "paired_minutes": [
+      {
+        "alternative": false,
+        "mean_delta": 20845.9375,
+        "more": 16,
+        "deltas": [
+          20765,
+          21095,
+          20365,
+          21080,
+          20685,
+          21075,
+          20985,
+          21075,
+          21285,
+          21000,
+          20955,
+          20695,
+          20015,
+          20955,
+          20935,
+          20570
+        ]
+      },
+      {
+        "alternative": true,
+        "mean_delta": 18863.75,
+        "more": 16,
+        "deltas": [
+          18795,
+          19110,
+          18795,
+          18900,
+          18855,
+          18820,
+          18915,
+          18975,
+          19310,
+          19110,
+          18980,
+          19165,
+          17805,
+          19330,
+          18525,
+          18430
+        ]
+      }
+    ]
+  }
+}
