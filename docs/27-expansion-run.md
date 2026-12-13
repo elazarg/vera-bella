@@ -1381,6 +1381,20 @@ half hours.
   C2's lines went to I6 (the rate of fire by order; ammunition levelled at a
   reorganisation) and T4 (events of supply). Nine agents in flight: E13, E14, E15, I6, K5,
   N3, O2, T4, U2.
+- **17:37, the queue, on the user's word that agents were waiting on remote work that was
+  stuck** (`a5cda2a`). One worker repeatedly disconnected. Its jobs were lost at 15:24,
+  15:38-15:42, 16:56 and 17:35 (25 losses in the daemon's log) and queued again each time,
+  which is as designed. Two things were wrong. **Orphans**: a worker that slept does not see
+  its ssh connection die, so the lost copy ran on when the worker woke, for nobody, on cpus
+  the queue counted as free; three such sessions were on the worker (two fingerprints 1.9
+  hours old, a Goose Green validate 39 minutes old) and are stopped. Every remote job now
+  gets a byte every 20 s through its ssh and the worker stops a job that has had none for
+  90 s (tried on a copy: a normal run; silence: lost after 11 s, nothing left; bytes past the
+  limit: runs on; the local side killed: nothing left). **Waiting**: with one worker for
+  most of the wave and up to 115 jobs queued, the long jobs waited longest (K5's two Little
+  Round Top validates 131 minutes, the coordinator's fingerprint 68, I6's 45): the order
+  favours short jobs, and a job lost to a sleeping worker starts again from nothing. Not
+  changed; the queue is at 34.
 
 **The plan for the remaining hours** (the log below says what happened):
 
