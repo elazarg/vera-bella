@@ -1301,7 +1301,7 @@ half hours.
 - **15:30, the pool**: one worker timed out. Every
   remote job ran on the remaining worker, and 115 jobs waited. Compute is this wave's limit: slots
   that free up go to work that needs few runs.
-- **15:52, D4 done in 55 minutes** (`29ca99c`, `bd2283f`, `f2d05fa`; docs/06 §3.13-§3.14;
+- **16:04, D4 done in 1 h 07** (`29ca99c`, `bd2283f`, `f2d05fa`; docs/06 §3.13-§3.14;
   ledger W11-W15). D3's last reconciliation was complete in the checkout and is landed as it
   was: weapon calibres from their cartridges in 1944 (the cover law reads them), the 1973
   M1919A4 heats as the 1944 one, the smoke grenade's standing throw 30 m as a general default.
@@ -1322,7 +1322,7 @@ half hours.
   every 1944 edit); the order of the twenty weak numbers (all are read by the same 77 bands:
   it needs a sensitivity run). The coordinator runs the identity check D4 could not get
   through the queue (`bd2283f` against `29ca99c`, eleven scenarios).
-- **Started 16:10: T4** the measures, so that the final score is honest and affordable: the
+- **Started 16:07: T4** the measures, so that the final score is honest and affordable: the
   contaminated bands marked by one stated rule and the stored panels rescored; the plan of the
   final held-out run for sixteen packs on a 16-cpu pool, with cheaper variants; the metric for
   what a pursuit costs (K4's end rule that runs on); events of the infantry and close-order
