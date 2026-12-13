@@ -998,7 +998,7 @@ impl SquadLeaderDrill {
                     self.last_advance = t;
                     self.bound_dest = None;
                     self.set_phase(Phase::Bounding, t);
-                } else if me.nerve == NerveState::Steady {
+                } else if me.nerve == NerveState::Steady && on(&I5_GO_ON_SILENCED) {
                     if let Some(at) = self.fire_fight_won(obs) {
                         self.go_on_at(obs, ind, at, obj);
                     }

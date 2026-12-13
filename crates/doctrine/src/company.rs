@@ -156,10 +156,12 @@ pub(crate) fn holds_plan(obs: &Observation, ind: &Individual) -> bool {
 /// The leader's orders and any orders overheard from a predecessor in the same headquarters.
 fn known_orders(obs: &Observation, ind: &Individual) -> Vec<Order> {
     let mut v: Vec<Order> = Vec::new();
+    let passes = on(&I5_PLAN_PASSES);
     let inherited = ind.noted.iter().filter(|o| {
-        successor(obs) && o.issuer != obs.me.id && obs.billet.unit_members.contains(&o.issuer)
+        passes && successor(obs) && o.issuer != obs.me.id && obs.billet.unit_members.contains(&o.issuer)
     });
-    for o in obs.belief.orders.iter().chain(&ind.held).chain(inherited) {
+    let held = ind.held.iter().filter(|_| passes);
+    for o in obs.belief.orders.iter().chain(held).chain(inherited) {
         if !v.iter().any(|x| x.id == o.id) {
             v.push(o.clone());
         }
@@ -393,7 +395,7 @@ impl Commander {
         self.home = obs.me.pos;
         self.post = obs.me.pos;
         let me_unit = obs.billet.unit;
-        let took_over = successor(obs);
+        let took_over = successor(obs) && on(&I5_PLAN_PASSES);
         // A successor who never heard the mission takes the objective his platoons were last
         // sent against, else the enemy he believes nearest his men (docs/31 §9.1).
         let heard_obj = || known.iter().filter(|o| obs.billet.subordinates.iter().any(|s| s.0 == o.to)).filter_map(|o| if let Task::Assault { obj } = o.task { Some((o.issued_at, obj)) } else { None }).max_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1);
@@ -776,7 +778,7 @@ impl Commander {
                 // for more from above; H.Dv. 300: a stalled attack is helped forward by fire,
                 // renewed only after fresh fire preparation; grade C), given its time to work;
                 // only then is the attack broken off (docs/31 §9.2).
-                if all_unable && !fell_back && !bled && self.w.fire_answer.is_none() {
+                if on(&I5_FIRE_ANSWER) && all_unable && !fell_back && !bled && self.w.fire_answer.is_none() {
                     self.w.fire_answer = Some(t);
                     self.fire_on_holders(obs, cd);
                     return;
@@ -810,7 +812,7 @@ impl Commander {
     /// hold (`attempts`), not a withdrawal: the company holds what it has and reports. True if
     /// he ordered it.
     fn withdraw_if(&mut self, obs: &Observation, cd: &CompanyDoctrine, l: &Look) -> bool {
-        if cd.withdraw_flank_n <= 0.0 || self.subs.is_empty() {
+        if !on(&I5_WITHDRAW) || cd.withdraw_flank_n <= 0.0 || self.subs.is_empty() {
             return false;
         }
         let t = obs.t;

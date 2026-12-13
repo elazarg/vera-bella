@@ -10,6 +10,45 @@ use rb_core::person::{Busy, Pace, Posture};
 use rb_core::terrain::Terrain;
 use rb_core::{PersonId, Rng, Time, UnitId, V2};
 
+/// Switches for the rules of docs/31 §9 (agent I5, measured one by one by I6: docs/31 §10):
+/// 1 on, 0 off. Overridable parameters (`tunables`), so that a pack's `[params]` can turn one
+/// off for a measurement once rb-sim registers them; until then a measurement builds a variant.
+macro_rules! switch {
+    ($name:ident, $v:expr, $src:expr) => {
+        pub static $name: rb_core::data::Tunable = rb_core::data::Tunable::new(stringify!($name), $v, "1", rb_core::data::Grade::T, $src);
+    };
+}
+switch!(I5_PLAN_PASSES, 1.0, "docs/31 §9.1: a successor takes up the orders he heard given (noted, take_over)");
+switch!(I5_GO_ON_SILENCED, 1.0, "docs/31 §9.2: the checked section goes on at the one position it has silenced");
+switch!(I5_FIRE_ANSWER, 1.0, "docs/31 §9.2: every platoon unable -> more fire for fire_answer_s before breaking off");
+switch!(I5_WITHDRAW, 1.0, "docs/31 §9.2: the company withdraws on N1's triggers");
+switch!(I5_FLANK_SAFETY, 1.0, "docs/31 §9.3: an MG holds fire for friends within 3 deg out to 275 m beyond the target");
+switch!(I5_POST_GIVES_UP, 1.0, "docs/31 §9.4: a post gives itself up as a body on its leader's word");
+switch!(I5_ORDER_IN_FORCE, 1.0, "docs/31 §9.6: a timetabled or signalled order ranks from when it came into force");
+
+/// The overridable switches of rb-doctrine (to be re-exported for rb-sim's `apply_params`).
+pub fn tunables() -> Vec<&'static rb_core::data::Tunable> {
+    vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE]
+}
+
+/// Is a switch on? For a measurement without a build, `RB_DOCTRINE_OFF=NAME,NAME` (read once
+/// per process) turns the named switches off; such runs are not to be cached (`--no-cache`, or
+/// `--pack`, which rbq never caches).
+#[inline]
+pub(crate) fn on(s: &rb_core::data::Tunable) -> bool {
+    static ENV: std::sync::Once = std::sync::Once::new();
+    ENV.call_once(|| {
+        if let Ok(v) = std::env::var("RB_DOCTRINE_OFF") {
+            for t in tunables() {
+                if v.split(',').any(|n| n.trim() == t.name) {
+                    t.set(0.0);
+                }
+            }
+        }
+    });
+    s.v() > 0.5
+}
+
 /// Bearing from `a` to `b`, radians (0 = east, counter-clockwise).
 pub(crate) fn bearing(a: V2, b: V2) -> f64 { (b - a).angle() }
 
@@ -80,7 +119,7 @@ pub(crate) fn current_order(obs: &Observation, sources: &[&[Order]], codes: &[(u
             // an order given after it was pre-loaded (a squad's new route, its own going on at a
             // position; docs/31 §9.6). Before, a later order kept a timetabled withdrawal from
             // ever taking effect.
-            let at = if active { o.issued_at.max(fired_at(o, codes)) } else { o.issued_at };
+            let at = if active && on(&I5_ORDER_IN_FORCE) { o.issued_at.max(fired_at(o, codes)) } else { o.issued_at };
             let better = match best {
                 None => true,
                 Some((a, p, ti, i, _)) => (active && !a) || (active == a && (prio > p || (prio == p && (at > ti || (at == ti && o.id > i))))),

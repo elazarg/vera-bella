@@ -796,3 +796,158 @@ falling back; 8 seeds and a trace are the next step; singling prisoners 6.75 -> 
 kommerscheidt median range of US rounds through German armour 48 -> 283 m (held out 183-274; few
 events a run, not traced; no infantry anti-tank rule changed). brecourt-real (wip) is not in the
 panel: §8.2's 8 seeds stand for it.
+
+## 9. Round five (agent I5): the plan passes with the command, the attack that stops and goes on, own fire, the post that gives up
+
+Code: `individual.rs`, `squad.rs`, `platoon.rs`, `company.rs`, `util.rs`, `pack.rs`, `lib.rs` (rb-doctrine).
+Sources: docs/42 §6 (when attacks stop), §20 (a position that gives itself up), §21 (command
+passing on), §22 (fire past and over one's own troops), all B4's sheets; nothing here was set from
+a battle's record.
+
+### 9.1 An order in execution passes with the command
+
+Rule (grade A for who succeeds and that he is told the plan, docs/42 §21: FM 7-10 (1942) par.
+8b(2), 15b(1), 24, 101b; FM 7-10 (1944) par. 22a "orders for the attack to his platoon leaders
+and the second-in-command"; MTP 37 p. 7; every case read: the successor kept the mission and
+re-planned, none waited for orders; grade C for the mechanism below):
+
+1. Every man notes the orders he overhears that concern his unit or a unit under it
+   (`Individual::noted`: his leader's orders to the sub-units, his superior's to his leader). An
+   order not understood (garbled) is not noted. What he knows of the plan is his briefing (his
+   belief) plus what he heard.
+2. A man who comes to lead his unit (the kernel's succession, which already waits for him to
+   believe those before him out) and holds no order for it takes the orders he heard given to it
+   as his own (`assess`), and goes on with them: the squad and platoon layers run them.
+3. A company successor holds the plan as far as he knows it (`company::holds_plan` reads belief,
+   held and noted orders). He goes on from the phase he saw reached (`Commander::take_over`): the
+   last orders he knows the attacking platoons got say it; a rally: the company is reorganising
+   since then, each break-off he knows of counted as an attack spent; a hold: he holds; else the
+   attack goes on, judged from the moment he took over. Orders he heard given are not given
+   again (the company's opening is skipped; a platoon successor does not re-send a squad an order
+   he heard it given, which would start it over).
+4. He never "awaits orders" while he knows any order of the plan. If he heard nothing at all and
+   holds nothing, his platoons go on with their last orders (no rule here invents a plan for him).
+
+No new number but the 60 s within which rally orders count as one break-off (D).
+
+What the scenario data says matters: in data a company `[force.plan]` with `briefed = true`
+gives the platoon leaders their first tasks; only a force `briefed = true` gives the
+headquarters (the second-in-command) the plan. FM 7-10 (1944) par. 22a says the
+second-in-command hears the company order: **request to the sim owner** (rb-sim
+`scenario_data::plan`, l. ~334): when the plan is briefed, the man next in the company's
+succession holds the held orders too (exact lines in the report). Until then the successor knows
+what he overheard.
+
+Other echelons, for their owners: the close-order regiment (`regiment.rs`, N2) keeps its colonel's
+state per controller: a successor colonel starts his judge afresh; the tank platoon (`tank.rs`,
+A4) holds no plan above the crew.
+
+### 9.2 One rule for an attack that stops and goes on
+
+**At the section (squad.rs).** The checked section (§8.1) went on only on its superior's
+"Advance!" or when all fire on it stopped. Added, the counterpart rule (grade C: FM 7-10 (1944)
+and FM 21-100 (1941): the squad that has gained fire superiority over the resistance holding it
+advances on it by rushes, its fire keeping it down, grenades at the last; H.Dv. 130/2a: the
+Gruppe that has won the fire fight goes forward by bounds): after `FIGHT_S` (60 s, D) of the fire
+fight, when the nearest enemy he places (seen, not heard only) within `HOLDER_M` (200 m, D: two or
+three cycles of rushes) and every enemy within that distance have not been seen or heard firing
+for `SILENT_S` (30 s, D: the window of `fire_recent`), and no man of his has been hit in that
+time, the leader gives his own men an assault order on that position (by voice, under fire
+too: a fire command, not a briefing) and the squad goes at it by the existing fire and movement
+by halves and its final assault with grenades. Fire from farther off may go on: that is what
+distinguishes it from the old "fire on him stopped". Once the position is taken (on it, or the
+clearing drill done) he consolidates `TAKEN_PAUSE_S` (30 s, D) and gives the order in force
+before again (a new id: the squad goes on to its objective, judged afresh). Each position is gone
+on at once; an order from above ends it.
+
+**At the company (company.rs).** The older judge stays (reorganise, renew by a covered approach
+if the map has one, up to `attempts`, then hold), with two changes:
+
+1. Every attacking platoon unable (I4's report chain): first **more fire on what holds them**:
+   the base of fire and an uncommitted reserve shift onto the enemy nearest the checked platoons'
+   leaders (FM 7-10, 1944: the company commander supports with the fire of his weapons; H.Dv. 300:
+   a stalled attack is helped by fire and renewed only after fresh fire preparation), and the
+   attack is given `fire_answer_s` (120 s, D: two of the platoon's 60 s answers) before it is
+   broken off. The sections' own going-on (above) runs in that time.
+2. **Withdrawal on triggers only** (docs/42 §6; N1's culmination values, docs/41 §6, the same
+   numbers and sources): `withdraw_flank_n` (3) enemies seen up within `withdraw_flank_m` (180 m,
+   Oates "not 200 yards") of his men's centre, level with it or behind it; or, once thrown back,
+   the men he knows of seen down or wounded reaching `withdraw_spent` (0.26, Clark via HERO). The
+   company's men are ordered back to where he started. Repeated repulse (`attempts`) still ends in
+   holding what was gained, not in a withdrawal. Optional keys of `[doctrine.<id>.company]`.
+
+Each break-off is a repulse (the count the successor of §9.1 reads back from the rally orders).
+
+**Not built:** the company asking for fire from above (no fire-support net in the model: F1's
+work); renewal of a company attack after the hold (the sections' own rule is what can restart it).
+
+### 9.3 Do not shoot your own assault
+
+docs/42 §22 (B4; SAT7-39 Lesson 126, British 1939, grade A): a machine gun firing past its own
+men stops when a friend comes within 3 degrees of its line of fire, and the limit runs to 300 yd
+(275 m) beyond the fall of the top bullet. The model already held a shot for a friend short of the
+target within an angle (`FRIEND_LINE_LAT_PER_M` 0.08 m/m, about 4.6 degrees, plus 1 m) and within
+a few metres of the aim point, and passed over parts of a target with friends in them
+(`clearing::endangers`, I4's traverse); it did not look beyond the target. Added for the
+automatic weapons (LMG, GPMG: the source is the machine gun): a friend he has seen in the last
+`SAFETY_FRESH_S` (120 s, D: the assault is where he last saw it going in) within 3 degrees (plus
+half a man's width, 0.5 m) of the line from the target out to 275 m beyond it holds the burst.
+Fire on a trench lifts while the section closing on it is at it or past it. The lift signal: the
+assaulting leader's "shift fire" whistle and flare exist already (`call_shift`, the company's
+`lift_due`); unchanged.
+
+### 9.4 A post gives itself up as a body
+
+docs/42 §20 (B4): once a position is entered, defenders who cannot withdraw surrender about
+twice as often as they are killed (Rowland 1989); the decision is the post's, given by its NCO,
+when the enemy is at grenade range or firing into the pits, there is no way back and its weapons
+are being silenced; losses are a weak and late term (Shils & Janowitz 1948; the Tobruk posts,
+AOH pp. 209-214: 11 of 13 entered posts gave up). Rule (`Individual::post_gives_up`): the leader
+of a unit holding a position (a `Defend` order), by his belief: an enemy seen within
+`POST_ENEMY_M` (30 m, D: hand-grenade range) of him or of a man of his he sees up; no way back for
+himself (not in a work, or no route along it, or he cannot walk); and one of: half or more of his
+post believed hit, he himself shaken or broken, or nothing left to fight with. He says the word
+(`Task::Word "surrender"`, by voice to his unit: logged as a message, so T2's `said` reads it) and
+gives himself up the next step. A man of his post who has the word gives himself up unless he can
+get away along the work. Troop quality enters through nerve (the leader shaken); no per-army
+key was added: the sheets give no army-by-army rate (B4's "hard core" 10-15 % is the German
+army's alone). Rear-arm gun crews: unchanged (their `GunDrill` runs before the infantry layers:
+a crew at its gun is not a post holding a `Defend`); the record's "gunners retire into the
+nearest infantry" (Mercer 1815) is a gun-drill rule for A4's file.
+
+### 9.5 Launchers against works: not built
+
+Not reached in the time. Where it goes: the weapon choice is `tank.rs` (`TankHunt`, A4's file)
+and `individual.rs::weapon` (mine): a man whose `second` weapon is of class `AntiTank` would, when
+his section is checked (§8.1) by a position within the weapon's range for a point target, no
+vehicle believed within its `at_fire_m`, fire it at the position (`Act::SwitchWeapon`, then
+`Fire` at the contact). Data needed on the weapon: its roles (`roles = ["vehicle", "work"]`) and
+its range against a work (FM 23-30 (1944) on the bazooka against pillboxes: to cite from the
+page, not read here). The effect of the round on men behind the cover it strikes is A3's cover
+law and J1's/A4's effects; not measured here.
+
+### 9.6 The raid's "party back out" and orders that come into force later
+
+A raid squad holds its withdrawal pre-loaded twice (on the whistle, and by the watch at 1,200 s),
+issued at the briefing. `current_order` ranked active orders by when they were *given*: any order
+given to the squad after the briefing (the platoon's new route for a checked squad, I4's
+`on_unable`; now also a squad's own going on, §9.2) outranked the withdrawal for ever, and the
+squad stayed in the wire. Now an order held for a time or a signal ranks from when it came into
+force (its time, or the first hearing of its signal). No number. (§8.6's watch item.)
+
+raid-1916, `validate --runs 8` seeds 1-8, 8b49bec^ -> 8b49bec (all of §9 together; the squads'
+going on and the post surrender also act here): party back out **0.38 MISS -> 0.88 ok** (0.5-1);
+prisoners 7.88 -> 8.38 (ok both); raiders incapacitated or taken 0.49 -> 0.43 (0-0.25, MISS both).
+
+### Events for counting (T2)
+
+All four decisions are messages, so `event = "said"` with the summary's text reads them without a
+new event: the check, `Report Unable` (I4); the section going on at a position, an `Order Assault`
+from a squad leader to his own squad (issuer = the speaker; the id has bit 30 set); the company's
+break-off, `Order Rally` to every attacking platoon at once, and its renewal, `Order Assault`; the
+withdrawal, `Order Withdraw`; a post giving up, `Order Word "surrender"` followed by that post's
+`surrendered` marks. A successor taking over the plan is visible as his first order (or his
+`Report Command` up, where he has a superior). What has no message, and would want a note (a
+kernel hook: `Controller::notes()` drained into `Event::Note`, request below): the company
+commander's judgement that the attack has stalled before he orders anything, and a successor's
+taking over when he gives no order at once (rallying).

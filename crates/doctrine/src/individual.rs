@@ -683,7 +683,7 @@ impl Individual {
                 // 300 (1933) §§36-37: every leader acts within the intent above him; docs/31 §9.1).
                 Content::Order(o) if !addressed => {
                     let mine = o.to == bv.unit || bv.subordinates.iter().any(|s| s.0 == o.to);
-                    if mine && !self.noted.iter().any(|h| h.id == o.id) {
+                    if mine && on(&I5_PLAN_PASSES) && !self.noted.iter().any(|h| h.id == o.id) {
                         self.noted.push(o.clone());
                         if self.noted.len() > 32 {
                             self.noted.remove(0);
@@ -2766,7 +2766,7 @@ impl Individual {
     pub(crate) fn post_gives_up(&mut self, obs: &Observation, sit: &Sit) -> Option<Order> {
         let me = obs.me;
         let bv = obs.billet;
-        if !bv.is_leader || bv.unit_members.len() < 2 || !matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. })) {
+        if !on(&I5_POST_GIVES_UP) || !bv.is_leader || bv.unit_members.len() < 2 || !matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. })) {
             return None;
         }
         let t = obs.t;
@@ -3057,7 +3057,7 @@ impl Individual {
         let lat_max = (FRIEND_LINE_LAT_BASE_M + FRIEND_LINE_LAT_PER_M * dist).min(3.0);
         let radial = (FRIEND_LINE_LAT_BASE_M + FRIEND_LINE_RADIAL_PER_M * dist).min(5.0);
         let low = me.posture == Posture::Prone;
-        let auto = matches!(me.weapon, Some(WeaponClass::Lmg | WeaponClass::Gpmg));
+        let auto = matches!(me.weapon, Some(WeaponClass::Lmg | WeaponClass::Gpmg)) && on(&I5_FLANK_SAFETY);
         obs.belief.friends.iter().filter(|f| f.who != me.id && (obs.t - f.at <= 60.0 || f.status != FriendStatus::Down)).filter(|f| low || f.status != FriendStatus::Down || f.pos.dist(me.pos) > 40.0).any(|f| {
             let rel = f.pos - me.pos;
             let along = rel.dot(dir);
