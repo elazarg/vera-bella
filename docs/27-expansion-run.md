@@ -1839,6 +1839,47 @@ half hours.
   Bénouville, Haukila and the Merville paths in three columns; the panel. The attacker's
   side (an attack by surprise holds its fire) went to I8. Nine agents in flight: D5, H1,
   I8, I9, K6, N4, O4, U3, X3.
+- **20:57, the viewer republished with the gallery at `aa5c213`** (the user's word at
+  19:44: before the napoleonic panel). The engine built for WebAssembly at `aa5c213`;
+  121 gallery runs of 18 packs, each to its end in the engine in Node (51 minutes, four
+  at a time beside the agents' builds; a first pass started at low priority was getting
+  a third of a core a run and was stopped and begun again): 104 run, 16 slower than real
+  time, one failed (Barrosa: an offset past 2 GiB read as negative). **In the page: 104
+  simulated** (every run at 1.2 times real time or better as measured under load),
+  Bénouville, the two Merville slices and five new drills among them, and Agincourt, its
+  volley drills and Thyrea now simulated where they were recordings of the rules before
+  today's; **15 recorded** as before. **No saved points**: the 27 of the last publish
+  were copies of the old engine's memory (117 MiB) and are removed; a jump far into a
+  long run waits for the simulation; they follow in a later publish if wanted. The user
+  asked why a simulator in the page needs runs prepared ahead: it does not, to simulate;
+  the pass gives the list its outcomes and lengths and checks each run in the engine,
+  the saved points buy the jump, and only the battles slower than real time need a
+  recording. Published as 16 files (engine, 14 packs, the index), 35 stale paths
+  removed, 82 files in the artifact. Lechaeum and Beersheba, slower than real time in
+  the engine, were recorded natively from the packs as committed (jobs 7811, 7812: 20
+  and 61 MB) for a second publish.
+- **20:56, X3 done in 1 h 31** (`9493ced`, `25fe772`, `237beff`, `d6f55c9`; docs/20 §15;
+  ledger E10-E16). **Both faults fixed, each with a test**: a lane left by a fallen man
+  passes to his party and the nearest engineer takes it up after 30 s (and a half-made
+  lane no longer counts as a way through: men walked off its head into the mines); a
+  unit at an engineer's task, or treating a wound, is not gathered into an Element.
+  Identical where neither happens (8 of 8; Omaha and the raid at full length). **The
+  sheet found no rate**: FM 5-31 (1943) gives the 4 ft path and eight prodders abreast,
+  the pamphlets describe feeling for wires and prongs, and no text of 1940-45 reached
+  gives a rate for prodding or for feeling, a night factor, or a share of mines missed.
+  The method is data now (`probe` as it was; `feeling`: 1.2 m, 15 m² a man-hour graded
+  D and queued, a mine with a visible cue found at 0.9); ways made before the start can
+  be stated (`lanes`). **Merville is unchanged**: with `feeling` issued the paths take
+  3.6 h (three men) and 5.5 h (two) against the band's three hours, and the quicker
+  parties come under the flak post's fire; the rate would have to be 18 to 27 to meet
+  the band and was not moved. The breach with the paths stated as ways and a side's own
+  fields known: no band changes for the better, and British mine losses fall below the
+  record (1.75 -> 0.75): drift off a way is not what put them on mines.
+- **Started 21:03: E17** La Haye Sainte 1815 (docs/43 §16), a pack `1815-kgl` on the
+  napoleonic one: the first test of ammunition as a rule (the record's end is the
+  garrison's cartridges), of a walled farm with openings, and of the pack schema as D5
+  leaves it; cut for cost before any long run. Nine agents in flight: D5, E17, H1, I8,
+  I9, K6, N4, O4, U3.
 
 **The plan for the remaining hours** (the log below says what happened):
 
