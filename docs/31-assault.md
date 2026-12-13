@@ -951,3 +951,269 @@ withdrawal, `Order Withdraw`; a post giving up, `Order Word "surrender"` followe
 kernel hook: `Controller::notes()` drained into `Event::Note`, request below): the company
 commander's judgement that the attack has stalled before he orders anything, and a successor's
 taking over when he gives no order at once (rallying).
+
+## 10. Round six (agent I6): I5's rules measured one by one; launchers against works
+
+I5 (§9) was stopped mid-work on 12 December at about 00:35 and never measured its rules. This
+round puts each of them behind a switch, measures each alone, and decides their defaults from
+the measurements. Code: `util.rs` (switches), `individual.rs` (launchers), rb-doctrine tests.
+
+### 10.1 What I5 left, and the narrowing of 7d9aa72
+
+- One commit, 8b49bec (rules of §9.1-§9.4, §9.6), all on and unmeasured; the §9 text in its
+  scratch only (landed here unchanged above, as I5 wrote it). Its base and candidate panels
+  (cbd658e -> 8b49bec, 4 seeds) are kept in ~/.cache/rb-agents/I5/: Omaha "attacker success"
+  0.75 -> 0.00 and the time to the bluff 922 s -> none; bocage attacker incapacitated 17.2 ->
+  0.8, counterattack 6.2 -> 0.0, Lanzerath frontal-phase US incapacitated 7.25 -> 3.0. Attacks
+  that no longer happen: the signature of the fault 7d9aa72 later found (below).
+- **7d9aa72** (another session, 12 December): the platoon leader on a march overheard his own
+  squad leader relay a movement order, noted it as an order to a unit under him, and from then
+  on ran the company controller (`holds_plan`), at 18 s. The fix admits noted orders to the
+  company plan only for a man who has succeeded (not the unit's first man) and only when the
+  order's issuer is another member of his own headquarters. **Judgement: right in general.** The
+  sources (docs/42 §21) name the successor by billet inside the headquarters (company 2IC,
+  platoon sergeant, section second), and what passes is what *his fallen leader* ordered: an
+  order from a member of the same headquarters. Two cases are excluded and should be: a
+  subordinate's relay (the bug) and an order the original leader merely overheard. The case it
+  would hide: the senior subordinate who takes over when the whole headquarters is down (FM 7-10:
+  the senior platoon leader takes the company; the senior squad leader the platoon). His
+  predecessor is not in his unit, so the filter would drop the plan he heard. That case cannot
+  arise today: the kernel's succession (`acting_leader`) only passes command within a unit's own
+  roster. When it learns to pass command across units, the filter must admit orders whose issuer
+  was the unit's leader before him, not only "a member of my unit".
+
+### 10.2 The failing test `grenades_help_the_pair`
+
+Bisected with `rb cqb --runs 48` (pair wins of 48, bare / with grenades): 3716a44 38/40,
+78f111a 38/40 (pass), **509f682 41/40 (fail)**: O1's hearing switches on by default
+(HEAR_MOVE, HEAR_FOE_VOICE) let the pair without grenades hear the defender. The test encoded a
+two-win margin at a ceiling: the bare pair wins 79-85 %, above its own expectation (30-70 %,
+`exercises::EXPECT`), so grenades cannot add successes. What grenades still do is spare the
+pair (US down 0.54 -> 0.40 before, 0.44 -> 0.35 after). The test now asserts that, and that
+successes do not fall by more than the noise (66c829f). The bare pair's success above its
+expectation is a close-combat matter for the senses and effects owners.
+
+### 10.3 Switches
+
+`util.rs`: `I5_PLAN_PASSES` (§9.1), `I5_GO_ON_SILENCED` (§9.2, section), `I5_FIRE_ANSWER` and
+`I5_WITHDRAW` (§9.2, company), `I5_FLANK_SAFETY` (§9.3), `I5_POST_GIVES_UP` (§9.4),
+`I5_ORDER_IN_FORCE` (§9.6), `I6_LAUNCHER_WORKS` (§10.5). Tunables (1 on, 0 off), listed by
+`util::tunables()` for rb-sim's `apply_params` (one line there makes them pack `[params]`: a
+request to the sim owner); until then `RB_DOCTRINE_OFF=NAME,...` / `RB_DOCTRINE_ON=NAME,...`
+set them for a process (runs so made must not be cached: `--no-cache`, or `--pack`). With a
+switch off the code is as before 8b49bec for that rule (the company reads only its belief's
+orders when `I5_PLAN_PASSES` is off).
+
+### 10.5 Launchers against works (built, off: `I6_LAUNCHER_WORKS`)
+
+A man with a shoulder launcher (weapon class `AntiTank` whose `battle_zero_m` is over 5 m: the
+bazooka, Panzerschreck, Panzerfaust, PIAT, M72, RPG; never a placed charge), slung or in hand,
+fires it at the nearest enemy he *sees firing* from a field work (an excavation on the map: a
+trench, pit or foxhole) between 15 m and the launcher's `battle_zero_m` (the range the pack gives
+it against a point target: M72 200 m; in the 1944 pack M9 bazooka 100 m, Panzerschreck 150 m, Panzerfaust 60 m), when rounds
+came at him in the last 30 s, his nerve is steady or shaken, and he believes no enemy armour about
+in the last 60 s (then the launcher is kept for it: `TankHunt`, A4's file, takes over). He takes
+it up, aims for the anti-tank aim time (`anti_tank.at_aim_s`), fires one round and puts it away for
+his own weapon when it is spent or no such target has been held for 20 s. Numbers: 15 m (D: the
+shoulder rockets' backblast and arming distance) and 20 s (D). Source: FM 23-30 (1944), the
+rocket launcher's secondary use against pillboxes, emplacements and buildings, and the British
+66 mm and 84 mm against bunkers and sangars (grade C: the page is to be quoted; not read in this
+round). The round goes through the kernel's ordinary fire path: its warhead bursts where the round
+ends (`he_burst`, with the round's fragments); the cover law (A3) decides what the burst at the
+face of a trench or sangar does to the men behind it. Not built: building openings (the map has
+no "opening" a man can be believed to fire from: only excavations count), and the squad leader
+designating the work (here each launcher man judges for himself).
+Test: `launcher_is_fired_at_the_work_holding_him` (takes up, aims, fires, puts away; not at a man
+in the open, not within 15 m).
+
+### 10.4 Each rule alone (a7e01e0; `validate`, seeds 1-4, raid seeds 1-8; RB_DOCTRINE_OFF)
+
+"on" is HEAD (every rule on), "off" every rule of §9 off, then each rule off alone. Bands:
+held-out marked (h). Values that differ from "on" in bold.
+
+| scenario: value (band) | on | off | -plan | -go on | -fire ans. | -withdraw | -flank | -post | -in force |
+|---|---|---|---|---|---|---|---|---|---|
+| bocage: attacker success (none) | 0.75 | **0.25** | 0.75 | 0.75 | 0.75 | 0.75 | 0.75 | **0.00** | 0.75 |
+| bocage: attacker / defender incap. | 8.8 / 24.0 | **15.0 / 19.0** | **10.0 / 25.8** | 8.8 / 24.0 | 8.8 / 24.0 | **8.2 / 24.5** | **9.0** / 24.0 | **13.0 / 18.5** | 8.8 / 24.0 |
+| lanzerath-real: US incap. frontal phase (0-1, h) | 1.25 MISS | **3.00** MISS | 1.25 | **2.25** | 1.25 | 1.25 | 1.25 | 1.25 | **2.50** |
+| lanzerath-real: attacker/defender losses (4-100) | 15.0 | **6.4** | 15.0 | **8.4** | 15.0 | 15.0 | 15.0 | 15.0 | **7.6** |
+| lanzerath: US incap. frontal phase (0-1, h) | 3.00 MISS | **3.25** | (not run) | | | | | | |
+| brecourt: Germans who gave themselves up (3-12, h) | 0.75 MISS | **2.00** MISS | 0.75 | 0.75 | 0.75 | 0.75 | 0.75 | 0.75 | **1.50** |
+| brecourt: German incap. (15-40) | 4.5 MISS | **7.5** | 4.5 | 4.5 | 4.5 | 4.5 | 4.5 | 4.5 | **6.0** |
+| brecourt-real: prisoners (3-12) | 3.50 ok | **5.50** | 3.50 | 3.50 | 3.50 | 3.50 | 3.50 | **5.50** | **6.25** |
+| brecourt-real: US incap. (1-5) | 6.25 MISS | **8.00** | 6.25 | 6.25 | 6.25 | 6.25 | 6.25 | **5.50** | **8.25** |
+| brecourt-real: defender/attacker losses (2-15) | 2.68 ok | **2.06** | 2.68 | 2.68 | 2.68 | 2.68 | **2.64** | **3.36** | **1.91 MISS** |
+| omaha: platoon incap. (0-6) | 4.25 ok | **6.25 MISS** | **6.75 MISS** | 4.25 | 4.25 | 4.25 | 4.25 | 4.25 | **4.75** |
+| omaha: time to the bluff foot, s (600-1800) | 950 | **1040** | **885** | 950 | 950 | 950 | 950 | 950 | **1011** |
+| raid-1916: party back out (0.5-1) | 0.62 | **0.88** | **0.75** | 0.62 | 0.62 | (n/a) | 0.62 | **0.75** | 0.62 |
+| raid-1916: prisoners (1-15) | 6.25 | **5.38** | **6.62** | 6.25 | 6.25 | | 6.25 | **5.25** | 6.25 |
+| raid-1916: raiders incap. or taken (0-0.25) | 0.47 MISS | 0.46 | 0.47 | 0.47 | 0.47 | | 0.47 | 0.45 | 0.47 |
+
+hedgerow: identical on and off (10.8 / 0.8). Lanzerath (old ground) on/off only.
+
+### 10.6 Darwin Hill seed 1 at fe54bdf, every rule on (`run --log`, 14,400 s)
+
+The company commander is not hit in this seed at this revision (E8's seed 1 lost him at 27 min),
+so the succession case does not arise here; the unit tests carry it. What the log shows: the
+platoons assault at 1 min, are thrown back and rally at 8-10 min; the commander renews twice
+(assault orders at 20 and 31 min, each followed by a rally, at 23 and 39 min), then orders his
+platoons to hold (`Defend`, 44 min). Nothing moves after that: hits by half hour 71, 24, 5, 4, 1,
+0, 1; the action ends `DefenderHeld`, UK 37 incapacitated, Argentines 9, no surrender. Own-fire
+hits: 2 (rifles), none by the GPMGs (E8: 12 a run, a GPMG on its own section at 12 m).
+The sections' own going on (§9.2) works only inside an assault (`Phase::Checked`): once the company
+holds, its sections hold `Defend` orders and nothing restarts the attack.
+
+**What Darwin Hill lacks, as a general rule (not built: designed here).** A company that holds
+after a repulse renews the attack when its commander judges the fire fight won on his front:
+by his belief, no enemy within the assault distance seen or heard firing for a stated time, no
+man of his hit in that time, after the reorganising time (the company counterpart of §9.2's
+section rule, the same SILENT_S logic at the company's scale), or when fresh means come to him
+(a reserve, a fire support asked for above). Each renewal counts as an attempt; the withdrawal
+triggers stay. Sources: H.Dv. 300 (1933) on renewing a stalled attack after fresh fire
+preparation; FM 7-10 (1944) on the company commander's renewal by fire and manoeuvre (docs/42 §6).
+The record's 1.5-3 hours pinned before the restart (docs/44 band 3) is the test, not the source.
+
+### 10.8 Two rules for the next infantry agent (from X2's findings, docs/20 §12-§14)
+
+**A squad on its objective closes up and deploys (not built).** In `drill-wire-cutters` the
+objective is 90 m past the wire and the file about 110 m long: the squad halts in file when its
+head reaches the objective, and its last four men (two riflemen, the grenadier, the engineer)
+stand short of the wire's far side to the end; "share through the wire" (0.8-1) reads 0.72 for
+that reason alone. The manuals' consolidation drill: on the objective the squad reorganises and
+deploys to hold it, every man moving up to a firing position on or beyond it (FM 7-10 (1944) and
+FM 21-100 (1941), consolidation and reorganisation; H.Dv. 130/2a, the Gruppe "setzt sich fest";
+grade C, the paragraphs to quote). Rule: when the leader reaches the objective of a Move or
+Assault order, the order is complete for the squad only when each man has reached his slot of
+the halt formation about the objective (the line or the squad's defensive arc, `squad_frontage_m`),
+not when the leader is there; a man more than one formation interval short keeps walking to his
+slot. No new number. Where: `squad.rs` (the objective-reached phase) and `individual.rs` (keep
+formation). Test: drill-wire-cutters' crossed share; hedgerow and bocage unchanged.
+
+**Who digs in action, and when (design; the kernel act and the `[dig]` rates are X2's, docs/20
+§12).** A man digs (`EngAct::Dig` at his place, prone with the small tool when under fire, else
+kneeling) when (a) his order is to hold a place (`Defend`), or (b) his section has halted, is not
+assaulting and not moving within the next order, and the halt has lasted `dig_after_s` (D: a
+few minutes; FM 21-45 (1942): the rifleman halted under fire scrapes a prone shelter at once,
+"fair protection" in about 10 minutes), and (c) he carries a tool (kit `tool`; the small tool
+by default for infantry 1914 on). He stops to fire when he has a target the fire rules give him
+(digging never outranks the weapon), and stops when he moves. The section leader orders it in a
+halt of more than `dig_after_s` that is not a checked assault (a checked section waits to go on:
+§9.2), and in every `Defend`; sentries and the automatic rifle's crew keep watching (one man of
+each pair digs, the other watches: FM 21-45 on digging in pairs). Sources for the rates: docs/42
+§26 (FM 5-15 (1944) paras 22, 31-32, Table II: 1.5 man-hours a rifle foxhole; FM 5-35 Table XCI;
+Beach 1907; PDAW-36). Where: `individual.rs` (the act and when it is outranked) and `squad.rs`
+(the order to dig), reading a pack key `dig_after_s` under `[doctrine.<id>.squad]` (armies differ
+in when the order is given: none in the sheets yet: one default). Tests: a halted squad under
+fire has scrapes at 10-15 min; Rorke's Drift and Darwin Hill's defenders (who were dug in from
+the start: scenario data, not this rule) unchanged.
+
+### 10.9 First task of the next infantry agent: the rate of fire set by order (C2's finding, docs/53)
+
+C2 (ba36380, switched off) found defenders empty their pouches in the half hour the sources give
+one to three hours for (docs/42 §25: hedgerow's Germans 134 rounds a man, 22 of 34 out;
+Lanzerath's Americans 136 a man, 13 of 22 out; drill-ammo-hold: every man empty in 5 min). The
+cause is this file's: `Individual::weapon` fires every `fire_interval_s` at any enemy in sight;
+nothing but "hold fire until a range" (the opening range, I23) and the leader's "open fire" is an
+order about fire. **Design (not built: there was no time to measure it, and it is not to be
+rushed).**
+
+- The fire command carries a rate: the leader's fire order names the target, the range and the
+  rate or a number of rounds (FM 23-10 (1943) and FM 21-100 (1941), the fire command's elements;
+  FM 7-10 (1944) on fire control and fire discipline; British SAT Vol. I (1937-42): "slow",
+  "rapid" (the trained rifleman's 15 a minute as the ceiling, for moments only), "five rounds";
+  H.Dv. 130/2a (1941) paras 282-288: the Gruppenführer opens fire, names the target and the kind
+  of fire, single shots as the rule, *Schnellfeuer* by order only). Grade C until the paragraphs
+  are quoted on a sheet (docs/42 §25 has the expenditure, not the commands: a source sheet first).
+- In the model: `Order` (rb-core, shared) or the squad's own `Command::OpenFire` gains a rate:
+  `Rate::Slow` (the default in a defence and for a base of fire not covering a movement),
+  `Rate::Rapid { for_s }` (to cover a rush or meet an assault, then back to slow), `Rate::Rounds(n)`.
+  Each man's interval becomes `max(fire_interval_s, 60 / rate_per_min)`; pack keys per army in
+  `[doctrine.<id>]`: `slow_per_min`, `rapid_per_min`, `rapid_s` (numbers from the manuals; none
+  invented). The squad leader's choice: rapid while his men move or the enemy is within assault
+  distance and moving, slow otherwise; the automatic rifle and MG by bursts at their own
+  sustained rates (already in `burst`).
+- A switch (`I7_FIRE_RATE`), off until measured: fingerprint, then the bands most sensitive to it
+  (Lanzerath frontal losses, Brécourt, hedgerow, Rorke's Drift's volleys, drill-ammo-hold's
+  minutes to empty against the 1-3 hours of docs/42 §25).
+
+**C2's three lines (b), not landed here.** For a reorganising squad to level its ammunition C2
+asks: (1) in the squad and platoon reorganisation set `ind.reorganise_until = obs.t +
+reorganise_s` on each man (a new field of `Individual`; note: platoon.rs ~l. 546 is only the
+successor's reorganisation on the objective, the general one is the platoon's `Consolidate` /
+the company's `Reorganise` phase, and the squad's `Phase::Consolidate`: all three should set it);
+(2) in lib.rs pass `&self.individual` to `self.supply.step(...)`; (3) in supply.rs
+`let level_at = if ind.reorganise_until > obs.t { 1.0 } else { d.level_below };`. Identity holds
+where no pack has a `[doctrine.<id>.supply]` table (the field is written, never read without
+one). Not landed for want of time to build and fingerprint it inside this round: it is the next
+agent's second step, after C2 (owner of supply.rs) agrees the field name.
+
+### 10.4b Darwin Hill (held out; fe54bdf; `validate --pack` with a committed copy of the 1982 and 1973 packs, `--limit 14400`)
+
+Every band below is held out; none is met by any variant but "gap to the trenches while pinned"
+(90-500 m) and "A Coy does not break". Four seeds for on / off / launcher, two seeds (1-2) for each
+rule off alone and for "on" again on the same two seeds.
+
+| value (band) | on, s1-4 | off, s1-4 | launcher on, s1-4 | on, s1-2 | -plan, s1-2 | -go on / -fire ans. / -flank / -post, s1-2 |
+|---|---|---|---|---|---|---|
+| A Coy + Tac HQ killed and wounded (12-24) | 36.8 | 37.8 | 36.5 | 41.0 | **38.5** | 41.0 (all four identical to "on") |
+| Argentine killed + wounded (25-60) | 17.0 | **21.2** | 17.0 | 11.0 | **22.5** | 11.0 |
+| defenders who surrendered (30-74) | 6.0 | **8.75** | 7.75 | 0.5 | **9.0** | 0.5 |
+| gap to the trenches while pinned (90-500 m) | 114 ok | 201 ok | 141 ok | 61 MISS | **213 ok** | 61 MISS |
+| attacker / defender losses (0.15-0.6) | 2.16 | 1.78 | 2.15 | 3.73 | **1.71** | 3.73 |
+| Hill taken; restart; trenches in the first rush | 0; none; 0 | same | same | same | same | same |
+
+`I5_WITHDRAW` alone was not run on Darwin Hill (cancelled for time; it changed nothing in 1944).
+Seed 1 with every rule off (`run --log`): the company's course is the same as with every rule on
+(assault 21 min, rally 25, assault 30, rally 36, hold 43); Argentines incapacitated 35 against 9
+with the rules on; own-fire hits 1 (rifle) against 2.
+
+### 10.7 What moved, why, and the defaults
+
+- **`I5_PLAN_PASSES` helps one battle and makes another worse: it is incomplete, and is now off
+  by default** (util.rs; its two unit tests turn it on). On Omaha it keeps the platoon's losses in
+  band (4.25 against 6.75 off, band 0-6); on Darwin Hill, alone of the six rules, it moves every
+  band: Argentine killed and wounded 22.5 -> 11 (band 25-60), surrendered 9 -> 0.5 (30-74), the gap
+  while pinned 213 m ok -> 61 m MISS (sections lying closer to the trenches and hit more), on the
+  same two seeds. Not traced in the time (the company commander is not hit in seed 1 at this
+  revision, so the effect is a platoon's or a section's successor taking up orders he heard: a
+  section second re-launching an assault order heard given to his fallen leader, the platoon
+  successor's "no re-send" of §9.1 point 3, or a successor of the defenders'). The trace is the
+  next step: `run --log` seed 1 with the switch on and off, the `Succession` events of the British
+  sections and what each successor did next. Until then the plan dies with the commander again,
+  as before 8b49bec (the unit tests show what the rule does when on).
+- **`I5_GO_ON_SILENCED` on.** Lanzerath (real ground): the Germans' frontal-phase toll of US 1.25
+  with it, 2.25 without (held out 0-1, MISS both: towards the band); nothing else moves.
+- **`I5_FIRE_ANSWER`, `I5_WITHDRAW` on.** Measured and inert: neither changed a value in 1944,
+  1916 or Darwin Hill (the fire answer needs every attacking platoon reporting "unable" at once;
+  that did not happen in any run measured). Kept on as sourced rules that do no harm; they are not
+  tested by these battles.
+- **`I5_FLANK_SAFETY` on.** Inert in the panel scenarios; on Darwin Hill the GPMG own-fire hits of
+  E8's runs (12 a run) are gone with and without it (seed 1: 2 and 1 rifle hits): something else
+  changed since (the friend-mark and line-of-fire work of other agents); the rule is not what
+  stops them now.
+- **`I5_POST_GIVES_UP` on, row queued.** It is what lets the bocage attack succeed (0.75 against
+  0.00 without it, no band); it leaves Brécourt and Darwin Hill unchanged; at brecourt-real it
+  gives fewer prisoners, not more (3.5 against 5.5, band 3-12 met both): a post that gives up as
+  a body should raise the count. To trace (which men of the post run along the work instead).
+- **`I5_ORDER_IN_FORCE` on.** No effect on raid-1916 at HEAD (the case it was built for no longer
+  arises there); in 1944 it keeps brecourt-real's loss ratio in band (2.68 against 1.91 MISS) and
+  Lanzerath's frontal toll lower (1.25 against 2.50).
+- **`I6_LAUNCHER_WORKS` off.** Measured: 1944 identical but Omaha's platoon losses 4.25 -> 4.50;
+  Darwin Hill four seeds: men with fragment wounds 1 -> 4 in all (one killed), Argentine killed and
+  wounded 17.0 both. The 66 mm fires, a few times a run, and its burst at the face of the trench
+  does almost nothing to the men behind it (A3's cover law): the launcher is not what Darwin Hill
+  lacks. Kept off until the FM 23-30 page is quoted and a drill shows the rounds fired.
+
+What Darwin Hill lacks after this round: the company's renewal after a hold (§10.6), not any of
+§9's rules.
+
+### 10.10 Panel
+
+`tools/panel run --runs 4 --only-pack 1944,1916,1973,1943-pacific` at a7e01e0 (every §9 rule on):
+30 of 44 bands met (held out 10 of 16, fitted 20 of 28). The same with every rule off (a commit of
+util.rs alone on a7e01e0): 28 of 44 (held out 9, fitted 19). Off -> on, two status changes, both to
+ok: omaha platoon incapacitated 6.25 -> 4.25 (band 0-6; `I5_PLAN_PASSES`, §10.4) and kommerscheidt's
+median range of US rounds through German armour 88 -> 269 m (held out 183-274: a few events a run,
+no infantry rule of §9 acts on it: noise until traced). Files: docs/panel/i6-off-a7e01e0.json,
+docs/panel/i6-on-a7e01e0.json (`tools/panel diff`). With `I5_PLAN_PASSES` now off, Omaha's band is
+expected back at MISS (6.75, §10.4).

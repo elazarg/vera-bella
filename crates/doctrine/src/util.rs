@@ -18,7 +18,7 @@ macro_rules! switch {
         pub static $name: rb_core::data::Tunable = rb_core::data::Tunable::new(stringify!($name), $v, "1", rb_core::data::Grade::T, $src);
     };
 }
-switch!(I5_PLAN_PASSES, 1.0, "docs/31 §9.1: a successor takes up the orders he heard given (noted, take_over)");
+switch!(I5_PLAN_PASSES, 0.0, "docs/31 §9.1: a successor takes up the orders he heard given (noted, take_over); off: docs/31 §10.7 (Darwin Hill)");
 switch!(I5_GO_ON_SILENCED, 1.0, "docs/31 §9.2: the checked section goes on at the one position it has silenced");
 switch!(I5_FIRE_ANSWER, 1.0, "docs/31 §9.2: every platoon unable -> more fire for fire_answer_s before breaking off");
 switch!(I5_WITHDRAW, 1.0, "docs/31 §9.2: the company withdraws on N1's triggers");

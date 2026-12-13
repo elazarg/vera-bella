@@ -1647,6 +1647,8 @@ fn enemy_grenade_in_the_bay_he_gets_round_the_traverse_or_lies_flat() {
 
 #[test]
 fn successor_takes_up_the_order_he_heard_given_to_his_fallen_leader() {
+    // the rule is behind a switch, off by default (docs/31 §10.7); on for its own tests
+    crate::util::I5_PLAN_PASSES.set(1.0);
     // The assistant squad leader overhears the platoon leader's order to his squad leader; when
     // he comes to lead the squad he holds it as his own. Without having heard it he holds none.
     let fx = Fx::new();
@@ -1684,6 +1686,8 @@ fn company_billet(me: Billet, leader: bool) -> BilletView {
 
 #[test]
 fn overheard_move_orders_only_pass_from_a_predecessor() {
+    // the rule is behind a switch, off by default (docs/31 §10.7); on for its own tests
+    crate::util::I5_PLAN_PASSES.set(1.0);
     let fx = Fx::new();
     let me = me_at(2, V2::new(500.0, 205.0), None);
     let billet = company_billet(Billet::PlatoonSergeant, true);
@@ -1720,6 +1724,8 @@ fn overheard_move_orders_only_pass_from_a_predecessor() {
 
 #[test]
 fn second_in_command_goes_on_with_the_company_plan_from_the_rally() {
+    // the rule is behind a switch, off by default (docs/31 §10.7); on for its own tests
+    crate::util::I5_PLAN_PASSES.set(1.0);
     // He heard the commander send both platoons in (t = 10) and call them back to the rally
     // (t = 200). The commander falls; he takes over at 300: he gives no order again at once
     // (they were given), reorganises at the rally point, and renews the attack (the company's

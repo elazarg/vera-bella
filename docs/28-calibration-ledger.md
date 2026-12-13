@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 76 |
+| general | 80 |
 | sourced | 110 |
-| queued | 50 |
+| queued | 53 |
 | suspect | 36 |
-| **total** | **272** |
+| **total** | **279** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 86 of 272.)
+Queued and suspect together: 89 of 279.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -196,6 +196,13 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | I25 | platoon answer to a checked squad: `platoon::ANSWER_FIRE_S` 60 s (base of fire on, then Advance), `platoon::CHECKED_MEMORY_S` 300 s (all assault squads checked within it: Unable to the company) | all packs | C / D | FM 7-10 (1944); H.Dv. 130/2a | lanzerath seeds (docs/31 §8.1) | on | general (panel 1944+1916+1973+1943-pacific, 4 runs, 1df0920 -> 847f256: 0 band status changes, 29/44 both; docs/31 §8.6) |
 | I26 | gun's area traverse passes over a part of the target with no line of fire (no number) | all packs | C | FM 23-55 (1942), distribution of fire | brecourt-real seed 1 (docs/31 §8.2) | on | general (panel 1944+1916+1973+1943-pacific, 4 runs, 1df0920 -> 847f256: 0 band status changes, 29/44 both; docs/31 §8.6) |
 | I27 | keeping touch: a man with no order follows the man he dresses on when he has moved 10 m (`leader_moved`'s 10 m reused); a man lost for `TOUCH_WAIT_S` goes on by the route (no new number) | all packs | C | FM 21-75 (1944), night movement | drill-dawn-patrol seed 1 (docs/31 §8.3) | on | general (panel 1944+1916+1973+1943-pacific, 4 runs, 1df0920 -> 847f256: 0 band status changes, 29/44 both; docs/31 §8.6) |
+| I28 | an order in execution passes with the command: orders overheard for one's unit or the units under it noted (`Individual::noted`); a successor takes those given to his unit; a company successor holds the plan as far as he knows it (orders from a member of his own headquarters only: 7d9aa72) and goes on from the phase he saw (`company::take_over`; rally orders within `RALLY_SAME_S` 60 s are one break-off); switch `I5_PLAN_PASSES` | all packs | A (who, briefed) / C (mechanism) / D (60 s) | docs/42 §21: FM 7-10 (1942) par. 8b(2), 15b(1), 24, 101b; FM 7-10 (1944) par. 22a; MTP 37 p. 7; H.Dv. 300 §§36-37 | unit tests (Darwin Hill seed 1's 2IC "awaiting orders", E8) | off (switch `I5_PLAN_PASSES`, I6) | queued (docs/31 §10.7: helps omaha (platoon incapacitated 6.75 MISS -> 4.25 ok) and worsens Darwin Hill, held out, seeds 1-2 at fe54bdf: Argentine k+w 22.5 -> 11, surrendered 9 -> 0.5, gap while pinned 213 ok -> 61 MISS; to trace) |
+| I29 | the checked section goes on at the one position holding it: `squad::HOLDER_M` 200 m, `SILENT_S` 30 s, `FIGHT_S` 60 s, `TAKEN_PAUSE_S` 30 s; switch `I5_GO_ON_SILENCED` | all packs | C (rule) / D (numbers) | FM 7-10 (1944); FM 21-100 (1941); H.Dv. 130/2a | none (designed from the manuals; Darwin Hill held out) | on | general (docs/31 §10.4: alone off -> lanzerath-real US incapacitated in the frontal phase 1.25 -> 2.25 (held out 0-1, MISS both); no band status change) |
+| I30 | company: "every platoon unable" answered with more fire first (`fire_answer_s` 120 s), then break off; withdrawal on triggers only (`withdraw_flank_m` 180 m, `withdraw_flank_n` 3, `withdraw_spent` 0.26 of the men he knows, after a repulse); optional keys of `[doctrine.*.company]`; switches `I5_FIRE_ANSWER`, `I5_WITHDRAW` | all packs (defaults) | C / D (120 s, 3) / B (0.26) | docs/42 §6 (HERO 1988, Clark 1954, Oates OR I/27/2 p. 393); N1's culminate values (docs/41 §6) | none (N1's values reused) | on | general (docs/31 §10.4, §10.7: neither changes a band in 1944, 1916 or Darwin Hill; the fire answer did not act in any run measured) |
+| I31 | flanking fire past one's own men: an LMG/GPMG holds fire for a friend seen in the last `SAFETY_FRESH_S` 120 s within `SAFETY_ANGLE_RAD` 3 deg (+0.5 m) of the line from the target out to `SAFETY_BEYOND_M` 275 m beyond it; switch `I5_FLANK_SAFETY` | all packs | A (3 deg, 275 m) / D (120 s) | docs/42 §22: SAT7-39 Lesson 126 (British 1939) | Darwin Hill own-fire hits (E8) as the test | on | general (docs/31 §10.4, §10.7: inert in 1944, 1916 and Darwin Hill; E8's GPMG own-fire hits are gone with and without it) |
+| I32 | a post gives itself up as a body: its leader's word when an enemy is within `POST_ENEMY_M` 30 m of the post, no way back, and half the post hit or he shaken or disarmed; the men follow unless they can get away along the work; switch `I5_POST_GIVES_UP` | all packs | B/C (rule) / D (30 m) | docs/42 §20: Shils & Janowitz 1948, Rowland 1989, AOH pp. 209-214 | none (Brecourt, Goose Green prisoners held out) | on | queued (docs/31 §10.4, §10.7: bocage attacker success 0.00 -> 0.75 with it; prisoners fewer, not more, at brecourt-real 5.50 -> 3.50 (band ok both); Darwin Hill unchanged: to trace why) |
+| I33 | an order held for a time or a signal ranks from when it came into force (`util::current_order`, no number); switch `I5_ORDER_IN_FORCE` | all packs | C | raid orders of 1915-16 (withdrawal by the watch or the whistle) | raid-1916 (docs/31 §8.6 watch item) | on | general (docs/31 §10.4: no effect on raid-1916 now; alone off -> brecourt-real defender/attacker losses 2.68 ok -> 1.91 MISS, lanzerath-real frontal 1.25 -> 2.50) |
+| I34 | launchers against works: a shoulder launcher (class AntiTank, battle zero > 5 m) fired at an enemy seen firing from an excavation between 15 m (D) and its battle_zero_m, under fire, no enemy armour believed about; put away after 20 s (D) or when spent; switch `I6_LAUNCHER_WORKS` | all packs | C (rule) / D (15 m, 20 s) | FM 23-30 (1944) rocket launcher against pillboxes and emplacements (to quote) | none (Darwin Hill held out) | off | queued (docs/31 §10.5: Darwin Hill 4 seeds: fragment-wounded 1 -> 4 men in all, defender incapacitated 17.0 both; 1944 identical but omaha platoon incapacitated 4.25 -> 4.50) |
 
 ## 7. Close order and melee
 
