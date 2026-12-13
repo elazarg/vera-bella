@@ -1372,9 +1372,9 @@ half hours.
   walk of the walking wounded have no source (docs/53 §3). C1's `care.rs` is out of the tree;
   the stray `c1/` held D3's hunks and is deleted. La Haye Sainte's drill was not built;
   docs/53 §5 says what its file must state.
-- **17:26, the coordinator's panel for C2** (in the queue): 1944 and the Pacific pack at four
+- **17:25, the coordinator's panel for C2** (in the queue): 1944 and the Pacific pack at four
   runs with the supply table off (`ba36380`) and on (`40bec04`), about 80 CPU-minutes.
-- **Started 17:27: E15** Beersheba, 31 October 1917 (docs/43 §11): 800 mounted riflemen
+- **Started 17:25: E15** Beersheba, 31 October 1917 (docs/43 §11): 800 mounted riflemen
   charging trenches at dusk; a new pack `1917-palestine` on 1916, from data only, eighteen
   bands frozen before the first run; the sights that stayed at long range as a finding if no
   construct can say them; the pairs at a walk and dismounted, by daylight, without the guns.
