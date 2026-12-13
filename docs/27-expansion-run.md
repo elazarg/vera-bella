@@ -1558,6 +1558,34 @@ half hours.
   a trace confirms the coordinator's reading of the tank battles), ammunition levelled at a
   reorganisation; the blank-fire drill and the defenders' rounds against the sheet; the
   panel off and on. Nine agents in flight: E14, E15, E16, G5, I7, K6, O3, T4, U2.
+- **18:25, E15 done in 1 h 00** (`7dcedb2`, `b97889f`; docs/55; ledger R1-R8). **Beersheba
+  1917, held out: 4 of 15 bands** on 8 seeds, the bands frozen before any full run. The
+  general rules put the riders into the town in every run (band 0.6-1), nobody breaks, and
+  the share killed among the hit is the record's (0.49 against 0.38-0.60), as is the share
+  killed at the works (0.74). Losses are twice the record's (61 killed against 26-40; 148
+  killed and wounded against 52-85). The causes, from the trace: **the sight is judged anew
+  at every shot**, so 97 % of the approach's hits fall inside 800 m (0-0.35) where the
+  record is that the sights were never lowered below 800 m (docs/55 §5 writes the mechanism:
+  a sight set by a fire order and kept; docs/42 §29 holds its sourced keys); **the 1916
+  doctrine's opening ranges are a night raid's** (rifle 100 m, MG 08 400 m), inherited by
+  day: first fire at 384 m against 800-2000 m; **a trench is no obstacle to a horse** and
+  nobody dismounts (10 Ottoman killed against 70-200); **a gallop of 3.5 km costs the horse
+  nothing** (the town in 749 s against 1200-3600 s); **a squadron's shouted word does not
+  carry along a 490 m line** (no trumpet, no conforming by sight), so the lines are clumps
+  by 200 s. The pairs that the record says should differ do not (daylight; the guns on Hill
+  1180; a walk against a gallop: speed saves no one). **For the pack schema**: a pack on
+  1916 cannot `take` a horse, so 70 of its 120 numbers are restated from the napoleonic
+  pack, among them a close-order table nothing reads. Two bands were measured wrongly
+  (`defender_breaks` on an open-order garrison: the third builder to fall into it today; a
+  condition counting the fallen) and are corrected, not re-run: the final panel runs them.
+- **Started 18:27: I8** the attack carried through, from three held-out encounters that
+  miss alike: the renewal of an attack after a hold (Darwin Hill), the rush on an unready
+  enemy within a short distance (Bénouville; on O3's readiness, not a second model of
+  surprise), a squad deploying on its objective, the plan passing with the command
+  repaired or explained; traces first, then a sheet of the manuals, then rules behind
+  switches. Beersheba's sight and opening range went to I7 (one fire order names a range
+  and a rate), the `defender_breaks` trap to T4, the trench against a mount to K6. Nine
+  agents in flight: E14, E16, G5, I7, I8, K6, O3, T4, U2.
 
 **The plan for the remaining hours** (the log below says what happened):
 
