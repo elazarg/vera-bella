@@ -374,7 +374,9 @@ tools/gallery-live.mjs publish --wasm "$dir/rb.wasm" --work "$dir"   # render/si
 25 minutes here; a run slower than 3 times real time is stopped after 45 s). `publish` replaces
 the recordings of the runs that are fast enough by simulated entries and leaves the slow ones
 (the large close-order battles, Valley of Tears) as they are: those still need `tools/gallery`.
-`tools/viewer-stage` then stages `render/sim/` and the saved points with the rest.
+`tools/viewer-stage` then stages `render/sim/` and the saved points with the rest. For the
+artifact, stage with `--json-names` (a compressed replay is named `.json` too: the host serves
+the types it knows) and, while the films cannot be checked on this machine, `--no-films`.
 
 The gallery holds the built-in packs' scenarios; a pack still only on disk (not in rb's
 registry) is added with `RB_WIP=1 tools/gallery -- --pack data/eras/<id>` (as often as there are

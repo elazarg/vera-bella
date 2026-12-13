@@ -179,6 +179,8 @@ def main():
                     help="1 for lowest compression CPU cost, 6 for the usual size tradeoff")
     ap.add_argument("--json-names", action="store_true",
                     help="name compressed replays .json as well (the artifact host serves known types)")
+    ap.add_argument("--no-films", action="store_true",
+                    help="leave the films out: their entries are staged without `film`")
     a = ap.parse_args()
     out, cap, batch = a.out, int(a.max_mb * 2**20), int(a.batch_mb * 2**20)
     if cap <= 0 or batch <= 0:
@@ -190,6 +192,9 @@ def main():
     replays = []
     for e in man["entries"]:
         replays.extend(stage_points(e, gallery, cap) if e.get("live") else stage_replay(e, gallery, cap, a.gzip_level, a.json_names))
+    if a.no_films:
+        for e in man["entries"]:
+            e.pop("film", None)
     replays.extend(stage_films(man["entries"], gallery, min(cap, batch)))
     idx = os.path.join(gallery, "index.json")
     json.dump(man, open(idx, "w"))
