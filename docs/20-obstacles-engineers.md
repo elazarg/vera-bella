@@ -452,3 +452,107 @@ What the runs show:
 - **Battles without lane clearing** do not move (Omaha identical on 4 seeds; the 1916 raid
   identical). Omaha's engineers carry Bangalores, not probes; the platoon goes round the signed
   fields.
+
+## 15. A lane is the party's; methods of clearing by hand; ways made before the start (X3, 2026-12-13)
+
+The Merville Battery (docs/56) was the held-out test of §10-§14's rates. It showed two faults of
+the kernel and one thing the files could not say. What is built:
+
+- **The task outlives its man** (rb-core `LeftLane`, rb-sim `kernel/engineering` `leave_lane`,
+  `take_up`; rb-doctrine `engineer`). When the man at a lane falls, breaks or goes, the lane as
+  cleared (from its start to where he lay) is the party's: he and the men of his side within the
+  party's reach (`PARTY_UNIT_M` of his unit, `PARTY_M` of another) believe it, and the lane stays
+  open for `LEFT_OPEN_S` (900 s, D). Whoever of the party begins to probe at its head (within 2 m)
+  goes on with it from where it began, toward where it was going, with the party's tool and method.
+  The nearest able engineer of the party is sent up the lane to its head `take_up_s` after the fall (pack `[clearing] take_up_s`,
+  30 s, D: no figure; FM 5-31 1943 para 43.13's prodders are eight abreast and relieve in turn, A).
+  Before, the tool was the prodder's: the others of his party had none, and nobody went on (docs/56
+  §5.3). A pinned engineer already went on with his work (§11); a broken one stops, and that is now a
+  lane left too. A lane that ends in ground a man believes mined is a way only to a place in it, not
+  through (rb-core `mine_route`): before, a lane was taken as crossing the field, and the party,
+  told of the half-made lane, walked up it and a metre off its head into the uncleared ground
+  (found by the test of the take-up: the man who came to the head froze and probed his way out,
+  back down the lane).
+- **A unit at a task is not gathered into an Element** (rb-sim `fidelity::at_task`). A member at
+  engineer work (a lane, wire cut, a charge placed or re-primed), a lane of the unit left open, or a
+  wound being treated keeps the unit at the man level, and an Element in that state is refined
+  ("task"). The Element carries its men rigidly and lapses their own moves, which ended every lane at
+  Merville at 13,190 s. The same line held already for a casualty carry. Other long acts: digging
+  (not built; when it is an engineer `Work` it is held by the same line), mine laying (not built),
+  ammunition carriers (C2's rule, off: a carrier going back for rounds is a move of his own and an
+  Element at rest does not stop it; on the march it would carry him with it: not the same line, not
+  fixed), a man treating (fixed here: an Element on the move would carry him off his patient).
+- **Methods of clearing by hand are data.** Every `[[tool]]` of kind `probe` is a method: its lane
+  width, party rate, night factor, the chance of finding a mine with nothing above ground (`p_find`)
+  and, new, the chance of finding one with something a hand feels (`p_cue`: the S-mine's prongs, a
+  trip wire; `[[mine]] cue = true`; absent: as `p_find`, so every pack and scenario is unchanged).
+  The 1944 pack (and 1944-british by base) has two: `probe` (the deliberate prodding of FM 5-31, as
+  before) and `feeling` (on hands and knees, feeling ahead for wires and prongs, probing only where
+  the earth feels soft: TT&T No. 33 1943's "walking stick method"; 9 Para's "by feeling forward with
+  their hands"). The method is chosen by the means the order issues (a scenario issues `tools = {
+  "feeling" = 1 }`: the order's means, a statement of the record); a choice by what the party
+  believes it faces (a field it knows for trip-wire mines) is not built. `feeling`'s rate and miss
+  chances are not sourced (§15.1): 15 m² a man-hour (three times the probe's: the hand sweeps the
+  surface instead of prodding 2-4 in deep every few inches), 0.3 of mines without a cue found, 0.9
+  with one; all D, its ledger row queued. Its width 1.2 m is FM 5-31 para 42.02's 4-ft path (A).
+- **Ways made before the start** (`[[minefield]] lanes = [{ from, to, width_m, cleared, marked,
+  side }]`, rb-data `scenario_eng`, rb-sim `scenario_eng`): believed by the side that made them
+  (default: every side but the field's) from t = 0, so men keep to them by the lane rules of §4
+  (along the axis; a quarter metre outside still counts as in); `cleared` (default true): its mines
+  were lifted (drawn and marked lifted, so the field's stream is unchanged); `marked`: taped, seen as
+  a lane by its side. This is what a sub-slice that starts with the paths made needs (docs/56 §4: the
+  paths were ground left unmined between believed strips, and men in file drifted centimetres into a
+  strip, froze and probed). The men keep to a marked way within its width by the existing lane rule;
+  nothing new was needed for that once the way is a lane.
+- **A side knows its own fields** (`[clearing] own_fields_known`, absent: off). TM-E 30-451 (1945)
+  ch. IV sec. VII: fields marked on the friendly edge, "Mine lanes are left open for patrols, and
+  passage lanes for assault troops", "A mine-free safety strip is provided on the Germans' side"; a
+  German order of 1943: S-mine fields "must, at all times, be fenced against accidental entry by our
+  own troops" (IB43; A). On: the laying side's men are told of the field at t = 0 as of a charted one
+  of the enemy's, so they go round it or by a lane given to their side (`lanes ... side`), or halt
+  short. What the defender's own gaps were is the scenario's to state.
+- **What makes a man leave a marked way under fire** (the record's British dead on mines at
+  Merville): no source reached gives it (§15.1). Named, not built: a man rushing or routed across a
+  believed mark; a file closing up in the dark off a way marked only by heel furrows (a mark seen
+  within a few metres, not tape).
+
+### 15.1 Making a way through mines by hand: the sources (X3, 2026-12-13)
+
+Read for X3 by a read-only sub-agent (one hour); grades as docs/03 (A: the document itself read and
+quoted). Keys: FM531 = FM 5-31 *Land Mines and Booby Traps* (1 Nov 1943, archive.org `FM5-31`); TTT33 =
+*Tactical and Technical Trends* No. 33 (9 Sep 1943) "Methods of Clearing Minefields"; TTT46 = TT&T No. 46
+(1 May 1944) "Enemy Mine Clearance"; TTT14 = TT&T No. 14 (17 Dec 1942) "German methods of clearing
+minefields" (lonesentry.com); TME = TM-E 30-451 (1945) ch. IV sec. VII; IB43 = *Intelligence Bulletin*
+I/12 (Aug 1943) pp. 16-18 (a German training document); CODY = J. F. Cody, *New Zealand Engineers,
+Middle East* (1961) pp. 341-345, 384; NDRC = *Summary Technical Report of Division 17, NDRC*, vol. 1
+(1946); WD2123 = WD Pamphlet 21-23 *Mines and Booby Traps* (1944) ~p. 74; FM2175 = FM 21-75 (1944)
+paras 25, 141; WO223 = TNA WO 223/20, 9th Bn notes with the war diary (transcript p. 10).
+
+| quantity | value | conditions | grade | source |
+|---|---|---|---|---|
+| prodding: probe angle, depth | 45°, 2-4 in | bayonet | A | FM531 43.12b(1): "The bayonet is inserted 2 to 4 inches in the ground at a 45° angle" |
+| prodding: men abreast | 8 prodders at 1-yard intervals, 2 lifters and an NCO behind | an 8-yd lane, a platoon of 39 in three parties relieving in turn | A | FM531 43.12-43.13 |
+| prodding: interval | "every few inches" | NZ sappers shoulder to shoulder | B | CODY p. 343 ("slow work and primitive, used only as a last resort") |
+| prodding: reliability | "almost 100 per cent reliable"; "slow, yet quite reliable" | | A | NDRC p. 3 and ~p. 24 |
+| footpath width | 4 ft | the reconnaissance party's No. 1 man "locating mines and trip wires on a 4-foot path. Prods for mines, if detectors are not available" | A | FM531 42.02 |
+| footpaths first, by night | "One foot path per assault company is a minimum"; "normally ... under cover of darkness" | | A | FM531 43.01c-e |
+| German gap widths | 2 yd infantry, 5 yd vehicles, 10 yd two-way; German prodders standing, a 3-ft lane | | A | TTT46 |
+| feeling on hands and knees | "A man crawling uses the walking stick held horizontally and flat on the ground"; swung, it "will detect any trip wires in the orbit of the swing"; "If the earth feels soft the stick is pushed into it and used as a probe" | North Africa, infantry | A (fragments) | TTT33 |
+| the same, as an order | "carefully prod a path with your bayonet ... As you move forward, feel for trip wires" | | A | WD2123 |
+| the same, at Merville | four lanes "by feeling forward with their hands"; "Several trip wires were located and neutralised"; "marked by guides and by scraping furrows in the earth with entrenching tools and boot-heels" | night 5/6 June 1944, no detector | A (the record, not a rate) | WO223 |
+| what a quick search misses | "two mines overlooked by the infantry who had already reported the area clear"; "A careful search with a detector to insure 100 per cent clearance is necessary" | | A | TTT33 |
+| marking: tape | white tape on the centre line "remains in place as a guide to troops passing through the lane" | | A | FM531 43.01h(2) |
+| marking: lights | coloured lights at 25-yd intervals, green safe side, amber mine side, shaded to the rear | night | A / B | FM531 43.09c; CODY p. 344 |
+| the defender's own fields | marked on the friendly edge ("Such stakes are used only on the friendly edges"); "Mine lanes are left open for patrols, and passage lanes for assault troops"; "A mine-free safety strip is provided on the Germans' side"; "'Wild' minelaying may hinder our own troops"; S-mine fields "must, at all times, be fenced against accidental entry by our own troops"; mine plans handed over to relieving units | | A | TME paras 3a, 4; IB43 |
+| lifting (not search) | 25-60 mines a man a day | North Africa | A | TTT33 |
+| detector party (the only area rate) | 200 × 70 yd in 4-5 h, three detectors | NZ, desert, Dec 1942 | B | CODY p. 384 |
+
+**Not sourced** (searched: FM531, WD2123, FM 5-6 (1943), FM2175, NDRC, TTT14/33/46, IB Jan/Aug 1943,
+CODY chs 12-13, TME; MTP No. 40 parts 1-2 on archive.org are unreadable OCR; MTP No. 40 part III
+"The breaching of minefields", Field Engineering (All Arms) beyond part VI, FM 5-32 and TM 9-1940
+not reached): **any rate of prodding** in the period (FM 5-34 1962 T.19 stays the source, B for
+1944); **any rate of crawling and feeling**; **any night factor** for clearing (TTT14 only: the
+Axis waited for moonrise); **any share of mines missed** by either method; heel marks outside
+the Merville record. No source ties a faster method to more mines missed in numbers; that
+feeling finds wires and prongs and misses mines buried flush is an inference (D), consistent with
+TTT33 (the stick probes only where the earth feels soft).
