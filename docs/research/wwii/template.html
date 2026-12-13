@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Real Bellum • Three WWII field studies</title>
+<style>
+:root{color-scheme:dark;--paper:#ece9da;--muted:#a3b5b9;--gold:#f4c47e;--ice:#78deda;--edge:#31424a;--bg:#0c151b}
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 18% 0,#172932,transparent 56%),var(--bg);color:var(--paper);font:15px/1.5 system-ui,sans-serif;margin:0}
+main{width:min(1270px,95%);margin:auto;padding:20px 0 52px}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.12}h1{font-size:clamp(36px,4.4vw,64px);letter-spacing:-.045em}h2{font-size:28px;letter-spacing:-.025em}h3{font-size:22px}header,nav,.row,.title,.controls,.links,.stat{display:flex;align-items:center}header,.title,.row,.stat{justify-content:space-between;gap:12px}
+header{padding:0 0 14px;border-bottom:1px solid var(--edge)}.brand,.cap,.number,nav i{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.brand{display:flex;align-items:center;letter-spacing:.23em;color:var(--gold);gap:12px}.brand svg{width:25px}
+nav{gap:5px;justify-content:flex-end}nav i{margin-right:11px;color:inherit}
+button,select{font:500 13px system-ui;color:var(--paper);background:#172832;border:1px solid #405661;border-radius:5px;cursor:pointer;padding:9px 12px;white-space:nowrap}
+button:hover,select:hover{background:#263b46}nav button{color:var(--muted);border-color:transparent;background:transparent;padding:10px 15px}
+nav button[aria-pressed=true]{background:#2b393b;border-color:#73674f;color:var(--gold)}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.title{padding:19px 0 20px;align-items:end}.cap{font-size:11px}.title .cap{margin-bottom:5px;color:var(--gold)}.title p{max-width:43%;color:#becbc9;font-size:14px;line-height:1.55;padding-bottom:2px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) 302px;overflow:hidden;border:1px solid #405159;background:#101f28;border-radius:9px}
+.stage{position:relative;min-width:0;min-height:430px;height:clamp(430px,52vh,630px);overflow:hidden;background:#0f262d}
+canvas{display:block;width:100%;height:100%}.stage .row{position:absolute;top:14px;left:15px;right:15px;pointer-events:none}
+.badge{color:#f2eddc;padding:6px 10px;background:#081820d9;border:1px solid #83959455;font:11px ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;border-radius:4px}
+#camera{pointer-events:auto;background:#0d1d25dc}
+#caption{position:absolute;inset:auto 14px 14px;display:flex;justify-content:center;pointer-events:none}
+#caption span{background:#09191fdd;padding:6px 11px;border:1px solid #83959455;font-size:12px;border-radius:4px;text-align:center}
+aside{padding:21px 22px;background:linear-gradient(130deg,#182a33,#11212a);border-left:1px solid var(--edge);display:flex;flex-direction:column;justify-content:space-between;gap:13px}
+#live{border-top:1px solid #40525a;margin-top:10px}
+.stat{padding:7px 0;border-bottom:1px solid #31464e;font-size:13px;color:#c7d0cc}
+.stat strong{color:var(--paper);font:500 19px ui-monospace,monospace}.stat.primary strong{color:var(--gold)}
+.stat strong small{color:var(--muted);font-size:11px}
+#detail{display:flex;gap:6px;flex-direction:column}.legend{font-size:12px;line-height:1.5;color:#bbc8c9}.legend span{white-space:nowrap;margin-right:8px}
+#detail label{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#c5d1d0;gap:6px}#detail select{width:146px;font-size:12px;padding:8px}
+#ledger{font-size:13px;color:#bbccce;min-height:38px}
+.player{grid-column:1/-1;border-top:1px solid var(--edge);padding:13px 20px 17px}
+#plot{height:38px}.track{margin:0 9px;position:relative}.track input{position:absolute;width:calc(100% + 18px);left:-9px;bottom:-12px;margin:0;height:24px;accent-color:var(--gold);cursor:pointer}.controls,.links{gap:8px}.controls{margin-top:22px}.links{margin-left:auto}
+#play{min-width:88px;background:var(--gold);color:#1d2629;font-weight:bold;border-color:var(--gold)}
+#clock{font:500 17px ui-monospace,monospace;padding:0 6px;white-space:nowrap}
+#clock small{font-size:12px;color:var(--muted)}
+.notes{display:grid;grid-template-columns:1.1fr 1fr;gap:4%;padding:26px 3px 10px}
+article .cap{color:var(--gold);margin:0 0 9px}
+article p{font-size:14px;margin-top:11px;color:#bdcacb;max-width:68ch}
+a{color:var(--paper);text-underline-offset:3px}article strong{color:#e9e7d8}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid var(--edge);padding:8px 5px}
+th{color:var(--muted);font-size:12px;font-weight:500}th:first-child,td:first-child{text-align:left}
+#analysis tr.on{background:#253631;color:var(--gold)}
+footer{margin-top:16px;border-top:1px solid var(--edge);padding-top:14px;font-size:12px;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:960px){
+.panel{grid-template-columns:1fr}.stage{min-height:350px;height:48vh}.player{grid-row:2}aside{border-left:none;border-top:1px solid var(--edge);display:grid;grid-template-columns:1fr 1fr;padding:16px;gap:16px}#ledger{grid-column:1/-1;min-height:0}.title p{font-size:13px}nav button{padding:8px}nav i{margin-right:4px}.controls{flex-wrap:wrap}.notes{gap:22px}
+}
+@media(max-width:720px){
+main{width:94%;padding-top:12px}header{align-items:stretch;flex-direction:column;gap:10px;padding-bottom:10px}nav{gap:3px;justify-content:flex-start}nav button{flex:1;font-size:12px;padding:8px 4px}nav i{font-size:10px}.title{display:block;padding:13px 0}.title p{max-width:none;padding:0;margin:7px 0 0;font-size:12px}.title .cap{font-size:10px}
+.stage{height:43vh;min-height:300px;max-height:500px}.stage .row{inset:8px 8px auto}.badge{font-size:9px}#caption{inset:auto 6px 6px}#caption span{font-size:11px}
+.player{padding:10px 12px}.controls{justify-content:space-between;gap:7px}#plot{height:29px}.controls button,select{padding:8px;font-size:12px}#clock{font-size:15px;padding:0}.links{width:100%;gap:5px}.links button{flex:auto}
+aside{padding:12px;gap:12px;grid-template-columns:1fr}#live{display:grid;grid-template-columns:1fr 1fr;column-gap:15px;margin-top:6px}.stat{font-size:12px;gap:3px}.stat strong{font-size:16px}
+#detail label{justify-content:space-between}#detail select{width:58%}.notes{grid-template-columns:1fr;padding-top:22px}.cap{font-size:10px}#play{min-width:75px}.number{letter-spacing:.04em;font-size:10px}h2{font-size:24px}
+}
+</style>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M2 2h26v26H2z M8 28V8h14v14h-8v-8h3" stroke="currentColor" fill="none" stroke-width="2"/></svg>Real Bellum <span class="cap"> / WWII</span></div>
+<nav aria-label="Episodes"><button data-page="0"><i>40</i>Dunkirk</button><button data-page="1"><i>43</i>Pacific</button><button data-page="2"><i>44</i>Lanzerath</button></nav>
+</header>
+<div class="title"><div><div class="cap" id="kicker"></div><h1 id="title"></h1></div><p id="intro"></p></div>
+<div class="panel">
+<div class="stage"><canvas id="map" aria-label="Animated schematic of recorded positions and passenger transfers"></canvas>
+<div class="row"><span class="badge" id="frame"></span><select id="camera" aria-label="Map view" hidden><option value="fit">Follow group</option><option value="zoom">Close-up</option><option value="all">Full map</option></select></div>
+<div id="caption"><span id="cue"></span></div></div>
+<aside><div><div class="cap" id="side"></div><div id="live"></div></div><div id="detail"></div><div id="ledger"></div></aside>
+<div class="player">
+<div class="row"><span class="cap" id="chartLabel"></span><span class="number">Seed 01</span></div>
+<div class="track"><canvas id="plot" aria-hidden="true"></canvas><input id="seek" type="range" aria-label="Replay time" step=".1" min="0" value="0"></div>
+<div class="controls"><button id="play">▶ &nbsp; Play</button><div id="clock"></div><select aria-label="Replay speed" id="speed"></select><div class="links" id="links"></div></div>
+</div></div>
+<div class="notes"><article id="story"></article><article id="analysis"></article></div>
+<footer id="source"></footer>
+</main>
+<script>
+'use strict';
+const D=__DATA__;
+const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),plot=$('plot');
+const gold='#f6bf72',ice='#80e1dc',white='#f7efdb',ink='#0b1c23',tau=Math.PI*2;
+const pages=[
+ ['Malo-les-Bains, France · 30–31 May 1940','The night boats','Follow four small boats between a queue on the beach and the Ramsgate lifeboat. The lifeboat periodically leaves the line to deliver passengers to a ship offshore.'],
+ ['South Pacific · 1943 · Authored patrol','Under the canopy','Twenty-two people on a narrow track. Follow the first change in individual state, then watch how quickly those still in play return to steady.'],
+ ['Ardennes, Belgium · 16 December 1944','Lanzerath ridge','A half-hour simulation on terrain derived from the historical site. See the difference between how many people are interrupted at once and how many experience an interruption at any time.']
+];
+let page=0, time=0, end=0, playing=false, last=0, raf=0, mode=0, W,H, art, series=[], land,scale=1;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const fmt=t=>[Math.floor(t/3600),Math.floor(t%3600/60),Math.floor(t%60)].slice(end>=3600?0:1).map(n=>('0'+n).slice(-2)).join(':');
+function setup(c){const r=Math.min(2,devicePixelRatio||1);c.width=c.clientWidth*r;c.height=c.clientHeight*r;c.getContext('2d').setTransform(r,0,0,r,0,0)}
+function random(seed){return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)}
+function circle(c,x,y,r,col){c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=col;c.fill()}
+function path(c,points,col,width=1){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=col;c.lineWidth=width;c.stroke()}
+function tag(x,y,s,col=white){
+ ctx.font='bold '+(W<600?9:11)+'px ui-monospace,monospace';ctx.textAlign='center';
+ let n=ctx.measureText(s).width+12;x=clamp(x,n/2+3,W-n/2-3);ctx.fillStyle='#0a1c23df';ctx.fillRect(x-n/2,y-10,n,18);ctx.fillStyle=col;ctx.fillText(s,x,y+3)
+}
+function seaArt(){
+ art=document.createElement('canvas');art.width=W;art.height=H;
+ const g=art.getContext('2d'),rand=random(1940);
+ let bg=g.createLinearGradient(0,0,W,0);
+ for(let [a,v] of [[0,'#405b58'],[.28,'#3b7779'],[.46,'#225864'],[.82,'#133744'],[1,'#102e3b']])bg.addColorStop(a,v);
+ g.fillStyle=bg;g.fillRect(0,0,W,H);
+ for(let i=0;i<W*H/95;i++){
+   const x=W*rand(),y=H*rand(),z=rand()*12;
+   path(g,[[x,y],[x+z*.3,y+z*.23],[x+z*.6,y+z*.11],[x+z,y+z*.29]],rand()>.44?'#a9ebe921':'#0e1f323d',rand()*1.6);
+ }
+ for(const [dist,col] of [[.339,'#97c5b53a'],[.315,'#afd5c367'],[.298,'#bccfbb9c'],[.281,'#a99f82'],[.261,'#c3b389'],[.224,'#af9e78'],[.035,'#8a8062']]){
+   g.beginPath();g.moveTo(0,0);
+   for(let y=0;y<=H+2;y+=2)g.lineTo(W*(dist+.014*Math.sin(y/H*8)+.007*Math.sin(y/H*19))+(rand()-.5)*3,y);
+   g.lineTo(0,H);g.fillStyle=col;g.fill();
+ }
+ for(let i=0;i<W*H*.12;i++){
+   let x=rand()*W,y=rand()*H;
+   g.fillStyle=rand()>.48?'#e7ecbe12':'#121b2326';g.fillRect(x,y,rand()*3,1.2)
+ }
+ for(let j=0;j<12;j++){
+   let y=rand()*H;
+   for(let i=0;i<34;i++)circle(g,rand()*W*.047,y+rand()*24,rand()*6,'#554f3266');
+ }
+ for(let i=0;i<4;i++){
+   const y=H*(.22+i*.18);
+   g.setLineDash([4,7]);path(g,[[W*.31,y],[W*.477,y],[W*.61,H*(.35+.10*i)]],'#cde3d054');g.setLineDash([]);
+ }
+ g.setLineDash([4,7]);path(g,[[W*.65,H*.5],[W*.88,H*.5]],'#cde3d054');g.setLineDash([]);
+}
+function hull(x,y,len,b,rot,type,load){
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+ const c=ctx;
+ function shell(off,fill){
+  c.beginPath();c.moveTo(-len*.48,off-b*.37);
+  c.quadraticCurveTo(len*.16,off-b*.66,len*.52,off);c.quadraticCurveTo(len*.16,off+b*.66,-len*.48,off+b*.37);
+  c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle='#091922';c.lineWidth=1;c.stroke();
+ }
+ shell(3,'#071b26aa');shell(0,type===0?'#ca995e':type===1?'#cf7745':'#b1b9af');
+ c.scale(.88,.76);shell(0,type===0?'#503e2c':'#425558');
+ if(type===0){
+  for(let i=-3;i<=2;i++){c.fillStyle='#b18860';c.fillRect(i*len*.12,-b*.42,1.5,b*.84)}
+  for(let j=0;j<load;j++)circle(c,len*(-.28+(j>>1)*.15),b*(j%2?.19:-.19),Math.max(1,b*.115),gold);
+  for(let s of [-1,1])path(c,[[-len*.19,s*b*.15],[-len*.05,s*b*.94]],'#e5cd99',1.5);
+ }else{
+  for(let i=-2;i<3;i++){
+   c.fillStyle=i===0?'#dec9a0':'#718684';c.fillRect(len*i*.134-len*.045,-b*.29,len*.097,b*.58)
+  }
+  c.fillStyle=white;c.fillRect(-len*.11,-b*.36,len*.17,b*.72);
+  circle(c,-len*.04,0,b*.215,ink);circle(c,-len*.04,0,b*.13,type===1?gold:'#c05e39');
+ }
+ c.restore()
+}
+function shoreCounts(r,t){
+ let loaded=0,handed=0,done=0;
+ for(const trip of r.trips){loaded+=trip[3].filter(s=>s<=t).length;if(trip[6]<=t)handed+=8}
+ for(const [a,b] of r.offshore)if(b<=t)done+=160;
+ return [1000-loaded,loaded-handed,handed-done,done]
+}
+function shore(){
+ const r=D.shore[mode],t=time,n=shoreCounts(r,t);
+ ctx.drawImage(art,0,0,W,H);
+ const size=clamp(W/900,.41,1.3);
+ for(let i=0;i<n[0];i++){
+   const line=i%4, j=Math.floor(i/4),col=j%25;
+   const x=W*(.242-col*.0078)+Math.sin(i*71)*.9,y=H*(.221+line*.18+((j/25|0)-4.5)*.0125)+Math.cos(i*4)*.9;
+   circle(ctx,x+1,y+1,2.2*size,'#433f31a1');circle(ctx,x,y,1.93*size,i%5===0?'#645137':'#3b4435');
+ }
+ for(let i=0;i<3;i++){
+   for(let y=0;y<H;y+=4){
+    const x=W*(.288+.014*Math.sin(y/H*8)+.007*Math.sin(y/H*19)+.013*i)+2*Math.sin(t*.02+y/16+i);
+    circle(ctx,x,y,1.3,'#f4ffef62')
+   }
+ }
+ const ship=r.offshore.find(([a,b,c])=>a<=t&&t<c);
+ let progress=0;
+ if(ship){const [a,b,c]=ship;progress=t<b?(t-a)/(b-a):1-(t-b)/(c-b)}
+ const lx=W*(.65+.165*progress),ly=.5*H;
+ hull(W*.91,ly,Math.min(.37*H,168*size),40*size,-Math.PI/2,2);
+ hull(lx,ly,Math.min(.23*H,103*size),30*size,ship?(t<ship[1]?0:Math.PI):-Math.PI/2,1);
+ tag(W*.898,H*.255,'SHIP');
+ tag(lx,ly+Math.min(H*.15,68*size),'LIFEBOAT',gold);
+ let waiting=0;
+ for(let b=0;b<4;b++){
+   const trip=r.trips.find(a=>a[0]===b&&a[1]<=t&&t<a[6]);if(!trip)continue;
+   const [,launch,beach,queue,along,start,off]=trip,last=queue[7],out=t<beach;
+   const p=out?clamp(1-(t-launch)/(beach-launch)):clamp((t-last)/(along-last));
+   const x=W*(.308+.275*p),y=H*((.22+.18*b)*(1-p)+(.35+.10*b)*p);
+   const angle=Math.atan2((.13-.08*b)*H,.275*W)+(out?Math.PI:0);
+   if(out||t>last&&t<along){
+     for(let s of [-1,1])path(ctx,[[x,y],[x-Math.cos(angle)*38*size,y-Math.sin(angle)*38*size+s*11*size]],'#bfdcd668',1.4)
+   }
+   const load=queue.filter(q=>q<=t).length;
+   if(t>=along&&t<start)waiting++;
+   hull(x,y,46*size,16*size,angle,0,load);
+   tag(x,y-18*size-5,(t>=along&&t<start?'WAIT ':String.fromCharCode(65+b)+' ')+load+'/8',load?gold:white)
+ }
+ $('frame').textContent='Embarkation · elapsed '+fmt(t);
+ $('cue').textContent=ship?(t<ship[1]?'Lifeboat carrying 160 offshore':'Lifeboat returning to the line'):waiting?waiting+' boat'+(waiting===1?'':'s')+' waiting alongside':'Four boats cycling between the beach and lifeboat';
+ update(n);
+ $('ledger').textContent='At this setting, '+r.counts[3]+' reach the ship in six hours. '+(1000-r.counts[0])+' leave the beach.';
+}
+function decode(r){
+ if(r.frames)return r;
+ const bytes=Uint8Array.from(atob(r.tape),c=>c.charCodeAt(0)),v=new DataView(bytes.buffer);
+ let px=r.teams.map(()=>null),seen=new Set(),back=new Set(),lost=new Set(),f=[];
+ for(let j=0;j<bytes.length;){
+   const id=bytes[j++];
+   if(id!==255){px[id]=[v.getInt16(j,true)/10,v.getInt16(j+2,true)/10,bytes[j+4]];j+=5;continue}
+   let steady=0,other=0,down=0,focus=[];
+   px.forEach(([x,y,z],i)=>{
+    if(z===5){down++;if(seen.has(i))lost.add(i)}
+    else if(z){other++;seen.add(i);focus.push([x,y])}
+    else{steady++;if(seen.has(i)&&!lost.has(i))back.add(i)}
+   });
+   f.push({p:px.slice(),counts:[steady,other,down,back.size],focus});
+ }
+ r.frames=f;return r
+}
+function landscape(){
+ let a=land.terrain,rand=random(1944),g;
+ art=document.createElement('canvas');
+ const k=page===1?5:2;
+ art.width=a.w*k;art.height=a.h*k;g=art.getContext('2d');
+ const {sx:n,sy:m,height:z,veg}=a;
+ let pixels=g.createImageData(art.width,art.height);
+ for(let y=0;y<art.height;y++){
+   const yy=(1-y/art.height)*(m-1),b=clamp(Math.floor(yy),0,m-2),sy=yy-b;
+   for(let x=0;x<art.width;x++){
+     const xx=x/art.width*(n-1),u=clamp(Math.floor(xx),0,n-2),sx=xx-u;
+     const at=b*n+u,i=4*(y*art.width+x);
+     const field=arr=>(arr[at]*(1-sx)+arr[at+1]*sx)*(1-sy)+(arr[at+n]*(1-sx)+arr[at+n+1]*sx)*sy;
+     const h=field(z),leaf=field(veg),tone=rand()*12+(page===2?h*.52+(z[at+n]-z[at+1])*3:0);
+     const c=page===2?[75-leaf*104,88-leaf*80,86-leaf*70]:[114-leaf*303,121-leaf*213,79-leaf*124];
+     for(let j=0;j<3;j++)pixels.data[i+j]=c[j]+tone-(h>0&&h%5<.13?14:0);
+     pixels.data[i+3]=255;
+   }
+ }
+ g.putImageData(pixels,0,0);
+ for(let i=0;i<art.width*art.height/48;i++){
+   let x=rand()*art.width,y=rand()*art.height;
+   if(veg[Math.floor((1-y/art.height)*(m-1))*n+Math.floor(x/art.width*(n-1))]<.19)continue;
+   const sz=rand()*7+2;
+   circle(g,x+1.5,y+2,sz,'#0b171d40');circle(g,x,y,sz*.88,rand()>.5?'#adc8911f':'#61997727');
+   circle(g,x-sz*.33,y-sz*.4,sz*.4,'#ccdcab1b');
+ }
+}
+function ground(){
+ const a=land.terrain,t=time,k=Math.floor(t)-1,now=land.frames[k],next=land.frames[Math.min(land.frames.length-1,k+1)],p=now.p;
+ const rotate=page===1&&W>H;
+ const cw=rotate?H:W,ch=rotate?W:H;
+ const camera=$('camera').value;
+ let targets=camera==='zoom'&&now.focus.length?now.focus:p;
+ let minx=Infinity,maxx=-Infinity,miny=Infinity,maxy=-Infinity;
+ for(const [x,y] of targets){minx=Math.min(x,minx);maxx=Math.max(x,maxx);miny=Math.min(y,miny);maxy=Math.max(y,maxy)}
+ let x0=(minx+maxx)/2,y0=(miny+maxy)/2;
+ const m=page===1?13:28;
+ let s=Math.min(cw/(maxx-minx+2*m),ch/(maxy-miny+2*m))*.91;
+ if(camera==='all'){x0=a.w/2;y0=a.h/2;s=Math.min(cw/a.w,ch/a.h)}
+ if(camera==='zoom'){s=Math.max(s,Math.min(cw,ch)/(page===1?35:105))}
+ x0=clamp(x0,Math.min(a.w/2,cw/(2*s)),Math.max(a.w/2,a.w-cw/(2*s)));
+ y0=clamp(y0,Math.min(a.h/2,ch/(2*s)),Math.max(a.h/2,a.h-ch/(2*s)));
+ ctx.fillStyle='#14232b';ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(W/2,H/2);if(rotate)ctx.rotate(Math.PI/2);
+ const X=x=>(x-x0)*s,Y=y=>(y0-y)*s;
+ ctx.drawImage(art,X(0),Y(a.h),a.w*s,a.h*s);
+ const unit=s>3?10:50;
+ for(let i=0;i<=a.w;i+=unit)path(ctx,[[X(i),Y(0)],[X(i),Y(a.h)]],'#e6eeda1c');
+ for(let i=0;i<=a.h;i+=unit)path(ctx,[[X(0),Y(i)],[X(a.w),Y(i)]],'#e6eeda1c');
+ let radius=page===1?clamp(s*.7,3,6):clamp(s*1.35,2.6,5);
+ for(let i=0;i<p.length;i++){
+  const [x,y,z]=p[i],col=land.teams[i]?ice:gold;
+  let tail=[];
+  for(let f=Math.max(0,k-24);f<=k;f+=2){let a=land.frames[f].p[i];tail.push([X(a[0]),Y(a[1])])}
+  path(ctx,tail,col+'88',1.4)
+ }
+ for(let layer of [0,1,2])p.forEach(([x,y,z],i)=>{
+    if((z===5?0:z?2:1)!==layer)return;
+    let u=X(x+(next.p[i][0]-x)*(t%1)),v=Y(y+(next.p[i][1]-y)*(t%1)),c=land.teams[i]?ice:gold,r=radius;
+    if(z===5){
+      path(ctx,[[u-r,v-r],[u+r,v+r]],c,1.5);path(ctx,[[u+r,v-r],[u-r,v+r]],c,1.5);
+    }else{
+      if(z){ctx.lineWidth=1.25;ctx.strokeStyle=white;circle(ctx,u,v,r+3,'#161b1f66');ctx.stroke()}
+      circle(ctx,u,v,r+1,ink);circle(ctx,u,v,r,c)
+    }
+ });
+ ctx.restore();
+ tag(W-33,H-54,rotate?'N →':'N ↑');
+ const dist=[50,20,10,5,2,1].find(d=>d*s<W*.14)||1;
+ path(ctx,[[16,H-43],[16+s*dist,H-43]],white,2);tag(16+s*dist/2,H-58,dist+' m');
+ $('frame').textContent='Field replay · '+fmt(t);
+ $('cue').textContent=now.counts[1]+' interrupted now · '+now.counts[3]+' returned so far';
+ update(now.counts);
+ const r=land.stats;
+ $('ledger').textContent='Full run · '+r.messages+' messages, '+r.distinct_recipients+' distinct recipients. '+r.linked_receipt_adoption_pairs+' receipt pairs linked to formal adoption.';
+}
+function update(ns){document.querySelectorAll('.stat strong').forEach((el,i)=>el.textContent=ns[i].toLocaleString('en-US'))}
+function chart(){
+ const c=plot.getContext('2d'),w=plot.clientWidth,h=plot.clientHeight,m=Math.max(...series,1);
+ c.clearRect(0,0,w,h);const points=series.map((v,i)=>[w*i/(series.length-1),h-1-v/m*(h-4)]);
+ path(c,points,'#77b4b1',1.6);c.lineTo(w,h);c.lineTo(0,h);c.closePath();c.fillStyle='#79d7d320';c.fill();
+ c.fillStyle=gold;c.fillRect((time-(page?1:0))/(end-(page?1:0))*w,0,1.5,h)
+}
+function draw(){
+ if(page)ground();else shore();
+ chart();$('seek').value=time;$('seek').setAttribute('aria-valuetext',fmt(time));
+ $('clock').innerHTML=fmt(time)+' <small>/ '+fmt(end)+'</small>'
+}
+function size(){
+ setup(map);setup(plot);W=map.clientWidth;H=map.clientHeight;
+ if(page)landscape();else seaArt();draw()
+}
+function animate(ts){
+ const dt=clamp((ts-last)/1000,0,.2);last=ts;
+ time=Math.min(end,time+dt*Number($('speed').value));draw();
+ if(time>=end)setPlay(false);else if(playing)raf=requestAnimationFrame(animate)
+}
+function setPlay(v){
+ cancelAnimationFrame(raf);playing=v;$('play').textContent=v?'Ⅱ  Pause':'▶  Play';
+ if(v){if(time===end)time=page?1:0;last=performance.now();raf=requestAnimationFrame(animate)}
+}
+function seek(t,v=false){setPlay(false);time=clamp(t,page?1:0,end);draw();if(v&&time<end)setPlay(true)}
+function buttons(items){
+ $('links').replaceChildren();
+ items.forEach(([text,t])=>{const b=document.createElement('button');b.textContent=text;b.onclick=()=>seek(t,t!==end);$('links').appendChild(b)})
+}
+function modeChange(){
+ mode=2*Number($('readiness').value)+Number($('release').value);
+ const r=D.shore[mode];
+ series=Array.from({length:361},(_,i)=>shoreCounts(r,i*60)[3]);
+ buttons([['Start',0],['First load',Math.min(...r.trips.map(tr=>tr[3][0]))-20],['Offshore',r.offshore[0][0]-45],['End',end]]);
+ $('analysis').innerHTML='<div class="cap">64 paired seeds · six-hour means</div><table><tr><th>Readiness / release</th><th>Shore wait</th><th>At ship</th></tr>'+
+ D.summary.conditions.map((d,i)=>'<tr class="'+(i===mode?'on':'')+'"><td>'+(d.shared?'Shared':'Individual')+' / '+(d.wait?'wait':'serial')+'</td><td>'+d.mean_shore_min.toFixed(1)+' min</td><td>'+d.mean_counts[3].toFixed(1)+'</td></tr>').join('')+'</table><p>With individual readiness, waiting for all eight added 3.9 minutes ashore per person on average. The final ship count tied in 57 pairs. Seven missed one transfer. With a shared readiness time, both release rules give identical results by construction.</p>';
+ const frequency=D.summary.conditions[mode].offshore_distribution;
+ $('analysis').innerHTML+='<p><strong>At the selected setting</strong> · '+Object.entries(frequency).map(([count,n])=>n+' of 64 runs delivered '+count).join(', ')+'.</p>';
+ draw()
+}
+function choose(i){
+ setPlay(false);page=i;
+ document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ ['kicker','title','intro'].forEach((s,j)=>$(s).textContent=pages[i][j]);
+ $('camera').hidden=!i;$('camera').value='fit';
+ $('side').textContent=i?'Personnel · current snapshot':'Passengers · 1,000 in queue at start';
+ $('chartLabel').textContent=i?'Interrupted at each second':'Delivered to ship · by minute';
+ const rows=i?['Steady','Interrupted','Out of action','Ever returned*']:['On the beach','In small boats','On lifeboat','At ship'];
+ $('live').innerHTML=rows.map((n,k)=>'<div class="stat '+(k===(i?1:3)?'primary':'')+'">'+n+'<strong></strong></div>').join('');
+ $('speed').innerHTML=(i?[1,2,4,8,16,32]:[1,10,30,60,120,240,480]).map(n=>'<option value="'+n+'">'+n+'×</option>').join('');
+ $('speed').value=i?'4':'120';
+ $('seek').min=i?1:0;
+ if(!i){
+  end=21600;time=620;
+  $('detail').innerHTML='<div class="cap">Compare at the same time</div><label>Readiness<select id="readiness"><option value="0">Individual</option><option value="1">Shared by eight</option></select></label><label>Boarding<select id="release"><option value="0">In queue order</option><option value="1">Wait for all eight</option></select></label><div class="legend">Both board one at a time. Change either rule while the replay runs.</div>';
+  $('readiness').onchange=$('release').onchange=modeChange;
+  $('story').innerHTML='<div class="cap">Historical record · Operation Dynamo</div><h2>One passenger at a time</h2><p>The Ramsgate crew described four small boats ferrying passengers to the lifeboat <em>Prudential</em>. Eight people filled a boat. In calm water, the crew put the lifeboat’s maximum at 160.</p><p>The account puts the night’s total at <strong>about 800</strong>. This exercise covers an invented six-hour window in the four-boat phase. The queue, readiness delays, sea passages, handoff times and repeated use of maximum capacity are assumptions. A match to 800 in a single run cannot validate those assumptions.</p>';
+  $('source').innerHTML='<a href="https://lifeboatmagazinearchive.rnli.org/volume/war-years/1940/the-life-boats-of-ramsgate-and-margate-at-dunkirk">RNLI wartime account</a> · <a href="https://rnli.org/about-us/our-history/timeline/1940-dunkirk-little-ships">RNLI history</a> · New event simulation, separate from the ground engine. Distances and motion between recorded events are schematic. Each shore dot represents one waiting passenger. Crews excluded.';
+  size();modeChange()
+ }else{
+  land=decode(D.ground[i-1]);const s=land.stats;
+  time=s.first_s;end=s.seconds;series=land.frames.map(f=>f.counts[1]);
+  buttons([['Start',1],['First change',s.first_s-3],['Peak',s.peak_s],['End',end]]);
+  $('detail').innerHTML='<div class="legend"><span style="color:'+gold+'">● '+s.sides[0]+' · '+s.people[0]+'</span><span style="color:'+ice+'">● '+s.sides[1]+' · '+s.people[1]+'</span><br>◎ Interrupted &nbsp; × Out of action<br>Lines show the preceding 24 seconds.</div><div class="legend">*Ever returned is cumulative and overlaps the current counts.</div>';
+  $('story').innerHTML='<div class="cap">Interpretation · one game run</div><h2>'+ (i===1?'A composite patrol':'A partial view of a longer episode')+'</h2><p>'+(i===1?'The Pacific scenario uses an authored trail inspired by descriptions of New Georgia and Guadalcanal. Its terrain and participants represent a type of encounter. No single patrol is being reconstructed.':'Lanzerath uses the project’s existing historical terrain scenario. The game roster includes additional people beyond the small US reconnaissance platoon described in historical accounts. The replay covers only the opening half hour.')+'</p><p>An interruption here means any active state other than steady at a one-second sample. A return is the first later steady sample before leaving play. Brief changes between samples can be missed. The game labels cannot establish a person’s actual emotional state.</p>';
+  $('analysis').innerHTML='<div class="cap">First interruption per person</div><table>'+[['First observed',fmt(s.first_s)],['Largest simultaneous count',s.peak+' at '+fmt(s.peak_s)],['Interrupted at least once',s.ever],['Returned before leaving play',s.returned],['Out before return',s.out_before_return],['Still unresolved at cutoff',s.unresolved],['Median completed interval',s.median_completed_s+' s']].map(([x,y])=>'<tr><td>'+x+'</td><td>'+y+'</td></tr>').join('')+'</table>';
+  const check=D.checks[i-1],m=check.means;
+  $('story').innerHTML+='<p><strong>Three additional test runs</strong> · Over the common '+fmt(check.seconds)+' window, using four reference runs to predict the simultaneous count, the individual model scored '+m.individual.toFixed(4)+' and the joint model scored '+m.joint.toFixed(4)+'. Lower is better. Both use the same individual probabilities. Only the joint model preserves who changes together. This checks simulated variation, without validating the historical episode.</p>';
+  $('source').innerHTML=(i===1?'<a href="https://history.army.mil/portals/143/Images/Publications/catalog/72-10.pdf">US Army · Northern Solomons</a>':'<a href="https://www.army.mil/article/257881/12_cab_soldiers_visit_world_war_ii_sites_in_belgium_and_luxembourg">US Army · Lanzerath</a>')+' · Existing WIP scenario '+s.scenario+' · Seed 1 · Individual positions interpolate between one-second records. Terrain uses the game elevation and vegetation grids. Close-up may omit people. Counts always cover the complete roster.';
+  size()
+ }
+ $('seek').max=end;draw()
+}
+$('play').onclick=()=>setPlay(!playing);
+$('camera').onchange=draw;
+$('seek').oninput=e=>seek(Number(e.target.value));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>choose(Number(b.dataset.page)));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlay(false)});
+addEventListener('keydown',e=>{if(e.target.matches('button,select,input,a'))return;
+ if(e.key===' '){e.preventDefault();setPlay(!playing)}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(time+(e.key==='ArrowLeft'?-1:1)*(page?1:30))}
+});
+choose(0);new ResizeObserver(size).observe(map);
+</script>
+</html>

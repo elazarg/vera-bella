@@ -1,0 +1,173 @@
+{
+  "shore": {
+    "sha256": "123e056614a9f3d528be9024eb20d45095f0fb5319857e33140583df2bce8d4d",
+    "conditions": [
+      {
+        "shared": false,
+        "wait": false,
+        "seed1_counts": [
+          169,
+          31,
+          0,
+          800
+        ],
+        "mean_counts": [
+          191.640625,
+          15.984375,
+          129.875,
+          662.5
+        ],
+        "mean_shore_min": 213.69394557291668,
+        "mean_berth_boat_min": 153.58046875,
+        "offshore_distribution": {
+          "800": 9,
+          "640": 55
+        }
+      },
+      {
+        "shared": false,
+        "wait": true,
+        "seed1_counts": [
+          200,
+          8,
+          152,
+          640
+        ],
+        "mean_counts": [
+          213.1875,
+          14.6875,
+          127.125,
+          645
+        ],
+        "mean_shore_min": 217.61530807291666,
+        "mean_berth_boat_min": 142.6828125,
+        "offshore_distribution": {
+          "640": 62,
+          "800": 2
+        }
+      },
+      {
+        "shared": true,
+        "wait": false,
+        "seed1_counts": [
+          168,
+          0,
+          32,
+          800
+        ],
+        "mean_counts": [
+          165.6875,
+          21.8125,
+          35,
+          777.5
+        ],
+        "mean_shore_min": 207.18087317708333,
+        "mean_berth_boat_min": 189.99140625,
+        "offshore_distribution": {
+          "800": 55,
+          "640": 9
+        }
+      },
+      {
+        "shared": true,
+        "wait": true,
+        "seed1_counts": [
+          168,
+          0,
+          32,
+          800
+        ],
+        "mean_counts": [
+          165.6875,
+          21.8125,
+          35,
+          777.5
+        ],
+        "mean_shore_min": 207.18087317708333,
+        "mean_berth_boat_min": 189.99140625,
+        "offshore_distribution": {
+          "800": 55,
+          "640": 9
+        }
+      }
+    ],
+    "wait_minus_serial": {
+      "shore_min": {
+        "mean": 3.921362500000001,
+        "min": 0.5702999999999747,
+        "max": 5.291933333333333,
+        "less": 0,
+        "same": 0,
+        "more": 64
+      },
+      "offshore": {
+        "mean": -17.5,
+        "min": -160,
+        "max": 0,
+        "less": 7,
+        "same": 57,
+        "more": 0
+      }
+    }
+  },
+  "ground": [
+    {
+      "scenario": "jungle-patrol-day",
+      "sha256": "4d6517c7e4156f7c44d0a9fac2560dd830814f1cfc1721b4e395aea40baad84c",
+      "build": "568dbf66ca8f",
+      "pack_hash": "89efda7af5aa96f4",
+      "seconds": 900,
+      "sides": [
+        "US",
+        "Japanese"
+      ],
+      "people": [
+        16,
+        6
+      ],
+      "first_s": 578,
+      "ever": 7,
+      "returned": 6,
+      "out_before_return": 1,
+      "unresolved": 0,
+      "median_completed_s": 4.5,
+      "peak": 4,
+      "peak_s": 762,
+      "messages": 25,
+      "distinct_explicit_order_ids": 2,
+      "addressed_receipt_pairs": 258,
+      "distinct_recipients": 22,
+      "message_linked_adoption_pairs": 5,
+      "linked_receipt_adoption_pairs": 5
+    },
+    {
+      "scenario": "lanzerath-real",
+      "sha256": "6f53becd73d3e6169497843bb80eac495cf4889b64fbb1fa1147a089c691fe67",
+      "build": "568dbf66ca8f",
+      "pack_hash": "4c85d98868e845de",
+      "seconds": 1800,
+      "sides": [
+        "US",
+        "German"
+      ],
+      "people": [
+        22,
+        140
+      ],
+      "first_s": 58,
+      "ever": 129,
+      "returned": 129,
+      "out_before_return": 0,
+      "unresolved": 0,
+      "median_completed_s": 5,
+      "peak": 42,
+      "peak_s": 785,
+      "messages": 574,
+      "distinct_explicit_order_ids": 79,
+      "addressed_receipt_pairs": 3228,
+      "distinct_recipients": 160,
+      "message_linked_adoption_pairs": 378,
+      "linked_receipt_adoption_pairs": 378
+    }
+  ]
+}

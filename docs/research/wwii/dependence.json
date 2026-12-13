@@ -1,0 +1,102 @@
+[
+  {
+    "scenario": "jungle-patrol-day",
+    "seconds": 638,
+    "available_s": [
+      900,
+      638,
+      900,
+      644,
+      804,
+      900,
+      900
+    ],
+    "training": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "held": [
+      {
+        "seed": 5,
+        "individual": 0.0016259416007832538,
+        "joint": 0.001567398119122257
+      },
+      {
+        "seed": 6,
+        "individual": 0.0009635823103871296,
+        "joint": 0.000890567113137646
+      },
+      {
+        "seed": 7,
+        "individual": 0.0012073750576085602,
+        "joint": 0.001139925904816187
+      }
+    ],
+    "people": 22,
+    "means": {
+      "individual": 0.0012656329895929812,
+      "joint": 0.00119929704569203
+    },
+    "hashes_in_seed_order": [
+      "4d6517c7e4156f7c44d0a9fac2560dd830814f1cfc1721b4e395aea40baad84c",
+      "caef4d78f9b440c588d210b7c39914fdacf9c0cfa8fa13c8f110c7f1988b116d",
+      "ff733c58124aa4a361736f6ce636f2ecb31b68aa416e90c669a9fd61bdf2dd08",
+      "5330c2bfba94b3899e73bc02ac4d09c9aad14baa115dd79f7bceccd18030e477",
+      "4b9ec26b5d49209912367108591bf2fd09b353c21978865cb0f6490b7ab85931",
+      "f0df91f4b8f020380057ff0ba8fa13f18120ada28b69361563172e396207a59d",
+      "6a005e6468527f4ced161a76e9aa7e0a299c161220be9df0faba32b6e0aae756"
+    ]
+  },
+  {
+    "scenario": "lanzerath-real",
+    "seconds": 1800,
+    "available_s": [
+      1800,
+      1800,
+      1800,
+      1800,
+      1800,
+      1800,
+      1800
+    ],
+    "training": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "held": [
+      {
+        "seed": 5,
+        "individual": 0.05957161871724247,
+        "joint": 0.05968621399176955
+      },
+      {
+        "seed": 6,
+        "individual": 0.024907144812003124,
+        "joint": 0.02533264746227709
+      },
+      {
+        "seed": 7,
+        "individual": 0.04954103243243577,
+        "joint": 0.05015775034293553
+      }
+    ],
+    "people": 162,
+    "means": {
+      "individual": 0.04467326532056046,
+      "joint": 0.04505887059899406
+    },
+    "hashes_in_seed_order": [
+      "6f53becd73d3e6169497843bb80eac495cf4889b64fbb1fa1147a089c691fe67",
+      "1a23f1a55ae9d26a9e43f0e3deb337d138cd9048b54c9db9a7be67821b1265e9",
+      "14eae5efee52d9c924f6384837010f241438b48c10438cf5b821442860c94fd3",
+      "d2fd05177a56678b4c0a3c6d5492a8ebbec4f71e10ede542ffb33031a2bc32bf",
+      "08f0ec5b0a16f993f3e5deff29a10090b1c340e4d542d01322f8fde7757a2c53",
+      "32553e7d1d09b636c464b44922e1ce487e06595db5e0e9a3e5bdee9b2525015f",
+      "1f0d29f7cf33b13ede87e2a46f1707421b966c443937c6688134be670b47b3e5"
+    ]
+  }
+]

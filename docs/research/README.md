@@ -2,6 +2,10 @@
 
 ## New evidence
 
+* [WWII field studies](wwii/README.md) · [Private replay](https://real-bellum-wwii.eloquentfolio8.chatgpt.site).
+  A new Dunkirk embarkation exercise compares four timing rules over 64 paired seeds.
+  Two ground scenarios test whether individual probabilities reproduce group counts.
+
 * [Individual and collective behaviour](behaviour/README.md). A register of
   11 processes separates observation from decision and recovery. A paired
   study of 108 participants tests whether joint timing adds predictive
