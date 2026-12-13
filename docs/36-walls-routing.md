@@ -579,8 +579,8 @@ his mark; base = e0b09f4, off = 9e4c141 or later with the switch off).**
   no American hit (German rounds into the brick). The expectation holds. Base (rbq 8319): as off
   but one German SMG hit at 8.9 m (the sight correction: off differs from base only by it).
 - *Hougoumont-wall* (validate, seeds 1 and 2, the full run): off: bands 4 of 4 ok both seeds
-  (attacker K+W share 0.36, 0.35; ratio 11.9, 8.3). On, seed 1: identical to off (rbq 8739); seed
-  2: in the report. The defenders are formed close order on the raised garden, eye 2.6 m over a
+  (attacker K+W share 0.36, 0.35; ratio 11.9, 8.3). On (71847c4): identical to off on both seeds (rbq 8739,
+  8740). The defenders are formed close order on the raised garden, eye 2.6 m over a
   2.3 m wall: the rule has nothing to change (close_order.rs is not touched).
 - *Rorke's Drift* (held out, bands not edited; batch, seeds 1 and 2, cut at 1,200 s): on
   identical to off on both seeds (rbq 8344/8370, 8349/8382; AttackerBroken at 1,076 and 1,026 s,
@@ -592,7 +592,7 @@ his mark; base = e0b09f4, off = 9e4c141 or later with the switch off).**
 - *La Haye Sainte* (staged 1815-kgl at E17; validate, seeds 1 and 2): base, seed 1: orchard band
   MISS (0.00), buildings ok, defender incap 159; off, seed 1: MISS, ok, 175 (the sight
   correction through the loopholes); seed 2: base = off, both bands ok. On at 9e4c141: identical
-  to off on both seeds (the KGL are formed bodies). On at 71847c4: in the report.
+  to off on both seeds (the KGL are formed bodies). On at 71847c4: identical to off on both seeds (rbq 8741, 8742).
 
 **Default**: off in every pack. No measured encounter moves with it on except the drill; the
 battles that have walls have formed bodies behind them, which the rule does not reach. It waits
