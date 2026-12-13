@@ -29,6 +29,14 @@ pub(crate) const BOUND_S: f64 = 4.0;
 pub(crate) const BOUND_M: f64 = 18.0;
 /// Distance from the objective at which bounding stops and the final assault is awaited, m.
 pub(crate) const ASSAULT_POSITION_M: f64 = 40.0;
+/// The challenge (`IDENT_CHALLENGE`, docs/37 §11.1): a man at a post challenges a figure he cannot
+/// name "when within about 30 paces" (FM 26-5, 1940, par. 27j; Manual of Interior Guard Duty 1914
+/// par. 186: grade A), m; and fires if it has not answered (stopped, named itself) by the third
+/// "halt" (FM 21-100, 1941, par. 223b, A), this long after the first, s (the three calls and the
+/// wait for an answer: grade D); a challenge is remembered this long, s (D).
+const CHALLENGE_M: f64 = 27.0;
+const CHALLENGE_WAIT_S: f64 = 5.0;
+const CHALLENGE_FORGET_S: f64 = 120.0;
 /// The squad leader within this of a movement's end is there (`squad::run_task`, Move: the same
 /// 5 m at which he reports it done; no new number): his men deploy about it (`I8_DEPLOY`).
 const DEPLOY_AT_M: f64 = 5.0;
@@ -326,6 +334,10 @@ pub struct Individual {
     work_held_at: Time,
     took_launcher: bool,
     order_task: Option<Task>,
+    /// Figures challenged (`IDENT_CHALLENGE`): the contact and when; and whether to call the
+    /// challenge this step.
+    challenged: Vec<(ContactKey, Time)>,
+    challenge_now: bool,
     /// Whistle codes heard, with time.
     pub(crate) codes: Vec<(u8, Time)>,
     seen: VecDeque<MsgId>,
@@ -479,6 +491,8 @@ impl Individual {
             work_held_at: f64::NEG_INFINITY,
             took_launcher: false,
             order_task: None,
+            challenged: Vec::new(),
+            challenge_now: false,
             codes: Vec::new(),
             seen: VecDeque::new(),
             mode: Mode::Follow { hurry_until: -1.0 },
@@ -609,6 +623,15 @@ impl Individual {
     /// 1942: orders are acknowledged; grade C as practice, D as timing).
     pub(crate) fn acknowledge(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
         let t = obs.t;
+        // "Halt! Who is there?" (IDENT_CHALLENGE, `assess`): a shout at the figure, heard by his
+        // comrades in earshot (to them it is the alarm: rb-senses readiness) and by the figure.
+        if self.challenge_now && plan.say.is_none() && can_say(obs) {
+            if let Some(&(key, _)) = self.challenged.last() {
+                plan.say(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::Person(PersonId(key.0)), content: Content::Command(Command::Halt) });
+                plan.note(37, "challenging a figure: halt, who is there?");
+                return;
+            }
+        }
         self.acks.retain(|a| t - a.4 <= 20.0);
         if plan.say.is_some() || !can_say(obs) {
             return;
@@ -843,6 +866,21 @@ impl Individual {
         let mut best: Option<(f64, Tgt)> = None;
         let mut nearest = INF;
         let mut latest_firer: Option<(Time, V2)> = None;
+        // The challenge (IDENT_CHALLENGE, docs/37 §11.1; docs/42 §30): a man at a post (holding,
+        // defending, or with no task), before the fight (no fire at or near him, no enemy shot
+        // heard, no enemy known for one), does not fire at a figure he cannot name that is not
+        // firing: beyond CHALLENGE_M he watches it; within it he challenges once and fires only
+        // if it is still there CHALLENGE_WAIT_S later. "You do not need to challenge if you are
+        // certain you have recognized the enemy" (FM 21-100, 1941): a contact known for the
+        // enemy is a target as before. Men on the attack are not at a post: "all persons met
+        // should be considered unfriendly" (FM 21-75, 1944, par. 19k).
+        let at_post = on(&IDENT_CHALLENGE)
+            && matches!(self.order_task, None | Some(Task::Halt | Task::Defend { .. }))
+            && b.under_fire_at.is_none()
+            && heard_bearing.is_none()
+            && !b.contacts.iter().any(|c| c.side.is_some_and(|s| s != me.side) && !c.down);
+        self.challenge_now = false;
+        if at_post { self.challenged.retain(|x| t - x.1 <= CHALLENGE_FORGET_S) } else { self.challenged.clear() }
         for c in b.hostiles(me.side) {
             let d = c.pos.dist(me.pos);
             if t - c.last_seen <= 120.0 || c.visible {
@@ -858,6 +896,20 @@ impl Individual {
             let placed = c.visible || c.err_m <= PLACED_BEARING_TAN * d.max(1.0);
             if firing && placed && latest_firer.is_none_or(|(lt, _)| c.last_fired > lt) {
                 latest_firer = Some((c.last_fired, c.pos));
+            }
+            if at_post && c.side.is_none() && !firing {
+                if d > CHALLENGE_M || !c.visible {
+                    continue;
+                }
+                match self.challenged.iter().find(|x| x.0 == c.key) {
+                    None => {
+                        self.challenged.push((c.key, t));
+                        self.challenge_now = true;
+                        continue;
+                    }
+                    Some(x) if t - x.1 < CHALLENGE_WAIT_S => continue,
+                    _ => {}
+                }
             }
             let trackable = c.visible || (t - c.last_seen <= 3.0 && c.err_m <= 15.0 && !c.heard_only);
             if !trackable {

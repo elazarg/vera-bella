@@ -4178,9 +4178,71 @@ fire-safety report and two abstracts; grades as the sheets above. Scratch copies
   and as coming on, far beyond its detail. Who it is then comes from where it comes from (docs/37
   §8.11 rule 4).
 
+### 30.3 Men seen by night, by posture and light (agent O4)
+
+Read for O4 by a sub-agent from archive.org OCR texts and page renders (scratch copies in
+~/.cache/rb-agents/O4/src/). [JNC]: *Japanese Night Combat, Part 1*, USAFFE/Eighth Army Japanese
+Research Division 1955 (DTIC AD0673113), the Japanese Infantry School's tables of the 1930s;
+[N&P]: Nichols and Powers, *Moonlight and Night Visibility*, HumRRO Task SWINGSHIFT RM, Jan 1964
+(DTIC AD0438001: it resolved this time); [Tay]: J. E. Taylor, *Identification of Stationary Human
+Targets*, USAIHRU RM 21, Fort Benning 1960 (DTIC AD0627217), with Jones and Ward (Fort Rucker
+1953) in its appendix A; [Arm]: N. A. D. Armstrong, *Fieldcraft, Sniping and Intelligence*, 3rd
+ed. 1941 (ran the Western Front sniping schools 1915-18).
+
+| quantity | value | unit | grade | source | quotation / note |
+|---|---|---|---|---|---|
+| a still soldier seen, by moon and background (single man / patrol of 3-4 / platoon in column) | starlight: grass 25/30/40, bare 30/40/45, dark background 10/10/15, against the sky 35/55/80; half moon: 60/70/80, 35/50/55, 10/15/20, 140/170/230; full moon: 75/100/150, 50/80/100, 15/20/25, 180/250/300 | m | A | [JNC] Chart 4 pp. 102-104 = [N&P] Table 4 p. 20 (clear nights, Jan-Feb; detection or recognition not said) | "The above figures show the visible range when the object is not in motion. It is easier to identify an object in motion especially when it is moving crosswise." |
+| full moon, by posture, halted / in motion, facing the moon / moon behind (single soldier) | standing 190 / 115 halted, 223 / 121 moving; kneeling 128 / 69, 150 / 75; **prone 79 / 41, 83 / 45** | m | A | [JNC] Chart 5 p. 105 = [N&P] Table 5 p. 21 (moon 60 deg up, grass 30 cm, full pack, camouflaged) | ratios (D, derived): prone / standing 0.36-0.42, kneeling / standing 0.60-0.67; moving +5 to +17 % |
+| recognition only by outline | - | - | A | [JNC] p. 105 | "Recognition except at very close range is by silhouette or outline." |
+| identification of a stationary man, 50 % correct | no moon 27-30 yd (all postures); ~20 % at 59 yd; mean range ~28 m no moon, ~85 m full moon | yd, m | A | [Tay] pp. 25-26; [N&P] p. 25 | "the full moon conditions ... extended the range of observation approximately three times the range for no moon" |
+| posture steps (identification) | no moon: standing +7-8 yd over kneeling, kneeling +9-11 over prone; full moon: +13-20, +12-25 | yd | A | [Tay] summary, pp. 25, 37 | "standing targets could be seen approximately 7 to 8 yards beyond kneeling targets, which, in turn, could be seen approximately 9 to 11 yards beyond prone" |
+| quarter moon, 50 % correct (observer prone) | standing 52-55, kneeling 33-37, prone 28-30, walking 40-45 yd; no moon ~18-23 yd for all | yd | A-fig (read off curves, ±3 yd) | [Tay] App. A Figs A-1 to A-8 (Jones and Ward 1953) | |
+| detection, moonless, of equipment-sized targets | detection 55.5 yd, recognition 28.9 yd (550 men, Camp Blanding 1944) | yd | A | [N&P] p. 23 | |
+| bounds | no moon at most ~55 m; full moon at least ~75 m (stationary targets) | m | A | [N&P] p. 34 | "Under no-moon conditions, the maximum visibility range was about 55 meters" |
+| motion | helps in the Japanese tables (+5-17 %); hurt in one trial from 60 ft up (camouflaged figures, full moon: 50 % standing at 180 m, 25 % walking) | % | A (the second as cited by [N&P] Table 9, Humphreys and Gee 1962) | [JNC]; [N&P] p. 29 | the sign of motion's effect by night is not settled |
+| close approach unseen | "within five meters of the target without being detected" | m | A | *Japanese Night Combat* Part 2 (AD0673114) | a training manual's claim, not a trial |
+
+**Reading for the model.** The person law's night edge (MAX_VISUAL_RANGE x light: 150 m standing
+under a full moon, 48 m by starlight) agrees with the Japanese standing figures (115-190 m full
+moon; 25-35 m starlight, the model somewhat long) and with N&P's bounds. The edge did not depend
+on posture; the sources put a prone man at 0.36-0.42 of a standing man's range and a kneeling one
+at 0.60-0.67. Johnson's scaling by the root of the frontal area shown (the model's own areas 0.15
+and 0.75 m²) gives 0.45 and 0.82: prone within 10 % of the table, kneeling 20 % long (NIGHT_EDGE_POSTURE,
+docs/37 §11.3). Under a full moon a prone still man is then not found beyond 67 m (table: 41-79 m).
+
+### 30.4 What a sentry does with what he cannot name (agent O4)
+
+| quantity | value | unit | grade | source | quotation |
+|---|---|---|---|---|---|
+| a suspicious sound: waits for its repetition; relaxes after 1-2 min | 60-120 | s | B/C (an instructor's experience) | [Arm] p. 149 | "On hearing a suspicious sound a sentry should become doubly alert, but he usually waits for a repetition of the sound before taking action. If nothing recurs inside of one or two minutes his attention is relaxed. ... it is much more the reiteration than the intensity of sound that is to be feared." |
+| at night: halt them, call the commander; fire rapidly as the alarm; no challenge if certain | - | - | A | FM 21-100 (1941) par. 223b pp. 175-176 | "At night when persons approach your post halt them and call your commander. ... If the enemy attacks or there is other great danger, give the alarm by firing rapidly. You do not need to challenge if you are certain you have recognized the enemy." "If you see signs of the enemy, notify your commander at once." |
+| German guard: "Halt - wer da!" called (once); no answer or no stop: arrest; arms only after a loud call to halt if the situation allows | - | - | A (Fraktur OCR) | Reibert, *Der Dienstunterricht im Heere* 1941, pp. 116-117 (garrison guard) | "Antwortet oder steht der Angerufene auf 'Halt - wer da!' nicht, so ist er festzunehmen." |
+| German forward security: warn by rapid shots | - | - | A (OCR) | Reibert p. ~284 | "Bei drohender Gefahr warnen sie durch schnell aufeinanderfolgende Schüsse." |
+| Bénouville, 6 June 1944: the crash heard and explained away; no challenge; the alarm a shout and a flare | glider 1 at 00:16; the trenches and MG pits subdued by ~00:21 | min | B | Ambrose, *Pegasus Bridge* ch. 5 (from Romer's 1945 note; read on a web copy, not saved) | "heard the crash, but assumed it was a piece of wing or tail from a crippled British bomber ... He went on pacing." |
+
+**Reading for the model.** The cue a man cannot place is no alarm; its repetition is (Armstrong),
+and it is forgotten after 1-2 min: `ROUSE_WINDOW_S` 120 s (C); the interval that makes a second
+cue a repetition is not given (`ROUSE_REPEAT_S` 20 s, D, queued). A challenge is called once
+(Reibert) to three times (FM 21-100) at ~30 paces; at night the sentry calls his commander.
+
+### 30.5 Alarm to a manned post (agent O4): not found
+
+No manual or account reached gives a time from the alarm to men at their posts (searched again:
+FM 26-5, FM 21-100, Trench Orders 1917, Wagner 1895, FSPB 1911, *Japanese Night Combat* 1-2,
+Reibert 1941, TM-E 30-451). The nearest is a ceiling on the defender's window, not a turn-out:
+a Finnish ski raid "took only two minutes" from the first shots (*Scouting and Patrolling,
+Dismounted*, US 1943; C). `TURN_OUT_*` stay as O3 set them (rest D, asleep C).
+
 ### Not reached
 
-Any manual time from alarm to posts (US alert drills, German *Alarm*, a bivouac falling in);
+(O4, 30.3-30.5:) DTIC itself (no name resolution from this machine): AD0149357 (*A Survey of
+Human Factors in Military Night Operations*, a table of men in khaki by background: seen only as
+a search snippet, not used); Henry and Uhlaner PRS 816 (1950); Humphreys and Gee 1962; SS 195
+(1917; no OCR text); Dawkins, *Night Operations for Infantry* (no OCR text); FM 21-75 1967;
+*Infantry Training* 1944 Part VIII; *Notes on Night Fighting*; AORG night trials; Middleton;
+H.Dv. 130/2a; a timed account of a sentry who reported before he fired.
+
+(O3:) Any manual time from alarm to posts (US alert drills, German *Alarm*, a bivouac falling in);
 H.Dv. 130 and the *Feldwache* rules; FM 7-10; Bruck and Pisani 1999; Basner's dose-response
 curve; NFPA 72's 75 dBA at the pillow; a table of men lying still or crawling seen by night, or
 of sound ranges of men and vehicles (HumRRO "Moonlight and Night Visibility", DTIC AD0438001, did

@@ -1357,3 +1357,20 @@ fn low_sun_glare_delays_detection() {
     assert!(into >= 1.4 * none, "{into} vs {none}");
     assert!(behind <= none, "{behind} vs {none}");
 }
+
+/// NIGHT_EDGE_POSTURE (docs/37 §11.3): the night edge of a prone man is the standing man's x
+/// sqrt(0.15 / 0.75) (Johnson: the range of a task scales with the critical dimension); by day
+/// and for a standing man nothing changes.
+#[test]
+fn the_night_edge_scales_with_the_man_shown() {
+    let moon = crate::params::LIGHT_MOON.v();
+    let edge = crate::params::MAX_VISUAL_RANGE.v() * moon; // 150 m
+    let lim = |p: Posture, r: f64, l: f64| crate::lit_ranges_edge(r, l, p).2;
+    let prone = edge * (0.15f64 / 0.75).sqrt();
+    assert!((prone - 67.08).abs() < 0.1, "{prone}");
+    assert_eq!(lim(Posture::Prone, prone * 0.98, moon), 1.0);
+    assert_eq!(lim(Posture::Prone, prone * 1.02, moon), 0.0, "a prone man beyond {prone:.0} m under the moon");
+    assert_eq!(lim(Posture::Standing, edge * 0.98, moon), 1.0);
+    assert_eq!(lim(Posture::Standing, edge * 1.02, moon), 0.0);
+    assert_eq!(lim(Posture::Prone, 900.0, 1.0), 1.0, "by day no edge");
+}

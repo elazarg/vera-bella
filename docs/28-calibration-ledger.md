@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 90 |
-| sourced | 140 |
-| queued | 75 |
+| general | 91 |
+| sourced | 141 |
+| queued | 78 |
 | suspect | 42 |
-| **total** | **347** |
+| **total** | **352** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 117 of 347.)
+Queued and suspect together: 120 of 352.)
 
 The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
 2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
@@ -287,6 +287,11 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | H18 | rb-senses `WAKE_DB` 55 dB(A) at the sleeper's ear; `TURN_OUT_REST_LO_S`/`HI_S` 10/60 s; `TURN_OUT_ASLEEP_LO_S`/`HI_S` 30/180 s (uniform per man) | one each | C (WAKE_DB: Nober 1981 as cited by Bruck 1998), C (asleep: Bruck 1998 waking 32-64 s, clear-headed 3 min, A, read as a bound), D (rest: no manual) | docs/42 §30 | not fitted: no run was read before they were set | with READINESS | sourced (rest D) |
 | H19 | rb-senses `IDENT_BY_LIGHT` (switch, off): a seen man's detail read at r / light / magnification < IDENT_RANGE (as formed bodies and detection already read range) | one rule | B (the light law, docs/37 §8), A (the 1889 appearance table puts uniform detail at 100-150 yd, consistent with IDENT_RANGE 150 m) | docs/37 §10.2; docs/42 §30 | drill-surprise-night | off in every pack | queued |
 | H20 | rb-senses `IDENT_BY_FRONT` (switch, off): a man or body seen beyond his detail, inside the enemy cone, where none of the observer's own is believed (`friends_there`), is taken for the enemy (the observer's belief: a friend there is taken for the enemy too) | one rule | A (Blunt 1889: a line of men and its direction known to 1,000 yd; FM 21-75 1944: persons met presumed unfriendly), D (the cone and the friend test reused) | docs/37 §8.11 rule 4, §10.2; docs/42 §30 | drill-open-ground-1879; Rorke's Drift | off in every pack | queued |
+| H21 | rb-doctrine `IDENT_CHALLENGE` (switch, off): a man at a post (halt, defend, no task), before the fight, does not fire at a figure of unknown side that is not firing: beyond `CHALLENGE_M` 27 m he watches it, within it he challenges once (a shout) and fires only if it is still within 27 m `CHALLENGE_WAIT_S` 5 s later; challenges remembered `CHALLENGE_FORGET_S` 120 s | one rule, three constants | A (27 m: FM 26-5 1940 par. 27j "about 30 paces"; Manual of Interior Guard Duty 1914 par. 186; the third halt and no challenge if certain: FM 21-100 1941 par. 223b; called once: Reibert 1941), D (5 s, 120 s) | docs/37 §11.1; docs/42 §30, §30.4 | drill-surprise-night; Haukila, Bénouville, Merville paths (docs/37 §11.5) | off in every pack | queued |
+| H22 | rb-senses `IDENT_FRONT_NIGHT` (switch, off): with IDENT_BY_FRONT, by night (light on the man under 1) a figure is taken for the enemy by where he comes from only once the observer is in the fight (fire at or near him, or an enemy he knows) | one rule | A (FM 21-75 1944 par. 14 "cannot depend upon details"; *Japanese Night Combat* 1955 p. 105 "recognition ... by silhouette or outline") | docs/37 §11.1 | as H21 | off in every pack | queued |
+| H23 | rb-senses `READINESS_ROUSE` (switch, off): a cue a man at rest cannot place rouses him (`Readiness::Roused`), the alarm only if it persists or recurs `ROUSE_REPEAT_S` 20 s after the first, within `ROUSE_WINDOW_S` 120 s; else he settles back | one rule, two constants | B/C (Armstrong, *Fieldcraft, Sniping and Intelligence* 1941 p. 149: waits for a repetition; relaxed if nothing recurs in 1-2 min), D (20 s: no interval given) | docs/37 §11.2; docs/42 §30.4 | unit test; Haukila, Bénouville | off in every pack | queued |
+| H24 | rb-senses `NIGHT_EDGE_POSTURE` (switch, off): the night edge of a man's detection (MAX_VISUAL_RANGE x light) scales with the root of the frontal area he shows: prone 0.45, kneeling 0.82 of a standing man's | one rule, no new number (the model's frontal areas) | A (Japanese Infantry School tables, *Japanese Night Combat* 1955 Charts 4-5 = Nichols and Powers 1964 Tables 4-5: full moon prone 41-79 m against standing 115-190 m, ratio 0.36-0.42, kneeling 0.60-0.67), B (Johnson 1958 scaling) | docs/37 §11.3; docs/42 §30.3 | unit test; Merville paths, Bénouville | off in every pack | sourced (kneeling 20 % long) |
+| H25 | rb-senses `VEHICLE_LOST_IN_OBSCURANT` 0 -> 1 (on by default): a vehicle in view stays in view only while a sight finds it through smoke, fog and the night edge | one switch | the optics law of docs/37 §8 (B) | docs/37 §9.7, §11.4 | G5's measure on one binary (docs/57 §5: 16 of 28 bands either way; La Fière's first round and the Valley's nearest perforation toward their bands) | on everywhere | general |
 
 ### Pack defaults and inheritance (how it works today, and what it would take)
 

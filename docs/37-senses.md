@@ -976,3 +976,70 @@ left; it goes to the next senses agent.
 - **Measures (T)**: an event "turned out" (man, time) and a metric "share of a side acting at
   time t" would let a band read the surprise itself (Bénouville: the garrison not stood to when
   25 Pln reached the bridge); today only the first shot can be read.
+
+## 11. Why surprise still did not happen: the sentry's side (agent O4, 2026-12-13)
+
+O3's readiness (§10) moved almost nothing in the three night attacks it was built for, for three
+reasons it named: the sentries are at their posts by the record and fire at once at whatever
+they detect (the 1944 doctrine fires at a contact of unknown side); the attacker's own fire is
+the alarm; and a still or prone man by night was found at whatever the general sight law gave.
+O4 built the sentry's half, each rule behind its own switch, off, identical with it off; the
+sources are docs/42 §30.3-§30.5. The attacker's half (an attack by surprise holds its fire) is
+I8's and I9's (§11.7).
+
+### 11.1 The challenge (`IDENT_CHALLENGE`, rb-doctrine; `IDENT_FRONT_NIGHT`, rb-senses)
+
+- **Rule.** A man at a post (holding, defending, or with no task), before the fight (no fire at
+  or near him noticed, no enemy shot heard, no enemy known for one), does not fire at a figure of
+  unknown side that is not firing. Beyond `CHALLENGE_M` 27 m (FM 26-5 1940 par. 27j "about 30
+  paces", A) he watches it; within it he challenges once ("Halt! Who is there?": a shout, his
+  comrades in earshot hear it, rb-senses readiness takes it for a comrade's alarm) and fires only
+  if the figure is still within 27 m `CHALLENGE_WAIT_S` 5 s later (the third "halt", FM 21-100
+  1941 par. 223b, A; the seconds D). A contact known for the enemy is a target as before ("You
+  do not need to challenge if you are certain you have recognized the enemy", FM 21-100). Men on
+  an attack are not at a post: "all persons met should be considered unfriendly" (FM 21-75 1944
+  par. 19k, A). Where: `Individual::assess`'s contact loop (the target is not chosen) and
+  `acknowledge` (the shout). A challenge is remembered `CHALLENGE_FORGET_S` 120 s (D).
+- **With the front rule.** O3's `IDENT_BY_FRONT` takes a figure in the enemy's cone, where none of
+  one's own is believed, for the enemy; a sentry facing the landing zone at Bénouville, or the
+  squad's line of approach in the drill, then "knows" every figure as the enemy and the challenge
+  never comes. `IDENT_FRONT_NIGHT` (rb-senses, off): by night (the light on the man under 1) the
+  front presumption holds only once the observer is in the fight (fire at or near him, or an
+  enemy he knows); before it, at night "he cannot depend upon details" and objects are known "by
+  silhouette or outline" (FM 21-75 1944 par. 14; *Japanese Night Combat* 1955 p. 105: A). By day
+  the front rule is O3's.
+- **With the light.** Without `IDENT_BY_LIGHT` a man's detail is read to 150 m whatever the
+  light, so a figure at 65 m under the moon is known and the challenge does not arise: the
+  challenge needs `IDENT_BY_LIGHT` (detail to ~19 m under a full moon).
+
+### 11.2 What is not yet an alarm (`READINESS_ROUSE`, rb-senses `readiness`)
+
+A man awake at rest who perceives what he cannot place (a figure of no known side, a movement
+heard) is roused (`Readiness::Roused`: listening, not acting), not alarmed; the cue becomes the
+alarm when it persists or comes again at least `ROUSE_REPEAT_S` 20 s (D, queued: no source gives
+the interval) after the first; with nothing more he settles back after `ROUSE_WINDOW_S` 120 s:
+"On hearing a suspicious sound a sentry should become doubly alert, but he usually waits for a
+repetition of the sound before taking action. If nothing recurs inside of one or two minutes his
+attention is relaxed" (Armstrong 1941 p. 149, B/C). A known enemy, a shot, rounds at him or a
+comrade's alarm turn him out at once, as before. A sentry at his post is governed by the
+challenge (§11.1). Unit test `readiness::an_unplaced_cue_rouses_and_only_its_repetition_alarms`.
+
+### 11.3 Still and prone men by night (`NIGHT_EDGE_POSTURE`, rb-senses)
+
+The sourced table (docs/42 §30.3, the Japanese Infantry School's trials, full moon, single
+soldier): standing 115-190 m, kneeling 69-128 m, **prone 41-79 m**; in motion 5-17 % farther. The
+person law's night edge (nothing found beyond MAX_VISUAL_RANGE x light: 150 m under a full moon)
+agreed for a standing man and was the same for a prone one. The correction: the edge scales with
+the critical dimension the man shows, the root of his frontal area (the model's own 0.15 and 0.75
+m², the measure `size_response` already reads; Johnson 1958, B, as O2's vehicle edge
+`optics::night_edge_m`): prone 0.45 of standing (table 0.36-0.42), kneeling 0.82 (table
+0.60-0.67: 20 % long). Under a full moon a prone man is not found beyond 67 m, under Merville's
+overcast moon (light 0.076) beyond 41 m. No new number; nothing changes by day (light 1: no edge),
+for a standing man, or for a friend (the friend pass is unchanged). Unit test
+`the_night_edge_scales_with_the_man_shown`.
+
+### 11.4 `VEHICLE_LOST_IN_OBSCURANT` on by default
+
+On, from G5's measure on one binary (docs/57 §5: 16 of 28 bands either way; La Fière's first
+round 155 -> 113 m and the Valley's nearest perforation 601 -> 283 m toward their bands;
+Singling's mediums lost 2.25 -> 3.50 away, inside its band).

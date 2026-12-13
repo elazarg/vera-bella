@@ -859,8 +859,10 @@ pub static DUST_THERMAL_RATIO: Tunable = Tunable::new("DUST_THERMAL_RATIO", 0.5,
 /// through the air, smoke and the night edge (as a man is lost behind smoke). Off: a vehicle once
 /// seen stays seen while the terrain lets it (the old continuation). Off until measured: it moves
 /// the seven sampled battles with clouds (la-fiere, brecourt, valley-of-tears, drill-tank-he,
-/// drill-tank-dust, kommerscheidt, singling; fingerprint job 6914).
-pub static VEHICLE_LOST_IN_OBSCURANT: Tunable = Tunable::new("VEHICLE_LOST_IN_OBSCURANT", 0.0, "1", Grade::T, "switch (docs/37 §9.7): off until a panel");
+/// drill-tank-dust, kommerscheidt, singling; fingerprint job 6914). On since O4 (docs/37 §11.4):
+/// G5's measure on one binary, 16 of 28 bands either way, two ranges toward their bands (La
+/// Fière's first round 155 -> 113 m, the Valley's nearest perforation 601 -> 283 m; docs/57 §5).
+pub static VEHICLE_LOST_IN_OBSCURANT: Tunable = Tunable::new("VEHICLE_LOST_IN_OBSCURANT", 1.0, "1", Grade::T, "switch (docs/37 §9.7, §11.4): on, G5's panel (docs/57 §5)");
 pub static WEATHER_VIS_M: Tunable = Tunable::new("WEATHER_VIS_M", 0.0, "m", Grade::T, "interim: the scenario's visibility; 0 = clear air (docs/37 §8.5)");
 pub static WEATHER_OBSCURANT: Tunable = Tunable::new("WEATHER_OBSCURANT", 0.0, "1", Grade::T, "interim: optics::Obscurant code (docs/37 §8.5)");
 pub static WEATHER_SGR: Tunable = Tunable::new("WEATHER_SGR", 3.0, "1", Grade::B, "sky-to-ground ratio; V&J 2004 Table 8.1 'typical' 3");
@@ -881,6 +883,26 @@ pub static IDENT_BY_LIGHT: Tunable = Tunable::new("IDENT_BY_LIGHT", 0.0, "1", Gr
 /// believed to be (the test of a shot heard from friends, FRIEND_SHOT_*), is taken for the
 /// enemy (docs/37 §8.11 rule 4). Off: only by detail, coat or his fire.
 pub static IDENT_BY_FRONT: Tunable = Tunable::new("IDENT_BY_FRONT", 0.0, "1", Grade::T, "switch (docs/37 §10): off until measured");
+/// Switch (docs/37 §11.2): a cue a man awake at rest cannot place (a figure or a movement of no
+/// known side) rouses him: he is not alarmed by it, but a second such cue at least ROUSE_REPEAT_S
+/// after the first and within ROUSE_WINDOW_S of it is the alarm (it is repeated: not the wind,
+/// not the wreckage); with none, he settles back after ROUSE_WINDOW_S. Off: an unplaced cue is
+/// nothing to him (O3's rule).
+pub static READINESS_ROUSE: Tunable = Tunable::new("READINESS_ROUSE", 0.0, "1", Grade::T, "switch (docs/37 §11.2): off until measured");
+pub static ROUSE_REPEAT_S: Tunable = Tunable::new("ROUSE_REPEAT_S", 20.0, "s", Grade::D, "docs/42 §30.4: a sentry 'usually waits for a repetition of the sound' (Armstrong 1941 p. 149, B/C); no interval is given: a second cue distinct from the first (D, queued)");
+pub static ROUSE_WINDOW_S: Tunable = Tunable::new("ROUSE_WINDOW_S", 120.0, "s", Grade::C, "docs/42 §30.4: 'If nothing recurs inside of one or two minutes his attention is relaxed' (Armstrong, Fieldcraft, Sniping and Intelligence, 3rd ed. 1941, p. 149; B/C, an instructor's experience)");
+/// Switch (docs/37 §11.1), with IDENT_BY_FRONT: by night (the light on the man under 1) a figure
+/// is taken for the enemy by where he comes from only once the observer is in the fight (fire
+/// at or near him, or an enemy he knows); before it, at night "objects are known by outline
+/// only" (FM 21-75, 1944, par. 14, A) and a sentry challenges what he cannot name (FM 26-5, 1940,
+/// par. 27j, A; the doctrine's IDENT_CHALLENGE). Off: the front rule by night as by day.
+pub static IDENT_FRONT_NIGHT: Tunable = Tunable::new("IDENT_FRONT_NIGHT", 0.0, "1", Grade::T, "switch (docs/37 §11.1): off until measured");
+/// Switch (docs/37 §11.3): the night edge of a man's detection (nothing found beyond
+/// MAX_VISUAL_RANGE x light) scales with the critical dimension he shows (the root of his
+/// frontal area, as the search term and the vehicles' night edge `optics::night_edge_m` read it:
+/// Johnson 1958, B for the law): a man prone shows sqrt(0.15/0.75) = 0.45 of a standing man's,
+/// kneeling 0.82. Off: the standing man's edge for every posture. No effect in daylight.
+pub static NIGHT_EDGE_POSTURE: Tunable = Tunable::new("NIGHT_EDGE_POSTURE", 0.0, "1", Grade::T, "switch (docs/37 §11.3): off until measured");
 /// The level at a sleeper's ear that wakes him, dB(A) (docs/42 §30).
 pub static WAKE_DB: Tunable = Tunable::new("WAKE_DB", 55.0, "dB", Grade::C, "docs/42 §30: adults woke within 21 s to an alarm of 55 dB at the sleeper (Nober et al. 1981, as cited by Bruck 1998, C); 60 dB woke every adult (Bruck 1998, A); conscious awakening above 42 dB(A) (WHO 2009, B)");
 /// Time from the alarm to a man fighting at his post, awake at rest: uniform in [LO, HI], s.
@@ -971,6 +993,6 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
         &HEAR_MOVE, &HEAR_FOE_VOICE, &CANOPY_LIGHT,
         &DUST_THERMAL_RATIO, &VEHICLE_LOST_IN_OBSCURANT, &WEATHER_VIS_M, &WEATHER_OBSCURANT, &WEATHER_SGR,
-        &READINESS, &IDENT_BY_LIGHT, &IDENT_BY_FRONT, &WAKE_DB, &TURN_OUT_REST_LO_S, &TURN_OUT_REST_HI_S, &TURN_OUT_ASLEEP_LO_S, &TURN_OUT_ASLEEP_HI_S,
+        &READINESS, &IDENT_BY_LIGHT, &IDENT_BY_FRONT, &READINESS_ROUSE, &ROUSE_REPEAT_S, &ROUSE_WINDOW_S, &IDENT_FRONT_NIGHT, &NIGHT_EDGE_POSTURE, &WAKE_DB, &TURN_OUT_REST_LO_S, &TURN_OUT_REST_HI_S, &TURN_OUT_ASLEEP_LO_S, &TURN_OUT_ASLEEP_HI_S,
     ]
 }

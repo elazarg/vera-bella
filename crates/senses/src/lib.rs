@@ -474,7 +474,7 @@ pub fn hazard(w: &World, obs: &Person, tgt: &Person, r: f64, tau: f64) -> f64 {
     let shown = if cut != 0 && cut == excavation_ix(&w.terrain, obs.pos) { 1.0 } else { w.exposed_fraction(tgt) };
     let tf = target_factor(w, tgt, down);
     let firing = !down && w.t - tgt.last_shot_t <= k::SIGNATURE_WINDOW_S.v();
-    let (rl, rn, gl) = lit_ranges(r, light_on(w, tgt, firing));
+    let (rl, rn, gl) = lit_ranges_posture(r, light_on(w, tgt, firing), posture);
     let sun = sun_now(w).map_or(1.0, |s| sun_factor(s, (tgt.pos - obs.pos) * (1.0 / r.max(1e-9)), k::SUN_GLARE_EYE.v()));
     (k::LAMBDA0.v() * gl * size_response(posture, rl) * sector_factor(obs, bearing) * shown_far(shown) + near_field(rn) * shown_ratio(posture, rn, shown)) * tau * tf * attention_base(obs) * sun
 }
@@ -503,6 +503,25 @@ fn lit_ranges(r: f64, light: f64) -> (f64, f64, f64) {
     (rl, r / l.sqrt(), if rl > k::MAX_VISUAL_RANGE.v() { 0.0 } else { 1.0 })
 }
 
+/// `lit_ranges` for a man of `posture`: with NIGHT_EDGE_POSTURE the edge (search gain 0) is at
+/// MAX_VISUAL_RANGE x light x his critical dimension over a standing man's (the root of the
+/// frontal area, as `size_response` reads size; Johnson 1958, B: the range of a task scales with
+/// the critical dimension; the vehicles' `optics::night_edge_m` is the same law). Prone 0.45,
+/// kneeling 0.82 of a standing man's edge; nothing changes by day (docs/37 §11.3).
+#[inline]
+fn lit_ranges_posture(r: f64, light: f64, posture: Posture) -> (f64, f64, f64) {
+    if k::NIGHT_EDGE_POSTURE.v() == 0.0 { lit_ranges(r, light) } else { lit_ranges_edge(r, light, posture) }
+}
+
+/// `lit_ranges` with the night edge scaled by the posture shown (NIGHT_EDGE_POSTURE on).
+#[inline]
+pub(crate) fn lit_ranges_edge(r: f64, light: f64, posture: Posture) -> (f64, f64, f64) {
+    let (rl, rn, gl) = lit_ranges(r, light);
+    if gl == 0.0 || light >= 1.0 || posture == Posture::Standing { return (rl, rn, gl) }
+    let scale = (posture.frontal_area_m2() / Posture::Standing.frontal_area_m2()).sqrt();
+    (rl, rn, if rl > k::MAX_VISUAL_RANGE.v() * scale { 0.0 } else { 1.0 })
+}
+
 /// Within ENEMY_CONE_RAD of the observer's reference bearing (the threat's, his watch's, his
 /// facing), by dot product (no atan2): offset `d` at range `r`.
 #[inline]
@@ -510,6 +529,14 @@ pub(crate) fn in_front(obs: &Person, d: V2, r: f64) -> bool {
     let reference = obs.belief.threat_bearing.or(obs.watch.map(|x| x.0)).unwrap_or(obs.facing);
     let cone = k::ENEMY_CONE_RAD.v();
     if cone >= std::f64::consts::PI { true } else { d.dot(V2::from_angle(reference)) > r * cone.cos() }
+}
+
+/// Is he in the fight: fire at or near him noticed, or an enemy he knows for one (a contact of
+/// the other side not down)? Before it, by night, a figure in front of him is a figure, not the
+/// enemy (IDENT_FRONT_NIGHT, docs/37 §11.1).
+#[inline]
+pub(crate) fn in_fight(obs: &Person) -> bool {
+    obs.belief.under_fire_at.is_some() || obs.belief.contacts.iter().any(|c| c.side.is_some_and(|s| s != obs.side) && !c.down)
 }
 
 /// None of his own believed where a man is seen at offset `d`, range `r` (the test of a shot
@@ -981,7 +1008,7 @@ impl Look<'_> {
             // no sight line is needed. Exact, since transmittance <= 1.
             let lam_max = if tracked { 0.0 } else {
                 let sector = match watch_v { Some((u, ch)) => if d.dot(u) >= r2.sqrt() * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
-                let (rl, rn, gl) = lit_ranges(r, tlight);
+                let (rl, rn, gl) = lit_ranges_posture(r, tlight, posture);
                 let (far, near) = if (tgt.cut != 0 && tgt.cut == cut_o) || tgt.shown >= 1.0 { (1.0, 1.0) } else { (shown_far(tgt.shown), shown_ratio(posture, rn, tgt.shown)) };
                 let mut x = (l0 * gl * size_response(posture, if pmag == 1.0 { rl } else { rl / pmag }) * sector * far + near_field(rn) * near) * tgt.tf * att_o;
                 // Sun glare or frontal light (only in a world with a sun).
@@ -1078,7 +1105,9 @@ impl Look<'_> {
                 Some(tgt.side)
             } else if firing || k::IDENT_BY_FRONT.v() != 0.0 {
                 let inside = in_front(obs, d, r2.sqrt());
-                if firing { inside.then_some(tgt.side) } else { (inside && !down && believed_clear(obs, d, r, w.t)).then_some(enemy_of(obs.side)) }
+                // (IDENT_FRONT_NIGHT: by night only once he is in the fight; docs/37 §11.1)
+                let by_front = k::IDENT_FRONT_NIGHT.v() == 0.0 || tlight >= 1.0 || in_fight(obs);
+                if firing { inside.then_some(tgt.side) } else { (by_front && inside && !down && believed_clear(obs, d, r, w.t)).then_some(enemy_of(obs.side)) }
             } else { None };
             let class = sight_class(tgt, r);
             // A tracked man is attended (he is looking at him).

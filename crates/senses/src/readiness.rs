@@ -63,11 +63,32 @@ pub(crate) fn before(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, s
     }
 }
 
-/// After his belief update: alarm a man awake at rest.
+/// A cue he cannot place this step: a figure seen whose side he does not know, or a movement
+/// heard (docs/37 §11.2: the crash taken for wreckage, the steps taken for a comrade's).
+fn unplaced(ps: &[Percept]) -> bool {
+    ps.iter().any(|x| matches!(x, Percept::HeardMove { .. } | Percept::Saw { side: None, down: false, .. }))
+}
+
+/// After his belief update: alarm a man awake at rest. With READINESS_ROUSE, a cue he cannot
+/// place rouses him (listening, not acting), and it is the alarm only if it persists or comes
+/// again at least ROUSE_REPEAT_S after the first, within ROUSE_WINDOW_S; else he settles back.
 pub(crate) fn after(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, seed: u64) {
-    if p.nerve.readiness != Readiness::Rest { return }
+    if !matches!(p.nerve.readiness, Readiness::Rest | Readiness::Roused { .. }) { return }
     if cue(p, ps, ib, false).is_some() || knows_enemy(p, t) {
         p.nerve.readiness = Readiness::TurningOut { ready_at: turn_out(p, seed, t, Readiness::Rest) };
+        return
+    }
+    if k::READINESS_ROUSE.v() == 0.0 { return }
+    if let Readiness::Roused { since } = p.nerve.readiness {
+        if t - since > k::ROUSE_WINDOW_S.v() { p.nerve.readiness = Readiness::Rest; }
+    }
+    if !unplaced(ps) { return }
+    match p.nerve.readiness {
+        Readiness::Rest => p.nerve.readiness = Readiness::Roused { since: t },
+        Readiness::Roused { since } if t - since >= k::ROUSE_REPEAT_S.v() => {
+            p.nerve.readiness = Readiness::TurningOut { ready_at: turn_out(p, seed, t, Readiness::Rest) };
+        }
+        _ => {}
     }
 }
 
@@ -144,5 +165,26 @@ mod tests {
         p.belief.contacts[0] = c(Some(Side(1)));
         after(&mut p, &[], &[], 5.0, 1);
         assert!(matches!(p.nerve.readiness, Readiness::TurningOut { .. }));
+    }
+
+    #[test]
+    fn an_unplaced_cue_rouses_and_only_its_repetition_alarms() {
+        let old = k::READINESS_ROUSE.v();
+        k::READINESS_ROUSE.set(1.0);
+        let mut p = man(Readiness::Rest);
+        after(&mut p, &[steps(40.0)], &[], 10.0, 1);
+        assert_eq!(p.nerve.readiness, Readiness::Roused { since: 10.0 }, "a noise he cannot place: roused");
+        after(&mut p, &[steps(40.0)], &[], 10.0 + k::ROUSE_REPEAT_S.v() * 0.5, 1);
+        assert_eq!(p.nerve.readiness, Readiness::Roused { since: 10.0 }, "the same noise at once: still roused");
+        after(&mut p, &[steps(40.0)], &[], 10.0 + k::ROUSE_REPEAT_S.v(), 1);
+        assert!(matches!(p.nerve.readiness, Readiness::TurningOut { .. }), "repeated: the alarm");
+        let mut q = man(Readiness::Rest);
+        after(&mut q, &[steps(40.0)], &[], 0.0, 1);
+        after(&mut q, &[], &[], k::ROUSE_WINDOW_S.v() + 1.0, 1);
+        assert_eq!(q.nerve.readiness, Readiness::Rest, "nothing more: he settles back");
+        k::READINESS_ROUSE.set(old);
+        let mut r = man(Readiness::Rest);
+        after(&mut r, &[steps(40.0)], &[], 0.0, 1);
+        assert_eq!(r.nerve.readiness, Readiness::Rest, "switch off: O3's rule");
     }
 }

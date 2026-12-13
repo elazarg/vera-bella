@@ -53,6 +53,9 @@ pub enum Readiness {
     Rest,
     Asleep,
     TurningOut { ready_at: Time },
+    /// Awake at rest and roused by a cue he could not place (a figure or a movement of no known
+    /// side) at `since`: listening, not yet alarmed (rb-senses READINESS_ROUSE, docs/37 §11.2).
+    Roused { since: Time },
 }
 impl Readiness {
     /// The scenario's names: "posts", "rest", "asleep".
