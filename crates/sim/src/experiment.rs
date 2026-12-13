@@ -41,6 +41,7 @@ impl Experiment {
         }
         let mut sim = Sim::new(w, models, ctrls);
         sim.policy.enabled = self.lod;
+        sim.quiet.interventions = self.umpire.active();
         if let Some(transfer) = self.sc.casualty_transfer {
             crate::drills::care::setup(&mut sim, self.sc.attacker, self.sc.objective, transfer);
         }

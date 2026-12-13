@@ -169,7 +169,7 @@ pub const METRICS: &[Metric] = &[
 
 /// The run outcomes `outcome_share` names (rb-sim `stats::Outcome`).
 const OUTCOMES: &[(&str, rb_sim::stats::Outcome)] = &[("attacker_took_objective", rb_sim::stats::Outcome::AttackerTookObjective), ("defender_held", rb_sim::stats::Outcome::DefenderHeld),
-    ("attacker_broken", rb_sim::stats::Outcome::AttackerBroken), ("defender_broken", rb_sim::stats::Outcome::DefenderBroken), ("time_limit", rb_sim::stats::Outcome::TimeLimit), ("withdrew", rb_sim::stats::Outcome::Withdrew)];
+    ("attacker_broken", rb_sim::stats::Outcome::AttackerBroken), ("defender_broken", rb_sim::stats::Outcome::DefenderBroken), ("time_limit", rb_sim::stats::Outcome::TimeLimit), ("withdrew", rb_sim::stats::Outcome::Withdrew), ("inactive", rb_sim::stats::Outcome::Inactive)];
 
 /// `event_count` (see the module's doc): over one scenario's runs, or every scenario's.
 fn event_count(c: &Ctx, b: &Band) -> Stat {

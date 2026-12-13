@@ -195,6 +195,7 @@ pub struct Sim {
     /// The end rule first met and when (`crate::end`): with a run-on (`run_on_s`, docs/11 §4)
     /// the run goes on after it, and ends with its result. None until one is met.
     pub end_met: Option<crate::stats::EndMet>,
+    pub(crate) quiet: crate::inactivity::Watch,
     /// Routes round walls (`walls`; used only on maps where walls block movement).
     walls: walls::WallNav,
     /// Believed maps for controllers (`rb_core::believed`; only with `TerrainRules::believed_maps`).
@@ -319,7 +320,7 @@ impl Sim {
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             care: care::CareState::default(),
-            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None, end_met: None,
+            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None, end_met: None, quiet: Default::default(),
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
             lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), body: Default::default(), walls: Default::default(), believed, plat: Default::default(), vehicle_sight: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
     }

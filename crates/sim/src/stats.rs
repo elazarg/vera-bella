@@ -86,7 +86,9 @@ impl Stats {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome { AttackerTookObjective, DefenderHeld, AttackerBroken, DefenderBroken, TimeLimit,
     /// A raid ended with the raiders back out of the enemy position (`scenario::Kind::Raid`).
-    Withdrew }
+    Withdrew,
+    /// No material progress after contact. No winner is inferred.
+    Inactive }
 
 /// End-of-run summary for one side.
 #[derive(Clone, Debug, Default)]
