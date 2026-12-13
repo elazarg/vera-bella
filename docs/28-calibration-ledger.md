@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 80 |
-| sourced | 135 |
-| queued | 61 |
-| suspect | 41 |
-| **total** | **317** |
+| general | 87 |
+| sourced | 138 |
+| queued | 63 |
+| suspect | 42 |
+| **total** | **330** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 102 of 317.)
+Queued and suspect together: 105 of 330.)
 
 The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
 2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
@@ -606,6 +606,13 @@ not listed is inherited from 1944 with its rows.
 | E7 | 1944 `[[shell_cut]] 105 mm HE M1`, `10.5 cm FH 18 HE` `area_m2` | 8.0 / 7.0 -> 1.5 m² a round | D | French 1917 instantaneous HE 75 mm 0.6-1.25, 155 mm 2.1-5.0 (AWC Doc. 696 T.I); FM 6-40 (1945) par. 18 "poor" | sources | 1944 | sourced (D) |
 | E8 | rb-sim `shell_cut`: cuts in a belt of a kind add up per strip of front one gap wide; a lane opens when they reach the depth (was a whole lane per round with chance area / (gap × depth)) | rule | A (form) | [SS98] "6 rounds a yard of front" (a rate per front); docs/42 §4.1 "practically no effect" | drill-wire-shelling-1916 (held out; the form, not a number) | packs with `[[shell_cut]]` (1916, 1944) | general |
 | E9 | 1916 `[[tool]] Bangalore` `gap_m` | 3.0 -> 3.1 m | C | the line-charge law L/m = W²·c·d (PDAW-36 para 76, p. 105: ~3 kg/m opens 3-5 m) for 1.85 kg/m | sources | 1916 | sourced (C) |
+| E10 | rb-sim `kernel/engineering` `leave_lane` / `take_up`, rb-doctrine `engineer`: a lane left unfinished (its man fell, broke or went) is the party's; the nearest able engineer of the party goes up it and on with it, from its start toward its goal, with the party's tool | rule | A (the party: FM 5-31 1943 paras 43.12-43.13, eight prodders relieving in turn) | docs/20 §15 | Merville paths (held out) trace: the lane died with its prodder (docs/56 §5.3); test the_party_takes_up_the_lane_of_its_fallen_prodder | all packs | general |
+| E11 | 1944 `[clearing] take_up_s` (rb-core `TAKE_UP_S`), rb-sim `LEFT_OPEN_S` | 30 s; 900 s | D | estimates, no figure found | none | all packs | sourced (D: estimates) |
+| E12 | rb-sim `fidelity::at_task`: a unit with a member at engineer work, a lane of it left open, or a wound being treated is not coarsened, and an Element so is refined | rule | A (form: the Element lapses its men's own moves) | docs/20 §15 | Merville paths (held out) trace: three lane parties coarsened at 13,190 s and every lane stopped; test a_unit_at_a_lane_is_not_gathered_into_an_element | all packs | general |
+| E13 | rb-core `mine_route`: a lane that ends in ground believed mined is a way to a place in it, not through | rule | A (form) | docs/20 §15 | found by E10's test (the party walked off the head of a half-made lane) | all packs | general |
+| E14 | 1944 `[[mine]] S-mine 35` `cue` (prongs above ground or a trip wire); `[[tool]]` kind probe `p_cue` (absent: `p_find`) | true; key | B | [TME]: the three prongs protrude; pull igniters with trip wires | none (no scenario issues a tool with `p_cue`) | 1944 (and 1944-british by base) | sourced |
+| E15 | 1944 `[[tool]] feeling` (a method by hand: on hands and knees, feeling for wires and prongs): `lane_m`, `m2_per_man_h`, `night_factor`, `p_find`, `p_cue`, `party_max` | 1.2 m; 15 m²/man-h; 0.67; 0.3; 0.9; 11 | A (width: FM 5-31 1943 para 42.02 "a 4-foot path") / D (rate, finds) / C (night) | TT&T No. 33 (1943) the method, no rate; docs/20 §15.1: no rate of feeling or of prodding found in any 1940-45 text reached | none (issued by no shipped scenario); Merville paths read with it, held out, docs/20 §15.3 | 1944 (and 1944-british by base) | queued (rate and finds unsourced) |
+| E16 | `[[minefield]] lanes` (ways made before t = 0, believed by the side that made them; `cleared` lifts their mines) and `[clearing] own_fields_known` (the laying side briefed on its fields) | keys; own_fields_known absent = off | A (form) / A (the practice: TM-E 30-451 1945 ch. IV sec. VII; IB I/12 1943) | docs/20 §15 | merville-battery-breach in a scratch copy only (docs/20 §15.3) | no pack sets own_fields_known; no shipped scenario states lanes | queued (own_fields_known: switch on per pack after a panel) |
 
 ### 8n. Ammunition in the firing line (C2, 2026-12-13; docs/53 §2)
 
