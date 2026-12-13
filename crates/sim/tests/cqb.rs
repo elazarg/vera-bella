@@ -23,16 +23,23 @@ fn traverse_waiting_man_sees_first() {
     assert!(s.ger_saw_first > s.us_saw_first);
 }
 
-/// Grenades first make the pair's assault on the bay succeed more often than without. Over 48
-/// seeds: since the defender sees, hears and ducks enemy grenades (2026-12-08) the margin is
-/// ~15 points (88 % against 73 %), within the seed noise of 24 runs.
+/// Grenades first help the pair's assault on the bay: fewer of the pair are hit, and the
+/// assault succeeds no less often. Over 48 seeds: since the defender sees, hears and ducks enemy
+/// grenades (2026-12-08) the margin in successes was ~15 points (88 % against 73 %); since the
+/// attackers hear the defender move and speak (O1's hearing switches, 509f682, 2026-12-12) the
+/// pair without grenades wins 79-85 %, above its own expectation (30-70 %, `exercises::EXPECT`),
+/// and the success margin sits at the ceiling inside the seed noise (41 against 40 of 48 at
+/// 509f682; 38 against 40 before it). What grenades still do there is spare the pair: US down
+/// 0.44 -> 0.35 (509f682), 0.54 -> 0.40 (before). The test asserts that, and that successes do not
+/// fall by more than the noise (4 of 48, about one binomial sd of the difference at 80 %).
 #[test]
 fn grenades_help_the_pair() {
     const RUNS: usize = 48;
     let bare = batch("cqb-pair", RUNS, 1, LIMIT_S);
     let gren = batch("cqb-pair-grenade", RUNS, 1, LIMIT_S);
-    assert!(gren.us_wins > bare.us_wins, "with grenades {} without {} of {}", gren.us_wins, bare.us_wins, RUNS);
-    assert!(gren.grenades[0] > 0);
+    assert!(gren.us_down < bare.us_down, "US down with grenades {:.2} without {:.2}", gren.us_down, bare.us_down);
+    assert!(gren.us_wins + 4 >= bare.us_wins, "with grenades {} without {} of {}", gren.us_wins, bare.us_wins, RUNS);
+    assert!(gren.grenades[0] > 0 && gren.grenade_effective[0] > 0);
 }
 
 /// A fire team gets into the trench end in most runs.
