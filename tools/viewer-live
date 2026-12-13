@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Package the main viewer with an embedded Rust worker and input packs."""
+import argparse
+import base64
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import runpy
+
+tools = Path(__file__).resolve().parent
+root = tools.parent
+offline = runpy.run_path(str(tools / "viewer-offline"))
+
+
+def encoded(raw):
+    return base64.b64encode(gzip.compress(raw, compresslevel=6, mtime=0)).decode()
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def checkpoints(directory, entry, wasm, pack):
+    year = entry['pack']['id']
+    info = json.loads((directory / (year + '.json')).read_bytes())
+    if (info['module'], info['input'], info['id'], info['hash'], info['seed'], info['limit']) != (
+            sha(wasm), sha(pack), year, entry['pack']['hash'], entry['seed'], entry['duration_s']):
+        raise ValueError('Rebuild snapshots for this exact module and scenario')
+    result = []
+    for point in info['snapshots']:
+        t = point['time']
+        data = (directory / f'{year}-{t}.gz').read_bytes()
+        if sha(data) != point['sha256']:
+            raise ValueError('Damaged checkpoint')
+        result.append(dict(time=t, tick=point['tick'], data=base64.b64encode(data).decode()))
+    if [c['time'] for c in result] != [600, 1200]:
+        raise ValueError('Run the full 1800-second checkpoint test first')
+    return result
+
+
+def build(directory, with_snapshots):
+    wasm = (directory / 'browser.wasm').read_bytes()
+    entries = json.loads((root / 'docs/research/three-sectors/entries.json').read_bytes())
+    # Camera cues and initial labels only. No outcomes or observations.
+    rows, packs = [], {}
+    for index in [1, 0, 2]:
+        entry = entries[index]
+        year = entry['pack']['id']
+        pack = (directory / (year + '.pack')).read_bytes()
+        points = checkpoints(directory, entry, wasm, pack) if year in with_snapshots else []
+        packs[year] = dict(hash=entry['pack']['hash'], pack=encoded(pack), snapshots=points)
+        row = {k:entry[k] for k in ['scenario','title','subtitle','section','group','biome','description',
+               'kind','status','era_info','seed','pack','duration_s','opening']}
+        row.update(live=True, file=year+'.live', bytes=len(pack), flags=[], variant='')
+        cue = row['opening']
+        old = {k:v for k,v in cue.items() if k != 'chapters'}
+        cue['chapters'] = [old, *cue['chapters']]
+        cue.update(time_s=0, label='Overview', x=600, y=600, zoom=1.2, speed=2, markers=True)
+        if year == '1904':
+            cue.update(x=530, y=600, zoom=1.45)
+            cue['chapters'] = [dict(old, time_s=t, label='Jump' if not points else 'Snapshot') for t in (600,1200)] + [old, cue['chapters'][1]]
+            if points:
+                cue.update(old)
+                cue['chapters'].pop(2)
+        rows.append(row)
+    manifest = dict(entries=rows, featured=rows[0]['file'], packs=[r['pack'] for r in rows],
+                    build='WebAssembly', total_bytes=sum(r['bytes'] for r in rows))
+    source = (tools/'browser-engine.mjs').read_text().replace('export class Engine', 'class Engine') + '\n' + (tools/'browser-worker.js').read_text()
+    return offline['document'](manifest, {}, dict(binary=encoded(wasm), packs=packs, source=source))
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('directory', type=Path)
+    ap.add_argument('--snapshots', action='append', choices=['1904','1914','1811'], default=[])
+    ap.add_argument('--out', type=Path, required=True)
+    args = ap.parse_args()
+    if args.out.suffix != '.html':
+        ap.error('--out must be an HTML file')
+    args.out.write_text(build(args.directory, args.snapshots))

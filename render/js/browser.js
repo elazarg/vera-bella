@@ -60,6 +60,7 @@ function catOf(e) {
   };
 }
 function outcomeOf(e, sec) {
+  if (e.live) return ['live simulation', 'n'];
   const o = e.outcome || '';
   if (sec === 'drill' || sec === 'other') return o === 'AttackerTookObjective' ? ['completed', 'a'] : o === 'TimeLimit' ? ['time limit', 'n'] : [prettyOutcome(o), 'n'];
   return ({ AttackerTookObjective: ['objective taken', 'a'], DefenderBroken: ['defence broke', 'a'], AttackerBroken: ['attack broke', 'd'], DefenderHeld: ['defence held', 'd'], Withdrew: ['withdrew', 'a'], Inactive: ['inactive · unresolved', 'n'], TimeLimit: ['time limit', 'n'] })[o] || [prettyOutcome(o), 'n'];

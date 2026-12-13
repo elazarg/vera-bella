@@ -23,6 +23,8 @@ python3 -m http.server -d render 8000
 Open [the local viewer](http://localhost:8000/) and drop `out/hedgerow.json` onto it. Press
 `G` to browse the gallery if it has been generated. The
 [gallery guide](render/gallery/README.md) covers generation and replay links.
+The [live viewer guide](render/LIVE.md) covers running three experimental sectors
+directly in a browser with WebAssembly and optional restart checkpoints.
 
 For a standalone checkout, `cargo build --release` builds `target/release/rb`. The arguments
 after `tools/rbq run --` are the arguments to pass directly to that binary.

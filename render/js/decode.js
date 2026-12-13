@@ -79,12 +79,12 @@ function footDepth(x, y, posture, down) {
   return posture === 0 && !down ? best.stand : best.depth;
 }
 
-function decode(d) {
+function decode(d, terrain) {
   const M = { version: d.schema_version || 1 };
   M.scenario = d.meta?.scenario || d.scenario || 'unknown';
   M.summary = d.summary || ''; M.outcome = d.outcome || '';
   M.meta = d.meta || { sides: ['US', 'German'], wind: [3, 0], attacker: 0 }; M.light = d.light;
-  M.ter = decodeTerrain(d);
+  M.ter = terrain || decodeTerrain(d);
   M.units = d.units || [];
   M.persons = d.persons.map((p, i) => ({ id: i, name: p.name, side: p.side, unit: p.unit, billet: p.billet || '', weapon: p.weapon || '', wclass: p.wclass || guessClass(p.billet), leader: !!p.leader }));
   M.np = M.persons.length;

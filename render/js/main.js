@@ -28,6 +28,7 @@ import { cam, centerGround, unproject, updateCamera } from './camera.js';
 import { render } from './frame.js';
 import { $, drawMinimap, drawOverlay, drawTimeline, updateHUD } from './ui.js';
 import { clampCam } from './input.js';
+import { liveReady } from './live.js';
 import { openReplay } from './loading.js';
 import { GAL, setupGallery, toggleGallery } from './browser.js';
 import { vehiclePos } from './vehicles.js';
@@ -50,6 +51,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
   if (filmDialog.open) { requestAnimationFrame(frame); return; }
   if (M) {
+    if (M.session && !liveReady(M)) { requestAnimationFrame(frame); return; }
     if (playing) { set({ tNow: tNow + dt * speed }); if (tNow >= M.duration) { set({ tNow: M.duration, playing: false }); $('play').textContent = '▶ Play'; } }
     const dy = cam.yawTarget - cam.yaw; cam.yaw += Math.abs(dy) < 1e-3 ? dy : dy * Math.min(1, dt * 9);
     if (cam.zoomT && cam.zoomT !== cam.zoom) { // ease the zoom in log space, re-anchoring under the cursor

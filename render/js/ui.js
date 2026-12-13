@@ -34,7 +34,7 @@ function setKicker(status = M?.meta.status) {
   const m = txt.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?=[^.]*\b1[5-9]\d\d\b)/);
   const season = m ? MONTH_SEASON[m[1]] : BIO.season;
   const era = [LOOK.E.label, season].filter(Boolean).join(' · ');
-  $('kick').innerHTML = `<span class="replay-kicker">After-action replay · </span>${esc(era)}${status === 'wip' ? ' · <b class="wip">Work in progress</b>' : ' · Ready for the viewer'}`;
+  $('kick').innerHTML = `${M?.session ? 'Live · WebAssembly · ' : '<span class="replay-kicker">After-action replay · </span>'}${esc(era)}${status === 'wip' ? ' · <b class="wip">Work in progress</b>' : ' · Ready for the viewer'}`;
 }
 function setupUI() {
   $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1); // browser.js describeCurrent names it properly
@@ -63,6 +63,8 @@ function setupUI() {
   M.tlMarks = [];
   for (const e of M.events) if (e.kind === 'died' || e.kind === 'down') M.tlMarks.push({ t: e.t, side: M.persons[e.a]?.side ?? 0, died: e.kind === 'died' });
   tl.setAttribute('aria-valuemax', String(M.duration));
+  tl.setAttribute('aria-label', M.session ? 'Simulation time' : 'Replay time');
+  tl.title = M.session ? 'Drag to seek. Green marks show buffered time and saved checkpoints.' : '';
   $('outcome').textContent = '';
 }
 
@@ -109,6 +111,17 @@ function drawTimeline() {
     tg.fillRect(X(s), rail - 3, 1, 3);
   }
   tg.textAlign = 'right'; tg.fillText(end, X(D), 9);
+  if (M.session) {
+    // The thin green rail is the buffered interval. Diamonds are resumable
+    // simulation checkpoints, independent of the current display window.
+    tg.fillStyle = '#8ad2bf';
+    tg.fillRect(X(M.T[0]), rail, Math.max(2, X(M.T[M.ns-1]) - X(M.T[0])), 3);
+    for (const t of M.saved) {
+      const x = X(t);
+      tg.beginPath(); tg.moveTo(x, rail-5); tg.lineTo(x+5, rail);
+      tg.lineTo(x, rail+5); tg.lineTo(x-5, rail); tg.fill();
+    }
+  }
   const head = X(tNow);
   tg.fillStyle = '#ece3cc'; tg.beginPath(); tg.moveTo(head - 4, rail - 9); tg.lineTo(head + 4, rail - 9); tg.lineTo(head, rail - 3); tg.fill();
   tg.fillRect(head - 0.5, rail - 4, 1, 15);

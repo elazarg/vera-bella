@@ -61,6 +61,10 @@ def export(manifest, entry, *more):
     manifest = dict(manifest, entries=entries, featured=entry["file"],
                     total_bytes=sum(e["bytes"] for e in entries),
                     build=entry.get("build"), packs=packs, pack=entry["pack"])
+    return document(manifest, recordings)
+
+
+def document(manifest, recordings, live=None):
     files = {"gallery/index.json": manifest}
     for path in sorted((ROOT / "catalogue").glob("*.json")):
         files["catalogue/" + path.name] = json.loads(path.read_bytes())
@@ -69,6 +73,7 @@ def export(manifest, entry, *more):
 (() => {
   const files = """ + script_json(files) + """;
   const recordings = """ + script_json(recordings) + """;
+  globalThis.rbLive = """ + script_json(live) + """;
   globalThis.rbTextures = """ + script_json(textures) + """;
   globalThis.fetch = async (url, options = {}) => {
     options.signal?.throwIfAborted();

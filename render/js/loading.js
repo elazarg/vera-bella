@@ -5,6 +5,7 @@
 // leaves the current one in place. The first load uses the full-screen loading plate.
 // Each open takes a new load token and aborts the download of the one before (URL or file
 // alike); a superseded load stops at its next step: no progress, no parse, no scene, no history.
+import { openLive } from './live.js';
 import { selectFilm } from './film.js';
 import { BV } from './beliefs.js';
 import { M, SCENE, Selection, TER, loadToken, set, tNow } from './state.js';
@@ -38,6 +39,8 @@ async function loadJSON(obj, initial, token, opening) {
   const t0 = performance.now();
   const next = decode(obj); // throws on a malformed file before anything is torn down
   const tDec = performance.now() - t0;
+  M?.session?.worker.terminate();
+  if (obj.session) Object.assign(next, {session:obj.session, saved:obj.saved, origin:obj.origin});
   disposeScene(SCENE); set({ SCENE: null }); resetView();
   set({ M: next });
   // initial camera: attackers advance up-screen; frame the attackers and the objective (the
@@ -170,6 +173,7 @@ const current = token => { if (token !== loadToken) throw new Superseded('supers
 // several fragments next to the manifest, for hosts that cap file size. Join before decompressing.
 async function fetchReplay(url, label, token, signal) {
   const e = GAL.entries.find(x => sameURL(x.src, url));
+  if (e?.live && globalThis.rbLive) return openLive(e, signal, status);
   const urls = e?.parts?.length ? e.parts : [url];
   const parts = []; let got = 0;
   for (const u of urls) {
