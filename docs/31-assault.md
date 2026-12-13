@@ -2194,9 +2194,9 @@ for a signal that does not come before it goes in on its own (no manual read giv
 
 Nothing is switched on. `I10_WALL_PLACE` is off (it moves Brécourt-real's fingerprint and was
 measured on no panel); `I8_DEPLOY` is the candidate to go on (§14.4), `I8_PLAN_HEARD` stays off.
-The code is in the candidate `refs/rb-agents/I10/cand4` (built and tested, rbq 8744: rb-doctrine
-66, rb-sim lib 31, walls_routing 1, rush_beyond_a_wall 2, all passed) on d8bd02e; HEAD has since
-moved only in rb-doctrine cavalry.rs (H1, independent): it lands after one build and test on HEAD.
+The code is the candidate `refs/rb-agents/I10/cand4` (built and tested, rbq 8744: rb-doctrine
+66, rb-sim lib 31, walls_routing 1, rush_beyond_a_wall 2, all passed), landed unchanged as dd7392b
+(HEAD's crates equal to its parent's: H1 had reverted its one change).
 
 Remains, in order:
 1. **The rush that does not carry** (§14.1): a rush of `BOUND_S` 4 s from the prone gives 1.5-2.2 s
