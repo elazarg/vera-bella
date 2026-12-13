@@ -1880,6 +1880,45 @@ half hours.
   garrison's cartridges), of a walled farm with openings, and of the pack schema as D5
   leaves it; cut for cost before any long run. Nine agents in flight: D5, E17, H1, I8,
   I9, K6, N4, O4, U3.
+- **21:03, N4 done in 2 h 19** (`9a70316`, `46c5637`, `f506570`; docs/41 §14; docs/42
+  §33; ledger N32-N34). **One cause for a formed body breaking too soon, from the
+  nerve's terms traced on three battles**: stress is a dose with no rate in it, a steady
+  shower of missiles takes nothing off, and at the rout gate in close order no trigger
+  is needed, so a body breaks on the dose Maida's volleys set, whatever delivers it. At
+  Maida 57 % of a first breaker's stress is friends seen to fall (0.65 falls a second
+  near him); at Lechaeum 37 % (0.17 a second: real falls, checked against the replay);
+  at Agincourt 11 %, and 40 % is the enemy at his face: a different fault, the balance
+  of the close fight. **The sheet**: no source gives a share of loss at which a body
+  breaks under missiles it cannot answer, and no case breaks within minutes from
+  missiles alone (Lechaeum 17-25 % over 3-5 h; Sphacteria a quarter over most of a day;
+  the 27th at Waterloo 64-68 % in two hours, not broken); the trigger the texts name is
+  a threat that can close ("seeing the Athenian hoplites also coming against them").
+  **Three rules behind switches. On in the classical pack (390bc and 1415 inherit):
+  the close-order drive counts only when something can close with the man** (an enemy on
+  foot within 30 m, horsemen, being rushed, friends fleeing): Lechaeum's mora breaks in
+  1 of 8 runs where it broke in 8 of 8 at 157 s, and loses about 100 killed an hour (the
+  record's 50-250); its break band now misses, because the slice has no Athenian
+  hoplites, whom the record names as the cause: it was met before for the wrong cause
+  (readable bands 4 -> 2 of 8); the ridge identical, Agincourt unmoved. **On in the
+  napoleonic pack (1863 and 1879 inherit): a man in the ranks perceives the men of his
+  body falling round him whatever the din** (G5's finding built): Maida 5 -> 7 of 8, no
+  band lost on Quatre Bras, the square drill, Little Round Top or Rorke's Drift. No
+  Maida-fitted constant moved: the rule makes its fitted condition true again. Off: the
+  hold only while fighting (gains nothing). The first rule cannot come on in the
+  napoleonic pack (Little Round Top loses a band; with the second Maida falls to 3 of
+  8): "can close" is a distance and should be the enemy's ability to charge. The ridges'
+  clock is 900 s (G5's change).
+- **21:04, the viewer's second publish**: Lechaeum and Beersheba as recordings (4 and 15
+  MiB compressed), the index (121 entries: 104 simulated, 17 recorded), and the worker
+  with an address past 2 GiB read as unsigned (Barrosa's failure). Checked before it in
+  a headless browser on a copy laid out as the artifact: the new night drill, simulated
+  in the page by the new engine, opened and shown at 5:00 (33 s to load here). 84 files.
+- **Started 21:06: N5** the close fight and what can close: Agincourt's commit and cause
+  (0 of 11, the English broken by the enemy at their faces; two bands lost on 12-13
+  December), the rule its trace points at (the drive that makes a press is the first
+  candidate), "can close" as the ability to charge so that the napoleonic pack can take
+  it, the sally (Lechaeum's four unreadable bands). Nine agents in flight: D5, E17, H1,
+  I8, I9, K6, N5, O4, U3.
 
 **The plan for the remaining hours** (the log below says what happened):
 

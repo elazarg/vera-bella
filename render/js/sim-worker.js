@@ -16,12 +16,12 @@ class SimEngine {
     Object.assign(this, { module, pack, id, args, decoder: new TextDecoder() });
     const w = this.wasm = new WebAssembly.Instance(module, {}).exports;
     const head = new TextEncoder().encode([id, args.length, ...args].join('\0') + '\0');
-    const size = head.length + pack.length, at = w.reserve_input(size);
+    const size = head.length + pack.length, at = w.reserve_input(size) >>> 0; // (an address past 2 GiB comes back negative)
     const input = new Uint8Array(w.memory.buffer, at, size);
     input.set(head); input.set(pack, head.length);
     this.opened = false;
   }
-  text(at) { const size = this.wasm.output_len(); return this.decoder.decode(new Uint8Array(this.wasm.memory.buffer, at, size)); }
+  text(at) { const size = this.wasm.output_len() >>> 0; return this.decoder.decode(new Uint8Array(this.wasm.memory.buffer, at >>> 0, size)); }
   // A panic traps: the message it left is the error, and the instance is finished.
   call(name, ...a) {
     try { return this.wasm[name](...a); } catch (err) {
