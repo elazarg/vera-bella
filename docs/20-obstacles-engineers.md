@@ -556,3 +556,75 @@ Axis waited for moonrise); **any share of mines missed** by either method; heel 
 the Merville record. No source ties a faster method to more mines missed in numbers; that
 feeling finds wires and prongs and misses mines buried flush is an inference (D), consistent with
 TTT33 (the stick probes only where the earth feels soft).
+
+### 15.2 The method table (the 1944 pack, `engineering.toml`; 1944-british by base)
+
+| Method (`[[tool]]`, kind probe) | Width m | Rate m²/man-h | Party max | Night | Find: no cue / cue | Lift s | Grades | Ledger |
+|---|---|---|---|---|---|---|---|---|
+| `probe` (deliberate prodding, FM 5-31; the default: every scenario that issues a probe) | 0.9 (B) | 5 (B) | 11 | 0.67 (C) | 0.95 / 0.95 (D; `p_cue` absent) | 60 (D) | E1 | E1 |
+| `feeling` (on hands and knees, feeling for wires and prongs; TT&T 33, 9 Para) | 1.2 (A) | 15 (D) | 11 | 0.67 (C) | 0.3 / 0.9 (D) | 60 (D) | width A, the rest D/C | E15, queued |
+
+A mine with something above ground (`[[mine]] cue`): the S-mine 35 (prongs, trip wires; [TME], B).
+`[clearing] take_up_s` 30 s (D, E11). `own_fields_known` absent (off). A scenario names the method by
+issuing its tool; no shipped scenario issues `feeling`, none states `lanes`, so every existing
+scenario stays as it was.
+
+### 15.3 Results (9493ced; 2026-12-13)
+
+**Tests** (rbq 7727, rb-sim / rb-doctrine / rb-core / rb-data all pass): `crates/sim/tests/
+engineering.rs`: `the_party_takes_up_the_lane_of_its_fallen_prodder` (drill-mine-probe-path seed 1:
+the prodder killed 4 m in; another man of the party starts at least `TAKE_UP_S` later, with the lane's
+own start, within 2.5 m of its head, a taken `LeftLane`; 600 s later he is more than 2 m past the
+head); `a_unit_at_a_lane_is_not_gathered_into_an_element` (the unit kept steady past the policy's
+time stays Entity while its man works and coarsens once the work and the left lanes are cleared).
+
+**Identity** (state fingerprints against the parent b386d9b): omaha-dog-white, raid-1916,
+drill-wire-cutters, drill-wire-bangalore, drill-mine-probe-path, hedgerow, drill-mine-lane,
+drill-mine-blunder, seed 1, 300 s: IDENTICAL 8 of 8 (rbq 7739). At full length, seeds 1-2:
+omaha-dog-white, raid-1916, drill-mine-probe-path IDENTICAL; **drill-mine-lane seed 1 differs**
+(rbq 7804): a man of T5's lane party falls on a mine and the party takes the lane up (validate, 4
+seeds: 1,887 -> 1,947 s against 900-2,700, ok; squad through 0.75 ok; men hurt 0.25 ok; rbq 7806 vs
+7807). merville-battery-breach as frozen, seeds 1-2 to its end, with the parent's pack: IDENTICAL
+(rbq 7819). So Omaha's and the raid's validates are the parent's, and were not rerun.
+
+**drill-mine-probe-path** (8 seeds, rbq 7805): 6,562 s against 5,340-7,340, ok (fitted).
+
+**merville-paths** (held out, bands frozen; 8 seeds, staged at 9493ced, rbq 7740 / 7741):
+
+| Band | Range | Before (docs/56 §5.1) | Faults fixed, `probe` (the file) | `feeling` issued (a statement of the record, scratch copy) |
+|---|---|---|---|---|
+| s to the first path at the inner wire | 1,800-10,800 | no path by 10,800: MISS | no path: MISS | no path: MISS |
+| recce + taping men hit | 0-1 | 0.00 ok | 0.00 ok | 1.00 ok (16 of the 17 wounds of the 8 runs bullets: the quicker parties come into the flak post's sight, docs/56 §5.3) |
+| paths made to the inner wire | 2-4 | 0 MISS | 0 MISS | 0 MISS |
+
+As the arithmetic said: the faults did not bind inside three hours with the probe (nobody was hit;
+the parties coarsened only at 13,190 s, past the limit). `feeling` at the D value of 15 m²/man-h makes
+the 110 m² of a path in 110 / (3 x 15 x 0.67) = 3.6 h for the recce party of 3 and 5.5 h for a pair:
+still past the band. The band itself implies a rate of at least ~18 m²/man-h for 3 men or ~27 for
+2 (and ~164 for the half hour at its lower end), so the record says feeling went at least 4-5 times
+the probe; that is what the band says about the queued rate (E15), and the rate was not moved to it.
+
+**merville-battery-breach** (held out, bands frozen; staged at 9493ced):
+
+| Band | Range | Frozen file, 8 seeds (rbq 7761; identical to the parent) | B's paths as `lanes`, `own_fields_known` on, 4 seeds (rbq 7762, scratch) |
+|---|---|---|---|
+| battery overrun by 05:00 | 0.6-1.0 | 0.00 MISS | 0.00 MISS |
+| s from 04:00 to both gaps | 600-2,400 | 416.5 MISS | 253.5 MISS |
+| gaps in the inner wire | 1.5-2.0 | 2.62 MISS | 3.00 MISS |
+| s from first gap to overrun | 600-2,400 | none MISS | none MISS |
+| British k+w+m | 30-75 | 59.4 ok | 58.2 ok |
+| British hit by mines | 1-10 | 1.75 ok | 0.75 MISS |
+| Germans surrendering | 15-45 | 8.6 MISS | 8.3 MISS |
+| German garrison k/w/c, share | 0.5-1.0 | 0.35 MISS | 0.29 MISS |
+
+The variant merges B's four strips into one field with three cleared 1.2 m lanes at the paths' x
+(a scratch copy of the staged pack, made by X3's `breach_lanes.py`: 1,729 S-mines, the same density a metre of front, depth 91.4 m): the men keep to the ways and the Germans, knowing their own
+field, go round it; British mine losses fall below the record's (Parry: men lost on mines going
+through), so what put the British on mines at Merville is not men in file drifting off a way they
+keep to (the leaving of a marked way under fire, §15, not sourced). Four seeds: not a result to switch
+`own_fields_known` on by; it stays off, and the scenario is E16's to restate.
+
+**What remains**: the rate of feeling and its finds (queued, E15); a choice of method by what the
+party believes (not built); a man leaving a marked way under fire (no source); digging as engineer
+work (K6's reader); a supply carrier carried by his Element on the march (not the same line); the
+night sight of the flak post (O3) and the assault inside the wire (I8), which decide sub-slice B.
