@@ -7,7 +7,7 @@ subtitle = "Training field · two unarmed bearers"
 section = "drill"
 group = "Casualty care"
 summary = "Two bearers share a simulated patient’s load and set the patient down together"
-look_for = "The second bearer joins the carry. Both bearers set the patient down at the Aid Post."
+look_for = "Both bearers lift together, walk in tandem and stop before lowering the litter."
 
 [gallery]
 limit_s = 90
@@ -38,17 +38,17 @@ facing = "north"
 [[force.man]]
 role = "Medic"
 weapon = "M1 carbine"
-at = [15.3, 20]
+at = [16, 18.9]
 
 [[force.man]]
 role = "Guide"
 weapon = "M1 carbine"
-at = [16.7, 20]
+at = [16, 21.1]
 
 [[force.man]]
 role = "Rifleman"
 weapon = "M1 rifle"
-at = [16, 21]
+at = [16, 20]
 
 [outcome]
 kind = "exercise"

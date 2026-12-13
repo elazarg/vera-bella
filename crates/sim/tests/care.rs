@@ -177,3 +177,44 @@ fn proximity_to_aid_post_alone_does_not_satisfy_default_outcome() {
     // End checks cannot infer a pickup from either participant's position.
     assert_eq!(rb_sim::outcome(&sim, &exercise.sc, 0.0), Some(Outcome::TimeLimit));
 }
+
+#[test]
+fn rigid_litter_keeps_both_handles_and_waits_for_a_slower_partner() {
+    let (exercise, mut sim) = care_exercise("drill-team-patient-transfer");
+    let [rear, front, patient] = [PersonId(0), PersonId(1), PersonId(2)];
+    let origin = sim.w.person(patient).pos;
+    let mut last_moving = 0.0;
+    let mut first_moving = None;
+    // Deliberately slow one bearer. The other must never stretch the litter.
+    sim.w.person_mut(front).body.capacities.mobility = 0.65;
+    loop {
+        let outcome = exercise.advance(&mut sim);
+        let [a, b, p] = [rear, front, patient].map(|id| sim.w.person(id));
+        assert!((a.pos.dist(b.pos) - 2.2).abs() < 1e-7);
+        assert!(p.pos.dist_le((a.pos + b.pos) * 0.5, 1e-7));
+        assert!(a.vel.dist_le(b.vel, 1e-7));
+        if p.vel.len() > 0.01 {
+            first_moving.get_or_insert(sim.w.t);
+            last_moving = sim.w.t;
+        }
+        if let Some(end) = outcome { assert_eq!(end, Outcome::AttackerTookObjective); break }
+    }
+    let events: Vec<_> = sim.w.log.events.iter().filter_map(|e| match e {
+        Event::CasualtyCarry { t, carrier, .. } if *carrier == rear => Some(*t),
+        _ => None,
+    }).collect();
+    assert_eq!(events.len(), 2);
+    assert!(first_moving.unwrap() - events[0] >= 1.14);
+    assert!(events[1] - last_moving >= 0.99);
+    assert!(sim.w.person(patient).pos.dist(origin) >= 23.5);
+}
+
+#[test]
+fn misaligned_handles_cannot_teleport_the_patient() {
+    let (exercise, mut sim) = care_exercise("drill-team-patient-transfer");
+    let initial = sim.w.person(PersonId(2)).pos;
+    sim.w.person_mut(PersonId(1)).pos = initial + V2::new(0., 1.4);
+    assert_eq!(finish_transfer(&exercise, &mut sim), Outcome::TimeLimit);
+    assert_eq!(sim.w.person(PersonId(2)).pos, initial);
+    assert_eq!(sim.w.person(PersonId(1)).pos, initial + V2::new(0., 1.4));
+}

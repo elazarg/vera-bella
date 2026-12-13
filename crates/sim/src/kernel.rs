@@ -1355,6 +1355,7 @@ impl Sim {
     }
 
     fn movement(&mut self, dt: f64) {
+        let mut litter = self.litter_motion();
         let loose = std::mem::take(&mut self.loose);
         // Vehicles and towed guns: obstacles to men on foot (`hulls`, docs/18 §9).
         let hulls = if self.w.platforms.is_empty() { Vec::new() } else { hulls::obstacles(&self.w) };
@@ -1367,7 +1368,9 @@ impl Sim {
             if self.w.units[p.unit.0 as usize].fidelity != Fidelity::Entity && p.carrying.is_none() { continue }
             let can_move = p.body.can_act() && p.body.capacities.can_move() && !matches!(p.busy, Busy::ChangingPosture { .. } | Busy::Treating { .. } | Busy::Throwing { .. })
                 && (self.w.riders.is_empty() || !self.trapped(i));
-            let Some(dest) = p.move_to.filter(|_| can_move) else {
+            let handle = litter.as_ref().and_then(|m| m.ids.iter().position(|&id| id == i));
+            let held = handle.is_some() && !litter.as_ref().unwrap().ready;
+            let Some(dest) = p.move_to.filter(|_| can_move && !held) else {
                 let p = &mut self.w.persons[i]; p.vel = V2::ZERO; p.rush_s = (p.rush_s - dt * 0.5).max(0.0);
                 self.book_energy(i, 0.0, 0.0, dt);
                 continue
@@ -1441,6 +1444,10 @@ impl Sim {
             let face = dir.angle();
             // Not into another man's ground (body space, docs/29 §9.2).
             let (dir, v) = if body_on { self.body_step(i, dir, v, dt) } else { (dir, v) };
+            if let Some(handle) = handle {
+                litter.as_mut().unwrap().proposals[handle] = Some((dir, v, slope));
+                continue;
+            }
             let p = &mut self.w.persons[i];
             p.vel = dir * v;
             p.pos = p.pos + p.vel * dt;
@@ -1448,6 +1455,7 @@ impl Sim {
             if pace == Pace::Rush { p.rush_s += dt } else { p.rush_s = (p.rush_s - dt * 0.5).max(0.0) }
             self.book_energy_gait(i, v, slope * 100.0, pace == Pace::Crawl, dt);
         }
+        if let Some(motion) = litter { self.translate_litter(motion, dt); }
         self.loose = loose;
     }
 

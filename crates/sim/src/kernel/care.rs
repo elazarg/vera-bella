@@ -10,6 +10,17 @@ use rb_core::{PersonId, UnitId, V2};
 const CARRY_REACH_M: f64 = 3.0;
 /// Extra slack before a moving carrier loses their grip, in metres.
 const CARRY_SLACK_M: f64 = 1.0;
+// Exercise animation intervals in seconds. No historical time calibration.
+const LIFT_S: f64 = 1.15;
+const LOWER_S: f64 = 1.0;
+
+/// Collect each individual's terrain- and load-limited step before moving
+/// either end of the practice litter. An absent proposal holds both ends.
+pub(super) struct LitterMotion {
+    pub ids: [usize; 2],
+    pub ready: bool,
+    pub proposals: [Option<(V2, f64, f64)>; 2],
+}
 
 #[derive(Clone, Debug)]
 struct Carry {
@@ -26,6 +37,8 @@ struct TransferExercise {
     patient: PersonId,
     aid_post: V2,
     delivered: bool,
+    lifted_at: Option<f64>,
+    lower_at: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -36,7 +49,7 @@ pub(super) struct CareState {
 
 impl Sim {
     pub(crate) fn assign_casualty_transfer(&mut self, bearers: Vec<(PersonId, V2)>, patient: PersonId, aid_post: V2, litter_kg: f64) {
-        self.care.exercise = Some(TransferExercise { bearers, patient, aid_post, litter_kg, waiting: None, delivered: false });
+        self.care.exercise = Some(TransferExercise { bearers, patient, aid_post, litter_kg, waiting: None, delivered: false, lifted_at: None, lower_at: None });
     }
 
     /// The practice litter is associated with one specific patient.
@@ -100,6 +113,13 @@ impl Sim {
             {
                 return self.refuse(carrier, "litter team unavailable");
             }
+            // The practice patient starts on the canvas. Reject inconsistent
+            // geometry instead of snapping three independent tracks together.
+            if !((first.pos + p.pos) * 0.5).dist_le(q.pos, 0.001)
+                || ((first.pos - p.pos).len() - 2.2).abs() > 0.001 {
+                return self.refuse(carrier, "bearers not at the litter handles");
+            }
+            self.care.exercise.as_mut().unwrap().lifted_at = Some(self.w.t + LIFT_S);
             self.join_carry(other, patient);
         }
         self.join_carry(carrier, patient);
@@ -135,7 +155,11 @@ impl Sim {
                     && self.care.carries.iter().any(|c| c.carrier == bearer && c.patient == patient.id)
             });
         if !ready { return exercise.bearers.len() > 1 }
-        let bearers = exercise.bearers.clone();
+        if exercise.litter_kg > 0.0 {
+            let deadline = self.care.exercise.as_mut().unwrap().lower_at.get_or_insert(self.w.t + LOWER_S);
+            if self.w.t + 1e-9 < *deadline { return true }
+        }
+        let bearers = self.care.exercise.as_ref().unwrap().bearers.clone();
         for (bearer, _) in bearers { self.leave_carry(bearer); }
         self.care.exercise.as_mut().unwrap().delivered = true;
         true
@@ -191,6 +215,37 @@ impl Sim {
         }
     }
 
+    pub(super) fn litter_motion(&self) -> Option<LitterMotion> {
+        let e = self.care.exercise.as_ref()?;
+        if e.litter_kg <= 0.0 || e.bearers.len() != 2 { return None }
+        let ready = e.lifted_at.is_some_and(|t| self.w.t + 1e-9 >= t)
+            && e.lower_at.is_none() && self.can_be_carried(self.w.person(e.patient))
+            && e.bearers.iter().all(|&(id, _)| self.can_carry(self.w.person(id))
+                && self.care.carries.iter().any(|c| c.carrier == id && c.patient == e.patient));
+        Some(LitterMotion {
+            ids: [0, 1].map(|i| (e.bearers[i].0).0 as usize),
+            ready, proposals: [None; 2],
+        })
+    }
+
+    pub(super) fn translate_litter(&mut self, motion: LitterMotion, dt: f64) {
+        // Only translate where both intended directions agree. Turning a rigid
+        // load around a corner would require a separate swept path solver.
+        let speed = match motion.proposals {
+            [Some((a, va, _)), Some((b, vb, _))] if a.dot(b) > 1.0 - 1e-9 => va.min(vb),
+            _ => 0.0,
+        };
+        let dir = motion.proposals[0].map_or(V2::ZERO, |p| p.0);
+        for (i, proposal) in motion.ids.into_iter().zip(motion.proposals) {
+            let Some((_, _, slope)) = proposal else { continue };
+            let p = &mut self.w.persons[i];
+            p.vel = dir * speed;
+            p.pos = p.pos + p.vel * dt;
+            if speed > 0.0 { p.facing = dir.angle(); }
+            self.book_energy(i, speed, slope * 100., dt);
+        }
+    }
+
     /// Update carried patients after their carriers have moved.
     pub(super) fn carry_step(&mut self) {
         if self.care.carries.is_empty() {
@@ -211,6 +266,11 @@ impl Sim {
             let mut team = self.care.carries.iter().filter(|c| c.patient == id);
             if let (Some(last), None) = (team.next(), team.next()) {
                 self.leave_carry(last.carrier);
+            }
+        }
+        if let Some(e) = &self.care.exercise {
+            if !e.delivered && e.lower_at.is_some_and(|t| self.w.t + 1e-9 >= t) {
+                self.exercise_setdown(e.bearers[0].0);
             }
         }
         let mut patients: Vec<_> = self.care.carries.iter().map(|c| c.patient).collect();

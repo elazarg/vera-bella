@@ -6,7 +6,7 @@ use rb_data::scenario::CasualtyTransfer;
 use crate::Sim;
 
 pub(crate) const ARRIVAL_M: f64 = 0.5;
-/// Side-by-side stations span 1.4 m so each person can come to rest separately.
+/// Station half-spacing for a manual team without a rigid litter.
 const STATION_OFFSET_M: f64 = 0.7;
 
 struct Patient;
@@ -66,7 +66,10 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyT
             });
             return;
         };
-        let offset = (carrier.pos - assistant.pos).norm() * STATION_OFFSET_M;
+        // A rigid litter translates along the straight exercise course. Keep
+        // the original offsets at both ends so neither handle changes hands.
+        let delta = carrier.pos - assistant.pos;
+        let offset = if transfer.litter_kg > 0.0 { delta * 0.5 } else { delta.norm() * STATION_OFFSET_M };
         stations[0].1 = aid_post + offset;
         stations.push((assistant.id, aid_post - offset));
         // The roster format requires equipment entries. The team exercise starts without them.
