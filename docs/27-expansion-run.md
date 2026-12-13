@@ -2299,10 +2299,8 @@ the armour gunnery work (A4, its candidate under `refs/rb-agents/A4/`), and Outp
 
 ### 11.1 How it ended
 
-Every agent had reported by 23:28: the user cleared the session's standing goal at 22:15, and
-at 23:19 asked that nothing run on this machine ("Remove work from the server - only run on
-the remote workers for now"), which holds every build and test; the agents then measured with the
-binaries they had and reported. Twenty-eight agents ran in the resumed stretch (14:57-23:28).
+Every agent had reported by 23:28. Local builds and tests were on hold from
+23:19, so measurements used existing binaries. Thirty-two agents ran in the resumed stretch (14:57-23:28).
 What was planned for 02:30-05:10 (the final held-out run, the gallery measured and published
 again) had not been run when this was written: §11.3.
 
