@@ -1679,6 +1679,40 @@ half hours.
   beside the score per band, as a report the final log can carry; the final-run plan
   re-made, with Rorke's Drift's cost from the queue's records. Nine agents in flight: D5,
   E16, G5, I7, I8, K6, N4, O3, T5.
+- **19:23, E16 done in 1 h 27** (`af9684f`, `0d9827e`, `3e4ae83`, `b1049fd`, `fb136d7`,
+  `b6bda2c`; docs/56; ledger B10-B14). **The Merville Battery 1944, held out, in two
+  slices, both frozen before any run. The paths (01:00-04:00): 1 of 3 bands**: no path
+  reaches the inner wire in three hours in any of 8 runs; run on, the paths take 8.4 h
+  (the party of three) and 12.1 h (each pair). That is X2's probe rate working exactly as
+  specified, to within 3 % of the arithmetic, and **three to four times slower than the
+  record**: the record's men crawled and felt for trip wires, they did not prod every
+  hand's breadth; that method is not in the model, and no rate for it was sourced. In
+  the trace: a lane dies with its prodder (nobody of the party takes up the probe); the
+  fidelity switch to an Element stops every lane; a prone man is seen and killed at
+  80-90 m under an overcast moon where the record has one unseen at 30 yd for half an
+  hour. **The breach and assault (04:00-05:00): 3 of 11**, one of them by construction:
+  the battery is overrun in no run (0.6-1); the gaps are blown about 100 s after the
+  start where the record has 15-30 minutes (nothing holds a body for its orders or a
+  signal); the assault crosses 200-300 m inside the wire by fire and movement and dies
+  before the casemates; British losses are right in number (60 against 30-75); prisoners
+  7-8 against 15-45 (a garrison in a closed work never gives in as a body); men in file
+  drift off a 1.2 m path into strips they believe mined; a side's own men walk through
+  the field it laid; the mine metric counts both sides and so passed falsely. The
+  counterfactuals (8 seeds each): paths 3 m wide, prisoners 13.5; the breach held to the
+  plan's time, worse; the men at the quarters put in the casemates, British losses 45
+  and still no overrun. The pack states 164 numbers and takes 3,345; the .303 cartridge
+  is stated a fifth time. The screenshot timed out twice (headless browser processes of
+  9 December, not this run's, hold more than two cores).
+- **Started 19:25: X3** the engineers: a party's task that outlives its man and survives
+  the fidelity switch (two faults of the kernel, general to any act that takes time); a
+  sheet of the methods of making a way through mines by hand and their rates; the method
+  as data (rate, width, night, the share of mines it leaves); men keeping to a marked
+  way and a side's own men keeping out of its own field; Merville's two slices as the
+  test. Merville's other findings went to I8 (orders take time; the rush in the dark; a
+  work that gives in), K6 (an order that waits on another's event; a shut door;
+  concrete), T5 (the mine metric by side; a metric that reads 0 when nothing happened),
+  O3 (the prone man by night) and D5 (the cartridge stated five times). Nine agents in
+  flight: D5, G5, I7, I8, K6, N4, O3, T5, X3.
 
 **The plan for the remaining hours** (the log below says what happened):
 
