@@ -22,6 +22,11 @@ JOINT = {"independent": 0., "mixture": .5, "session": 1.}
 
 
 def extract(archive):
+    return {k: sorted(times) for k, (times, _) in extract_spatial(archive).items()}
+
+
+def extract_spatial(archive):
+    """Keep column order and the earliest complete participant positions within each session."""
     raw = archive.read_bytes()
     if hashlib.sha256(raw).hexdigest() != DIGEST:
         raise ValueError("S1 archive differs from registered input")
@@ -35,12 +40,15 @@ def extract(archive):
                 if header != [str(i) for i in range(1, 13)] + ["experimenter", "door1", "door2"]:
                     raise ValueError(name)
                 onsets = [None] * 15
+                initial = None
                 prev = None
                 for t, (xs, ys) in enumerate(zip(rows, rows, strict=True)):
                     points = [None if "NA" in (x, y) else (float(x), float(y))
                               for x, y in zip(xs, ys, strict=True)]
                     if len(points) != 15:
                         raise ValueError(name)
+                    if initial is None and None not in points[:N]:
+                        initial = t, points[:N]
                     if prev:
                         for j, (p, q) in enumerate(zip(prev, points)):
                             if p and q and onsets[j] is None and math.dist(p, q)*FPS > .75*PIXELS_PER_M:
@@ -49,8 +57,9 @@ def extract(archive):
                 if None in onsets[:12] + onsets[13:]:
                     raise ValueError(f"censored observation in {name}")
                 start = min(onsets[13:]) - 8
-                # Sorted order statistics retain timing, with no cross-session identity.
-                sessions[cohort, condition] = sorted(t - start for t in onsets[:12])
+                if initial is None or initial[0] > min(start, min(onsets[:N])):
+                    raise ValueError(f"missing pre-response positions in {name}")
+                sessions[cohort, condition] = [t - start for t in onsets[:N]], initial[1]
     return sessions
 
 

@@ -89,3 +89,26 @@ python3 -B observations.py ../../../out/thyrea-first.json ../../../out/viewer-pu
 ```
 
 The derived frame counts in [results.json](results.json) are sorted within each session. The original [data and attribution](https://doi.org/10.1371/journal.pone.0121227.s001) accompany the PLOS ONE article. No raw identities or tracks are included.
+
+## Trial 02 | Do nearby people add information?
+
+[Protocol](../gumbinnen/clocks.md) · [Extraction and scoring](local_onset.py) · [All folds](local_onset.json) · [Bode et al. study](https://doi.org/10.1371/journal.pone.0121227) · [S1 data](https://doi.org/10.1371/journal.pone.0121227.s001)
+
+The next half-second is the forecast target. In each of nine folds the model sees neither session of the held cohort while fitting. At prediction time it can use earlier observations in the held session. The first complete frame of twelve positions precedes or coincides with the time origin in each session. Some recordings start with entirely missing frames. Distances at that first complete frame define neighbours, with no use of subsequent paths. The 216 observed starts in 726 eligible intervals are repeated observations of 108 participants. No identities are linked across sessions.
+
+Mean Brier score, lower is better. The last two columns each add one predictor to room progress, the difference between the selected pair's progress and that of the eleven other people. Middle uses the sixth and seventh closest. Each time bin has its own intercept. Fits are separate by instruction condition. The implementation uses a unit ridge penalty including intercepts. Each held session has equal weight.
+
+| Instructions and observation delay | Elapsed time | Room progress | Two nearest | Middle pair |
+| --- | ---: | ---: | ---: | ---: |
+| Individual, current | 0.19630 | 0.19543 | 0.19689 | 0.19548 |
+| Group, current | 0.14327 | 0.14322 | 0.13991 | 0.13989 |
+| Both, current | 0.16978 | 0.16933 | 0.16840 | 0.16769 |
+| Individual, 0.5 s | 0.19630 | 0.19595 | 0.19638 | 0.19686 |
+| Group, 0.5 s | 0.14327 | 0.14211 | 0.14161 | 0.14285 |
+| Both, 0.5 s | 0.16978 | 0.16903 | 0.16900 | 0.16985 |
+
+The nearest pair improved the mean score by 0.000923 across conditions and helped seven of nine held cohorts. Under individual instructions seven folds improved but the losses outweighed the gains. With half a second of extra delay the pooled improvement shrank to 0.0000345 and five folds improved. S1 trajectories were smoothed over five frames. The delayed check limits the influence of very recent movement and smoothing. Changes in information age also change the amount of information available.
+
+The middle pair predicted about as well as the nearest pair in the group condition. The fitted coefficients there have opposite signs in every current-information fold. Holding the room total fixed means movement among one subset leaves fewer starts elsewhere. Similar scores can therefore reflect different explanations. The comparison cannot establish imitation, group membership, who could observe whom, or a transferable lag. Keep these results separate from the assumed five-minute parameters in Gumbinnen.
+
+To reproduce, use the S1 download above and run `python3 -B local_onset.py /tmp/bode-s1.zip | cmp - local_onset.json` in this directory. The new extraction preserves the published trial 01 report byte for byte.

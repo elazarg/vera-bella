@@ -3,12 +3,35 @@ from pathlib import Path
 import tomllib
 import unittest
 
+from local_onset import examples, fit, predict as predict_onset, features
 from inventory import inventory, validate
 from observations import communication, diary
 from study import forecast, run, predict_fold, CONDITIONS
 from transitions import Spell, estimate, predict
 
 HERE = Path(__file__).resolve().parent
+
+
+class LocalTests(unittest.TestCase):
+    def test_prediction_boundary_and_delay(self):
+        positions = [(x, 0) for x in range(12)]
+        times = [16, 8, 9] + [30]*9
+        rows = list(examples(times, positions, 0))
+        self.assertEqual(rows[0], (0, 0, 0, 0, 0))
+        self.assertEqual(rows[1], (1, 1/11, 0.5-1/11, -1/11, 1))
+        self.assertEqual(list(examples(times, positions, 8))[1], (1, 0, 0, 0, 1))
+        # Changing the next peer onset cannot change a current predictor.
+        times[2] = 20
+        self.assertEqual(list(examples(times, positions, 0))[1], rows[1])
+        self.assertEqual(sum(r[-1] for r in rows), 12)
+
+    def test_local_coefficient_can_be_negative(self):
+        early = features((1, 0.5, 0.5, 0, 0), "near")
+        late = features((1, 0.5, -0.5, 0, 1), "near")
+        w = fit([(early, 0), (late, 1)]*5)
+        self.assertLess(predict_onset(w, early), 0.5)
+        self.assertGreater(predict_onset(w, late), 0.5)
+        self.assertAlmostEqual(predict_onset(w, early)+predict_onset(w, late), 1)
 
 
 class BehaviourTests(unittest.TestCase):
