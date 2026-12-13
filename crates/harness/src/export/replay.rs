@@ -6,29 +6,13 @@ use rb_core::events::Event;
 use rb_sim::stats::Outcome;
 use std::collections::BTreeMap;
 
-/// Re-simulate a run and record frames for the viewers.
-///
-/// Schema v1 (`frames`, `events`, `terrain.height/veg/walls`) is kept for viewer/index.html.
-/// Schema v2 adds `schema_version`, `meta`, `terrain2`, extra trailing fields on walls and
-/// persons, `frames2` (quantised change-only person tracks at `--hz`, exact-time effects) and
-/// `events2`. render/SCHEMA.md documents both. The export only reads the World.
-/// With `--thin S` the person tracks are sampled every S s (instead of every 1/hz s) through
-/// quiet stretches; see render/SCHEMA.md, frames2.
-pub fn replay(o: &Opts) -> String { replay_run(o).0 }
-
-/// `replay`, also returning the finished simulation and its outcome (for `rb gallery`).
-pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
+/// Static portion of the viewer document through the persons array, without the closing brace.
+pub fn scene_header(o: &Opts, e: &rb_sim::experiment::Experiment, sim: &rb_sim::Sim) -> String {
     use std::fmt::Write as _;
-    use rb_core::person::{Busy, Pace, Posture};
-    let sc = &scenarios(o)[0];
-    // (a drill is watched man by man: `Experiment::resolve` turns its Element tier off)
-    let e = experiment(o, sc, o.cfg.seed);
-    let mut sim = e.sim(&(sc.terrain)(), true);
+    let sc = &e.sc;
     let esc = super::json_esc;
     let mut s = String::new();
     write!(s, "{{\"schema_version\":3,").unwrap();
-    // v3: orders each person holds at the start (briefed before the run).
-    let orders0: Vec<(usize, u64, String)> = sim.w.persons.iter().enumerate().flat_map(|(i, p)| p.belief.orders.iter().map(move |o| (i, o.id, o.task.describe()))).collect();
     let t = &sim.w.terrain;
     write!(s, "\"terrain\":{{\"w\":{},\"h\":{},\"cell\":{},\"nx\":{},\"ny\":{},", t.width_m(), t.depth_m(), t.cell_m, t.nx, t.ny).unwrap();
     // Downsample rasters ×2 for size.
@@ -122,11 +106,111 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         write!(s, "{{\"name\":\"{}\",\"side\":{},\"unit\":{},\"billet\":\"{:?}\",\"weapon\":\"{}\",\"wclass\":\"{}\",\"leader\":{}}},",
             esc(&p.name), p.side.0, p.unit.0, p.billet, esc(wn), esc(&wc), p.billet.is_leader()).unwrap();
     }
-    s.pop(); s.push_str("],\"frames\":[");
+    s.pop(); s.push(']');
+    s
+}
+
+/// An absolute schema v2 observation. File exports delta-code these before writing.
+pub fn person_record(w: &rb_core::World, p: &rb_core::person::Person) -> [i64; 5] {
+    use rb_core::person::{Busy, Pace, Posture};
+    let st = if p.body.dead { 3 } else if p.is_casualty() { 2 } else if p.body.is_wounded() { 1 } else { 0 };
+    let nv = p.nerve.state.code() as i64;
+    let po = match p.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 };
+    // A slow self-propelled crawl can fall below the 0.2 m/s
+    // activity threshold. Preserve it for replay interpolation.
+    let crawling = p.pace == Pace::Crawl && p.move_to.is_some() && p.vel.len() > 1e-6;
+    let mv = if !p.moving() && !crawling { 0 } else { match p.pace { Pace::Crawl => 1, Pace::Walk => 2, Pace::Quick => 3, Pace::Rush => 4 } };
+    let lod = (w.unit(p.unit).fidelity == rb_core::org::Fidelity::Element) as i64;
+    let busy = match p.busy { Busy::Free => 0, Busy::Reloading { .. } => 1, Busy::ClearingStoppage { .. } => 2, Busy::Speaking { .. } => 3, Busy::Throwing { .. } => 4, Busy::Treating { .. } => 5, Busy::ChangingPosture { .. } => 6 };
+    let sup = (p.nerve.suppression * 4.0).round().clamp(0.0, 15.0) as i64;
+    // nerve: codes 0-3 in bits 4-5, code 4 (falling back) as bit 22 over them (render/SCHEMA.md)
+    let packed = po | st << 2 | (nv & 3) << 4 | mv << 6 | lod << 9 | busy << 10 | sup << 13 | (p.out_of_action as i64) << 17 | (p.kit.grenades.min(15) as i64) << 18 | (nv >> 2) << 22;
+    let fq = ((p.facing / std::f64::consts::TAU * 64.0).round() as i64).rem_euclid(64);
+    let ammo = p.kit.weapon.as_ref().map(|ws| (ws.loaded + ws.spare) as i64).unwrap_or(0);
+    [(p.pos.x * 10.0).round() as i64, (p.pos.y * 10.0).round() as i64, fq, packed, ammo]
+}
+
+/// The same per-sample visual effects for live and recorded observations.
+#[derive(Default)]
+pub struct ViewerEffects {
+    s2: Vec<String>, h2: Vec<String>, n2: Vec<String>,
+    g2: Vec<String>, b2: Vec<String>, w2: Vec<String>,
+}
+
+impl ViewerEffects {
+    fn is_empty(&self) -> bool {
+        let Self { s2, h2, n2, g2, b2, w2 } = self;
+        [s2, h2, n2, g2, b2, w2].iter().all(|v| v.is_empty())
+    }
+
+    pub fn append_sample(events: &[Event], rest: &mut String) {
+        let mut effects = Self::default();
+        for e in events { effects.push(e, None); }
+        effects.flush(rest, false);
+    }
+
+    fn push(&mut self, e: &Event, near: Option<&mut super::tracks::Near>) {
+        let Self { s2, h2, n2, g2, b2, w2 } = self;
+        match e {
+            Event::Shot { t, shooter, from, aim, rounds } => {
+                s2.push(format!("{:.2},{},{:.1},{:.1},{:.1},{:.1},{}", t, shooter.0, from.x, from.y, aim.x, aim.y, rounds));
+            }
+            Event::Detonation { t, at } => { b2.push(format!("{:.2},{:.1},{:.1}", t, at.x, at.y)); }
+            Event::Hit { t, shooter, victim, region, range_m, .. } => h2.push(format!("{:.2},{},{},{},{:.0}", t, shooter.0, victim.0, *region as u8, range_m)),
+            // (keyed files: only the near misses the viewer draws)
+            // (and the nearest one per man per sample: `super::tracks::Near`)
+            Event::NearMiss { t, victim, miss_m, .. } => match near {
+                None => n2.push(format!("{:.2},{},{:.1}", t, victim.0, miss_m)),
+                Some(n) if *miss_m <= super::tracks::NEAR_DRAWN_M => n.add(*t, victim.0 as usize, *miss_m),
+                _ => {}
+            },
+            Event::Grenade { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},0", t, thrower.0, at.x, at.y)),
+            Event::Smoke { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},1", t, thrower.0, at.x, at.y)),
+            Event::Wounded { t, who, region, ais } => w2.push(format!("{:.2},{},{},{}", t, who.0, *region as u8, ais)),
+            _ => {}
+        }
+    }
+
+    fn flush(&mut self, rest: &mut String, keyed: bool) {
+        use std::fmt::Write as _;
+        let Self { s2, h2, n2, g2, b2, w2 } = self;
+        for (key, v) in [("s", s2), ("h", h2), ("n", n2), ("g", g2), ("b", b2), ("w", w2)] {
+            if !v.is_empty() {
+                let l = v.join(",");
+                write!(rest, ",\"{key}\":[{}]", if keyed { super::tracks::compact(&l) } else { l }).unwrap();
+                v.clear();
+            }
+        }
+    }
+}
+
+/// Re-simulate a run and record frames for the viewers.
+///
+/// Schema v1 (`frames`, `events`, `terrain.height/veg/walls`) is kept for viewer/index.html.
+/// Schema v2 adds `schema_version`, `meta`, `terrain2`, extra trailing fields on walls and
+/// persons, `frames2` (quantised change-only person tracks at `--hz`, exact-time effects) and
+/// `events2`. render/SCHEMA.md documents both. The export only reads the World.
+/// With `--thin S` the person tracks are sampled every S s (instead of every 1/hz s) through
+/// quiet stretches; see render/SCHEMA.md, frames2.
+pub fn replay(o: &Opts) -> String { replay_run(o).0 }
+
+/// `replay`, also returning the finished simulation and its outcome (for `rb gallery`).
+pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
+    use std::fmt::Write as _;
+    use rb_core::person::Posture;
+    let sc = &scenarios(o)[0];
+    // (a drill is watched man by man: `Experiment::resolve` turns its Element tier off)
+    let e = experiment(o, sc, o.cfg.seed);
+    let mut sim = e.sim(&(sc.terrain)(), true);
+    let esc = super::json_esc;
+    // v3: orders each person holds at the start (briefed before the run).
+    let orders0: Vec<(usize, u64, String)> = sim.w.persons.iter().enumerate().flat_map(|(i, p)| p.belief.orders.iter().map(move |o| (i, o.id, o.task.describe()))).collect();
+    let mut s = scene_header(o, &e, &sim);
+    s.push_str(",\"frames\":[");
     let mut shots: Vec<String> = vec![];
     let mut booms: Vec<String> = vec![];
     // v2 accumulators (flushed every v2 sample).
-    let (mut s2, mut h2, mut n2, mut g2, mut b2, mut w2): (Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<String>) = Default::default();
+    let mut effects = ViewerEffects::default();
     let np = sim.w.persons.len();
     // The person records and smoke keys, keyed under --thin (`super::tracks`; render/SCHEMA.md).
     let mut f2 = super::tracks::Frames::new(np, o.thin > 0.0);
@@ -191,19 +275,12 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         let evs = &sim.w.log.events;
         let mut carry_changed = false;
         for e in &evs[last_ev..] {
+            effects.push(e, keyed.then_some(&mut near));
             match e {
                 Event::Shot { t, shooter, from, aim, rounds } => {
                     shots.push(format!("[{:.1},{},{:.1},{:.1},{:.1},{:.1},{}]", t, shooter.0, from.x, from.y, aim.x, aim.y, rounds));
-                    s2.push(format!("{:.2},{},{:.1},{:.1},{:.1},{:.1},{}", t, shooter.0, from.x, from.y, aim.x, aim.y, rounds));
                 }
-                Event::Detonation { t, at } => { booms.push(format!("[{:.1},{:.1}]", at.x, at.y)); b2.push(format!("{:.2},{:.1},{:.1}", t, at.x, at.y)); }
-                Event::Hit { t, shooter, victim, region, range_m, .. } => h2.push(format!("{:.2},{},{},{},{:.0}", t, shooter.0, victim.0, *region as u8, range_m)),
-                // (keyed files: only the near misses the viewer draws)
-                // (and the nearest one per man per sample: `super::tracks::Near`)
-                Event::NearMiss { t, victim, miss_m, .. } => if !keyed { n2.push(format!("{:.2},{},{:.1}", t, victim.0, miss_m)) } else if *miss_m <= super::tracks::NEAR_DRAWN_M { near.add(*t, victim.0 as usize, *miss_m) },
-                Event::Grenade { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},0", t, thrower.0, at.x, at.y)),
-                Event::Smoke { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},1", t, thrower.0, at.x, at.y)),
-                Event::Wounded { t, who, region, ais } => w2.push(format!("{:.2},{},{},{}", t, who.0, *region as u8, ais)),
+                Event::Detonation { at, .. } => { booms.push(format!("[{:.1},{:.1}]", at.x, at.y)); }
                 Event::CasualtyCarry { .. } => carry_changed = true,
                 Event::PlatformShot { t, platform, mount, by, round, from, aim } => {
                     let tg = vtarget(&sim, platform.0 as usize).1.map_or("\"\",-1".to_string(), |x| format!("\"{}\",{}", x.0, x.1));
@@ -219,21 +296,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             let w = &sim.w;
             recs.clear();
             for p in &w.persons {
-                let st = if p.body.dead { 3 } else if p.is_casualty() { 2 } else if p.body.is_wounded() { 1 } else { 0 };
-                let nv = p.nerve.state.code() as i64;
-                let po = match p.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 };
-                // A slow self-propelled crawl can fall below the 0.2 m/s
-                // activity threshold. Preserve it for replay interpolation.
-                let crawling = p.pace == Pace::Crawl && p.move_to.is_some() && p.vel.len() > 1e-6;
-                let mv = if !p.moving() && !crawling { 0 } else { match p.pace { Pace::Crawl => 1, Pace::Walk => 2, Pace::Quick => 3, Pace::Rush => 4 } };
-                let lod = (w.unit(p.unit).fidelity == rb_core::org::Fidelity::Element) as i64;
-                let busy = match p.busy { Busy::Free => 0, Busy::Reloading { .. } => 1, Busy::ClearingStoppage { .. } => 2, Busy::Speaking { .. } => 3, Busy::Throwing { .. } => 4, Busy::Treating { .. } => 5, Busy::ChangingPosture { .. } => 6 };
-                let sup = (p.nerve.suppression * 4.0).round().clamp(0.0, 15.0) as i64;
-                // nerve: codes 0-3 in bits 4-5, code 4 (falling back) as bit 22 over them (render/SCHEMA.md)
-                let packed = po | st << 2 | (nv & 3) << 4 | mv << 6 | lod << 9 | busy << 10 | sup << 13 | (p.out_of_action as i64) << 17 | (p.kit.grenades.min(15) as i64) << 18 | (nv >> 2) << 22;
-                let fq = ((p.facing / std::f64::consts::TAU * 64.0).round() as i64).rem_euclid(64);
-                let ammo = p.kit.weapon.as_ref().map(|ws| (ws.loaded + ws.spare) as i64).unwrap_or(0);
-                recs.push([(p.pos.x * 10.0).round() as i64, (p.pos.y * 10.0).round() as i64, fq, packed, ammo]);
+                recs.push(person_record(w, p));
             }
             let mut lead = vec![];
             for ui in 0..w.units.len() {
@@ -270,22 +333,16 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             // person's discrete state (posture, status, nerve, busy, ...; not the pace bits,
             // which flicker as men stop and start) or of his ammunition forces it.
             const PACE_BITS: i64 = 7 << 6;
-            if keyed { near.flush(w.t, &mut n2); }
+            if keyed { near.flush(w.t, &mut effects.n2); }
             let quiet = o.thin > 0.0 && !carry_changed && end.is_none() && w.t - last_sample < o.thin - 1e-6 && w.t - last_combat >= QUIET_S
-                && lead.is_empty() && smoke.is_empty() && !born && gone.is_empty() && [&s2, &h2, &n2, &g2, &b2, &w2].iter().all(|v| v.is_empty())
+                && lead.is_empty() && smoke.is_empty() && !born && gone.is_empty() && effects.is_empty()
                 && recs.iter().zip(&last_rec).all(|(r, l)| l.is_some_and(|l| super::tracks::same_state(l[3], r[3], PACE_BITS) && l[4] == r[4]));
             if !quiet {
                 last_sample = w.t;
                 let si = f2.sample(w.t, &recs);
                 for (l, r) in last_rec.iter_mut().zip(&recs) { *l = Some(*r); }
                 let rest = f2.rest(si);
-                for (key, v) in [("s", &mut s2), ("h", &mut h2), ("n", &mut n2), ("g", &mut g2), ("b", &mut b2), ("w", &mut w2)] {
-                    if !v.is_empty() {
-                        let l = v.join(",");
-                        write!(rest, ",\"{key}\":[{}]", if keyed { super::tracks::compact(&l) } else { l }).unwrap();
-                        v.clear();
-                    }
-                }
+                effects.flush(rest, keyed);
                 if !lead.is_empty() { write!(rest, ",\"L\":[{}]", lead.join(",")).unwrap(); }
                 for r in smoke { f2.cloud_key(si, r); }
                 for (id, v, kind) in clouds { f2.cloud(si, id, v, kind); }

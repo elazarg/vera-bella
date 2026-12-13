@@ -18,3 +18,8 @@ path = "src/main.rs"
 rb-core.workspace = true
 rb-sim.workspace = true
 rb-data.workspace = true
+
+# The browser host exports a small C ABI and needs no JS binding generator.
+[[example]]
+name = "browser"
+crate-type = ["cdylib"]

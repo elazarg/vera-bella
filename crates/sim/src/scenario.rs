@@ -319,11 +319,14 @@ pub fn all() -> Vec<Scenario> {
     v.sort_by(|a, b| a.order.cmp(&b.order).then(a.name.cmp(b.name)));
     // Force generation after every build: crew ammunition shared out, heavy roles to the
     // stronger men (`physique::assign`, the pack's `[load]`).
-    for s in &mut v {
-        let build = s.build.clone();
-        s.build = Arc::new(move |cfg: &ScenarioConfig, t: &Terrain| { let mut w = build(cfg, t); crate::physique::assign(&mut w, &pack::current().physique); w });
-    }
+    for s in &mut v { assign_physique(s); }
     v
+}
+
+/// Apply the same initialization when loading a single pack in isolation.
+pub fn assign_physique(s: &mut Scenario) {
+    let build = s.build.clone();
+    s.build = Arc::new(move |cfg: &ScenarioConfig, t: &Terrain| { let mut w = build(cfg, t); crate::physique::assign(&mut w, &pack::current().physique); w });
 }
 
 /// Whether `Wip` scenarios are listed too (`RB_WIP=1`).

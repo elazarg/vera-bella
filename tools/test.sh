@@ -16,6 +16,21 @@
 # --test`, used by `tools/rbq test`).
 set -uo pipefail
 
+# Cross-compile on the queue's clean source copy. Native test executables
+# and the browser runner use different targets.
+if [ "${1:-}" = --browser-wasm ]; then
+    set -e
+    dest=${2:?absolute output directory required}
+    [[ "$dest" == /* ]] || exit 2
+    cd "${RB_TEST_ROOT:?use tools/rbq test}"
+    cargo build -p rb-harness --example browser --release --target wasm32-unknown-unknown
+    mkdir -p "$dest"
+    cp "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/examples/browser.wasm" "$dest/"
+    python3 tools/wasm-packs "$dest"
+    node tools/test-browser.mjs "$dest" "${3:-1904}" "${4:-90}"
+    exit 0
+fi
+
 cargo_args=()
 while [ $# -gt 0 ] && [ "$1" != "--" ]; do cargo_args+=("$1"); shift; done
 [ "${1:-}" = "--" ] && shift

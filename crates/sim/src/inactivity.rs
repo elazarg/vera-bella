@@ -89,3 +89,15 @@ fn pending_health_change(sim: &Sim, limit: f64) -> bool {
     }
     false
 }
+
+impl Sim {
+    /// Release already displayed events for a streaming, dismounted viewer.
+    /// Use immediately after an end check. The active run still owns all its
+    /// controllers and counters, but can no longer produce a historical log.
+    pub fn discard_displayed_events(&mut self) {
+        assert!(self.w.platforms.is_empty() && self.w.riders.is_empty());
+        assert!(crate::experiment::Experiment::end_check_due(self));
+        self.w.log.events.clear();
+        self.quiet.cursor = 0;
+    }
+}
