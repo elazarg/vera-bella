@@ -173,7 +173,7 @@ const current = token => { if (token !== loadToken) throw new Superseded('supers
 // several fragments next to the manifest, for hosts that cap file size. Join before decompressing.
 async function fetchReplay(url, label, token, signal) {
   const e = GAL.entries.find(x => sameURL(x.src, url));
-  if (e?.live && globalThis.rbLive) return openLive(e, signal, status);
+  if (e?.live && (e.sim || globalThis.rbLive)) return openLive(e, signal, status);
   const urls = e?.parts?.length ? e.parts : [url];
   const parts = []; let got = 0;
   for (const u of urls) {

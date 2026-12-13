@@ -3,7 +3,8 @@
 gallery for publishing as the "Real Bellum — battle view" artifact (docs/08-dev-loop.md §9).
 
 Copies the viewer (render/index.html, css/, js/, catalogue/, textures/*.png) and the gallery
-(render/gallery/index.json and the replays and films it lists) into DIR (default
+(render/gallery/index.json and the replays and films it lists; for an entry simulated in the page,
+render/LIVE.md, the points it can resume from, and render/sim/ once) into DIR (default
 ~/.cache/rb-viewer-stage). Replays over 10 MB or the file cap are compressed with gzip when it
 saves space. Their manifest entries keep the original `file` and identify the staged payload via
 `parts`. A payload still over --max-mb is split (the artifact host takes at most 32 MB a file;
@@ -128,6 +129,21 @@ def stage_replay(entry, gallery, cap, level=6):
     return staged
 
 
+def stage_points(entry, gallery, cap):
+    """A simulated entry (`live`, render/LIVE.md) has no replay: only the points it can resume from."""
+    source = (Path(ROOT) / "gallery").resolve()
+    staged = []
+    for point in entry.get("sim", {}).get("snapshots", []):
+        name = point["file"]
+        src = TRANSPORT["relative_file"](source, name)
+        if Path(name).name != name or src.stat().st_size != point["bytes"] or point["bytes"] > cap:
+            raise ValueError(f"bad saved point {name!r}")
+        dst = os.path.join(gallery, name)
+        shutil.copyfile(src, dst)
+        staged.append(("gallery/" + name, dst))
+    return staged
+
+
 def stage_films(entries, gallery, cap):
     """Browser video URLs need one intact file, even when several entries share it."""
     source = (Path(ROOT) / "gallery").resolve()
@@ -169,12 +185,13 @@ def main():
     man = json.load(open(os.path.join(ROOT, "gallery", "index.json")))
     replays = []
     for e in man["entries"]:
-        replays.extend(stage_replay(e, gallery, cap, a.gzip_level))
+        replays.extend(stage_points(e, gallery, cap) if e.get("live") else stage_replay(e, gallery, cap, a.gzip_level))
     replays.extend(stage_films(man["entries"], gallery, min(cap, batch)))
     idx = os.path.join(gallery, "index.json")
     json.dump(man, open(idx, "w"))
     viewer = [("index.html", os.path.join(ROOT, "index.html"))]
-    for pat in ("css/*.css", "js/*.js", "catalogue/*.json", "textures/*.png"):
+    # (sim/: the engine and the packs of the simulated entries, tools/gallery-live.mjs)
+    for pat in ("css/*.css", "js/*.js", "catalogue/*.json", "textures/*.png", "sim/*.json"):
         viewer += [(os.path.relpath(p, ROOT), os.path.realpath(p)) for p in sorted(glob.glob(os.path.join(ROOT, pat)))]
     viewer.append(("gallery/index.json", idx))
     batches, cur, size = [], [], 0

@@ -572,6 +572,8 @@ older grouping, kept for viewers that predate `section`.
 | `held_out` | additive (V5): the number of the scenario's validation bands kept back to test the model (`role = "held_out"`); the browser marks the scenario as a test. Absent: none |
 | `look_for` | additive (V5): the optional "what to look for" string from the scenario file's top-level `look_for` key |
 | `era_info` | additive (V5): the pack's `[look.era]` (`label`, `long`, `year`, ...), so the browser can name a pack its catalogue does not know |
+| `live` | additive: `true` for an entry with no recording, simulated in the page ([LIVE.md](LIVE.md)). `file` is then a name only (`<stem>.live`), `bytes` 0, and `outcome`, `duration_s` and `sides` are those of the run made when the entry was listed |
+| `sim` | additive, with `live`: `{args, persons, vehicles, speed, memory_mb, snapshots}`. `args` are the run's arguments as `rb replay` takes them; `speed` is how many times real time it ran in Node on the machine that listed it and `memory_mb` the engine's memory at the end; `snapshots[k]` = `{time, tick, file, bytes}` are saved points the run can resume from, files beside the manifest (gzip of the engine's memory at `time` as its difference from the memory at the start). The engine and the pack are `sim/engine.json` and `sim/<pack id>.pack.json` beside the page (gzip; the manifest's `sim` names the engine's hash and commit) |
 
 `title`, `subtitle`, `section`, `group` and `biome` were added with the presentation metadata on
 `Scenario` (additive; same `version`). The viewer uses them first and falls back to

@@ -390,10 +390,10 @@ function resetModels() {
   for (const { base, near } of LIVE.gear.values()) { freeVAO(base); freeVAO(near); }
   freeFittings();
   if (LIVE.markTex) gl.deleteTexture(LIVE.markTex);
-  LIVE = vehicleCache(M);
+  LIVE = vehicleCache(M.sceneKey || M); // (a live run's windows share their scene: js/live.js)
 }
 function model(k, close = false) {
-  if (LIVE.src !== M) {
+  if (LIVE.src !== (M.sceneKey || M)) {
     resetModels();
     LIVE.markTex = texFromCanvas(buildMarks(M.platforms || []));
     const shared = new Map(), specs = prep().spec, t0 = performance.now();
@@ -468,7 +468,7 @@ let FIGON = false;
 export function buildVehicles(C) {
   DYN.reset(); FR.length = 0; FIGON = !!C.fig3d;
   if (!M.platforms?.length) {
-    if (LIVE.src !== M) resetModels();
+    if (LIVE.src !== (M.sceneKey || M)) resetModels();
     return;
   }
   prep();

@@ -4,12 +4,51 @@ import { M, set, playing, tNow } from './state.js';
 import { decode } from './decode.js';
 import { fmtT } from './math.js';
 
-export function openLive(entry, signal, status) {
+// The published viewer holds the engine and each pack as files beside it (`sim/`, written by
+// tools/gallery-live; gzip, like the recordings), fetched once and only when a simulated entry
+// is opened. An entry with `sim` (its arguments, and the points it can be resumed from) is run
+// by js/sim-worker.js, which answers with whole replay documents (render/LIVE.md, "Any scenario").
+const fetched = new Map();
+const once = (key, make) => {
+  if (!fetched.has(key)) fetched.set(key, make().catch(err => { fetched.delete(key); throw err; }));
+  return fetched.get(key);
+};
+async function file(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  const blob = await r.blob(), head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  const body = head[0] === 0x1f && head[1] === 0x8b ? blob.stream().pipeThrough(new DecompressionStream('gzip')) : blob.stream();
+  return new Uint8Array(await new Response(body).arrayBuffer());
+}
+const base = () => new URL('..', import.meta.url); // js/live.js -> the viewer's directory
+const engine = () => once('engine', async () => {
+  const bytes = await file(new URL('sim/engine.json', base()));
+  try { return await WebAssembly.compile(bytes); } catch (err) {
+    throw new Error('This page may not run WebAssembly here, so this entry cannot be simulated (' + err.message + ')');
+  }
+});
+const pack = id => once('pack ' + id, () => file(new URL(`sim/${id}.pack.json`, base())));
+
+export async function openLive(entry, signal, status) {
   const bundle = globalThis.rbLive;
-  const url = URL.createObjectURL(new Blob([bundle.source], {type:'text/javascript'}));
-  const worker = new Worker(url);
-  URL.revokeObjectURL(url);
-  const session = {worker, pending:null, error:null, status, waiting:false};
+  let worker, init;
+  if (entry.sim) {
+    status('Loading the simulation…');
+    const [module, bytes] = await Promise.all([engine(), pack(entry.pack.id)]);
+    signal.throwIfAborted();
+    worker = new Worker(new URL('./sim-worker.js', import.meta.url));
+    const snapshots = (entry.sim.snapshots || []).map(s => ({time:s.time, tick:s.tick, url:new URL(s.file, new URL(entry.src, location.href)).href}));
+    init = {module, pack:bytes, id:entry.pack.id, hash:entry.pack.hash, args:entry.sim.args, duration:entry.duration_s, snapshots};
+    status('Starting ' + (entry.title || entry.scenario) + '…');
+  } else {
+    const url = URL.createObjectURL(new Blob([bundle.source], {type:'text/javascript'}));
+    worker = new Worker(url);
+    URL.revokeObjectURL(url);
+    init = {binary:bundle.binary, ...bundle.packs[entry.pack.id], seed:entry.seed, limit:entry.duration_s};
+  }
+  const session = {worker, pending:null, error:null, status, waiting:false, buffered:0};
+  // A whole document arrives as text (js/sim-worker.js); the streamed kind as a window object.
+  const windowOf = data => data.doc ? {...JSON.parse(data.doc), duration:data.duration, origin:data.origin, saved:data.saved} : data.data;
   return new Promise((resolve, reject) => {
     const fail = error => {
       worker.terminate();
@@ -21,30 +60,36 @@ export function openLive(entry, signal, status) {
     worker.onmessage = ({data}) => {
       try {
         if (data.error) return fail(new Error(data.error));
+        if (data.buffered != null) session.buffered = data.buffered;
         if (data.header) {
           session.header = {...data.header, summary:entry.description};
-          return resolve({...session.header, ...data.data, session});
+          return resolve({...session.header, ...windowOf(data), session});
         }
-        if (M?.session !== session || data.target !== session.pending) return;
+        if (M?.session !== session) return;
+        // The run's end, once known, is the model's (a note between answers carries no window).
+        if (data.ended && data.duration < M.duration) { M.duration = data.duration; if (tNow > M.duration) set({tNow:M.duration, playing:false}); }
+        if (data.target === undefined || data.target !== session.pending) return;
         if (data.progress != null) {
-          if (session.waiting) status(data.progress < data.target ?
+          if (session.waiting) status(data.fetching ? 'Fetching the saved point at ' + fmtT(data.progress) + '…' :
+            data.progress < data.target ?
             'Simulating ' + fmtT(data.progress) + ' / ' + fmtT(data.target) :
             'Preparing playback at ' + fmtT(data.target) + '…');
           return;
         }
-        const window = data.data;
+        const window = windowOf(data);
         const next = decode({...session.header, ...window}, M.ter);
-        // Preserve the scene, camera, selection and static terrain. Invalidate
-        // only caches indexed by positions in the previous observation window.
-        const tlMarks = next.events.map(e => ({t:e.t, side:next.persons[e.a].side, died:e.kind === 'died'}));
-        Object.assign(M, next, {mzCache:null, hist:null, tlMarks, origin:window.origin, saved:window.saved});
+        // A new model for the new window: what the modules keep per model (vehicle states, gun
+        // rows, beliefs, muzzle and activity caches) is rebuilt from it. The scene, camera,
+        // selection and static terrain stay; `sceneKey` tells js/vehicles.js its meshes still fit.
+        // (timeline marks as js/ui.js `setupUI`: a whole document's events also name vehicles and walls)
+        const tlMarks = next.events.filter(e => e.kind === 'died' || e.kind === 'down').map(e => ({t:e.t, side:next.persons[e.a]?.side ?? 0, died:e.kind === 'died'}));
+        set({M: Object.assign(next, {session, tlMarks, origin:window.origin, saved:window.saved, sceneKey:M.sceneKey || M, screen:M.screen})});
         session.pending = null;
         if (session.waiting) { status(''); session.waiting = false; }
         if (tNow > M.duration) set({tNow:M.duration, playing:false});
       } catch (err) { fail(err); }
     };
-    const pack = bundle.packs[entry.pack.id];
-    worker.postMessage({init:{binary:bundle.binary, ...pack, seed:entry.seed, limit:entry.duration_s}});
+    worker.postMessage({init});
   });
 }
 

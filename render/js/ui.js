@@ -114,6 +114,9 @@ function drawTimeline() {
   if (M.session) {
     // The thin green rail is the buffered interval. Diamonds are resumable
     // simulation checkpoints, independent of the current display window.
+    // (paler: simulated already, beyond the window shown)
+    const ahead = Math.min(M.duration, M.session.buffered || 0);
+    if (ahead > M.T[M.ns-1]) { tg.fillStyle = 'rgba(138,210,191,0.45)'; tg.fillRect(X(M.T[M.ns-1]), rail, X(ahead) - X(M.T[M.ns-1]), 3); }
     tg.fillStyle = '#8ad2bf';
     tg.fillRect(X(M.T[0]), rail, Math.max(2, X(M.T[M.ns-1]) - X(M.T[0])), 3);
     for (const t of M.saved) {

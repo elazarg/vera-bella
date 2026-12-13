@@ -4,6 +4,7 @@
 /target-prof
 /render/gallery/*.json
 /render/gallery/*.json.gz
+/render/sim/
 /render/gallery/ground-films/
 /render/gallery/1973/*.json
 /render/replay.json

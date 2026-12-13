@@ -359,6 +359,23 @@ refresh, or a change under `render/` that should be seen, republish it:
 3. Remove the artifact's paths that are not in `served.json`, such as old gallery generations
    (`publish_files` with `remove` and no files).
 
+Most entries of the published gallery are not recordings: the page simulates them with the
+engine built for WebAssembly (render/LIVE.md, "Any scenario"). After a change of the simulation
+or of a pack, rebuild the engine from the last commit and list the runs again, before step 1:
+
+```bash
+dir="$PWD/out/live"
+RBQ_REMOTE=none tools/rbq test --cpus 5 -- --live-wasm "$dir" --features zeroing
+tools/gallery-live.mjs measure --wasm "$dir/rb.wasm" --work "$dir"   # every pack as committed; about 100 runs
+tools/gallery-live.mjs publish --wasm "$dir/rb.wasm" --work "$dir"   # render/sim/, saved points, the index
+```
+
+`measure` runs every gallery run of every pack to its end in the engine (five at a time, about
+25 minutes here; a run slower than 3 times real time is stopped after 45 s). `publish` replaces
+the recordings of the runs that are fast enough by simulated entries and leaves the slow ones
+(the large close-order battles, Valley of Tears) as they are: those still need `tools/gallery`.
+`tools/viewer-stage` then stages `render/sim/` and the saved points with the rest.
+
 The gallery holds the built-in packs' scenarios; a pack still only on disk (not in rb's
 registry) is added with `RB_WIP=1 tools/gallery -- --pack data/eras/<id>` (as often as there are
 such packs): its scenarios are planned and run from the directory (`--pack DIR` in place of
