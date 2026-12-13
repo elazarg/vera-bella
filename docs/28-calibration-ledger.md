@@ -630,6 +630,22 @@ Pack `390bc` on `classical`; every value set from sources before the first run, 
 | P5 | `390bc` formed: mora 576 in 4 lochoi; peltasts 1,500 (15 x 100, 14 in the chain), the slice's 500 + 100; Callias 600 | — | A / B / D | XEN 4.5.12; Sekunda as cited by BMCR; KON n. 52, pp. 94-95 | sources | 390bc | sourced |
 | P6 | `lechaeum-mora` knobs: ground formula from the SRTM profile, sea 1.0 / 2.5 m deep, chain 40 m off the path, the cut (600 s, 750 m of chain, no Callias) | scenario | D | docs/43 §8.3; docs/54 §3 (cost) | sources, cost | lechaeum-mora | sourced |
 
+
+### 8o. Suppression by fire that does not hit (U1, U2; docs/50)
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| P1 | rb-core `person::SUPP_LAW` (pack `[params]`): the CDEC log law decides who goes down (Pinned while `Nerve::down_until` lasts); off = near-miss weights and PIN_ON | 0 / 1 | T (switch) | docs/50 | the trials' table only (P2-P3); measured on the panel, docs/50 §6 | off in every pack | queued (built and measured, docs/50 §4, §6: the training field as the trials; the battles need the doctrine that reads the hold, docs/50 §5) |
+| P2 | rb-effects `suppress::PASS_R0_M`, `PASS_R0_EXP`, `PASS_K`: R0 = 32.20 m x (muzzle energy, kJ)^0.731, k = 4.802 | one value each | A | BRYSON Table I, ALLEN A/B (Fort Sill symposium 1979; docs/42 §19) | least squares on ln d over the M3, M16A1, M60, M2 trial distances only (rms x1.37); no battle | with P1 | sourced (acts only with P1, off in every pack) |
+| P3 | rb-effects `suppress::BURST_R0_M`, `BURST_R0_EXP`, `BURST_K`: R0 = 191.36 m x (filling, kg)^0.447, k = 1.883 | one value each | A | as P2 | least squares over the 60 mm, 81 mm, 4.2 in, 105 mm, 155 mm, 8 in trial distances only (rms x1.36); ALLEN's 60 mm slope read as -1.2799 (OCR) | with P1 | sourced (acts only with P1, off in every pack) |
+| P4 | `suppress::HOLD_S` 3 s down per event, renewed | one value | B | MUELLER via docs/42 §15 (e): ~3 s a round, gamma means 2.9-4.4 s | small arms (MUELLER); the 105 mm volume drill (held out) wants ~4x longer for shells: open | with P1 | sourced (acts only with P1, off in every pack) |
+| P5 | `suppress::PARAPET_K` 0.38, `PARAPET_MIN_M` 0.3 m | one value each | A / D | SASE II: frontal-parapet holes 62 % less suppressed | trials; the 0.3 m threshold (trench, pit vs a foxhole's 0.15 m spoil) is an estimate | with P1 | sourced (acts only with P1, off in every pack) |
+| P6 | `suppress::ALONE_K` 1.8, `ALONE_R_M` 20 m | one value each | A / D | SASE II: alone 43-115 % more suppressed (the middle); 20 m = rb-senses ISOLATION_R_M | trials | with P1 | sourced (acts only with P1, off in every pack) |
+| P7 | `suppress::BEHIND_K` 0.25 (bursts behind the man) | one value | A (one point) | SUPEX IIIB: 60 mm at 50 m, P 0.11 behind against 0.47 in front | trials | with P1 | sourced (acts only with P1, off in every pack) |
+| P8 | `suppress::GRENADE_FILLER_KG` 0.06 kg (also a munition with no filling in its data, e.g. the 1916 18-pdr); `P_MIN` 0.02, `REACH_MAX_M` 250 m (numerical search bounds) | one value each | C / T | TM 9-1900 (Mk II 57 g, Mills ~71 g; from memory) / numerical | none | with P1 | sourced (acts only with P1); the 18-pdr's filling should be data (1916 weapons owner) |
+| P9 | 1944 `validation.toml` bands of `drill-supp-trial-105` (3, fitted) and `drill-supp-volume-105` (4, held out) | — | A | BRYSON Tables I and II | the trials | 1944 | sourced |
+| P10 | rb-sim `kernel/suppress.rs`: a man aboard an armoured vehicle with his hatch shut is reached by no event (head out: as the trials' man) | rule | D | BRYSON p. III-C-10 ("reasoned suppression": cover taken from perceived physical danger); the trials had no vehicles | none | with P1 | sourced (acts only with P1, off in every pack) |
+
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
 `tools/panel --rev 6ec2661 --runs 4 --seed0 1`: 28 jobs, 109.6 CPU-minutes (remote jobs counted

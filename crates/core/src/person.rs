@@ -40,6 +40,16 @@ impl NerveState {
     pub const ALL: [NerveState; 5] = [NerveState::Steady, NerveState::Pinned, NerveState::Shaken, NerveState::Broken, NerveState::FallingBack];
 }
 
+/// The switch of the suppression law (pack `[params]` `SUPP_LAW`; the law is rb-effects
+/// `suppress`, docs/50): 1 = a man is `Pinned` while `Nerve::down_until` lasts, set by the
+/// kernel from each event at its miss distance; 0 = the near-miss weights and the PIN_ON
+/// threshold of rb-senses (as before, bit for bit).
+pub static SUPP_LAW: crate::data::Tunable = crate::data::Tunable::new("SUPP_LAW", 0.0, "1", crate::data::Grade::T, "switch (docs/50): suppression by the CDEC log law per event with a hold; off = near-miss weights and the PIN_ON threshold");
+
+/// Is the suppression law on in this process?
+#[inline]
+pub fn supp_law() -> bool { SUPP_LAW.v() > 0.5 }
+
 #[derive(Clone, Debug)]
 pub struct Nerve {
     /// Short-term suppression, dimensionless intensity (near-miss equivalents, decaying, tau of seconds).
@@ -65,8 +75,15 @@ pub struct Nerve {
     /// In a square against horse (docs/22): his fear of horsemen coming at him is the square's,
     /// not the line's (rb-senses `CAV_SQUARE_K`); set by `Act::Square`.
     pub in_square: bool,
+    /// Down under fire until this time (rb-effects `suppress`, docs/50; only with `SUPP_LAW`):
+    /// each perceived event that puts him down holds him `HOLD_S` longer. While it lasts he is
+    /// `Pinned` (unless worse). -1e9: never.
+    pub down_until: Time,
+    /// Bearing from him to the source of the last event that put him down (the shooter, or the
+    /// burst), rad (docs/50 §5, for doctrine).
+    pub down_bearing: Option<f64>,
 }
-impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9, last_struck_t: -1e9, aimed: 0.0, pin_g: 1.0, choice: PinChoice::Go, out_of_ranks: false, in_square: false } } }
+impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9, last_struck_t: -1e9, aimed: 0.0, pin_g: 1.0, choice: PinChoice::Go, out_of_ranks: false, in_square: false, down_until: -1e9, down_bearing: None } } }
 
 /// What a man under fire chooses to do about it (rb-senses `appraisal`, docs/10 §6): the first
 /// two are `Pinned`, the rest are not. The coarse model records only `StayDown` and `Go`.

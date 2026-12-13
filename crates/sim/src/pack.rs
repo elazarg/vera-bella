@@ -99,9 +99,10 @@ fn apply_params(pack: &'static Pack) -> Result<(), rb_data::Error> {
     let mut all = rb_senses::params::tunables();
     all.extend(rb_effects::cover::tunables());
     all.extend(rb_effects::missile::tunables());
+    all.extend(rb_effects::suppress::tunables());
     let given = params(pack)?;
     for (name, p) in &given {
-        let t = all.iter().find(|t| t.name == *name).ok_or_else(|| rb_data::Error(format!("params.{name}: no such overridable parameter (rb-senses params::tunables, rb-effects cover::tunables, missile::tunables)")))?;
+        let t = all.iter().find(|t| t.name == *name).ok_or_else(|| rb_data::Error(format!("params.{name}: no such overridable parameter (rb-senses params::tunables, rb-effects cover::tunables, missile::tunables, suppress::tunables)")))?;
         if p.unit != t.default.unit { return Err(rb_data::Error(format!("params.{name}: unit {:?}, the parameter's is {:?}", p.unit, t.default.unit))) }
     }
     for t in &all {

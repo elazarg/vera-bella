@@ -1,0 +1,161 @@
+# drill-supp-trial-105: the CDEC suppression trials on the training field (docs/50 §4; docs/42 §19).
+# Men in foxholes, a pair to a lane, each pair facing a point where single 105 mm HE M1 rounds
+# (the trials' own round) burst one every 20 s (the CDEC design: single events 10-20 s apart),
+# at 35, 85 and 200 m in front of it. Blank fire, as the trials were safe: the bang and the
+# sight, no fragments. Lanes are 600 m apart, beyond the round's reach (the law: ~260 m), so
+# each pair sees only its own lane's bursts. Read: the share of men put down (Pinned) per burst,
+# against the share the trials found at that distance (BRYSON Table I, ALLEN's fit). Only the
+# suppression law (`SUPP_LAW`) gives a share; without it nothing beyond ~10 m pins.
+# The firing side is one German observer far off (he answers for the fire). Format: docs/11.
+name = "drill-supp-trial-105"
+order = 345
+title = "Suppression trial: 105 mm at 35, 85 and 200 m"
+subtitle = "CDEC 1975-78 set-up · men in foxholes · single bursts"
+section = "drill"
+group = "Suppression"
+summary = "Training field: single 105 mm bursts every 20 s at 35, 85 and 200 m in front of pairs of men in foxholes; the share who go down per burst, against the 1970s field trials"
+blank_fire = true
+
+[gallery]
+limit_s = 660
+seeds = 1
+
+[map]
+size_m = [1800, 1800]
+cell_m = 10
+relief = 0.0
+
+[[force]]
+label = "Observer"
+side = "german"
+name = "Beobachter"
+echelon = "squad"
+at = [900, 1750]
+facing = "north"
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 0
+at = [900, 1750]
+
+[[force]]
+label = "Lane 35 m"
+side = "us"
+name = "Lane 35 m"
+echelon = "squad"
+at = [300, 200]
+facing = "north"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [300, 200], facing = "north", fire_at_will = false }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 0
+at = [297.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [302.5, 200]
+foxhole_cover_m = 0.0
+
+[[fire]]
+label = "single rounds, 35 m in front of lane 35 m"
+by = "Observer"
+munition = "105 mm HE M1"
+from = [300, 235]
+to = [300, 235]
+start_s = 20
+end_s = 620
+rounds_per_min = 3
+sd_along_m = 0
+sd_across_m = 0
+
+[[force]]
+label = "Lane 85 m"
+side = "us"
+name = "Lane 85 m"
+echelon = "squad"
+at = [900, 200]
+facing = "north"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [900, 200], facing = "north", fire_at_will = false }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 0
+at = [897.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [902.5, 200]
+foxhole_cover_m = 0.0
+
+[[fire]]
+label = "single rounds, 85 m in front of lane 85 m"
+by = "Observer"
+munition = "105 mm HE M1"
+from = [900, 285]
+to = [900, 285]
+start_s = 20
+end_s = 620
+rounds_per_min = 3
+sd_along_m = 0
+sd_across_m = 0
+
+[[force]]
+label = "Lane 200 m"
+side = "us"
+name = "Lane 200 m"
+echelon = "squad"
+at = [1500, 200]
+facing = "north"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [1500, 200], facing = "north", fire_at_will = false }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 0
+at = [1497.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [1502.5, 200]
+foxhole_cover_m = 0.0
+
+[[fire]]
+label = "single rounds, 200 m in front of lane 200 m"
+by = "Observer"
+munition = "105 mm HE M1"
+from = [1500, 400]
+to = [1500, 400]
+start_s = 20
+end_s = 620
+rounds_per_min = 3
+sd_along_m = 0
+sd_across_m = 0
+
+[outcome]
+kind = "exercise"
+attacker = "german"
+objective = [900, 300]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

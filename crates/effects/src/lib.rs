@@ -59,6 +59,7 @@ pub mod params;
 pub mod powder;
 pub mod smoke;
 pub mod structures;
+pub mod suppress;
 
 pub use ballistics::{flat_fire, g1_cd, FlightPoint, PointMassBallistics};
 pub use body::RegionalBody;

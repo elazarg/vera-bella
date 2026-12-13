@@ -1,10 +1,10 @@
 # 50. Suppression by fire that does not hit
 
-Status: December 2026 (agent U1 of the expansion run, docs/27). The source is docs/42 §19 (the
+Status: December 2026 (agent U1 of the expansion run, docs/27; finished and landed by its successor U2, 2026-12-13). The source is docs/42 §19 (the
 US field trials of 1975-78 as reported at the Fort Sill symposium, 1979). Code: rb-effects
 `suppress` (the law), rb-sim `kernel/suppress.rs` (events to men), rb-core `person::Nerve`
 (`down_until`, `down_bearing`, the switch `SUPP_LAW`), rb-senses `integrate::update_nerve` (the
-Pinned test). Ledger rows W1-W9 (docs/28 §8).
+Pinned test). Ledger rows P1-P10 (docs/28 §8o).
 
 ## 1. The path as it was (before `SUPP_LAW`)
 
@@ -161,9 +161,57 @@ the munition's `filler_kg`). Not reached (they still suppress by the near-miss w
 search no farther): rounds of vehicle and towed guns and vehicle MGs (rb-sim `platform`; no owner
 today), rocket and tank HE bursts (`he_burst`), demolitions and mines (`engineering`), musket
 volleys and cavalry contact of formed bodies (`musket`, `cavalry`: they emit near misses at a
-fixed 0.2-0.3 m). Data gap: the 1916 18-pdr HE has no `filler_kg` (its burst_db source says
+fixed 0.2-0.3 m). A man aboard an armoured vehicle with his hatch shut is reached by no event
+(U2: the trials measured "reasoned suppression", taking cover from perceived physical danger,
+BRYSON p. III-C-10; under armour a passing round or a shell at tens of metres is none; grade D):
+head out of his hatch he is the trials' man exactly, head and shoulders above his cover. Men in a
+truck or at a towed gun are reached as men in the open. Data gap: the 1916 18-pdr HE has no `filler_kg` (its burst_db source says
 ~0.37 kg), so with the law on its bursts read as a grenade's (R0 54 m instead of ~123 m): the 1916
 weapons file should state it (it also arms the wall-blast rule, so it is not added here).
+
+## 4. The law on the training field (drills, 1944 pack)
+
+Two drills, blank fire as the trials were safe (the bang and the sight, no fragments), 105 mm HE
+M1 (2.18 kg, the trials' own round) by scripted area fire, men of a trained US squad in
+foxholes facing the fire; bands in the 1944 `validation.toml`.
+
+- `drill-supp-trial-105` (fitted: Table I is what the law was fitted to): a pair of men to a
+  lane, single bursts about every 20 s (Poisson, 3 a minute: the CDEC design of single events
+  10-20 s apart) at 35, 85 and 200 m in front of them, lanes 600 m apart. Read: men of the pair
+  put down per burst (twice the share). Bands: each end one trial column read as a log curve
+  through its own d50 and d90.
+- `drill-supp-volume-105` (held out: Table II was not used in the fit, nothing is tuned to it):
+  ten men on a 500 m front, bursts at random along it (30 m across), 7.5 and 20 a minute on two
+  fronts 1.2 km apart. Read: the share of the men down at 300 s and 500 s, against 50 % at 5-10
+  rounds a minute and 90 % at 15-25.
+
+Measured (U2, 4 runs each, commit bc34bb6 = the law on e91d170; with the switch off neither
+drill puts anyone down beyond the old 10 m, so every band but the 200 m one misses, as it should):
+
+| band | trials | law off | law on | status (on) |
+|---|---|---|---|---|
+| put down per burst at 35 m (x2) | 1.34-2.00 | 0.00 | 1.66 | ok (fitted) |
+| at 85 m | 0.54-1.34 | 0.00 | 1.12 | ok (fitted) |
+| at 200 m | 0.00-0.44 | 0.00 | 0.31 | ok (fitted) |
+| share down, 7.5 a minute, 300 s / 500 s | 0.30-0.75 | 0 / 0 | 0.00 / 0.00 | MISS (held out) |
+| share down, 20 a minute, 300 s / 500 s | 0.75-1.00 | 0 / 0 | 0.30 / 0.38 | MISS (held out) |
+
+Over the whole of seed 1 (the log's Pinned spells), the men were down 9 % of the time at 7.5 a
+minute and 24 % at 20 (the arithmetic of §2 with half the bursts behind the men, x0.25: 11 % and
+27 %); the two instants of the 7.5 band happened to find nobody down.
+
+The single events come out as the trials (the law's own arithmetic: 2.0, 1.23 and 0.32; the
+35 m lane loses a little to men already Shaken by the blasts' stress, which outranks Pinned).
+The volume of shell fire does not: the law holds a man 3 s per event, and with bursts spread
+over 500 m that leaves him down a sixth to a third of the time, where the trials found a half
+at 5-10 rounds a minute and nine tenths at 15-25. For small arms the same arithmetic (§2) falls
+inside Table II with the same 3 s. **Finding (held out, not tuned): a shell holds a man down
+several times longer than a passing round** (the volume table asks for about 10-15 s a burst,
+in the range of the 1970s model inputs, 10-60 s, ALLEN; KUBALA's "tens of seconds"), as the
+doctrine of 1944 says the defender stays down "during the hostile artillery preparation"
+(FM 7-10 par. 132a). MUELLER's 3 s was measured for rounds. A hold that grows with the cue (one
+law: hold = 3 s x (R0 / R0 of a rifle round)^c, or a hold by class) needs a source for the shell
+case before it is built; none is in §19. Left as the law's first open gap.
 
 ## 5. For doctrine (I5 open order, N2 close order) and the run record (T3): requests
 
@@ -191,3 +239,109 @@ For T3: the run's record should carry one event per man put down by the law ("do
 source kind pass/burst, miss distance, p): then the trials' drills can be read as shares of events
 directly, and a battle's band can ask how long the defenders stayed down after a base of fire
 lifted (docs/42 §19.5).
+
+## 6. Switched on: what moves in the battles (U2, 2026-12-13)
+
+**Identity with the switch off.** `rb fingerprint --mode text` (the `run --log` output; state mode
+would differ by the two new `Nerve` fields alone) of 7115229 (the law, off) against its parent
+e91d170: hedgerow, lanzerath, brecourt, brecourt-real, raid-1916, maida-1806,
+valley-of-tears-crisis, hougoumont-1815-wall, eagle-troop-73-easting, seeds 1-2, 300 s:
+**IDENTICAL, 18 of 18 runs** (five packs: 1944, 1916, napoleonic, 1973, 1991; close and open order, vehicles).
+
+**The battles, law on against off.** One binary (7115229, the law on e91d170), each scenario 4
+runs (seeds 1-4) with its own pack (off) and with the same pack plus `SUPP_LAW = 1` (on): the only
+difference is the switch. 22 jobs, about 98 CPU-minutes (wall x cpus; most on the remote pool). (U1's full panels at cbd658e, base and on, 1944,
+1916, 1973, 1943-pacific: 28 -> 26 bands of 45, held out 9 -> 9 of 15; there Valley of Tears lost
+two bands at their edges, 14.5 -> 15.75 tanks and 2.03 -> 1.89: with U2's armour rule, §3, and
+these seeds, it loses none.)
+
+In all: three bands change status, all ok -> MISS (one held out: Kommerscheidt's range; two
+fitted: Brécourt-real's German losses at the band's edge, Omaha's losses wall to crest), none
+MISS -> ok; the raid's and Lanzerath's attackers lose less, the defenders in holes more
+(Lanzerath) or less (Brécourt, Singling: 65 -> 42 Germans down).
+
+| battle | band (role) | off | on | |
+|---|---|---|---|---|
+| brecourt | attacker takes the position (f) | 0.00 | 0.00 | |
+| | US incapacitated of 13, 1-5 (f) | 8.00 | 7.50 | |
+| | German incapacitated of 53, 15-40 (f) | 4.50 | 4.75 | |
+| | Germans who gave themselves up, 3-12 (held out) | 0.75 | 0.75 | |
+| brecourt-real (wip) | two or more guns destroyed (f) | 0.00 | 0.00 | |
+| | US incapacitated, 1-5 (f) | 6.25 | 6.25 | |
+| | German incapacitated, 15-40 (f) | 16.75 | 14.75 | ok -> MISS |
+| | loss ratio 2-15; gave themselves up 3-12 (f) | 2.68; 3.50 | 2.36; 4.00 | |
+| lanzerath | frontal assaults fail; loss ratio 4-100 (f) | 1.00; 11.08 | 1.00; 6.60 | |
+| | US incapacitated in the frontal phase, 0-1 (held out) | 3.00 | 3.75 | |
+| lanzerath-real (wip) | loss ratio (f) | 15.00 | 4.50 | |
+| | US incapacitated in the frontal phase, 0-1 (held out) | 1.25 | 4.00 | |
+| omaha-dog-white | half the platoon at the bluff foot, 600-1,800 s (f) | 950 | 1,377 | |
+| | platoon incapacitated wall to crest, 0-6 (f) | 4.25 | 7.25 | ok -> MISS |
+| | gap in the wire; men hurt by mines (held out) | 1.00; 0.00 | 1.00; 0.00 | |
+| kommerscheidt | US tanks lost, 0-1 (f) | 1.75 | 2.00 | |
+| | German tanks lost, 1-5 (f) | 3.25 | 2.00 | |
+| | median range of US rounds through German armour, 183-274 m (held out) | 269 | 61 | ok -> MISS |
+| la-fiere | bridge holds (held out); French tanks lost 1.5-3 (f) | 1.00; 2.75 | 1.00; 1.75 | |
+| | range of the first US round to strike a tank, 25-60 m (held out) | 155 | 145 | |
+| singling | US mediums lost, 0-2 (f) | 3.25 | 5.00 | |
+| | Germans incapacitated (no band) | 65.0 | 42.2 | |
+| | the other five bands (f, one held out) | ok | ok | |
+| raid-1916 | raiders incapacitated or taken, 0-0.25 (f) | 0.45 | 0.36 | |
+| | party back out 0.5-1; prisoners 1-15 (f) | 0.50; 10.0 | 0.75; 5.25 | |
+| drill-wire-shelling-1916 | (no change: wire, not men) | 29; 1.00 | 29; 1.00 | |
+| valley-of-tears | Israeli tanks knocked out 5-15; exchange 2-6 (f) | 12.0; 2.50 | 11.5; 2.63 | |
+| | the other four bands (two out in both) | | | no change |
+
+**Brécourt (seed 1 traced, brecourt-real).** The base of fire now suppresses the crews it fires
+at: men going Pinned in the gun crews 158 -> 971 times, the battery 0 -> 300, the two MG crews 21 -> 164. The
+outcome does not move (US 8 of 13 down in both, DefenderHeld): the US men fall to MG West at
+0-14 m as the assault team reaches it (63 of the 76 hits on US men), and the MG gunner was up again:
+the base had pinned him five times between 1:31 and 2:19, each for the 3 s hold, and nothing
+fired at him in the 3.5 s before the assault team reached his hole at 2:23. The law did its part;
+the assault did not go in while he was down, nor fire as it closed. That is the doctrine request of
+§5 (1), not a number of the law. The German loss band (15-40) falls from 16.8 to 14.8: men down
+are hit less.
+
+**Lanzerath (lanzerath-real, seed 1 traced).** The defenders' fire holds the Fallschirmjäger down
+(their men went Pinned 408 -> 4,990 times) and the attackers' losses fall (lanzerath 33.2 -> 24.8); the I&R
+platoon in its holes is also held down by the German MGs at 300 m (its men went Pinned 62 ->
+2,508 times), so it fires less, and its losses rise (held out, frontal phase, 0-1: 1.25 -> 4.0 on the
+real ground, 3.0 -> 3.75 on the old one). A man pinned in a hole kneels below his parapet
+(rb-doctrine `individual`): he stops firing, as the trials' men did, but in a shallow hole
+kneeling is not out of sight. Both sides now pay for suppression in fire and only the side in
+deep cover gains in safety.
+
+**Omaha (Dog White).** The platoon is held down at the shingle longer (half at the bluff foot
+950 -> 1,377 s, band 600-1,800) and loses more from the wall to the crest (4.25 -> 7.25, band
+0-6, fitted): pinned in the open, men stay where the fire reaches them.
+
+**The raid (1916).** The raiders lose less (share incapacitated or taken 0.45 -> 0.36, band 0-0.25,
+still out) and come back out more often (0.50 -> 0.75), with half the prisoners: the sentries and
+bombers on both sides are held down; nearer the band, not in it. The 18-pdr's bursts in the
+box barrage read as a grenade's (no `filler_kg` in the 1916 file, §3).
+
+**Kommerscheidt.** The held-out range band moves out: the median range of US rounds through
+German armour falls from 269 m to 61 m, and German tanks lost from 3.25 to 2.0. Not traced; the
+likely reading is that the crews of the US towed 57 mm guns (a gun is not armoured, so its crew
+is reached as men in the open, §3) are now held down by the German infantry's fire at range,
+and the kills that remain are bazookas at short range. A gun shield is cover in front of the
+crew (the trials' parapet: x0.38); the law has no such factor for a shield: named, not built.
+
+**Maida (napoleonic, U1's run, seed 1 at cbd658e).** With the law on, the British line was ever
+Pinned 100 % (off: 8 %), the French lost 20 killed against 12, the result the same (the French
+column broken at 271 s against 259 s): open-order musketry from skirmishers now puts formed men
+down at 80 m, which the foxhole trials do not support for men standing in ranks (formed bodies'
+volleys are not reached at all, §3). Left off in the close-order packs.
+
+**Where it is on.** Nowhere by default (`SUPP_LAW` = 0 in every pack). The law reproduces the
+trials' single events on the training field (§4), and with it a base of fire does suppress the
+men it fires at (Brécourt). But in the battles the panel is not better: the defenders in cover
+are hit less, the attackers' assaults are not timed to the suppression, and men pinned in the
+open stay exposed. What is missing is not a number of the law but what reads it:
+1. an assault that goes in while the position is down and fires as it closes (I5, §5 (1));
+2. a pinned man in a shallow hole going below his parapet, and a pinned man in the open crawling
+   to cover more often (I5: posture under the hold, not the threshold);
+3. the hold of a shell (§4: the held-out volume table asks for several times the 3 s of a round).
+No compensating number was found in the ledger that stood in for the missing suppression: the
+old pin threshold's T-grade numbers (PIN_ON 1.5, PIN_OFF 0.5, SUPP_TAU_S 5 s, the near-miss
+weights) are the pin rule itself, not a calibration of something else, and they are what the
+law replaces when on.

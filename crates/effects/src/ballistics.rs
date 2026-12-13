@@ -389,9 +389,8 @@ pub(crate) fn first_crossing(w: &World, a: V3, b: V3, walls: &[(f64, usize)], s0
     best
 }
 
-fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, fallen: &[usize], out: &mut Vec<Cand>) {
+fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, nm: f64, fallen: &[usize], out: &mut Vec<Cand>) {
     out.clear();
-    let nm = P::NEAR_MISS_RADIUS.v();
     for (idx, p) in w.persons.iter().enumerate() {
         if Some(idx) == shooter { continue }
         let rel = p.pos - o;
@@ -549,6 +548,9 @@ impl PointMassBallistics {
     fn fly(&self, w: &World, shooter: usize, wt: &WeaponType, muzzle: V3, az: f64, el: f64, rng: &mut Rng, sc: &mut Scratch) -> RoundOutcome {
         let pr = Proj::of(wt);
         let nm = P::NEAR_MISS_RADIUS.v();
+        // Men are searched out to the reach of this round's cue when the suppression law is on
+        // (`suppress`, docs/50); the flight step still goes by `nm`.
+        let far = if crate::suppress::on() { nm.max(crate::suppress::Cue::of_weapon(wt).reach_m()) } else { nm };
         let max_range = sc.max_range.unwrap_or(P::MAX_RANGE.v());
         let mut pos = muzzle;
         let mut vel = V3::new(el.cos() * az.cos(), el.cos() * az.sin(), el.sin()) * wt.muzzle_v.v();
@@ -556,7 +558,7 @@ impl PointMassBallistics {
         let mut d = V2::from_angle(az);
         let mut s_ray = 0.0; // along current ray
         let mut s_done = 0.0; // horizontal distance flown before the current ray
-        build_cands(w, Some(shooter), o, d, max_range, &sc.fallen, &mut sc.cands);
+        build_cands(w, Some(shooter), o, d, max_range, far, &sc.fallen, &mut sc.cands);
         build_walls(w, o, d, max_range, &mut sc.walls);
         build_plats(w, sc.skip_platform, o, d, max_range, &mut sc.plats);
         sc.near.clear();
@@ -769,9 +771,9 @@ impl PointMassBallistics {
 
             // Near misses along [pos, seg_end] (felt by men; a horse's are its rider's).
             for c in &sc.cands {
-                if c.horse || c.s < s0 - nm || c.s > s_end + nm { continue }
+                if c.horse || c.s < s0 - far || c.s > s_end + far { continue }
                 let (dist, t) = seg_point(pos, seg_end, c.centre);
-                if dist >= nm { continue }
+                if dist >= far { continue }
                 let vh = (vel + (v1 - vel) * (t * (s_end - s0) / ds).clamp(0.0, 1.0)).len();
                 match sc.near.iter_mut().find(|n| n.0 == c.idx) {
                     Some(n) => if dist < n.1 { n.1 = dist; n.2 = vh },
@@ -858,7 +860,7 @@ impl PointMassBallistics {
                 s_ray = 0.0;
                 o = pos.xy();
                 d = vel.xy().norm();
-                build_cands(w, Some(shooter), o, d, (max_range - s_done).max(0.0), &sc.fallen, &mut sc.cands);
+                build_cands(w, Some(shooter), o, d, (max_range - s_done).max(0.0), far, &sc.fallen, &mut sc.cands);
                 build_walls(w, o, d, (max_range - s_done).max(0.0), &mut sc.walls);
                 build_plats(w, sc.skip_platform, o, d, (max_range - s_done).max(0.0), &mut sc.plats);
             } else {
@@ -867,7 +869,7 @@ impl PointMassBallistics {
         }
         let victim = hit.as_ref().map(|h| h.victim.0 as usize);
         let near = sc.near.iter()
-            .filter(|n| Some(n.0) != victim && n.1 < nm)
+            .filter(|n| Some(n.0) != victim && n.1 < far)
             .map(|n| (PersonId(n.0 as u32), n.1, n.2 > P::SOUND_SPEED.v()))
             .collect();
         RoundOutcome { hit, end: Some(end), near, platform: struck, horse }

@@ -19,6 +19,7 @@ pub mod platform_route;
 mod platform_senses;
 pub mod weather;
 pub mod atgun;
+mod suppress;
 mod care;
 mod supply;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
@@ -1155,6 +1156,9 @@ impl Sim {
         self.after_discharge(who, &wt, pos, aim2);
         self.w.log.push(Event::Shot { t, shooter: who, rounds, from: pos, aim: aim2 });
         self.stats.on_shot(side, wt.class, rounds, pos, aim2, &self.w, t);
+        // The suppression law (docs/50): one event per trigger pull, at once (nothing in this
+        // phase reads it; the nerve step does).
+        if rb_core::person::supp_law() { self.supp_pass(who, pos, &wt, &outcomes); }
         if self.defer_rounds { self.deferred_rounds.push((who, pos, wt.class, outcomes, rng)); } else { self.resolve_rounds(who, pos, wt.class, outcomes, &mut rng); }
     }
 
@@ -1189,6 +1193,9 @@ impl Sim {
             if let Some(ps) = o.platform { self.platform_strike(ps, rng); }
             if let Some(h) = o.horse { self.horse_hit(h, rng); }
             for (victim, miss, supersonic) in o.near {
+                // (rounds are searched farther with the suppression law on, `supp_pass`; the
+                // near-miss weights still see only the old radius)
+                if miss >= rb_effects::params::NEAR_MISS_RADIUS.v() { continue }
                 if self.w.log.verbose { self.w.log.push(Event::NearMiss { t, shooter, victim, miss_m: miss }); }
                 self.stimuli.push(Stimulus::NearMiss { shooter, victim, miss_m: miss, supersonic, from });
                 self.stats.near_misses[side.0 as usize] += 1;
@@ -1560,6 +1567,7 @@ impl Sim {
             let db_1m = self.w.catalogue.throwable(g.ty).burst_db.v();
             self.w.noise.recent.push(Sound { pos: burst, db_1m, t, source: Some(g.thrower), kind: SoundKind::Explosion });
             self.stimuli.push(Stimulus::Blast { at: burst, db_1m });
+            if rb_core::person::supp_law() { self.supp_burst(g.thrower, burst, 0.0); }
             self.w.log.push(Event::Detonation { t, at: burst });
             self.resolve_rounds(g.thrower, burst, WeaponClass::Grenade, outcomes, &mut rng);
         }
@@ -1589,6 +1597,7 @@ impl Sim {
                 self.toc(Stage::Ballistics, t0);
                 self.w.noise.recent.push(Sound { pos: at, db_1m, t, source: Some(by), kind: SoundKind::Explosion });
                 self.stimuli.push(Stimulus::Blast { at, db_1m });
+                if rb_core::person::supp_law() { let fk = self.w.fires[k].munition.filler_kg; self.supp_burst(by, at, fk); }
                 self.w.log.push(Event::Detonation { t, at });
                 if gap > 0.0 { let name = self.w.fires[k].munition.name; self.shell_cut(at, gap, name, &mut rng); }
                 // A smoke round releases its filling where it lands (rb-effects `smoke`).

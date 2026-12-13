@@ -1,0 +1,234 @@
+# drill-supp-volume-105: volume of fire for suppression on the training field (docs/50 §4; docs/42
+# §19.1 (4), BRYSON Table II): 105 mm HE M1 falling at random over a 500 m front held by ten men in
+# foxholes (five pairs, 100 m apart), at 7.5 and at 20 rounds a minute, in two fronts 1.2 km
+# apart (beyond the round's reach). Blank fire, as the trials were safe. Read: the share of the
+# men down (Pinned) at a moment, against the trials' 50 % at 5-10 rounds a minute and 90 % at
+# 15-25. HELD OUT: the law was fitted to the single-event distances (Table I) only; this table
+# was not used and nothing is tuned to it. Format: docs/11.
+name = "drill-supp-volume-105"
+order = 346
+title = "Suppression trial: volume of 105 mm fire on a 500 m front"
+subtitle = "CDEC Table II · 7.5 and 20 rounds a minute"
+section = "drill"
+group = "Suppression"
+summary = "Training field: 105 mm bursts at random over a 500 m front of men in foxholes, 7.5 and 20 rounds a minute; the share of men down, against the 1970s trials' volume table"
+blank_fire = true
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [2600, 900]
+cell_m = 10
+relief = 0.0
+
+[[force]]
+label = "Observer"
+side = "german"
+name = "Beobachter"
+echelon = "squad"
+at = [1300, 860]
+facing = "north"
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 0
+at = [1300, 860]
+
+[[force]]
+label = "Front A"
+side = "us"
+name = "Front A"
+echelon = "platoon"
+at = [550, 200]
+facing = "north"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [550, 200], facing = "north", fire_at_will = false }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 rifle"
+spare = 0
+at = [347.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [352.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [447.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [452.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [547.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [552.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [647.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [652.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [747.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [752.5, 200]
+foxhole_cover_m = 0.0
+
+[[fire]]
+label = "7.5 rounds a minute over the 500 m of Front A"
+by = "Observer"
+munition = "105 mm HE M1"
+from = [300, 200]
+to = [800, 200]
+start_s = 20
+end_s = 600
+rounds_per_min = 7.5
+sd_along_m = 0
+sd_across_m = 30
+
+[[force]]
+label = "Front B"
+side = "us"
+name = "Front B"
+echelon = "platoon"
+at = [2050, 200]
+facing = "north"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [2050, 200], facing = "north", fire_at_will = false }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 rifle"
+spare = 0
+at = [1847.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [1852.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [1947.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [1952.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [2047.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [2052.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [2147.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [2152.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [2247.5, 200]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 0
+at = [2252.5, 200]
+foxhole_cover_m = 0.0
+
+[[fire]]
+label = "20 rounds a minute over the 500 m of Front B"
+by = "Observer"
+munition = "105 mm HE M1"
+from = [1800, 200]
+to = [2300, 200]
+start_s = 20
+end_s = 600
+rounds_per_min = 20
+sd_along_m = 0
+sd_across_m = 30
+
+[outcome]
+kind = "exercise"
+attacker = "german"
+objective = [1300, 200]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

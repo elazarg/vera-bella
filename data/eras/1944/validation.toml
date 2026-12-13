@@ -733,3 +733,115 @@ hi = 12.0
 source = "docs/39 §5: 12 prisoners for the whole action, Speirs' party at gun 4 included (after Ambrose and Winters as cited); Winters' group's share not known (D) (band audit B2, docs/38 §11, docs/panel/bands-proposed-2.toml, applied after the first result: 4-15 -> 3-12: a top above the attested total of 12 is not from the source)"
 grade = "D"
 role = "fitted"  # fitted (in view, T3 docs/38 §14.2): as above
+
+
+# ---- U1, docs/50 §4: the suppression law on the training field (CDEC trials, docs/42 §19) ----
+# Per lane, a pair of men in foxholes and single 105 mm M1 bursts every 20 s at a fixed distance in
+# front of them; the metric counts the pair's going-down (Pinned) per burst in the lane, so the
+# band is twice the share of men the trials put down at that distance. The band's ends are the
+# three trial columns, each read as a log curve through its own d50 and d90 (P = 0.5 + ln(d50/d)/k,
+# k = ln(d50/d90)/0.4). Fitted: Table I is what the law was fitted to (docs/50 §2).
+
+[[band]]
+scenario = "drill-supp-trial-105"
+metric = "event_count"
+event = "pinned"
+side = "defender"
+unit = "Lane 35 m"
+per = { event = "burst", area = [240, 205, 360, 265] }
+label = "men of the pair put down per 105 mm burst at 35 m (2 x share)"
+lo = 1.34
+hi = 2.00
+source = "BRYSON Table I p. III-C-23 (Fort Sill symposium 1979, DTIC ADA081134), 105 mm howitzer: P(S) = 0.5 at 118 (DAR), 91 (SUPEX I/II), 51 m (SUPEX III); 0.9 at 55, 46, 21 m; docs/42 §19.1"
+grade = "A"
+role = "fitted"
+
+[[band]]
+scenario = "drill-supp-trial-105"
+metric = "event_count"
+event = "pinned"
+side = "defender"
+unit = "Lane 85 m"
+per = { event = "burst", area = [840, 255, 960, 315] }
+label = "men of the pair put down per 105 mm burst at 85 m (2 x share)"
+lo = 0.54
+hi = 1.34
+source = "BRYSON Table I p. III-C-23 (Fort Sill symposium 1979, DTIC ADA081134), 105 mm howitzer: P(S) = 0.5 at 118 (DAR), 91 (SUPEX I/II), 51 m (SUPEX III); 0.9 at 55, 46, 21 m; docs/42 §19.1"
+grade = "A"
+role = "fitted"
+
+[[band]]
+scenario = "drill-supp-trial-105"
+metric = "event_count"
+event = "pinned"
+side = "defender"
+unit = "Lane 200 m"
+per = { event = "burst", area = [1440, 370, 1560, 430] }
+label = "men of the pair put down per 105 mm burst at 200 m (2 x share)"
+lo = 0.00
+hi = 0.44
+source = "BRYSON Table I p. III-C-23 (Fort Sill symposium 1979, DTIC ADA081134), 105 mm howitzer: P(S) = 0.5 at 118 (DAR), 91 (SUPEX I/II), 51 m (SUPEX III); 0.9 at 55, 46, 21 m; docs/42 §19.1"
+grade = "A"
+role = "fitted"
+
+# Volume of fire (BRYSON Table II, 105 mm howitzer on a 500 m front: 50 % of men suppressed at 5-10
+# rounds a minute, 90 % at 15-25). HELD OUT: Table II was not used in the fit (docs/50 §2); nothing
+# is tuned to it. At 7.5 a minute the share lies between the 50 % rates' two readings (5 a minute
+# for 50 %: ~65 %; 10 for 50 %: ~41 %); at 20 a minute between ~84 % and ~95 %; widened for 10
+# men a sample.
+
+[[band]]
+scenario = "drill-supp-volume-105"
+metric = "share_at"
+side = "defender"
+unit = "Front A"
+state = "pinned"
+at = 300
+label = "share of men down under 7.5 rounds of 105 mm a minute on 500 m, at 300 s"
+lo = 0.3
+hi = 0.75
+source = "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 §19.1 (4)"
+grade = "A"
+role = "held_out"
+
+[[band]]
+scenario = "drill-supp-volume-105"
+metric = "share_at"
+side = "defender"
+unit = "Front B"
+state = "pinned"
+at = 300
+label = "share of men down under 20 rounds of 105 mm a minute on 500 m, at 300 s"
+lo = 0.75
+hi = 1.0
+source = "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 §19.1 (4)"
+grade = "A"
+role = "held_out"
+
+[[band]]
+scenario = "drill-supp-volume-105"
+metric = "share_at"
+side = "defender"
+unit = "Front A"
+state = "pinned"
+at = 500
+label = "share of men down under 7.5 rounds of 105 mm a minute on 500 m, at 500 s"
+lo = 0.3
+hi = 0.75
+source = "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 §19.1 (4)"
+grade = "A"
+role = "held_out"
+
+[[band]]
+scenario = "drill-supp-volume-105"
+metric = "share_at"
+side = "defender"
+unit = "Front B"
+state = "pinned"
+at = 500
+label = "share of men down under 20 rounds of 105 mm a minute on 500 m, at 500 s"
+lo = 0.75
+hi = 1.0
+source = "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 §19.1 (4)"
+grade = "A"
+role = "held_out"

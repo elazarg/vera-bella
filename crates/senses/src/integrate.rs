@@ -883,7 +883,8 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
         NerveState::FallingBack
     } else if n.stress > shaken_on || (from.stressed() && n.stress > shaken_off) {
         NerveState::Shaken
-    } else if crate::appraisal::pinned(s_eff, matches!(from, NerveState::Pinned | NerveState::Shaken), pin_on, pin_off) {
+    } else if if rb_core::person::supp_law() { t < n.down_until } else { crate::appraisal::pinned(s_eff, matches!(from, NerveState::Pinned | NerveState::Shaken), pin_on, pin_off) } {
+        // (with the suppression law, docs/50: down while the hold of his last event lasts)
         NerveState::Pinned
     } else {
         NerveState::Steady
