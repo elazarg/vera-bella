@@ -1875,7 +1875,7 @@ half hours.
   the band and was not moved. The breach with the paths stated as ways and a side's own
   fields known: no band changes for the better, and British mine losses fall below the
   record (1.75 -> 0.75): drift off a way is not what put them on mines.
-- **Started 21:03: E17** La Haye Sainte 1815 (docs/43 §16), a pack `1815-kgl` on the
+- **Started 21:02: E17** La Haye Sainte 1815 (docs/43 §16), a pack `1815-kgl` on the
   napoleonic one: the first test of ammunition as a rule (the record's end is the
   garrison's cartridges), of a walled farm with openings, and of the pack schema as D5
   leaves it; cut for cost before any long run. Nine agents in flight: D5, E17, H1, I8,
