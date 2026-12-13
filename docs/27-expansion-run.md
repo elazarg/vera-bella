@@ -1774,7 +1774,7 @@ half hours.
   four runs, 51 minutes on 16 cpus; Rorke's Drift at full length about 116 CPU-minutes
   (its job 46 minutes here, 87 on the worker): recommended at full length, since the cut
   reads 4 of its 7 bands. Ledger ids used twice: Lechaeum's are A1-A6 now.
-- **Started 20:04: U3** the suppression law completed: a sheet on how long a man stays
+- **Started 20:03: U3** the suppression law completed: a sheet on how long a man stays
   down after a burst (the law's held-out drill misses 0 of 4 on the 3 s measured for a
   passing round), behind a shield, in ranks, and under repetition; the hold by what put
   him down; a trial drill for passing rounds; Kommerscheidt traced; the battles off
