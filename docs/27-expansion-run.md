@@ -1351,6 +1351,36 @@ half hours.
   javelin from docs/42 §28, twelve bands frozen before the first run, held out; the pairs
   without javelins and without sallies. Nine agents in flight: C2, E13, E14, I6, K5, N3, O2,
   T4, U2.
+- **17:24, C2 done in 2 h 26** (`ba36380`, `969c5c7`, `33d0e18`; docs/53; ledger L1-L7).
+  **Ammunition in the firing line as a doctrine rule**, off unless a doctrine has a `supply`
+  table (no pack has one): a man low on rounds takes them from a casualty within reach or
+  levels with a comrade in a lull, only the same round; he calls when low and when out;
+  carriers of a headquarters answer the calls they hear with a bandoleer each and go back
+  for more; from 30 rounds a man fires only at an enemy he sees now, at half the rate, and
+  from 5 only within 50 m. Identical with the table absent (five scenarios). **What the
+  model fires today against the sheet** (docs/42 §25): attackers are inside the sheet's 6-50
+  rounds a man; **defenders run dry in the half hour the sheet gives one to three hours
+  for** (hedgerow's Germans 134 rounds a man, 22 of 34 out; Lanzerath's Americans 136, 13 of
+  22 out); in the blank-fire drill every man is empty in 5 minutes without the rule, and
+  with it the first hand-over comes 85 s after the first call but the 1,000-round reserve is
+  gone in 25 minutes. The cause is not supply: **every man fires every 2-4 s at any enemy in
+  sight, and nothing sets a rate by order**. That is the finding, and it went to I6. With
+  the 1944 table on (a candidate, not landed): out of rounds at 30 minutes 22/34 -> 1/34 and
+  13/22 -> 3/22, no band changed status on two battles at four runs. Of the care the other
+  session built (§8): a man can be lifted and carried, but no doctrine carries anybody in
+  battle, and the lift and lower times, the two-man litter at any distance and the 200 m
+  walk of the walking wounded have no source (docs/53 §3). C1's `care.rs` is out of the tree;
+  the stray `c1/` held D3's hunks and is deleted. La Haye Sainte's drill was not built;
+  docs/53 §5 says what its file must state.
+- **17:26, the coordinator's panel for C2** (in the queue): 1944 and the Pacific pack at four
+  runs with the supply table off (`ba36380`) and on (`40bec04`), about 80 CPU-minutes.
+- **Started 17:27: E15** Beersheba, 31 October 1917 (docs/43 §11): 800 mounted riflemen
+  charging trenches at dusk; a new pack `1917-palestine` on 1916, from data only, eighteen
+  bands frozen before the first run; the sights that stayed at long range as a finding if no
+  construct can say them; the pairs at a walk and dismounted, by daylight, without the guns.
+  C2's lines went to I6 (the rate of fire by order; ammunition levelled at a
+  reorganisation) and T4 (events of supply). Nine agents in flight: E13, E14, E15, I6, K5,
+  N3, O2, T4, U2.
 
 **The plan for the remaining hours** (the log below says what happened):
 
