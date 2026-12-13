@@ -29,13 +29,13 @@ no code is keyed on a scenario's name.)
 | State | Rows |
 |---|---:|
 | general | 80 |
-| sourced | 110 |
-| queued | 53 |
-| suspect | 36 |
-| **total** | **279** |
+| sourced | 114 |
+| queued | 52 |
+| suspect | 39 |
+| **total** | **285** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 89 of 279.)
+Queued and suspect together: 91 of 285.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -600,6 +600,22 @@ not listed is inherited from 1944 with its rows.
 | L5 | carriers: `carrier_roles` (a headquarters' men only), `carrier_returns`, `carrier_issue_rounds`, `carrier_load_rounds`, `carrier_refill_below`, `carrier_reach_m`, `call_rounds` | 1 (return), 48, 1,000, 48, 300 m, 30 | A (practice) / C (48: ROTT) / D | FSPB 1914 §33; IDR 1911 ¶552; FM 7-10 1949 ¶357e; docs/42 §25.4 `carrier_capacity` man ~1,000 (not sourced) | drill-ammo-hold | off | queued |
 | L6 | rb-sim kernel `supply::same_round`: rounds pass only between weapons of one type or small arms whose bullets weigh the same and leave within 10 % of the speed | rule | D (A: rifles could not use musket rounds, docs/42 §25.2) | BAR p. 458 fn | none | all packs, when a doctrine has the table | general (no calibre key: docs/12 §7) |
 | L7 | rb-doctrine `supply` constants: reach 2.5 m (as `Act::Treat`), `RETRY_S` 120, `STAND_BY_S` 40, `RESERVE_M` 6, `CARRY_PRIO` 50 | as stated | T | engineering of the rule | drill-ammo-hold (the carrier faults of the first run, docs/53 §4) | with the table | sourced (T: no historical meaning) |
+
+### 8o. The 1917-palestine pack, Beersheba (E15, 2026-12-13; docs/55)
+
+Built from sources before the first run of `beersheba-charge`; nothing fitted. Everything not listed
+is inherited from 1916 with its rows; the napoleonic values restated in it are counted in docs/55 §3.
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| R1 | `1917-palestine` `horse.waler`: mass 450 kg, withers 1.55 m, walk 1.8 m/s, gallop 6.7 m/s; 14 more keys the napoleonic light horse's restated (recovery_k T, fit_on its drills, carried) | one entry | D | memory of remount descriptions and Cavalry Training 1912 (not read) | none | 1917-palestine | suspect (no Waler figure reached) |
+| R2 | `blade.bayonet_hand`: reach 1.4 m, 2 s, p_wound 0.15, 60 J | one entry | D | GRANT-2 (bayonets in the hand, A); the numbers estimates beside the napoleonic light sabre | none | 1917-palestine | suspect (estimate) |
+| R3 | `doctrine.australia.cavalry`: file_m 8.2 (two 4 yd files), rank_m 4.1, trot_m 8000, gallop_m 3500, through_m 2400 | 5 keys | A (files, trot, the order) / D (gallop_m, rank_m) | GRANT-2; GUL p. 395, p. 402; dossier §11.3 (the trench line to the mosque 2.4 km) | none | 1917-palestine | sourced (through_m is the order's depth put in a drill key: docs/55 §6 item 8) |
+| R4 | `doctrine.australia.close_order` (25 keys, 9 words) and 13 keys + 6 words of `.cavalry`: the napoleonic British and French tables restated | restated | as the napoleonic rows | napoleonic pack | none (close_order read by nothing) | 1917-palestine | queued (general defaults / no close_order for mounted-only armies: docs/55 §8, D4) |
+| R5 | six `formed.lhr*` squadrons of 119 (110 troopers), spare 90 rounds; `mounted.lhr*` kit 45 kg | 6 entries | D | GUL p. 54 (establishment), p. 342 (two-thirds); memory (90 rounds, 18-20 stone) | none | 1917-palestine | sourced (D: strengths) |
+| R6 | `unit.ottoman_platoon`: the 1916 German Zug restated, sections 30 m apart, men 4 m, spare 100, no grenades | one entry | D | FALLS Note (2nd Regiment); no Ottoman table reached | none | 1917-palestine | suspect (no Ottoman organisation reached) |
+| R7 | `doctrine.ottoman` rifle opening range 400 m, longest 2000 m | 2 keys | C | SCHV 1909 §132, §23 (docs/42 §29.1, A); the use for an Ottoman garrison C | none | 1917-palestine | sourced |
+| R8 | `beersheba-charge`: the main trench 3.8 km from the start, garrison 16 platoons + 5 MG crews (463), light 1.0 -> 0.07 from 16:54 to 17:48, the battery on Hill 1180 540-720 s at 8 rounds/min with the 18-pdr HE for the 13-pdr | scenario | B (distances, light: dossier) / D (counts, the fire) | docs/43 §11.3-§11.5 | none | that scenario | sourced (D: counts) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 

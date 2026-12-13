@@ -24,10 +24,15 @@ source = "12th LHR war diary AWM4 10/17/9 p. VII; 4th LHR war diary AWM4 10/9/34
 grade = "A"
 role = "held_out"
 
-# 2
+# 2. After the first result (docs/55 §4): `defender_breaks` reads the close-order line log
+# (rb-sim `linefight` break_at) and counts no open-order garrison giving itself up (0.00 on 8 seeds
+# with 280 of 463 taken); the band's quantity, "breaks or gives itself up", is `side_broke`
+# (docs/38 §13: its general form). Range, source and grade unchanged.
 [[band]]
 scenario = "beersheba-charge"
-metric = "defender_breaks"
+metric = "side_broke"
+side = "defender"
+share = 0.5
 label = "the trench garrison south-east of the town breaks or gives itself up"
 lo = 0.6
 hi = 1.0
@@ -187,13 +192,16 @@ role = "held_out"
 # count form of the metric (or a horse mark in the record).
 
 # 16 (new_metric trench_fight_s): from the first rider in the main trench's strip to no able
-# defender left in it (the strip y 4780-4820, the main trench's 800 m on the 4th's front).
+# defender left in it (the strip y 4780-4820, the main trench's 800 m on the 4th's front). After
+# the first result: `state = "able"` added (without it the count holds the fallen, and the time
+# never came: NaN on 8 seeds); range unchanged.
 [[band]]
 scenario = "beersheba-charge"
 metric = "event_time"
 event = "condition"
 side = "defender"
 area = [2000, 4780, 2800, 4820]
+state = "able"
 count_at_most = 0
 since = { event = "condition", side = "attacker", area = [2000, 4780, 2800, 4820], count_at_least = 1 }
 label = "from the first riders at the main trench to its surrender"

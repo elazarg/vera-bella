@@ -11,7 +11,7 @@ Variants (the counterfactual pairs of docs/55 §5; each a separate scenario file
 the scenario itself): base, walk (the same charge at the walk), dismount800 (the manual's way:
 ride to 800 m, dismount, fight on foot: not expressible, see docs/55), daylight (the same charge
 by full day), noguns (without the batteries' fire on the Hill 1180 machine guns), regiment (one
-regiment's frontage: the 4th LHR and the works in front of it).
+regiment's frontage: the 4th LHR and the works in front of it); combine with "+" (walk+regiment).
 """
 import argparse, math, os, sys
 
@@ -66,9 +66,10 @@ def main():
     ap.add_argument("--out")
     a = ap.parse_args()
     v = a.variant
-    name = "beersheba-charge" if v == "base" else f"beersheba-charge-{v}"
+    vs = set(v.split("+"))
+    name = "beersheba-charge" if v == "base" else "beersheba-charge-" + v.replace("+", "-")
     out = a.out or os.path.join(ROOT, "data/eras/1917-palestine/scenarios", name + ".toml")
-    regiment = v == "regiment"
+    regiment = "regiment" in vs
     o = []
     w = o.append
     w(open(os.path.join(HERE, "header.toml")).read().rstrip() + "\n")
@@ -84,10 +85,10 @@ def main():
     w("wind = [2, 0]")
     w("")
     # The sun and the light (docs/43 §11.3 AST; docs/55 §2).
-    clock = "12:30" if v == "daylight" else "16:30"
+    clock = "12:30" if "daylight" in vs else "16:30"
     w(f'sun = {{ lat = 31.222, lon = 34.825, date = "1917-10-31", time = "{clock}", utc_offset_h = 2, north_deg = 54 }}')
     w('light = "day"')
-    if v != "daylight":
+    if "daylight" not in vs:
         w("# Sunset 16:54 (t = 1440 s), end of civil twilight 17:19 (2940 s), end of nautical twilight 17:48")
         w("# (4680 s); moonrise 17:41 (97 %, low in the east-north-east, behind the riders). Log-linear from")
         w("# day at sunset to 0.07 at 17:48 (rb-senses LIGHT_ANCHORS: ~3 lux at the end of civil twilight is")
@@ -155,9 +156,9 @@ def main():
         w(f'formed = "{fid}"')
         w(f"at = [{x}, {y}]")
         w('facing = "north"')
-        if v == "walk":
+        if "walk" in vs:
             w("# variant walk: a move order goes at the walk (and the trot when far): the same line at a slower pace")
-            w(f'order = {{ task = "move", to = [{x}, {YM}] }}')
+            w(f'order = {{ task = "move", to = [{x}, {YM}], formation = "line" }}')
         else:
             w(f'order = {{ task = "assault", to_y = {task_y} }}')
         w("")
@@ -218,7 +219,7 @@ def main():
             w("[[force.man]]")
             w(f'role = "{role}"\nweapon = "{wpn}"\nspare = {spare}\nat = [{HILL1180[0] + (i - 2.5) * 3}, {HILL1180[1]}]')
         w("")
-        if v != "noguns":
+        if "noguns" not in vs:
             w("# The batteries silence the Hill 1180 guns 'with the first few shells' (GRANT-1) once they open on the")
             w("# 12th's left 'after going nearly two miles' (GUL p. 395): a battery's fire on the pit from t = 540 s")
             w("# (the leading line ~3 km out). The RHA's 13-pdr is not in the pack: the 18-pdr HE stands for it (D).")
