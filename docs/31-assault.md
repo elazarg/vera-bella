@@ -1429,7 +1429,7 @@ Misses with the table 3 of the 15 bands, as without it (3 of 15).
 order and its ceasing, `I7_FIRE_RATE` 1 by default; a measuring commit not landed). Files:
 docs/panel/i7-off-438994c.json, docs/panel/i7-on-17808d1.json (`tools/panel diff`).
 
-Three band status changes, 21 band values moved; on the 46 bands both sides ran, 26 -> 27 met:
+Three band status changes, 21 band values moved; 30 -> 31 of 52 bands met (held-out 8 of 18 both):
 
 | band | off | on | |
 |---|---|---|---|
@@ -1441,7 +1441,7 @@ Moved without a change of status: singling US men incapacitated 6.75 -> 18.0 (5-
 incapacitated 79 -> 47; Kommerscheidt's median range 274 -> 157 m (two or three perforations a
 run, §11.4); Lanzerath's loss ratio 11 -> 24 and US losses in the frontal phase 3.0 -> 1.25
 (band 0-1, still out); raid-1916 raiders lost 0.43 -> 0.31 (0-0.25, still out). The 1943-pacific
-and 1916 drills did not move.
+scenarios and the 1916 drills did not move.
 
 At Singling the US riflemen at slow fire kill fewer Germans in the village (79 -> 47
 incapacitated), and the German Panzerfaust and Panzerschreck men who live take more of the US
@@ -1449,9 +1449,13 @@ tanks (5.25 lost of 7). Not traced: whether the squads there should be ordered r
 tanks close on the houses (the rule orders rapid for a squad whose task is support by fire when
 it sees friends nearer the target than itself; a squad in the assault behind its tanks has no
 such task), or whether the German anti-tank men simply live because fewer rounds come at them.
+Seed 1 (`run --log`, jobs 7773 off and 7774 on): US vehicles knocked out 1 -> 5 (Hauptman 6:35
+off; Hauptman 4:55, Farese 5:09, Hayward 7:23, Fitzgerald 19:15 on). Farese's Panzerfaust at
+4:56, 56 m, is fired by a German rifleman whom the off run's Hauptman shoots at 5:48, before he
+has fired; Hayward falls to the Panzerschreck at 22 m at 7:12. The runs part well before (the
+Germans' own fire orders begin at 1:29); the first difference that matters is not found.
 
 **On by default: nothing.** The panel gives two bands for one, and the one lost is a fitted band
 moved far (2.0 -> 5.25 tanks) by a mechanism not yet traced. `I7_FIRE_RATE` stays off, with its
 rows I35-I38 queued; C2's supply table stays in no pack (its repair is in the code; a pack that
-writes `[doctrine.<id>.supply]` gets the shares). The 1973 scenario's on side (job 7658, 4 cores)
-had not run by the time of writing.
+writes `[doctrine.<id>.supply]` gets the shares). Valley of Tears did not move.
