@@ -1647,6 +1647,38 @@ half hours.
   answer; one rule behind a switch; every encounter off and on. Lechaeum's schema finding
   went to D5, its notes on two metrics to T4. Nine agents in flight: D5, E16, G5, I7, I8,
   K6, N4, O3, T4.
+- **18:45, T4 done in 2 h 39** (ten commits, `dfb2153` to `8f29028`; docs/38 §15;
+  docs/panel/families.toml, heldout-0c7ffcf-proof.json). **The held-out score is in an
+  honest currency**: 23 bands called held out read a number fitted on their own battle
+  (Little Round Top 12, the Valley of Tears 7, Singling 1, Kommerscheidt on the real
+  ground 3) and are now `fitted`; a number fitted on another battle and carried over leaves
+  a band held out, since that carrying over is what the test measures. 1863 and 1973 now
+  have no held-out band at all. **The latest stored value of each held-out band: 13 of 29
+  met; 46 of the 76 held-out bands have no stored value yet.** By what the model had seen:
+  no fitted band on the battle 5 of 16 (Flers 3 of 4, Agincourt 2 of 11, Bénouville 0 of
+  1); a fitted band on the battle 4 of 7; drills 5 of 7. **The final run**: 76 held-out
+  bands on 22 scenarios in nine packs, about 470 CPU-minutes at four runs, 57 minutes on
+  16 cpus, nearly all of it Rorke's Drift's one job (228 CPU-minutes, never measured at
+  full length); without 1879 about 204 CPU-minutes and 13 minutes. Measures added, each
+  with a test and identical fingerprints: losses after an end rule was met, a selection by
+  billet, `given` on a share of events, a casualty carried, horses killed, a drill's run
+  limit, a scenario found by its file's name. **`defender_breaks` and `attacker_breaks`
+  now give no value where no body in close order was logged**: Agincourt's "collapses" was
+  a miss by construction, Goose Green's and Beersheba's "do not break" met by
+  construction. The sweep of measurement code changed under unchanged bands found seven
+  cases, none silently repaired (the front redefined in the commit that made Maida pass;
+  quiet runs ending early; `run_on_s` adding to every loss count); and Haukila's time
+  band counts a failed run as its own upper limit, so a failure meets it. One test failed
+  at HEAD on the 390bc look file; the coordinator corrected the line (`b90af9c`, a head
+  colour, presentation only), unconfirmed until the next test run.
+- **Started 18:47: T5** the measures before the final run: the test run at HEAD; T4's
+  corrections of readings applied for the builders who have finished (the breaks trap in
+  1415, 1982 and 1917; Haukila's failed runs dropped; Bénouville's, Beersheba's and
+  Lechaeum's bands as T4 wrote them; the mine-lane drill fielding the party its band's
+  source describes), each recorded as a correction and not re-run; the score per battle
+  beside the score per band, as a report the final log can carry; the final-run plan
+  re-made, with Rorke's Drift's cost from the queue's records. Nine agents in flight: D5,
+  E16, G5, I7, I8, K6, N4, O3, T5.
 
 **The plan for the remaining hours** (the log below says what happened):
 
