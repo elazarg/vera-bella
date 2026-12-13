@@ -447,7 +447,9 @@ at_s = 1800
     men = []
     for k in range(7):
         g = k % 3
-        men.append(("Rifleman", "Sten Mk V" if k < 3 else "Rifle No. 4 Mk I", 160 if k < 3 else 50, (GAP_X[g] + (k // 3) * 1.5, WIRE_NEAR - 1.5), '\nposture = "prone"\ngrenades = 2'))
+        # on the path's axis at its head, one behind the other (first written 1.5 m to the side of
+        # the path, inside a strip believed mined: a fault of the file, fixed after the traced seed 1)
+        men.append(("Rifleman", "Sten Mk V" if k < 3 else "Rifle No. 4 Mk I", 160 if k < 3 else 50, (GAP_X[g], WIRE_NEAR - 1.0 - 2.0 * (k // 3)), '\nposture = "prone"\ngrenades = 2'))
     force("Recce and taping parties", (GAP_X[1], WIRE_NEAR - 1.5), 'order = { task = "defend" }\n', men)
     # the firm base
     men = [("PlatoonLeader", "Sten Mk V", 160, FIRM_BASE, '\nposture = "prone"')]
