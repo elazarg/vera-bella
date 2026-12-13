@@ -1441,6 +1441,42 @@ half hours.
   rates: three bands, run first and alone), then the Bangalore breach and the assault on
   the casemates (eleven bands, run once as the rules stand). E13's notes for the measures
   went to T4. Nine agents in flight: E14, E15, E16, I6, K5, N3, O2, T4, U2.
+- **17:58, O2 done in 3 h 01** (`5686630`, `26cd825`, `e893454`, `a3ab7df`, `eb5532e`,
+  `781daa2`; docs/37 §9; ledger H14-H16). **Hearing on by default, measured at last on one
+  commit** (`e91d170`, off against on): 23 of 24 sampled runs differ, every pack with men in
+  it; on 1944, 1916 and 1973 at four runs the bands met go 28 -> 30 of 44 (held-out 9 -> 10
+  of 16), no band leaves its range; Lanzerath's loss ratio 2.64 -> 11.08 (miss -> met), its
+  frontal-phase losses 11.25 -> 3.0 (still out, towards the band); the raid's "party back
+  out" 1.00 -> 0.50, on its band's edge. Two of O1's claims for it were artefacts of a panel
+  across two commits. It stays on; **the napoleonic, 1863 and classical packs and the seven
+  directory packs moved with it and are not measured**. The path through the air is finished
+  and identical where nothing obscures (0 of 23 runs differ): a scenario's `[weather]` is
+  read by men and vehicles, one choice of sight for both. A defect of the old vehicle law
+  found by a drill: two tanks without night sights killed each other at 600 m on a dark
+  night within 5 s (light entered as its square root, with no edge); vehicles now have the
+  men's night edge scaled by the target's size (a tank about 150 m on a dark night, 480 m
+  under the moon). Fog at 450 m: one target of six, at 20:41, against all six by 5:21 in
+  clear air. Vehicles losing a target in smoke is behind a switch, off, unmeasured. 73
+  Easting with the storm read from the scenario: first round through armour 3,025 m -> 315 m
+  (1,000-2,000), Iraqi gun rounds 363 -> 87 (2-15); every band still misses, for the layout
+  (berms that hide a T-72 whole; every crew aboard), not for sensing. Open: a crew does not
+  share what its gunner sees (the T-62's infrared sight never fires at night); identification
+  (§8.11) not started.
+- **The coordinator will not run one of O2's requests**: O2 says its panel of hearing on the
+  napoleonic pack (about 190 CPU-minutes for both sides) was refused by the permission
+  system as a heavy run and asks the coordinator to run it. A run refused to an agent is not
+  run for it by another hand; it is put to the user.
+- **17:59, the coordinator**: `bd2283f` (D4's fits) against `29ca99c`: identical, 5 of 5
+  runs (Little Round Top, the Valley, Maida, hedgerow, 73 Easting; seed 1, 200 s; job 6979
+  on the worker; the first attempt, eleven scenarios on four local cores, was cancelled
+  after 37 minutes for holding the build cores). `tools/stage-pack` (`225700d`): a pack
+  directory with its base packs as a commit has them, for `--pack` runs (E13's hazard).
+- **Started 17:59: O3** surprise, the gap three held-out encounters name (Haukila, Bénouville,
+  the opening range at Rorke's Drift): a body's readiness (who is awake and at his post, the
+  time from alarm to fighting) and identification (perceived, suspected, known hostile: what
+  each permits), sources first, behind switches, then the three encounters in three columns
+  each (the frozen result; readiness stated from the dossier with the switch off; on). Nine
+  agents in flight: E14, E15, E16, I6, K5, N3, O3, T4, U2.
 
 **The plan for the remaining hours** (the log below says what happened):
 
