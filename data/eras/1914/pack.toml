@@ -1,0 +1,47 @@
+id = "1914"
+title = "Stallupönen · First World War · exploratory sector"
+version = 1
+base = "1916"
+sides = ["russia", "germany"]
+[take]
+unit = []
+
+[army.russia]
+name = "Russia"
+doctrine = "german"
+grenade = "Stielhandgranate 15"
+smoke = "Rauchhandgranate"
+
+[army.germany]
+name = "Germany"
+doctrine = "german"
+grenade = "Stielhandgranate 15"
+smoke = "Rauchhandgranate"
+
+[look.army.russia]
+jacket = [151, 141, 99]
+trousers = [151, 141, 99]
+helmet = [151, 141, 99]
+helm = "cap"
+boots = "black"
+kit = "brown"
+pack = "brown"
+source = "Illustrative field colours for distinguishing the samples. Uniforms are approximate."
+
+[look.army.germany]
+jacket = [103, 111, 105]
+trousers = [103, 111, 105]
+helmet = [103, 111, 105]
+helm = "cap"
+boots = "black"
+kit = "brown"
+pack = "brown"
+source = "Illustrative field colours for distinguishing the samples. Uniforms are approximate."
+
+[look.era]
+label = "1914"
+long = "First World War"
+year = 1914
+biome = "summer"
+powder = "smokeless"
+source = "Historical setting. The inherited 1916 rules are a proxy."

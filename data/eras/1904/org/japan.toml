@@ -1,0 +1,37 @@
+[unit.japan_sample]
+army = "japan"
+name = "Japan · sample platoon"
+echelon = "platoon"
+source = "Proxy from 1916/org/german.toml. Same organization on both sides, uncalibrated for this army and year."
+
+[unit.japan_sample.hq]
+behind_m = 0.0
+first_m = -6.0
+step_m = 4.0
+jitter_m = 0.0
+grenades = 4
+members = [
+    { role = "PlatoonLeader", weapon = "Pistole 08", spare = 16 },
+    { role = "PlatoonSergeant", weapon = "Gewehr 98", spare = 60 },
+    { role = "Messenger", weapon = "Gewehr 98", spare = 60 },
+    { role = "Messenger", weapon = "Gewehr 98", spare = 60 },
+]
+
+[unit.japan_sample.squads]
+names = ["I", "II", "III"]
+echelon = "squad"
+spacing_m = 60.0
+formation = "line"
+place_interval_m = 8.0
+jitter_m = 0.0
+grenades = 4
+members = [
+    { role = "SquadLeader", weapon = "Gewehr 98", spare = 60 },
+    { role = "AsstSquadLeader", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+]

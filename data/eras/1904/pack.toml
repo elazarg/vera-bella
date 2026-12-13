@@ -1,0 +1,47 @@
+id = "1904"
+title = "Nanshan · Russo-Japanese War · exploratory sector"
+version = 1
+base = "1916"
+sides = ["japan", "russia"]
+[take]
+unit = []
+
+[army.japan]
+name = "Japan"
+doctrine = "german"
+grenade = "Stielhandgranate 15"
+smoke = "Rauchhandgranate"
+
+[army.russia]
+name = "Russia"
+doctrine = "german"
+grenade = "Stielhandgranate 15"
+smoke = "Rauchhandgranate"
+
+[look.army.japan]
+jacket = [51, 57, 74]
+trousers = [51, 57, 74]
+helmet = [51, 57, 74]
+helm = "cap"
+boots = "black"
+kit = "brown"
+pack = "brown"
+source = "Illustrative field colours for distinguishing the samples. Uniforms are approximate."
+
+[look.army.russia]
+jacket = [147, 138, 108]
+trousers = [147, 138, 108]
+helmet = [147, 138, 108]
+helm = "cap"
+boots = "black"
+kit = "brown"
+pack = "brown"
+source = "Illustrative field colours for distinguishing the samples. Uniforms are approximate."
+
+[look.era]
+label = "1904"
+long = "Russo-Japanese War"
+year = 1904
+biome = "summer"
+powder = "smokeless"
+source = "Historical setting. The inherited 1916 rules are a proxy."

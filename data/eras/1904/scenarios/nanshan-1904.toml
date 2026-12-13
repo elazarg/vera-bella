@@ -1,0 +1,75 @@
+# Experimental sector. All positions, timing and boundaries are assumptions.
+# See docs/research/three-sectors for the sampling protocol and limitations.
+name = "nanshan-1904"
+order = 1904
+status = "wip"
+title = "Nanshan"
+subtitle = "Jinzhou · Liaodong Peninsula · 1904-05-26"
+section = "history"
+group = "Russo-Japanese War"
+summary = "A short ascent on the western part of the Nanshan ridge. Matched 1916 platoon proxies, without the full defensive works."
+biome = "summer"
+sun = { lat = 39.082, lon = 121.701, date = "1904-05-26", time = "08:00", utc_offset_h = 8, north_deg = 0 }
+
+[gallery]
+limit_s = 1800
+seeds = 1
+
+[map]
+size_m = [1200, 1200]
+cell_m = 4
+height_file = "terrain/nanshan.toml"
+relief = "open_field"
+
+[[force]]
+label = "Japan · 1"
+unit = "japan_sample"
+name = "Japan · 1"
+at = [475, 885]
+facing = "south"
+briefed = true
+order = { id = 1000, task = "assault", obj = [475, 553] }
+
+[[force]]
+label = "Japan · 2"
+unit = "japan_sample"
+name = "Japan · 2"
+at = [675, 885]
+facing = "south"
+briefed = true
+order = { id = 1010, task = "assault", obj = [675, 553] }
+
+[[force]]
+label = "Russia · 1"
+unit = "russia_sample"
+name = "Russia · 1"
+at = [475, 553]
+facing = "north"
+briefed = true
+order = { id = 1100, task = "defend" }
+
+[[force]]
+label = "Russia · 2"
+unit = "russia_sample"
+name = "Russia · 2"
+at = [675, 553]
+facing = "north"
+briefed = true
+order = { id = 1110, task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "japan"
+objective = [600, 553]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

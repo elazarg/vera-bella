@@ -1,0 +1,24 @@
+id = "1811"
+title = "Barrosa · Peninsular War · exploratory sector"
+version = 1
+base = "napoleonic"
+sides = ["british", "french"]
+[take]
+formed = ["kempt_light", "leger_battalion"]
+mounted = []
+
+[army.british]
+name = "British Army"
+doctrine = "british"
+
+[army.french]
+name = "French Army"
+doctrine = "french"
+
+[look.era]
+label = "1811"
+long = "Peninsular War"
+year = 1811
+biome = "summer"
+powder = "black"
+source = "Historical setting. The inherited napoleonic rules are a proxy."

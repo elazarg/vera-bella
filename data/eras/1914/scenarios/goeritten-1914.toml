@@ -1,0 +1,100 @@
+# Experimental sector. All positions, timing and boundaries are assumptions.
+# See docs/research/three-sectors for the sampling protocol and limitations.
+name = "goeritten-1914"
+order = 1914
+status = "wip"
+title = "Stallupönen"
+subtitle = "Göritten · East Prussia · 1914-08-17"
+section = "history"
+group = "First World War"
+summary = "An encounter outside Göritten on rolling farmland. Both samples use the same 1916 platoon proxy."
+biome = "summer"
+sun = { lat = 54.585, lon = 22.609, date = "1914-08-17", time = "12:00", utc_offset_h = 1, north_deg = 0 }
+
+[gallery]
+limit_s = 1800
+seeds = 1
+
+[map]
+size_m = [1200, 1200]
+cell_m = 4
+height_file = "terrain/goeritten.toml"
+relief = "open_field"
+
+[[map.vegetation]]
+label = "Field margins (illustrative)"
+where = "x < 345 || x > 855"
+kind = "brush"
+height_m = 1
+extinction = 0.04
+
+[[force]]
+label = "Russia · 1"
+unit = "russia_sample"
+name = "Russia · 1"
+at = [420, 445]
+facing = "north"
+briefed = true
+order = { id = 1000, task = "assault", obj = [420, 600] }
+
+[[force]]
+label = "Russia · 2"
+unit = "russia_sample"
+name = "Russia · 2"
+at = [600, 445]
+facing = "north"
+briefed = true
+order = { id = 1010, task = "assault", obj = [600, 600] }
+
+[[force]]
+label = "Russia · 3"
+unit = "russia_sample"
+name = "Russia · 3"
+at = [780, 445]
+facing = "north"
+briefed = true
+order = { id = 1020, task = "assault", obj = [780, 600] }
+
+[[force]]
+label = "Germany · 1"
+unit = "germany_sample"
+name = "Germany · 1"
+at = [420, 755]
+facing = "south"
+briefed = true
+order = { id = 1100, task = "assault", obj = [420, 600] }
+
+[[force]]
+label = "Germany · 2"
+unit = "germany_sample"
+name = "Germany · 2"
+at = [600, 755]
+facing = "south"
+briefed = true
+order = { id = 1110, task = "assault", obj = [600, 600] }
+
+[[force]]
+label = "Germany · 3"
+unit = "germany_sample"
+name = "Germany · 3"
+at = [780, 755]
+facing = "south"
+briefed = true
+order = { id = 1120, task = "assault", obj = [780, 600] }
+
+[outcome]
+kind = "meeting"
+attacker = "russia"
+objective = [600, 600]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

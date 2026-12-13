@@ -1,0 +1,64 @@
+# Experimental sector. All positions, timing and boundaries are assumptions.
+# See docs/research/three-sectors for the sampling protocol and limitations.
+name = "barrosa-1811"
+order = 1811
+status = "wip"
+title = "Barrosa"
+subtitle = "La Loma del Puerco · Cádiz · 1811-03-05"
+section = "history"
+group = "Peninsular War"
+summary = "A British ascent toward the French on the hill. Two companies each using period formations. The wider allied battle is outside this scene."
+biome = "summer"
+sun = { lat = 36.333, lon = -6.153, date = "1811-03-05", time = "13:00", utc_offset_h = 0, north_deg = 0 }
+
+[gallery]
+limit_s = 1800
+seeds = 1
+
+[map]
+size_m = [1200, 1200]
+cell_m = 4
+height_file = "terrain/barrosa.toml"
+relief = "open_field"
+
+[[map.vegetation]]
+label = "Pine wood fringe (schematic)"
+where = "x < 375"
+kind = "forest"
+height_m = 10
+extinction = 0.05
+
+[[force]]
+label = "Dilkes · British sample"
+formed = "kempt_light"
+companies = 2
+per_row = 2
+at = [550, 566]
+facing = "north"
+order = { task = "assault", to_y = 856 }
+
+[[force]]
+label = "Ruffin · French sample"
+formed = "leger_battalion"
+companies = 2
+per_row = 2
+at = [550, 856]
+facing = "south"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = [550, 856]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true
