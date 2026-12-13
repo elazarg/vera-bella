@@ -1,0 +1,46 @@
+# What the viewer draws for this pack (render/SCHEMA.md "meta.look"): presentation only, read by
+# the replay export, by no rule. Shapes from the viewer's fixed lists, colours named
+# (render/catalogue/colours.json) or [r, g, b]; "plausible": not checked against a source.
+
+[look.era]
+label = "1944 (British)"
+long = "North-West Europe 1944: British and Commonwealth infantry"
+year = 1944
+powder = "smokeless"
+biome = "summer"
+long_m = 1.13
+bayonet_m = 0
+carry = "port"
+source = "Normandy in early June (the scenario's date and place); the Rifle No. 4 Mk I 1.13 m overall ([WP] Lee-Enfield, C)"
+
+[look.army.british]
+jacket = "khaki"
+trousers = "khaki"
+lower = "khaki"
+boots = "black"
+helmet = "khaki"
+helm = "m1"
+kit = "khaki"
+pack = "none"
+source = "plausible: the Denison smock (camouflage, drawn khaki) over khaki serge battledress trousers, anklets, the rimless airborne steel helmet (drawn as the nearest shape on the list), 37-pattern webbing; the men at the canal bridge had blackened faces and no large packs ([FOW], C)"
+
+[look.army.german]
+jacket = "field_grey"
+trousers = "field_grey"
+lower = "black"
+boots = "black"
+helmet = "field_grey"
+helm = "stahl"
+kit = "black"
+pack = "none"
+source = "plausible: the M40-pattern field-grey uniform and the M35/40 steel helmet of a 1944 coast-defence infantryman"
+
+[look.platform."Hotchkiss H39 (f)"]
+shape = "turreted"
+paint = "field_grey"
+source = "plausible: a small French light tank with a cast turret, repainted in German service"
+
+[look.wall.timber]
+shape = "timber"
+colour = "wood"
+source = "plausible: the gliders' plywood fuselages lying where they stopped (the scenario's timber bodies)"

@@ -37,6 +37,24 @@ represented once before any run:
 | Where the PIAT was: T-junction or by the café | ~30 m east of the junction, on the bridge road | the detailed memories agree on the junction (dossier) |
 | German losses; prisoners | not represented: held out | — |
 
+**The claims table** (docs/18 §4: what sets the scene; the claims that test it are the bands, held
+out, in validation.toml). Sources as docs/43 §10.2; status: attested (A), inferred (I), authored (Au).
+
+| Claim | Source (creator, date) | Status | Competing reading | Sets in the simulation |
+|---|---|---|---|---|
+| Glider 91 at rest at 00:16 | Fowler 2010 p. 35; the stele | A (C) | 00:15-00:25 (§1 disputes) | t = 0, `sun.time` |
+| 92 a minute after 91, 93 half a minute later | war diary WO 171/1357 Appx A (unit, June 1944) | A | the steles 00:17, 00:18 | the hold on 24 and 14 Pln's orders (60 s, 90 s) |
+| Gliders 43 m, 80 m and ~44 m from the bridge's east end | By Air to Battle (HMSO 1945) "forty-seven yards"; the steles (modern) | I | 18-67 m | the three load places |
+| Loads: one platoon (21-22) + 5 sappers a glider, Howard and a signaller in 91 | Op Order No 1 §14 as repr. by Fowler; Fowler pp. 21-25 roll | A (as repr.) / C | Howard's "150 men and 20 odd sappers" (whole force) | 3 x 22 + 2 + 15 men |
+| Tasks: 25 Pln across, 24 Pln the east-bank trenches, 14 Pln to reinforce on the west bank, sappers to the bridge | WO 171/1357 Appx A; Op Order No 1 | A | "each glider load could do any task" (Fowler pp. 13, 49) | the orders; `briefed = true` |
+| Garrison about 50 for both bridges, two sentries a bridge awake, the rest asleep or dozing | Op Order No 1 §1(a) as repr.; Fowler p. 13 | A (as repr.) / C | none | 26 men: 2 standing, the rest lying at posts and in covered holes (no alert state) |
+| Four to six LMG for both bridges, an MG bunker east, an MG west | Op Order No 1; Fowler pp. 13, 29-31 | A / C | type not stated | two MG 42 (D) |
+| Conscripts with German NCOs, a static division | Fowler p. 13 | C | none | quality `green` (D) |
+| Full moon, patchy cloud | By Air to Battle pp. 5, 76; docs/43 §10.3 | B | the moonlight's level under cloud | `light = "moon"` |
+| 17 Pln and the one working PIAT to the T-junction | Fowler pp. 43-44; WO 171/1357 | C / A | "near the café" (By Air to Battle p. 77) | 17 Pln at the east edge, moving at 900 s, defending 30 m from the junction |
+| Two or three vehicles from the west within an hour | WO 171/1357; By Air to Battle; Ellis | A / B | type and time disputed (§1) | three H39 at 3,540 s |
+| The canal passable only by the bridge | the ground (a ship canal) | A | none | the trough and the unclimbable wall (§2) |
+
 **What E13 changed before freezing** (2026-12-13; faults of the file, found by `rb check-pack`, the
 scenario never having loaded): the two MG pits were written as `[[map.trench]] mg_pit = ...` (now
 `[[map.mg_pit]] at = ...`, the same places); five `move` orders lacked the `formation` the reader
@@ -80,7 +98,55 @@ the south, under patchy cloud). No scripted flare.
 
 ## 3. The pack: what it states and what it takes
 
-(filled in from `rb check-pack` below)
+`rb check-pack` (RB_WIP=1, on af8d7d1 with that commit's 1944 beside it): ok; the pack **states 11
+entries with 119 numbers and takes 147 entries with 3,331 numbers** from 1944 (doctrine 1+3, unit
+1+1, round 1+22, weapon 4+17, throwable 1+4, role 0+22, load 0+9, physique 0+3, params 0+1, platform
+0+12, the field defaults 0+30). The scenario fields 139 men (107 British: three platoons of 22, Coy HQ 2, 15 sappers, 17 Pln
+with the PIAT team 24; 26 German infantry; the three H39s' crews of 2) and states its ground, places, orders and times itself (that is the encounter,
+not the army). Against E8 (1982 on 1973) and E11 (1940 on 1944) this is the smallest pack so far:
+one army's small arms and one platoon table.
+
+What it states, each with grade and source in the file:
+- **Weapons** (weapons.toml): Rifle No. 4 Mk I, Bren Mk II, Sten Mk V, PIAT (engineering figures C
+  from Wikipedia, the rest D as the base's estimates for the same kind of weapon); the PIAT's bomb
+  as a round (pack.toml: 100 mm penetration C, fragments D); the No. 36M Mills grenade (C).
+- **The army record** `[army.british]` (grenade No. 36M; smoke: the base's M8 HC as a stand-in, D).
+- **The airlanding rifle platoon** `[unit.british_airlanding_platoon]` (22 men: HQ 4, three sections
+  of 6 with a Bren each; ammunition from one man's memory, D).
+- **A doctrine name** `[doctrine.british]`, `parent = "1944:us"`: no key restated (no British
+  manual of 1944 was read; the US 1944 drill tables stand, D "carried over").
+
+What it had to **restate without a difference** (for D4, one value per thing; docs/06 §3.13):
+- `[army.german]` (org/german.toml): identical to 1944's (name, doctrine, grenade, smoke). An army
+  record is not inherited from a base (an army is never inherited, so that a pack does not field
+  armies it did not mean to); a pack on 1944 that fights the 1944 German army must copy it. Wanted:
+  `take.army = ["german"]` or armies inherited unless dropped (as units are).
+- `[drop] unit = ["us_platoon"]`: the base's US platoon table has to be dropped, because it names an
+  army the pack does not field; the mirror of the item above.
+- The **.303 Mk VII cartridge** (bullet 11.28 g, 744 m/s, BC 0.47): the same figures as the 1916
+  pack's SMLE Mk III and Hotchkiss Mk I, stated a third and fourth time here (rifle and Bren), with
+  the rifle's dispersion 0.30 mrad against the SMLE's 0.35 (both D: a twin pack-lint will list).
+  1944-british cannot take from 1916 (not its base). Wanted: cartridges (or rounds) as entries a
+  weapon names (`cartridge = ".303 Mk VII"`), in a shared library pack, so a cartridge has one value
+  across 1916, 1944-british and any later Commonwealth pack.
+- The **Mills grenade**: the No. 36M here and the 1916 Mills No. 5 are one body (765 g) with a
+  different fuse (4 s against ~5 s): a sourced difference, but the body is stated twice.
+- The MP 40's figures borrowed as the Sten's estimates (dispersion, BC, stoppages), the BAR's as the
+  Bren's (dispersion, reload), the MG 42's as the Bren's barrel figures: not restatements of a value
+  but the same estimate for the same kind of weapon (as E11 did): a class default (`[defaults.smg]`)
+  would say it once.
+
+What a builder of the next British or Commonwealth encounter inherits (Outpost Snipe, October 1942;
+Ortona, December 1943): stand on `1944-british` (or copy its four weapons until a library exists):
+the rifle, Bren, Sten and PIAT (Ortona: yes; Snipe: the rifle and Bren; the Sten Mk II's mass, C,
+is in the Sten's source line); the Mills grenade; the army record; the platoon table (cut to the
+airlanding loads: an infantry platoon of 1942-43 is 3 sections of 10 and an HQ with the 2-inch
+mortar and the Boys or PIAT: restate the table, not the weapons). What it does not have and Snipe
+needs: the 6-pounder anti-tank gun and the Universal Carrier as platforms, the German and Italian
+armour of 1942 (the 1944 pack has the Pz IV and StuG; not the M13/40 or the Pz III), desert ground
+(biome `desert` exists in the viewer). Ortona needs the Canadian army as a second army record on the
+same tables (an army is a name, a doctrine and two grenades: cheap), mouse-holing through walls
+(K5's openings) and the German Fallschirmjäger as a quality or doctrine difference.
 
 ## 4. What the files could not say (findings for the owners of the mechanisms)
 
@@ -99,6 +165,32 @@ the south, under patchy cloud). No scripted flare.
   overhead cover stands in (K4's buildings with loopholes landed during this work: not used, to
   keep the first run on the frozen file).
 
-## 5. The first result
+## 5. The first result (held out)
 
-(to be written after the runs)
+### 5.1 One seed, traced (seed 1, 1,800 s, at af8d7d1; job 6256)
+
+What the orders do, and what a viewer sees that is wrong, in plain words:
+
+- **The garrison is awake at once.** A sentry gives the alarm at 1 s and his first shot, at 2.5 s,
+  hits a man of 25 Pln at 68 m by moonlight. The German platoon leader, lying at his post, throws
+  a grenade at 2 s and kills Lt Brotheridge at 2 m at 18 s (the record: the first fire came as 25
+  Pln reached the bridge, tens of seconds after the landing, the noise taken for a falling bomber).
+- **Nobody rushes the bridge.** At the first shot every section leader shouts "get down"; the
+  platoon's assault becomes the 1944 deliberate attack of the inherited drill: one section is sent
+  to a support-by-fire position 220 m away (663, 622) and the others hold "waiting for the signal"
+  that never comes, because the support section is pinned. 25 Pln lies 50 m from the east end for
+  the whole 30 minutes; 24 and 14 Pln likewise 60-110 m out. No British man is on the west bank
+  at 1,800 s; 6 Germans are still able within 70 m of the bridge's middle. The west bank is
+  fought over only by the sappers and, from 23 min, by 17 Pln, which walked into the fight on its
+  way to the junction.
+- **The vehicles fire an hour early** (a fault of the file): the three H39s, waiting halted 230 m
+  south-west of the junction for their move at 3,540 s, machine-gun 14 Pln and the sappers on the
+  east bank from 500 m at 81-105 s and kill 14 Pln's officer. They were not on the field before
+  ~01:15.
+- **Prisoners are shot by their own side**: the German platoon leader gives himself up at 22:38 and
+  is hit at 4 m by a German rifleman of the east shelter at 23:02 (a captive among his captors
+  is not told from them; I6).
+
+Totals at 1,800 s: British 6 killed, 11 incapacitated, 15 wounded alive; German 3 killed, 10
+incapacitated, 4 gave themselves up. 52.6 s of wall a run of 1,800 s (34 simulated s a second).
+

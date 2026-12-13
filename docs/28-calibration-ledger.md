@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 73 |
-| sourced | 88 |
-| queued | 50 |
-| suspect | 34 |
-| **total** | **245** |
+| general | 75 |
+| sourced | 104 |
+| queued | 49 |
+| suspect | 36 |
+| **total** | **264** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 84 of 245.)
+Queued and suspect together: 85 of 264.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -256,7 +256,8 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | H11 | rb-senses `optics` eye curve: threshold 0.01 (SMOKE_CONTRAST_INF), 1.72 cycles/mrad at full contrast (f0 0.373); FLIR1 curve f0 0.84 c/mrad, thr0 0.0033 K, cap 6 | one value | C (20/20 acuity), B (Howe's two points, fitted exactly), D (cap) | Howe 1993 §2.5 (3.8 km / 3.1 km recognition of an M60 front) | Howe's calibration (FLIR); the eye from acuity | everywhere | sourced |
 | H12 | rb-senses `optics` target contrasts: visible 0.4 (man, vehicle); thermal vehicle running 10 K, at rest 1.25 K, man 5 K | one value | C (0.4: Soviet sight rating), B (1.25 K Howe), D (10 K, 5 K) | docs/42 §1.2; Lute (IDA D-1110) "Virtually all of them showed hot" | sources | everywhere | sourced (D figures) |
 | H13 | rb-senses `DUST_THERMAL_RATIO` 0.5 (thermal over visible extinction of wind-raised dust) and the other ratios of `Obscurant` | one value | B (neutral rain, fogs, haze: ARL-MR-35, TACOM TR 12685), D (dust 0.5: middle of 0.4-0.7) | docs/42 §1.1 | sources (before the 73 Easting storm run) | everywhere | sourced (dust D) |
-| H14 | rb-senses `WEATHER_VIS_M`, `WEATHER_OBSCURANT`, `WEATHER_SGR` (interim pack keys for the scenario's visibility) | 0 (clear), haze, 3 | B (SGR table) | V&J 2004 Table 8.1 | — | no pack sets them; a scratch pack for the 73 Easting storm variant | queued (to the scenario's `[weather]`, docs/37 §8.5, R1) |
+| H14 | rb-senses `WEATHER_VIS_M`, `WEATHER_OBSCURANT`, `WEATHER_SGR` (interim pack keys for the scenario's visibility) | 0 (clear), haze, 3 | B (SGR table) | V&J 2004 Table 8.1 | — | no pack sets them; since O2 the scenario's `[weather] visibility_m / obscurant / sgr` is read first (`optics::Atmosphere::of_world`); `WEATHER_SGR` 3 stays the default when a scenario gives no `sgr` | sourced (the scenario keys replace the interim ones) |
+| H15 | rb-senses `optics::best_sight`: a crewman's best sight on the bearing (score gain x sqrt(light), the vehicle law's factor), read by the person look as by the vehicle look; a man is seen through a thermal sight at `DT0_MAN_K` 5 K; 1973 T-55 / T-62 gunner's second port `ir-tpn1-l2` (TPN-1 with the L-2G, 800 m, 5.5x) | one rule; per platform (data) | A (FM 100-2-3: 800 m), C (5.5x), D (the score) | docs/37 §8.3, §9; docs/42 §1.3 | unit tests (old `port_mag` in clear air; the night sight wins only in the dark); drill-sight-night-ir | everywhere (identical by day with plain sights: test and fingerprint) | sourced |
 
 ### Pack defaults and inheritance (how it works today, and what it would take)
 
@@ -497,7 +498,7 @@ fitted.
 
 | ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
 |---|---|---|---|---|---|---|---|
-| K1 | rb-data `scenario.rs` `WALLS_BLOCK_DEFAULT` (`[map] walls_block`) | true; `false` needs `walls_block_reason` | — (a rule: a wall a man cannot pass is physics) | docs/36 §1-§4; what crosses is the wall's own `climb_s` (S5b) and a vehicle's `wall_pass` | measured on the eleven files that left it out (docs/36 §10) | every scenario file | general |
+| K1 | rb-data `scenario.rs` `WALLS_BLOCK_DEFAULT` (`[map] walls_block`) | true; `false` needs `walls_block_reason` | — (a rule: a wall a man cannot pass is physics) | docs/36 §1-§4; what crosses is the wall's own `climb_s` (S5b) and a vehicle's `wall_pass` | measured on the sixteen files whose walls it turns on (the CQB beds, Omaha Dog White, Little Round Top and -real, agincourt-centre, approach and six drills; the eleven of S13 already blocked): docs/36 §12 (K5) | every scenario file | general |
 | K2 | rb-data `OPENINGS_DEFAULT` (`[map.openings]`, a building's `openings`) | door 1.0 m, one per 40 m of outline; window 1.0 m every 4 m, sill 0.9 m | D | the usual ground floor of a European farmhouse (W1, docs/36 §5) | no battle yet (drill-kit-ground) | `[[map.building]]` entries only | general (default of a new construct) |
 | K3 | rb-data `LOOPHOLE_DEFAULT` (a building's `loophole`, `[[map.loophole]]`) | sill 1.3 m, 0.3 m high, 0.2 m wide | D | K3's proposal (docs/11 §7); loopholes "as high as a man's chest" (Hougoumont, Rorke's Drift accounts) | no battle yet | loopholes only | general (default of a new construct) |
 | K4 | rb-core `terrain::WADE_FOOT` (`[[map.water]] depth_m`) | speed factor 1.0 at 0, 0.9 at 0.2 m, 0.72 at 0.5, 0.5 at 0.9, 0.25 at 1.3, 0.05 past 1.5 m | D (C for waist depth) | aquatic walking at a self-selected pace ~0.5-0.7 m/s against 1.2-1.4 on land (Masumoto et al. 2004; Barela et al. 2006); fording limit ~1.2 m with equipment (FM 90-13) | no battle yet (drill-kit-ground) | water entries only | general (default of a new construct) |
@@ -539,6 +540,23 @@ vehicles_lost, vehicle_exchange_ratio, defender_kill_range_p50 and p10). Fits wi
 source says fitted or tuned, not on what): 1944 `us.tank.ap_range_m` (and the German, 1940
 Finnish and Soviet doctrines that take it), 1863 `horse.union_troop.recovery_k`.
 
+### 8k. The 1944-british pack, Bénouville (E12/E13, docs/51)
+
+Built from sources before the first run of `benouville-canal-bridge`; nothing fitted. Everything
+not listed is inherited from 1944 with its rows.
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| B1 | `1944-british` weapons "Rifle No. 4 Mk I": .303 Mk VII 11.28 g at 744 m/s, BC 0.47, 10 rounds, 1.5 s, 4.11 kg | one entry | C (v0, mass, capacity, rate) / D (BC, reload, zero) | Wikipedia Lee-Enfield, read 2026-12-12; the 1916 SMLE's figures | sources | 1944-british | sourced (the cartridge restated from 1916: docs/51 §3) |
+| B2 | `1944-british` weapons "Bren Mk II": 28 rounds, 510 rpm, 11.3 kg; dispersion and reload as the BAR, barrel figures as the MG 42 | one entry | C / D | Wikipedia Bren light machine gun | sources | 1944-british | sourced (D: the borrowed estimates) |
+| B3 | `1944-british` weapons "Sten Mk V": 9 mm at 365 m/s, 32 rounds, 550 rpm, 3.9 kg; the MP 40's estimates | one entry | C / D | Wikipedia Sten | sources | 1944-british | sourced (D: mass, dispersion) |
+| B4 | `1944-british` weapons "PIAT" and round "PIAT bomb": 1.13 kg at 76 m/s, 100 mm, reload 15 s, dispersion 4 mrad | two entries | C (mass, speed, penetration) / D (reload, dispersion, filling, fragments) | Wikipedia PIAT; Fowler 2010 p. 43 | sources | 1944-british | sourced (D: no trial report reached; the docs/43 §10.8 wish) |
+| B5 | `1944-british` throwable "No. 36M Mills": 765 g, 4 s from the release, 27 m | one entry | C | Wikipedia Mills bomb | sources | 1944-british | sourced |
+| B6 | `1944-british` org: airlanding platoon of 22 (HQ 4, 3 sections of 6, one Bren each), rifles 100 spare, Sten 160, Bren 168, 6 grenades; spacing as the US table | one table | C (loads, weapons) / D (split, ammunition, spacing) | Fowler 2010 pp. 21-25 (Edwards' roll), p. 25 (Clark) | sources | 1944-british | sourced (D: split) |
+| B7 | `1944-british` doctrine "british" `parent = "1944:us"`, no key restated; army smoke M8 HC stand-in | doctrine, army record | D | none (no British manual of 1944 read) | none | 1944-british | suspect (the US 1944 drill tables stand for the British) |
+| B8 | `benouville-canal-bridge` garrison: 26 men, quality green, lying in cover at their posts (no alert state), 2 MG 42; 3 H39 at 3,540 s | scenario | A/C (about 50 for two bridges, 2 sentries, 2-3 vehicles) / D (the split, the MG type, green, the vehicle type) | WO 171/1357 Appx A; Op Order No 1 as repr.; Fowler p. 13; By Air to Battle p. 77 | sources | that scenario | sourced (D: green as the lowest preset for a static division) |
+| B9 | `benouville-canal-bridge` the canal as a 3 m unclimbable wall in an 8 m, 3.2 m trough; the gliders as timber walls | scenario | D | docs/51 §2 (OSM, Fowler p. 13) | none (a stand-in for water that stops a man) | that scenario | suspect (stand-in until water refuses a man without a ford) |
+
 ### 8l. Fits named, fits that stay with their value; what a pack on a base states (D4, 2026-12-13; docs/06 §3.14)
 
 | ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
@@ -548,6 +566,20 @@ Finnish and Soviet doctrines that take it), 1863 `horse.union_troop.recovery_k`.
 | W13 | `fit_on` written: napoleonic `british`, `french` `close_order.cover_losses` 0.1 (and `nassau` by parent) | unchanged | T | "estimate, tried on hougoumont-1815-wall only (docs/07 §11.8)" | hougoumont-1815-wall (fitted bands only) | napoleonic | suspect |
 | W14 | `fit_on` written: 1879 `Trade musket` `dispersion_mrad` 8.5 | unchanged | T | "the napoleonic pack's Brown Bess, fitted to Scharnhorst's wall trials" | trial: Scharnhorst 1813 wall and panel | 1879 | sourced (a trial, not a battle) |
 | W15 | rb-data `unfit_restated`: a child doctrine's record stated with a value and no `fit_on` does not carry its parent's `fit_on` | provenance only | - | docs/06 §3.14 | before: the Syrian and 1991 Iraqi `ap_min_p` (their own 0.55) and the 1863 `confederate_march` pace (its own 1.07) reported the parent's fit | all packs | general (no value a run reads changes) |
+
+### 8m. Engineers' work as rates (X1/X2, 2026-12-12/13; docs/20 §10-§14)
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| E1 | 1944 `[[tool]] probe`: `m2_per_man_h`, `party_max`, `night_factor` (replaces `speed_mps` 0.02) | 5 m²/man-h, 11, 0.67 | B (rate) / A (party) / C (night) | FM 5-34 (1962) T.19 p. 70 (16-22 man-h per 100 m of footpath); FM 5-31 (1943) para 43.12; FM 5-35 (1941) T.XCI | sources; checked (not tested) on drill-mine-probe-path, whose band is drawn from the same table (fitted) | 1944 (and 1944-british by base) | sourced |
+| E2 | 1944 `[[tool]] SCR-625 mine detector`: `m2_per_man_h`, `party_max`, `night_factor` (replaces `speed_mps` 0.04) | 11 m²/man-h, 11, 0.67 | B / C (party) / C | FM 5-34 (1962) T.19 (27-33 man-h per 100 m of a 3.65 m lane, detector assisted by probing) | sources | 1944 | sourced |
+| E3 | rb-sim `kernel/engineering` `PROBE` (a man probing his own way, bayonet; was `PROBE_MPS` 0.03 m/s) | 5 m²/man-h alone, night 0.67 | B / C | as E1 | sources | all packs | sourced |
+| E4 | rb-sim `PARTY_M` / `PARTY_UNIT_M` (idle engineers within this of the lane count in its party; of the clearer's own unit), `NIGHT_LIGHT` 0.125 to `DAY_LIGHT` 0.5 linear | 15 m / 50 m; 0.125-0.5 | D | estimates (FM 5-31's party; LIGHT_MOON) | drill-mine-probe-path seed 1 (the party in line, then in file, did not count: docs/20 §14) | all packs | sourced (D: estimates) |
+| E5 | rb-sim: a found mine stops the clearing man for `lift_s` only when he is alone; with a mate at the lane the lift is in the party rate | rule | A (rule) | docs/42 §26.4 rule 3; FM 5-31 para 43.12 (two lifters) | sources | all packs | general |
+| E6 | 1916 `[[shell_cut]] 18-pdr HE` `area_m2` | 1.4 -> 0.1 m² a round | D (from A quotations) | June 1916 artillery notes (AWM RCDIG0000613): "practically no effect"; Hist. Min. Munitions X pt II p. 5 (docs/42 §4.1); 1.4 was shrapnel's [SS98] | sources (drill-wire-shelling-1916 held out: 28.6 -> see docs/20 §14) | 1916 | sourced (D) |
+| E7 | 1944 `[[shell_cut]] 105 mm HE M1`, `10.5 cm FH 18 HE` `area_m2` | 8.0 / 7.0 -> 1.5 m² a round | D | French 1917 instantaneous HE 75 mm 0.6-1.25, 155 mm 2.1-5.0 (AWC Doc. 696 T.I); FM 6-40 (1945) par. 18 "poor" | sources | 1944 | sourced (D) |
+| E8 | rb-sim `shell_cut`: cuts in a belt of a kind add up per strip of front one gap wide; a lane opens when they reach the depth (was a whole lane per round with chance area / (gap × depth)) | rule | A (form) | [SS98] "6 rounds a yard of front" (a rate per front); docs/42 §4.1 "practically no effect" | drill-wire-shelling-1916 (held out; the form, not a number) | packs with `[[shell_cut]]` (1916, 1944) | general |
+| E9 | 1916 `[[tool]] Bangalore` `gap_m` | 3.0 -> 3.1 m | C | the line-charge law L/m = W²·c·d (PDAW-36 para 76, p. 105: ~3 kg/m opens 3-5 m) for 1.85 kg/m | sources | 1916 | sourced (C) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
