@@ -1,0 +1,242 @@
+# merville-paths: sub-slice A of the Merville Battery, 6 June 1944: the recce party
+# and half the taping party make paths by hand through the minefield to the inner wire, no detector,
+# no tape, by night.
+# Built by tools/gen/1944-merville/gen.py (docs/56-merville-1944.md); dossier docs/43 §14 (B5, written
+# blind to the model). Sources as docs/43 §14.2: [WD] 9 Para Bn war diary WO 171/1242 (A); [OO] Op Order
+# No 1 with Appx A (battery, from air photographs) and Appx B (the drill) (A as plan and intelligence);
+# [CO] the CO's report, Appx 'A' to [WD] (A); [PAR] Parry's report (A); [ELL] Ellis I pp. 154-155 (B);
+# [BATB] By Air to Battle pp. 83-85 (B); [SMI] Smith's account as reproduced (D); [PA] Pegasus Archive (C).
+# Held out (validation.toml, not read here): the times, losses, paths, gaps, prisoners.
+#
+# Frame: [0, 0] at 49.263903 N, 0.201695 W, +x east, +y north, 900 x 800 m. Ground flat (docs/56 §2):
+# no elevation file (the battery stands on flat farmland ~15-20 m above the sea; SRTM would add
+# modern trees and buildings, and the ~400 bomb craters of 19-20 May, "the largest being approx 60 ft
+# in diameter" ([OO]), are in no data set and the format has no crater field: not represented).
+#
+# What and when: t = 0 at the outer cattle fence, cut (not timed: the recce party dropped 00:20, the
+# bombing at 00:30 nearly hit it, it walked ~2,400 yd; the dossier's slice A starts 01:00, taken as t = 0),
+# to 04:00 when the battalion's O group met at the lay-up (10,800 s).
+#
+# Forces (docs/43 §14.4): the recce (Troubridge) party, Maj Smith and CSMIs Miller and Harold, "no
+# detector" ([OO] para 17; [SMI]); "Half the Taping party got away fairly easily, but without tape"
+# ([CO], A): of "1 Off and 8 ORs", four here (an officer and three). The plan ([OO] Appx A, A): the
+# taping party "to clear lanes 4 ft wide through the minefields to each intended gap", three gaps
+# planned. Represented: the recce party makes one path to Smith's first gap (on the track) and the
+# taping party two, to the other two (docs/56 §1); one man of each party probes with his bayonet (the
+# pack's `probe`: 0.9 m lane, 5 m2 a man-hour of the party, B; night 0.67, C), the others are his party
+# (role Engineer: the breaching billet, no sapper skill in the model; docs/20 §13).
+# Garrison: only the post nearest the paths is fielded: the 20 mm flak position "Not more than thirty
+# yards" inside the wire from Smith at the wire ([SMI], D), as two men at their post with rifles (the
+# gun itself has no model in 1944). The rest of the garrison (120-200, [BDE]/[CO]) is not on the map in
+# this sub-slice: no source says any of it saw or fired on the parties.
+name = "merville-paths"
+order = 22
+status = "wip"
+title = "Merville Battery: the paths, 6 June 1944"
+subtitle = "Merville · 6 June 1944 · paths by hand through a minefield at night"
+section = "history"
+group = "Night"
+summary = "Merville, 6 June 1944, 01:00-04:00: seven paratroopers without detectors or tape feel three paths through a minefield 100 yd deep to the battery's inner wire"
+look_for = "Three small parties at the cut cattle fence crawl into the minefield, one man in front of each feeling the ground with his bayonet. In the record the paths were made without a casualty, the parties lay up at the inner wire, and the battalion came up at about 04:00. Work in progress: see docs/56."
+wind = [0, 0]   # ~25 mph gusting 30 at take-off ([SMI], D); no ground wind recorded for the battery: still
+sun = { lat = 49.2695, lon = -0.1975, date = "1944-06-06", time = "01:00", utc_offset_h = 2, north_deg = 0 }
+# Light: the moon ~99 % lit, high in the south-west (docs/43 §14.3), above "10/10ths at 1,000 feet"
+# of cloud ([BATB] p. 84, a glider pilot, B): full moonlight 0.2 lux cut to ~0.02 lux by an overcast
+# (D: thick stratus passes ~10 %, estimate; what would source it: a 1944 lux table under cloud),
+# mapped on rb-senses LIGHT_ANCHORS: 0.076 (between `moon` 0.125 and `dark_night` 0.04).
+light = 0.076
+
+[gallery]
+limit_s = 10800
+seeds = 1
+
+[points]
+battery = [338.1, 621.3]          # OSM relation 5206803, 49.26949 N, 0.19704 W
+casemate_e = [354.8, 656.9]       # OSM way 188104765
+casemate_2 = [291.6, 642.4]       # OSM way 262987421
+casemate_3 = [243.0, 635.7]       # OSM way 262987438
+casemate_w = [221.2, 589.0]       # OSM way 262987442
+firm_base = [580.8, 333.3]        # derived from grid 158773-159774, +-150 m (docs/43 §14.3)
+gap_1 = [448.1, 541.3]            # on the track ([SMI], D)
+gap_2 = [512.1, 541.3]            # ~70 yd right, by the telegraph pole ([SMI], D)
+gap_3 = [576.1, 541.3]            # ~70 yd right again ([SMI], D)
+
+[map]
+size_m = [900, 800]
+cell_m = 4
+relief = "open_field"
+
+[[map.wire]]
+label = "inner wire, south face: Dannert concertina 15 ft thick, 5 ft high ([CO] A; place D)"
+kind = "concertina"
+depth_m = 4.57
+from = [88.1, 541.3]
+to = [588.1, 541.3]
+
+[[map.wire]]
+label = "inner wire, east face: Dannert concertina 15 ft thick, 5 ft high ([CO] A; place D)"
+kind = "concertina"
+depth_m = 4.57
+from = [588.1, 541.3]
+to = [588.1, 701.3]
+
+[[map.wire]]
+label = "inner wire, north face: Dannert concertina 15 ft thick, 5 ft high ([CO] A; place D)"
+kind = "concertina"
+depth_m = 4.57
+from = [588.1, 701.3]
+to = [88.1, 701.3]
+
+[[map.wire]]
+label = "inner wire, west face: Dannert concertina 15 ft thick, 5 ft high ([CO] A; place D)"
+kind = "concertina"
+depth_m = 4.57
+from = [88.1, 701.3]
+to = [88.1, 541.3]
+
+# The minefield between the cattle fence and the inner wire on the south face (the approach used),
+# known to the attackers from the air photographs and the briefing (`known = true`); not marked for
+# them (the signs, if any, faced the road). Mines: 5.02 a metre of front (Appx A's two
+# patterns, see gen.py), all S-mine 35 (the record names no type: D; trip wires: docs/56 §4).
+[[minefield]]
+label = "minefield between the fences, south face"
+from = [328.1, 493.3]
+to = [628.1, 493.3]
+depth_m = 91.4
+side = "german"
+marked = false
+known = true
+mines = [{ type = "S-mine 35", count = 1506 }]
+
+# Major Smith, CSMI Miller, CSMI Harold ([OO] para 17; [SMI])
+[[force]]
+label = "Recce party"
+side = "british"
+name = "Recce party"
+echelon = "squad"
+formation = "file"
+at = [448.1, 445.6]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "move", to = [448.1, 538.5], formation = "file", pace = "walk" }
+
+[[force.man]]
+role = "Engineer"
+weapon = "Sten Mk V"
+spare = 160
+at = [448.1, 445.6]
+tools = { "probe" = 1 }
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Engineer"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [449.6, 443.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Engineer"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [448.1, 441.6]
+posture = "prone"
+grenades = 2
+
+# half the taping party, first pair ([CO]: 'without tape')
+[[force]]
+label = "Taping party 1"
+side = "british"
+name = "Taping party 1"
+echelon = "squad"
+formation = "file"
+at = [512.1, 445.6]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "move", to = [512.1, 538.5], formation = "file", pace = "walk" }
+
+[[force.man]]
+role = "Engineer"
+weapon = "Sten Mk V"
+spare = 160
+at = [512.1, 445.6]
+tools = { "probe" = 1 }
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Engineer"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [513.6, 443.6]
+posture = "prone"
+grenades = 2
+
+# half the taping party, second pair
+[[force]]
+label = "Taping party 2"
+side = "british"
+name = "Taping party 2"
+echelon = "squad"
+formation = "file"
+at = [576.1, 445.6]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "move", to = [576.1, 538.5], formation = "file", pace = "walk" }
+
+[[force.man]]
+role = "Engineer"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [576.1, 445.6]
+tools = { "probe" = 1 }
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Engineer"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [577.6, 443.6]
+posture = "prone"
+grenades = 2
+
+# The flak post nearest the paths ([SMI] D: "Not more than thirty yards" from Smith at the wire): two
+# men of the gun's crew awake at the post (D: the record gives no sentry roster), the gun not modelled.
+[[force]]
+label = "Flak post"
+side = "german"
+name = "Flak post"
+echelon = "squad"
+at = [453.1, 571.0]
+facing = "south"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Kar 98k"
+spare = 60
+at = [453.1, 571.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [457.1, 571.0]
+posture = "standing"
+
+[outcome]
+kind = "exercise"
+attacker = "british"
+objective = [512.1, 538.5]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,27 @@
+# Field engineering of the 1944-british pack (docs/20): what the British side states beyond the 1944
+# pack's engineering.toml (wire kinds, mines, the probe, the US M1A1 Bangalore: all the base's).
+# Added by E16 for Merville (docs/56 §3).
+#
+# The British Bangalore of 1944: "5-foot lengths of 2-inch pipe ... When exploded it blows a gap about
+# 12 feet wide" (Ellis, Victory in the West I, HMSO 1962, p. 155 fn, B). Lengths were coupled to the
+# depth of the belt; at Merville the battalion had 20 lengths for two gaps (9 Para Bn WD WO 171/1242
+# Appx 'A', A) against "a Dannart wire fence 15 ft thick" (ibid.): a torpedo must be at least three
+# lengths to reach across. How many lengths a party coupled is not recorded (Appx B, the breach drill,
+# is cut short in the transcription) and is a held-out quantity (docs/43 §14.9 #7): the tool is made up
+# here of the fewest lengths that reach across 15 ft of wire with a margin, four (6.1 m), a choice of
+# the builder (D), said so in docs/56 §1.
+[[tool]]
+name = "Bangalore torpedo (British, 4 lengths)"
+kind = "bangalore"
+section_m = { value = 1.524, unit = "m", grade = "B", source = "Ellis I p. 155 fn: 5-foot lengths" }
+sections = 4
+gap_m = { value = 3.66, unit = "m", grade = "B", source = "Ellis I p. 155 fn: 'blows a gap about 12 feet wide'" }
+place_s = { value = 40.0, unit = "s", grade = "D", source = "as the 1944 pack's M1A1 (estimate; no figure found)" }
+fuse_s = { value = 15.0, unit = "s", grade = "D", source = "as the 1944 pack's M1A1 (estimate)" }
+mine_clear_m = { value = 1.0, unit = "m", grade = "D", source = "as the 1944 pack's M1A1 (qualitative)" }
+misfire_p = { value = 0.15, unit = "1", grade = "D", source = "as the 1944 pack's M1A1 (estimate, no rate found)" }
+reprime_s = { value = 20.0, unit = "s", grade = "D", source = "as the 1944 pack's M1A1 (estimate)" }
+# The burst: the base's two-section M1A1 burst stands in (the British filling per length not found:
+# D; four lengths carry about twice the charge, so the burst's reach is if anything understated).
+munition = "Bangalore torpedo M1A1, 2 sections"
+mass_kg = { value = 24.0, unit = "kg", grade = "D", source = "four lengths at ~6 kg (2-in steel pipe filled with ammonal or amatol, estimate)" }

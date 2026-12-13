@@ -255,3 +255,187 @@ grade = "D"
 quote = "Gray: \"saw a German on the right-hand side and let rip at him and down he went\"; Parr: \"threw the grenade in ... sprayed bullets inside\"; Smith: \"I shot him\"; Fowler: the vehicle \"had a crew of five\" (four engaged, the driver \"had lost both feet\")"
 why = "no count in any source reached; several killed singly at the bunker, trenches and west bank, and the vehicle's crew; most of the garrison ran; recorded to catch a model that annihilates the garrison, not to fit"
 role = "held_out"
+
+# ==================================================================================================
+# The Merville Battery, 6 June 1944 (docs/56-merville-1944.md; dossier docs/43 §14, B5's sub-agent
+# "breach", written blind to the model). Added by agent E16, 2026-12-13. Copied from
+# docs/panel/claims-next.toml (pack "1944" proposed: this pack stands on it with the British side) and
+# frozen BEFORE ANY RUN of the scenario: ranges, sources, grades, quotes and reasons unchanged; every
+# band held out. What changed: the dossier's `event_time` / `event_count` / `side_count` written as
+# the metrics that read those quantities (the reading in a comment above each band); British =
+# "attacker", German = "defender".
+#
+# --- Sub-slice A: merville-paths (the paths made by hand, t = 0 at the cut cattle fence, 01:00) ----
+
+[[run_limit]]
+scenario = "merville-paths"
+limit_s = 10800
+source = "the dossier's sub-slice A, about 01:00-04:00 (docs/43 §14.1): the paths had to be made before the battalion's O group at the lay-up at 04:00 ([WD] 0400)"
+
+# Read as `first_lane_s` (docs/20 §8): the time the first lane logged through the field reached its
+# far side (the inner wire), since t = 0 at the fence; the mean over runs with a lane. NB: runs with no
+# lane by the limit are not counted, and with no lane in any run the metric reads 0 (a MISS below lo).
+[[band]]
+scenario = "merville-paths"
+metric = "first_lane_s"
+label = "seconds for the recce and taping parties to make a path by hand from the outer cattle fence to the inner wire"
+lo = 1800
+hi = 10800
+source = "9 Para Bn WD (WO 171/1242), 6 Jun 0020-0400; CO's report (Appx 'A')"
+grade = "C"
+quote = "\"This party had cut the outer cattle fence, penetrated the minefield to the inner wire where they had waited for half an hour observing\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
+why = "not timed: the recce dropped 00:20, set off after the 00:30 bombing, walked about 2,400 yd and had to be done before the battalion met them about 03:45-04:00; 0.5-3 h for 90-170 yd of minefield by 3-8 men, widened"
+role = "held_out"
+
+# Every attacker in sub-slice A is a man of the recce or taping party.
+[[band]]
+scenario = "merville-paths"
+metric = "side_count"
+side = "attacker"
+what = "incapacitated"
+label = "recce and taping party men killed or wounded while making the paths (count)"
+lo = 0
+hi = 1
+source = "9 Para Bn WD, CO's report (Appx 'A'); By Air to Battle p. 84"
+grade = "A"
+quote = "\"It is an amazing fact that these two parties accomplished what they did without mine detectors, and without a single casualty.\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
+why = "zero recorded among about 7-8 men; 1 allowed for chance; count over sub-slice A"
+role = "held_out"
+
+# Read as `lanes_cleared`: lanes logged through the field (an engineer's lane reaching the field's far
+# side, docs/20 §4), mean per run, by the end of the slice.
+[[band]]
+scenario = "merville-paths"
+metric = "lanes_cleared"
+label = "paths made through the minefield to the inner wire"
+lo = 2
+hi = 4
+source = "CO's report; Smith (Barber 2002) via Pegasus Archive; Pegasus Archive narrative"
+grade = "A"
+quote = "\"As a result of OC Recce Party's report the CO decided to make two gaps only\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
+why = "two used (A), three planned (Smith, D), four made (Pegasus Archive, C); count of lanes reported by the end of sub-slice A"
+role = "held_out"
+
+# --- Sub-slice B: merville-battery-breach (t = 0 at the O group, 04:00; to 05:00) ----------------------
+# British strength on the map: 107 of the record's ~150 (docs/56 §1); per-man shares are of the 107.
+
+[[run_limit]]
+scenario = "merville-battery-breach"
+limit_s = 3600
+source = "04:00 (the CO's O group, [WD]) to 05:00 ('by 05:00 it was all over', [PA]): the dossier's sub-slice B"
+
+# attacker_wins: the scenario's end rule "the casemates overrun" (no able German within 90 m of the
+# casemates' centre and four British there) or the garrison broken, by 3,600 s.
+[[band]]
+scenario = "merville-battery-breach"
+metric = "attacker_wins"
+label = "battery overrun (garrison overcome in the casemates) by 05:00"
+lo = 0.6
+hi = 1.0
+source = "9 Para Bn WD; CO's report; Ellis I p. 155"
+grade = "A"
+quote = "\"The success signal was fired at 0445 hrs\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm; Ellis p. 155: \"After a short sharp fight the garrison were overcome\""
+why = "one recorded success by 150 men without sappers or glider support; share of runs, widened down for luck"
+role = "held_out"
+
+# NOT READABLE (no event or metric for a gap opened: `first_gap_s` reads the first gap only; T):
+# band "seconds from the CO's O group (04:00) to both Bangalore gaps blown", 600-2400, A, [WD] 0400 and
+# 0415, CO's report (plan 0430): "0400 - C.O. summoned 'O' Group and issued orders for the assault on the
+# Battery. 0415 - Assault commenced"; why: 15-30 min after the O group, widened to 10-40 min. Needs: the
+# n-th gap as an event (`event = "gap"`, `n = 2`). The first gap is reported in docs/56 as first_gap_s.
+
+# NOT READABLE (no count of gaps a run: `gap_opened` is the share of runs with at least one; T):
+# band "gaps opened in the inner wire, mean per run", 1.5-2.0, A, CO's report and By Air to Battle p. 85:
+# "Two gaps were blown by the Bangalore torpedoes in the wire"; why: 2 of 2 attempted. Needs: the replay's
+# `engineering.gaps` counted per run (by `how = "bangalore"`) as a metric.
+
+# NOT READABLE (new_metric charges_per_breach): band "Bangalore sections (5 ft) fired to open one gap in
+# the inner wire", 3-10, B, CO's report (wire 15 ft thick, 20 lengths) and Ellis I p. 155 fn (5-ft
+# lengths): "a Dannart wire fence 15 ft thick and 5 ft high"; "an additional 10 lengths of Bangalore
+# Torpedo"; "5-foot lengths of 2-inch pipe"; why: 15 ft needs at least 3 lengths, 20 for two gaps caps it
+# at 10. Needs: sections fired per gap (the tool's `sections` x torpedoes fired / gaps). NB the scenario
+# fixes four lengths a torpedo (docs/56 §1): the quantity is then 4 or 8 by construction.
+
+# NOT READABLE (no gap event to start from): band "seconds from the first gap blown to the garrison
+# overcome (success signal)", 600-2400, A, [WD] 0415, CO's report 0445, Ellis p. 155: "The success signal
+# was fired at 0445 hrs"; why: gaps at 04:15-04:30, success 04:45. Needs: `since = { event = "gap" }`
+# and the end rule's time (`end_met_s`) as an event. docs/56 reports end_met_s - first_gap_s per run.
+
+[[band]]
+scenario = "merville-battery-breach"
+metric = "side_count"
+side = "attacker"
+what = "incapacitated"
+label = "British killed+wounded+missing, 04:00-05:00 (count, of about 150)"
+lo = 30
+hi = 75
+source = "CO's report; Ellis I p. 155; By Air to Battle p. 85"
+grade = "A"
+quote = "\"Casualties - 1 Officer killed and 4 wounded, 65 ORs killed, wounded and missing.\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
+why = "70 of 150 from 02:50 to the finish include the shelled approach and the firm base; the slice takes 30-75; what = incapacitated, side british"
+role = "held_out"
+
+# share = true: of the 107 British on the map, not the record's ~150 (docs/56 §1).
+[[band]]
+scenario = "merville-battery-breach"
+metric = "side_count"
+side = "attacker"
+what = "incapacitated"
+share = true
+label = "British killed+wounded+missing, 04:00-05:00, share of about 150"
+lo = 0.2
+hi = 0.5
+source = "CO's report"
+grade = "A"
+quote = "\"The bn strength at the finish was 80.\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
+why = "150 to 80 (0.47) over 02:50-05:00, part of it before the slice; share of the men committed"
+role = "held_out"
+
+# mine_casualties: men incapacitated by mines in the run (both sides; no German walks the fields).
+[[band]]
+scenario = "merville-battery-breach"
+metric = "mine_casualties"
+label = "British hit by mines in the slice (count)"
+lo = 1
+hi = 10
+source = "Parry's report 27.6.44 (Appx 'B'); Pegasus Archive narrative"
+grade = "C"
+quote = "\"Minefields were crossed during the passage of which two men were I believed killed.\" Appx 'B', https://pegasusarchive.org/normandy/war_9thBatt.htm"
+why = "two killed by mines in one party (A); others strayed off the paths (C); count of British men hit by mine detonations 04:00-05:00"
+role = "held_out"
+
+[[band]]
+scenario = "merville-battery-breach"
+metric = "prisoners_taken"
+label = "Germans surrendering in the slice"
+lo = 15
+hi = 45
+source = "9 Para Bn Ops Report 6-12 Jun (Appx 'C'); By Air to Battle p. 85; Parry (Appx 'B')"
+grade = "A"
+quote = "\"The CO further had 22 prisoners on his hands, and his wounded personnel to consider.\" Appx 'C'; Parry: \"some thirty to forty Bosches came out of the casemates and surrendered\", https://pegasusarchive.org/normandy/war_9thBatt.htm"
+why = "22 counted after the action, 30-40 by Parry's eye; prisoners held at 05:00"
+role = "held_out"
+
+# side_count kwc share: killed, wounded or surrendered, of the whole garrison on the map (130, of whom
+# 18 are the MG teams outside the wire: the dossier's "inside the wire" is not separable by this metric).
+[[band]]
+scenario = "merville-battery-breach"
+metric = "side_count"
+side = "defender"
+what = "kwc"
+share = true
+label = "German garrison inside the wire killed, wounded or captured, share"
+lo = 0.5
+hi = 1.0
+source = "Pegasus Archive narrative (compiled)"
+grade = "D"
+quote = "\"The German garrison had approximately numbered one hundred and thirty, but by the end of the battle, only six were unscathed.\" https://pegasusarchive.org/normandy/depth_merville.htm"
+why = "C compilation, no primary count; garrison 120-200 by estimate; share of the Germans inside the inner wire at 04:00 incapacitated or captured by 05:00"
+role = "held_out"
+
+# NOT READABLE (no gap event to stop at): band "German MGs outside the wire (of 6) silenced or out of
+# action before the gaps are blown", 3-6, A, CO's report and By Air to Battle p. 84: "The CO then
+# despatched his one MG to silence the MGs on the left flank - it did. He sent the Diversionary Party ...
+# via the right flank enroute - they did."; why: both flanks dealt with. Needs: `before = { event = "gap" }`
+# and a per-unit count of MG teams not firing (units "MG left 1-3", "MG right 1-3"). docs/56 reports it
+# from the traces.

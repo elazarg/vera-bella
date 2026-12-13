@@ -104,3 +104,29 @@ kind = "frag"
 mass_kg = { value = 0.765, unit = "kg", grade = "C", source = "[WP] Mills bomb: 765 g" }
 fuse_s = { value = 4.0, unit = "s", grade = "C", source = "[WP] Mills bomb: the delay reduced to four seconds (1940); lever fuse, from the release" }
 max_range_standing_m = { value = 27.0, unit = "m", grade = "C", source = "[WP] Mills bomb: the No. 36's throwing range about 30 yd (27 m)" }
+
+# Vickers Mk I medium machine gun (added by E16 for Merville, docs/56 §3): the battalion's one MG that
+# arrived ("One MG", the CO's report, 9 Para Bn WD WO 171/1242 Appx 'A', A: the type is the battalion's
+# MMG platoon's). Figures not read from a manual tonight: from memory of the commonly quoted values, D
+# until sourced (what would source them: the Vickers' handbook of 1939-44, or SAT vol. I): 450-500
+# rounds/min, 250-round fabric belt, gun ~15 kg with water, tripod ~22 kg (the tripod's mass goes
+# with the crew), water-cooled (no barrel heating in a short action). Cartridge .303 Mk VII as the
+# pack's rifle (D4: stated a fifth time; docs/51 §3 asks for cartridges as entries).
+[[weapon]]
+name = "Vickers Mk I"
+class = "gpmg"
+calibre_mm = { value = 7.7, unit = "mm", grade = "A", source = "nominal calibre of the .303 British cartridge" }
+bullet_kg = { value = 0.01128, unit = "kg", grade = "C", source = ".303 Mk VII ball, 174 gr" }
+muzzle_v = { value = 744.0, unit = "m/s", grade = "C", source = "as the rifle's .303 Mk VII ([WP] Lee-Enfield); a longer barrel, a little faster (D)" }
+bc_g1 = { value = 0.47, unit = "lb/in2", grade = "D", source = "as the rifle's .303 Mk VII" }
+dispersion_mrad = { value = 0.45, unit = "mrad", grade = "D", source = "as the base's tripod M1919A4, estimate" }
+capacity = 250  # D: the 250-round fabric belt (from memory)
+cyclic_rpm = { value = 475.0, unit = "rounds/min", grade = "D", source = "450-500 rounds/min, from memory (the commonly quoted figure)" }
+min_interval_s = 0.3
+reload_s = { value = 8.0, unit = "s", grade = "D", source = "a new belt, as the base's M1919A4" }
+mass_kg = { value = 15.0, unit = "kg", grade = "D", source = "gun with water, from memory (tripod ~22 kg not counted: carried by the crew)" }
+automatic = true
+bipod = true
+report_db = 160.0
+battle_zero_m = { value = 274.0, unit = "m", grade = "D", source = "as the rifle (300 yd), estimate" }
+rounds_per_stoppage = { value = 3000, unit = "rounds", grade = "D", source = "the base's default for a serviceable weapon" }

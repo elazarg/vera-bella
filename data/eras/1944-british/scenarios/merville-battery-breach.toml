@@ -1,0 +1,2298 @@
+# merville-battery-breach: sub-slice B of the Merville Battery, 6 June 1944, 04:00-05:00:
+# two Bangalore gaps in the inner wire and the assault of four casemates by 9 Para Bn, about 150 men
+# without sappers, against the battery's garrison.
+# Built by tools/gen/1944-merville/gen.py (docs/56-merville-1944.md); dossier docs/43 §14 (B5, written
+# blind to the model). Sources as docs/43 §14.2: [WD] 9 Para Bn war diary WO 171/1242 (A); [OO] Op Order
+# No 1 with Appx A (battery, from air photographs) and Appx B (the drill) (A as plan and intelligence);
+# [CO] the CO's report, Appx 'A' to [WD] (A); [PAR] Parry's report (A); [ELL] Ellis I pp. 154-155 (B);
+# [BATB] By Air to Battle pp. 83-85 (B); [SMI] Smith's account as reproduced (D); [PA] Pegasus Archive (C).
+# Held out (validation.toml, not read here): the times, losses, paths, gaps, prisoners.
+#
+# Frame: [0, 0] at 49.263903 N, 0.201695 W, +x east, +y north, 900 x 800 m. Ground flat (docs/56 §2):
+# no elevation file (the battery stands on flat farmland ~15-20 m above the sea; SRTM would add
+# modern trees and buildings, and the ~400 bomb craters of 19-20 May, "the largest being approx 60 ft
+# in diameter" ([OO]), are in no data set and the format has no crater field: not represented).
+#
+# What and when: t = 0 at 04:00, the CO's O group at the lay-up ([WD] 0400, A), to 05:00 (3,600 s).
+# The start state: the paths of sub-slice A made (three, to Smith's three gaps: docs/56 §1), every man
+# briefed on them. Forces as they arrived ([CO], A): the breaching parties of B Coy, 2 x 15, with 16 of
+# the 20 Bangalore lengths as four torpedoes of four lengths (docs/56 §1); four assault parties of A
+# and C Coys of "about twelve men" ([PAR]); the diversion, "now only 1 Sgt and 6 men", via the right
+# flank to the north gate; the one MG (a Vickers) and half a sniping party against the left flank MGs;
+# the firm base, "a mere handful of men" ([SMI]); the recce and taping men at the paths. 107 men of the
+# "approximately 150 all ranks": the rest (HQ, signals, the six medical orderlies, the rest of the
+# rifle companies) have no task the record gives in the slice and are not on the map.
+# The garrison, ~130 ([PA] C; [BDE] 120-160, [CO] 180-200): "6 enemy MGs from positions outside the
+# wire, 3 on each flank, and ... 4 MGs from positions inside the wire" ([CO], A; places D); the 20 mm
+# flak post ([SMI] D, the gun not modelled); four gun crews in the casemates; the rest at the quarters
+# (D). "Large proportion low category" ([BDE]): quality green. Alert at their posts from t = 0 (the
+# MGs opened fire on the battalion at about 04:00-04:30, [CO]; "a frightful hullabaloo", [SMI]).
+# Not represented (docs/56 §4): the guns as objects to disable; the glider that circled and did not
+# land; the bugle; German shelling; the craters; trip wires.
+name = "merville-battery-breach"
+order = 23
+status = "wip"
+title = "Merville Battery: the breach, 6 June 1944"
+subtitle = "Merville · 6 June 1944 · Bangalores and the assault on four casemates"
+section = "history"
+group = "Night"
+summary = "Merville, 6 June 1944, 04:00-05:00: a parachute battalion of 150 without sappers blows two gaps in the inner wire with Bangalores and assaults four casemates"
+look_for = "From the paths made in the night, two breaching parties push Bangalores under the inner wire while one Vickers and a small party deal with the MGs on the flanks; the assault parties go through the gaps for the four casemates and the diversion comes in at the north gate. In the record the gaps were blown at 04:15-04:30 and the success signal went up at 04:45; 22-40 Germans surrendered; the battalion lost about half its men in the night. Work in progress: see docs/56."
+wind = [0, 0]
+sun = { lat = 49.2695, lon = -0.1975, date = "1944-06-06", time = "04:00", utc_offset_h = 2, north_deg = 0 }
+# Light: the moon 14 deg up in the south-west, the sun 13 deg down (nautical twilight from about
+# 04:20, docs/43 §14.3), under "10/10ths at 1,000 feet" ([BATB] p. 84): the overcast moon of sub-slice
+# A (0.076, D) at the start, toward the light of the sun at -7.6 deg at 05:00 (~0.5 lux
+# clear, ~0.1 under the overcast, D) by the end.
+light = 0.076
+
+[light_change]
+to = 0.11
+from_s = 1200
+to_s = 3600
+
+[gallery]
+limit_s = 3600
+seeds = 1
+
+[points]
+battery = [338.1, 621.3]          # OSM relation 5206803, 49.26949 N, 0.19704 W
+casemate_e = [354.8, 656.9]       # OSM way 188104765
+casemate_2 = [291.6, 642.4]       # OSM way 262987421
+casemate_3 = [243.0, 635.7]       # OSM way 262987438
+casemate_w = [221.2, 589.0]       # OSM way 262987442
+firm_base = [580.8, 333.3]        # derived from grid 158773-159774, +-150 m (docs/43 §14.3)
+gap_1 = [448.1, 541.3]            # on the track ([SMI], D)
+gap_2 = [512.1, 541.3]            # ~70 yd right, by the telegraph pole ([SMI], D)
+gap_3 = [576.1, 541.3]            # ~70 yd right again ([SMI], D)
+
+[map]
+size_m = [900, 800]
+cell_m = 4
+relief = "open_field"
+
+[[map.wire]]
+label = "inner wire, south face: Dannert concertina 15 ft thick, 5 ft high ([CO] A; place D)"
+kind = "concertina"
+depth_m = 4.57
+from = [88.1, 541.3]
+to = [588.1, 541.3]
+
+[[map.wire]]
+label = "inner wire, east face: Dannert concertina 15 ft thick, 5 ft high ([CO] A; place D)"
+kind = "concertina"
+depth_m = 4.57
+from = [588.1, 541.3]
+to = [588.1, 701.3]
+
+[[map.wire]]
+label = "inner wire, north face: Dannert concertina 15 ft thick, 5 ft high ([CO] A; place D)"
+kind = "concertina"
+depth_m = 4.57
+from = [588.1, 701.3]
+to = [88.1, 701.3]
+# the north gate ([OO] para 23(c), A; its place on the face D): open, 4 m (D)
+gaps = [[60.0, 4.0]]
+
+[[map.wire]]
+label = "inner wire, west face: Dannert concertina 15 ft thick, 5 ft high ([CO] A; place D)"
+kind = "concertina"
+depth_m = 4.57
+from = [88.1, 701.3]
+to = [88.1, 541.3]
+
+# The minefield on the south face, laid in strips round the three paths made in sub-slice A (each
+# 1.2 m wide: the plan's "lanes 4 ft wide", [OO] Appx A; the paths as the start state, docs/56 §1).
+# Every strip known to the attackers (briefed and shown: the paths "marked ... by digging their heels in
+# the dust", [CO]), so a man believes the strips mined and the paths clear.
+[[minefield]]
+label = "minefield, south face, strip 1"
+from = [328.1, 493.3]
+to = [447.5, 493.3]
+depth_m = 91.4
+side = "german"
+marked = false
+known = true
+mines = [{ type = "S-mine 35", count = 599 }]
+
+[[minefield]]
+label = "minefield, south face, strip 2"
+from = [448.7, 493.3]
+to = [511.5, 493.3]
+depth_m = 91.4
+side = "german"
+marked = false
+known = true
+mines = [{ type = "S-mine 35", count = 315 }]
+
+[[minefield]]
+label = "minefield, south face, strip 3"
+from = [512.7, 493.3]
+to = [575.5, 493.3]
+depth_m = 91.4
+side = "german"
+marked = false
+known = true
+mines = [{ type = "S-mine 35", count = 315 }]
+
+[[minefield]]
+label = "minefield, south face, strip 4"
+from = [576.7, 493.3]
+to = [672.7, 493.3]
+depth_m = 91.4
+side = "german"
+marked = false
+known = true
+mines = [{ type = "S-mine 35", count = 482 }]
+
+# The east face: "90 yds on the EAST side" ([OO] Appx A); the same density; known.
+[[minefield]]
+label = "minefield, east face"
+from = [631.5, 541.3]
+to = [631.5, 661.3]
+depth_m = 82.3
+side = "german"
+marked = false
+known = true
+mines = [{ type = "S-mine 35", count = 602 }]
+
+[[map.building]]
+label = "casemate 1 (E): reinforced concrete 2 m, earthed in part ([OO] Appx A); drawn as stone"
+outline = [[353.4, 645.6], [366.1, 658.3], [356.2, 668.2], [343.5, 655.5]]
+height_m = 4
+thickness_m = 2.0
+material = "stone"       # no concrete material in rb-core: the nearest (docs/56 §4)
+roof = "concrete"
+doors = [[349.9, 661.8], [359.7, 652.0]]   # the front (gun port, steel door: open), the rear (wooden door)
+openings = { door_w_m = 1.2, window_w_m = 0.0 }
+
+[[map.building]]
+label = "casemate 2 (2): reinforced concrete 2 m, earthed in part ([OO] Appx A); drawn as stone"
+outline = [[290.2, 631.1], [302.9, 643.8], [293.0, 653.7], [280.3, 641.0]]
+height_m = 4
+thickness_m = 2.0
+material = "stone"       # no concrete material in rb-core: the nearest (docs/56 §4)
+roof = "concrete"
+doors = [[286.7, 647.3], [296.5, 637.5]]   # the front (gun port, steel door: open), the rear (wooden door)
+openings = { door_w_m = 1.2, window_w_m = 0.0 }
+
+[[map.building]]
+label = "casemate 3 (3): reinforced concrete 2 m, earthed in part ([OO] Appx A); drawn as stone"
+outline = [[241.6, 624.4], [254.3, 637.1], [244.4, 647.0], [231.7, 634.3]]
+height_m = 4
+thickness_m = 2.0
+material = "stone"       # no concrete material in rb-core: the nearest (docs/56 §4)
+roof = "concrete"
+doors = [[238.1, 640.6], [247.9, 630.8]]   # the front (gun port, steel door: open), the rear (wooden door)
+openings = { door_w_m = 1.2, window_w_m = 0.0 }
+
+[[map.building]]
+label = "casemate 4 (W): reinforced concrete 2 m, earthed in part ([OO] Appx A); drawn as stone"
+outline = [[219.8, 577.7], [232.5, 590.4], [222.6, 600.3], [209.9, 587.6]]
+height_m = 4
+thickness_m = 2.0
+material = "stone"       # no concrete material in rb-core: the nearest (docs/56 §4)
+roof = "concrete"
+doors = [[216.3, 593.9], [226.1, 584.1]]   # the front (gun port, steel door: open), the rear (wooden door)
+openings = { door_w_m = 1.2, window_w_m = 0.0 }
+
+[[map.mg_pit]]
+at = [558.1, 563.3]
+
+[[map.mg_pit]]
+at = [398.1, 563.3]
+
+[[map.mg_pit]]
+at = [563.1, 661.3]
+
+[[map.mg_pit]]
+at = [198.1, 566.3]
+
+[[map.mg_pit]]
+at = [298.1, 442.6]
+
+[[map.mg_pit]]
+at = [273.1, 477.6]
+
+[[map.mg_pit]]
+at = [253.1, 512.6]
+
+[[map.mg_pit]]
+at = [687.7, 481.3]
+
+[[map.mg_pit]]
+at = [692.7, 531.3]
+
+[[map.mg_pit]]
+at = [692.7, 586.3]
+
+[[map.trench]]
+label = "trench by the quarters (D)"
+trace = [[348.1, 576.3], [388.1, 576.3]]
+
+[[map.trench]]
+label = "trench by the quarters (D)"
+trace = [[468.1, 601.3], [508.1, 601.3]]
+
+[[force]]
+label = "Breaching party 1"
+side = "british"
+name = "Breaching party 1"
+echelon = "squad"
+at = [448.1, 444.6]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "move", to = [448.1, 556.3], formation = "file", pace = "walk" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [448.1, 444.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Engineer"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [448.1, 442.6]
+tools = { "Bangalore torpedo (British, 4 lengths)" = 1 }
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Engineer"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [449.1, 440.6]
+tools = { "Bangalore torpedo (British, 4 lengths)" = 1 }
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "MgGunner"
+weapon = "Bren Mk II"
+spare = 168
+at = [448.1, 436.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [449.1, 434.6]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [448.1, 432.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [449.1, 430.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [448.1, 428.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [449.1, 426.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [448.1, 424.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [449.1, 422.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [448.1, 420.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [449.1, 418.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [448.1, 416.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [449.1, 414.6]
+posture = "prone"
+grenades = 2
+
+[[force]]
+label = "Breaching party 2"
+side = "british"
+name = "Breaching party 2"
+echelon = "squad"
+at = [512.1, 444.6]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "move", to = [512.1, 556.3], formation = "file", pace = "walk" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [512.1, 444.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Engineer"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [512.1, 442.6]
+tools = { "Bangalore torpedo (British, 4 lengths)" = 1 }
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Engineer"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [513.1, 440.6]
+tools = { "Bangalore torpedo (British, 4 lengths)" = 1 }
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "MgGunner"
+weapon = "Bren Mk II"
+spare = 168
+at = [512.1, 436.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [513.1, 434.6]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [512.1, 432.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [513.1, 430.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [512.1, 428.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [513.1, 426.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [512.1, 424.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [513.1, 422.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [512.1, 420.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [513.1, 418.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [512.1, 416.6]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [513.1, 414.6]
+posture = "prone"
+grenades = 2
+
+[[force]]
+label = "Assault party 1"
+side = "british"
+name = "Assault party 1"
+echelon = "squad"
+at = [440.1, 402.6]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [226.1, 584.1] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [440.1, 402.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [442.1, 402.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "MgGunner"
+weapon = "Bren Mk II"
+spare = 168
+at = [438.1, 400.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [440.1, 400.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [437.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [439.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [441.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [443.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [437.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [439.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [441.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [443.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force]]
+label = "Assault party 2"
+side = "british"
+name = "Assault party 2"
+echelon = "squad"
+at = [456.1, 402.6]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [247.9, 630.8] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [456.1, 402.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [458.1, 402.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "MgGunner"
+weapon = "Bren Mk II"
+spare = 168
+at = [454.1, 400.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [456.1, 400.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [453.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [455.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [457.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [459.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [453.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [455.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [457.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [459.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force]]
+label = "Assault party 3"
+side = "british"
+name = "Assault party 3"
+echelon = "squad"
+at = [504.1, 402.6]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [296.5, 637.5] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [504.1, 402.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [506.1, 402.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "MgGunner"
+weapon = "Bren Mk II"
+spare = 168
+at = [502.1, 400.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [504.1, 400.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [501.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [503.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [505.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [507.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [501.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [503.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [505.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [507.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force]]
+label = "Assault party 4"
+side = "british"
+name = "Assault party 4"
+echelon = "squad"
+at = [520.1, 402.6]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [359.7, 652.0] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [520.1, 402.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [522.1, 402.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "MgGunner"
+weapon = "Bren Mk II"
+spare = 168
+at = [518.1, 400.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [520.1, 400.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [517.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [519.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [521.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [523.1, 398.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [517.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [519.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [521.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [523.1, 396.6]
+posture = "prone"
+grenades = 4
+
+[[force]]
+label = "Diversion party"
+side = "british"
+name = "Diversion party"
+echelon = "squad"
+at = [712.7, 417.6]
+facing = "north"
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "assault"
+obj = [692.7, 531.3]
+
+[[force.orders]]
+task = "assault"
+obj = [528.1, 681.3]
+at_s = 1800
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [712.7, 417.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [712.7, 415.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [714.7, 415.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [716.7, 415.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [712.7, 413.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [714.7, 413.6]
+posture = "prone"
+grenades = 4
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [716.7, 413.6]
+posture = "prone"
+grenades = 4
+
+[[force]]
+label = "Vickers"
+side = "british"
+name = "Vickers"
+echelon = "squad"
+at = [358.1, 387.6]
+facing = "west"
+quality = "trained"
+briefed = true
+order = { task = "support_by_fire", pos = [358.1, 387.6], target = [273.1, 477.6] }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "Vickers Mk I"
+spare = 750
+at = [358.1, 387.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [359.6, 387.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [361.1, 386.6]
+posture = "prone"
+
+[[force]]
+label = "Snipers"
+side = "british"
+name = "Snipers"
+echelon = "squad"
+at = [338.1, 397.6]
+facing = "west"
+quality = "trained"
+briefed = true
+order = { task = "support_by_fire", pos = [338.1, 397.6], target = [298.1, 442.6] }
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [338.1, 397.6]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [340.1, 397.6]
+posture = "prone"
+
+[[force]]
+label = "Recce and taping parties"
+side = "british"
+name = "Recce and taping parties"
+echelon = "squad"
+at = [512.1, 537.5]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [448.1, 537.5]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [512.1, 537.5]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Sten Mk V"
+spare = 160
+at = [576.1, 537.5]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [449.6, 537.5]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [513.6, 537.5]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [577.6, 537.5]
+posture = "prone"
+grenades = 2
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 50
+at = [451.1, 537.5]
+posture = "prone"
+grenades = 2
+
+[[force]]
+label = "Firm base"
+side = "british"
+name = "Firm base"
+echelon = "squad"
+at = [580.8, 333.3]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "Sten Mk V"
+spare = 160
+at = [580.8, 333.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [572.8, 333.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [574.8, 333.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [576.8, 333.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [578.8, 333.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [580.8, 333.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [582.8, 333.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [584.8, 333.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [586.8, 333.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Rifle No. 4 Mk I"
+spare = 100
+at = [588.8, 333.3]
+posture = "prone"
+
+[[force]]
+label = "MG left 1"
+side = "german"
+name = "MG left 1"
+echelon = "squad"
+at = [298.1, 442.6]
+facing = "east"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [298.1, 442.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [299.6, 442.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [296.6, 441.6]
+posture = "prone"
+
+[[force]]
+label = "MG left 2"
+side = "german"
+name = "MG left 2"
+echelon = "squad"
+at = [273.1, 477.6]
+facing = "east"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [273.1, 477.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [274.6, 477.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [271.6, 476.6]
+posture = "prone"
+
+[[force]]
+label = "MG left 3"
+side = "german"
+name = "MG left 3"
+echelon = "squad"
+at = [253.1, 512.6]
+facing = "east"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [253.1, 512.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [254.6, 512.6]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [251.6, 511.6]
+posture = "prone"
+
+[[force]]
+label = "MG right 1"
+side = "german"
+name = "MG right 1"
+echelon = "squad"
+at = [687.7, 481.3]
+facing = "west"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [687.7, 481.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [689.2, 481.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [686.2, 480.3]
+posture = "prone"
+
+[[force]]
+label = "MG right 2"
+side = "german"
+name = "MG right 2"
+echelon = "squad"
+at = [692.7, 531.3]
+facing = "west"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [692.7, 531.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [694.2, 531.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [691.2, 530.3]
+posture = "prone"
+
+[[force]]
+label = "MG right 3"
+side = "german"
+name = "MG right 3"
+echelon = "squad"
+at = [692.7, 586.3]
+facing = "west"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [692.7, 586.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [694.2, 586.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [691.2, 585.3]
+posture = "prone"
+
+[[force]]
+label = "MG inside 1"
+side = "german"
+name = "MG inside 1"
+echelon = "squad"
+at = [558.1, 563.3]
+facing = "south"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [558.1, 563.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [559.6, 563.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [556.6, 562.3]
+posture = "prone"
+
+[[force]]
+label = "MG inside 2"
+side = "german"
+name = "MG inside 2"
+echelon = "squad"
+at = [398.1, 563.3]
+facing = "south"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [398.1, 563.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [399.6, 563.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [396.6, 562.3]
+posture = "prone"
+
+[[force]]
+label = "MG inside 3"
+side = "german"
+name = "MG inside 3"
+echelon = "squad"
+at = [563.1, 661.3]
+facing = "south"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [563.1, 661.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [564.6, 661.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [561.6, 660.3]
+posture = "prone"
+
+[[force]]
+label = "MG inside 4"
+side = "german"
+name = "MG inside 4"
+echelon = "squad"
+at = [198.1, 566.3]
+facing = "south"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 600
+at = [198.1, 566.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [199.6, 566.3]
+posture = "prone"
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+at = [196.6, 565.3]
+posture = "prone"
+
+[[force]]
+label = "Flak post"
+side = "german"
+name = "Flak post"
+echelon = "squad"
+at = [453.1, 571.0]
+facing = "south"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Kar 98k"
+spare = 60
+at = [453.1, 571.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [455.1, 572.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [457.1, 572.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [459.1, 572.0]
+posture = "standing"
+
+[[force]]
+label = "Gun crew 1"
+side = "german"
+name = "Gun crew 1"
+echelon = "squad"
+at = [354.8, 656.9]
+facing = "north"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [354.8, 656.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [349.8, 653.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [352.8, 653.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [355.8, 653.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [358.8, 653.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [349.8, 656.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [352.8, 656.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [355.8, 656.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [358.8, 656.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [349.8, 659.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [352.8, 659.9]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [355.8, 659.9]
+posture = "standing"
+
+[[force]]
+label = "Gun crew 2"
+side = "german"
+name = "Gun crew 2"
+echelon = "squad"
+at = [291.6, 642.4]
+facing = "north"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [291.6, 642.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [286.6, 639.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [289.6, 639.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [292.6, 639.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [295.6, 639.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [286.6, 642.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [289.6, 642.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [292.6, 642.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [295.6, 642.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [286.6, 645.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [289.6, 645.4]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [292.6, 645.4]
+posture = "standing"
+
+[[force]]
+label = "Gun crew 3"
+side = "german"
+name = "Gun crew 3"
+echelon = "squad"
+at = [243.0, 635.7]
+facing = "north"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [243.0, 635.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [238.0, 632.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [241.0, 632.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [244.0, 632.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [247.0, 632.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [238.0, 635.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [241.0, 635.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [244.0, 635.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [247.0, 635.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [238.0, 638.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [241.0, 638.7]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [244.0, 638.7]
+posture = "standing"
+
+[[force]]
+label = "Gun crew 4"
+side = "german"
+name = "Gun crew 4"
+echelon = "squad"
+at = [221.2, 589.0]
+facing = "north"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [221.2, 589.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [216.2, 586.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [219.2, 586.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [222.2, 586.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [225.2, 586.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [216.2, 589.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [219.2, 589.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [222.2, 589.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [225.2, 589.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [216.2, 592.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [219.2, 592.0]
+posture = "standing"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [222.2, 592.0]
+posture = "standing"
+
+[[force]]
+label = "Quarters 1"
+side = "german"
+name = "Quarters 1"
+echelon = "squad"
+at = [368.1, 576.3]
+facing = "south"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [368.1, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [350.1, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [351.7, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [353.3, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [354.9, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [356.5, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [358.1, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [359.7, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [361.3, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [362.9, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [364.5, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [366.1, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [367.7, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [369.3, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [370.9, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [372.5, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [374.1, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [375.7, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [377.3, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [378.9, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [380.5, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [382.1, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [383.7, 576.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [385.3, 576.3]
+posture = "prone"
+
+[[force]]
+label = "Quarters 2"
+side = "german"
+name = "Quarters 2"
+echelon = "squad"
+at = [488.1, 601.3]
+facing = "south"
+quality = "green"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [488.1, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [470.1, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [471.7, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [473.3, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [474.9, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [476.5, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [478.1, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [479.7, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [481.3, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [482.9, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [484.5, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [486.1, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [487.7, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [489.3, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [490.9, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [492.5, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [494.1, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [495.7, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [497.3, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [498.9, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [500.5, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [502.1, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [503.7, 601.3]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [505.3, 601.3]
+posture = "prone"
+
+# The end: the garrison overcome in the casemates (the success signal at 04:45 in the record, held out):
+# no able German within 90 m of the casemates' centre and four British there.
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = [277.6, 631.0]
+
+[[outcome.end]]
+label = "the casemates overrun"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 90, at_least = 4 }
+clear = { side = "defender", within_m = 90 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true
