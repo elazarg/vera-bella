@@ -40,6 +40,21 @@ pub fn closing(b: &Belief, side: Side, pos: V2, t: Time, r_m: f64, heard_err_m: 
     evidence.max(fleeing).clamp(0.0, 1.0)
 }
 
+/// An enemy body able to charge him (CO_CLOSE_CHARGE, docs/41 §15.2): an enemy on foot, up, seen
+/// in the last 10 s within `reach_m` of him, who stands in a body (at least `formed_n` others of
+/// his side, up and seen in the last 10 s, within `formed_r_m` of him), and whose key is not in
+/// `giving` (sorted: the enemies he sees this step going from him or fleeing). A formed line can
+/// charge; a chain of skirmishers, or men giving ground, cannot.
+#[allow(clippy::too_many_arguments)]
+pub fn charge_threat(b: &Belief, side: Side, pos: V2, t: Time, reach_m: f64, formed_r_m: f64, formed_n: f64, giving: &[u32]) -> bool {
+    let up = |c: &&rb_core::belief::Contact| c.side.is_some_and(|s| s != side) && !c.down && !c.mounted && !c.heard_only && t - c.last_seen <= 10.0;
+    let near: Vec<&rb_core::belief::Contact> = b.contacts.iter().filter(up).collect();
+    near.iter().filter(|c| c.pos.dist_le(pos, reach_m) && giving.binary_search(&c.key.0).is_err()).any(|c| {
+        let k = near.iter().filter(|o| o.key != c.key && o.side == c.side && o.pos.dist_le(c.pos, formed_r_m)).take(formed_n.ceil().max(0.0) as usize).count();
+        k as f64 >= formed_n
+    })
+}
+
 /// His face closed round him (CAV_SQUARE_ORDER): at least `n` friends up (not down or
 /// wounded), seen in the last 10 s, within `r_m` of him.
 pub fn face_closed(b: &Belief, me: PersonId, pos: V2, t: Time, r_m: f64, n: f64) -> bool {
@@ -135,6 +150,27 @@ mod tests {
         b.contacts[0].last_seen = 10.0;
         b.contacts[0].down = true;
         assert_eq!(closing(&b, Side(0), V2::ZERO, 10.0, 30.0, 8.0, false, 0.0, 0.0), 0.0);
+    }
+
+    #[test]
+    fn a_formed_body_can_charge_a_chain_cannot() {
+        let mut b = Belief::default();
+        // a line of five at 0.7 m intervals, 60 m off
+        for i in 0..5 { b.contacts.push(enemy(i, V2::new(60.0, i as f64 * 0.7), 10.0)); }
+        assert!(charge_threat(&b, Side(0), V2::ZERO, 10.0, 100.0, 1.5, 2.0, &[]));
+        // beyond its reach
+        assert!(!charge_threat(&b, Side(0), V2::ZERO, 10.0, 50.0, 1.5, 2.0, &[]));
+        // a chain of skirmishers 4 m apart at 40 m: no body
+        let mut c = Belief::default();
+        for i in 0..5 { c.contacts.push(enemy(i, V2::new(40.0, i as f64 * 4.0), 10.0)); }
+        assert!(!charge_threat(&c, Side(0), V2::ZERO, 10.0, 100.0, 1.5, 2.0, &[]));
+        // the line seen going from him (every key giving ground): no threat
+        assert!(!charge_threat(&b, Side(0), V2::ZERO, 10.0, 100.0, 1.5, 2.0, &[0, 1, 2, 3, 4]));
+        // ... one of them standing, with his neighbours beside him (giving or not, they stand in a body)
+        assert!(charge_threat(&b, Side(0), V2::ZERO, 10.0, 100.0, 1.5, 2.0, &[0, 1, 3, 4]));
+        // down, or long unseen, they do not count
+        for x in b.contacts.iter_mut() { x.last_seen = -5.0; }
+        assert!(!charge_threat(&b, Side(0), V2::ZERO, 10.0, 100.0, 1.5, 2.0, &[]));
     }
 
     #[test]

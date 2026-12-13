@@ -779,6 +779,19 @@ pub static CO_FIGHT_S: Tunable = Tunable::new("CO_FIGHT_S", 4.0, "s", Grade::D, 
 /// fall within 10 m perceived (docs/57 §2: under HEAR_MOVE a fall is heard within ~3 m in a
 /// volley's din).
 pub static CO_RANKS_FELT: Tunable = Tunable::new("CO_RANKS_FELT", 0.0, "1", Grade::T, "switch (docs/41 §14.4); off in the compiled-in calibration");
+/// A threat that can close is an enemy body able to charge him (switch, a refinement of
+/// CO_BREAK_CLOSING, docs/41 §15.2). On, with CO_BREAK_CLOSING: besides an enemy on foot within
+/// CLOSE_ASSAULT_M, the close-order drive counts in full an enemy on foot he has seen in the last
+/// 10 s within CO_CHARGE_REACH_M who stands in a body (at least CO_FORMED_N others of his side
+/// seen within CO_FORMED_R_M of him: shoulder to shoulder, not a chain) and is not seen this step
+/// going from him or fleeing. A formed line at 30-100 m with bayonets fixed can close with him
+/// (Maida: the 78th's charge from 20-30 yd after its volleys, Oman 1930 p. 54; the 20th Maine's from
+/// "less than 100 yards", Chamberlain); peltasts in a chain who give ground cannot (Xenophon Hell.
+/// 4.5.15-16: "they caught no one"). Computed only for a man whose stress has passed ROUT_ON.
+pub static CO_CLOSE_CHARGE: Tunable = Tunable::new("CO_CLOSE_CHARGE", 0.0, "1", Grade::T, "switch (docs/41 §15.2); off in the compiled-in calibration");
+pub static CO_CHARGE_REACH_M: Tunable = Tunable::new("CO_CHARGE_REACH_M", 100.0, "m", Grade::D, "the distance from which formed foot went in at the charge: Kempt's line at Maida after its third volley at 20-30 yd (Oman 1930 p. 54, C), the 20th Maine from 'less than 100 yards' (Chamberlain's report, memory, D), the French column's pas de charge taken at 150 m (napoleonic french.toml charge_pace_m, D); an enemy body this near can be on him within a minute; estimate");
+pub static CO_FORMED_R_M: Tunable = Tunable::new("CO_FORMED_R_M", 1.5, "m", Grade::D, "men in a body stand shoulder to shoulder: files 0.6-0.9 m and ranks 0.65-0.9 m (Reglement 1791, Asclepiodotus 4.1, as CO_HOLD_BEHIND_M); a skirmish chain's men stand 2-6 m apart (the drills' interval tables); estimate");
+pub static CO_FORMED_N: Tunable = Tunable::new("CO_FORMED_N", 2.0, "men", Grade::D, "a man with a neighbour on either side, or one beside and one behind: a body, not a pair of skirmishers; estimate");
 
 // Pinned as the man's own appraisal (docs/10 §6; `appraisal`): the fine model of the Pinned
 // state. The coarse model compares his suppression S with PIN_ON / PIN_OFF; the fine one compares
@@ -989,7 +1002,7 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &STRESS_ENEMY_CLOSE_RATE, &CONTACT_FEAR, &CONTACT_T_MAX, &BODY_SPACE, &BODY_W_M, &BODY_D_M, &SQUEEZE_M_S, &MELEE_REACH, &WOUND_WILL,
         &BODY_UNDERFOOT, &UNDERFOOT_R_M, &UNDERFOOT_PACE_K, &UNDERFOOT_TRIP_RATE, &CROWD_PRESS, &CROWD_PUSH_N, &CROWD_FALL_RATE,
         &CO_CONTACT_HOLD, &CO_HOLD_M, &CO_HOLD_BEHIND_M, &CONTACT_SCREEN, &CAV_SQUARE_ORDER, &CAV_ORDER_R_M, &CAV_ORDER_N,
-        &CO_BREAK_CLOSING, &CO_HOLD_FIGHTING, &CO_FIGHT_S, &CO_RANKS_FELT,
+        &CO_BREAK_CLOSING, &CO_HOLD_FIGHTING, &CO_FIGHT_S, &CO_RANKS_FELT, &CO_CLOSE_CHARGE, &CO_CHARGE_REACH_M, &CO_FORMED_R_M, &CO_FORMED_N,
         &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
         &HEAR_MOVE, &HEAR_FOE_VOICE, &CANOPY_LIGHT,
         &DUST_THERMAL_RATIO, &VEHICLE_LOST_IN_OBSCURANT, &WEATHER_VIS_M, &WEATHER_OBSCURANT, &WEATHER_SGR,

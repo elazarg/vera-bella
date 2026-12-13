@@ -31,6 +31,8 @@ mod square;
 pub use square::Drill as SquareDrill;
 mod superior;
 pub mod culminate;
+mod sally;
+pub use sally::Drill as SallyDrill;
 
 /// How a company's fire is given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,6 +123,13 @@ pub struct CloseOrder {
     /// The culmination of an attack (`culminate` sub-table; docs/41): None, off (an attacking
     /// body goes on until it breaks or its order is done).
     pub culminate: Option<culminate::Rules>,
+    /// The drive (docs/41 §15.1; off when 0, today's frame that halts at its objective): an
+    /// assault whose frame has reached its objective goes on at its step, up to `pursue_m`
+    /// beyond it, while an enemy on foot stands within `drive_m` ahead of its front, so its rear
+    /// ranks close up on a front the enemy holds (the press of CROWD_PRESS passes forward).
+    pub drive_m: f64,
+    /// The sally (`sally` sub-table; docs/41 §15.3): None, no sally.
+    pub sally: Option<SallyDrill>,
 }
 
 impl CloseOrder {
@@ -128,7 +137,7 @@ impl CloseOrder {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<CloseOrder> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "line_ranks", "column_ranks", "firing_ranks", "closer_m", "company_gap_m", "column_gap_m", "ordinary_m_s", "quick_m_s", "charge_m_s",
-            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "pass_m", "frame_slope", "words", "skirmish", "square", "culminate"], ctx)?;
+            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "pass_m", "frame_slope", "words", "skirmish", "square", "culminate", "drive_m", "sally"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let n = |k: &str| -> rb_data::Result<usize> {
@@ -160,6 +169,8 @@ impl CloseOrder {
             skirmish: if t.get("skirmish").is_some() { Some(SkirmishDrill::from_table(read::table(t, "skirmish", ctx)?, &format!("{ctx}.skirmish"))?) } else { None },
             square: if t.get("square").is_some() { Some(SquareDrill::from_table(read::table(t, "square", ctx)?, &format!("{ctx}.square"))?) } else { None },
             culminate: if t.get("culminate").is_some() { Some(culminate::Rules::from_table(read::table(t, "culminate", ctx)?, &format!("{ctx}.culminate"))?) } else { None },
+            drive_m: if t.get("drive_m").is_some() { f("drive_m")? } else { 0.0 },
+            sally: if t.get("sally").is_some() { Some(SallyDrill::from_table(read::table(t, "sally", ctx)?, &format!("{ctx}.sally"))?) } else { None },
         };
         if co.file_m <= 0.0 || co.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
         // Every word of command a distinct code: a child doctrine inherits its parent's tables
@@ -170,6 +181,7 @@ impl CloseOrder {
         if let Some(d) = &co.skirmish { codes.extend([("skirmish.close", d.close), ("skirmish.commit", d.commit), ("skirmish.rally", d.rally)]); }
         if let Some(d) = &co.square { codes.extend([("square.square", d.square), ("square.rally", d.rally), ("square.line", d.line)]); }
         if let Some(d) = &co.culminate { codes.extend([("culminate.recoil", d.recoil), ("culminate.retire", d.retire)]); }
+        if let Some(d) = &co.sally { codes.extend([("sally.word", d.word), ("sally.recall", d.recall)]); }
         for (i, a) in codes.iter().enumerate() {
             if let Some(b) = codes[..i].iter().find(|b| b.1 == a.1) { return Err(Error(format!("{ctx}: the words {} and {} have the same code {}", b.0, a.0, a.1))) }
         }
@@ -243,6 +255,8 @@ enum Mode {
     /// Out of the ranks in loose order behind cover (the word `cover`), at this spot once
     /// chosen; the frame stands where the body was.
     Loose { spot: Option<V2> },
+    /// Out of the ranks in a sally (`sally`): after the enemy, or back to his place.
+    Sally { from_t: f64, back: bool },
 }
 
 /// The officer's fire control: words of a volley in progress.
@@ -295,6 +309,8 @@ pub struct Formed {
     given: Vec<u64>,
     /// The culmination of an attack (`culminate`): recoil, retreat, the commander's count.
     cu: culminate::State,
+    /// The sally (`sally`): the leader's words.
+    sa: sally::State,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -303,7 +319,7 @@ struct Frame { anchor0: V2, facing: f64, s: f64, speed: f64, goal: Option<f64> }
 impl Formed {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Formed {
         Formed { doc, role, frame: None, mode: Mode::Ranks, pending: vec![], presented: None, at_will: false, volley: Volley::Idle, last_volley: -1e9, volleys: 0, charged: false,
-            seen_range: vec![], relay: vec![], superior_word_at: -1e9, formation_report_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None, foot: None, given: vec![], cu: Default::default() }
+            seen_range: vec![], relay: vec![], superior_word_at: -1e9, formation_report_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None, foot: None, given: vec![], cu: Default::default(), sa: Default::default() }
     }
 
     fn co(&self) -> &CloseOrder { self.doc.close_order.as_ref().expect("close-order doctrine") }
@@ -435,6 +451,9 @@ impl Formed {
         if self.square_command(obs, fr, anchor, commanded, acts) { return }
         // The culmination of an attack (`culminate`, docs/41): halt, recoil, come again, retire.
         if self.culminate(obs, fr, near, acts) { return }
+        // The sally (`sally`, docs/41 §15.3): part of the body out at an enemy who harms it and
+        // stands off.
+        if self.sally_command(obs, fr, anchor, acts) { return }
         // The commanding officer commits his supports when the screen is held up or has won its
         // fight, and rallies them when the position in front is carried (`skirmish`).
         if self.commit(obs, fr, acts) { return }
@@ -461,7 +480,7 @@ impl Formed {
                 }
                 return;
             }
-            Mode::Ranks => {}
+            Mode::Ranks | Mode::Sally { .. } => {}
         }
         // A committed column whose enemy stands behind a wall it cannot climb: to cover and fire
         // (`skirmish`; Siborne's French at the hedge before the garden wall).
@@ -558,6 +577,24 @@ impl Formed {
         }
     }
 
+    /// The drive's test (`drive_m`): an enemy on foot, up, seen in the last 2 s, ahead of the
+    /// frame's front (from 2 m behind its line to `drive_m` beyond it) and within the company's
+    /// half-front and a metre of its centre line.
+    fn front_held(obs: &Observation, fr: &Frame, drive_m: f64, co: &CloseOrder) -> bool {
+        let fwd = V2::from_angle(fr.facing);
+        let anchor = fr.anchor0 + fwd * fr.s;
+        let n = obs.billet.member_roles.iter().filter(|x| x.1 == Billet::Rifleman).count();
+        let files = n.div_ceil(co.ranks(obs.billet.formation)).max(1);
+        let half = 0.5 * files as f64 * co.file_m + 1.0;
+        let side = obs.me.side;
+        obs.belief.contacts.iter().any(|c| {
+            if !c.side.is_some_and(|s| s != side) || c.down || c.mounted || obs.t - c.last_seen > 2.0 { return false }
+            let r = c.pos - anchor;
+            let along = r.dot(fwd);
+            along >= -2.0 && along <= drive_m && r.cross(fwd).abs() <= half
+        })
+    }
+
     /// A mark for his musket: the enemy in front of his own file, nearest his line of fire.
     fn mark(obs: &Observation, fr: &Frame, range: f64) -> Option<AimPoint> {
         let me = obs.me;
@@ -627,6 +664,7 @@ impl Controller for Formed {
         for w in due {
             if self.square_word(w, obs, &fr) { if self.sq.on.is_some() { fr.speed = 0.0; fr.goal = Some(fr.s); } continue }
             if self.culminate_word(w, &mut fr, obs.t, &mut acts) { continue }
+            if self.sally_word(w, obs, &fr) { continue }
             if w == co.words.charge {
                 if fr.goal.is_some_and(|g| g <= fr.s + 1e-6) || fr.speed == 0.0 {
                     // From the halt: the bayonet charge.
@@ -681,6 +719,17 @@ impl Controller for Formed {
             fr.s += fr.speed * dt;
             if let Some(g) = fr.goal { if fr.s <= g { fr.s = g; fr.speed = 0.0; } }
         }
+        // The drive (`drive_m`, docs/41 §15.1): an assault at its objective with the enemy standing
+        // at its front goes on at its step, up to `pursue_m` beyond the objective.
+        if co.drive_m > 0.0 && fr.speed == 0.0 && matches!(self.mode, Mode::Ranks) && !self.charged && self.culminate_state().is_none()
+            && self.sq.on.is_none() && matches!(Self::task(obs), Some(Task::Assault { .. })) {
+            if let Some(g) = self.goal0(&fr) {
+                if fr.s >= g - 1e-6 && fr.s < g + co.pursue_m && Self::front_held(obs, &fr, co.drive_m, &co) {
+                    fr.s = (fr.s + co.ordinary_m_s * dt).min(g + co.pursue_m);
+                    fr.goal = Some(fr.s);
+                }
+            }
+        }
         self.frame = Some(fr);
 
         let leads = obs.billet.is_leader && matches!(self.role, Billet::PlatoonLeader | Billet::PlatoonSergeant | Billet::SquadLeader);
@@ -710,6 +759,12 @@ impl Controller for Formed {
             if let Some(p) = self.pass_by_files(obs, &fr, off, slot - fwd * lead_s) { slot = p + fwd * lead_s; }
         }
         let gap = slot.dist(me.pos);
+
+        // Out in a sally (`sally`): after the enemy, or back to his place.
+        if let Mode::Sally { .. } = self.mode {
+            self.sally_step(obs, slot, &mut acts);
+            if let Mode::Sally { .. } = self.mode { return acts }
+        }
 
         // In the charge: thrust at an enemy within reach, close with one just beyond.
         if let Mode::Charge { .. } = self.mode {
