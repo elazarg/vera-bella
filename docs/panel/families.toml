@@ -39,7 +39,7 @@ ostend = { selection="unknown", members=["1600/ostend-west-storm"] }
 beersheba = { selection="unknown", members=["1917-palestine/beersheba-charge"] }
 snipe = { selection="unknown", members=["1942/snipe-day", "1942/snipe-evening"] }
 ortona = { selection="unknown", members=["1943-italy/ortona-corso-22dec", "1943-italy/ortona-week"] }
-benouville = { selection="unknown", members=["1944/benouville-canal-bridge"] }
+benouville = { selection="unknown", members=["1944-british/benouville-canal-bridge", "1944/benouville-canal-bridge"] }
 merville = { selection="unknown", members=["1944/merville-battery-breach", "1944/merville-paths"] }
 waal = { selection="purposeful", members=["1944/waal-crossing-bridges", "1944/waal-crossing-first-wave"] }
 long-tan = { selection="purposeful", members=["1966/long-tan-real"] }
