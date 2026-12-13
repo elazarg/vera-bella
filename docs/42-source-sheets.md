@@ -53,6 +53,7 @@ what the pack has now, and the sheet says what source would settle it.
 27. Early firearms and their contemporaries, 1500-1700 (agent B5)
 28. Hand-thrown missiles and the sling (agent B5)
 29. Sights and ranging by riflemen under stress (agent B5)
+30. Surprise: sentries, waking, the alarm, the challenge, recognition by day (agent O3)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -4069,6 +4070,66 @@ Snippets only (pages not seen; C, pointers): Sheldon, *The German Army on the So
 - Mons 1914, German fire high: no source reached that says so.
 - Korea, fire over heads at night: not found in ORO-R-13.
 - Sheldon (Somme) and the two WWI "forgot to lower" snippets: page not seen.
+
+## 30. Surprise: sentries, waking, the alarm, the challenge, recognition by day (agent O3)
+
+**For the mechanism** (docs/37 §10: readiness before the alarm and knowing the enemy). Read for
+O3 by a sub-agent from archive.org OCR texts (page numbers from the OCR headers: ±1), a civilian
+fire-safety report and two abstracts; grades as the sheets above. Scratch copies in
+~/.cache/rb-agents/O3/src/.
+
+### 30.1 The engineer's table
+
+| quantity | value | unit | grade | source | quotation |
+|---|---|---|---|---|---|
+| share of a trench garrison awake at night | 1 sentry to 4 men, evening to morning stand-to (~25 %, the next relief "within kicking distance") | ratio | A | *Specimens of British (and Canadian) Trench Orders*, AWC 1917, p. 10 §2(b)-(e) (`specimensofbriti00armyrich`) | "From evening 'stand to' till morning 'stand to' one sentry to every four men will be posted"; "Sentries will be posted every 2 hours" |
+| the same, close to the enemy | 50 % sitting on the fire step; a post each 10 yd; double sentries, 1 h tours | % | A | same, pp. 20-22 §§5, 12, 13 | "50 per cent of the men on duty in the trenches are to be sitting on the firing platform with their rifles by their sides" |
+| outposts, 19th century | double sentries, three reliefs (2 of 6 awake a post); relieved every hour by night | men, h | A | Wagner, *A Catechism of Outpost Duty* 1895, pp. 38-45 (`catechismofoutpo00wagn`) | "There being three reliefs for each post"; "relieved every two hours during the day and every hour during the night" |
+| a picket at night | part under arms, the rest asleep with arms at hand | - | A | same, pp. 48-49 | "Part of the men must be constantly under arms at night … who keep their arms close at hand while sleeping" |
+| a guard | three reliefs, 2 h on, 4 off (1/3 awake) | h | A | FM 26-5 *Interior Guard Duty* 1940 (`FM26-5`) | "He will see that all sentinels are relieved every 2 hours." |
+| cavalry grand guard | 1/3 on posts, 1/3 on the alert, 1/3 resting | share | C | La Roche-Aymon, as cited in US *Instructions … Outpost and Patrol Duty* 1863 p. ~8 (`instructionsforo00unit_2`) | "one-third is on the alert, mounted, or ready to mount; and the remainder are resting" |
+| stand-to | half an hour before dawn and dusk (British); an hour before daybreak (US 1863) | h | A | Trench Orders 1917 p. 21 §3; 1863 *Instructions* p. 55 | "Every company will stand to arms daily half an hour before dawn" |
+| waking to an alarm | 95 % of adults awake within 32 s of a 60 dB alarm, the rest by 64 s; all 16 adults woke | s | A | Bruck, FCRC TR 98-04 (1998) | "95% of the subjects awoke within 32 seconds of alarm activation. The remaining 5% awoke between 32 and 64 seconds" |
+| clear-headed after waking | most of the gain in the first 3 min | min | A | same | "The greatest period for improvement was within the first three minutes." |
+| sleep inertia | 1 min to 4 h, rarely over 30 min | min | B | Tassi and Muzet, *Sleep Med Rev* 4 (2000), abstract | "the duration of sleep inertia rarely exceeds 30 min" |
+| the level that wakes | 55 dB at the sleeper: adults awake within 21 s (field); 60 dB: every adult; conscious awakening above 42 dB(A); children ~10 dB higher | dB(A) | C / A / B | Nober et al. 1981 as cited by Bruck 1998; Bruck 1998; WHO *Night Noise Guidelines* 2009 pp. 67, 73, 117 | "adults will awaken within 21 seconds to a smoke detector alarm received by the sleeper at 55 dB" |
+| the alarm signal | three shots in rapid succession, then a call; in the field, "firing rapidly"; gongs and bells (gas) | - | A | FM 26-5 (1940) par. 27h; FM 21-100 (1941) par. 223; Trench Orders 1917 | "he will discharge his piece three times in rapid succession before calling" |
+| the challenge | at about 30 yd / 30 paces; shoot after the third "halt"; no challenge if sure it is the enemy; a friend brought to 2-3 m | m | A | *Manual of Interior Guard Duty* 1914 par. 186; FM 26-5 (1940) par. 27j; FM 21-100 (1941) par. 223b; FM 21-75 (1962) par. 18b | "when within about 30 paces will challenge sharply, 'HALT! who is there?'"; "You do not need to challenge if you are certain you have recognized the enemy." |
+| trench sentries | challenge little and low | - | A | Trench Orders 1917 p. 10 §2(j) | "As little challenging as possible will be done by sentries, and then only in a low tone of voice." |
+| scouts | anyone met is presumed hostile | - | A | FM 21-75 (1944) par. 19k | "All patrols or persons met should be considered unfriendly until the contrary is established." |
+| at night | objects known by outline only | - | A | FM 21-75 (1944) par. 14 | "He cannot depend upon details" |
+| recognition by day (the appearance table) | eyes 80 yd; uniform detail 100; buttons 150; face blurred 200; face a dot, limbs distinct 400; no details, files countable 600; a line of men "a broad belt", its direction seen 1,000; infantry told from cavalry 1,200 | yd | A | Blunt, *Firing Regulations for Small Arms* 1889 par. 787 p. 295 (`FiringRegulationsforSmallArms1889`); again in *Small-Arms Firing Regulations* 1906 par. 59 | "At 400 yards the face is a mere dot, but all movements of the legs and arms are still distinct. At 600 yards details can no longer be distinguished" |
+| Rorke's Drift | fire opened at 500 yd | yd | C | Wikipedia (section without citations); Chard gives no range (docs/45 quotes Chard 1880 "between five and six hundred yards") | "The British opened fire when the Zulus were 500 metres (500 yd) away." |
+
+### 30.2 Reading for the model
+
+- **Who is awake**: a quarter (1 in 4 on sentry) to a half (close to the enemy) of a garrison
+  in the line; a third of a guard; an outpost's sentries only. A garrison in the rear (Haukila's
+  artillery men, Bénouville's bridge guard) is at the low end: its sentries. The scenario says
+  who by the record (`readiness`), not by a share drawn.
+- **Turning out**: no manual reached gives the minutes from alarm to men at their posts. Waking
+  takes up to ~30 s (64 s for the last) and clear-headedness ~3 min: `TURN_OUT_ASLEEP_*` 30-180 s
+  (C). Awake at rest with arms at hand: 10-60 s, a run to the post (D, docs/42 §3).
+- **Waking**: `WAKE_DB` 55 dB(A) at the ear (C). A rifle report is far above it at any range at
+  which it is heard; footfalls (60 dB at 1 m, docs/37 §1) only within ~2 m.
+- **The challenge** at ~27 m (30 yd), fire after the third halt or at once if sure: the
+  identification range by night is short (by outline only) and the challenge is the step between
+  "perceived" and "fired on" (docs/37 §10.2, not built: doctrine).
+- **By day**: the 1889 table gives detail (uniform, buttons) to 100-150 yd (the model's
+  `IDENT_RANGE` 150 m, D, agrees: now A for its order of size) and **a line of men as a line, its
+  direction of march, to 1,000 yd**, infantry from cavalry at 1,200: a body is known as a body,
+  and as coming on, far beyond its detail. Who it is then comes from where it comes from (docs/37
+  §8.11 rule 4).
+
+### Not reached
+
+Any manual time from alarm to posts (US alert drills, German *Alarm*, a bivouac falling in);
+H.Dv. 130 and the *Feldwache* rules; FM 7-10; Bruck and Pisani 1999; Basner's dose-response
+curve; NFPA 72's 75 dBA at the pillow; a table of men lying still or crawling seen by night, or
+of sound ranges of men and vehicles (HumRRO "Moonlight and Night Visibility", DTIC AD0438001, did
+not resolve); a British or French appearance table (Musketry Regulations 1909 has the method,
+no numbers); a primary range for Rorke's Drift's first fire. The Field Service Pocket Book 1914
+"groups relieved every 8 or 12 hours" is an OCR reading not checked against the page.
 
 ## Notes
 

@@ -12,7 +12,7 @@ use crate::read;
 use crate::{err, Error, Pack, Result, Table, Value};
 use rb_core::c2::{Command, Task};
 use rb_core::org::{Billet, Echelon, Formation};
-use rb_core::person::{Pace, Posture};
+use rb_core::person::{Pace, Posture, Readiness};
 use rb_core::terrain::{Excavation, Going, HedgeWood, Loophole, Material, Obstacle, Openings, Roof, RoofKind, Wall, Way};
 use rb_core::world::SmokeKind;
 use rb_core::V2;
@@ -361,6 +361,8 @@ pub struct ManDef {
     pub radio: Option<&'static str>,
     /// Engineer tools (pack `[[tool]]` names) and counts (docs/20).
     pub tools: Vec<(&'static str, u32)>,
+    /// `readiness = "posts" | "rest" | "asleep"` (docs/37 §10): his own, over his unit's.
+    pub readiness: Option<Readiness>,
 }
 
 /// A sub-unit of a force, built after the force's own men: written out man by man, or an
@@ -378,6 +380,8 @@ pub struct SubunitDef {
     pub subunits: Vec<SubunitDef>,
     pub orders: Vec<OrderDef>,
     pub briefed: bool,
+    /// `readiness` (docs/37 §10): its men's, over the force's.
+    pub readiness: Option<Readiness>,
 }
 
 /// Orders for one squad of a table force (`[[force.squad]]`).
@@ -437,6 +441,9 @@ pub struct ForceDef {
     /// `load.approach_kg` on top of the fighting load's equipment; docs/19), a unit on the march
     /// rather than one stripped for the assault. Default `"fighting"`.
     pub approach_load: bool,
+    /// `readiness = "posts" | "rest" | "asleep"` (docs/37 §10): every man's before the alarm;
+    /// absent = "posts" (alert at his post from the start, as every file before it).
+    pub readiness: Option<Readiness>,
 }
 
 /// A commander's plan for his sub-units (`[force.plan]`, docs/16-command.md): each sub-unit's
@@ -613,6 +620,11 @@ fn material(s: &str, ctx: &str) -> Result<Material> {
 fn pace(s: &str, ctx: &str) -> Result<Pace> {
     Ok(match s { "crawl" => Pace::Crawl, "walk" => Pace::Walk, "quick" => Pace::Quick, "rush" => Pace::Rush, _ => return err(format!("{ctx}: pace {s:?}: crawl, walk, quick or rush")) })
 }
+/// `readiness = "posts" | "rest" | "asleep"` (docs/37 §10), if given.
+fn readiness(t: &Table, ctx: &str) -> Result<Option<Readiness>> {
+    opt_str(t, "readiness", ctx)?.map(|s| Readiness::named(s).ok_or_else(|| Error(format!("{ctx}.readiness: {s:?}: one of posts, rest, asleep")))).transpose()
+}
+
 fn posture(s: &str, ctx: &str) -> Result<Posture> {
     Ok(match s { "standing" => Posture::Standing, "kneeling" => Posture::Kneeling, "prone" => Posture::Prone, _ => return err(format!("{ctx}: posture {s:?}: standing, kneeling or prone")) })
 }
@@ -1174,7 +1186,7 @@ fn orders(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2) -> Result<(Vec<
     Ok((v, read::opt_bool(t, "briefed", ctx)?))
 }
 
-const MAN_KEYS: &[&str] = &["role", "weapon", "spare", "grenades", "at", "on_trench", "facing", "posture", "unless", "only", "jitter_m", "jitter_scale", "foxhole_cover_m", "alert_toward", "squad", "label", "second", "second_spare", "radio", "tools"];
+const MAN_KEYS: &[&str] = &["role", "weapon", "spare", "grenades", "at", "on_trench", "facing", "posture", "unless", "only", "jitter_m", "jitter_scale", "foxhole_cover_m", "alert_toward", "squad", "label", "second", "second_spare", "radio", "tools", "readiness"];
 
 fn man(c: &Ctx, t: &'static Table, ctx: &str, facing0: f64) -> Result<ManDef> {
     c.only(t, MAN_KEYS, ctx);
@@ -1201,6 +1213,7 @@ fn man(c: &Ctx, t: &'static Table, ctx: &str, facing0: f64) -> Result<ManDef> {
         second: opt_str(t, "second", ctx)?.map(|w| Ok::<_, Error>((w, opt_u32(t, "second_spare", ctx)?.unwrap_or(0)))).transpose()?,
         radio: opt_str(t, "radio", ctx)?.map(|n| crate::org::net(n, &format!("{ctx}.radio")).map(|_| n)).transpose()?,
         tools: eng::tools(t, ctx)?,
+        readiness: readiness(t, ctx)?,
     })
 }
 
@@ -1218,7 +1231,7 @@ fn custom_body(t: &'static Table, ctx: &str, default_echelon: &str) -> Result<Bo
     })
 }
 
-const SUB_KEYS: &[&str] = &["label", "name", "unit", "frontage_m", "squad_prefix", "echelon", "formation", "interval_m", "at", "facing", "quality", "man", "subunit", "order", "orders", "briefed"];
+const SUB_KEYS: &[&str] = &["label", "name", "unit", "frontage_m", "squad_prefix", "echelon", "formation", "interval_m", "at", "facing", "quality", "man", "subunit", "order", "orders", "briefed", "readiness"];
 
 fn subunit(c: &Ctx, t: &'static Table, ctx: &str, at0: V2, facing0: f64) -> Result<SubunitDef> {
     c.only(t, SUB_KEYS, ctx);
@@ -1243,12 +1256,13 @@ fn subunit(c: &Ctx, t: &'static Table, ctx: &str, at0: V2, facing0: f64) -> Resu
         men: men(c, t, ctx, facing),
         subunits: c.ok(tables(t, "subunit", ctx)).unwrap_or_default().into_iter().filter_map(|(sc, s)| c.ok(subunit(c, s, &sc, at, facing))).collect(),
         body, at, facing, orders, briefed,
+        readiness: readiness(t, ctx)?,
     })
 }
 
 const FORCE_KEYS: &[&str] = &["label", "unit", "layout", "frontage_m", "formed", "companies", "per_row", "side", "name", "echelon", "formation", "interval_m", "squad_prefix",
     "at", "facing", "quality", "posture", "squad_formation", "x_min", "x_max", "y_min", "y_max", "order", "orders", "briefed", "timetable", "man", "subunit", "squad",
-    "place", "place_on_trench", "place_postures", "commands", "ports", "plan", "under", "load"];
+    "place", "place_on_trench", "place_postures", "commands", "ports", "plan", "under", "load", "readiness"];
 
 fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
     c.only(t, FORCE_KEYS, ctx);
@@ -1353,6 +1367,7 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
         under: opt_str(t, "under", ctx)?,
         approach_load: match opt_str(t, "load", ctx)?.unwrap_or("fighting") { "fighting" => false, "approach" => true, l => return err(format!("{ctx}.load: {l:?}: fighting (stripped for the fight, the default) or approach (the approach-march load on top)")) },
         ports, body,
+        readiness: readiness(t, ctx)?,
     })
 }
 

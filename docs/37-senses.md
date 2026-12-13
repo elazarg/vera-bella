@@ -808,3 +808,120 @@ singling). Not measured on bands when O2's time ended, so it now sits behind the
 (acquisition through smoke, O1's, and the night edge stay on). To switch it on: the panel of
 1944/1916/1973 with it at 1 against 0 on one commit (~55 CPU-minutes a side). The smoke drill's
 screen result (§9.4) was taken with it on; with it off the drill should be re-run.
+
+## 10. Surprise: readiness before the alarm, and knowing the enemy as the enemy (agent O3, 2026-12-13)
+
+Three held-out encounters failed for one reason no rule could say: Haukila 1940 (docs/48: "a
+defend order is alert at t = 0"), Bénouville 1944 (docs/51 §5: the garrison awake in 5 s, the
+record's asleep), Rorke's Drift 1879 (docs/45: opening range 195 m against 320-550, every
+formed body's fire capped by `IDENT_RANGE` 150 m, §8.11). Two general things were missing; the
+sources are docs/42 §30.
+
+### 10.1 Readiness: a state of a man (rb-core `Readiness`, rb-senses `readiness`)
+
+| state | perceives | acts (doctrine stepped) | leaves it when |
+|---|---|---|---|
+| `posts` (default) | all | yes | never: every file before O3, bit for bit |
+| `rest`: awake, not at his post (round a fire, in a dug-out, at work) | all | no | an **alarm** -> turning out (rest delay) |
+| `asleep` | only what wakes him | no | an **alarm** -> turning out (sleep delay); footfalls at his ear -> `rest` |
+| turning out | all | from `ready_at` | `ready_at` -> `posts` |
+
+- **The alarm** (the same cues for every army and era; nothing scripted): rounds at him (hit,
+  near miss, blast, a burst or a grenade landing near); **a shot heard** (any report heard at all
+  is far above a sleeper's waking level, docs/42 §30); **a comrade's voice**: awake, anything his
+  own side says to him (an order, "enemy!", a report); asleep, only a shout, a whistle or a
+  runner (a man shaking him); and, for a man awake at rest, **an enemy he knows as the enemy**
+  (a contact of the other side, seen or heard this step: §10.2). A figure or a noise of unknown
+  side is no alarm: that is the crash at Bénouville taken for falling wreckage.
+- **Waking without alarm**: a man asleep hears footfalls only where their level at his ear
+  passes `WAKE_DB` (with `MOVE_WALK_DB_1M` 60 dB at 1 m and 55 dB(A): within ~1.8 m); he wakes
+  to `rest` (not yet alarmed) and then is alarmed by what he perceives.
+- **The time to turn out**, uniform per man between the sheet's bounds (`TURN_OUT_REST_*`,
+  `TURN_OUT_ASLEEP_*`): his doctrine is not stepped until then (the kernel gives him no acts);
+  then he is at his post with the orders he holds and what he has perceived meanwhile.
+- **Passing the alarm** needs no rule of its own: a sentry at his post acts by his doctrine
+  (shouts, fires), and both are alarms to the men in earshot; a man turned out does the same.
+- **Data**: one key, `readiness = "posts" | "rest" | "asleep"`, on a `[[force]]` (every man), a
+  `[[force.subunit]]` (its men) or a `[[force.man]]` (his own); the inner wins. Absent = `posts`.
+  Read only while `READINESS` (rb-senses, a pack `[params]` switch) is on: with it off the
+  stated file runs as the frozen one (the measure of §10.5).
+
+### 10.2 Knowing the enemy: a state of a contact
+
+| state of a contact | in the model | permits |
+|---|---|---|
+| perceived | a `Saw` or `HeardMove` contact with `side = None` | watch it; it is no alarm to a man at rest; (1944 doctrine: also fire: see below) |
+| known hostile | `side = Some(enemy)` | alarm, fire by the doctrine's rules, close order's volley |
+
+What makes a perceived man known (lib.rs person look; formations.rs for a body):
+1. **His detail read** (`IDENT_RANGE`, 150 m by day, as calibrated). With `IDENT_BY_LIGHT` the
+   range is read as detection reads it: r / light / magnification < 150 m (the law formed bodies
+   already used: `range + radius < IDENT_RANGE x light`): ~19 m under a full moon, ~6 m by
+   starlight, ~900 m through a 6x glass by day.
+2. **His coat** (mounted, `IDENT_RANGE_MOUNTED`) and **his fire** from inside the enemy cone: as
+   before.
+3. **Where he comes from** (`IDENT_BY_FRONT`, §8.11 rule 4): inside the observer's enemy cone
+   (`ENEMY_CONE_RAD` about his threat, watch or facing) and where none of his own is believed
+   to be (the test already used for a shot heard from friends: `friends_there`, a friend mark
+   or a group under 2 min old at that bearing and range). He is taken for the enemy: the side
+   given is the observer's belief, not the truth, so a friend where none is expected is shot at
+   (fratricide by the same rule).
+4. A heard foreign voice made out (`HEAR_FOE_VOICE`, `Reception::Partial`) and a report of
+   contact: as before.
+
+Not built (doctrine, I6's file; the exact request is §10.6): **the challenge**. Today the 1944
+individual doctrine fires at any perceived man (`Belief::hostiles` includes `side = None`), so
+outside close order identification decides only alarms and volleys, not a rifleman's fire. The
+rule: a man at his post who perceives a man not known hostile within his challenge range
+challenges ("Halt! Who goes there?", a shout: itself an alarm to his comrades), and fires if
+there is no answer within the sheet's time or the man runs or fires; beyond it he watches and
+reports. Perceived-only contacts are then targets only for area fire on an order.
+
+### 10.3 What it is not
+
+No number was chosen to meet a band; the delays and the waking level are the sheet's (§30). No
+per-scenario switch: the key states a fact of the record, the switches are model-wide. One
+mechanism for day and night: by day a man at rest is alarmed at the range his senses give him
+a known enemy (150 m by detail, farther by the front rule), by night the same law at night's
+ranges.
+
+### 10.4 A crew shares what one of them sees (design only; O2's first open item)
+
+Today a vehicle decides by its commander (rb-sim `platform.rs` `crew_rep`), and each crewman's
+belief is fed by his own port (`platform_senses`): the gunner's sight (the T-62's IR, the M1A1's
+TIS) reaches only the gunner. The general rule, any vehicle and era: **a crewman who acquires a
+contact his commander does not hold reports it on the intercom; the commander's belief gets it
+as a report** (`ContactSource::Reported(gunner)`, position at the reporter's error, side as the
+reporter has it), after the report's time. The report is the same act as a man calling a target
+to his leader (`Report::Contact`, `Channel::Vehicle { phone: true }` within the hull, no range
+limit, no garbling inside a buttoned vehicle; the engine noise that deafens the crew to outside
+sounds, §8.1, does not touch the intercom). The time: a target call is a fixed form ("Gunner,
+sabot, tank, ..."); FM 17-12 gives 5 s or less for ranging and 35-45 s for the whole engagement
+from halt (docs/42 §3): take 2-5 s (D) until a crew drill sheet is read. Where: rb-sim
+`platform_senses` after each crewman's look: for every vehicle with an intercom (all tanks after
+1940; data: a `PlatformType` flag, absent = none, so 1916 tanks and every older pack are
+identical), push into the commander's inbox the reports of contacts any other crewman made this
+step that the commander's belief lacks. It moves day tank battles (the commander's choice of
+target and his halts), so it needs its own switch and the panel of 1944/1973/1991; not built.
+
+### 10.5 Measured
+
+(below, when the runs are in)
+
+### 10.6 Lines needed from other owners
+
+- **I6 (infantry doctrine, `crates/doctrine/src/individual.rs`)**: the challenge (§10.2). In
+  `Individual::assess`'s contact loop (`for c in b.hostiles(me.side)`), under a doctrine switch
+  `IDENT_CHALLENGE` (off): a contact with `side == None` that is not firing (`t - c.last_fired >
+  10`) is a target only within `challenge_m` (doctrine key, 27 m: FM 26-5 1940 par. 27j "about 30
+  paces", A) and only after a challenge: the man at his post says `Command::Halt`-like shout
+  (`Act::Say { Voice { shout: true } }`) once, and fires if after `challenge_wait_s` (doctrine
+  key; the third "halt", FM 21-100 1941 par. 223b, A: ~5 s D) the contact still closes; beyond
+  `challenge_m` he watches it (`plan.watch` toward it) and reports it to his leader. Unchanged
+  when off. This is what keeps Bénouville's sentries from firing at shapes at 68 m.
+- **K5 (scenario reader)**: `readiness` on `[[force]]`, `[[force.subunit]]`, `[[force.man]]`
+  (landed by O3 in `crates/data/src/scenario.rs` and `crates/sim/src/scenario_data.rs`: four
+  small hunks; please keep them, and mention the key in docs/11).
+- **Measures (T)**: an event "turned out" (man, time) and a metric "share of a side acting at
+  time t" would let a band read the surprise itself (Bénouville: the garrison not stood to when
+  25 Pln reached the bridge); today only the first shot can be read.

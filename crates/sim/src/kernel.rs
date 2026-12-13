@@ -744,7 +744,9 @@ impl Sim {
                     _ => *bill = Some((key, cx.billet_view(p_id(i)))),
                 }
                 let t1 = timed.then(Instant::now);
-                let a = {
+                // A man asleep, at rest or still turning out (docs/37 §10) does not act: his
+                // doctrine is not stepped until he is at his post.
+                let a = if !p.nerve.readiness.acting(w.t) { Vec::new() } else {
                     let billet = &bill.as_ref().unwrap().1;
                     let vv = if w.platforms.is_empty() { None } else { platform::vehicle_view(w, p.id) };
                     let obs = Observation { t: w.t, me: &me, percepts: &percepts[i], inbox: &inbox_ctrl[i], belief: &p.belief, billet, map: believed.map_or(&w.terrain, |b| b.map_for(i, &w.terrain)), seed: w.seed, wind: w.wind, vehicle: vv.as_ref() };

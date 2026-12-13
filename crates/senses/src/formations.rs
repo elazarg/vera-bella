@@ -350,7 +350,11 @@ impl Visit<'_, '_> {
             else { RelDir::None };
         let round = |x: f64| (x / POSITION_STEP_M).round() * POSITION_STEP_M;
         let pos = obs.pos + forward * (sample_range / SAMPLE_COUNT as f64) + across * ((edges.0 + edges.1) * 0.5);
-        let side = (clear && range + b.radius < k::IDENT_RANGE.v() * b.light).then_some(self.look.tg[b.samples[0] as usize].side);
+        // Known as the enemy (docs/37 §10): its men's detail read, or (IDENT_BY_FRONT) a body
+        // coming from the enemy's side where none of one's own is believed to be.
+        let side = if clear && range + b.radius < k::IDENT_RANGE.v() * b.light { Some(self.look.tg[b.samples[0] as usize].side) }
+            else if clear && k::IDENT_BY_FRONT.v() != 0.0 && crate::in_front(obs, delta, range) && crate::believed_clear(obs, delta, range, w.t) { Some(crate::enemy_of(obs.side)) }
+            else { None };
         self.out.push(Percept::SawFormation(FormationMark {
             pos: V2::new(round(pos.x), round(pos.y)),
             extent_m: round(width * 0.5).max(POSITION_STEP_M),

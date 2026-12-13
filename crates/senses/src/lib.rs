@@ -15,6 +15,7 @@ mod thrown;
 mod formations;
 mod canopy;
 mod sound;
+mod readiness;
 pub mod optics;
 
 #[cfg(test)]
@@ -501,6 +502,27 @@ fn lit_ranges(r: f64, light: f64) -> (f64, f64, f64) {
     let rl = r / l;
     (rl, r / l.sqrt(), if rl > k::MAX_VISUAL_RANGE.v() { 0.0 } else { 1.0 })
 }
+
+/// Within ENEMY_CONE_RAD of the observer's reference bearing (the threat's, his watch's, his
+/// facing), by dot product (no atan2): offset `d` at range `r`.
+#[inline]
+pub(crate) fn in_front(obs: &Person, d: V2, r: f64) -> bool {
+    let reference = obs.belief.threat_bearing.or(obs.watch.map(|x| x.0)).unwrap_or(obs.facing);
+    let cone = k::ENEMY_CONE_RAD.v();
+    if cone >= std::f64::consts::PI { true } else { d.dot(V2::from_angle(reference)) > r * cone.cos() }
+}
+
+/// None of his own believed where a man is seen at offset `d`, range `r` (the test of a shot
+/// heard from where his own men are known to be, `integrate::friends_there`, with a sighting's
+/// bearing error): a man there is taken for the enemy (docs/37 §8.11 rule 4, §10).
+#[inline]
+pub(crate) fn believed_clear(obs: &Person, d: V2, r: f64, t: Time) -> bool {
+    !integrate::friends_there(&obs.belief, obs.pos, d.angle(), k::POS_ERR_BEARING_MRAD.v() * 1e-3, r, t)
+}
+
+/// The side he takes a stranger for: the other one (two sides).
+#[inline]
+pub(crate) fn enemy_of(s: rb_core::Side) -> rb_core::Side { rb_core::Side(1 - s.0.min(1)) }
 
 /// Glare and frontal light of the sun on a sight line (k::SUN_GLARE_EYE): the factor on the
 /// detection of a target in horizontal direction `d` (unit vector, observer to target) with the
@@ -1047,14 +1069,16 @@ impl Look<'_> {
             // standing corn above the horse's withers: then only his head and shoulders show.
             let coat_seen = tgt.mounted && r < k::IDENT_RANGE_MOUNTED.v()
                 && w.rider(PersonId(t as u32)).is_some_and(|rd| w.terrain.veg_at(tgt.pos).0 < rd.horse.ty.withers_m);
-            let side = if r < k::IDENT_RANGE.v() || coat_seen {
+            // Knowing him as the enemy (docs/37 §10): his detail read (IDENT_RANGE; with
+            // IDENT_BY_LIGHT at the light on him and through the sight, as detection reads
+            // range), his coat, his fire from the enemy's side, or (IDENT_BY_FRONT) a man coming
+            // from the enemy's side where none of one's own is believed to be.
+            let detail = if k::IDENT_BY_LIGHT.v() != 0.0 { lit_ranges(r, tlight).0 / pmag } else { r };
+            let side = if detail < k::IDENT_RANGE.v() || coat_seen {
                 Some(tgt.side)
-            } else if firing {
-                // Within ENEMY_CONE_RAD of the reference bearing, by dot product (no atan2).
-                let reference = obs.belief.threat_bearing.or(obs.watch.map(|x| x.0)).unwrap_or(obs.facing);
-                let cone = k::ENEMY_CONE_RAD.v();
-                let inside = if cone >= std::f64::consts::PI { true } else { d.dot(V2::from_angle(reference)) > r2.sqrt() * cone.cos() };
-                inside.then_some(tgt.side)
+            } else if firing || k::IDENT_BY_FRONT.v() != 0.0 {
+                let inside = in_front(obs, d, r2.sqrt());
+                if firing { inside.then_some(tgt.side) } else { (inside && !down && believed_clear(obs, d, r, w.t)).then_some(enemy_of(obs.side)) }
             } else { None };
             let class = sight_class(tgt, r);
             // A tracked man is attended (he is looking at him).

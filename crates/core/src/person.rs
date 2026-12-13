@@ -40,6 +40,32 @@ impl NerveState {
     pub const ALL: [NerveState; 5] = [NerveState::Steady, NerveState::Pinned, NerveState::Shaken, NerveState::Broken, NerveState::FallingBack];
 }
 
+/// A man's readiness before he knows he is attacked (docs/37 §10): at his post (the default:
+/// every man of every file before O3, alert and acting from t = 0), awake but at rest (round a
+/// fire, in a dug-out, at work: perceives, does not act until alarmed), asleep (perceives only
+/// what wakes him), or turning out after an alarm (perceives; acts from `ready_at`). Set by the
+/// scenario's `readiness` key only while rb-senses' READINESS switch is on; read by rb-senses
+/// (`readiness`: the transitions) and the kernel (a man not acting is not stepped).
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub enum Readiness {
+    #[default]
+    Posts,
+    Rest,
+    Asleep,
+    TurningOut { ready_at: Time },
+}
+impl Readiness {
+    /// The scenario's names: "posts", "rest", "asleep".
+    pub fn named(s: &str) -> Option<Readiness> {
+        match s { "posts" => Some(Readiness::Posts), "rest" => Some(Readiness::Rest), "asleep" => Some(Readiness::Asleep), _ => None }
+    }
+    /// Does he act (his doctrine decides) at `t`?
+    pub fn acting(self, t: Time) -> bool {
+        match self { Readiness::Posts => true, Readiness::TurningOut { ready_at } => t >= ready_at, _ => false }
+    }
+    pub fn asleep(self) -> bool { self == Readiness::Asleep }
+}
+
 /// The switch of the suppression law (pack `[params]` `SUPP_LAW`; the law is rb-effects
 /// `suppress`, docs/50): 1 = a man is `Pinned` while `Nerve::down_until` lasts, set by the
 /// kernel from each event at its miss distance; 0 = the near-miss weights and the PIN_ON
@@ -75,6 +101,8 @@ pub struct Nerve {
     /// In a square against horse (docs/22): his fear of horsemen coming at him is the square's,
     /// not the line's (rb-senses `CAV_SQUARE_K`); set by `Act::Square`.
     pub in_square: bool,
+    /// Readiness before the alarm (docs/37 §10); `Posts` unless the scenario says otherwise.
+    pub readiness: Readiness,
     /// Down under fire until this time (rb-effects `suppress`, docs/50; only with `SUPP_LAW`):
     /// each perceived event that puts him down holds him `HOLD_S` longer. While it lasts he is
     /// `Pinned` (unless worse). -1e9: never.
@@ -83,7 +111,7 @@ pub struct Nerve {
     /// burst), rad (docs/50 §5, for doctrine).
     pub down_bearing: Option<f64>,
 }
-impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9, last_struck_t: -1e9, aimed: 0.0, pin_g: 1.0, choice: PinChoice::Go, out_of_ranks: false, in_square: false, down_until: -1e9, down_bearing: None } } }
+impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9, last_struck_t: -1e9, aimed: 0.0, pin_g: 1.0, choice: PinChoice::Go, out_of_ranks: false, in_square: false, readiness: Readiness::Posts, down_until: -1e9, down_bearing: None } } }
 
 /// What a man under fire chooses to do about it (rb-senses `appraisal`, docs/10 §6): the first
 /// two are `Pinned`, the rest are not. The coarse model records only `StayDown` and `Go`.

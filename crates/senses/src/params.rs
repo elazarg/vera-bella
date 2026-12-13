@@ -837,6 +837,31 @@ pub static WEATHER_VIS_M: Tunable = Tunable::new("WEATHER_VIS_M", 0.0, "m", Grad
 pub static WEATHER_OBSCURANT: Tunable = Tunable::new("WEATHER_OBSCURANT", 0.0, "1", Grade::T, "interim: optics::Obscurant code (docs/37 §8.5)");
 pub static WEATHER_SGR: Tunable = Tunable::new("WEATHER_SGR", 3.0, "1", Grade::B, "sky-to-ground ratio; V&J 2004 Table 8.1 'typical' 3");
 
+// ---------------------------------------------------------------- surprise (docs/37 §10, docs/42 §30)
+
+/// Switch: readiness before the alarm (rb-senses `readiness`). On, the scenario's `readiness`
+/// keys set who is at his post, at rest or asleep; a man not at his post does not act until an
+/// alarm and his time to turn out. Off: every man at his post from t = 0, whatever the file says
+/// (the behaviour before, bit for bit).
+pub static READINESS: Tunable = Tunable::new("READINESS", 0.0, "1", Grade::T, "switch (docs/37 §10): off until measured");
+/// Switch: a seen man's detail is read at the light on him and through the sight (r / light /
+/// magnification < IDENT_RANGE, the law detection and formed bodies already use). Off: within
+/// IDENT_RANGE whatever the light.
+pub static IDENT_BY_LIGHT: Tunable = Tunable::new("IDENT_BY_LIGHT", 0.0, "1", Grade::T, "switch (docs/37 §10): off until measured");
+/// Switch: a man or a body seen beyond his detail, inside the enemy cone of the observer
+/// (ENEMY_CONE_RAD about his threat, watch or facing) and where none of the observer's own is
+/// believed to be (the test of a shot heard from friends, FRIEND_SHOT_*), is taken for the
+/// enemy (docs/37 §8.11 rule 4). Off: only by detail, coat or his fire.
+pub static IDENT_BY_FRONT: Tunable = Tunable::new("IDENT_BY_FRONT", 0.0, "1", Grade::T, "switch (docs/37 §10): off until measured");
+/// The level at a sleeper's ear that wakes him, dB(A) (docs/42 §30).
+pub static WAKE_DB: Tunable = Tunable::new("WAKE_DB", 55.0, "dB", Grade::C, "docs/42 §30: adults woke within 21 s to an alarm of 55 dB at the sleeper (Nober et al. 1981, as cited by Bruck 1998, C); 60 dB woke every adult (Bruck 1998, A); conscious awakening above 42 dB(A) (WHO 2009, B)");
+/// Time from the alarm to a man fighting at his post, awake at rest: uniform in [LO, HI], s.
+pub static TURN_OUT_REST_LO_S: Tunable = Tunable::new("TURN_OUT_REST_LO_S", 10.0, "s", Grade::D, "docs/42 §30: no manual gives it; arms at hand (Trench Orders 1917: rifles by their sides), a run of 10-50 m to the post at 3-5 m/s (docs/42 §3)");
+pub static TURN_OUT_REST_HI_S: Tunable = Tunable::new("TURN_OUT_REST_HI_S", 60.0, "s", Grade::D, "docs/42 §30: as TURN_OUT_REST_LO_S, with a coat, equipment and the way out of a dug-out");
+/// The same, asleep when the alarm came (waking, sleep inertia, dressing, arming, out of the shelter).
+pub static TURN_OUT_ASLEEP_LO_S: Tunable = Tunable::new("TURN_OUT_ASLEEP_LO_S", 30.0, "s", Grade::C, "docs/42 §30: 95 % of adults awake within 32 s of a 60 dB alarm (Bruck 1998, A), then arms at hand");
+pub static TURN_OUT_ASLEEP_HI_S: Tunable = Tunable::new("TURN_OUT_ASLEEP_HI_S", 180.0, "s", Grade::C, "docs/42 §30: the rest awake by 64 s, clear-headedness improves mostly in the first 3 min (Bruck 1998, A); sleep inertia rarely over 30 min (Tassi and Muzet 2000, B): the upper bound is the 3 min");
+
 /// Level at 1 m of a man walking at MOVE_WALK_MPS on clear, soft ground (footfalls, kit,
 /// clothing), dB SPL. Grade D: footfall noise of a walker is ~50-65 dB(A) at 1 m on floors and
 /// paths (building-acoustics and acoustic-sensor measurements, from memory: not verified); FM
@@ -917,5 +942,6 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
         &HEAR_MOVE, &HEAR_FOE_VOICE, &CANOPY_LIGHT,
         &DUST_THERMAL_RATIO, &VEHICLE_LOST_IN_OBSCURANT, &WEATHER_VIS_M, &WEATHER_OBSCURANT, &WEATHER_SGR,
+        &READINESS, &IDENT_BY_LIGHT, &IDENT_BY_FRONT, &WAKE_DB, &TURN_OUT_REST_LO_S, &TURN_OUT_REST_HI_S, &TURN_OUT_ASLEEP_LO_S, &TURN_OUT_ASLEEP_HI_S,
     ]
 }

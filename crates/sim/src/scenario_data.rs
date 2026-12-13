@@ -208,7 +208,7 @@ fn force_cfg(q: Option<&QualityDef>, side: u8, cfg: &ScenarioConfig) -> Scenario
 /// What building leaves for after every force is built: each written-out man's own posture
 /// and alert.
 #[derive(Default)]
-struct Later { postures: Vec<(PersonId, Posture)>, alerts: Vec<(PersonId, V2)> }
+struct Later { postures: Vec<(PersonId, Posture)>, alerts: Vec<(PersonId, V2)>, ready: Vec<(std::ops::Range<usize>, rb_core::person::Readiness)> }
 
 /// A written-out unit: the unit, then its men in file order (jitter drawn before each man,
 /// his foxhole dug at his place), then its sub-units.
@@ -230,6 +230,7 @@ fn man(b: &mut Builder, unit: UnitId, m: &ManDef, q: Quality, cfg: &ScenarioConf
     if let Some(c) = m.foxhole { b.w.terrain.excavations.push(Excavation::foxhole(pos, c)); }
     if let Some(p) = m.posture { later.postures.push((id, p)); }
     if let Some(t) = m.alert_toward { later.alerts.push((id, t)); }
+    if let Some(r) = m.readiness { later.ready.push((id.0 as usize..id.0 as usize + 1, r)); }
 }
 
 /// Rename a table's unit and its squads.
@@ -241,6 +242,8 @@ fn rename(w: &mut World, u: UnitId, name: Option<&str>, prefix: Option<&str>) {
 /// A sub-unit under `parent`: written out, or a table's platoon attached to it.
 fn subunit(b: &mut Builder, s: &SubunitDef, side: Side, parent: UnitId, q: Quality, cfg: &ScenarioConfig, later: &mut Later) -> UnitId {
     let q = s.quality.as_ref().map(quality_of).unwrap_or(q);
+    let (p0, k0) = (b.w.persons.len(), later.ready.len());
+    if let Some(r) = s.readiness { later.ready.push((p0..p0, r)); }
     let u = match &s.body {
         Body::Platoon { org, frontage_m } => {
             let mut c = cfg.clone();
@@ -255,6 +258,7 @@ fn subunit(b: &mut Builder, s: &SubunitDef, side: Side, parent: UnitId, q: Quali
     };
     for m in &s.men { man(b, u, m, q, cfg, later); }
     for x in &s.subunits { subunit(b, x, side, u, q, cfg, later); }
+    if s.readiness.is_some() { later.ready[k0].0 = p0..b.w.persons.len(); }
     u
 }
 
@@ -401,7 +405,7 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
             let c = force_cfg(f.quality.as_ref(), f.side, cfg);
             let side = Side(f.side);
             let q = c.quality(side);
-            let p0 = b.w.persons.len();
+            let (p0, k0) = (b.w.persons.len(), later.ready.len());
             b.approach_load = f.approach_load;
             let u = match &f.body {
                 Body::Platoon { org, frontage_m } => build_unit(&mut b, org, f.at, f.facing, *frontage_m, &c),
@@ -424,6 +428,7 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
                 man(&mut b, into, m, q, &c, &mut later);
             }
             for s in &f.subunits { subunit(&mut b, s, side, u, q, &c, &mut later); }
+            if let Some(r) = f.readiness { later.ready.insert(k0, (p0..b.w.persons.len(), r)); }
             built.push((u, p0..b.w.persons.len()));
         }
     }
@@ -477,6 +482,11 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
             let steps: Vec<(f64, Task, bool)> = f.timetable.iter().map(|(at, o)| (*at, o.task.resolve(f.at, f.facing), o.fire_at_will)).collect();
             timetable(&mut w, *u, &steps);
         }
+    }
+    // Readiness (docs/37 §10), only while rb-senses' READINESS switch is on: the force's, then
+    // its sub-units', then each man's own (in that order, outer first: the inner one wins).
+    if rb_senses::params::READINESS.v() != 0.0 {
+        for (r, x) in std::mem::take(&mut later.ready) { for p in &mut w.persons[r] { p.nerve.readiness = x; } }
     }
     for (id, t) in &later.alerts {
         let p = w.person_mut(*id);

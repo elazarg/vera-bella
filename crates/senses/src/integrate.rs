@@ -114,7 +114,7 @@ fn fuse(p1: V2, e1: f64, p2: V2, e2: f64) -> (V2, f64) {
 /// neighbour's shots through as hostile, and they were fused into a "contact" beside the man,
 /// who then faced and reported it. In polar terms, because the range error is a factor: a test
 /// on the Cartesian distance takes every friend beside him for the source of a far shot.
-fn friends_there(b: &Belief, me: V2, bearing: f64, bearing_err: f64, r: f64, t: Time) -> bool {
+pub(crate) fn friends_there(b: &Belief, me: V2, bearing: f64, bearing_err: f64, r: f64, t: Time) -> bool {
     let (age, z) = (k::FRIEND_SHOT_AGE_S.v(), k::FRIEND_SHOT_Z.v());
     let sl = k::range_est_ln_sd(r);
     let at = |p: V2, seen: Time, extent: f64| {
@@ -260,7 +260,9 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
             let ps: &[Percept] = percepts.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
             let ib: &[Received] = inbox.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
             let nt = &mut sc.nt;
-            let cues = if p.can_act() {
+            // Readiness (docs/37 §10): a man asleep perceives only what wakes him.
+            let asleep = p.nerve.readiness != rb_core::person::Readiness::Posts && crate::readiness::before(p, ps, ib, t, seed);
+            let cues = if p.can_act() && !asleep {
                 nt.clear();
                 crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, true);
                 let mut keys = 0u32;
@@ -272,6 +274,7 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
                 let members: &[PersonId] = units.get(p.unit.0 as usize).map_or(&[], |u| u.members.as_slice());
                 crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, &kc);
                 crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, false);
+                if p.nerve.readiness != rb_core::person::Readiness::Posts { crate::readiness::after(p, ps, ib, t, seed); }
                 cues
             } else {
                 Cues { hit: ps.iter().any(|x| matches!(x, Percept::Hit { .. })), ..Cues::default() }
