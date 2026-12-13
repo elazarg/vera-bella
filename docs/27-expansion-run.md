@@ -2092,6 +2092,30 @@ half hours.
   raid-1916's "back out" falls 0.70 -> 0.40 over 20 seeds with it, untraced. Asked of
   the attack's owner: a surprise attack that holds its fire until discovered (to I10's
   design). Seven agents in flight: E17, E18, H1, I9, I10, K7, T6.
+- **22:40, T6's first pass done in 1 h 06** (`b6f2187`, `d9c447d`: docs/38 §17).
+  **HEAD is ready for the final run: no test fails** (394 passed at `1fa8890`, 395 at
+  `2e64367` after I8's and I9's code; nothing needed repair), **all 19 packs load from
+  the commit** (8 built in, 10 directory packs, 1815-kgl; four warnings of men placed
+  off the map, K6's list), pack-lint clean, **and no held-out band misreads**: the six
+  new ones (La Haye Sainte 2, lechaeum-hill 4) read a number; every "no value" in
+  recent runs is an event the model does not produce (the platoons and the PIAT at
+  Bénouville, the road time at Haukila, the path time and the garrison overcome at
+  Merville, the outer line at Rorke's Drift, the times to the break at Lechaeum and
+  Agincourt, Beersheba's #16). **The plan of the final run is docs/38 §17.3**: 30
+  scenarios, 126 held-out bands, about 457 CPU-minutes at 4 runs (420-560), the
+  largest Lechaeum's two slices (73 and 52-128), Quatre Bras 54 and 45, La Haye
+  Sainte 54; 45-60 minutes on the clock with the build and the 1944 whole-pack job,
+  on an empty queue. Stale in tonight's interim tables: every stored held-out value
+  predates one of today's changes, and `report --latest` takes I8's switched-on panel
+  as the latest value of 18 bands. The working tree's hunks by owner are in its
+  report; two orphans with no effect (a swap of two match arms in core/control.rs;
+  O4's switch lines removed and added again in util.rs).
+- **22:45, two repairs by the coordinator.** The working tree's docs/28 had lost I8's
+  committed rows I40-I44 (T6's warning: a commit of the whole file would have deleted
+  them): put back in the working tree. **tools/rbq (`4347176`): a remote-eligible job
+  blocked past the backfill time reserves the remote workers too**; the daemon takes it when
+  it next starts (it exits after five idle minutes), so before the final run. Six
+  agents in flight: E17, E18, H1, I9, I10, K7; T6's second pass at about 00:45.
 
 **The plan for the remaining hours** (the log below says what happened):
 
