@@ -9,6 +9,13 @@ leader_place = { kind = "behind", value = 10.0, unit = "m", grade = "D", source 
 gunner_slot = [{ role = "MgGunner", slot = "centre_plus_1" }]
 standing_throw_m = { value = 30.0, unit = "m", grade = "D", source = "stick grenade throw, 30-35 m, estimate" }
 
+# The fire order's ranges (docs/31 §13): written whole (the opening ranges inherited from the
+# British doctrine are the night raid's, as there).
+[doctrine.german.fire_order]
+open_range_for = "night"
+individual_fire_max_m = { value = 400.0, unit = "m", grade = "A", source = "[SCHV] 1909 §132: individual fire 'bis 400 m'; beyond it collective fire, the Zugfuehrer judging the range and ordering the sight (§§147-148; docs/42 §29.1, §29.4)" }
+no_reset_mounted_m = { value = 700.0, unit = "m", grade = "A", source = "[SCHV] 1909 §152: 'Innerhalb 700 m ist gegen Reiterziele Visierwechsel nicht mehr erforderlich' (docs/42 §29.2)" }
+
 [doctrine.german.fire_interval_s]
 rifle = [4.0, 5.0] # Gewehr 98 bolt action
 

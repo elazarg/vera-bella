@@ -63,12 +63,17 @@ pub struct Stats {
     /// The weapon class of each `Event::Shot`, in order (`record::class_code`), for the run's
     /// record (`record::record`). Last field: `rb fingerprint-one` cuts it from its digest.
     pub shot_class: Vec<u8>,
+    /// The sight set on the weapon of each `Event::Shot`, in order, m; NaN where none was kept
+    /// (the shot sighted from a fresh judgment of the range: `I9_SIGHT` off). `rb fingerprint-one`
+    /// cuts it from its digest, as `shot_class`.
+    pub shot_sight: Vec<f32>,
 }
 impl Stats {
     pub fn new(_n: usize) -> Stats { Stats::default() }
-    pub fn on_shot(&mut self, side: Side, c: WeaponClass, rounds: u32, pos: V2, aim: V2, w: &World, t: Time) {
+    pub fn on_shot(&mut self, side: Side, c: WeaponClass, rounds: u32, pos: V2, aim: V2, sight_m: Option<f64>, w: &World, t: Time) {
         self.rounds[side.0 as usize][class_ix(c)] += rounds as u64;
         self.shot_class.push(record::class_code(c));
+        self.shot_sight.push(sight_m.map_or(f32::NAN, |m| m as f32));
         self.range_rounds[class_ix(c)][range_bin(aim.dist(pos))] += rounds as u64;
         if self.first_shot_t.is_none() {
             self.first_shot_t = Some(t);

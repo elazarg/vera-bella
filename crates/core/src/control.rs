@@ -312,6 +312,10 @@ pub enum Act {
     Emplace(bool),
     /// Engineer work (docs/20): cut wire, place a Bangalore, probe or sweep a lane.
     Engineer(crate::engineering::EngAct),
+    /// Set the sight of the weapon in hand to a range, m (None: no setting kept): on a fire
+    /// order heard, or by his own judgment (docs/42 §29.4; rb-doctrine `fire_order`). Takes no
+    /// time of its own here (the setting's delay is the doctrine's).
+    Sight(Option<f64>),
 }
 impl Act {
     /// Short name of the act's kind (event log).
@@ -326,6 +330,7 @@ impl Act {
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
             Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",
             Act::Ranks(_) => "ranks", Act::Emplace(_) => "emplace", Act::Square(_) => "square", Act::Engineer(_) => "engineer",
+            Act::Sight(_) => "sight",
         }
     }
 }

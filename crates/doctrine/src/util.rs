@@ -27,10 +27,12 @@ switch!(I5_POST_GIVES_UP, 1.0, "docs/31 §9.4: a post gives itself up as a body 
 switch!(I5_ORDER_IN_FORCE, 1.0, "docs/31 §9.6: a timetabled or signalled order ranks from when it came into force");
 switch!(I6_LAUNCHER_WORKS, 0.0, "docs/31 §10.5: a light AT launcher fired at the field work holding his section (off until measured)");
 switch!(I7_FIRE_RATE, 0.0, "docs/31 §11: the leader's fire order sets the rate (slow, rapid) his men keep to, outside close quarters (off until measured)");
+switch!(I9_SIGHT, 0.0, "docs/31 §13.2: a rifle's sight is a state, set by the leader's fire order beyond individual fire and by the man inside it, kept until set again (off until measured)");
+switch!(I9_OPEN_RANGE, 0.0, "docs/31 §13.3: where a doctrine's opening ranges are a night's hold, fire opens by day at the individual-fire range, and beyond it by the leader's collective fire order (off until measured)");
 
 /// The overridable switches of rb-doctrine (to be re-exported for rb-sim's `apply_params`).
 pub fn tunables() -> Vec<&'static rb_core::data::Tunable> {
-    let mut v = vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE];
+    let mut v = vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE, &I9_SIGHT, &I9_OPEN_RANGE];
     v.extend(crate::cavalry::tunables());
     v
 }

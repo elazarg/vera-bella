@@ -334,6 +334,14 @@ pub struct Individual {
     pub(crate) fire_rate: Option<(rb_core::c2::FireRate, Time)>,
     /// Rounds of his last trigger pull (an ordered rate counts rounds, not pulls).
     last_rounds: u32,
+    /// The sight kept set (docs/31 §13.2, `I9_SIGHT`): the setting on his weapon as he set it, m
+    /// (None: none set yet); the last setting ordered (m, 0 the battle sight; when heard; acted
+    /// on); when he may next re-set on his own; and the range of what he last fired at and when
+    /// (to judge a fast closer).
+    pub(crate) sight: Option<f64>,
+    pub(crate) sight_order: Option<(f64, Time, bool)>,
+    sight_self_at: Time,
+    sight_track: Option<(AimPoint, f64, Time, f64)>,
     /// Supporting fire shifted off the objective.
     shifted: bool,
     enemy_bearing: Option<(f64, Time)>,
@@ -474,6 +482,10 @@ impl Individual {
             fire_perm: None,
             fire_rate: None,
             last_rounds: 1,
+            sight: None,
+            sight_order: None,
+            sight_self_at: 0.0,
+            sight_track: None,
             shifted: false,
             enemy_bearing: None,
             order_id: None,
@@ -956,6 +968,7 @@ impl Individual {
             }
             Command::CeaseFire => self.fire_perm = Some(false),
             Command::FireRate(r) => self.fire_rate = Some((r, t)),
+            Command::Sight(m) => self.sight_order = Some((m as f64, t, false)),
             Command::ShiftFire => {
                 if !self.shifted {
                     self.shifted_at = t;
@@ -2414,7 +2427,7 @@ impl Individual {
         self.fire_up = None;
         let defending = matches!(task, Some(Task::Defend { .. } | Task::SupportByFire { .. }));
         let max_r = self.doc.max_range_m(class);
-        let open_r = self.doc.open_range_m(class, defending);
+        let open_r = self.open_range(class, defending);
         // Fire control. An order without fire at will means: hold fire until the enemy is at
         // close range, or I am fired upon, or the leader gives "open fire" (voice or whistle).
         // "Fired upon" means effective fire on me (a hit, several near misses at once, or heavy
@@ -3128,6 +3141,12 @@ impl Individual {
         }
         let mut rng = rng_for(obs, 3);
         let rounds = self.doc.burst(class, &mut rng).min(me.loaded).max(1);
+        if on(&I9_SIGHT) && matches!(class, WeaponClass::Rifle | WeaponClass::Carbine | WeaponClass::Lmg | WeaponClass::Gpmg) {
+            if let Some(m) = self.sight_step(obs, at, dist) {
+                plan.weapon.push(Act::Sight(Some(m)));
+                self.sight = Some(m);
+            }
+        }
         plan.weapon.push(Act::Fire { at, rounds });
         self.last_shot = t;
         self.last_rounds = rounds;
@@ -3142,6 +3161,74 @@ impl Individual {
                 (false, _) => "suppressive area fire",
             },
         );
+    }
+
+    /// The range at which he opens fire on his own initiative (fire at will, not fired upon), m:
+    /// the doctrine's `open_range_m`; with `I9_OPEN_RANGE` on and the doctrine's ranges stated
+    /// for night (`open_range_for = "night"`, docs/31 §13.3), by day no cap of that night: the
+    /// rifle and carbine to the individual-fire range, and beyond it, to the weapon's longest
+    /// range, only on his leader's collective fire order (a sight ordered beyond it: Schv 1909
+    /// §§132, 147; MR 1909 ¶¶281-283, 314; docs/42 §29); a machine gun, fired on its commander's
+    /// order, as soon as fire can reach and break up the enemy (IDR 1911 ¶¶323, 404: "fire is
+    /// opened as soon as it is possible to break up the enemy's formation", A; for the MG C), to
+    /// its longest range. What he can see and know for an enemy in this light limits all of it
+    /// (rb-senses: only a contact known hostile is a target).
+    fn open_range(&self, class: WeaponClass, defending: bool) -> f64 {
+        let base = self.doc.open_range_m(class, defending);
+        let fo = &self.doc.fire_order;
+        if !on(&I9_OPEN_RANGE) || !fo.open_range_night { return base }
+        match class {
+            WeaponClass::Rifle | WeaponClass::Carbine if fo.individual_fire_max_m > 0.0 => {
+                let collective = self.sight_order.is_some_and(|(m, _, _)| m > fo.individual_fire_max_m);
+                if collective { self.doc.max_range_m(class) } else { fo.individual_fire_max_m }
+            }
+            WeaponClass::Lmg | WeaponClass::Gpmg => self.doc.max_range_m(class),
+            _ => base,
+        }
+    }
+
+    /// The sight he sets before this shot, if it changes (docs/31 §13.2; docs/42 §29.4): set when
+    /// he opens fire (to the setting his leader ordered, or by his own judgment: his battle sight
+    /// within his own range, else the range he judges); then set again only on a new setting
+    /// ordered, carried out `SIGHT_RESET_DELAY_S` after he heard it with `SIGHT_RESET_P` (much
+    /// less against a fast closer), or on his own judgment with `SIGHT_SELF_RESET_P` every
+    /// `SIGHT_SELF_RESET_S`. Nothing returns it to the battle sight by itself.
+    fn sight_step(&mut self, obs: &Observation, at: AimPoint, dist: f64) -> Option<f64> {
+        use crate::fire_order as fo;
+        let t = obs.t;
+        let ind_max = self.doc.fire_order.individual_fire_max_m;
+        let own_max = if ind_max > 0.0 { ind_max } else { fo::OWN_BATTLE_SIGHT_MAX_M };
+        let battle = obs.me.weapon_range_m.max(fo::SIGHT_STEP_M);
+        // how fast what he fires at closes on him (from the ranges at his shots)
+        let closing = match self.sight_track {
+            Some((a, d0, t0, v)) if a == at => if t - t0 >= 2.0 { (d0 - dist) / (t - t0) } else { v },
+            _ => 0.0,
+        };
+        if self.sight_track.is_none_or(|(a, _, t0, _)| a != at || t - t0 >= 2.0) { self.sight_track = Some((at, dist, t, closing)); }
+        let hurried = closing > fo::FAST_CLOSER_MPS;
+        let mut rng = rng_for(obs, 913);
+        let judged = dist * rng.gauss(0.0, fo::OWN_RANGE_LOGSD).exp();
+        let own = if judged <= own_max { battle } else { fo::graduate(judged) };
+        let ordered = |m: f64| if m <= 0.0 { battle } else { m };
+        let Some(cur) = self.sight else {
+            // opening fire: the setting ordered, or his own
+            if let Some((m, _, _)) = self.sight_order.as_mut().map(|o| { o.2 = true; *o }) { return Some(ordered(m)) }
+            self.sight_self_at = t + fo::SIGHT_SELF_RESET_S;
+            return Some(own);
+        };
+        if let Some((m, heard, done)) = self.sight_order {
+            if !done && t - heard >= fo::SIGHT_RESET_DELAY_S {
+                self.sight_order = Some((m, heard, true));
+                let m = ordered(m);
+                return (m != cur && rng.chance(fo::reset_p(false, hurried))).then_some(m);
+            }
+            if !done { return None }
+        }
+        if t >= self.sight_self_at {
+            self.sight_self_at = t + fo::SIGHT_SELF_RESET_S;
+            if (own - cur).abs() >= fo::SIGHT_STEP_M && rng.chance(fo::reset_p(true, hurried)) { return Some(own) }
+        }
+        None
     }
 
     /// The least time between trigger pulls at a target `dist` off: the doctrine's interval, or

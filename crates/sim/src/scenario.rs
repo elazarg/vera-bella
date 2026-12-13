@@ -116,7 +116,7 @@ impl<'a> Builder<'a> {
             // load and his role's equipment from the pack (`[load]`), weapon, ammunition
             // (WeaponType::cartridge_kg), grenades. A crew's ammunition is shared out and the
             // heavy roles go to the stronger men after the world is built (`physique::assign`).
-            kit: Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false }), grenades, smoke_grenades: if leader { 1 } else { 0 }, grenade_type, smoke_type,
+            kit: Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false, sight_m: None }), grenades, smoke_grenades: if leader { 1 } else { 0 }, grenade_type, smoke_type,
                 carried_kg: equipment_kg + role_kg + wmass + spare as f64 * cartridge_kg + grenades as f64 * grenade_kg,
                 load: Load { equipment_kg, role_kg, crew_ammo_kg: 0.0, mates_ammo_kg: 0.0 }, first_aid_dressings: 1, second: None, radio: None },
             // (the body-mass draw stays at its place in the setup stream; fitness has its own)
@@ -136,7 +136,7 @@ impl<'a> Builder<'a> {
             let t = self.w.catalogue.weapon(wt);
             let (cap, kg) = (t.capacity, t.mass_kg.v() + spare as f64 * t.cartridge_kg.v());
             let p = self.w.person_mut(id);
-            p.kit.second = Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false });
+            p.kit.second = Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false, sight_m: None });
             p.kit.carried_kg += kg;
         }
         if let Some(n) = radio {

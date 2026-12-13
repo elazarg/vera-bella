@@ -42,6 +42,19 @@ pub struct FireOrderDoctrine {
     pub rapid_m: f64,
     /// Rapid fire lasts at most this long, s; then the slow rate until the need has passed.
     pub rapid_s: f64,
+    /// The range of a man's own (individual) fire with the rifle, m (docs/42 §29.4: British
+    /// 549, German 400, US 549); beyond it fire is collective, by the leader's order and with
+    /// the sight he names (`I9_SIGHT`, `I9_OPEN_RANGE`, docs/31 §13). 0: not stated (no
+    /// collective fire order; the man's own sight as below `OWN_BATTLE_SIGHT_MAX_M`).
+    pub individual_fire_max_m: f64,
+    /// Against horsemen the leader orders no new sight inside this range, m (Schv 1909 §152:
+    /// "Innerhalb 700 m ist gegen Reiterziele Visierwechsel nicht mehr erforderlich"; MR 1909
+    /// ¶161: 700 yd with Mark VII; docs/42 §29.1, A). 0: not stated.
+    pub no_reset_mounted_m: f64,
+    /// The doctrine's `open_range_m` was stated for night (`open_range_for = "night"`): by day,
+    /// with `I9_OPEN_RANGE` on, it is no cap; what the man can see and know for an enemy limits
+    /// fire at night (rb-senses), and the individual and collective ranges by day.
+    pub open_range_night: bool,
 }
 
 impl Default for FireOrderDoctrine {
@@ -67,7 +80,7 @@ impl Default for FireOrderDoctrine {
         // reading). rapid_m: 200 yd, where FM 23-15 ¶132c begins bursts against moving men (C).
         // rapid_s: 2 minutes, the final protective line's rapid rate "for two minutes and then
         // 60 rounds per minute" (FM 7-10, 1944, A).
-        FireOrderDoctrine { rate_per_min: r, fire_at_will_m: 91.0, rapid_m: 183.0, rapid_s: 120.0 }
+        FireOrderDoctrine { rate_per_min: r, fire_at_will_m: 91.0, rapid_m: 183.0, rapid_s: 120.0, individual_fire_max_m: 0.0, no_reset_mounted_m: 0.0, open_range_night: false }
     }
 }
 
@@ -76,12 +89,21 @@ impl FireOrderDoctrine {
     /// `rate_per_min` with provenance and `class = [slow, rapid]` for the classes it names; every
     /// key may be left out (the default).
     pub fn from_table(t: &'static Table, ctx: &str) -> Result<FireOrderDoctrine> {
-        read::only(t, &["fire_at_will_m", "rapid_m", "rapid_s", "rate_per_min"], ctx)?;
+        read::only(t, &["fire_at_will_m", "rapid_m", "rapid_s", "rate_per_min", "individual_fire_max_m", "no_reset_mounted_m", "open_range_for"], ctx)?;
         let none = |_: &str| None;
         let mut d = FireOrderDoctrine::default();
         if t.get("fire_at_will_m").is_some() { d.fire_at_will_m = read::param(t, "fire_at_will_m", None, &none, ctx)?.value; }
         if t.get("rapid_m").is_some() { d.rapid_m = read::param(t, "rapid_m", None, &none, ctx)?.value; }
         if t.get("rapid_s").is_some() { d.rapid_s = read::param(t, "rapid_s", None, &none, ctx)?.value; }
+        if t.get("individual_fire_max_m").is_some() { d.individual_fire_max_m = read::param(t, "individual_fire_max_m", None, &none, ctx)?.value; }
+        if t.get("no_reset_mounted_m").is_some() { d.no_reset_mounted_m = read::param(t, "no_reset_mounted_m", None, &none, ctx)?.value; }
+        if t.get("open_range_for").is_some() {
+            d.open_range_night = match read::string(t, "open_range_for", ctx)? {
+                "night" => true,
+                "any" => false,
+                o => return Err(Error(format!("{ctx}.open_range_for: {o:?} is not night or any"))),
+            };
+        }
         if t.get("rate_per_min").is_some() {
             let gctx = format!("{ctx}.rate_per_min");
             let g = read::table(t, "rate_per_min", &gctx)?;
@@ -116,6 +138,51 @@ impl FireOrderDoctrine {
     }
 }
 
+// The sight kept set (docs/31 §13.2; docs/42 §29.4): the general values, every army alike.
+
+/// A man carries out an ordered re-setting of his sight with this chance (D: GLEAVES 1909, "many
+/// men in the second platoon failed to lower their sights as instructed" under rapid fire;
+/// docs/42 §29.4 `sight_reset_p`, ordered and controlled).
+pub const SIGHT_RESET_P: f64 = 0.8;
+/// The same against a fast closer (or by surprise): D (GRANT-2: the Ottoman sights "never lowered
+/// below 800 metres"; LANDOR, TIGER, STNAZ: "in the excitement ... forgot to lower their sights").
+pub const SIGHT_RESET_P_HURRIED: f64 = 0.1;
+/// Seconds from hearing a setting to having set it (D; MR 1909 ¶325 iii: 30 s to judge and set
+/// in the peacetime test, A).
+pub const SIGHT_RESET_DELAY_S: f64 = 10.0;
+/// With no order, a man re-sets his sight on his own judgment with this chance every
+/// `SIGHT_SELF_RESET_S` (D: STEEVENS, men in a static defence "altering their sights", the upper
+/// case); against a fast closer it falls in the ratio of the ordered chances (D).
+pub const SIGHT_SELF_RESET_P: f64 = 0.05;
+pub const SIGHT_SELF_RESET_S: f64 = 30.0;
+/// A target closing faster than this is a fast closer, m/s (D: a trot or a gallop; docs/42 §23).
+pub const FAST_CLOSER_MPS: f64 = 4.0;
+/// A leader's error in judging a range, log-sd (B: MR 1909 ¶305, "about 10 per cent" with
+/// practice; GLEAVES's leaders 0.18; docs/42 §29.4 0.15).
+pub const LEADER_RANGE_LOGSD: f64 = 0.15;
+/// A man's own error, log-sd (B: AMRL, median 20 %, mean 26.6 %: 0.30; as rb-effects
+/// `RANGE_EST_BASE`).
+pub const OWN_RANGE_LOGSD: f64 = 0.30;
+/// The sight's graduation, m (A for the Gew 98: Schv 1909 §23 gives the path every 50 m).
+pub const SIGHT_STEP_M: f64 = 50.0;
+/// The leader orders a new setting when the range he judges is this far from the one in force,
+/// m (Schv 1909 §150: 100 m on poor effect, 200 m on none, 50 m to fine-tune, A; as the trigger
+/// for a new order D).
+pub const SIGHT_REORDER_M: f64 = 100.0;
+/// A man firing on his own with no individual range stated keeps his battle sight up to this
+/// range, m (as rb-effects `BATTLE_SIGHT_MAX`, D).
+pub const OWN_BATTLE_SIGHT_MAX_M: f64 = 350.0;
+
+/// A range set on the sight's graduation, m (at least one step).
+pub fn graduate(m: f64) -> f64 { ((m / SIGHT_STEP_M).round() * SIGHT_STEP_M).max(SIGHT_STEP_M) }
+
+/// The chance a man carries out a setting ordered (or, `own`, re-sets on his own), with a fast
+/// closer before him or not.
+pub fn reset_p(own: bool, hurried: bool) -> f64 {
+    let p = if own { SIGHT_SELF_RESET_P } else { SIGHT_RESET_P };
+    if hurried { p * SIGHT_RESET_P_HURRIED / SIGHT_RESET_P } else { p }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,6 +200,20 @@ mod tests {
         assert!((d.interval(WeaponClass::Lmg, FireRate::Slow, 5, 3.0) - 7.5).abs() < 1e-9);
         // a class with no rate named keeps its own interval
         assert!((d.interval(WeaponClass::Smg, FireRate::Slow, 4, 2.0) - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn sights_graduate_and_a_fast_closer_is_rarely_resighted() {
+        assert_eq!(graduate(812.0), 800.0);
+        assert_eq!(graduate(830.0), 850.0);
+        assert_eq!(graduate(10.0), SIGHT_STEP_M);
+        assert!((reset_p(false, false) - 0.8).abs() < 1e-12);
+        assert!((reset_p(false, true) - 0.1).abs() < 1e-12);
+        assert!(reset_p(true, true) < reset_p(true, false));
+        let d = FireOrderDoctrine::from_table(table("individual_fire_max_m = { value = 400.0, unit = \"m\", grade = \"A\", source = \"t\" }\nopen_range_for = \"night\""), "t").unwrap();
+        assert_eq!(d.individual_fire_max_m, 400.0);
+        assert!(d.open_range_night);
+        assert!(FireOrderDoctrine::from_table(table("open_range_for = \"dusk\""), "t").is_err());
     }
 
     #[test]

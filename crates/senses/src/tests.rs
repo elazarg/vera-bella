@@ -925,7 +925,7 @@ fn tracer_seen_far_and_tells_where_fire_goes() {
     let mut w = blue_squad(&[(100.0, 100.0), (500.0, 600.0)], 0);
     w.persons[0].watch = None; // scanning all round: tracer seen to ~700 m
     w.catalogue.weapons.push(mg_type());
-    w.persons[1].kit.weapon = Some(rb_core::person::WeaponState { ty: rb_core::data::WeaponTypeId(0), loaded: 50, spare: 0, stoppage: false });
+    w.persons[1].kit.weapon = Some(rb_core::person::WeaponState { ty: rb_core::data::WeaponTypeId(0), loaded: 50, spare: 0, stoppage: false, sight_m: None });
     w.persons[1].aim = Some(rb_core::person::Aim { at: rb_core::control::AimPoint::Area(V2::new(900.0, 600.0)), since: 0.0 });
     w.persons[1].last_shot_t = w.t + 0.5; // a 10-round burst
     let stim = vec![Stimulus::Shot { shooter: PersonId(1), from: w.persons[1].pos, class: WeaponClass::Gpmg, db_1m: 162.0 }];
@@ -991,7 +991,7 @@ fn cue_battle(seed: u64) -> String {
     let mut w = blue_squad(&[(100.0, 500.0), (120.0, 505.0), (130.0, 495.0), (140.0, 500.0), (110.0, 520.0)], 1);
     w.seed = seed;
     w.catalogue.weapons.push(mg_type());
-    w.persons[4].kit.weapon = Some(rb_core::person::WeaponState { ty: rb_core::data::WeaponTypeId(0), loaded: 50, spare: 0, stoppage: false });
+    w.persons[4].kit.weapon = Some(rb_core::person::WeaponState { ty: rb_core::data::WeaponTypeId(0), loaded: 50, spare: 0, stoppage: false, sight_m: None });
     w.persons[4].aim = Some(rb_core::person::Aim { at: rb_core::control::AimPoint::Area(V2::new(800.0, 500.0)), since: 0.0 });
     for i in 1..4 { w.persons[i].vel = V2::new(3.0, 0.5 * i as f64 - 1.0); w.persons[i].pace = Pace::Rush; }
     let mut s = HumanSenses::new();
@@ -1071,7 +1071,7 @@ fn smoke_hides_tracer_line() {
     let mut w = blue_squad(&[(100.0, 100.0), (500.0, 600.0)], 0);
     w.persons[0].watch = None;
     w.catalogue.weapons.push(mg_type());
-    w.persons[1].kit.weapon = Some(rb_core::person::WeaponState { ty: rb_core::data::WeaponTypeId(0), loaded: 50, spare: 0, stoppage: false });
+    w.persons[1].kit.weapon = Some(rb_core::person::WeaponState { ty: rb_core::data::WeaponTypeId(0), loaded: 50, spare: 0, stoppage: false, sight_m: None });
     w.persons[1].aim = Some(rb_core::person::Aim { at: rb_core::control::AimPoint::Area(V2::new(900.0, 600.0)), since: 0.0 });
     w.persons[1].last_shot_t = w.t + 0.5;
     w.smoke.push(cloud(V2::new(110.0, 110.0), 8.0)); // the observer sits in a screen

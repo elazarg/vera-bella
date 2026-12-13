@@ -129,6 +129,10 @@ pub enum Command {
     /// the men who hear it keep to it until a new rate is ordered, or until the enemy is at close
     /// quarters, where every man fires at will.
     FireRate(FireRate),
+    /// The range element of a fire order: "sights N" (IDR 1911 ¶249 "announces the sight
+    /// setting"; Schv 1909 §§147-148; docs/42 §29): the men set their sights to N m and keep
+    /// them until a new setting is ordered (docs/31 §13, `I9_SIGHT`). 0: the battle sight.
+    Sight(u32),
 }
 
 /// The named rates of fire of the manuals (docs/42 §31): the deliberate or slow rate that a

@@ -31,7 +31,8 @@ pub const CAUSES: [&str; 7] = ["bullet", "shell", "gun", "explosive", "blade", "
 /// knocked out, boarded, dismounted); a burst's is the side of the area fire, if any.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
-    /// A man fired (`Event::Shot`): `v` the range to his aim point, `item` the rounds, `class`.
+    /// A man fired (`Event::Shot`): `v` the range to his aim point, `item` the rounds, `class`,
+    /// `other` the range his sight was set to, m (NONE: none kept, `Stats::shot_sight`).
     Shot,
     /// A round, fragment or blow struck an enemy or friendly man who was not already down
     /// (`Event::Hit`): `who` the shooter, `other` the man hit, `v` the range, `cause`, `class`
@@ -286,6 +287,7 @@ pub fn record(w: &World, stats: &Stats) -> Record {
                 if let Some(c) = last_class.get_mut(shooter.0 as usize) { *c = class; }
                 let mut m = Mark::new(*t, Kind::Shot, side(*shooter), shooter.0);
                 m.class = class; m.item = (*rounds).min(u16::MAX as u32) as u16; m.at = [from.x as f32, from.y as f32]; m.v = from.dist(*aim) as f32;
+                if let Some(sg) = stats.shot_sight.get(shots - 1).filter(|x| x.is_finite()) { m.other = sg.round().max(0.0) as u32; }
                 r.marks.push(m);
             }
             Event::Grenade { at, .. } => grenades.push(*at),

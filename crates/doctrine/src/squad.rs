@@ -191,6 +191,9 @@ pub struct SquadLeaderDrill {
     /// The fire order's rate he last gave, and when (docs/31 §11, `I7_FIRE_RATE`); a man of his
     /// has called for ammunition (he conserves).
     rate_given: Option<(FireRate, Time)>,
+    /// The sight he last ordered for collective fire (m, 0 the battle sight) and when (docs/31
+    /// §13, `I9_SIGHT` / `I9_OPEN_RANGE`).
+    sight_given: Option<(f64, Time)>,
     ammo_called: bool,
     /// Rapid fire has been kept up for `rapid_s` in this need (slow until it passes).
     rapid_spent: bool,
@@ -254,6 +257,7 @@ impl SquadLeaderDrill {
             urgent_relay: false,
             hits_seen: (0, f64::NEG_INFINITY),
             rate_given: None,
+            sight_given: None,
             ammo_called: false,
             rapid_spent: false,
             redistribute_due: false,
@@ -333,6 +337,43 @@ impl SquadLeaderDrill {
         self.rate_given = Some((want, t));
         ind.fire_rate = Some((want, t));
         self.shout(Command::FireRate(want));
+    }
+
+    /// The range element of the fire order (docs/31 §13; docs/42 §29): beyond the individual-fire
+    /// range of his doctrine, fire is collective; he judges the range of the enemy he sees (with
+    /// a leader's error, `LEADER_RANGE_LOGSD`), sets it on the graduation and orders it
+    /// (`Command::Sight`, by voice), and orders a new one when the range he judges is
+    /// `SIGHT_REORDER_M` from the one in force (Schv 1909 §§147-150; MR 1909 ¶¶281-283; IDR 1911
+    /// ¶249). When the enemy comes within the individual range he orders the battle sight once
+    /// (GLEAVES 1909: "Chief of Platoon orders 'Battle Sight'"), and against horsemen no new
+    /// setting at all inside `no_reset_mounted_m` (Schv 1909 §152). Never while his order holds
+    /// the squad's fire. Nothing where the doctrine states no individual range.
+    fn sight_order(&mut self, obs: &Observation, sit: &Sit, ind: &mut Individual) {
+        if !(on(&I9_SIGHT) || on(&I9_OPEN_RANGE)) { return }
+        use crate::fire_order as fo;
+        let ind_max = self.doc.fire_order.individual_fire_max_m;
+        if ind_max <= 0.0 || obs.billet.unit_members.len() < 2 { return }
+        let t = obs.t;
+        let Some(tg) = sit.target.as_ref().filter(|tg| tg.visible) else { return };
+        let holding = !sit.order.as_ref().is_none_or(|o| o.fire_at_will) && !self.opened_fire;
+        if holding || tg.dist > self.doc.max_range_m(rb_core::data::WeaponClass::Rifle) { return }
+        if self.sight_given.is_some_and(|(_, at)| t - at < RATE_HOLD_S) { return }
+        let mounted = obs.belief.contact(tg.key).is_some_and(|c| c.mounted);
+        let cur = self.sight_given.map(|(m, _)| m);
+        if mounted && cur.is_some() && tg.dist <= self.doc.fire_order.no_reset_mounted_m { return }
+        let want = if tg.dist <= ind_max {
+            // released to individual fire: the battle sight, once, after a collective setting
+            if cur.is_none_or(|m| m <= 0.0) { return }
+            0.0
+        } else {
+            let mut rng = rng_for(obs, 914);
+            let m = fo::graduate(tg.dist * rng.gauss(0.0, fo::LEADER_RANGE_LOGSD).exp());
+            if cur.is_some_and(|c| c > 0.0 && (m - c).abs() < fo::SIGHT_REORDER_M) { return }
+            m
+        };
+        self.sight_given = Some((want, t));
+        ind.sight_order = Some((want, t, false));
+        self.shout(Command::Sight(want as u32));
     }
 
     fn report(&mut self, r: Report, t: Time) {
@@ -437,6 +478,7 @@ impl SquadLeaderDrill {
         self.bookkeeping(obs, sit);
         self.react_to_contact(obs, sit);
         self.fire_order(obs, sit, ind, task.as_ref());
+        self.sight_order(obs, sit, ind);
 
         match order {
             None => {

@@ -902,6 +902,8 @@ fn confuse_command(c: Command, rng: &mut Rng) -> Command {
         Command::Forward => Command::Halt,
         // "slow" and "rapid" misheard for each other
         Command::FireRate(r) => Command::FireRate(match r { rb_core::c2::FireRate::Slow => rb_core::c2::FireRate::Rapid, rb_core::c2::FireRate::Rapid => rb_core::c2::FireRate::Slow }),
+        // a range misheard: no confusion is modelled (none sourced); it is heard as said
+        Command::Sight(m) => Command::Sight(m),
         // Left/right confusion: the bearing is mirrored to the other side by a quarter turn.
         Command::Enemy { bearing } => Command::Enemy { bearing: bearing + if rng.chance(0.5) { 1.0 } else { -1.0 } * std::f64::consts::FRAC_PI_2 },
     }

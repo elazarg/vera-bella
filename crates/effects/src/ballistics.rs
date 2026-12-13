@@ -1158,7 +1158,11 @@ impl BallisticsModel for PointMassBallistics {
         // By elevation: the launch angle for the range he judges, whatever his state (he has no
         // battle sight to hold); the error of his judgment puts the missile short or over, along
         // the line of fire, by the arc's own geometry (docs/49 §3).
-        let sight_el = if let Some(a) = &arc { a.el(r_est) } else if !keep_battle_sight && u < 0.5 { zt.el(r_est) } else { zt.el(zero) };
+        // A sight kept set (docs/42 §29.4; rb-core `WeaponState::sight_m`, set by order or by the
+        // man, rb-doctrine `fire_order`): the path of that setting, whatever the range now; the
+        // judgment drawn above is not used (drawn still, so that the draws that follow are the
+        // same). None: sighted from the judgment, as before.
+        let sight_el = if let Some(a) = &arc { a.el(r_est) } else if let Some(s) = ws.sight_m.filter(|s| *s > 0.0) { zt.el(s) } else if !keep_battle_sight && u < 0.5 { zt.el(r_est) } else { zt.el(zero) };
 
         // Lead error against a moving target near the aim point.
         let mut sd_lead = 0.0;

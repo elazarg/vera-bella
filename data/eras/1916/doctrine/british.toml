@@ -41,6 +41,16 @@ gpmg = [400.0, 400.0]
 pistol = [25.0, 25.0]
 grenade = [0.0, 0.0]
 
+# The fire order's ranges (rb-doctrine `fire_order`, docs/31 §13; read only with I9_SIGHT or
+# I9_OPEN_RANGE on). The opening ranges above are a night's ("night fire was held to close
+# range"): `open_range_for = "night"` says so, and by day (I9_OPEN_RANGE) the rifle opens at the
+# man's own range and beyond it on his leader's collective fire order, the MGs at their longest
+# range; at night what a man can see and know for an enemy is the limit.
+[doctrine.british.fire_order]
+open_range_for = "night"
+individual_fire_max_m = { value = 549.0, unit = "m", grade = "A", source = "[MR1909] para 314: individual fire within 600 yd; beyond it the fire unit commander orders the sight (paras 281-283; docs/42 §29.1, §29.4)" }
+no_reset_mounted_m = { value = 640.0, unit = "m", grade = "A", source = "[MR1909] para 161: with Mark VII 'against ... a charge of cavalry, effective fire can be maintained within these ranges [700 yd] without alteration of the backsight' (docs/42 §29.2)" }
+
 [doctrine.british.max_range_m]
 unit = "m"
 grade = "D"

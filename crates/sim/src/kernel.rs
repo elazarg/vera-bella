@@ -977,6 +977,8 @@ impl Sim {
                 self.w.person_mut(who).nerve.in_square = on;
             }
             Act::Engineer(a) => self.engineer_act(who, a),
+            // The sight set on the weapon in hand (docs/42 §29.4): kept until set again.
+            Act::Sight(m) => { if let Some(ws) = self.w.person_mut(who).kit.weapon.as_mut() { ws.sight_m = m; } }
             Act::SwitchWeapon => {
                 // Sling one weapon, take up the other (a Panzerfaust's sight raised and armed, a
                 // bazooka unslung; docs/15): busy for `SWITCH_WEAPON_S`.
@@ -1163,7 +1165,7 @@ impl Sim {
         self.stimuli.push(Stimulus::Shot { shooter: who, from: pos, class: wt.class, db_1m: wt.report_db.v() });
         self.after_discharge(who, &wt, pos, aim2);
         self.w.log.push(Event::Shot { t, shooter: who, rounds, from: pos, aim: aim2 });
-        self.stats.on_shot(side, wt.class, rounds, pos, aim2, &self.w, t);
+        self.stats.on_shot(side, wt.class, rounds, pos, aim2, ws.sight_m, &self.w, t);
         // The suppression law (docs/50): one event per trigger pull, at once (nothing in this
         // phase reads it; the nerve step does).
         if rb_core::person::supp_law() { self.supp_pass(who, pos, &wt, &outcomes); }

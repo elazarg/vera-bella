@@ -156,6 +156,11 @@ pub struct WeaponState {
     /// Spare rounds carried for it.
     pub spare: u32,
     pub stoppage: bool,
+    /// The range his sight is set to, m (docs/42 §29.4, docs/31 §13): set by the man on his
+    /// leader's fire order or by himself (rb-doctrine `fire_order`, `Act::Sight`), kept between
+    /// shots until set again. None: no setting kept; each shot is sighted from a fresh judgment
+    /// of the range (rb-effects `ballistics`), as before the rule (`I9_SIGHT` off).
+    pub sight_m: Option<f64>,
 }
 
 #[derive(Clone, Debug)]

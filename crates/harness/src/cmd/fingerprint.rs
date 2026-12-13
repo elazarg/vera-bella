@@ -159,7 +159,9 @@ fn one(args: &[String]) {
     // (emptied first: a big battle's track would make a long string for nothing)
     r.rec = Default::default();
     r.stats.shot_class.clear();
-    let mut rs = format!("{r:?}").replace(&format!(", rec: {:?}", r.rec), "").replace(&format!(", shot_class: {:?}", r.stats.shot_class), "")
+    // (`Stats::shot_sight`, added 2026-12-13 with the sight kept, docs/31 §13: cut, the same)
+    r.stats.shot_sight.clear();
+    let mut rs = format!("{r:?}").replace(&format!(", rec: {:?}", r.rec), "").replace(&format!(", shot_class: {:?}", r.stats.shot_class), "").replace(", shot_sight: []", "")
         .replace(&format!(", vehicles: {:?}", r.vehicles), "").replace(&format!(", eng: {:?}", r.eng), "");
     while let Some(a) = rs.find(", lived_s: [") { let b = a + rs[a..].find(']').unwrap(); rs.replace_range(a..=b, ""); }
     // (`Kit::second` and `Kit::radio`, added 2026-12-09 with combined arms, docs/15: cut when
@@ -168,6 +170,9 @@ fn one(args: &[String]) {
     // (`Nerve::readiness`, added 2026-12-13 with surprise, docs/37 §10: cut at its default, the
     // same; a man not at his post digests differently, as he should)
     let persons = persons.replace(", readiness: Posts", "");
+    // (`WeaponState::sight_m`, added 2026-12-13 with the sight kept, docs/31 §13: cut when
+    // none is kept, the same; a man whose sight is set digests differently, as he should)
+    let persons = persons.replace(", sight_m: None }", " }");
     // (`SignalPlan::flare`, added 2026-12-09 with lift signals, docs/16 §2.3: cut, the same;
     // a flare fired shows in the events)
     let cut_flare = |mut s: String| { while let Some(a) = s.find(", flare: [") { let b = a + s[a..].find(']').unwrap(); s.replace_range(a..=b, ""); } s };

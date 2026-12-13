@@ -56,7 +56,7 @@ pub fn person(id: u32, side: u8, pos: V2, posture: Posture, weapon: Option<Weapo
         pos, facing: 0.0, posture, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,
         body: Body::default(), nerve: Nerve::default(),
         skills: Skills { hold_mrad: 1.0, fieldcraft: 0.5, leadership: 0.3, training_months: 6.0, combat_days: 0.0 },
-        kit: Kit { weapon: weapon.map(|ty| WeaponState { ty, loaded: 50, spare: 200, stoppage: false }), grenades: 2, smoke_grenades: 1, grenade_type: None, smoke_type: None, carried_kg: 25.0, load: Default::default(), first_aid_dressings: 1, second: None, radio: None },
+        kit: Kit { weapon: weapon.map(|ty| WeaponState { ty, loaded: 50, spare: 200, stoppage: false, sight_m: None }), grenades: 2, smoke_grenades: 1, grenade_type: None, smoke_type: None, carried_kg: 25.0, load: Default::default(), first_aid_dressings: 1, second: None, radio: None },
         physio: Physio::new(75.0),
         busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None, out_of_action: false,
     }
@@ -530,7 +530,7 @@ fn foxhole_world(target_posture: Posture) -> World {
     w.terrain.excavations.push(rb_core::terrain::Excavation::foxhole(V2::new(400.0, 200.0), 0.0));
     w.persons[0].pos = V2::new(300.0, 200.0);
     w.persons[1].posture = target_posture;
-    w.persons[1].kit.weapon = Some(WeaponState { ty: M1, loaded: 8, spare: 80, stoppage: false });
+    w.persons[1].kit.weapon = Some(WeaponState { ty: M1, loaded: 8, spare: 80, stoppage: false, sight_m: None });
     w
 }
 
@@ -577,7 +577,7 @@ fn crouched_in_a_foxhole_he_cannot_be_hit_from_the_front() {
     }
     // nor by an MG 42 burst from 100 m
     let mut w2 = w.clone();
-    w2.persons[0].kit.weapon = Some(WeaponState { ty: MG42, loaded: 50, spare: 200, stoppage: false });
+    w2.persons[0].kit.weapon = Some(WeaponState { ty: MG42, loaded: 50, spare: 200, stoppage: false, sight_m: None });
     let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(0.1), aim_time_s: 2.0, rounds: 10, aimed_at_contact: true, swing_rad: 0.0, swing_age_s: 0.0 };
     assert!(hits_on(&w2, &req, 300, 1).is_empty());
 }

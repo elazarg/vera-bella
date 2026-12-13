@@ -21,7 +21,9 @@
 //! band's own key), a place (`near` = a point and `within_m`, or
 //! `area` = [x0, y0, x1, y1]), a range (`range_min_m` <= the mark's own range < `range_max_m`:
 //! a shot's to its aim point, a hit's, a sight's; marks without one are left out when either is
-//! given), and a window (`after`, `before`: times). A *point* is [x, y] in
+//! given), a shot's sight (`sight_min_m` <= the range the shooter's sight was set to <
+//! `sight_max_m`: shots with no sight kept are left out when either is given; rb-sim
+//! `Stats::shot_sight`, docs/31 §13), and a window (`after`, `before`: times). A *point* is [x, y] in
 //! map metres, the name of a `[points]` entry of the scenario, or "objective". A *time* is a
 //! number of seconds, "start", "end", "end_met" (when the run's end rule was first met: the
 //! run went on `run_on_s` after it, docs/11 §4; none if no rule was met), or a selection with
@@ -366,6 +368,8 @@ struct Sel {
     place: Option<Place>,
     /// The mark's own range, m: at least the first, under the second.
     range: Option<(f64, f64)>,
+    /// A shot's sight setting, m: at least the first, under the second.
+    sight: Option<(f64, f64)>,
     after: Option<Box<TimeRef>>,
     before: Option<Box<TimeRef>>,
 }
@@ -403,6 +407,13 @@ impl Sel {
                 (lo, hi) => {
                     let f = |v: Option<&Value>, k: &str, d: f64| v.map_or(Ok(d), |v| v.f64().ok_or(format!("{k}: metres")));
                     Some((f(lo, "range_min_m", f64::NEG_INFINITY)?, f(hi, "range_max_m", f64::INFINITY)?))
+                }
+            },
+            sight: match (t.get("sight_min_m"), t.get("sight_max_m")) {
+                (None, None) => None,
+                (lo, hi) => {
+                    let f = |v: Option<&Value>, k: &str, d: f64| v.map_or(Ok(d), |v| v.f64().ok_or(format!("{k}: metres")));
+                    Some((f(lo, "sight_min_m", f64::NEG_INFINITY)?, f(hi, "sight_max_m", f64::INFINITY)?))
                 }
             },
             after: t.get("after").map(TimeRef::parse).transpose()?.map(Box::new),
@@ -549,6 +560,7 @@ impl<'a> Env<'a> {
             if !s.roles.is_empty() && (vehicle || m.kind == Kind::Burst || !rec.person_billet.get(m.who as usize).is_some_and(|b| s.roles.contains(b))) { return false }
             if let Some(p) = &s.place { if !self.place_of(m).is_some_and(|x| self.inside(p, x)) { return false } }
             if let Some((lo, hi)) = s.range { let v = m.v as f64; if !(v.is_finite() && v >= lo && v < hi) { return false } }
+            if let Some((lo, hi)) = s.sight { let v = m.other as f64; if m.kind != Kind::Shot || m.other == NONE || !(v >= lo && v < hi) { return false } }
             true
         }).copied().collect()
     }
