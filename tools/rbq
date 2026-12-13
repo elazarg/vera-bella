@@ -26,7 +26,8 @@ Remote pool: deterministic simulation jobs (run, batch, validate, drill, fingerp
 --out, other paths or --exclusive) that do not fit here go to the ssh workers RBQ_REMOTES ("host:cpus:mem_mb,...",
 empty by default; RBQ_REMOTE=none turns them off), the most idle reachable one first, the binary shipped once by hash to
 ~/RBQ_REMOTE_DIR (work/rbq). Unreachable: the job runs here; dropped mid-run: queued again (here
-after a second loss). Cancelling kills the remote process. Results go to the same cache.
+after a second loss). Cancelling kills the remote process, and a worker that hears nothing from
+here for 90 s (it slept, or the network went) stops its job itself. Results go to the same cache.
 A job's `--pack DIR`, `--vs BIN` and `--bin BIN` go with it: a binary once by hash like the job's own,
 a pack directory (with the packs it stands on, when they are directories beside it) as it is when the
 job starts, into a directory of the job's own that is removed afterwards.
@@ -58,6 +59,7 @@ import signal
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 
 HOME = os.path.expanduser(os.environ.get("RBQ_HOME", "~/.cache/rbq"))
@@ -98,6 +100,12 @@ REMOTE_OUT_MAX = 256 << 20
 REMOTE_PROBE_S = 60
 REMOTE_LOST = 255  # ssh's own failure code: connection refused, dropped, host asleep
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4"]
+# A remote job is sent a byte every BEAT_S through its ssh; a worker that has had none for
+# BEAT_LOST_S stops the job itself. ssh here gives a silent worker up after 60 s (the options
+# above), so the worker's limit is longer: this side always calls the job lost first.
+BEAT_S = float(os.environ.get("RBQ_BEAT_S", "20"))
+BEAT_LOST_S = int(os.environ.get("RBQ_BEAT_LOST_S", "90"))
+SIGUSR1_EXIT = 128 + 10  # a shell's exit status for a child ended by SIGUSR1 (Linux, x86 and ARM)
 CACHEABLE = {"run", "batch", "validate", "cqb", "drill", "lodcheck", "ab", "fingerprint-one", "trace", "facing"}
 # Not cached by the queue (fingerprint keeps its own cache of runs, on whichever machine runs it),
 # but a function of the binaries and the arguments alone: a worker may run it.
@@ -1114,8 +1122,10 @@ def remote_dest(j):
 def remote_main(argv):
     """_remote HOST BIN FNV THREADS ENVJSON -- ARGS: run `rb ARGS` on worker HOST with RB_THREADS
     and the job's RB_* variables, shipping BIN there first (once per hash). The rb process is
-    killed when this ssh ends (its stdin closes: a cancelled job). Exit REMOTE_LOST if the host
-    cannot be reached or drops."""
+    stopped when this ssh ends (its stdin closes: a cancelled job) and when the worker has had no
+    byte from here for BEAT_LOST_S (a worker that slept or lost the network does not see its ssh
+    connection die, and the job, queued again here, would run on there for nobody). Exit
+    REMOTE_LOST if the host cannot be reached or drops."""
     host, b, fnv, threads, envj, dest = argv[:6]
     args = argv[7:]
     rout = None
@@ -1136,12 +1146,27 @@ def remote_main(argv):
         rpack = f"{REMOTE_DIR}/pack/{os.getpid()}-{secrets.token_hex(6)}"
         args = ship_args(host, args, cwd, rpack)
     run = " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items()) + " " + shlex.join([rbin, *args])
-    # The watchdog holds the ssh stdin: when the local side ends (cancel), it kills rb.
-    script = (f"exec 3<&0; {run} </dev/null & pid=$!; (cat <&3 >/dev/null; kill $pid 2>/dev/null) </dev/null "
-              f">/dev/null 2>&1 & exec 3<&-; wait $pid; rc=$?; [ $rc = {REMOTE_LOST} ] && rc=254; exit $rc")
+    # The watchdog holds the ssh stdin and reads the bytes sent below, one at a time, each within
+    # BEAT_LOST_S. When one does not come, or the stdin closes (the local side ended: a cancel), it
+    # stops rb with SIGUSR1, and that exit is reported as REMOTE_LOST: if this side is still
+    # there, the job is queued again.
+    beat = f'[ "$(timeout {BEAT_LOST_S} dd bs=1 count=1 2>/dev/null <&3 | wc -c | tr -d " ")" = 1 ]'
+    script = (f"exec 3<&0; {run} </dev/null & pid=$!; (while {beat}; do :; done; kill -USR1 $pid 2>/dev/null) </dev/null "
+              f">/dev/null 2>&1 & exec 3<&-; wait $pid; rc=$?; [ $rc = {REMOTE_LOST} ] && rc=254; "
+              f"[ $rc = {SIGUSR1_EXIT} ] && rc={REMOTE_LOST}; exit $rc")
     if rout:
         script = f"mkdir -p {rout} && {{ {script}; }}"
     p = subprocess.Popen([*SSH, host, "sh", "-c", shlex.quote(script)], stdin=subprocess.PIPE)
+
+    def beats():
+        while p.poll() is None:
+            try:
+                p.stdin.write(b"\n")
+                p.stdin.flush()
+            except (OSError, ValueError):
+                return
+            time.sleep(BEAT_S)
+    threading.Thread(target=beats, daemon=True).start()
     rc = p.wait()
     if rout:
         if rc == 0:

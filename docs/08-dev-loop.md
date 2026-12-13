@@ -111,7 +111,10 @@ How it works:
   - **How it runs:** `rbq _remote` runs it over ssh with the job's `RB_*` variables and
     `RB_THREADS`. A watchdog on the ssh stdin kills the remote rb when the local side ends, so a
     cancelled job stops there too.
-  - **Reachability**. Unavailable workers are probed periodically.
+  - **Reachability**. The daemon probes each worker at most once per minute.
+    A lost job is requeued. After two losses it runs locally when enabled.
+    A heartbeat every 20 seconds lets a disconnected worker stop the job
+    after 90 seconds of silence.
   - **Results:** they go to the same result cache as local runs. Remote output was checked
     identical to a local run of the same job, except the speed line (again on 2026-12-11 for a
     `--pack` run of the 1991 pack, and a `fingerprint --vs` of two binaries: IDENTICAL).
