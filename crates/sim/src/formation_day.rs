@@ -14,6 +14,7 @@ pub struct Day {
     pub start: usize,
     pub end: usize,
     pub companies: usize,
+    pub staggered: bool,
     interrupt: f64,
     recover: f64,
     local: f64,
@@ -46,6 +47,7 @@ pub struct Run {
     pub frames: Vec<Vec<usize>>,
     /// First group's previous participant mask, reported state, current
     /// recipients, older reported state, older report users, and new mask.
+    pub slots: [u8; GROUP],
     pub sample: Vec<[i32; 6]>,
     pub person_steps: u64,
     pub interruptions: u64,
@@ -79,7 +81,35 @@ impl Message {
     }
 }
 
+struct Schedule {
+    slot: [u8; GROUP],
+    order: [u8; GROUP],
+}
+
+impl Schedule {
+    fn new(rng: &mut Rng, staggered: bool) -> Self {
+        let slot: [u8; GROUP] =
+            std::array::from_fn(|_| if staggered { rng.below(STEP) as u8 } else { 0 });
+        let mut order = std::array::from_fn(|i| i as u8);
+        order.sort_unstable_by_key(|&i| slot[i as usize]);
+        Self { slot, order }
+    }
+
+    fn local(&self, i: usize, before: &[u8], after: &[u8]) -> f64 {
+        // A tie must not leak a decision made earlier in array order.
+        let seen = |j: usize| {
+            if self.slot[j] < self.slot[i] {
+                after[j]
+            } else {
+                before[j]
+            }
+        };
+        (seen((i + GROUP - 1) % GROUP) + seen((i + 1) % GROUP)) as f64 / 2.
+    }
+}
+
 struct Battalion {
+    schedules: Vec<Schedule>,
     side: usize,
     sector: usize,
     stream: u64,
@@ -163,17 +193,22 @@ impl Battalion {
             let mut interrupted = 0;
             let mut at_risk = 0usize;
             let mut new = 0usize;
-            for i in 0..GROUP {
+            let schedule = &self.schedules[g];
+            let mut draws = [0.; GROUP];
+            for (i, u) in draws.iter_mut().enumerate() {
                 // Independent private decision and delivery draws. All conditions
                 // consume exactly the same stream even when a channel is disabled.
-                let u = rng.f64();
+                *u = rng.f64();
                 let delivery = rng.f64();
                 if ch >= Channel::Reports && delivery < d.delivery {
                     sent.recipients |= 1 << i;
                 }
+            }
+            for &id in &schedule.order {
+                let i = id as usize;
+                let u = draws[i];
                 let prior = if row[i] != 0 { 1. - d.recover } else { load };
-                let local = (ch >= Channel::Neighbours)
-                    .then(|| (row[(i + GROUP - 1) % GROUP] + row[(i + 1) % GROUP]) as f64 / 2.);
+                let local = (ch >= Channel::Neighbours).then(|| schedule.local(i, row, next));
                 let p = probability(
                     d,
                     prior,
@@ -187,6 +222,7 @@ impl Battalion {
                 new += ((1 - row[i]) * next[i]) as usize;
             }
             if trace && g == 0 {
+                out.slots = schedule.slot;
                 out.sample.push([
                     mask(row),
                     inbox.value(),
@@ -277,6 +313,7 @@ impl Day {
             start: int("start", 0, 1439)?,
             end: int("end", 1, 1440)?,
             open: triple("open")?,
+            staggered: false,
             companies: int("company_count", 1, 100)?,
             interrupt: int("pause_base_pct", 0, 100)? as f64 / 100.,
             recover: int("recover_pct", 0, 100)? as f64 / 100.,
@@ -334,10 +371,15 @@ impl Day {
                         i < end
                     })
                     .unwrap_or(3);
+                let stream = (tags[side] << 32) | i as u64;
+                let mut clock = Rng::stream(seed, &[stream, u64::MAX]);
                 units.push(Battalion {
+                    schedules: (0..size / GROUP)
+                        .map(|_| Schedule::new(&mut clock, self.staggered))
+                        .collect(),
                     side,
                     sector,
-                    stream: (tags[side] << 32) | i as u64,
+                    stream,
                     state: vec![0; size],
                     next: vec![0; size],
                     mail: vec![[Message::default(); 2]; size / GROUP],
@@ -393,6 +435,31 @@ mod tests {
             z.rotate_left(rev.totals[0]);
             assert_eq!(x, &z);
         }
+    }
+    #[test]
+    fn only_strictly_earlier_changes_are_visible() {
+        let mut clock = Schedule::new(&mut Rng::stream(4, &[]), false);
+        let a = [0; GROUP];
+        let b = [1; GROUP];
+        clock.slot[0] = 2;
+        clock.slot[1] = 2;
+        assert_eq!(clock.local(0, &a, &b), 0.5);
+        clock.slot[9] = 3;
+        assert_eq!(clock.local(0, &a, &b), 0.);
+        clock.slot[1] = 0;
+        clock.slot[9] = 1;
+        assert_eq!(clock.local(0, &a, &b), 1.);
+    }
+    #[test]
+    fn staggering_without_peer_observation_changes_only_timestamps() {
+        let mut d = Day::parse(DATA).unwrap();
+        d.local = 0.;
+        let a = d.run(2, 80, Confirmed, false).unwrap();
+        d.staggered = true;
+        let mut b = d.run(2, 80, Confirmed, false).unwrap();
+        assert_ne!(b.slots, a.slots);
+        b.slots = a.slots;
+        assert_eq!(a, b);
     }
     #[test]
     fn channels_do_not_impose_a_pause() {

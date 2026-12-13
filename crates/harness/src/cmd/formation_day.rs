@@ -5,13 +5,18 @@ use rb_sim::formation_day::{Day, STEP};
 use std::fmt::Write;
 pub const CMD:Command=Command{
     name:"formation-day",group:Group::Sim,run:main,
-    help:"  rb formation-day [--size N] [--runs N] [--out NEW.json]  Gumbinnen, ten paired variants\n",
+    help:"  rb formation-day [--staggered] [--size N] [--runs N] [--out NEW.json]  Gumbinnen, ten paired variants\n",
 };
 
 fn main(args: &[String]) {
     let mut args = args[1..].iter();
     let (mut size, mut runs, mut output) = (800usize, 16u64, None);
+    let mut staggered = false;
     while let Some(k) = args.next() {
+        if k == "--staggered" && !staggered {
+            staggered = true;
+            continue;
+        }
         let v = args.next().unwrap_or_else(|| die(CMD.help));
         match k.as_str() {
             "--size" => size = v.parse().unwrap_or_else(|_| die(CMD.help)),
@@ -23,11 +28,13 @@ fn main(args: &[String]) {
     if !(1..=64).contains(&runs) {
         die(CMD.help)
     }
-    let d = Day::parse(include_str!(
+    let mut d = Day::parse(include_str!(
         "../../../../data/formation/gumbinnen-1914.toml"
     ))
     .unwrap_or_else(|e| die(&e.to_string()));
-    let mut json=format!("{{\"schema\":3,\"size\":{size},\"totals\":{:?},\"split\":{:?},\"alt\":{:?},\"start\":{},\"end\":{},\"open\":{:?},\"step\":{STEP},\"runs\":[",d.totals,d.split,d.alternative,d.start,d.end,d.open);
+    d.staggered = staggered;
+    let version = if staggered { 4 } else { 3 };
+    let mut json=format!("{{\"schema\":{version},\"size\":{size},\"totals\":{:?},\"split\":{:?},\"alt\":{:?},\"start\":{},\"end\":{},\"open\":{:?},\"step\":{STEP},\"runs\":[",d.totals,d.split,d.alternative,d.start,d.end,d.open);
     for seed in 1..=runs {
         for alternative in [false, true] {
             for ch in rb_sim::formation_day::Channel::ALL {
@@ -42,6 +49,9 @@ fn main(args: &[String]) {
                 )
                 .unwrap();
                 if seed == 1 {
+                    if staggered {
+                        write!(json, r#","slots":{:?}"#, r.slots).unwrap();
+                    }
                     write!(json, ",\"frames\":{:?},\"sample\":{:?}", r.frames, r.sample).unwrap();
                 }
                 json.push_str("},");
