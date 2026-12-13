@@ -2226,6 +2226,37 @@ half hours.
   Light Horse killed 55 -> 66). Beersheba off, 8 seeds: 5 of 16. Deep water refuses a
   horse as it does a man (read in the code, not run). About 400 CPU-minutes against
   200 allowed, most of it lost to the queue's stall. Two agents in flight: I10, K7.
+- **23:27, I10 done in 1 h 29** (`5b35efd`, `dd7392b`, `86f08f8`; docs/31 §14; ledger
+  I51; the code's tests ran in the minute before the server's rest and passed).
+  **Why Bénouville's sections rush in place: a rush does not carry.** A bound lasts 4 s
+  and getting up from prone takes 1.5 s times the man's agility: in the seconds a man
+  is rushing he averages 0.78 m/s, 39 % of them spent getting up, and each rush covers
+  3-5 m of its 18: **this is every fire and movement in the model, not this battle.**
+  Besides: the frozen file draws the canal's 66 m of water as ground of going 0.05 and
+  the lane of attack runs into it (five of twelve men wading by 600 s), nothing routes
+  round slow ground (the route graph knows walls only), and reactions to fire take 23 %
+  of the men's time. It is not the stop-short rule K7 found, which holds only one
+  bound there. Landed off: `I10_WALL_PLACE` (the "at the wall" rule no longer applies
+  to a wall no man can climb: deep water's edge, a building, stone over 2.2 m; he goes
+  round by the bridge, gap or door): six men rushing to points beyond such a line, 0
+  of 6 arrive off and 6 of 6 on; brecourt-real's fingerprint moves with it (its houses)
+  and no band of it changes. The bridge drill: 5 of 12 across off, 5-6 on: the file's
+  places behind the leader fall in the water (untested reading). **I8's three repairs
+  each alone: the plan repair is what moves Singling (off); the deploying squad gains
+  the wire drill and worsens nothing (a candidate to be on); the bound's route is
+  neutral.** Bénouville, frozen file, 4 seeds: 2 of 12 off, 2 with the repair, 3 with
+  I8's rush and route, **5 with O4's sentries as well** (the first German shot at 19 s,
+  both platoons reach their objectives; the bridge held in no run, British killed and
+  wounded 43-59 against 3-12). On E18's restated file nobody stops short any more:
+  five men reach the deck by 363 s and are hit or pinned there by the west bank's
+  machine gun: the fight is lost on the deck. The restated file's cost: every man whose
+  line meets a wall replans every 2 s over about 300 route nodes. Designed, not built
+  (docs/31 §14.6): an assault's manner (deliberate, immediate, by surprise: fire held
+  until discovered). First for the next plan: a rush as a distance to the next fire
+  position, so that it carries. One agent in flight: K7.
+- **23:28, the queue's daemon was itself half a core of the server**: it read all 6,000
+  kept job directories every 0.3 s; it now reads a finished one once (`tools/rbq`,
+  restarted, no job running then): 1.5 % after.
 
 **The plan for the remaining hours** (the log below says what happened):
 
