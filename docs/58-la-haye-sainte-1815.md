@@ -119,7 +119,68 @@ are readable in the cut slice.
 
 ## 5. The runs
 
+Pack staged at a4d2dbd (`tools/stage-pack data/eras/1815-kgl --rev a4d2dbd`, scenario as in
+6adee65), RB_WIP=1, one seed a job on one core, seeds 1-8, 360 s each. Seed 1 with `--log`.
+
+| seed | outcome | opening range m | KGL incap. | KGL killed | KGL gave up | KGL ever routed % | KGL rounds | French incap. | French rounds | wall s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | defender held | 61 | 99 | 18 | 1 | 8 | 250 | 9 | 1,386 | 1,278 |
+| 2 | defender held | 59 | 131 | 19 | 58 | 32 | 247 | 39 | 1,229 | 1,387 |
+| 3 | defender held | 67 | 94 | 12 | 42 | 30 | 195 | 29 | 862 | 728 |
+| 4 | defender held | 59 | 125 | 17 | 11 | 13 | 329 | 21 | 1,300 | 1,088 |
+| 5 | defender held | 59 | 114 | 23 | 6 | 8 | 331 | 10 | 1,486 | 903 |
+| 6 | defender held | 61 | 113 | 21 | 11 | 16 | 224 | 23 | 1,514 | 940 |
+| 7 | defender held | 58 | 115 | 18 | 50 | 42 | 193 | 29 | 1,468 | 1,374 |
+| 8 | defender held | 63 | 126 | 18 | 13 | 17 | 239 | 20 | 1,750 | 1,344 |
+
+**The band table** (held out; the cut slice's 360 s):
+
+| # | band | range | grade | model (8 seeds; band 1 from 4 seeds of `rb validate`) | |
+|---|---|---|---|---|---|
+| 1 | orchard abandoned by the KGL during the first assault | 0.7-1.0 | A | BAND1 | BAND1MET |
+| 2 | buildings still held at the end of the first assault | 0.6-1.0 | A | 1.0 (8 of 8: no Frenchman reached the yard in 360 s) | met, trivially: the French columns reach the orchard hedge at ~320 s and never come near the buildings in the cut slice |
+| 3-14 | | | | not read (§4) | |
+
+**What happened (seed 1's trace, 347 hits).** The French voltigeur companies (each battalion's
+6e Cie, the base's skirmish screen 80 m ahead of its column) halt in a chain ~58 m from the
+orchard hedge and shoot the three orchard companies, standing in line two deep behind it, for
+five minutes: 255 hits on the orchard companies from the two screens (median range 58 m)
+against 23 by the KGL on the screens (56 m). The columns come up at ~320 s and close: 50 more
+hits at 3-18 m in the last 40 s. The KGL fire 250 rounds in all (~1.2 a man of the orchard,
+where a Baker at its 45 s cycle allows ~7), the French 1,386. Over 8 seeds the KGL lose 94-131
+men (a quarter to a third of the battalion; the record's day loss was 155 in five hours) and
+8-42 % of them ever rout; the French 9-39. No KGL man in the barn, the stables or the garden
+fires or is hit in any seed: the French never come into the arc of a loophole in 360 s, so the
+loopholes and the posture question (K7) are not reached by this slice. No `resupplied` event in
+any seed: nobody falls to half his load (the most a man can fire is 8 rounds of 61).
+
+**The cause, in one sentence: an open-order chain against a close-order line.** The KGL's three
+companies were riflemen of a light battalion behind a hedge; in the model they are a formed
+body of the British drill (inherited from the base: two deep, standing, volleys on the word),
+which has no open order of its own in defence (the base's Nassau doctrine has one: a chain at
+the edge of a wood, docs/07 §11.10), so they stand in the open at the hedge while a chain of
+skirmishers at 3 m intervals shoots them at a range where the rifle should have had the better
+of it (Baker 2.5 mrad against the musket's 8.5). The KGL's rifle is never fired at its rate:
+the volley control and the "friend in line of fire" refusals (25,000 a run, most of every
+refusal) hold it. That is a finding about the doctrine a builder takes, not about the weapon;
+no number was changed.
+
+**Counterfactual pairs: none run.** Each pair is two more seeds of ~20 minutes of one core; the
+budget went on the 8 seeds and band 1's validate. The cheap pairs that would show the cause:
+the KGL with the Nassau's defending chain (a skirmish table for `kgl`, which needs a source for
+the KGL's light drill, not read here); `spare = 40` and 80 (the dossier's ends: no effect is
+possible inside 360 s, since nobody fires more than 8 rounds); `I7_FIRE_RATE` on (one seed was
+asked for: not run, for the same cost).
+
 ## 6. Cost
+
+1,608 men (404 KGL, 1,204 French). 60 s: 140 s of one core (0.43 simulated s per s). 360 s:
+728-1,387 s of one core a seed (median ~1,180 s, 3.3 CPU-s a simulated s with the fight at the
+hedge), on the remote pool under load: over the brief's 10-minute job. 8 seeds: ~151
+CPU-minutes; band 1's validate (4 seeds again: `validate` re-runs, it does not read the runs
+above) ~75 more: ~225 CPU-minutes in all, about twice the ~120 asked; said here. **For the
+final panel: ~20 minutes of one core a seed** (`gallery.limit_s` 360). The dossier's whole
+slice (18,000 s) would be ~16 CPU-hours a seed at this density.
 
 ## 7. Findings by owner
 
@@ -151,4 +212,34 @@ Of the rules and the format (what the farm needed that HEAD could not give):
   French doctrine; the record's four assaults are four fresh columns, which a file could bring
   on by `arrive_s`/`on_cue` (K6) but which the dossier times only by Baring's intervals.
 
+- **Of the base, taken without change:** a defender's skirmish order (above, §5); the French
+  doctrine's screen built 80 m ahead at the start (a file must leave room for it: a check-pack
+  warning when a screen would stand among the enemy would have saved one run).
+- **The queue**: a 4-cpu job waited 45 minutes and never started (one-core jobs backfill the
+  remote workers); one core a seed is the way, and it set the cut to 360 s.
+
 ## 8. What the next builder of this era inherits; what remains
+
+**Inherits:** the pack `1815-kgl` (the army `kgl` beside the British, its doctrine with the
+supply table on, the 2nd Light Battalion's bodies by posting, every weapon and drill from
+napoleonic); the farm as buildings with doors, loopholes and roofs (a model for Hougoumont's
+buildings, which the napoleonic files draw as closed blocks); the frame recipe
+(tools/gen/1815-la-haye-sainte/frame.py). The scenario is `status = "wip"`: no replay was
+exported or looked at (the replay of seed 1 costs another ~20 minutes of one core; it was
+cancelled for the seeds), so it is not called ready for the viewer.
+
+**What remains, in order:**
+1. A defending open order for a light battalion (doctrine: I6 for open order, N3/N4 for formed
+   bodies), from a source on the KGL's or the British light infantry's drill (not read here);
+   then the orchard fight again (band 1).
+2. K7's posture switch on this file as committed (the file states the loopholes as the record
+   gives them; nothing raised, no sill lowered): with the slice cut to 360 s the French never
+   reach the loopholes, so K7 needs a longer slice (900 s: ~50 minutes of one core) or a file
+   starting with the columns at the hedge.
+3. The full slice needs: assaults renewed by fresh columns (arrivals on cues, K6, are there),
+   the reinforcements (`arrive_s`), a metric for rounds left a man (bands 5, 6, 12), the request
+   to the rear (band 7), fire in the barn (band 8), climbable roofs and breakable gates (band 10),
+   and a cost the queue can serve (~16 CPU-hours a seed today).
+4. Schwertfeger's loss row (band 11) read on the page image (the dossier's caution).
+5. The viewer: a `[look]` for the pack (it takes napoleonic's, which has none of its own) and
+   one replay looked at.
