@@ -80,7 +80,7 @@ lo = 0.0
 hi = 46.0
 source = "Rabinovich, The Yom Kippur War (2004), the 9th: Ben-Hanan 'saw a T-55 heading towards him just fifty yards away'; a tank set ablaze 'just forty yards' off: the nearest kill at 50 yd (46 m) or less (docs/38 §6)"
 grade = "C"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: held out until 2026-12-13): reads the Israeli ap_min_p 0.65, shelled_armour_m 800, shelled_quiet_s 90 and the Syrian shelled_armour_m, shelled_quiet_s, all fitted on this scenario (fit_on; docs/24 §5-6)
 
 # valley-of-tears-crisis (docs/34 §9, agent G3): the moment of the crisis on the ramps, 30 min
 # from ~10:15. The audited bands of `valley-of-tears` (docs/38 §6) under the new name, then the
@@ -99,7 +99,7 @@ lo = 0.75
 hi = 1.0
 source = "as valley-of-tears: Herzog (1975) pp. 112-113; Bar-Joseph; held (Rabinovich)"
 grade = "C"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of valley-of-tears that the Israeli ap_min_p 0.65 and the shelled_* keys were fitted against (docs/24 §5-6), on the crisis slice of the same fight
 
 [[band]]
 scenario = "valley-of-tears-crisis"
@@ -109,7 +109,7 @@ lo = 5
 hi = 15
 source = "Kahalani (1984) p. 95: his force seven with his own tank, Yos's 'no more than fifteen'; Asher (ed.), Inside Israel's Northern Command (2016) p. 305: brigade 50-54 usable that morning, the 77th 7-8; Asher and Hammel (1987): 'just twenty operational tanks' at the end of the 9th (as cited); no 9 Oct loss total found; '7 left' is Ben-Gal's radio claim (Dunstan p. 55) (band audit B2, docs/38 §11, docs/panel/bands-proposed-2.toml, applied after the first result: source string only)"
 grade = "D"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of valley-of-tears that the Israeli ap_min_p 0.65 and the shelled_* keys were fitted against (docs/24 §5-6), on the crisis slice of the same fight
 
 [[band]]
 scenario = "valley-of-tears-crisis"
@@ -119,7 +119,7 @@ lo = 20
 hi = 45
 source = "Ben-Hanan's 11-13 tanks credited with ~30 Syrian tanks (Dunstan 2003 p. 59; Blum 2003 p. 248); no total for 9 Oct in any source reached; mapping onto the slice's 60 (D); Herzog not reached; no end rule counts them here (ledger S7) (band audit B2, docs/38 §11, docs/panel/bands-proposed-2.toml, applied after the first result: source string only)"
 grade = "D"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of valley-of-tears that the Israeli ap_min_p 0.65 and the shelled_* keys were fitted against (docs/24 §5-6), on the crisis slice of the same fight
 
 [[band]]
 scenario = "valley-of-tears-crisis"
@@ -129,7 +129,7 @@ lo = 2.0
 hi = 6.0
 source = "as valley-of-tears (Herzog pp. 111-113; Rabinovich; D)"
 grade = "D"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of valley-of-tears that the Israeli ap_min_p 0.65 and the shelled_* keys were fitted against (docs/24 §5-6), on the crisis slice of the same fight
 
 [[band]]
 scenario = "valley-of-tears-crisis"
@@ -139,7 +139,7 @@ lo = 100.0
 hi = 915.0
 source = "Rabinovich (2004): Syrian tanks at 50-1,000 yd when fire opened, kills at 20, 40, 50 yd; Kahalani, The Heights of Courage (1984) p. 111; Dunstan, Osprey Golan Heights (2003) p. 55: ranges 'never exceeded 500m'; Herzog 250-500 yd from the ramps (as cited, not verified) (band audit B2, docs/38 §11, docs/panel/bands-proposed-2.toml, applied after the first result: 300 -> 100: no source puts a 300 m floor under the crisis's median)"
 grade = "C"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of valley-of-tears that the Israeli ap_min_p 0.65 and the shelled_* keys were fitted against (docs/24 §5-6), on the crisis slice of the same fight
 
 [[band]]
 scenario = "valley-of-tears-crisis"
@@ -149,4 +149,4 @@ lo = 0
 hi = 300
 source = "Rabinovich (2004): the closest Syrian tanks fifty yards off; Ben-Hanan's T-55 at fifty yards, a tank set ablaze at forty: kills inside 300 m (a tenth of them at least; the share is D)"
 grade = "D"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): reads the Israeli ap_min_p 0.65 and the Israeli and Syrian shelled_* keys, fitted on valley-of-tears, the same fight in a longer slice

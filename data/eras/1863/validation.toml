@@ -76,7 +76,7 @@ lo = 0.0
 hi = 0.25
 source = "as little-round-top-1863: OR I/27/1 p. 624 (Chamberlain): driven from its position locally and recovered it ('Forced from our position, we desperately recovered it'); Rice pp. 616-619: 'repulsed the enemy at every point'. A single case: the band allows the occasional loss"
 grade = "A"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of little-round-top-1863 that FALLBACK_ON 0.9 and the Confederate ordinary_m_s 0.6 were fitted against (docs/25 §6), copied to the other ground
 
 [[band]]
 metric = "defender_kw_share"
@@ -86,7 +86,7 @@ lo = 0.18
 hi = 0.42
 source = "as little-round-top-1863: OR I/27/1 p. 626 (Chamberlain): 386 all told, 358 guns; loss 136, 30 killed; return p. 179 (1-3 July): 29 killed, 91 wounded, 5 missing: K+W 120/386 = 0.31, 136/386 = 0.35"
 grade = "A"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of little-round-top-1863 that FALLBACK_ON 0.9 and the Confederate ordinary_m_s 0.6 were fitted against (docs/25 §6), copied to the other ground
 
 [[band]]
 metric = "attacker_kwc_share"
@@ -96,7 +96,7 @@ lo = 0.20
 hi = 0.50
 source = "as little-round-top-1863: Oates's report, OR I/27/2 p. 393: 15th Alabama killed 17, wounded 54, missing 90, total 161, of 'less than four hundred' to 'about five hundred' (Oates 1905): 0.32-0.40; 47th, seven companies, 154 men, ~25-34 lost (Oates 1905) or 'about one-third' K+W (Campbell, p. 395); together ~0.29-0.36"
 grade = "A"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of little-round-top-1863 that FALLBACK_ON 0.9 and the Confederate ordinary_m_s 0.6 were fitted against (docs/25 §6), copied to the other ground
 
 [[band]]
 metric = "attacker_prisoner_share"
@@ -106,7 +106,7 @@ lo = 0.05
 hi = 0.30
 source = "as little-round-top-1863: Oates 1905: 84 of the 15th captured unwounded (muster rolls); report's 90 missing include wounded left; of ~550-650 in the fight: 0.13-0.18. Chamberlain (OR I/27/1 p. 625) claims 400, Barnes 368, from several regiments including Texans and the wounded"
 grade = "A"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of little-round-top-1863 that FALLBACK_ON 0.9 and the Confederate ordinary_m_s 0.6 were fitted against (docs/25 §6), copied to the other ground
 
 [[band]]
 metric = "defender_rounds_per_man"
@@ -116,7 +116,7 @@ lo = 30.0
 hi = 65.0
 source = "as little-round-top-1863: OR I/27/1 p. 624 (Chamberlain): ammunition gathered 'from the cartridge-boxes of disabled friend or foe', then 'soon exhausted ... firing their last shot'; Barnes: 'even this resource soon failed them'. The load carried is not in the reports ('sixty rounds' and 'utterly exhausted' are not in the OR text): range unsourced (D)"
 grade = "D"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of little-round-top-1863 that FALLBACK_ON 0.9 and the Confederate ordinary_m_s 0.6 were fitted against (docs/25 §6), copied to the other ground
 
 [[band]]
 metric = "defender_charge_share"
@@ -126,7 +126,7 @@ lo = 0.5
 hi = 1.0
 source = "it charged once, on the colonel's decision; plausibility asks that the decision come in most runs, not all"
 grade = "D"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of little-round-top-1863 that FALLBACK_ON 0.9 and the Confederate ordinary_m_s 0.6 were fitted against (docs/25 §6), copied to the other ground
 
 # Held-out measures (agent T1, docs/38 §12): quantities of the primary texts (docs/38 §7) no band
 # read, set blind from the quotations before any run of the measure (`role = "held_out"`).
@@ -140,7 +140,7 @@ lo = 21.0
 hi = 50.0
 source = "Oates's report, OR I/27/2 p. 393: the 15th 'Killed, 17'; Oates 1905: of the 47th 'Only four or five of these were killed' (21-22); Chamberlain, OR I/27/1 p. 625: '50 of the enemy's dead' buried in front of the 20th Maine (docs/38 §7)"
 grade = "B"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: held out until 2026-12-13): the run reads FALLBACK_ON 0.9 (pack.toml) and the Confederate close_order.ordinary_m_s 0.6 (doctrine/confederate.toml), both fitted on this scenario (fit_on; docs/25 §6)
 
 [[band]]
 metric = "side_count"
@@ -152,7 +152,7 @@ lo = 96.0
 hi = 150.0
 source = "Oates's report p. 393: the 15th killed 17, wounded 54; Oates 1905: the 47th 4-5 killed, 'about twenty wounded' (~96); Chamberlain p. 625: 'One hundred and fifty ... killed and wounded' in front of the regiment (docs/38 §7)"
 grade = "B"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: held out until 2026-12-13): the run reads FALLBACK_ON 0.9 (pack.toml) and the Confederate close_order.ordinary_m_s 0.6 (doctrine/confederate.toml), both fitted on this scenario (fit_on; docs/25 §6)
 
 [[band]]
 metric = "hit_range_q"
@@ -163,7 +163,7 @@ lo = 0.0
 hi = 38.0
 source = "Chamberlain p. 624: fire 'within a dozen yards'; Barnes: 'within 10 paces'; Rice: 'within a few yards'; Oates 1905 first saw the Union line 'within forty or fifty steps' (30-38 m): the top is the opening distance (docs/38 §7)"
 grade = "A"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: held out until 2026-12-13): the run reads FALLBACK_ON 0.9 (pack.toml) and the Confederate close_order.ordinary_m_s 0.6 (doctrine/confederate.toml), both fitted on this scenario (fit_on; docs/25 §6)
 
 [[band]]
 metric = "side_count"
@@ -175,7 +175,7 @@ lo = 21.0
 hi = 50.0
 source = "as little-round-top-1863: Oates's report p. 393 (15th killed 17), Oates 1905 (47th 4-5 killed), Chamberlain p. 625 (50 dead buried) (docs/38 §7)"
 grade = "B"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): reads FALLBACK_ON 0.9 and the Confederate ordinary_m_s 0.6, fitted on little-round-top-1863, the same fight on the other ground
 
 [[band]]
 metric = "side_count"
@@ -187,7 +187,7 @@ lo = 96.0
 hi = 150.0
 source = "as little-round-top-1863: Oates's report p. 393 and Oates 1905 (~96), Chamberlain p. 625 (150 killed and wounded in front) (docs/38 §7)"
 grade = "B"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): reads FALLBACK_ON 0.9 and the Confederate ordinary_m_s 0.6, fitted on little-round-top-1863, the same fight on the other ground
 
 [[band]]
 metric = "hit_range_q"
@@ -198,4 +198,4 @@ lo = 0.0
 hi = 38.0
 source = "as little-round-top-1863: 'within a dozen yards' (Chamberlain), 'within 10 paces' (Barnes), the line first seen 'within forty or fifty steps' (Oates 1905) (docs/38 §7)"
 grade = "A"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): reads FALLBACK_ON 0.9 and the Confederate ordinary_m_s 0.6, fitted on little-round-top-1863, the same fight on the other ground

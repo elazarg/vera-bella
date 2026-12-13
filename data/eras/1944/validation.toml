@@ -409,7 +409,7 @@ lo = 0.5
 hi = 1.0
 source = "docs/13 §6.2: held that day (lost on 7 November)"
 grade = "C"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of kommerscheidt against which that scenario was rewritten and its run lengthened (docs/38 §13.7, §14.2), copied to the other ground
 
 [[band]]
 scenario = "kommerscheidt-real"
@@ -419,7 +419,7 @@ lo = 1.0
 hi = 5.0
 source = "as kommerscheidt"
 grade = "B"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of kommerscheidt against which that scenario was rewritten and its run lengthened (docs/38 §13.7, §14.2), copied to the other ground
 
 [[band]]
 scenario = "kommerscheidt-real"
@@ -429,7 +429,7 @@ lo = 0.0
 hi = 1.0
 source = "as kommerscheidt (Three Battles p. 309)"
 grade = "B"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: same battle): the band of kommerscheidt against which that scenario was rewritten and its run lengthened (docs/38 §13.7, §14.2), copied to the other ground
 
 # La Fière, 6 June 1944 evening (docs/21 §6): the bridge held; all three tanks knocked out.
 [[run_limit]]
@@ -657,7 +657,7 @@ lo = 1.5
 hi = 3.5
 source = "Small Unit Actions (1946) pp. 187, 201-202, 205, 206-207: crewmen hit in the five US tanks lost 3, 1, 4, 2, 2 = 12, 2.4 a tank (docs/38 §3.5); the US side alone, which the two-sided crew band mixes with the German"
 grade = "B"
-role = "held_out"
+role = "fitted"  # fitted (T4, docs/38 §15.2: held out until 2026-12-13): the spall and filler fragments, the burn rate and the bail-out drill were set on singling and singling-lite against this quantity ('target ~1 crew casualty per tank lost'; '3-4 crewmen lost per tank', docs/14 §7 tuning table), and the tank AP opening range 1400 m on singling-lite (doctrine/us.toml ap_range_m)
 
 # brecourt-real (docs/39 §8, agent G3): Brécourt laid out from the sources, on the real ground, run
 # 90 min (09:00-10:30). The four audited bands of `brecourt` (docs/38 §3.4) under the new name,
