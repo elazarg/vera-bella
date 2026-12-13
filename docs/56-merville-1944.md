@@ -71,9 +71,82 @@ account of the cratered condition of the ground"), which the format cannot say e
 
 ## 5. Sub-slice A: the first result (held out)
 
+All runs at 9d36863 with that commit's 1944 staged beside the pack (`tools/stage-pack`); the frozen
+file of af9684f. Cost: **about 20 wall-seconds a run of 10,800 s** (573 simulated s a wall s, 9 men);
+the 8-seed validate took under 3 minutes.
+
+### 5.1 Eight seeds, the frozen file (job of 2026-12-13 18:14, `validate --only merville-paths --runs 8`)
+
+| Band | Range | Grade | Model (8 seeds) | |
+|---|---|---|---|---|
+| s from the fence to the first path at the inner wire (`first_lane_s`) | 1,800-10,800 | C | no path in any run by 10,800 s (the metric reads 0) | MISS |
+| recce + taping men hit (`side_count`, incapacitated) | 0-1 | A | 0.00 | ok |
+| paths made to the inner wire (`lanes_cleared`) | 2-4 | A | 0.00 | MISS |
+
+**1 of 3 met**, and the one met is met because nothing happens: in three hours the three prodders get
+23-37 m into the 91 m field (seed 1: the recce party's prodder at y 471 of 538 at 8,265 s), the flak
+post 27 m inside the wire never sees them (the nearest is still ~100 m from it), and nobody steps on a
+mine (6 found and lifted in seed 1, none missed).
+
+### 5.2 The model's own time (seed 1, run on to 50,000 s, `--no-lod`)
+
+| Path | Party (men counted in the rate) | Model, s | The rate's arithmetic | Record |
+|---|---|---|---|---|
+| 1 (the track) | recce: 3 | 30,410 (8.4 h) | 0.9 m x 91 m / (3 x 5 m²/man-h x 0.67) = 8.2 h | all paths by ~03:45, at most ~3 h from the fence ([CO], [WD]: C) |
+| 3 | taping pair: 2 | 43,642 (12.1 h) | 12.2 h | |
+| 2 | taping pair: 2 | 43,712 (12.1 h) | 12.2 h | |
+
+The mechanism does what docs/20 §11 says, to within 3 %: the party rate of the manual (FM 5-34
+Table 19, footpath "by probing", 5 m² a man-hour, B) times the night factor (0.67, C). Against the
+record it is **3-4 times too slow** for parties of 2-3 men. Even the whole seven on one path
+(counterfactual §7) would take ~3.5 h at night: just over the record's upper bound, and only for
+one path where the record has two to four. So the held-out test says: **the infantry at Merville did
+not make the paths at the manual's footpath-probing rate**. What they did is different in kind, and
+the record says what ([CO], A): they crawled "on hands and knees", "trip wires were encountered and
+neutralised as they felt their way forward with their hands", and the taping party "marked the
+approach routes by digging their heels in the dust". A probed footpath of Table 19 finds and lifts
+every mine in a 1 m lane; the Merville paths were felt for trip wires and walked, and how many were
+"cleared of mines, as distinct from walked and marked, is unknown" (docs/43 §14.7 #3). That is
+docs/20 §13's "creeping (feeling for trip wires by hand) as distinct from probing": a second act with
+its own rate (a crawl at a few metres a minute, feeling ahead with the hands for wires and prongs,
+finding pressure mines only by chance), not a faster probe. It is X2's area (rb-doctrine `engineer`,
+the 1944 pack's tools); no source for its rate was reached (D at best: a man's crawl at night of
+docs/42 is a rate of advance, not of search). Nothing was tuned.
+
+### 5.3 What else the trace shows (seed 1, run on)
+
+- **Night sight** (O2): at 12,008 s (04:20) the flak post's sentry, standing at a light of 0.076, sees
+  the recce prodder, prone and probing, at ~90 m and fires; in the pooled counterfactual at 6,433 s the
+  post sees the party at ~80 m and kills the prodder with a head shot at 80 m. The record has Smith at
+  the wire "Not more than thirty yards" from the flak gun for half an hour and five minutes caught in
+  the wire, unseen ([SMI] D; [CO] A: "waited for half an hour observing"). A prone, still man at 30-90 m
+  under an overcast full moon is seen too far out (the same finding as Bénouville, docs/51 §7, at 60-70 m
+  by plain moonlight).
+- **The probe dies with its man** (X2): when the prodder falls, his party lies there; nobody takes up
+  his bayonet (the tool is his; the party's other men have none) and the lane stops for good. A
+  party's lane is the party's task: the next man should take it on (FM 5-31's prodders are eight).
+- **Fidelity stops the work** (the fidelity switch, rb-sim LOD; owner of docs/08 fidelity): at 13,190
+  s, with the flak post silenced, the three parties are "simulated as Element" and every lane stops
+  (work ended at y 474-484; no progress to 50,000 s). With `--no-lod` they go on. A unit doing an
+  engineer task must stay at the man level (or the element must carry the task's rate).
+
 ## 6. Sub-slice B: the first result (held out)
 
 ## 7. Counterfactual pairs
+
+Sub-slice A (seed 1, 9d36863, `--no-lod`, files in the scratch only):
+
+| Variant | First path, s | What it shows |
+|---|---|---|
+| as frozen: three paths, parties of 3, 2, 2, night | 30,410 (8.4 h) | §5.2 |
+| all seven men in one party behind one prodder, night | none by 20,000: the prodder reached y 485 (38 m in) at 5,633 s (24 m an hour, the rate x 7 men) and was seen and shot by the flak post at 80 m at 6,470 s | the pooled rate would have made the path in ~3.5 h; night sight then kills it |
+| the same by day (`light = "day"`) | none by 20,000 (not traced) | the rate alone would be ~2.3 h; something stopped it (not read) |
+| without the flak post | not run: in the frozen 10,800 s no German sees or fires (0 rounds in 8 seeds) | the garrison does not touch sub-slice A's bands as frozen |
+
+(A first try of the pooled variant left the taping men in their own units: they did not count in the
+recce prodder's rate, ~5.5 h by day for 3 men. Engineers of another unit count only within 15 m of
+the lane (docs/20 §11, `PARTY_M`); waiting in file behind the recce party they were further. A fault
+of that variant file, not of the rule.)
 
 ## 8. The claims table (docs/18 §4)
 
