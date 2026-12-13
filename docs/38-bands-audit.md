@@ -2359,3 +2359,147 @@ What remains, in order:
    `grade`, the pair in a comment.
 4. T4's events for the kernel and the comms (`Event::Resupplied`, notes when a body rallies or an
    attack stalls): their owners' (I7, I8, N4), as §15.4 says.
+
+## 17. The final run of 14 December: readiness of HEAD and the plan (agent T6, 2026-12-13)
+
+First pass at HEAD `1fa8890` (code) / `dc63f94` (docs/27 only on top), 21:34-23:30 UTC. A second
+pass follows at about 00:45 when the agents in flight have landed; this section is re-checked then.
+
+### 17.1 HEAD whole
+
+- **Tests**: `tools/rbq test --rev 1fa8890` (job 8099, 3.3 min wall, 435 CPU-s): 32 test binaries,
+  **394 passed, 0 failed**, 5 ignored (rb-senses). Nothing to repair.
+- **Packs**: `rb check-pack` of all **19** packs (8 built in, the 10 directory packs and 1815-kgl),
+  each read from `git archive 1fa8890 data/eras` with its base packs beside it, `RB_WIP=1` (wip
+  scenarios built), binary of I9's candidate `53fc31b` (the same `crates/` tree as 1fa8890; the
+  built-in packs identical; only 1815-kgl, a directory pack, differs and was read from the archive):
+  job 8245, **19 of 19 ok**. Four warnings, all "men start off the map" (K6's check, left to the
+  scenarios' owners by K6): benouville-canal-bridge 7 of 139, la-fiere 4 of 166, drill-mine-lane 1
+  of 24, goose-green-darwin-hill 3 of 204.
+- **`python3 -I tools/pack-lint`** on the same archive and binary: exit 0, no error (its report is
+  of twins and unsourced numbers, not errors).
+
+### 17.2 Every held-out band of the final run reads a number
+
+Held-out bands added or changed since `e3c4001` (T5's last commit): **two**, both la-haye-sainte-1815
+(pack 1815-kgl, E17, `583ff4b`, `e76003b`). The other validation edits since `e3c4001` are U3's five
+drill-supp-trial-pass bands, all `fitted`. Measurement code changed once since `e3c4001` (I9,
+`1fa8890`): a shot's sight setting is kept in the record's `Shot` mark (`other`) and selected by the
+new keys `sight_min_m` / `sight_max_m`. No other selector reads `other` on a shot (vehicle marks
+only; `events.rs` l. 552-554), so no band's reading moved. Three scenarios with held-out bands
+changed since `e3c4001` (K6: drill-mine-blunder, drill-wire-bangalore, drill-wire-cutters start 5 m
+nearer, their tails on the map): the readings are unchanged; their stored values are stale.
+
+- la-haye-sainte "orchard abandoned by the KGL during the first assault" (`event_share` of the
+  condition "no able defender in the orchard area [155,178,226,400]", 30-600 s): the orchard
+  companies start inside the area (at [190,181]), the barn company outside it (y 401): readable.
+  One run (job 8236, seed 1, `--limit 300`, the archive's pack, RB_WIP=1; 598 s of a worker core
+  for 300 simulated s): **0.00** (the orchard still held by able men at 300 s; KGL incapacitated
+  77, French 8): a number. Not a result: one seed, half the window.
+- la-haye-sainte "buildings still held by the KGL at the end of the first assault"
+  (`defender_holds`: DefenderHeld or AttackerBroken): the scenario's end rules give
+  `defender_held` at 600 s or on time-up, `attacker_took_objective` at 4 French within 18 m of the
+  yard: always a value (job 8236: **1.00**).
+
+The 29 scenarios' latest validate outputs in the queue's records (agents' runs at near-HEAD
+revisions, many on pack copies) were read for held-out bands with no value. Each such band was
+checked against its metric's code; **none is a misreading**: each is an event the model does not
+produce, as the band's own reading intends (`missing = "drop"` or a time of an event):
+Bénouville 14 Pln and 24 Pln (no officer falls, so `given` selects no run), the PIAT's range and
+bombs (no vehicle knocked out), Haukila's time to the road (never taken), Merville's path time (no
+path in 3 h) and garrison overcome (never overcome), Rorke's Drift's outer line held (the runs end
+early: the Zulu break), Lechaeum's time and distance to the break (with N4's rule the mora does
+not break), Agincourt's time to the collapse (no collapse), Beersheba #16 (T5 §16.1 row 6). One
+looked like a misreading and is not: Agincourt's archers' opening range read NaN in N5's job 8018
+because N5's pack copy still has the old `first_volley_m`; the committed band is `event_value` of
+`shot` (T5 row 2), and arrows are `Event::Shot` (kernel.rs `fire`, l. 1167; the same path counts
+the 1.5 arrows an archer in "arrows shot per archer"), so it reads at HEAD. Corrections made: none.
+
+### 17.3 The plan of the final run
+
+**Before**: the agents stopped and `tools/rbq status` showing nothing queued or running (the queue
+is shared: at 22:00 it held 136 queued jobs; a held-out job waits behind them otherwise). FINAL is
+the commit to measure; every pack file of the run must be committed in it (the directory packs are
+read from `git archive FINAL`, never the working tree: `tools/panel heldout` does that itself into
+`~/.cache/rb-agents/panel-heldout/<sha12>/`; no `tools/stage-pack` is needed). `RB_WIP=1` is set by
+`heldout` on every job (16 of the 29 scenarios are wip: kommerscheidt-real, lanzerath-real,
+flers-d1-1916, eagle-troop-73-easting, agincourt-centre, la-haye-sainte-1815,
+drill-open-ground-1879, rorke-first-assaults, beersheba-charge, drill-surprise-night,
+haukila-night-cut, benouville-canal-bridge, merville-battery-breach, merville-paths,
+goose-green-darwin-hill, lechaeum-mora). The scenarios are found from the band files at FINAL: a
+held-out band committed later (E18's second Lechaeum slice) comes in by itself.
+
+```
+cd /path/to/vera-bella
+python3 tools/panel heldout --plan --rev FINAL --force --pool-cpus 20      # 0 CPU: the list and costs; check 29+ scenarios
+python3 tools/panel heldout --rev FINAL --runs 4 --force                   # the score: docs/panel/heldout-<FINAL7>.json
+python3 tools/panel run --rev FINAL --only-pack 1944 --whole-packs --out docs/panel/whole-1944-<FINAL7>.json
+python3 tools/panel report docs/panel/heldout-<FINAL7>.json --rev FINAL    # per battle and per band, for the log
+python3 tools/panel report docs/panel/heldout-<FINAL7>.json docs/panel/whole-1944-<FINAL7>.json --rev FINAL --role all
+tools/commit.sh --no-build -m "..." docs/panel/heldout-<FINAL7>.json docs/panel/whole-1944-<FINAL7>.json
+```
+
+- `--force`: three jobs pass the 10-minute job cap (la-haye-sainte, Lechaeum, Quatre Bras); without
+  it they are skipped. `--runs 4`, seeds 1-4, every job on 4 cpus; jobs are submitted longest
+  first. The second command (`panel run`) writes to `~/.cache/rb-agents/panel-<t>.json` unless
+  `--out` is given; it can be started in a second shell as soon as the first has submitted (its
+  jobs are not those of `heldout`: other arguments, no shared cache). Its cost: 22 scenarios of
+  the 1944 registry in one job of 4 cpus, ~500 CPU-s a run at the queue's medians, **~35 CPU-min,
+  ~10-15 min wall**.
+- **No `--cut` recommended.** Every long scenario is already a cut slice by its file (Lechaeum 600 s,
+  la-haye-sainte 600 s, Quatre Bras 600 s). Rorke's Drift is the exception to watch: at `cf56387`
+  (N4's rules, as landed in `46c5637`) a run to its full 5,400 s took 380-492 s of one pool core,
+  because the Zulu break and the run ends early (both side_broke bands then read 1.0); T5's
+  ~116 CPU-min (46 min local, ~87 min on worker-2 for the job) holds only if the rush does not
+  end. If at FINAL the plan shows Rorke's job over ~30 min and the pool is short, `--cut
+  rorke-first-assaults=1500` reads 4 of its 7 bands (T5 §16.3); otherwise run it whole.
+- **When a job dies.** A remote job whose ssh drops (a worker asleep) is queued again by the
+  queue, and run here after a second loss; a worker that hears nothing for 90 s stops its copy
+  (docs/08 §0). Nothing else is resubmitted: a job that exits non-zero (an OOM kill, a panic)
+  appears in the panel as `NO RESULT (job N failed, exit X)`. Then: `python3 tools/panel heldout
+  --rev FINAL --runs 4 --force --packs P --out docs/panel/heldout-<FINAL7>-P.json` for its pack
+  (a built-in pack's other jobs come from the result cache; a directory pack's are run again, since
+  `--pack` runs are never cached) and give both files to `report`. If the `heldout` command itself is
+  interrupted, the jobs run on: `python3 tools/panel collect ~/.cache/rb-agents/heldout-<t>.json.pending`.
+
+**Cost**, `heldout --plan` at 1fa8890 (21:55; per run: the median of each scenario's latest queue
+jobs, remote ones as wall x cpus, so upper bounds on a local core; the medians move as agents run;
+re-plan at FINAL):
+
+| Pack | Scenarios (held-out bands) | s / run | CPU-min, 4 runs | Measured by the builders |
+|---|---|---:|---:|---|
+| 1815-kgl | la-haye-sainte-1815 (2) | 1,503 | 100 | E17: 60 s cost 140 s of one core (1,608 men); 4 seeds of 600 s ~92 CPU-min (docs/58 §1) |
+| napoleonic | quatre-bras-1815 (1), -69th (1) | 1,068, 675 | 71, 45 | |
+| 390bc | lechaeum-mora (8) | 511-1,393 | 34-93 | 3.5 CPU-min a run when the mora broke at 157 s (docs/54 §6); with N4's rule it does not break and runs its 600 s: 1,093 s on one worker-2 core (job 7752) |
+| 1879 | rorke-first-assaults (7), drill-open-ground-1879 (1) | 436, 279 | 29, 19 | Rorke at full length 380-492 s a run at cf56387 (runs end early); T5: up to 1,740 CPU-s a run if they do not |
+| 1917-palestine | beersheba-charge (16) | 381 | 25 | E15: 8 seeds 8.1 min on 8 cpus |
+| 1982 | goose-green-darwin-hill (12) | 299 | 20 | |
+| 1944-british | benouville (16), merville-battery-breach (8), merville-paths (3) | 164, 157, 13 | 11, 10, 1 | E13: 4.4 CPU-min a run of 8,040 s; E16: Merville breach ~6 CPU-min a run (so ~24, not 10) |
+| 1944 | 12 scenarios (18) | 5-134 | 31 | kommerscheidt 134, -real 111, la-fiere 56, lanzerath 42 |
+| 1991 | eagle-troop-73-easting (5) | 142 | 10 | |
+| 1940 | haukila-night-cut (5), drill-surprise-night (2) | 145, 12 | 10, 1 | |
+| 1415 | agincourt-centre (11) | 99-173 | 7-12 | |
+| 1916 | flers-d1-1916 (4), drill-wire-shelling-1916 (2) | 17, 5 | 1.4 | |
+| **all** | **29 (122 held-out bands)** | | **~425-490** | |
+
+**Wall**, on the pools as they are tonight: local 5 cpus (one 4-cpu job at a time), worker-2 16 cpus
+(four jobs), the remote worker when awake (two jobs; it sleeps: its jobs are lost and run again,
+so do not count on it). On 16 + 5 (five jobs at a time) the plan gives **~25 min**, the longest
+job la-haye-sainte ~25 min (1,503 s a run, four runs in parallel); add the FINAL build (~3-5 min
+local, one build), the pool's slower cores (worker-2 ran Rorke's Drift 1.9 times slower than a
+local core, T5 §16.3) and the 1944 whole-pack job: **~45-60 min in all if the queue is empty**,
+~90 min if Rorke's Drift runs its full 5,400 s on worker-2. Order: `heldout` submits longest
+first (la-haye-sainte, Lechaeum, Quatre Bras, Rorke's Drift, ...), then the 1944 job.
+
+**The interim numbers are stale** (`tools/panel report --latest --role held_out` at 22:00, no new
+runs): every stored held-out value comes from a panel older than at least one of today's
+changes. Agincourt's 11 bands from `693c8c5` (12 December: before T5's readings, N4's switches at
+`46c5637` on the classical pack that 1415 inherits, K5's walls at `4dbe46c`); Flers' 4 and
+Bénouville's 1 from `0c7ffcf` (before all three); the 1944 and 1916 drills and battles from I8's
+panels at `766b20b`/`e3aa2c9` (after K5's walls, before T5's readings and K6's moved drills; N4's
+switches do not touch 1944 or 1916; I7's supply repair at `a200fd0` changes nothing without a
+`supply` table, and no pack has one). **And `report --latest` takes I8's `i8-on-e3aa2c9.json`
+(I8's five rules switched on: a candidate, not the packs' model) as the latest value for 18 bands**,
+because it is a panel file, not a job file; read `--latest` only with that file out of
+docs/panel (or name the files), until the final run replaces them. drill-mine-lane's stored 0 s
+there is the old trap (T5 §16.1 rows 14 and 21: before the party and before "no value").
