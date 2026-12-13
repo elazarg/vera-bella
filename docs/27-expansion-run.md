@@ -2164,6 +2164,21 @@ half hours.
   test should count only an enemy who can close, as the break now does (stream N). The
   three slips of placing landed (la-fiere, drill-mine-lane, Goose Green): no band in
   or out. Four agents in flight: E17, H1, I10, K7.
+- **23:19, local work suspended.** At 23:22 we enabled `tools/rbq local off` (new, `864a0e5`: a flag the daemon reads
+  each pass: nothing new starts on this machine; simulation jobs go to the remote workers only;
+  builds, tests and jobs that cannot go to a worker are held and reserve nothing; the
+  state shows in `rbq status`), the daemon restarted to take it and the reservation
+  repair of `4347176` (it adopted its ten running jobs; one test that failed just after
+  was a compile error of a candidate, not the restart), H1's drill job on a local core
+  cancelled (to be run again on a worker), K7's 44-minute La Haye Sainte run left its
+  last minute. Local work stopped at 23:22. The four agents were told: measure
+  with the binaries they have, no builds or tests, land code only if it was built and
+  tested before 23:19, the rest stays in candidate refs. What it holds back: any new
+  build (so the final run takes the newest commit whose crates and data have a binary:
+  `71847c4` has one and equals HEAD in both at 23:22) and the gallery's measuring pass
+  (Node, on this machine: the published gallery stays at `aa5c213`). Seen on the
+  machine then: two Lean processes of another project of the user's, twelve hours old,
+  holding a third of the memory, with 3.8 GB in swap an hour before.
 
 **The plan for the remaining hours** (the log below says what happened):
 
