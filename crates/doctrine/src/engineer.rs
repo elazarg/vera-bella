@@ -237,6 +237,23 @@ impl Engineer {
             self.lane = Some((c, c + (edge - c).norm() * (BACK_M + 10.0)));
         }
         if broken || me.nerve == NerveState::Pinned && !e.engineer { return None }
+        // a lane of his party left unfinished, its man down or gone, and he the next of the party
+        // to it (the kernel says so: `EngView::take_up`): up the lane as cleared to its head, and
+        // on with it toward where it was going (FM 5-31, 1943, para 43.12: a prodding party of
+        // eight prodders; docs/20 §15)
+        if e.engineer {
+            if let Some((head, to)) = e.take_up {
+                self.why = "taking up the lane";
+                let at = head - (to - head).norm() * 0.5;
+                if me.pos.dist(at) > 1.0 {
+                    // by the lane: its mouth, then along its axis (the way his beliefs leave him)
+                    let via = match mine_route(&obs.belief.mines, &obs.belief.lanes, me.pos, at) { MineRoute::Through(p) | MineRoute::Around(p) | MineRoute::Halt(p) => p };
+                    if me.moving_to.is_some_and(|m| m.dist(via) < 0.3) { return Some(vec![]) }
+                    return Some(vec![Act::Move { to: via, pace: Pace::Crawl }])
+                }
+                return Some(vec![Act::Engineer(EngAct::Probe { to })])
+            }
+        }
         let goal = goal(obs);
         // an engineer's breach
         if e.engineer && me.nerve != NerveState::Broken {

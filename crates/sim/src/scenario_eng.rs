@@ -29,6 +29,8 @@ fn catalogue(w: &mut World) {
         w.eng.mine_types = e.mine_types.clone();
         w.eng.tools = e.tools.clone();
         w.eng.shell_cut = e.shell_cut.clone();
+        w.eng.take_up_s = e.take_up_s;
+        w.eng.own_fields_known = e.own_fields_known;
     }
 }
 
@@ -74,7 +76,11 @@ pub fn finish(w: &mut World, def: &ScenarioDef) {
                 // a row: evenly along the line (a necklace); else scattered in the strip
                 let pos = if f.row { f.a + dir * (len * (k as f64 + 0.5) / total.max(1) as f64) } else { f.a + dir * (len * rng.f64()) + dir.perp() * (f.depth_m * (rng.f64() - 0.5)) };
                 k += 1;
-                w.eng.mines.push(Mine { pos: w.terrain.clamp(pos), ty, field: fi as u16, state: MineState::Live });
+                let pos = w.terrain.clamp(pos);
+                // (a mine in a lane cleared before the start was lifted then: drawn all the same,
+                // so the stream of the rest of the field does not move)
+                let cleared = f.lanes.iter().any(|l| l.cleared && strip_covers(l.a, l.b, 0.5 * l.width_m, pos));
+                w.eng.mines.push(Mine { pos, ty, field: fi as u16, state: if cleared { MineState::Lifted } else { MineState::Live } });
             }
         }
         w.eng.fields.push(Minefield { label: f.label.clone(), a: f.a, b: f.b, depth_m: f.depth_m, side: Side(f.side), marked: f.marked, surface: f.surface, at_only });
@@ -82,6 +88,23 @@ pub fn finish(w: &mut World, def: &ScenarioDef) {
             // charted: the other side's men are told of it in their briefing
             let m = MineMark { a: f.a, b: f.b, half_w: 0.5 * f.depth_m, at: 0.0, cue: MineCue::Told, at_only };
             for p in w.persons.iter_mut().filter(|p| p.side.0 != f.side) { p.belief.mines.push(m); }
+        }
+        if w.eng.own_fields_known {
+            // the side that laid it knows it: its men are told where it lies (pack `[clearing]
+            // own_fields_known`, docs/20 §15)
+            let m = MineMark { a: f.a, b: f.b, half_w: 0.5 * f.depth_m, at: 0.0, cue: MineCue::Told, at_only };
+            for p in w.persons.iter_mut().filter(|p| p.side.0 == f.side) { p.belief.mines.push(m); }
+        }
+        // ways through it made before the start: believed by the side that made them
+        for l in &f.lanes {
+            let side = l.side.map(Side);
+            let made_by = |s: Side| side.map_or(s.0 != f.side, |x| x == s);
+            let mark = LaneMark { a: l.a, b: l.b, half_w: 0.5 * l.width_m, at: 0.0 };
+            for p in w.persons.iter_mut().filter(|p| made_by(p.side)) { p.belief.lanes.push(mark); }
+            let s = side.unwrap_or_else(|| Side(if f.side == 0 { 1 } else { 0 }));
+            if l.marked { w.eng.lanes.push(Lane { a: l.a, b: l.b, width_m: l.width_m, side: s, t: 0.0, marked: true, by: PersonId(u32::MAX) }); }
+            // (for the replay; not counted as a lane cleared in the run)
+            w.eng.log.push(EngLog::Lane { t: 0.0, a: l.a, b: l.b, width_m: l.width_m, side: s, marked: l.marked });
         }
     }
     w.eng.cross_line = e.crossing.map(|(a, b, s, share)| (a, b, Side(s), share));

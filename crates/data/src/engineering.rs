@@ -31,7 +31,7 @@ pub fn load(pack: &'static Pack, munitions: &[&str]) -> Result<Engineering> {
     for t in entries(pack, "mine")? {
         let name = read::string(t, "name", "mine")?;
         let ctx = format!("mine {name:?}");
-        read::only(t, &["name", "class", "effect", "trigger_w_m", "fire_p", "fire_kg", "delay_s", "munition", "foot_ais", "metal", "mass_kg"], &ctx)?;
+        read::only(t, &["name", "class", "effect", "trigger_w_m", "fire_p", "fire_kg", "delay_s", "munition", "foot_ais", "metal", "cue", "mass_kg"], &ctx)?;
         let p = |f: &str| read::param(t, f, None, &none, &ctx);
         let class = match read::string(t, "class", &ctx)? { "ap" => MineClass::AntiPersonnel, "at" => MineClass::AntiTank, s => return err(format!("{ctx}.class {s:?}: ap or at")) };
         let effect = match read::string(t, "effect", &ctx)? { "blast" => MineEffect::Blast, "bounding" => MineEffect::Bounding, "track" => MineEffect::Track, s => return err(format!("{ctx}.effect {s:?}: blast, bounding or track")) };
@@ -41,7 +41,7 @@ pub fn load(pack: &'static Pack, munitions: &[&str]) -> Result<Engineering> {
         let delay_s = if t.get("delay_s").is_some() { p("delay_s")? } else { Param::new(0.0, "s", rb_core::data::Grade::A, "no delay") };
         let foot_ais = if t.get("foot_ais").is_some() { u8::try_from(read::int(t, "foot_ais", &ctx)?).ok().filter(|a| (1..=6).contains(a)).ok_or_else(|| Error(format!("{ctx}.foot_ais: 1-6")))? } else { 0 };
         if e.mine_types.iter().any(|m| m.name == name) { return err(format!("{ctx}: listed twice")) }
-        e.mine_types.push(MineType { name, class, effect, trigger_w_m: p("trigger_w_m")?, fire_p: p("fire_p")?, fire_kg: p("fire_kg")?, delay_s, munition, foot_ais, metal: read::opt_bool(t, "metal", &ctx)?, mass_kg: p("mass_kg")? });
+        e.mine_types.push(MineType { name, class, effect, trigger_w_m: p("trigger_w_m")?, fire_p: p("fire_p")?, fire_kg: p("fire_kg")?, delay_s, munition, foot_ais, metal: read::opt_bool(t, "metal", &ctx)?, cue: read::opt_bool(t, "cue", &ctx)?, mass_kg: p("mass_kg")? });
     }
     for t in entries(pack, "tool")? {
         let name = read::string(t, "name", "tool")?;
@@ -52,7 +52,7 @@ pub fn load(pack: &'static Pack, munitions: &[&str]) -> Result<Engineering> {
             "cutters" => &["rate"],
             "bangalore" => &["section_m", "sections", "gap_m", "place_s", "fuse_s", "mine_clear_m", "munition", "misfire_p", "reprime_s"],
             "detector" => &["lane_m", "m2_per_man_h", "party_max", "night_factor", "p_metal", "p_other", "lift_s"],
-            "probe" => &["lane_m", "m2_per_man_h", "party_max", "night_factor", "p_find", "lift_s"],
+            "probe" => &["lane_m", "m2_per_man_h", "party_max", "night_factor", "p_find", "p_cue", "lift_s"],
             "tape" => &[],
             s => return err(format!("{ctx}.kind {s:?}: cutters, bangalore, detector, probe or tape")),
         };
@@ -79,7 +79,12 @@ pub fn load(pack: &'static Pack, munitions: &[&str]) -> Result<Engineering> {
                     reprime_s: if t.get("reprime_s").is_some() { p("reprime_s")? } else { Param::new(20.0, "s", rb_core::data::Grade::T, "not given") } }
             }
             "detector" => ToolKind::Detector { lane_m: p("lane_m")?, work: work()?, p_metal: p("p_metal")?, p_other: p("p_other")?, lift_s: p("lift_s")? },
-            "probe" => ToolKind::Probe { lane_m: p("lane_m")?, work: work()?, p_find: p("p_find")?, lift_s: p("lift_s")? },
+            "probe" => {
+                // a mine with a cue a hand finds (prongs, a trip wire): absent, as any other
+                let p_find = p("p_find")?;
+                let p_cue = if t.get("p_cue").is_some() { p("p_cue")? } else { p_find };
+                ToolKind::Probe { lane_m: p("lane_m")?, work: work()?, p_find, p_cue, lift_s: p("lift_s")? }
+            }
             _ => ToolKind::Tape,
         };
         if e.tools.iter().any(|x| x.name == name) { return err(format!("{ctx}: listed twice")) }
@@ -91,6 +96,15 @@ pub fn load(pack: &'static Pack, munitions: &[&str]) -> Result<Engineering> {
         read::only(t, &["munition", "area_m2"], &ctx)?;
         if !munitions.contains(&m) { return err(format!("{ctx}: no [[munition]] {m:?}")) }
         e.shell_cut.push((m, read::param(t, "area_m2", None, &none, &ctx)?));
+    }
+    // how parties clear and who knows a field (docs/20 §15): `take_up_s`, the delay before the
+    // next man of a party takes up a lane left unfinished (absent: rb-core `TAKE_UP_S`);
+    // `own_fields_known` (1: the side that laid a field knows it from the start; absent: 0)
+    e.take_up_s = TAKE_UP_S;
+    if let Some(c) = pack.table("clearing") {
+        read::only(c, &["take_up_s", "own_fields_known"], "clearing")?;
+        if c.get("take_up_s").is_some() { e.take_up_s = read::param(c, "take_up_s", None, &none, "clearing")?.v(); }
+        if c.get("own_fields_known").is_some() { e.own_fields_known = read::param(c, "own_fields_known", None, &none, "clearing")?.v() > 0.5; }
     }
     Ok(e)
 }

@@ -72,6 +72,11 @@ const PARTY_UNIT_M: f64 = 50.0;
 const NIGHT_LIGHT: f64 = 0.125;
 /// Perception of engineering cues every this many ticks (1 s at 0.1 s ticks).
 const CUE_TICKS: u64 = 10;
+/// A man taking up a lane left unfinished starts from its head when within this of it, m.
+const TAKE_UP_AT_M: f64 = 2.0;
+/// A lane left unfinished stays open to be taken up this long, s (grade D: after a quarter of an
+/// hour with nobody of the party at it, the party is gone or has given it up).
+pub const LEFT_OPEN_S: f64 = 900.0;
 
 /// Kernel state of field engineering.
 #[derive(Default)]
@@ -123,7 +128,33 @@ pub(super) fn view(w: &World, id: PersonId) -> EngView {
         charge_fires_at: e.charges.iter().filter(|c| c.by == id && !c.failed).map(|c| c.fires).reduce(f64::min),
         // his own dud, or one beside him whose placer is down (he sees his mate hit; an engineer)
         failed_charge: e.charges.iter().find(|c| c.failed && (c.by == id || (w.person(id).billet.traits().engineer && !w.person(c.by).can_act() && w.person(id).pos.dist(c.at) < MISFIRE_SEE_M))).map(|c| c.at),
+        take_up: if e.left.is_empty() { None } else { take_up(w, id) },
     }
+}
+
+/// May man `j` take up lane `l` (an able engineer of its side with no work of his own, within
+/// the party's reach of the lane as cleared: `PARTY_UNIT_M` of his own unit, else `PARTY_M`)?
+fn party_heir(w: &World, l: &LeftLane, j: usize) -> bool {
+    let p = &w.persons[j];
+    if p.side != l.side || !p.can_act() || p.is_casualty() || !p.billet.traits().engineer || p.id == l.by && !w.person(l.by).can_act() { return false }
+    if w.eng.work.get(j).copied().flatten().is_some() { return false }
+    let reach = if p.unit == l.unit { PARTY_UNIT_M } else { PARTY_M };
+    rb_core::geom::point_segment(p.pos, l.a, l.b).0 <= reach
+}
+
+/// The lane man `id` is to take up (docs/20 §15): an open one his party left `take_up_s` ago or
+/// more, of which he is the able heir nearest its head (ties: the lower id): (its head, where it
+/// was going).
+fn take_up(w: &World, id: PersonId) -> Option<(V2, V2)> {
+    let i = id.0 as usize;
+    let delay = if w.eng.take_up_s > 0.0 { w.eng.take_up_s } else { TAKE_UP_S };
+    for l in w.eng.left.iter().filter(|l| !l.taken && w.t - l.t >= delay && w.t - l.t < LEFT_OPEN_S) {
+        if !party_heir(w, l, i) { continue }
+        let d = w.persons[i].pos.dist(l.b);
+        let nearer = (0..w.persons.len()).any(|j| j != i && party_heir(w, l, j) && { let dj = w.persons[j].pos.dist(l.b); dj < d || dj == d && j < i });
+        if !nearer { return Some((l.b, l.to)) }
+    }
+    None
 }
 
 impl Sim {
@@ -216,7 +247,10 @@ impl Sim {
                 .map(|(k, o)| (k, o.frame(pos).1.abs())).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(k, _)| k)
         };
         match a {
-            EngAct::Stop => { self.w.eng.work[i] = None; }
+            EngAct::Stop => {
+                if let Some(Work::Clear { start, to, tool, detector, .. }) = self.w.eng.work[i] { self.leave_lane(i, start, to, tool, detector); }
+                self.w.eng.work[i] = None;
+            }
             EngAct::Cut { to } => {
                 if self.w.eng.count(i, |k| matches!(k, ToolKind::Cutters { .. })) == 0 { self.refuse(who, "no wire cutters"); return }
                 let Some(b) = near_belt(&self.w) else { self.refuse(who, "not at the wire"); return };
@@ -257,8 +291,18 @@ impl Sim {
                 if self.w.person(who).is_casualty() { self.refuse(who, "too badly hurt to clear"); return }
                 let detector = matches!(a, EngAct::Sweep { .. });
                 let tool = if detector { self.w.eng.first(i, |k| matches!(k, ToolKind::Detector { .. })) } else { self.w.eng.first(i, |k| matches!(k, ToolKind::Probe { .. })) }.map(|(k, _)| k);
+                // at the head of a lane his party left unfinished: he goes on with it, from where it
+                // began, with the party's tool and method (docs/20 §15)
+                let side = self.w.person(who).side;
+                let heir = self.w.eng.left.iter().position(|l| !l.taken && l.side == side && l.b.dist(pos) <= TAKE_UP_AT_M && t - l.t < LEFT_OPEN_S);
+                // (toward where the lane was going: a man who came to its head on his own way and
+                // froze there would probe his way out, back down it)
+                let (start, tool, detector, to) = match heir {
+                    Some(k) => { let l = &mut self.w.eng.left[k]; l.taken = true; (l.a, l.tool.or(tool), l.detector, l.to) }
+                    None => (pos, tool, detector, to),
+                };
                 if detector && tool.is_none() { self.refuse(who, "no mine detector"); return }
-                self.w.eng.work[i] = Some(Work::Clear { start: pos, to, tool, detector, lift_until: f64::NEG_INFINITY });
+                self.w.eng.work[i] = Some(Work::Clear { start, to, tool, detector, lift_until: f64::NEG_INFINITY });
                 let p = self.w.person_mut(who);
                 p.move_to = Some(to);
                 p.pace = if detector { rb_core::person::Pace::Walk } else { rb_core::person::Pace::Crawl };
@@ -357,7 +401,11 @@ impl Sim {
             let Some(work) = self.w.eng.work[i] else { continue };
             let who = PersonId(i as u32);
             let p = &self.w.persons[i];
-            if !p.can_act() || p.is_casualty() { self.w.eng.work[i] = None; continue }
+            if !p.can_act() || p.is_casualty() {
+                if let Work::Clear { start, to, tool, detector, .. } = work { self.leave_lane(i, start, to, tool, detector); }
+                self.w.eng.work[i] = None;
+                continue
+            }
             match work {
                 Work::Cut { belt, to, along } => {
                     if p.move_to != Some(to) && p.pos.dist(to) > 0.6 { self.w.eng.work[i] = None; continue }
@@ -406,14 +454,16 @@ impl Sim {
                     self.w.eng.log.push(EngLog::Work { t, who, what: "reprime", start: false, at: pos });
                 }
                 Work::Clear { start, to, tool, detector, lift_until } => {
-                    if p.move_to != Some(to) && p.pos.dist(to) > 1.0 { self.w.eng.work[i] = None; self.w.eng.log.push(EngLog::Work { t, who, what: "clear", start: false, at: p.pos }); continue }
+                    if p.move_to != Some(to) && p.pos.dist(to) > 1.0 { self.leave_lane(i, start, to, tool, detector); self.w.eng.work[i] = None; self.w.eng.log.push(EngLog::Work { t, who, what: "clear", start: false, at: self.w.persons[i].pos }); continue }
                     let want = if detector { Posture::Standing } else { Posture::Prone };
                     if p.posture != want { self.w.persons[i].posture = want; }
                     if lift_until > t { continue }
-                    let (lane, p_metal, p_other, lift_s) = match tool.map(|k| self.w.eng.tools[k as usize].kind) {
-                        Some(ToolKind::Detector { lane_m, p_metal, p_other, lift_s, .. }) => (lane_m.v(), p_metal.v(), p_other.v(), lift_s.v()),
-                        Some(ToolKind::Probe { lane_m, p_find, lift_s, .. }) => (lane_m.v(), p_find.v(), p_find.v(), lift_s.v()),
-                        _ => (PROBE_LANE_M, PROBE_FIND_P, PROBE_FIND_P, PROBE_LIFT_S),
+                    // (a probe or a method by hand: a mine with a cue a hand finds, prongs or a trip
+                    // wire, with its own chance, docs/20 §15; a detector: by its metal)
+                    let (lane, p_metal, p_other, p_cue, lift_s) = match tool.map(|k| self.w.eng.tools[k as usize].kind) {
+                        Some(ToolKind::Detector { lane_m, p_metal, p_other, lift_s, .. }) => (lane_m.v(), p_metal.v(), p_other.v(), None, lift_s.v()),
+                        Some(ToolKind::Probe { lane_m, p_find, p_cue, lift_s, .. }) => (lane_m.v(), p_find.v(), p_find.v(), Some(p_cue.v()), lift_s.v()),
+                        _ => (PROBE_LANE_M, PROBE_FIND_P, PROBE_FIND_P, None, PROBE_LIFT_S),
                     };
                     // the party's lifters take what the prodder finds and marks (FM 5-31 1943 para
                     // 43.12): the lift is inside the party rate; a man alone lifts it himself
@@ -429,8 +479,9 @@ impl Sim {
                         let (d, u) = rb_core::geom::point_segment(mi.pos, pos, ahead);
                         if d > 0.5 * lane || u <= 0.0 { continue }
                         if !self.eng.examined.insert(key(i, m)) { continue }
-                        let metal = self.w.eng.mine_types[mi.ty as usize].metal;
-                        if rng.chance(if metal { p_metal } else { p_other }) {
+                        let mt = &self.w.eng.mine_types[mi.ty as usize];
+                        let p = match p_cue { Some(c) if mt.cue => c, _ => if mt.metal { p_metal } else { p_other } };
+                        if rng.chance(p) {
                             self.w.eng.mines[m].state = MineState::Lifted;
                             self.w.eng.log.push(EngLog::MineFound { t, at: mi.pos, who });
                             self.w.eng.summary.mines_found += 1;
@@ -448,7 +499,9 @@ impl Sim {
                         // ordinary man who probed his own way off mined ground knows his path, and
                         // that is all (docs/20 §4)
                         if p.billet.traits().engineer {
-                            let marked = self.w.eng.count(i, |k| matches!(k, ToolKind::Tape)) > 0;
+                            // taped if he carries tape, or the man whose lane he took up did
+                            let marked = self.w.eng.count(i, |k| matches!(k, ToolKind::Tape)) > 0
+                                || self.w.eng.left.iter().any(|l| l.taken && l.a == start && self.w.eng.count(l.by.0 as usize, |k| matches!(k, ToolKind::Tape)) > 0);
                             let side = p.side;
                             self.w.eng.lanes.push(Lane { a: start, b: to, width_m: width, side, t, marked, by: who });
                             self.w.eng.log.push(EngLog::Lane { t, a: start, b: to, width_m: width, side, marked });
@@ -460,6 +513,31 @@ impl Sim {
                     }
                 }
             }
+        }
+    }
+
+    /// The lane man `i` was clearing from `start` toward `to` is left unfinished (he fell, broke
+    /// or went): if he is an engineer (a breach, not a man probing his own way off mined ground),
+    /// it is the party's to take up (`LeftLane`, docs/20 §15), and he and the men of his side
+    /// within the party's reach know the lane as cleared so far (they watched it made).
+    fn leave_lane(&mut self, i: usize, start: V2, to: V2, tool: Option<u16>, detector: bool) {
+        let p = &self.w.persons[i];
+        if !p.billet.traits().engineer { return }
+        let (b, side, unit, who, t) = (p.pos, p.side, p.unit, p.id, self.w.t);
+        let lane = match tool.map(|k| self.w.eng.tools[k as usize].kind) {
+            Some(ToolKind::Detector { lane_m, .. } | ToolKind::Probe { lane_m, .. }) => lane_m.v(),
+            _ => PROBE_LANE_M,
+        };
+        // (only the part of the lane on his way to `to`: the head is where he lay)
+        self.w.eng.left.push(LeftLane { a: start, b, to, tool, detector, by: who, side, unit, t, taken: false });
+        let mark = LaneMark { a: start, b, half_w: 0.5 * lane, at: t };
+        for j in 0..self.w.persons.len() {
+            let q = &self.w.persons[j];
+            if q.side != side || !(j == i || q.can_act()) { continue }
+            let reach = if q.unit == unit { PARTY_UNIT_M } else { PARTY_M };
+            if j != i && rb_core::geom::point_segment(q.pos, start, b).0 > reach { continue }
+            let bl = &mut self.w.persons[j].belief;
+            if !bl.lanes.iter().any(|l| l.a.dist(start) < 0.5 && l.b.dist(b) < 0.5) { bl.lanes.push(mark); self.wake[j] = true; }
         }
     }
 

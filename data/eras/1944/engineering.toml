@@ -75,6 +75,10 @@ fire_kg = { value = 7.0, unit = "kg", grade = "B", source = "[TME]: prongs fire 
 delay_s = { value = 4.5, unit = "s", grade = "B", source = "[TME]: 3.9 s from firing to ejection, 0.6 s to the burst" }
 munition = "S-mine 35 burst"
 metal = true
+# cue: something of it above the ground a hand feeling ahead finds: "the three prongs of the
+# igniter protrude above the surface" or a trip wire to a pull igniter ([TME], B); a Schu-mine
+# or Teller buried flush has none (docs/20 §15)
+cue = true
 mass_kg = { value = 4.1, unit = "kg", grade = "B", source = "[TME]: 9 lb" }
 
 [[mine]]
@@ -164,6 +168,25 @@ p_find = { value = 0.95, unit = "1", grade = "D", source = "estimate: probing fi
 lift_s = { value = 60.0, unit = "s", grade = "D", source = "estimate" }
 mass_kg = { value = 0.5, unit = "kg", grade = "D", source = "a probe (the US had none issued: a bayonet)" }
 
+# A second method by hand (docs/20 §15): a man on hands and knees feeling ahead for trip wires and
+# the prongs of S-mines, a stick or his fingers flat on the ground, probing only where the earth
+# feels soft ("A man crawling uses the walking stick held horizontally and flat on the ground ... will
+# detect any trip wires in the orbit of the swing", TT&T No. 33, 1943, A; WD Pam 21-23, 1944: "As you
+# move forward, feel for trip wires"; 9 Para, WO 223/20: four lanes "by feeling forward with their
+# hands"). No source gives its rate or what it misses: both are estimates (D), queued (ledger X10).
+# A scenario names it by issuing it: tools = { "feeling" = 1 }.
+[[tool]]
+name = "feeling"
+kind = "probe"
+lane_m = { value = 1.2, unit = "m", grade = "A", source = "FM 5-31 (1943) para 42.02: the reconnaissance party's No. 1 man 'locating mines and trip wires on a 4-foot path'; TT&T No. 46 (1944): German gaps '2 yards wide for infantry'" }
+m2_per_man_h = { value = 15.0, unit = "m2/man-h", grade = "D", source = "estimate, no figure found: three times the probed footpath (FM 5-34 T.19: 5), the hand sweeping the surface instead of prodding 2-4 in deep every few inches (FM 5-31 para 43.12b); drawn from no battle" }
+party_max = 11  # as the probe's party (FM 5-31 para 43.12)
+night_factor = { value = 0.67, unit = "1", grade = "C", source = "as the probe's (FM 5-35 T.XCI, by analogy); feeling is by touch, but no source separates it" }
+p_find = { value = 0.3, unit = "1", grade = "D", source = "estimate: a mine with nothing above ground is found only where the earth feels soft and is probed (TT&T No. 33); 'two mines overlooked by the infantry who had already reported the area clear' (TT&T No. 33, A) gives no share" }
+p_cue = { value = 0.9, unit = "1", grade = "D", source = "estimate: prongs and trip wires are what the hand feels for ('Several trip wires were encountered and neutralised', 9 Para [CO], A)" }
+lift_s = { value = 60.0, unit = "s", grade = "D", source = "as the probe's" }
+mass_kg = { value = 0.0, unit = "kg", grade = "A", source = "his hands (a stick or bayonet he carries anyway)" }
+
 [[tool]]
 name = "marking tape"
 kind = "tape"
@@ -183,3 +206,11 @@ area_m2 = { value = 1.5, unit = "m2", grade = "D", source = "between the French 
 [[shell_cut]]
 munition = "10.5 cm FH 18 HE"
 area_m2 = { value = 1.5, unit = "m2", grade = "D", source = "as the US 105 mm (a like filling, 2.3 kg)" }
+
+# ------------------------------------------------------------------ clearing by parties
+# How a party clears and who knows a field (docs/20 §15). take_up_s: when the man at a lane falls
+# or goes, the next man of the party takes it up from its head this long after (the task is the
+# party's: FM 5-31 (1943) para 43.12, "eight prodders"; the delay has no source). own_fields_known
+# (1 or 0): the side that laid a field knows where it lies from the start.
+[clearing]
+take_up_s = { value = 30.0, unit = "s", grade = "D", source = "estimate: he sees the prodder down, waits for the fire to show itself, and crawls up the lane; no figure found" }

@@ -220,6 +220,7 @@ pub fn apply(sim: &mut Sim) {
             }
             Fidelity::Element => {
                 if nearest <= sim.policy.refine_m { refine(sim, u, "range"); }
+                else if let Some(why) = at_task(sim, u) { refine(sim, u, why); }
                 continue
             }
         };
@@ -287,6 +288,7 @@ impl AbleGrid {
 /// A seat or the observer's focus on unit `u`.
 fn attention(sim: &Sim, u: UnitId) -> Option<&'static str> {
     if sim.unit_has_carry(u) { return Some("casualty carry") }
+    if let Some(why) = at_task(sim, u) { return Some(why) }
     let unit = sim.w.unit(u);
     // Station keeping can require quick time. A living member who
     // cannot keep that gait needs individual steps, even on a quiet march.
@@ -298,6 +300,21 @@ fn attention(sim: &Sim, u: UnitId) -> Option<&'static str> {
     let near = |at: V2, r: f64| unit.members.iter().any(|&m| sim.w.person(m).pos.dist_le(at, r));
     if sim.seats.iter().any(|&s| sim.w.person(s).unit == u || near(sim.w.person(s).pos, sim.policy.seat_m)) { return Some("seat") }
     if sim.lod.focus.iter().any(|f| near(f.at, f.radius_m)) { return Some("focus") }
+    None
+}
+
+/// A member at a piece of work that takes time and is done man by man (docs/20 §15): engineer
+/// work (a lane cleared, wire cut, a charge placed or re-primed), a lane of the unit left
+/// unfinished that the next man of its party is to take up, or a wound being treated. The
+/// Element carries its men in a rigid layout along the leader's route and stops each man's own
+/// movement, so it would end the work (Merville, docs/56 §5.3: three lane parties coarsened at
+/// 13,190 s and every lane stopped for good). A casualty carry is the same line, above.
+fn at_task(sim: &Sim, u: UnitId) -> Option<&'static str> {
+    let unit = sim.w.unit(u);
+    let e = &sim.w.eng;
+    if !e.work.is_empty() && unit.members.iter().any(|&m| e.work.get(m.0 as usize).is_some_and(|w| w.is_some()) && sim.w.person(m).can_act()) { return Some("task") }
+    if e.left.iter().any(|l| !l.taken && l.unit == u && sim.w.t - l.t < crate::kernel::engineering::LEFT_OPEN_S) { return Some("task") }
+    if unit.members.iter().any(|&m| matches!(sim.w.person(m).busy, rb_core::person::Busy::Treating { .. })) { return Some("task") }
     None
 }
 

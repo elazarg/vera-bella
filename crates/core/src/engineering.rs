@@ -89,6 +89,10 @@ pub struct MineType {
     pub foot_ais: u8,
     /// A metal case or fuze (found by a detector); a wooden or glass mine is not.
     pub metal: bool,
+    /// Something of it above the ground that a hand feeling ahead finds (the S-mine's three
+    /// prongs, a trip wire), as against a mine buried flush that only a probe finds (pack
+    /// `cue`, default false; docs/20 §15).
+    pub cue: bool,
     pub mass_kg: Param,
 }
 
@@ -158,9 +162,12 @@ pub enum ToolKind {
     /// forward as a task (docs/20 §10): `work.m2_per_man_h` of lane per man-hour of the party
     /// at it (up to `work.party_max` men), times `work.night_factor` in the dark.
     Detector { lane_m: Param, work: TaskRate, p_metal: Param, p_other: Param, lift_s: Param },
-    /// A probe (prodder, bayonet): a lane `lane_m` wide, prone, at the task rate `work`,
-    /// finding a mine with chance `p_find`, `lift_s` for each.
-    Probe { lane_m: Param, work: TaskRate, p_find: Param, lift_s: Param },
+    /// A probe (prodder, bayonet), or any method of clearing by hand (docs/20 §15: each row of
+    /// kind `probe` is a method: prodding every few inches, feeling ahead on hands and knees):
+    /// a lane `lane_m` wide, prone, at the task rate `work`, finding a mine with chance `p_find`,
+    /// a mine with a cue a hand finds (`MineType::cue`: prongs, a trip wire) with chance `p_cue`
+    /// (pack key absent: `p_find`), `lift_s` for each.
+    Probe { lane_m: Param, work: TaskRate, p_find: Param, p_cue: Param, lift_s: Param },
     /// Marking tape (white tape on pickets): a cleared lane is marked, seen by others.
     Tape,
 }
@@ -217,6 +224,10 @@ pub struct EngView {
     /// A Bangalore that did not go off: his own, or a mate's beside him who is down (its near
     /// end; he knows: no blast came when it was due).
     pub failed_charge: Option<V2>,
+    /// A lane of his party left unfinished (its man down or gone) that he is the one to take up
+    /// (the nearest able engineer of the party, `take_up_s` after it stopped): the head of the
+    /// lane as cleared (where he goes, along it) and where it was going (docs/20 §15).
+    pub take_up: Option<(V2, V2)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -251,6 +262,13 @@ impl Work {
         }
     }
 }
+
+/// A lane a party was clearing, left unfinished when the man at it fell, broke or went (docs/20
+/// §15): cleared from `a` to `b` (its head) toward `to`, by `by` of `unit` with tool `tool`
+/// (None: his bayonet) at `t`; `taken` once another man of the party has taken it up. The task is
+/// the party's (FM 5-31, 1943, para 43.12: eight prodders), so the next man goes on with it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LeftLane { pub a: V2, pub b: V2, pub to: V2, pub tool: Option<u16>, pub detector: bool, pub by: PersonId, pub side: Side, pub unit: crate::UnitId, pub t: Time, pub taken: bool }
 
 /// A Bangalore lit: lying from `at` (the belt's edge) toward `to`, `length_m` long, firing at
 /// `fires`; placed by `by` with tool `tool`, into belt `belt`. `failed`: it did not go off when
@@ -419,6 +437,14 @@ pub struct Engineering {
     pub caught_until: Vec<Time>,
     /// Bangalores lit and not yet fired.
     pub charges: Vec<Charge>,
+    /// Lanes left unfinished by the man at them (docs/20 §15).
+    pub left: Vec<LeftLane>,
+    /// Delay before a man of the party takes up a lane left unfinished, s (pack `[clearing]
+    /// take_up_s`; absent: `TAKE_UP_S`).
+    pub take_up_s: f64,
+    /// The side that laid a field knows it from the start (pack `[clearing] own_fields_known`,
+    /// absent: off): its men are briefed on it as on a charted field of the enemy's (docs/20 §15).
+    pub own_fields_known: bool,
     /// The line men cross for `EngSummary::crossed` (`a`, `b`, far side the left of a→b), the
     /// side counted and the share that counts as "the force through".
     pub cross_line: Option<(V2, V2, Side, f64)>,
@@ -444,6 +470,10 @@ impl Engineering {
     /// Mass of a kit, kg.
     pub fn kit_kg(&self, k: &Kit) -> f64 { k.tools.iter().map(|(t, n)| self.tools[*t as usize].mass_kg.v() * *n as f64).sum() }
 }
+
+/// A lane left unfinished is taken up this long after it stopped, s (grade D: the next man sees
+/// the prodder down, waits for the fire to show itself, crawls up; no figure found).
+pub const TAKE_UP_S: f64 = 30.0;
 
 /// Is the believed mine area on the way: where to go instead (docs/20 §4). `Through(p)`: the
 /// way is clear in his belief (p the original goal or a lane end on the way); `Halt(p)`: stop
@@ -490,6 +520,11 @@ pub fn mine_route_by(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2, v
         if len > 2.5 * direct + 50.0 { continue }
         // the lane must lead toward the goal, and nothing believed mined on the way to its mouth
         if far.dist(to) >= near.dist(to) { continue }
+        // a lane that ends in ground he believes mined (a lane left unfinished, docs/20 §15) is a
+        // way only to a place in it, not through
+        let ax = (far - near).norm();
+        let ends_in_mines = mines.iter().any(|m| (vehicle || !m.at_only) && m.covers(far + ax * 1.0));
+        if ends_in_mines && !l.covers(to) { continue }
         if !inside && first_mined(mines, lanes, from, near).is_some_and(|(_, dd)| dd > 0.5) { continue }
         if best.is_none_or(|b| len < b.0) {
             // into its mouth first, close; in it, along its axis: a lane is a metre or two wide,
@@ -499,7 +534,7 @@ pub fn mine_route_by(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2, v
                 let ax = (far - near).norm();
                 let s = (from - near).dot(ax);
                 let off = (from - (near + ax * s)).len();
-                if off > LANE_AXIS_M && s + 2.0 < near.dist(far) { near + ax * (s.max(0.0) + 2.0) } else { far + ax * 1.0 }
+                if off > LANE_AXIS_M && s + 2.0 < near.dist(far) { near + ax * (s.max(0.0) + 2.0) } else if ends_in_mines { to } else { far + ax * 1.0 }
             } else { near };
             best = Some((len, at));
         }
