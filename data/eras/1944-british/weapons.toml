@@ -1,0 +1,106 @@
+# British weapons and hand grenade of the 1944-british pack (rb-core `WeaponType`, `ThrowableType`),
+# appended after the base's catalogue (their type ids follow 1944's). Unit, grade and source of each
+# field not given here are the base's [defaults.weapon] (1944 weapons.toml); a figure from [WP]
+# (English Wikipedia pages "Lee-Enfield", "Bren light machine gun", "Sten", "PIAT", "Mills bomb",
+# read 2026-12-12) is grade C (secondary, its own citations not followed) and says so; the rest D.
+
+# Rifle No. 4 Mk I: 4.11 kg, 10-round box, "20–30 aimed shots per minute" (the family), 744 m/s
+# (2,441 ft/s) [WP Lee-Enfield]; .303 Mk VII ball 174 gr (11.28 g), G1 BC as the 1916 pack's SMLE
+# (D). As the 1916 pack's SMLE Mk III for the interval (1.5 s) and the reload of two chargers (5 s).
+# Lowest sight setting 300 yd on the No. 4's flip sight (274 m: from memory, D).
+[[weapon]]
+name = "Rifle No. 4 Mk I"
+class = "rifle"
+calibre_mm = { value = 7.7, unit = "mm", grade = "A", source = "nominal calibre of the .303 British (7.7x56 mm R) cartridge" }
+bullet_kg = { value = 0.01128, unit = "kg", grade = "C", source = ".303 Mk VII ball, 174 gr ([WP] Lee-Enfield; the 1916 pack's figure)" }
+muzzle_v = { value = 744.0, unit = "m/s", grade = "C", source = "[WP] Lee-Enfield: 2,441 ft/s (744 m/s)" }
+bc_g1 = { value = 0.47, unit = "lb/in2", grade = "D", source = "as the 1916 pack's SMLE (.303 Mk VII), commonly quoted, unverified" }
+dispersion_mrad = 0.30
+capacity = 10   # C: [WP] Lee-Enfield: 10-round box magazine
+cyclic_rpm = 0.0
+min_interval_s = { value = 1.5, unit = "s", grade = "C", source = "[WP] Lee-Enfield: 20-30 aimed shots per minute (2-3 s); the 1916 pack's 1.5 s for the bolt and aim of a trained man" }
+reload_s = { value = 5.0, unit = "s", grade = "D", source = "two 5-round chargers, as the 1916 pack's SMLE" }
+mass_kg = { value = 4.11, unit = "kg", grade = "C", source = "[WP] Lee-Enfield: 9.06 lb (4.11 kg) (No. 4)" }
+automatic = false
+bipod = false
+report_db = 160.0
+battle_zero_m = { value = 274.0, unit = "m", grade = "D", source = "lowest setting of the No. 4 flip sight 300 yd, from memory" }
+
+# Bren Mk II: 10.3 kg (11.3 kg loaded), 500-520 rounds/min, "practical 120 rounds/min sustained",
+# 743.7 m/s, 30-round box "usually filled with 27 or 28 rounds" [WP Bren]: capacity 28.
+[[weapon]]
+name = "Bren Mk II"
+class = "lmg"
+calibre_mm = { value = 7.7, unit = "mm", grade = "A", source = "nominal calibre of the .303 British cartridge" }
+bullet_kg = { value = 0.01128, unit = "kg", grade = "C", source = ".303 Mk VII ball, 174 gr" }
+muzzle_v = { value = 743.7, unit = "m/s", grade = "C", source = "[WP] Bren: 2,440 ft/s (743.7 m/s)" }
+bc_g1 = { value = 0.47, unit = "lb/in2", grade = "D", source = "as the rifle's .303 Mk VII" }
+dispersion_mrad = { value = 0.45, unit = "mrad", grade = "D", source = "as the base's BAR and the 1916 Lewis (bipod LMG), estimate" }
+capacity = 28   # C: [WP] Bren: 30-round box usually filled with 27 or 28 rounds
+cyclic_rpm = { value = 510.0, unit = "rounds/min", grade = "C", source = "[WP] Bren: 500-520 rounds/min" }
+min_interval_s = 0.5
+reload_s = { value = 4.0, unit = "s", grade = "D", source = "top-fed box change by a trained gunner, as the base's BAR" }
+mass_kg = { value = 11.3, unit = "kg", grade = "C", source = "[WP] Bren: 25 lb (11.3 kg) loaded" }
+automatic = true
+bipod = true
+report_db = 160.0
+battle_zero_m = { value = 274.0, unit = "m", grade = "D", source = "as the rifle (300 yd), estimate" }
+rounds_per_stoppage = { value = 3000, unit = "rounds", grade = "D", source = "the Bren's reputation for reliability (the base's default for a serviceable weapon kept)" }
+barrel_hot_rounds = { value = 250.0, unit = "rounds", grade = "D", source = "quick-change barrel; as the base's MG 42 figure, estimate (a manual's figure not read)" }
+barrel_cool_s = { value = 300.0, unit = "s", grade = "D", source = "as the base's MG 42 (air-cooled rifle-calibre barrel), estimate" }
+barrel_change_s = { value = 7.0, unit = "s", grade = "D", source = "quick-change barrel by the No. 2, as the base's MG 42, estimate" }
+
+# Sten Mk V: 9x19 mm, 365 m/s, 32-round box, c. 500-600 rounds/min, effective range 60 m [WP Sten];
+# mass of the Mk II 3.2 kg [WP] (the Mk V, with its wooden stock and grip, heavier: 3.9 kg loaded, D).
+# "Men of 6th Airlanding Brigade with a Sten Mark V in Normandy, June 1944" ([WP] Sten, a caption).
+[[weapon]]
+name = "Sten Mk V"
+class = "smg"
+calibre_mm = { value = 9.0, unit = "mm", grade = "A", source = "nominal calibre of the 9x19 mm Parabellum" }
+bullet_kg = { value = 0.0075, unit = "kg", grade = "D", source = "9 mm Mk IIz ball ~115 gr, from memory" }
+muzzle_v = { value = 365.0, unit = "m/s", grade = "C", source = "[WP] Sten: 365 m/s" }
+bc_g1 = { value = 0.15, unit = "lb/in2", grade = "D", source = "as the base's MP 40 (9 mm)" }
+dispersion_mrad = { value = 1.2, unit = "mrad", grade = "D", source = "as the base's MP 40, estimate" }
+capacity = 32   # C: [WP] Sten: 32-round detachable box
+cyclic_rpm = { value = 550.0, unit = "rounds/min", grade = "C", source = "[WP] Sten: c. 500-600 rounds/min" }
+min_interval_s = 0.25
+reload_s = 3.0
+mass_kg = { value = 3.9, unit = "kg", grade = "D", source = "Mk II 3.2 kg empty ([WP], C); the Mk V's wooden furniture and a loaded magazine, estimate" }
+automatic = true
+bipod = false
+report_db = 150.0
+battle_zero_m = { value = 91.0, unit = "m", grade = "D", source = "fixed sight for 100 yd, from memory" }
+rounds_per_stoppage = { value = 1000, unit = "rounds", grade = "D", source = "the Sten's single-feed magazine and its stoppages, as the base's MP 40, estimate" }
+
+# PIAT (Projector, Infantry, Anti-Tank): 15 kg, a 2.5 lb (1.1 kg) shaped-charge bomb, 76 m/s,
+# effective range 115 yd (105 m) against tanks, "theoretically able to penetrate approximately 100
+# millimetres (4 in)", "usually assigned to a two-man team, the second man acting as an ammunition
+# carrier and loader" [WP PIAT]. The bomb is the round "PIAT bomb" (platforms.toml). Rate: the
+# first shot cocks by hand, the recoil re-cocks for the next; reload a bomb into the tray: D.
+[[weapon]]
+name = "PIAT"
+class = "anti_tank"
+bullet_kg = { value = 1.13, unit = "kg", grade = "C", source = "[WP] PIAT: a 2.5 lb (1.1 kg) bomb" }
+muzzle_v = { value = 76.0, unit = "m/s", grade = "C", source = "[WP] PIAT: 250 ft/s (76 m/s)" }
+bc_g1 = { value = 0.3, unit = "lb/in2", grade = "D", source = "estimate from the bomb's sectional density (83 mm, 1.13 kg), as the base's rockets" }
+dispersion_mrad = { value = 4.0, unit = "mrad", grade = "D", source = "as the base's M9 launcher, estimate" }
+capacity = 1
+cyclic_rpm = 0.0
+min_interval_s = 1.0
+reload_s = { value = 15.0, unit = "s", grade = "D", source = "lay a bomb in the tray of a launcher the recoil has re-cocked, aim again; drafts/platforms.toml piat rate_rpm 2.5 (D) gives ~20 s a round with the aim" }
+mass_kg = { value = 15.0, unit = "kg", grade = "C", source = "[WP] PIAT: 32 lb (15 kg)" }
+automatic = false
+bipod = false
+report_db = { value = 145.0, unit = "dB SPL @1m", grade = "D", source = "spigot discharge, no rocket motor, estimate" }
+battle_zero_m = { value = 91.0, unit = "m", grade = "D", source = "aperture sight with settings 50-100 yd, from memory" }
+cartridge_kg = { value = 1.13, unit = "kg", grade = "C", source = "one bomb ([WP] PIAT)" }
+
+# No. 36M Mills: 765 g ([WP] Mills bomb, the family); the fuse "reduced to four seconds" after the
+# Battle of France, 1940 [WP]; lever fuse, so the delay runs from the release (as the 1916 pack's
+# No. 5); "the throwing range of the No. 36 was about 30 yd (27 m)" (the Home Guard figure, [WP]).
+[[throwable]]
+name = "No. 36M Mills"
+kind = "frag"
+mass_kg = { value = 0.765, unit = "kg", grade = "C", source = "[WP] Mills bomb: 765 g" }
+fuse_s = { value = 4.0, unit = "s", grade = "C", source = "[WP] Mills bomb: the delay reduced to four seconds (1940); lever fuse, from the release" }
+max_range_standing_m = { value = 27.0, unit = "m", grade = "C", source = "[WP] Mills bomb: the No. 36's throwing range about 30 yd (27 m)" }

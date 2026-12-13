@@ -1,0 +1,34 @@
+# Era pack 1944-british: British airlanding infantry of 6th Airborne Division and the German coast
+# garrison (716 Infantry Division), Normandy, June 1944 (docs/51-benouville-1944.md). First built
+# for the canal bridge at Bénouville, 6 June 1944 (dossier docs/43 §10), a held-out test of rules
+# built on other battles (docs/27 §1.1): built from data only, no Rust changed, nothing tuned to the
+# bands. Meant to be the British Army of 1942-45 for the next Commonwealth encounters (Outpost
+# Snipe 1942, Ortona 1943: docs/51 §8 says what they inherit).
+#
+# Main sources (grades in the entries):
+#   [WP] English Wikipedia, read 2026-12-12 through the fetch tool (C, secondary, for engineering
+#     figures): "PIAT", "Bren light machine gun", "Sten", "Lee-Enfield", "Mills bomb".
+#   [FOW] W. Fowler, Pegasus Bridge: Bénouville D-Day 1944, Osprey Raid 16 (2010) (C; veterans'
+#     memories in it D as quoted), as read by the dossier docs/43 §10.
+#   [WD] War diary 2nd Bn Oxf & Bucks LI, June 1944, TNA WO 171/1357, Appx A (A, as transcribed).
+#
+# Standing on the 1944 pack (docs/06 §3.10): the physique, the 22 roles and the loads, the field
+# defaults of weapons and grenades, every model parameter (COVER_PEN on), the German army's weapons
+# (Kar 98k, MP 40, MG 42, M24), the German doctrine, and the vehicles (the captured French H39) are
+# 1944's entries with their grades and sources. Stated here: four British weapons and the PIAT's
+# bomb, the No. 36M grenade, the British army record, the airlanding platoon table, a doctrine name.
+#
+# NOT REGISTERED as a built-in pack (data/eras/packs.toml): run it with
+# `--pack data/eras/1944-british` (RB_WIP=1 for its wip scenarios).
+
+id = "1944-british"
+title = "British airlanding infantry and the German coast garrison, Normandy 1944"
+version = 1
+base = "1944"
+
+# Side 0 the attacker (the British), side 1 the defender (the German garrison and its armour).
+sides = ["british", "german"]
+
+# The base's US platoon table: this pack fields no US army (an army is never inherited).
+[drop]
+unit = ["us_platoon"]

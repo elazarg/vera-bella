@@ -1,0 +1,8 @@
+# Army record of side 1 (`german`). TODO: its name, and its grenades when they are not the
+# base army's. Organisation tables are the base's (`[unit.*]`) unless stated here.
+
+[army.german]
+name = "German"   # TODO
+doctrine = "german"
+grenade = "M24"   # TODO: the 1944 german army's grenade until this army's is entered
+smoke = "Nb.Hgr. 39"   # TODO: as grenade

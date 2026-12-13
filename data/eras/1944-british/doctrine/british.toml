@@ -1,0 +1,11 @@
+# British infantry doctrine, 1944, on the 1944 pack's US doctrine (`parent = "1944:us"`: the 1944
+# US infantry drill tables, grade D "carried over"). The British section and platoon battle drill of
+# 1944 (a Bren group and a rifle group; Infantry Training 1944, The Instructor's Handbook on
+# Fieldcraft and Battle Drill 1942) was not read tonight: no key of the parent is contradicted by a
+# source reached, so none is restated (docs/27 §1.3). What the record says D Company did (a
+# rehearsed coup de main: each load to its task, every man briefed) is the scenario's orders and
+# `briefed`, not a doctrine key. Stated here: the name.
+
+[doctrine.british]
+parent = "1944:us"
+name = "British Army 1944"

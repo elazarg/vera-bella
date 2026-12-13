@@ -1,0 +1,59 @@
+# British Army, 1944: the army record and the airlanding rifle platoon (docs/51 §3).
+
+[army.british]
+name = "British"
+doctrine = "british"
+# The No. 36M Mills grenade (weapons.toml). Smoke: the No. 77 WP grenade the men carried ([FOW]
+# p. 25, Clark, D as quoted) is not entered; the base's M8 HC stands in for the leaders' smoke (D).
+grenade = "No. 36M Mills"
+smoke = "M8 HC"
+
+# The airlanding rifle platoon of 1944 as it went into the gliders at the canal bridge: 21-22
+# infantry a load ([FOW] pp. 21-25, the load table after Denis Edwards' roll, C: names counted by
+# the dossier, docs/43 §10.4); weapons "Sten Mk V, rifles, Bren" ([FOW], C). Its split is the
+# British rifle platoon of the time as commonly described (C: a headquarters with the officer,
+# sergeant, a runner and the 2-inch mortar man; sections of a corporal with a Sten, a lance-corporal,
+# the Bren gunner and his No. 2, and riflemen; one Bren a section), cut to three sections of six to
+# fit the load (D). The 2-inch mortar has no model: its man carries a rifle (the record does not
+# have it firing at the canal bridge). First-line ammunition from one man's memory: "four Bren
+# magazines, two bandoleers of .303 ammo, six Mills grenades ..., two No. 77 phosphorus smoke
+# grenades" (Pte Clark, [FOW] p. 25, D as quoted): rifles 100 spare (two 50-round bandoleers), Sten
+# five 32-round magazines besides the loaded one (D), the Bren 6 magazines of 28 with the gunner
+# (D; more by the roles' crew_ammo_share, as the base), six grenades a man (Clark).
+# Spacing: the base US table's (sections 50 m, men 10 m: no British figure read, D); a scenario
+# places the men itself where it knows better (`place`).
+[unit.british_airlanding_platoon]
+army = "british"
+name = "Platoon"
+echelon = "platoon"
+source = "airlanding rifle platoon as loaded at Bénouville ([FOW] pp. 21-25, C); split by section as commonly described (C/D); ammunition [FOW] p. 25 (D)"
+
+[unit.british_airlanding_platoon.hq]
+behind_m = 30.0
+first_m = -6.0
+step_m = 4.0
+jitter_m = 1.0
+grenades = 6
+members = [
+    { role = "PlatoonLeader", weapon = "Sten Mk V", spare = 160 },
+    { role = "PlatoonSergeant", weapon = "Sten Mk V", spare = 160 },
+    { role = "Messenger", weapon = "Rifle No. 4 Mk I", spare = 100 },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100 },
+]
+
+[unit.british_airlanding_platoon.squads]
+names = ["1 Section", "2 Section", "3 Section"]
+echelon = "squad"
+spacing_m = 50.0
+formation = "wedge"
+place_interval_m = 10.0
+jitter_m = 1.0
+grenades = 6
+members = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 160 },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100 },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168 },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100 },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100 },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100 },
+]

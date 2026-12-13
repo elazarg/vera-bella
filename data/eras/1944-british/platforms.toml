@@ -1,0 +1,19 @@
+# The PIAT's bomb (rb-core round; the base's rounds and vehicles are 1944's, platforms.toml there).
+# Shaped charge: "theoretically able to penetrate approximately 100 millimetres (4 in)" ([WP] PIAT,
+# C); "about 3in" in earlier British documents and "about 4in or more" later ([FOW] p. 43 as read
+# by the dossier, C): the 100 mm taken. Calibre 83 mm and filling 0.34 kg (from memory, D);
+# fragments as the base's 2.36-in rocket (D).
+[[round]]
+name = "PIAT bomb"
+kind = "heat"
+calibre_mm = 83
+mass_kg = 1.13
+muzzle_v = 76.0
+bc_g1 = 0.3
+pen_mm = [[0, 100]]
+filler_kg = 0.34
+weapon = "PIAT"
+report_db = 160
+frag = { count = 80, mass_median_kg = 0.002, mass_logsd = 1.0, v0_mps = 1200, decay_m = 25, e_max_j = 1500, burst_height_m = 0.2, radius_m = 20 }
+grade = "C"
+source = "[WP] PIAT (mass, speed, penetration 100 mm, C); [FOW] p. 43 (3-4 in, C); calibre, filling and fragments D"
