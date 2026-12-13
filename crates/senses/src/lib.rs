@@ -1226,6 +1226,10 @@ impl Look<'_> {
         // With the physics (docs/37 §1, §8.1): his footfalls heard, or his shots (a report is
         // located by ear at any range the friend pass reaches).
         let heard = match self.snd { Some(s) => tgt.firing || s.heard(o, t, r).is_some(), None => r <= k::FRIEND_HEAR_M.v() };
+        // (CO_RANKS_FELT, docs/41 §14.4: in the ranks of a formed body he knows the men of his
+        // body round him, within CO_SHOCK_R_M, by touch, the gap that opens and their voices,
+        // whatever the din and the sight line: their presence and their falls)
+        let heard = heard || (k::CO_RANKS_FELT.v() >= 0.5 && r <= k::CO_SHOCK_R_M.v() && in_ranks_together(w, o, t));
         let unseen = |row: &mut rows::Row| { let i = row.slot(t); row.fdwell[i] = f64::NAN; (heard as u8, PersonCues::default()) };
         // (within arm's reach he is felt and seen whatever the trace says)
         if r > FRIEND_TOUCH_M {
@@ -1558,3 +1562,12 @@ impl SensesModel for HumanSenses {
         }
     }
 }
+
+/// Both men of one side in the ranks of formed bodies (`Unit::close_order`, neither out of his
+/// ranks): the files of the next company are as near as his own.
+fn in_ranks_together(w: &World, o: usize, t: usize) -> bool {
+    let (a, b) = (&w.persons[o], &w.persons[t]);
+    let formed = |u: rb_core::UnitId| w.units.get(u.0 as usize).is_some_and(|u| u.close_order);
+    a.side == b.side && !a.nerve.out_of_ranks && !b.nerve.out_of_ranks && formed(a.unit) && formed(b.unit)
+}
+

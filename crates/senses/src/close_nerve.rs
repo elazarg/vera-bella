@@ -23,6 +23,23 @@ pub fn held_in_contact(b: &Belief, me: PersonId, side: Side, pos: V2, t: Time, h
         && f.pos.dist_le(pos, behind_m) && (f.pos - pos).dot(u) < -0.2)
 }
 
+/// What he believes can close with him now (CO_BREAK_CLOSING), 0 to 1: 1 for an enemy on foot,
+/// up, within `r_m` (seen in the last 10 s, or placed by his fire within `heard_err_m`) or for
+/// horsemen he fears (`horse`); else the larger of the evidence of being rushed (`evidence`,
+/// 0..1) and the share of the friends round him seen fleeing (`fleeing`). Missiles from men who
+/// stand further off are not a threat that can close, from the front or the flank alike (the
+/// peltasts on the mora's unshielded side, Xenophon Hell. 4.5.13-16): under them a man in the
+/// ranks is shaken but stays (4.5.16-17; Thucydides 4.34-36; docs/42 §33). An enemy on his flank
+/// still adds ROUT_K_FLANK to the drive, as before.
+#[allow(clippy::too_many_arguments)]
+pub fn closing(b: &Belief, side: Side, pos: V2, t: Time, r_m: f64, heard_err_m: f64, horse: bool, fleeing: f64, evidence: f64) -> f64 {
+    if horse { return 1.0 }
+    let near = b.contacts.iter().any(|c| c.side.is_some_and(|s| s != side) && !c.down && !c.mounted && c.pos.dist_le(pos, r_m)
+        && ((!c.heard_only && t - c.last_seen <= 10.0) || (t - c.last_fired <= 10.0 && c.err_m <= heard_err_m)));
+    if near { return 1.0 }
+    evidence.max(fleeing).clamp(0.0, 1.0)
+}
+
 /// His face closed round him (CAV_SQUARE_ORDER): at least `n` friends up (not down or
 /// wounded), seen in the last 10 s, within `r_m` of him.
 pub fn face_closed(b: &Belief, me: PersonId, pos: V2, t: Time, r_m: f64, n: f64) -> bool {
@@ -98,6 +115,26 @@ mod tests {
         // two men side by side at the front: neither screens the other
         let pts = vec![(1, V2::new(1.0, 0.0)), (2, V2::new(1.0, 0.6))];
         assert!(screened(V2::ZERO, &pts, 0.25).is_empty());
+    }
+
+    #[test]
+    fn missiles_from_men_standing_off_are_no_closing_threat() {
+        let mut b = Belief::default();
+        // javelin men at 40 m: nothing can close
+        b.contacts.push(enemy(9, V2::new(40.0, 0.0), 10.0));
+        assert_eq!(closing(&b, Side(0), V2::ZERO, 10.0, 30.0, 8.0, false, 0.0, 0.0), 0.0);
+        // the evidence of being rushed, or friends round him fleeing, count as they stand
+        assert_eq!(closing(&b, Side(0), V2::ZERO, 10.0, 30.0, 8.0, false, 0.25, 0.5), 0.5);
+        // horsemen, or an enemy on foot within the close-assault distance: the full threat
+        assert_eq!(closing(&b, Side(0), V2::ZERO, 10.0, 30.0, 8.0, true, 0.0, 0.0), 1.0);
+        b.contacts[0].pos = V2::new(20.0, 0.0);
+        assert_eq!(closing(&b, Side(0), V2::ZERO, 10.0, 30.0, 8.0, false, 0.0, 0.0), 1.0);
+        // ... but not one long out of sight, nor one down
+        b.contacts[0].last_seen = -5.0;
+        assert_eq!(closing(&b, Side(0), V2::ZERO, 10.0, 30.0, 8.0, false, 0.0, 0.0), 0.0);
+        b.contacts[0].last_seen = 10.0;
+        b.contacts[0].down = true;
+        assert_eq!(closing(&b, Side(0), V2::ZERO, 10.0, 30.0, 8.0, false, 0.0, 0.0), 0.0);
     }
 
     #[test]

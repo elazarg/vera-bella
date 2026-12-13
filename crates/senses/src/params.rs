@@ -751,6 +751,34 @@ pub static CO_HOLD_BEHIND_M: Tunable = Tunable::new("CO_HOLD_BEHIND_M", 1.5, "m"
 pub static CAV_SQUARE_ORDER: Tunable = Tunable::new("CAV_SQUARE_ORDER", 0.0, "1", Grade::T, "switch (docs/41 §13); off in the compiled-in calibration");
 pub static CAV_ORDER_R_M: Tunable = Tunable::new("CAV_ORDER_R_M", 2.0, "m", Grade::D, "his file neighbours and the ranks before and behind him: files 0.55-0.6 m, ranks 0.65 m (Dundas 1798; Reglement 1791); estimate");
 pub static CAV_ORDER_N: Tunable = Tunable::new("CAV_ORDER_N", 4.0, "men", Grade::D, "a man of a four-deep face has 6-10 friends within 2 m: four of them up means his file and his neighbours stand; estimate");
+/// A formed body breaks on a threat that can close, not on the dose of missiles alone (switch;
+/// docs/41 §14, docs/42 §33). Off: a man in the ranks has the close-order drive ROUT_K_CLOSE
+/// whenever his stress passes ROUT_ON (the body breaks as a whole on stress alone). On: that drive
+/// is ROUT_K_CLOSE times what he believes can close with him now: an enemy on foot up within
+/// CLOSE_ASSAULT_M (seen or placed by his fire in the last 10 s), the evidence of being rushed,
+/// horsemen within CAV_FEAR_M, or friends round him (CO_SHOCK_R_M) seen fleeing (the body
+/// breaking about him); an enemy on the flank who stands off is a missile threat, not one that
+/// closes (ROUT_K_FLANK still counts). Under missiles from men who stand
+/// off he grows shaken and stays in his rank ("fewer and fainter of heart", Xenophon Hell.
+/// 4.5.16) until a closing threat comes ("seeing the Athenian hoplites also coming against
+/// them, took to flight", 4.5.17; "attacked in front and behind, began to give way", Thucydides
+/// 4.36). No new number: the distances are those already used for the close assault and horse.
+pub static CO_BREAK_CLOSING: Tunable = Tunable::new("CO_BREAK_CLOSING", 0.0, "1", Grade::T, "switch (docs/41 §14); off in the compiled-in calibration");
+/// The hold in contact only while he fights (switch, with CO_CONTACT_HOLD). On: a man is held by
+/// the enemy at his face and the rank at his back only if he has struck or fired, or a blow or a
+/// round has come at him (hit or near miss), within CO_FIGHT_S: a body that gives way as the
+/// bayonets come still runs before they meet (du Picq), one locked in a fight cannot turn.
+pub static CO_HOLD_FIGHTING: Tunable = Tunable::new("CO_HOLD_FIGHTING", 0.0, "1", Grade::T, "switch (docs/41 §14); off in the compiled-in calibration");
+pub static CO_FIGHT_S: Tunable = Tunable::new("CO_FIGHT_S", 4.0, "s", Grade::D, "two thrusts and their recovery (bayonet_interval_s 2 s, docs/06 §2.3): a man between blows is still fighting; estimate");
+/// The ranks felt (switch). On: a man in the ranks of a formed body perceives the men of his
+/// side's formed bodies within CO_SHOCK_R_M round him (presence, and a fall) whatever the sight
+/// line and the din, as the flat friend-hearing (FRIEND_HEAR_M) gave before hearing by physics
+/// (HEAR_MOVE): by touch, the gap that opens beside him and the voices of his files ("the shot
+/// every moment making great gaps in their squares, which the officers and sergeants were
+/// actively employed in filling up", Mercer 1870 I p. 312). CO_DOWN_SHOCK was fitted with every
+/// fall within 10 m perceived (docs/57 §2: under HEAR_MOVE a fall is heard within ~3 m in a
+/// volley's din).
+pub static CO_RANKS_FELT: Tunable = Tunable::new("CO_RANKS_FELT", 0.0, "1", Grade::T, "switch (docs/41 §14.4); off in the compiled-in calibration");
 
 // Pinned as the man's own appraisal (docs/10 §6; `appraisal`): the fine model of the Pinned
 // state. The coarse model compares his suppression S with PIN_ON / PIN_OFF; the fine one compares
@@ -939,6 +967,7 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &STRESS_ENEMY_CLOSE_RATE, &CONTACT_FEAR, &CONTACT_T_MAX, &BODY_SPACE, &BODY_W_M, &BODY_D_M, &SQUEEZE_M_S, &MELEE_REACH, &WOUND_WILL,
         &BODY_UNDERFOOT, &UNDERFOOT_R_M, &UNDERFOOT_PACE_K, &UNDERFOOT_TRIP_RATE, &CROWD_PRESS, &CROWD_PUSH_N, &CROWD_FALL_RATE,
         &CO_CONTACT_HOLD, &CO_HOLD_M, &CO_HOLD_BEHIND_M, &CONTACT_SCREEN, &CAV_SQUARE_ORDER, &CAV_ORDER_R_M, &CAV_ORDER_N,
+        &CO_BREAK_CLOSING, &CO_HOLD_FIGHTING, &CO_FIGHT_S, &CO_RANKS_FELT,
         &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
         &HEAR_MOVE, &HEAR_FOE_VOICE, &CANOPY_LIGHT,
         &DUST_THERMAL_RATIO, &VEHICLE_LOST_IN_OBSCURANT, &WEATHER_VIS_M, &WEATHER_OBSCURANT, &WEATHER_SGR,

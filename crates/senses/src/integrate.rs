@@ -871,12 +871,15 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
         + if leader_down { k::ROUT_K_LEADER.v() } else { 0.0 }
         + k::ROUT_K_FLANK.v() * sit.flank_or_rear_threat.above(prior, sat)
         + k::ROUT_K_GREEN.v() * (1.0 - ctx.cohesion).clamp(0.0, 1.0)
-        + if ctx.close_order { k::ROUT_K_CLOSE.v() } else { 0.0 };
+        + if ctx.close_order { k::ROUT_K_CLOSE.v() * if k::CO_BREAK_CLOSING.v() >= 0.5 { close_nerve::closing(&p.belief, p.side, p.pos, t, k::CLOSE_ASSAULT_M.v(), k::CLOSE_HEARD_ERR_M.v(), cav_fear > 0.0, cues.friends_fleeing, sit.enemy_assaulting.above(prior, sat)) } else { 1.0 } } else { 0.0 };
     let rout = n.stress > k::ROUT_ON.v() + 0.05 * lead && drive >= k::ROUT_DRIVE_MIN.v();
     // A man in contact cannot turn (CO_CONTACT_HOLD, docs/41 §12): in the ranks, an enemy at his
     // face and the next rank at his back, he does not break; he stays, shaken.
     let rout = rout && !(ctx.close_order && from != NerveState::Broken && k::CO_CONTACT_HOLD.v() >= 0.5
-        && close_nerve::held_in_contact(&p.belief, p.id, p.side, p.pos, t, k::CO_HOLD_M.v(), k::CO_HOLD_BEHIND_M.v()));
+        && close_nerve::held_in_contact(&p.belief, p.id, p.side, p.pos, t, k::CO_HOLD_M.v(), k::CO_HOLD_BEHIND_M.v())
+        // (CO_HOLD_FIGHTING, docs/41 §14: held only while he fights: a blow or a shot of his, or one
+        // at him, within CO_FIGHT_S)
+        && (k::CO_HOLD_FIGHTING.v() < 0.5 || t - n.last_struck_t <= k::CO_FIGHT_S.v() || t - p.last_shot_t <= k::CO_FIGHT_S.v()));
     let rout_off = k::ROUT_OFF.v() + k::RALLY_SHAKEN_OFF.v() * rally;
     let to = if from == NerveState::Broken && n.stress >= rout_off {
         NerveState::Broken
