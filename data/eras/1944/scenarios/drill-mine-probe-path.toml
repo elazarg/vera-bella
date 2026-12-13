@@ -1,0 +1,141 @@
+# drill-mine-probe-path: training-field drill (docs/20 §10; docs/42 §26.5 test 4): a lane party
+# of the 1943 manual (FM 5-31 para 43.12: "one noncommissioned officer, eight prodders who also
+# mark mines found, and two lifters"; here an NCO and ten engineers) probes a footpath 0.9 m wide
+# through a marked German field 100 m deep, tapes it, and goes through. No detector, no enemy,
+# by day. The time is the task's: the area over the party's rate per man-hour (FM 5-34, 1962,
+# Table 19: 16-22 man-hours per 100 m of footpath by probing). The rate is the very number the
+# band is drawn from: this drill checks the mechanism (the party counted, the lane, the lifts),
+# it does not test the rate (its band is `fitted`). Format: docs/11.
+name = "drill-mine-probe-path"
+order = 336
+title = "Mine lane: a probed footpath"
+subtitle = "Lane party of eleven · probes only · a marked field 100 m deep"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field: an engineer lane party probes and tapes a footpath through a marked field 100 m deep, then goes through it"
+
+# The party is through when 80 % of it is past the far edge of the field.
+crossing = { from = [0, 260], to = [200, 260], side = "us", share = 0.8 }
+
+[gallery]
+limit_s = 10800
+seeds = 1
+
+[map]
+size_m = [200, 340]
+cell_m = 4
+relief = "open_field"
+
+# A German field 100 m deep (y 150-250) across the whole front, at the density of
+# drill-mine-lane (TTT, El Alamein fields: ~1 mine per 20-30 m2 of the field's area counted
+# with its Tellers).
+[[minefield]]
+label = "German minefield"
+from = [0, 200]
+to = [200, 200]
+depth_m = 100
+side = "german"
+marked = true
+mines = [{ type = "S-mine 35", count = 375 }, { type = "Tellermine 35", count = 100 }]
+
+# The lane party in file behind its prodder just short of the field's signs, briefed: through
+# the field to the far side (a footpath party works along its lane, not abreast). One prodder has the probe and the tape; the others are the markers, lifters and
+# relief of the party (docs/20 §10: idle engineers within 15 m of the lane count in its rate).
+[[force]]
+label = "Engineer lane party"
+side = "us"
+name = "Lane party"
+echelon = "squad"
+formation = "file"
+interval_m = 2.0
+at = [100, 144]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "move", to = [100, 300], formation = "file", pace = "walk" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 45
+at = [100, 144]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 146]
+tools = { "probe" = 1, "marking tape" = 1 }
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 142]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 140]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 138]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 136]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 134]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 132]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 130]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 128]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 126]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [100, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+label = "through and at rest"
+result = "attacker_took_objective"
+at_rest = { side = "attacker", after_s = 30 }
+near = { side = "attacker", within_m = 40, at_least = 3 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

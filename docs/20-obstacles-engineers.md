@@ -62,11 +62,15 @@ to the kind's) acts on a man in it:
   sees are within `MISFIRE_CLEAR_M` (20 m, D) of it (Omaha seed 1 without these rules: a dud
   re-fired 9 m from the other torpedo's gap hit nine men going through it). A pack without `misfire_p`
   (1916) never misfires.
-- **Shells**: a round of area fire bursting in a belt of a kind opens a gap `wire_gap_m` wide
-  with chance `area_m2 / (gap × depth)` (`[[shell_cut]]`): the ground of wire one round cuts.
-  1916: [SS98] asks ~6 rounds of 18-pdr a yard of front at 1800 yd for a belt ~10 yd deep, i.e.
-  ~1.4 m² a round (grade C). A munition not listed, or a plain belt, cuts with every round (as
-  before).
+- **Shells**: the cuts of area fire in a belt of a kind add up (X2, 2026-12-13). The belt is
+  taken as strips of front `wire_gap_m` wide; a round bursting in a strip cuts `area_m2 /
+  wire_gap_m` metres of its depth (`[[shell_cut]] area_m2`: the ground of wire one round makes
+  passable); when a strip's cuts reach the belt's depth, a lane `wire_gap_m` wide opens there. A
+  rate is thus rounds per metre of front, as [SS98] states it (~6 rounds of 18-pdr shrapnel a
+  yard of front at 1800 yd for a belt ~10 yd deep, i.e. ~1.4 m² a round, A). Before, each round
+  opened a whole lane with chance `area_m2 / (gap × depth)`, which made lanes out of scattered
+  rounds. Rates by munition and fuze: §10 (1916 HE 0.1, 1944 105 mm HE 1.5, both D). A munition
+  not listed, or a plain belt, cuts with every round (as before).
 
 Parameters and sources: `data/eras/1944/engineering.toml` (double apron after the Seabee manual
 [B], concertina and low wire [D]); `data/eras/1916/engineering.toml` (German belt 3-5.5 yd deep
@@ -144,8 +148,8 @@ Kit weighs: each tool's `mass_kg` is added to the man's carried load and role lo
 |---|---|---|
 | wire cutters | rate 1 (the kind's cut_s_per_m) | D |
 | Bangalore torpedo M1A1 (2 sections) | 1.52 m sections, gap 3.5 m, place 40 s, fuse 15 s, 11.8 kg | B [OSI], FM 5-250 gap; times D |
-| SCR-625 detector | lane 1.5 m, 0.04 m/s, finds metal 0.85 / wooden 0.05, lift 60 s, 3.4 kg | B lane [TTT]; rate D from 100-200 m²/h; C wooden mines |
-| probe | lane 0.9 m, 0.02 m/s, finds 0.95, lift 60 s | B lane [TTT]; D |
+| SCR-625 detector | lane 1.5 m, 11 m² a man-hour of the party (up to 11 men), night 0.67, finds metal 0.95 / wooden 0.05, lift 60 s (alone), 3.4 kg | B lane [TTT]; B rate FM 5-34 T.19 (§10-§11); C wooden mines |
+| probe | lane 0.9 m, 5 m² a man-hour of the party (up to 11), night 0.67, finds 0.95, lift 60 s (alone) | B lane [TTT]; B rate FM 5-34 T.19; D find |
 | marking tape | 2 kg | D |
 
 ## 6. Drills (1944 pack)
@@ -156,6 +160,7 @@ Kit weighs: each tool's `mass_kg` is added to the man's carried load and role lo
 | drill-wire-bangalore | the same with a Bangalore | see §9 |
 | drill-mine-lane | an engineer sweeps and tapes a lane through a marked field 40 m deep, the squad passes | see §9 |
 | drill-mine-blunder | a squad walks into an unmarked field of S- and Schu-mines | see §9 |
+| drill-mine-probe-path | a lane party of 11 (an NCO, ten engineers, one probe) probes and tapes a 0.9 m footpath through a marked field 100 m deep, by day (X1) | §14 |
 | drill-tank-mines | two Shermans in column drive into a buried, unmarked Teller belt across a track | none (read the replay) |
 
 ## 7. Battle: Omaha, Dog White (omaha-dog-white)
@@ -250,3 +255,200 @@ Open issues:
 4. A tank that has seen a mine blast near it stops where it is; it does not back out along its own tracks, and nobody clears the mines for it.
 5. La Fière's necklace is never reached: the 57 mm stops the lead tank ~375 m out (docs/21 §7).
 
+
+## 10. The engineers' numbers against the sources (agent X1, 2026-12-12)
+
+Every engineering number the model uses, against the sheets written on 2026-12-11/12 (docs/42
+§26 "Engineers' tasks as times and rates", §4 "Wire and shells", §16 "Trenches"). The ratio is
+model / source (above 1: the model is faster or stronger than the manual). "After" is this
+commit's value.
+
+| number | where | model before (grade) | source value (page) | ratio before | after |
+|---|---|---|---|---|---|
+| probed lane, party rate | 1944 `[[tool]] probe` | 0.02 m/s over 0.9 m = 65 m²/h for one man (D) | 4.5-6.3 m² per man-hour of the party: footpath "by probing" 16-22 man-h per 100 m (FM 5-34 1962 T.19 p. 70; A 1962, B for 1944) | 10-14 | `m2_per_man_h` 5 (B), `party_max` 11, `night_factor` 0.67: 1.0 |
+| detector lane, party rate | 1944 `[[tool]] SCR-625` | 0.04 m/s over 1.5 m = 216 m²/h for one man (D, "100-200 m²/h a team", IEEE Spectrum) | 9.3-13.5 m²/man-h: "by detector, assisted by probing" 27-33 man-h per 100 m of a 3.65 m lane (FM 5-34 1962 T.19) | 16-23 | `m2_per_man_h` 11 (B), `party_max` 11, night 0.67: 1.0 |
+| a man probing his own way (bayonet) | rb-sim `PROBE` (was `PROBE_MPS`) | 0.03 m/s over 0.9 m = 97 m²/h (D) | as the probed footpath, alone | 15-22 | 5 m²/man-h (B), alone, night 0.67: 1.0 |
+| lane party size | tool `party_max` | one man (implicit) | "one noncommissioned officer, eight prodders who also mark mines found, and two lifters" (FM 5-31 1943 para 43.12, A) | — | 11 (A for the probe, C for the detector) |
+| night | tool `night_factor` | none | "Night work is two-thirds as effective as day work" (FM 5-35 1941 T.XCI p. 209, digging, A); +50 % labour at night (FM 5-34 1962 pp. 79-80, clearing and entrenching, A) | — | 0.67 (C: applied to lane clearing by analogy; T.19 is for "average conditions of visibility") |
+| detector operator relief | — | none | ≤ 20 min continuous (FM 5-31 1943 para 44.13, A) | — | inside the party rate (the relief is in the party) |
+| lifting a found mine | tools `lift_s` 60 s, bayonet 30 s | D | no time found (docs/42 §26) | — | unchanged, D, for a man alone; with a mate at the lane the lift is inside the party rate (the lifters take it; X2: no pause) |
+| Bangalore gap | 1944 tool `gap_m` | 3.5 m (B, FM 5-250 via Wikipedia) | ~3 kg/m opens 3-5 m (PDAW-36 p. 105, A); 2 lb/ft clears 10-15 ft (FM 5-25 1959 para 17, A); the law L/m = W²·c·d (PDAW-36 para 76) gives 3.8 m for 2.7 kg/m | 0.9 | 3.5 kept, the law in its source |
+| Bangalore gap 1916 | 1916 tool `gap_m` | 3.0 m "as the 1944 M1A1" (D) | the same law for 1.85 kg/m of ammonal (taken as TNT): 3.1 m | 1.0 | 3.1 (C) |
+| Bangalore placing | tools `place_s` 40 s (1944), 90 s (1916) | D | none for a torpedo; a ready line charge on a wall: 5 min, 3 men (PDAW-36 pp. 68-69, A); a Bangalore footpath through a minefield 3.5-4.5 man-h per 100 m (FM 5-34 T.19) | — | unchanged, D (one man pushing one torpedo is not the German wall charge) |
+| Bangalore fuse | tools `fuse_s` 15 s / 20 s | D | safety fuse burns ~40 s a foot, 131 s/m (FM 5-25 1959, A): 15 s is 0.11 m of fuse; no length stated for the M1A1 drill | — | unchanged, D |
+| misfire | 1944 `misfire_p` 0.15 | D | none found | — | unchanged, D |
+| hand wire-cutting | wire kinds `cut_s_per_m` 45-120 s/m | D | none in any manual reached; one case: a gap cut in ~40 min through a gully "choked" with wire, Puys 1942, under fire (ATB, C as cited) | — | unchanged, D |
+| crossing, catching, freeing in wire | wire kinds | D | none | — | unchanged, D |
+| wire cut by 18-pdr HE, 1916 | 1916 `[[shell_cut]]` | 1.4 m² a round (C: [SS98], which is shrapnel's rate) | 0-0.2 m² a round before the No. 106 fuze: "practically no effect" (June 1916 notes, AWM RCDIG0000613, A-); "comparatively valueless" (Hist. Min. Munitions X pt II p. 5, B); shrapnel 1.4 (A) | 7-∞ | 0.1 (D, from the A quotations) |
+| wire cut by 105 mm HE, 1944 | 1944 `[[shell_cut]]` | 8.0 (US), 7.0 (German) m² a round (D, "scaled from the 18-pdr", i.e. shrapnel) | no 1944 rate: "poor ... extravagant use of ammunition" (FM 6-40 1945 par. 18, A); French 1917 instantaneous HE 75 mm 0.6-1.25, 155 mm 2.1-5.0 (AWC Doc. 696 T.I, A) | ~5 | 1.5 both (D, between the French 75 and 155) |
+| mine laying | — | not a run's act (fields are laid at setup) | ~800 man-s a mine for the party (FM 5-31 1943 para 33.10; FM 5-34 1962 T.16, A) | — | not built (§11 states the key) |
+| digging | — | not a run's act (holes are given: `foxhole_cover_m`, trenches) | Table XCI (FM 5-35 1941): hour by hour, three soils; small tool 0.67; prone "fair protection" in ~10 min | — | designed, not built (§12) |
+| charges against walls | — | none (no breaching charge in the model) | P = R³KC (FM 5-25 1959 para 125, T.X); L = W³·c·d, line L/m = W²·c·d (PDAW-36) | — | not built (§11) |
+
+Sourced now: the two lane rates and the bayonet's, the party size, the Bangalore gaps (checked by
+the law), the shell rates' order of magnitude (from quotations, still D in value). Estimates still:
+hand cutting, wire crossing and catching, lifting a mine, placing and fusing a Bangalore, its
+misfires, the 1944 shell rate. What would source them: a hand wire-cutting rate in a 1914-1945
+manual or an Engineer Board trial (not reached: docs/42 §26 "Not reached"); the M1A1's drill in TM
+9-1375 or FM 5-25 (1943/1945); after-action reports of the 121st/146th Engineer Combat Battalions
+at Omaha; the US Engineer Board wire tests of 1943-44 for the shell rate.
+
+## 11. The general form of a task (X1, X2; 2026-12-12/13)
+
+What is built (rb-core `TaskRate`, rb-data `engineering`, rb-sim `kernel/engineering`):
+
+- **A lane cleared by hand is a task of its party.** A `[[tool]]` of kind `probe` or `detector`
+  states `lane_m` (the width cleared), `m2_per_man_h` (area of lane per man-hour of the *whole*
+  party: prodders, markers, lifters, the NCO, as FM 5-34 1962 Table 19 counts it), `party_max`
+  (the men who can be at it at once, the task's front: FM 5-31 1943 para 43.12, 1 + 8 + 2 = 11),
+  `night_factor` (the share of the day's output in the dark), and as before `p_find` /
+  `p_metal` / `p_other` and `lift_s`. The lane goes forward at
+  `m2_per_man_h × men × light factor / lane_m`. `party_max` absent: one man; `night_factor`
+  absent: night as day (a pack without the keys keeps what it had only in form: the old
+  `speed_mps` key is gone, and the 1944 pack is the only one with these tools).
+- **The party** is the clearing man and the able engineers of his side within `PARTY_M` (15 m,
+  D) of the lane cleared so far, or within `PARTY_UNIT_M` (50 m, D) if of his own unit, who have
+  no engineer work of their own and are not going anywhere (halted short of the field, waiting),
+  up to `party_max`. An engineer counts as an
+  engineer by his billet (role `Engineer`); a scenario makes any man a member of a breaching
+  party by giving him that role (Omaha does so for the assault sections' wire teams).
+- **Light**: `night_factor` at ambient light at or below full moonlight (0.125 of day), the day
+  rate from 0.5, linear between (grade D for the interpolation). 0.67 from FM 5-35 (1941) Table
+  XCI ("Night work is two-thirds as effective as day work") and FM 5-34 (1962) (+50 % labour at
+  night): grade C for lane clearing (by analogy with digging and clearing brush).
+- **Lifting**: a man alone pauses `lift_s` at each mine he finds; with a mate at the lane he does
+  not (the party's lifters take it; docs/42 §26.4 rule 3: the lift is inside the party rate).
+- **A man probing his own way out** with his bayonet (no tool): the probed footpath's 5 m² a
+  man-hour, alone, 0.67 at night (rb-sim `PROBE`; was 0.03 m/s over 0.9 m, 97 m²/h, 19 times
+  the manual).
+- **Fire**: no separate factor. Table 19's rates are for "average conditions of visibility and
+  moderate enemy activity", so they already carry some fire; no source reached gives a rate
+  under heavy fire. An engineer at work keeps working when pinned (rb-doctrine `engineer`: the
+  pinned state stops an ordinary man's acts, not an engineer's breach), prone with a probe,
+  upright with a detector. A factor for heavy fire would be grade D; it is not built.
+
+What is designed and not built (the keys of docs/42 §26.4, for whoever builds them):
+
+- **Laying mines** in a run: `mine_lay_man_s` 800 (700-1,000, A: FM 5-31 1943 para 33.10, FM 5-34
+  1962 T.16) for the party, all tasks together; time = mines × 800 / men. Fields are laid at
+  setup today, which is right for every scenario so far.
+- **Charges by the formula**: a concentrated breaching charge P = R³·K·C (FM 5-25 1959 para 125,
+  K by material from Table X, +50 % for walls up to 1 ft, +10 % under 50 lb), a line charge per
+  metre W²·c·d (Pionierdienst aller Waffen 1936 para 76); placing a ready charge
+  `charge_place_s` 300 s for 3 men (PDAW-36 pp. 68-69, A); the fuse `fuse_s_per_m` 131 s/m
+  (FM 5-25 1959, A). The Bangalore's lane is the line-charge law's: 3 kg/m opens 3-5 m in wire
+  (PDAW-36 p. 105; FM 5-25 1959 para 17); the 1944 M1A1's 2.7 kg/m gives 3.8 m against the 3.5 m
+  stated; the 1916 pipe's 1.85 kg/m gives 3.1 m (now its `gap_m`, C). The model has no charge
+  against a wall or a hedge bank yet: with one, its size would come from the target's material
+  and thickness (rb-core `Material`), not from the scenario. Hedgerow gaps: two charges of 6.8
+  kg in holes or 11.3 kg buried and tamped (Doubler, B); the hole's time (`hedge_hole_s`) has no
+  source (D).
+- **Crossings** (`xing_man_s` per unit: a one-man float 2 men × 20 min; a board mat 4 men × 10
+  min a metre; a kapok footbridge 30 men × 35 min and 90 × 20-40 min to launch; PDAW-36, FM 5-35
+  1941 T.XXV, A): no water in the map format that a man can cross by a bridge yet (K5).
+
+## 12. Digging in action: the design (X2, 2026-12-13)
+
+The sources carry it (docs/42 §26.1, §16): FM 5-35 (1941) Table XCI hour by hour in three soils,
+the small tool at 0.67 (FM 21-45 1942), night 0.67, "fair protection" lying down in about 10
+minutes and a skirmisher's trench in under an hour (FM 21-45), the German prone hollow 0.50 m³
+and kneeling pit 0.70 m³ in an hour (PDAW-36). Not built in this pass; the parts exist:
+
+- **The cover** is an `Excavation` (rb-core terrain): a cut with a floor depth, a parapet and a
+  width, read by line of sight and by the cover law through the ground's own material (earth).
+  `Terrain::alter_excavation` changes one during a run and bumps `sight_version`, so the senses'
+  sight cache follows. A scrape is a foxhole-shaped excavation at the man's place whose
+  `depth_m` (and parapet, from the spoil) grows with the volume dug.
+- **The rate**: volume in hour h of one relief = `dig_m3_per_h[soil]` (0.42 hard, 0.65
+  average, 0.85 light, m³ in the first hour, A) × `dig_fatigue[h]` (1, .61, .52, .48, .48, .43,
+  .43, .39, A derived) × `dig_tool_factor` (small tool 0.67, A) × `dig_night_factor` (0.67, A).
+  Pack data per period (`[dig]` in engineering.toml), soil per map cell or per scenario (`soil`
+  absent: average).
+- **The act**: `EngAct::Dig` at his place, prone with the small tool while under fire (FM 21-45:
+  he digs lying down), kneeling or standing otherwise; the depth updated every 60 s or every
+  0.05 m (not every tick: each change invalidates the sight cache).
+- **Who digs, when**: a man holding a place (an order to hold, a halt of more than a few minutes,
+  a defence of hours: Rorke's Drift, Goose Green, Outpost Snipe) with a tool. That is a decision
+  of infantry doctrine (I6's file), and a scenario key (`dig = true` on a man or a force, or a
+  `task = "dig in"`) is the scenario reader's (K5).
+- **Smallest step**: the kernel act and the `[dig]` table, a man told to dig by his scenario line;
+  test (docs/42 §26.5 test 1-2): a squad digging 8 hours in average soil by day and by night,
+  volumes at hours 1, 4 and 8 within ±20 % of Table XCI and night 0.6-0.75 of day; a rifleman
+  prone with the small tool "fairly" covered in 5-15 min.
+
+## 13. What the Merville builder can state (X2, 2026-12-13)
+
+The Merville Battery (docs/43 §14) is the held-out test of these rates: paths made by hand through
+a minefield at night by infantry without the sappers' detectors or tape, and Bangalores under
+fire. With the rules as they stand a scenario states:
+
+- **The party**: the men who probe, as `role = "Engineer"` (the breaching billet: they breach and
+  shout the lane; the role carries no sapper skill in the model) with `tools = { "probe" = 1 }`
+  for the man in front (a bayonet: the 1944 pack's `probe`, 0.9 m lane, 5 m² a man-hour of the
+  party, B) and nothing for the rest of the party, who count in its rate while they wait within
+  50 m of the lane if in the prodder's unit (15 m if not), up to 11. No `"marking tape"`: the lane is shouted, not taped, so men who did
+  not hear the shout do not know it. Bangalores: `tools = { "Bangalore torpedo" = 1 }` for each
+  man who carries one (1944 pack: place 40 s, fuse 15 s, misfire 0.15, all D).
+- **The night**: the scenario's time of day and moon give the ambient light; at moonlight or
+  darker the lane goes at 0.67 of the day rate (C).
+- **The field**: `[[minefield]]` with `marked`, `known`, its density and mine types; the wire as
+  `[[map.wire]] kind = "double_apron"` or `"concertina"` (pack kinds).
+- **The start**: the party's `[[force.timetable]]` or order (a move through the field toward the
+  objective: an engineer whose way crosses ground he believes mined goes to its edge and clears
+  a lane to its far side).
+
+What it cannot state yet: a lane made by several prodders abreast (one man clears; the others
+are his party's rate), a party that clears and then hands the lane over to guides at its mouth,
+the "creeping" (feeling for trip wires by hand) as distinct from probing, and a rate under heavy
+fire (§11). A lane's rate is the manuals' (B); the first result must be recorded before
+anything moves.
+
+## 14. Results of the rates (X2, 2026-12-13)
+
+`rb validate --only ...`, 8 runs a drill, 4 for Omaha; before: HEAD a7e01e0 (the 1916 drill at
+af8d7d1), after: the same plus this change. Bands unchanged.
+
+| scenario | metric | before | after | band | |
+|---|---|---|---|---|---|
+| drill-mine-probe-path (new) | first_lane_s | — | 6562 (with `--limit 10800`; at the default 1800 s no lane: its `[[run_limit]]` waits on the harness accepting one for a drill) | 5340-7340 (B, fitted) | ok |
+| drill-mine-lane | first_lane_s | 1124 | none by 1800 s; 20811 with a 25000 s limit (4 runs) | 900-2700 (D, held out) | MISS |
+| drill-mine-lane | attacker_wins | 1.00 | 0.00 at 1800 s; 1.00 at 25000 s | 0.75-1 (T) | MISS (run length) |
+| drill-mine-lane | mine_casualties | 0.00 | 0.00 | 0-0.3 (D) | ok |
+| drill-mine-blunder | mine_casualties | 0.88 | 0.75 | 0.5-4 (D, held out) | ok |
+| drill-wire-cutters | first_gap_s / crossed_share | 306 / 0.72 | unchanged | 180-600 / 0.8-1 | ok / MISS (not this change) |
+| drill-wire-bangalore | first_gap_s | 104 | 104 | 60-240 (D) | ok |
+| drill-wire-shelling-1916 | gaps_shelled | 28.6 | 2.5 with 0.1 m² a round (X1's data, the old lottery); 0.0 with the cuts adding up | 0-1 (C, held out) | ok |
+| drill-wire-shelling-1916 | crossed_share | 1.00 | 0.80 (success 100 % -> 50 %) | 0.75-1 (T) | ok |
+| omaha-dog-white | gap, mine casualties, crossed_s, incapacitated | 1.00, 0.00, 950, 4.25 | identical | | ok (no lane is cleared there) |
+| raid-1916 | all three | 0.62, 6.25, 0.47 | identical (its belts are plain) | | as before (loss share MISS, not this change) |
+
+What the runs show:
+
+- **The probed footpath** (a party of an NCO and ten engineers in file behind the prodder): the
+  ten engineers count (the NCO's billet is not an engineer's), 10 × 5 m² a man-hour over a 0.9 m
+  lane, 102 m in 1.82 h. The first try had the party in line, men 3.5 m apart and up to 18 m off
+  the lane, and only those within 15 m counted (9373 s); in file 3.5 m apart, only the nearest 3-4
+  counted (the run did not finish). Engineers of the clearer's own unit now count within 50 m of
+  the lane (`PARTY_UNIT_M`, D): a party waits in its unit's formation, not on the lane.
+- **drill-mine-lane** fields one engineer with a detector and a rifle squad. At the manuals'
+  party rate he is a party of one: 60 m² at 11 m² a man-hour is 5.5 h, and he takes 5.8 h. The
+  band's 18-36 min came from "100-200 m²/h a detector team" (IEEE Spectrum, C/D): that is a
+  team's rate (11 men at 11 m²/man-h make 121 m²/h), given to one man. Either the drill fields a
+  team of engineers (its band then follows from the manuals) or the band is drawn for one man
+  (5-6 h, B); the measures stream's call. Nothing was tuned.
+- **1916 shelling.** The pack's 18-pdr HE rate was shrapnel's (1.4 m² a round); with the A
+  quotations' 0.1 the old lottery (each round a whole lane with chance area / (gap × depth))
+  still gave 2.5 lanes from 600 scattered rounds. With the cuts adding up per strip of front
+  (§2), 600 rounds over 100 m are ~12 to a 2 m strip, 0.6 m of a ~9 m belt: no lane, as the
+  texts say of HE before the No. 106 fuze. Shrapnel's 1.4 would give ~8.4 m a strip, close to
+  [SS98]'s "6 rounds a yard" by construction. The section still gets through in half the runs by
+  picking its way through uncut wire after `WIRE_WAIT_S`.
+- **drill-wire-cutters.** The audit (docs/38 §14.1) read the 0.72 as the run ending before the
+  file is through. A run-on of 300 s after the end rule (K4's `run_on_s`) changed nothing (0.73):
+  the squad halts in file on its objective 90 m past the wire, its file ~110 m long, so the last
+  four men (two riflemen, the grenadier and the engineer) stand short of the crossing line at rest.
+  What the file needs: an objective more than the file's length past the wire, or the squad
+  deploying on its objective (infantry doctrine); not a longer run.
+- **Battles without lane clearing** do not move (Omaha identical on 4 seeds; the 1916 raid
+  identical). Omaha's engineers carry Bangalores, not probes; the platoon goes round the signed
+  fields.

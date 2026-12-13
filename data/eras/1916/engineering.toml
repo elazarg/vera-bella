@@ -38,7 +38,7 @@ kind = "bangalore"
 note = "not the same as the 1944 Bangalore torpedo (M1A1, two 5-ft sections, friction igniter): an ammonal pipe charge of 1916 in 6-ft lengths with a safety fuse; its gap, length and times are its own estimates (gap_m unreconciled with the M1A1's 3.5 m, ledger D3)"
 section_m = { value = 1.8, unit = "m", grade = "D", source = "6-ft lengths of pipe charged with ammonal (estimate; the 1912 Madras Sappers design had no fixed length)" }
 sections = 3
-gap_m = { value = 3.0, unit = "m", grade = "D", source = "estimate, as the 1944 M1A1" }
+gap_m = { value = 3.1, unit = "m", grade = "C", source = "the line-charge law (Pionierdienst aller Waffen 1936 para 76 and p. 105: L per m = W2 c d; ~3 kg/m opens a 3-5 m lane in wire, so c d ~0.75 for a 4 m lane; FM 5-25 1959: ~3 kg/m, 10-15 ft): 10 kg of ammonal (taken as TNT, D) over 5.4 m = 1.85 kg/m gives 2 x sqrt(1.85 / 0.75) = 3.1 m (docs/20 §10; docs/42 §26)" }
 place_s = { value = 90.0, unit = "s", grade = "D", source = "pushed under the wire by night from the prone, sections joined in place (estimate)" }
 fuse_s = { value = 20.0, unit = "s", grade = "D", source = "safety fuse, estimate" }
 mine_clear_m = { value = 1.0, unit = "m", grade = "D", source = "as the 1944 pack" }
@@ -53,11 +53,16 @@ wire_gap_m = { value = 0.0, unit = "m", grade = "D", source = "the gap is the to
 filler_kg = 10.0
 frag = { count = { value = 1500.0, unit = "fragments", grade = "D", source = "as the 1944 pack's" }, mass_median_kg = { value = 0.003, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 1300.0, unit = "m/s", grade = "D", source = "Gurney estimate" }, decay_m = { value = 30.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 3000.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.1, unit = "m", grade = "D", source = "on the ground" }, radius_m = { value = 50.0, unit = "m", grade = "D", source = "estimate" } }
 
-# Wire cut by shells (belts of a kind only): [SS98] asks for ~6 rounds of 18-pdr shrapnel a yard
-# of front at 1800 yd to cut a belt (the best ranges 1800-2400 yd, fuzed to burst ~4 ft at the
-# near edge, 30-40 % grazes). For a belt ~10 yd deep that is ~8 m2 of wire a yard of front: ~1.4
-# m2 a round, with HE standing in for shrapnel (graze HE before the No. 106 fuze cratered more
-# than it cut: [SS98]).
+# Wire cut by shells (belts of a kind only), m2 of belt made passable per round (docs/42 §4.1).
+# [SS98] asks for ~6 rounds of 18-pdr SHRAPNEL a yard of front at 1800 yd to cut a ~10-yd belt:
+# ~1.4 m2 a round (A, the June 1916 notes; SS 139 App. IV: 7 1/2 rounds a yard). That is
+# shrapnel's rate; until 2026-12-12 this pack gave it to "18-pdr HE" (docs/38 §14.1 row 10). HE
+# of 1916, on graze or with the No. 100 delay fuze, before the instantaneous No. 106 of 1917:
+# "Experiments with H.E., whether burst on graze or with No. 100 delay action fuse, have given
+# practically no effect" (June 1916 notes, AWM RCDIG0000613, A-); "comparatively valueless for
+# wire-cutting" (History of the Ministry of Munitions X pt II p. 5, B). The pack has no shrapnel
+# munition: when one is added, list it here at 1.4 (A). With the No. 106 (a 1917 pack): ~1.0,
+# the French 75 instantaneous rate as proxy (D; docs/42 §4.1).
 [[shell_cut]]
 munition = "18-pdr HE"
-area_m2 = { value = 1.4, unit = "m2", grade = "C", source = "[SS98]: 6 rounds a yard of front at 1800 yd for a ~10-yd belt (docs/20 §2)" }
+area_m2 = { value = 0.1, unit = "m2", grade = "D", source = "docs/42 §4.1: 0-0.2 m2 a round for 18-pdr HE before the No. 106 fuze, from 'practically no effect' (June 1916 notes, Monash papers AWM RCDIG0000613) and 'comparatively valueless' (Hist. Min. Munitions X pt II p. 5); was 1.4, the shrapnel rate of [SS98]" }

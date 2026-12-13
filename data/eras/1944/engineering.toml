@@ -125,7 +125,7 @@ name = "Bangalore torpedo"
 kind = "bangalore"
 section_m = { value = 1.52, unit = "m", grade = "B", source = "[OSI]: 5-ft sections" }
 sections = 2
-gap_m = { value = 3.5, unit = "m", grade = "B", source = "FM 5-250 via Wikipedia: clears a gap 3-4 m wide in wire" }
+gap_m = { value = 3.5, unit = "m", grade = "B", source = "FM 5-250 via Wikipedia: clears a gap 3-4 m wide in wire; FM 5-25 (1959) para 17: 10-15 ft; checked by the line-charge law (Pionierdienst aller Waffen 1936: ~3 kg/m, a 3-5 m lane): 8.2 kg over 3.04 m = 2.7 kg/m gives 2 x sqrt(2.7 / 0.75) = 3.8 m (docs/20 §10)" }
 place_s = { value = 40.0, unit = "s", grade = "D", source = "pushing a pre-assembled torpedo under the wire from the prone and fitting the igniter (estimate; no figure found)" }
 fuse_s = { value = 15.0, unit = "s", grade = "D", source = "friction igniter and a short time fuse (estimate; delay unverified)" }
 mine_clear_m = { value = 1.0, unit = "m", grade = "D", source = "pressure mines under or just beside the charge go off (qualitative, Wikipedia); it does not clear a lane reliably" }
@@ -138,7 +138,15 @@ mass_kg = { value = 11.8, unit = "kg", grade = "B", source = "[OSI]: 2 x 13 lb" 
 name = "SCR-625 mine detector"
 kind = "detector"
 lane_m = { value = 1.5, unit = "m", grade = "B", source = "[TTT] enemy mine clearance: one detector and one neutraliser to a 5-ft lane" }
-speed_mps = { value = 0.04, unit = "m/s", grade = "D", source = "100-200 m2/h for a detector team (IEEE Spectrum on the Polish detector, C/D) over a 1.5 m lane: 0.02-0.04 m/s" }
+# The lane is a task of the party (docs/20 §10): area per man-hour of the whole party (operator,
+# prodders, markers, lifters, NCO), up to party_max men at it. Before 2026-12-12: speed_mps 0.04
+# for one man (216 m2/h, D): 20 times the manual's party rate.
+m2_per_man_h = { value = 11.0, unit = "m2/man-h", grade = "B", source = "FM 5-34 (1962) Table 19 p. 70: 'Location by detector, assisted by probing' 27-33 man-h per 100 m of a 3.65 m lane: 11-13.5 m2/man-h (9.3 for a 23 m lane); 'average conditions of visibility and moderate enemy activity'. A for 1962, B for 1944 (docs/42 §26)" }
+# party_max: FM 5-31 (1943) para 43.12: "The basic prodding party consists of one noncommissioned
+# officer, eight prodders who also mark mines found, and two lifters" (A); for a detector party
+# the same size is taken (C).
+party_max = 11
+night_factor = { value = 0.67, unit = "1", grade = "C", source = "FM 5-35 (1941) Table XCI p. 209: 'Night work is two-thirds as effective as day work' (digging); FM 5-34 (1962): +50 % labour at night (clearing, entrenching); applied to lane clearing by analogy (docs/42 §26.3)" }
 p_metal = { value = 0.95, unit = "1", grade = "D", source = "estimate: a careful sweep finds nearly every metal-cased mine in its lane (rated to 24 in for an AT mine, 6-12 in in practice); misses in wet or iron-strewn ground" }
 p_other = { value = 0.05, unit = "1", grade = "C", source = "wooden and glass mines (Schu-mine, Glasmine) carried too little metal for the SCR-625" }
 lift_s = { value = 60.0, unit = "s", grade = "D", source = "mark it, probe round it, lift or blow it in place (estimate)" }
@@ -148,7 +156,10 @@ mass_kg = { value = 3.4, unit = "kg", grade = "C", source = "7.5 lb as carried (
 name = "probe"
 kind = "probe"
 lane_m = { value = 0.9, unit = "m", grade = "B", source = "[TTT]: German probing lanes 3 ft wide" }
-speed_mps = { value = 0.02, unit = "m/s", grade = "D", source = "prone, a probe every few inches at a shallow angle: about a metre a minute (estimate)" }
+# Before 2026-12-12: speed_mps 0.02 for one man (65 m2/h, D): 13 times the manual's party rate.
+m2_per_man_h = { value = 5.0, unit = "m2/man-h", grade = "B", source = "FM 5-34 (1962) Table 19 p. 70: 'Location by probing' 16-22 man-h per 100 m of a 1 m footpath: 4.5-6.3 m2/man-h (38-44 man-h for a 3.65 m lane: 8.3-9.6); FM 5-31 (1943) para 43.04: 'Prodding ... is slow'. A for 1962, B for 1944 (docs/42 §26)" }
+party_max = 11  # FM 5-31 (1943) para 43.12, the basic prodding party (A)
+night_factor = { value = 0.67, unit = "1", grade = "C", source = "as the detector's" }
 p_find = { value = 0.95, unit = "1", grade = "D", source = "estimate: probing finds wooden mines too" }
 lift_s = { value = 60.0, unit = "s", grade = "D", source = "estimate" }
 mass_kg = { value = 0.5, unit = "kg", grade = "D", source = "a probe (the US had none issued: a bayonet)" }
@@ -159,10 +170,16 @@ kind = "tape"
 mass_kg = { value = 2.0, unit = "kg", grade = "D", source = "a roll of white tape and pickets for a lane, estimate" }
 
 # ------------------------------------------------------------------ wire cut by area fire
+# m2 of belt made passable per round (docs/42 §4.1). No 1944 rate was found: "The wire cutting
+# effectiveness of shell is poor. The employment of artillery fire to breach wire requires
+# extravagant use of ammunition" (FM 6-40, 1945, par. 18, A, no figure). The nearest measured
+# rates are the French instantaneous-fuzed HE of 1917 (General Notes on the Use of Artillery, AWC
+# Doc. 696, Table I): 75 mm 0.6-1.25 m2 a round, 155 mm 2.1-5.0. A 105 mm (2.2 kg filling) lies
+# between. Until 2026-12-12: 8.0 and 7.0, "scaled from the 18-pdr figure", which was shrapnel's.
 [[shell_cut]]
 munition = "105 mm HE M1"
-area_m2 = { value = 8.0, unit = "m2", grade = "D", source = "ground of wire one 105 mm superquick burst clears; scaled from the 18-pdr figure of the 1916 pack by the charge (estimate)" }
+area_m2 = { value = 1.5, unit = "m2", grade = "D", source = "between the French 75 (0.6-1.25) and 155 (2.1-5.0) instantaneous HE of 1917 (AWC Doc. 696 Table I p. 42; docs/42 §4.1); FM 6-40 (1945) par. 18: 'poor'" }
 
 [[shell_cut]]
 munition = "10.5 cm FH 18 HE"
-area_m2 = { value = 7.0, unit = "m2", grade = "D", source = "as the US 105 mm, a smaller filling (estimate)" }
+area_m2 = { value = 1.5, unit = "m2", grade = "D", source = "as the US 105 mm (a like filling, 2.3 kg)" }

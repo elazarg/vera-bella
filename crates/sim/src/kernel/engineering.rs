@@ -16,7 +16,7 @@ use rb_core::ports::{Hit, Stimulus};
 use rb_core::body::Mechanism;
 use rb_core::world::{Sound, SoundKind};
 use rb_core::{PersonId, Rng, Time, World, V2};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Ground a man presumes mined round a mine he saw or heard go off, or found: radius, m (grade D:
 /// German fields laid mines 3-10 yd apart in rows 5-10 yd apart (TTT, El Alamein minefields), so
@@ -58,6 +58,18 @@ const CLEAR_AHEAD_M: f64 = 1.2;
 /// A mined vehicle: chance one crewman is wounded (docs/13 §8: crew casualties rare, ~0.1-0.3
 /// per mine hit; grade C/D).
 const CREW_HIT_P: f64 = 0.2;
+/// Engineers within this of a lane being cleared, idle and staying, are its party (markers,
+/// lifters, relief; FM 5-31 1943 para 43.12: "one noncommissioned officer, eight prodders who
+/// also mark mines found, and two lifters"), m (grade D).
+const PARTY_M: f64 = 15.0;
+/// Engineers of the clearing man's own unit count in its party within this of the lane (they
+/// wait at their places in the unit's file or line for the lane, as relief, markers and
+/// lifters), m (grade D: a file of ten at 3-4 m is 30-40 m long).
+const PARTY_UNIT_M: f64 = 50.0;
+/// Ambient light (fraction of daylight) at and below which work goes at its night factor: full
+/// moonlight (rb-senses LIGHT_MOON) or darker; full day rate from `DAY_LIGHT`, linear between
+/// (grade D for the interpolation).
+const NIGHT_LIGHT: f64 = 0.125;
 /// Perception of engineering cues every this many ticks (1 s at 0.1 s ticks).
 const CUE_TICKS: u64 = 10;
 
@@ -78,6 +90,9 @@ pub struct EngState {
     bursts: Vec<(Time, usize, PersonId)>,
     /// Fields each side is known to believe in (for the log), [field][side].
     known: Vec<[bool; 4]>,
+    /// Depth of a belt of a kind cut by shells so far, m, per strip of front one gap wide
+    /// (key: belt << 32 | strip index), and strips already opened (`shell_cut`).
+    shell_cut_m: HashMap<u64, f64>,
 }
 
 impl EngState {
@@ -147,10 +162,18 @@ impl Sim {
                 }
                 return v
             }
-            Some(Work::Clear { tool, detector, lift_until, .. }) => {
+            Some(Work::Clear { start, tool, lift_until, .. }) => {
                 if lift_until > t { return 0.0 }
-                let speed = tool.map(|k| e.tools[k as usize].kind).map_or(PROBE_MPS, |k| match k { ToolKind::Detector { speed_mps, .. } | ToolKind::Probe { speed_mps, .. } => speed_mps.v(), _ => PROBE_MPS });
-                let _ = detector;
+                // the lane goes forward at the party's area rate (docs/20 §10): a tool's, or a
+                // man's bayonet (no tool: alone)
+                let light = self.w.light.ambient;
+                let speed = match tool.map(|k| e.tools[k as usize].kind) {
+                    Some(ToolKind::Detector { lane_m, work, .. } | ToolKind::Probe { lane_m, work, .. }) => {
+                        let men = if work.party_max > 1 { self.lane_party(i, start, pos, work.party_max) } else { 1 };
+                        work.lane_mps(lane_m.v(), men, light, NIGHT_LIGHT, DAY_LIGHT)
+                    }
+                    _ => PROBE.lane_mps(PROBE_LANE_M, 1, light, NIGHT_LIGHT, DAY_LIGHT),
+                };
                 v = v.min(speed);
             }
             Some(Work::Place { .. } | Work::Reprime { .. }) => return 0.0,
@@ -161,6 +184,24 @@ impl Sim {
             if let Some(cap) = tr.obstacle_speed(pos).or_else(|| tr.obstacle_speed(pos + dir * (v * dt))) { v = v.min(cap); }
         }
         v
+    }
+
+    /// The party at man `i`'s lane (docs/20 §11): himself and the able engineers of his side
+    /// within `PARTY_M` of the lane cleared so far (from `start` to `pos`), or within
+    /// `PARTY_UNIT_M` of it if of his own unit, who have no engineer work of their own and are
+    /// not going anywhere (the markers, lifters and relief of the manuals' lane party, FM 5-31
+    /// 1943 para 43.12), at most `max`.
+    fn lane_party(&self, i: usize, start: V2, pos: V2, max: u32) -> u32 {
+        let me = &self.w.persons[i];
+        let mut n = 1u32;
+        for (j, p) in self.w.persons.iter().enumerate() {
+            if n >= max { break }
+            if j == i || p.side != me.side || !p.can_act() || p.is_casualty() || !p.billet.traits().engineer { continue }
+            if self.w.eng.work.get(j).copied().flatten().is_some() || p.move_to.is_some_and(|m| m.dist(p.pos) > 1.0) { continue }
+            let reach = if p.unit == me.unit { PARTY_UNIT_M } else { PARTY_M };
+            if rb_core::geom::point_segment(p.pos, start, pos).0 <= reach { n += 1; }
+        }
+        n
     }
 
     /// An engineer act (`Act::Engineer`): checked, then begun.
@@ -374,7 +415,12 @@ impl Sim {
                         Some(ToolKind::Probe { lane_m, p_find, lift_s, .. }) => (lane_m.v(), p_find.v(), p_find.v(), lift_s.v()),
                         _ => (PROBE_LANE_M, PROBE_FIND_P, PROBE_FIND_P, PROBE_LIFT_S),
                     };
+                    // the party's lifters take what the prodder finds and marks (FM 5-31 1943 para
+                    // 43.12): the lift is inside the party rate; a man alone lifts it himself
+                    // (docs/42 §26.4 rule 3)
+                    let party_max = match tool.map(|k| self.w.eng.tools[k as usize].kind) { Some(ToolKind::Detector { work, .. } | ToolKind::Probe { work, .. }) => work.party_max, _ => 1 };
                     let pos = self.w.persons[i].pos;
+                    let alone = party_max <= 1 || self.lane_party(i, start, pos, 2) < 2;
                     let dir = (to - start).norm();
                     let ahead = pos + dir * CLEAR_AHEAD_M;
                     for m in 0..self.w.eng.mines.len() {
@@ -388,7 +434,7 @@ impl Sim {
                             self.w.eng.mines[m].state = MineState::Lifted;
                             self.w.eng.log.push(EngLog::MineFound { t, at: mi.pos, who });
                             self.w.eng.summary.mines_found += 1;
-                            if let Some(Work::Clear { lift_until, .. }) = self.w.eng.work[i].as_mut() { *lift_until = t + lift_s; }
+                            if alone { if let Some(Work::Clear { lift_until, .. }) = self.w.eng.work[i].as_mut() { *lift_until = t + lift_s; } }
                             let at_only = self.w.eng.fields.get(mi.field as usize).is_some_and(|f| f.at_only);
                             let b = &mut self.w.persons[i].belief;
                             if !b.mines.iter().any(|x| x.covers(mi.pos)) { b.mines.push(MineMark { a: mi.pos, b: mi.pos, half_w: SUSPECT_M, at: t, cue: MineCue::Found, at_only }); }
@@ -443,20 +489,32 @@ impl Sim {
     }
 
     /// A round of area fire bursting at `at` (`area_fire`): in a plain belt it cuts a gap `gap`
-    /// m wide (as before); in a belt of a kind, with the chance that its munition cuts a lane
-    /// through the whole depth: the ground of wire one round cuts (`[[shell_cut]] area_m2`) over
-    /// the lane's area (`gap` × depth). A munition not listed cuts with every round.
-    pub(super) fn shell_cut(&mut self, at: V2, gap: f64, munition: &str, rng: &mut Rng) {
+    /// m wide (as before). In a belt of a kind its cuts add up: the belt is taken as strips of
+    /// front `gap` wide, and each round bursting in a strip cuts `[[shell_cut]] area_m2` / `gap`
+    /// metres of its depth; when the cuts in a strip reach the belt's depth, a lane `gap` wide
+    /// opens there. So a munition's rate is a rate of rounds per metre of front, as the sources
+    /// state it ([SS98]: "6 rounds a yard of front" of shrapnel for a belt ~10 yd deep), and a
+    /// rate near nil gives no lane however many rounds fall (docs/42 §4.1; docs/20 §14). Before
+    /// 2026-12-13 every round opened a whole lane with the chance area / (gap × depth), which
+    /// gave lanes from scattered rounds the sources say cut nothing (X2). A munition not listed
+    /// cuts with every round.
+    pub(super) fn shell_cut(&mut self, at: V2, gap: f64, munition: &str, _rng: &mut Rng) {
         let area = self.w.eng.shell_cut.iter().find(|(m, _)| *m == munition).map(|(_, p)| p.v());
         let kinded = self.w.terrain.obstacles.iter().any(|o| o.wire.is_some() && o.covers(at) && !o.in_gap(at));
         let (true, Some(area)) = (self.eng.on && kinded, area) else { self.w.terrain.cut_obstacles(at, gap); return };
         let belts: Vec<usize> = self.w.terrain.obstacles.iter().enumerate().filter(|(_, o)| o.covers(at) && !o.in_gap(at)).map(|(k, _)| k).collect();
+        let gap = gap.max(0.1);
         for b in belts {
             let o = &self.w.terrain.obstacles[b];
-            let p = if o.wire.is_some() { (area / (gap * o.depth_m.max(0.1))).min(1.0) } else { 1.0 };
-            if p < 1.0 && !rng.chance(p) { continue }
             let along = o.frame(at).0;
-            self.open_gap(b, along, gap, "shell");
+            if o.wire.is_none() { self.open_gap(b, along, gap, "shell"); continue }
+            let depth = o.depth_m.max(0.1);
+            let strip = (along / gap).floor();
+            let k = (b as u64) << 32 | (strip as i64 as u32) as u64;
+            let cut = self.eng.shell_cut_m.entry(k).or_insert(0.0);
+            if *cut >= depth { continue }
+            *cut += area / gap;
+            if *cut >= depth { self.open_gap(b, (strip + 0.5) * gap, gap, "shell"); }
         }
     }
 
@@ -726,11 +784,21 @@ impl Sim {
     }
 }
 
-/// A man probing with his bayonet (no probe issued): speed along the lane, m/s; the lane's
-/// width, m; the chance he finds a mine in it; the time to mark it, s (grade D: FM 5-31, 1943,
-/// teaches every soldier to probe at a shallow angle every few inches; WWII accounts put a probed
-/// lane at a few metres a minute; TTT on German practice: 3-ft probed lanes).
-pub const PROBE_MPS: f64 = 0.03;
+/// A man probing with his bayonet (no probe issued): the rate of a probed footpath, m² per
+/// man-hour (FM 5-34, 1962, Table 19: 16-22 man-hours per 100 m of a 1 m footpath "by probing",
+/// "average conditions of visibility and moderate enemy activity": 4.5-6.3 m²/man-h; grade A for
+/// 1962, B for the WWII packs; docs/42 §26), alone (a party of one), and two-thirds of it in the
+/// dark (FM 5-35, 1941, Table XCI: "Night work is two-thirds as effective as day work"; FM 5-34,
+/// 1962: +50 % labour at night; grade C for clearing, by analogy with digging and clearing
+/// brush). Before 2026-12-12 this was 0.03 m/s over 0.9 m (97 m²/h, D): 19 times the manual.
+/// The lane's width, m; the chance he finds a mine in it; the time to mark it, s (grade D: FM
+/// 5-31, 1943, teaches every soldier to probe at a shallow angle every few inches; TTT on German
+/// practice: 3-ft probed lanes).
+pub const PROBE: TaskRate = TaskRate {
+    m2_per_man_h: rb_core::data::Param::new(5.0, "m2/man-h", rb_core::data::Grade::B, "FM 5-34 (1962) Table 19 p. 70: footpath by probing 16-22 man-h per 100 m (docs/42 §26)"),
+    party_max: 1,
+    night_factor: rb_core::data::Param::new(0.67, "1", rb_core::data::Grade::C, "FM 5-35 (1941) Table XCI p. 209 (digging); FM 5-34 (1962) pp. 79-80 (+50 % labour at night)"),
+};
 pub const PROBE_LANE_M: f64 = 0.9;
 pub const PROBE_FIND_P: f64 = 0.9;
 pub const PROBE_LIFT_S: f64 = 30.0;

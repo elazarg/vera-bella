@@ -153,14 +153,33 @@ pub enum ToolKind {
     /// dud igniter or a fuse gone out); then a man crawls back to it and fits a new igniter
     /// (`reprime_s`), and it fires `fuse_s` after that.
     Bangalore { section_m: Param, sections: u32, gap_m: Param, place_s: Param, fuse_s: Param, mine_clear_m: Param, munition: &'static str, misfire_p: Param, reprime_s: Param },
-    /// A mine detector: sweeps a lane `lane_m` wide at `speed_mps`, finding a metal mine with
-    /// chance `p_metal` (`p_other` a wooden or glass one); `lift_s` to mark or lift each find.
-    Detector { lane_m: Param, speed_mps: Param, p_metal: Param, p_other: Param, lift_s: Param },
-    /// A probe (prodder, bayonet): a lane `lane_m` wide, prone, at `speed_mps`, finding a mine
-    /// with chance `p_find`, `lift_s` for each.
-    Probe { lane_m: Param, speed_mps: Param, p_find: Param, lift_s: Param },
+    /// A mine detector: sweeps a lane `lane_m` wide, finding a metal mine with chance `p_metal`
+    /// (`p_other` a wooden or glass one); `lift_s` to mark or lift each find. The lane goes
+    /// forward as a task (docs/20 §10): `work.m2_per_man_h` of lane per man-hour of the party
+    /// at it (up to `work.party_max` men), times `work.night_factor` in the dark.
+    Detector { lane_m: Param, work: TaskRate, p_metal: Param, p_other: Param, lift_s: Param },
+    /// A probe (prodder, bayonet): a lane `lane_m` wide, prone, at the task rate `work`,
+    /// finding a mine with chance `p_find`, `lift_s` for each.
+    Probe { lane_m: Param, work: TaskRate, p_find: Param, lift_s: Param },
     /// Marking tape (white tape on pickets): a cleared lane is marked, seen by others.
     Tape,
+}
+
+/// The rate of a piece of work done by a party (docs/20 §10, docs/42 §26.4): so much of the
+/// task (m² of lane here) per man-hour of the whole party (its prodders, markers, lifters and
+/// leader together, as the manuals count it), with at most `party_max` men at it at once (the
+/// task's front), and `night_factor` of the day's output in the dark.
+#[derive(Clone, Copy, Debug)]
+pub struct TaskRate { pub m2_per_man_h: Param, pub party_max: u32, pub night_factor: Param }
+impl TaskRate {
+    /// Speed along a lane `lane_m` wide for `men` at it (clamped to 1..=party_max) at ambient
+    /// light `light` (fraction of daylight): night below `dark`, day from `day`, linear between.
+    pub fn lane_mps(&self, lane_m: f64, men: u32, light: f64, dark: f64, day: f64) -> f64 {
+        let n = men.clamp(1, self.party_max.max(1)) as f64;
+        let k = ((light - dark) / (day - dark).max(1e-9)).clamp(0.0, 1.0);
+        let f = self.night_factor.v() + (1.0 - self.night_factor.v()) * k;
+        self.m2_per_man_h.v() * n * f / 3600.0 / lane_m.max(0.1)
+    }
 }
 
 #[derive(Clone, Debug)]

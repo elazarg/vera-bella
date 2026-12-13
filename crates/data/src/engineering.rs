@@ -51,14 +51,23 @@ pub fn load(pack: &'static Pack, munitions: &[&str]) -> Result<Engineering> {
         let keys: &[&str] = match kind {
             "cutters" => &["rate"],
             "bangalore" => &["section_m", "sections", "gap_m", "place_s", "fuse_s", "mine_clear_m", "munition", "misfire_p", "reprime_s"],
-            "detector" => &["lane_m", "speed_mps", "p_metal", "p_other", "lift_s"],
-            "probe" => &["lane_m", "speed_mps", "p_find", "lift_s"],
+            "detector" => &["lane_m", "m2_per_man_h", "party_max", "night_factor", "p_metal", "p_other", "lift_s"],
+            "probe" => &["lane_m", "m2_per_man_h", "party_max", "night_factor", "p_find", "lift_s"],
             "tape" => &[],
             s => return err(format!("{ctx}.kind {s:?}: cutters, bangalore, detector, probe or tape")),
         };
         let mut known = vec!["name", "kind", "mass_kg"];
         known.extend_from_slice(keys);
         read::only(t, &known, &ctx)?;
+        // a lane cleared as a task of the party (docs/20 §10): its area rate per man-hour, the
+        // men who can be at it at once (absent: one), its night factor (absent: none)
+        let work = || -> Result<TaskRate> {
+            Ok(TaskRate {
+                m2_per_man_h: p("m2_per_man_h")?,
+                party_max: if t.get("party_max").is_some() { u32::try_from(read::int(t, "party_max", &ctx)?).ok().filter(|&n| n >= 1).ok_or_else(|| Error(format!("{ctx}.party_max: at least 1")))? } else { 1 },
+                night_factor: if t.get("night_factor").is_some() { p("night_factor")? } else { Param::new(1.0, "1", rb_core::data::Grade::T, "not given: night as day") },
+            })
+        };
         let kind = match kind {
             "cutters" => ToolKind::Cutters { rate: p("rate")? },
             "bangalore" => {
@@ -69,8 +78,8 @@ pub fn load(pack: &'static Pack, munitions: &[&str]) -> Result<Engineering> {
                     misfire_p: if t.get("misfire_p").is_some() { p("misfire_p")? } else { Param::new(0.0, "1", rb_core::data::Grade::T, "not given: never fails") },
                     reprime_s: if t.get("reprime_s").is_some() { p("reprime_s")? } else { Param::new(20.0, "s", rb_core::data::Grade::T, "not given") } }
             }
-            "detector" => ToolKind::Detector { lane_m: p("lane_m")?, speed_mps: p("speed_mps")?, p_metal: p("p_metal")?, p_other: p("p_other")?, lift_s: p("lift_s")? },
-            "probe" => ToolKind::Probe { lane_m: p("lane_m")?, speed_mps: p("speed_mps")?, p_find: p("p_find")?, lift_s: p("lift_s")? },
+            "detector" => ToolKind::Detector { lane_m: p("lane_m")?, work: work()?, p_metal: p("p_metal")?, p_other: p("p_other")?, lift_s: p("lift_s")? },
+            "probe" => ToolKind::Probe { lane_m: p("lane_m")?, work: work()?, p_find: p("p_find")?, lift_s: p("lift_s")? },
             _ => ToolKind::Tape,
         };
         if e.tools.iter().any(|x| x.name == name) { return err(format!("{ctx}: listed twice")) }

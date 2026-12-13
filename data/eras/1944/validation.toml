@@ -528,6 +528,23 @@ grade = "D"
 role = "fitted"
 
 [[band]]
+scenario = "drill-mine-probe-path"
+metric = "first_lane_s"
+label = "drill-mine-probe-path: time for a lane party of 11 to probe a footpath 100 m through a marked field, s"
+lo = 5340.0
+hi = 7340.0
+source = "FM 5-34 (1962) Table 19 p. 70: 16-22 man-hours per 100 m of footpath 'by probing', 'average conditions of visibility and moderate enemy activity' (docs/42 §26.1, §26.5 test 4): the lane of ~102 m (the field and a metre either side) by 11 men, 1.48-2.04 h. B for 1944 (a 1962 manual)"
+grade = "B"
+role = "fitted"  # the pack's probe rate (5 m2 a man-hour) is this table's own number: the drill checks the mechanism (the party, the lane, the lifts), not the rate (X1, 2026-12-12)
+
+# The run must outlast the band's ~2 h: validate it with `--limit 10800` until a drill may have a
+# [[run_limit]] (rb-harness validate::check accepts a drill's band but not its run limit; X2's
+# request to the measures stream, docs/20 §14):
+# [[run_limit]]
+# scenario = "drill-mine-probe-path"
+# limit_s = 10800
+
+[[band]]
 scenario = "drill-mine-blunder"
 metric = "mine_casualties"
 label = "drill-mine-blunder: men hurt by mines walking into an unmarked field"
