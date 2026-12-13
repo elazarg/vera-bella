@@ -1552,7 +1552,7 @@ half hours.
   objective; who digs; the rate of fire by order (§10.9). Not done: lifting fire for one's
   own assault, rear-arm crews in a surrender, the raid's withdrawal, Brécourt's support
   position.
-- **Started 18:15: I7** fire control: the rate of fire by order (a sheet of the manuals'
+- **Started 18:14: I7** fire control: the rate of fire by order (a sheet of the manuals'
   rates first; a leader's fire order sets the rate and may hold fire to a range; behind a
   switch), C2's supply rule repaired (its thresholds as shares of a weapon's own load, after
   a trace confirms the coordinator's reading of the tank battles), ammunition levelled at a
