@@ -1043,3 +1043,141 @@ for a standing man, or for a friend (the friend pass is unchanged). Unit test
 On, from G5's measure on one binary (docs/57 §5: 16 of 28 bands either way; La Fière's first
 round 155 -> 113 m and the Valley's nearest perforation 601 -> 283 m toward their bands;
 Singling's mediums lost 2.25 -> 3.50 away, inside its band).
+
+### 11.5 Measured (O4)
+
+One binary for the columns (candidate `3d35a44`: the code of §11.1-§11.3 with every new switch
+off, on a05f8f5), packs staged from it with switches set in the staged `[params]` only
+(G5's `stage.py`); `ROUSE_WINDOW_S` 120 s set in the staged pack where READINESS_ROUSE is on.
+Columns: **base** (as HEAD), **O3** (READINESS, IDENT_BY_LIGHT, IDENT_BY_FRONT), **mine**
+(READINESS, IDENT_BY_LIGHT, IDENT_CHALLENGE, READINESS_ROUSE, IDENT_FRONT_NIGHT,
+NIGHT_EDGE_POSTURE, VEHICLE_LOST_IN_OBSCURANT: everything but the front rule), **all** (O3's three
+and mine). Held out: no band, scenario or number was touched after a run.
+
+- **Identity** (fingerprint state, seed 1, 300 s): O3's 16 scenarios against ed4fcae's binary 13
+  of 16 identical (rbq 7946; maida-1806, ridge-open and little-round-top-1863 differ by N4's pack
+  data of 46c5637, which ed4fcae lacks); against the true parent's binary 6 of 6 identical (rbq
+  8258: those three, quatre-bras-1815-69th, thyrea, lanzerath). Tests rb-core, rb-senses,
+  rb-doctrine pass (rbq 7926).
+- **The vehicle switch on** (B against A, the same code but the default; rbq 8008): 11 of 18
+  identical (raid-1916, lanzerath, drill-dawn-patrol, maida, hedgerow, omaha, bocage, quatre-bras,
+  ridge-open, thyrea, little-round-top); the 7 with clouds, dust or the storm differ (singling,
+  brécourt, la-fière, valley-of-tears, 73 Easting, kommerscheidt, drill-tank-dust), as O2's job 6914.
+
+**drill-surprise-night (1940, 4 runs)**, the first test (its band "time to the first shot
+120-600 s" assumed a challenge):
+
+| band | base | O3 | mine | all |
+|---|---|---|---|---|
+| range of the section's first shot, m [0, 150] | 130 ok | 125 ok | 130 ok | 130 ok |
+| s to the section's first shot [120, 600] | 85 MISS | 87 MISS | 95 MISS | 95 MISS |
+
+The challenge holds the sentries; the first shot is the attackers'. Seed 1 traced (mine): the
+Finnish squad leader shouts "Enemy!" at 1:28 on seeing the standing sentries at the moonlit edge
+(~130 m), "Advance" at 1:32, and the squad's fire pins the sentries at 1:38; the sentries answer
+fire that is now at them (in the fight: no challenge). The band misses because the attack does
+not hold its fire (§11.7), not because the sentries fire.
+
+**drill-open-ground-1879 (4 runs)**, opening range [320, 550] m: base 149 MISS, O3 549 ok, mine
+149 MISS, all 549 ok (by day the new rules do nothing; the front rule is O3's).
+
+**Haukila 1940 (4 runs, 3,600 s)**: every column the same within noise: road taken 0.00 (0.6-1
+MISS), Finnish losses 0.37 / 0.33 / 0.34 / 0.34 (0-0.1 MISS), time NaN (MISS), guns 0 (ok), first
+Soviet shot 139 / 148 / 148 / 148 m (0-150 ok). The Finnish support by fire opens at 3 s: the
+alarm is the attacker's.
+
+**Bénouville 1944 (4 runs)**:
+
+| band | base | O3 | mine | all |
+|---|---|---|---|---|
+| bridge held [0.7, 1] | 0.00 MISS | 0.00 MISS | 0.00 MISS | 0.00 MISS |
+| s to the west end held [300, 900] | 1809 MISS | NaN MISS | NaN MISS | NaN MISS |
+| **s to the first German shot or flare [10, 120]** | 3.25 MISS | 3.25 MISS | **24.62 ok** | **24.62 ok** |
+| British killed [0, 3] | 37.0 | 23.5 | 25.25 | 23.5 (MISS all) |
+| British K+W [3, 12] | 48.5 | 34.5 | 34.75 | 33.0 (MISS all) |
+| K+W per man [0.03, 0.11] | 0.45 | 0.32 | 0.32 | 0.31 (MISS all) |
+| leaders hit in 900 s [2, 4] | 0.25 | 0.25 | 0.50 | 0.50 (MISS all) |
+| 25 Pln reaches its objective, officer fallen [0.8, 1] | 0.00 MISS | 0.00 MISS | **1.00 ok** | **1.00 ok** |
+| 24 Pln / 14 Pln the same | 0.00 / NaN | NaN / 0.00 | NaN / 0.00 | NaN / 0.00 (MISS all) |
+| garrison breaks [0.6, 1] | 0 MISS | 0 MISS | 0 MISS | 0 MISS |
+| prisoners [1, 15] | 3.0 ok | 0.50 MISS | 0.75 MISS | 0.75 MISS |
+| PIAT range, vehicles, bombs | NaN, 0, NaN (MISS all) | | | |
+| German K+W [3, 20] | 14.5 ok | 13.0 ok | 12.25 ok | 12.25 ok |
+| bands met | 2 of 16 | 1 | 3 | 3 |
+
+Seed 1 traced (all): no German fires at a figure for 22 s; a sentry throws a grenade at 22.5 s at
+men he now knows (inside the 19 m of detail by moonlight) and shoots 25 Pln's officer at 3 m at
+27.5 s, the record's Brotheridge. The bridge is still not taken: the assault's own faults
+(I8's traces: sections rushing in place) are not the senses'.
+
+**Merville paths (8 runs, 10,800 s)**: 1 of 3 in every column (no path in 3 h: the parties never
+come within any sentry's sight). Seed 1 carried on to 14,000 s without fidelity switching: base:
+the flak post's first shot at 12,009 s (the prone prodder at ~90 m, docs/56 §5.3); mine: no shot
+by 14,000 s; NIGHT_EDGE_POSTURE alone: none (a prone man is not found beyond 41 m at light
+0.076); IDENT_CHALLENGE with IDENT_BY_LIGHT alone: none (found, not fired on beyond 27 m).
+
+**Rorke's Drift**: not run (day: the night rules are inert by construction, and the close-order
+doctrine does not pass through `Individual::assess`).
+
+**The panel** (1944, 1916, 1973; 4 runs; B = the landed code with every surprise switch off,
+`21aa174`, against C = the same with READINESS, IDENT_BY_LIGHT, IDENT_BY_FRONT, IDENT_CHALLENGE,
+READINESS_ROUSE, IDENT_FRONT_NIGHT and NIGHT_EDGE_POSTURE on in the compiled defaults, `51c8b4f`;
+started 21:31 UTC, ~57 CPU-minutes a side; files ~/.cache/rb-agents/O4/panel-off-B.json,
+panel-on-C.json; the Valley of Tears ran apart as one-seed one-core jobs, seeds 1-4, at the
+coordinator's word): **bands met 27 -> 29 of 46 without the Valley (held-out 9 -> 10 of 18,
+fitted 18 -> 19 of 28); the Valley 4 of 6 either way** (holds 1.00, Israeli tanks out 8.5 -> 7.75,
+Syrian 24.5 -> 25.75, exchange 3.1 -> 3.7; both perforation ranges miss either way). Moves:
+La Fière's first round on a tank 113 -> 42 m (MISS -> ok), Omaha's platoon losses 6.5 -> 6.0 (MISS
+-> ok); away from the bands or toward their edges: Kommerscheidt's median range through German
+armour 277 -> 39 m (MISS both), Singling's US mediums lost 3.25 -> 5.25 (MISS both) and Germans who
+gave up 13.25 -> 5.75 (ok, at the edge), Lanzerath's US frontal losses 3.0 -> 2.25 (MISS both).
+**Attributed** by single switches (one-core seeds 1-4, staged 1944 pack on B): the day moves are
+O3's identification rules, not the challenge: with IDENT_BY_LIGHT and IDENT_BY_FRONT alone
+La Fière 43 m (ok), Singling mediums 5.25 and surrenders 5.75, Kommerscheidt 240 m (ok); with
+IDENT_CHALLENGE alone La Fière 102 m, Singling mediums 2.50 and surrenders 17.75, Kommerscheidt
+183 m (at the band's edge). The night edge alone (NIGHT_EDGE_POSTURE, 1916 staged): raid-1916
+"back out" 0.70 -> 0.40 over 20 seeds (ok -> MISS, ~2 sd), prisoners 8.05 -> 9.25, raiders lost
+0.41 -> 0.39; Flers (4 seeds) KOYLI bombers lost 17.0 -> 15.0 (MISS -> ok, at the edge). Not traced.
+
+### 11.6 What is on by default, and why
+
+- `VEHICLE_LOST_IN_OBSCURANT`: **on** (G5's panel; landed in bec76b6).
+- `IDENT_CHALLENGE`, `IDENT_FRONT_NIGHT`, `READINESS_ROUSE`: **off**. They act only before the
+  fight; they moved the first German shot at Bénouville into its band (3 -> 25 s) and 25 Pln's
+  band with it, and kept the Merville prodder alive, but drill-surprise-night and Haukila stay
+  where they were because the attacker fires first, and no panel was run with them alone. On
+  only with READINESS and IDENT_BY_LIGHT (without the light rule a man's detail is read to 150 m
+  by night and nobody is unknown at 65 m); with IDENT_BY_FRONT only together with
+  IDENT_FRONT_NIGHT.
+- `NIGHT_EDGE_POSTURE`: **off**: sourced and day-inert, but the 1916 raid loses its "back out"
+  band over 20 seeds and the cause is not traced.
+- O3's three: off (O3's call stands; the panel above shows IDENT_BY_LIGHT with IDENT_BY_FRONT
+  move the day tank battles, two toward and two away).
+
+### 11.7 What surprise needs from the attack and the fire order (I8, I9)
+
+The sentry's side now holds its fire at what it cannot name. In every test the surprise is then
+spent by the attacker's own fire: Haukila's support by fire opens at 3 s; the drill's squad
+opens on the standing sentries at ~130 m the moment its leader sees them. Wanted, under the
+attack's own switch: **a surprise attack holds its fire until it is discovered** (fire at it, a
+challenge heard, a flare) **or until the assault position** (the rush distance, I8's RUSH_M 91 m),
+and its support by fire opens on a signal or on discovery, not at H-hour (the night-attack
+chapters of FM 7-10 1944 and FM 21-75 1944 are where to look; O4 did not read them for this:
+its owner should source the rule). FM 21-100 1941 par. 233 already says a patrol fires "only in
+self defense or to give the alarm" (docs/42 §30.4). The order's `trigger` (rb-core `Trigger`) can carry it: the
+support-by-fire task's trigger "on discovery" (the first enemy shot, or the challenge heard by any
+man of the attacking unit). The sentry's challenge is a shout (`Command::Halt` to the figure),
+heard by the attacker as a foe voice: that is the discovery event.
+
+### 11.8 What remains
+
+1. The raid's lost band under NIGHT_EDGE_POSTURE: trace seed pairs (raiders lying prone in the
+   wire unseen longer: does the raid then stay too long?).
+2. Kneeling is 20 % long against the table (0.82 against 0.60-0.67): a posture-specific critical
+   dimension (the kneeling man's silhouette, not his frontal area) if the table is to be met.
+3. A man at rest who is roused does nothing but listen; the record's NCO goes to look. A roused
+   sentry's report to his commander (FM 21-100 par. 223b: "call your commander") is the next rule.
+4. The 1944 doctrine's grenade (`throw` targets) and the pinned man's return fire read
+   `Belief::hostiles` directly: they do not pass the challenge (a figure within throwing range is
+   inside 27 m anyway; noted, not changed).
+5. Time from alarm to a manned post: no source (docs/42 §30.5).
