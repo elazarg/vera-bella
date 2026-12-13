@@ -636,12 +636,12 @@ Pack `390bc` on `classical`; every value set from sources before the first run, 
 
 | ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
 |---|---|---|---|---|---|---|---|
-| P1 | `390bc` weapons.toml "Peltast javelin": 0.35 kg, 22 m/s (the loop), `drag = "form"` Cd 1.3 on 18 mm, `aim = "elevation"` | no thrown weapon in classical | D (from B) / B (Cd) | docs/42 §28.1/§28.4: KLEJ ranges 31.7 / 49.2 m, Šmihel heads as cited, Polybius 6.22, SEO Fig. 10a | sources, before the first run | 390bc | sourced |
-| P2 | "Peltast javelin" dispersion 50 mrad, reload 3.5 s; javelins carried 3 (1 + 2 spare) | — | D (from B) / B / C | MILKS Table 2 (25 % at 10-15 m, 17 % at 20 m: derived); JUNK p. 190; docs/42 §28.4 (2-5), KON pp. 100, 109 (1-2) | sources | 390bc | sourced (re-use of thrown javelins not expressible: docs/54 §2.4) |
-| P3 | `390bc` `[protection.*]`: corslet dropped; aspis, aspis_lower, helmet, greaves restated with `armies = ["sparta", "athens"]`; pelta (peltasts) 0.6 / 60 J / 2 kg | classical corslet 0.6 / 60-70 J worn by every man | B (no corslet) / D (pelta) | KON p. 109; the pelta an estimate (Bertosa 2014 not reached) | sources | 390bc | sourced |
-| P4 | `390bc` doctrine peltast (child of classical:hoplite): open/max range 40/50 m, fire interval 3.5-6 s, fire_at_will_m 40, quick_m_s 2.5, reform_quiet_s 10; skirmish screen_m 100, interval_m 3, fire_m 40, retire_m 25, bound_m 50, commit never | the hoplite has no missile and no skirmish drill | D (orders A) | XEN 4.5.13, 4.5.15 (the orders); KLEJ (range) | sources | 390bc | sourced |
-| P5 | `390bc` formed: mora 576 in 4 lochoi; peltasts 1,500 (15 x 100, 14 in the chain), the slice's 500 + 100; Callias 600 | — | A / B / D | XEN 4.5.12; Sekunda as cited by BMCR; KON n. 52, pp. 94-95 | sources | 390bc | sourced |
-| P6 | `lechaeum-mora` knobs: ground formula from the SRTM profile, sea 1.0 / 2.5 m deep, chain 40 m off the path, the cut (600 s, 750 m of chain, no Callias) | scenario | D | docs/43 §8.3; docs/54 §3 (cost) | sources, cost | lechaeum-mora | sourced |
+| A1 | `390bc` weapons.toml "Peltast javelin": 0.35 kg, 22 m/s (the loop), `drag = "form"` Cd 1.3 on 18 mm, `aim = "elevation"` | no thrown weapon in classical | D (from B) / B (Cd) | docs/42 §28.1/§28.4: KLEJ ranges 31.7 / 49.2 m, Šmihel heads as cited, Polybius 6.22, SEO Fig. 10a | sources, before the first run | 390bc | sourced |
+| A2 | "Peltast javelin" dispersion 50 mrad, reload 3.5 s; javelins carried 3 (1 + 2 spare) | — | D (from B) / B / C | MILKS Table 2 (25 % at 10-15 m, 17 % at 20 m: derived); JUNK p. 190; docs/42 §28.4 (2-5), KON pp. 100, 109 (1-2) | sources | 390bc | sourced (re-use of thrown javelins not expressible: docs/54 §2.4) |
+| A3 | `390bc` `[protection.*]`: corslet dropped; aspis, aspis_lower, helmet, greaves restated with `armies = ["sparta", "athens"]`; pelta (peltasts) 0.6 / 60 J / 2 kg | classical corslet 0.6 / 60-70 J worn by every man | B (no corslet) / D (pelta) | KON p. 109; the pelta an estimate (Bertosa 2014 not reached) | sources | 390bc | sourced |
+| A4 | `390bc` doctrine peltast (child of classical:hoplite): open/max range 40/50 m, fire interval 3.5-6 s, fire_at_will_m 40, quick_m_s 2.5, reform_quiet_s 10; skirmish screen_m 100, interval_m 3, fire_m 40, retire_m 25, bound_m 50, commit never | the hoplite has no missile and no skirmish drill | D (orders A) | XEN 4.5.13, 4.5.15 (the orders); KLEJ (range) | sources | 390bc | sourced |
+| A5 | `390bc` formed: mora 576 in 4 lochoi; peltasts 1,500 (15 x 100, 14 in the chain), the slice's 500 + 100; Callias 600 | — | A / B / D | XEN 4.5.12; Sekunda as cited by BMCR; KON n. 52, pp. 94-95 | sources | 390bc | sourced |
+| A6 | `lechaeum-mora` knobs: ground formula from the SRTM profile, sea 1.0 / 2.5 m deep, chain 40 m off the path, the cut (600 s, 750 m of chain, no Callias) | scenario | D | docs/43 §8.3; docs/54 §3 (cost) | sources, cost | lechaeum-mora | sourced |
 
 
 ### 8o. Suppression by fire that does not hit (U1, U2; docs/50)
@@ -677,9 +677,9 @@ H16); D4 added W11-W13 suspect (fits written with `fit_on`: the Israeli `ap_min_
 Confederate pace, the napoleonic `cover_losses`), W14 sourced, W15 general; I6 added I28, I32,
 I34 queued and I29-I31, I33 general; X2 E1-E9 (seven sourced, two general); C2 L1-L5 queued, L6
 general, L7 sourced; E13 and E16 B1-B14 (eleven sourced, B7, B9, B11 suspect); E15 R1-R8 (R1,
-R2, R6 suspect, R4 queued); E14 P1-P6 sourced; U2 P1-P10 (SUPP_LAW queued, the rest sourced;
-**its IDs P1-P6 collide with E14's**: one of the two should renumber, the counting tool does not
-see the collision); N3 left N27 and N29 without a state word (they read "on in classical ...":
+R2, R6 suspect, R4 queued); E14 A1-A6 sourced; U2 P1-P10 (SUPP_LAW queued, the rest sourced;
+E14's rows were P1-P6 too, the same IDs: renumbered A1-A6, a letter no row used, by T5 on
+2026-12-13, docs/38 §16); N3 left N27 and N29 without a state word (they read "on in classical ...":
 queued by the rule of §2, on in one pack, built on the ridge). This pass adds M1 (queued) and M2
 (suspect).
 
