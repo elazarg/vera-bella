@@ -23,12 +23,14 @@ thread_local! {
     static RUN: RefCell<Option<Run>> = const { RefCell::new(None) };
 }
 
-#[no_mangle]
+// The exports keep their plain names only in the WebAssembly build: in a native build (cargo
+// test compiles this example too) a plain `open` or `clock` would stand in for the C library's.
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn reserve_input(size: usize) -> *mut u8 {
     INPUT.with_borrow_mut(|b| { b.resize(size, 0); b.as_mut_ptr() })
 }
 
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn output_len() -> usize { OUTPUT.with_borrow(String::len) }
 
 fn output(s: String) -> *const u8 {
@@ -40,7 +42,7 @@ fn files(it: &mut impl Iterator<Item = &'static str>) -> rb_data::PackFiles {
     Vec::from_iter((0..n).map(|_| (it.next().unwrap(), it.next().unwrap()))).leak()
 }
 
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn start(seed: u32, limit: u32) -> *const u8 {
     rb_sim::kernel::par::with_threads(1, || {
         assert!(RUN.with_borrow(Option::is_none));
@@ -71,12 +73,12 @@ pub extern "C" fn start(seed: u32, limit: u32) -> *const u8 {
     })
 }
 
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn tick_count() -> u32 {
     RUN.with_borrow(|r| r.as_ref().unwrap().sim.w.tick as u32)
 }
 
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn sample(step: bool) -> *const u8 {
     rb_sim::kernel::par::with_threads(1, || RUN.with_borrow_mut(|slot| {
         let r = slot.as_mut().unwrap();
@@ -171,7 +173,7 @@ fn report_panics() {
 }
 
 /// What the last panic said ("" if none): the instance is unusable after one.
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn failure() -> *const u8 { output(FAILURE.with_borrow(String::clone)) }
 
 /// Read the input: the pack's id, the arguments (their number, then each), the packs (their
@@ -200,7 +202,7 @@ fn load() -> (&'static rb_data::Pack, Vec<String>) {
 }
 
 /// The gallery's runs of the pack given (`rb_harness::cmd::gallery::shelf_json`).
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn shelf() -> *const u8 {
     let (pack, _) = load();
     let (scenarios, errors) = rb_sim::scenario::of_pack(pack);
@@ -210,7 +212,7 @@ pub extern "C" fn shelf() -> *const u8 {
 
 /// Begin the run the arguments name (as `rb replay` takes them), with its first sample taken
 /// at the start. Returns what the host needs to know of it.
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn open() -> *const u8 {
     rb_sim::kernel::par::with_threads(1, || {
         assert!(LIVE.with_borrow(Option::is_none));
@@ -232,7 +234,7 @@ pub extern "C" fn open() -> *const u8 {
 }
 
 /// Simulate up to `seconds` more. 1 once the run has ended, else 0.
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn advance(seconds: u32) -> u32 {
     rb_sim::kernel::par::with_threads(1, || LIVE.with_borrow_mut(|slot| {
         let r = slot.as_mut().unwrap();
@@ -249,23 +251,23 @@ pub extern "C" fn advance(seconds: u32) -> u32 {
 }
 
 /// The simulation's time, s.
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn clock() -> f64 { LIVE.with_borrow(|r| r.as_ref().unwrap().sim.w.t) }
 
 /// The simulation's tick (a restored copy is checked against it).
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn ticks() -> u32 { LIVE.with_borrow(|r| r.as_ref().unwrap().sim.w.tick as u32) }
 
 /// Where the recorder's window begins, s.
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn window() -> f64 { LIVE.with_borrow(|r| r.as_ref().unwrap().window) }
 
 /// Roughly the bytes the recorder holds for its window.
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn held() -> usize { LIVE.with_borrow(|r| r.as_ref().unwrap().recorder.held()) }
 
 /// The replay document of the window so far (render/SCHEMA.md), the recording left as it is.
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn emit() -> *const u8 {
     LIVE.with_borrow(|r| {
         let r = r.as_ref().unwrap();
@@ -274,7 +276,7 @@ pub extern "C" fn emit() -> *const u8 {
 }
 
 /// Begin a new window at the current time.
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn restart() {
     LIVE.with_borrow_mut(|slot| {
         let r = slot.as_mut().unwrap();
@@ -284,7 +286,7 @@ pub extern "C" fn restart() {
 }
 
 /// The run's outcome, duration and sides, as its gallery entry gives them, once it has ended.
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn result() -> *const u8 {
     LIVE.with_borrow(|r| {
         let r = r.as_ref().unwrap();
