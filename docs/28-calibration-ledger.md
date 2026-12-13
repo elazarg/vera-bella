@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 75 |
-| sourced | 104 |
-| queued | 49 |
+| general | 76 |
+| sourced | 105 |
+| queued | 54 |
 | suspect | 36 |
-| **total** | **264** |
+| **total** | **271** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 85 of 264.)
+Queued and suspect together: 90 of 271.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -580,6 +580,18 @@ not listed is inherited from 1944 with its rows.
 | E7 | 1944 `[[shell_cut]] 105 mm HE M1`, `10.5 cm FH 18 HE` `area_m2` | 8.0 / 7.0 -> 1.5 m² a round | D | French 1917 instantaneous HE 75 mm 0.6-1.25, 155 mm 2.1-5.0 (AWC Doc. 696 T.I); FM 6-40 (1945) par. 18 "poor" | sources | 1944 | sourced (D) |
 | E8 | rb-sim `shell_cut`: cuts in a belt of a kind add up per strip of front one gap wide; a lane opens when they reach the depth (was a whole lane per round with chance area / (gap × depth)) | rule | A (form) | [SS98] "6 rounds a yard of front" (a rate per front); docs/42 §4.1 "practically no effect" | drill-wire-shelling-1916 (held out; the form, not a number) | packs with `[[shell_cut]]` (1916, 1944) | general |
 | E9 | 1916 `[[tool]] Bangalore` `gap_m` | 3.0 -> 3.1 m | C | the line-charge law L/m = W²·c·d (PDAW-36 para 76, p. 105: ~3 kg/m opens 3-5 m) for 1.85 kg/m | sources | 1916 | sourced (C) |
+
+### 8n. Ammunition in the firing line (C2, 2026-12-13; docs/53 §2)
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| L1 | rb-doctrine `supply`: a man at `refill_below` of his first load takes a casualty's rounds within 2.5 m (goes `gather_m` for one in a quiet moment); at `level_below`, in a lull, levels with a comrade | 0.5, 15 m; 0.25 | A (practice) / D (numbers) | IDR 1911 ¶550; FM 7-10 1949 ¶48; OR 27/1 pp. 249, 603, 624 (docs/42 §25.2) | drill-ammo-hold (training field); none fitted | off: no pack has `[doctrine.<id>.supply]` | queued: docs/53 §4.3 |
+| L2 | `[doctrine.<id>.supply] take_s` | 30 s | D | docs/42 §25.4 `redistribute_time_s` 30 (10-60), none measured | none | off | queued |
+| L3 | `economy_rounds`, `economy_interval_k`: from 30 rounds fire only at an enemy seen now, at twice the interval | 30 rounds, 2 | A (US 1911) / D (1944, the factor) | IDR 1911 ¶551 (30 rounds held for an officer's order) | none | off | queued |
+| L4 | `hold_rounds`, `hold_range_m`: the last rounds held for an enemy within the range | 5 rounds, 50 m | A (one case) / D | Trepp, OR 27/1 p. 517 "not more than about 5 rounds per man"; not La Haye Sainte (held out, docs/43 §16) | none | off | queued |
+| L5 | carriers: `carrier_roles` (a headquarters' men only), `carrier_returns`, `carrier_issue_rounds`, `carrier_load_rounds`, `carrier_refill_below`, `carrier_reach_m`, `call_rounds` | 1 (return), 48, 1,000, 48, 300 m, 30 | A (practice) / C (48: ROTT) / D | FSPB 1914 §33; IDR 1911 ¶552; FM 7-10 1949 ¶357e; docs/42 §25.4 `carrier_capacity` man ~1,000 (not sourced) | drill-ammo-hold | off | queued |
+| L6 | rb-sim kernel `supply::same_round`: rounds pass only between weapons of one type or small arms whose bullets weigh the same and leave within 10 % of the speed | rule | D (A: rifles could not use musket rounds, docs/42 §25.2) | BAR p. 458 fn | none | all packs, when a doctrine has the table | general (no calibre key: docs/12 §7) |
+| L7 | rb-doctrine `supply` constants: reach 2.5 m (as `Act::Treat`), `RETRY_S` 120, `STAND_BY_S` 40, `RESERVE_M` 6, `CARRY_PRIO` 50 | as stated | T | engineering of the rule | drill-ammo-hold (the carrier faults of the first run, docs/53 §4) | with the table | sourced (T: no historical meaning) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
