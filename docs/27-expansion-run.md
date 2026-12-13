@@ -1477,6 +1477,33 @@ half hours.
   each permits), sources first, behind switches, then the three encounters in three columns
   each (the frozen result; readiness stated from the dossier with the switch off; on). Nine
   agents in flight: E14, E15, E16, I6, K5, N3, O3, T4, U2.
+- **18:00, N3 done in 3 h 03** (`2738572`, `bb17af4`, `3f6b821`, `741e780`, `7793b64`;
+  docs/41 §10-§13; ledger N27-N31). N2's four rules were cleanly gated and are kept; its
+  fifth (the screen of the front rank) is landed, off. Each rule measured alone on copies of
+  the packs. **On for the classical pack (1415 inherits): the fallen as ground and the hold
+  in contact.** On the ridge (4 seeds, two grounds, the clock lengthened to 600 s in the
+  copy) the first men to break stand 1.4-2.4 m behind their front, the second and third
+  ranks, as du Picq and Thucydides have it, where they were the front rank (0.0-0.6 m), and
+  the break comes at 391-567 s, not 193-231 s; with all five rules nobody breaks in 600 s.
+  **The press is exactly zero everywhere**: an assault's frame stops at its objective, so
+  the rear ranks never close up on a held front. **Nothing on for the napoleonic pack**: the
+  hold turns Maida into a sustained melee, the fallen raise the British loss to 0.24; the
+  square rule makes the drill's square stand in 3 of 4 (it routs in 4 of 4 at HEAD, visible
+  now that the band reads `side_broke`) but costs Quatre Bras two bands, because the 42nd's
+  faces are open while it forms. Agincourt, held out: the English still break in every run
+  (319 s -> 337 s with the classical choice). Little Round Top on the real ground: 5 of 9,
+  unchanged. **Two things for others**: Maida meets only 5 of 8 at `e91d170` with every rule
+  off, against 8 of 8 at `a4a10fd`: something between moved a fitted battle unseen; and the
+  shipped ridge scenarios end on a 240 s clock, so with the classical choice on they may now
+  end with nobody broken. Next for the stream (docs/41 §13): a hold only while a man is
+  fighting; the open face of a forming square; the drive that makes a press; the pursuit.
+- **Started 18:02: G5** the generalisation pass, from the side of the battles that stood:
+  Maida's fall bisected to its commit (hearing on by default is the first suspect) and the
+  cause from a trace; the classical pack and Agincourt before and after `bb17af4`, and the
+  ridge's clock against the sources; hearing on the packs nobody measured (not the
+  napoleonic panel, which is with the user); the vehicle switch O2 left off; the ledger's
+  count of queued and suspect rows then and now. It edits no code or data. Nine agents in
+  flight: E14, E15, E16, G5, I6, K5, O3, T4, U2.
 
 **The plan for the remaining hours** (the log below says what happened):
 
