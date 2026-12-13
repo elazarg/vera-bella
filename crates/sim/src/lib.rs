@@ -1,5 +1,6 @@
 //! rb-sim: the kernel, the fidelity policy, scenarios and the era pack they are built from.
 pub mod aid_station;
+pub mod embark;
 pub mod drills;
 pub mod exercises;
 pub mod experiment;
