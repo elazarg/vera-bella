@@ -2037,6 +2037,34 @@ half hours.
   submit them again at 1 cpu, a seed or a scenario a job. To repair before the final
   run, when the queue is empty: a remote-eligible job blocked past the backfill time
   reserves the remote workers too.
+- **22:28, N5 done in 1 h 24** (`0ce4fe6`, `245311c`, `a49698b`; docs/41 §15; ledger
+  N35-N37). **No default changed; three rules built, each off unless its key is given,
+  none earned a default.** **Agincourt's two lost bands are found: commit `f7398c7`,
+  the 1415 pack's own change of the archers' rank interval from 0.9 to 2.0 m** (bisected
+  by fingerprint with each commit's packs, one build; 2 of 11 at its parent, 0 of 11 at
+  it). The cause, from the trace: since then the archers' rear ranks shoot through
+  their own front rank (16 English hits on English men, 12-13 English down before
+  contact: the arc rule of docs/49 §3 does not make an arrow clear the man in front),
+  and with ranks 2.0 m apart nobody stands within the 1.5 m the hold in contact reaches,
+  so the hold never applies (8 of the first 12 to break have no friend behind); the
+  French at their faces are fresh at 0.4-1.4 men a square metre, so no press forms, and
+  400 French within 30 m of 120 English put the fear of contact at its cap. K6's walls
+  are not it (nobody leaves the lane; the wall commit is later). The rules: the drive
+  that makes a press (N2's design: an assault at its objective keeps stepping while an
+  enemy stands within 3 m of its front): Agincourt 0 -> 1 of 11 but English losses 0.26
+  -> 0.37 (it carries the French through a line that gives way), the ridges break in 3
+  of 8 runs where they broke in 8 of 8; "can close" as a formed body within 100 m not
+  moving away: gains no band over the ranks-felt rule in the napoleonic pack and loses
+  Quatre Bras's prisoners, and in the classical pack reads the peltasts' formed support
+  as able to charge; the sally: the mora breaks in 7 of 8 runs with it (untraced), the
+  chase reaches 28 m against 40-300. Left, in order: an arrow must clear the man in
+  front (the missiles' owner); the hold's reach as the drill's own rank interval; what
+  the fear of contact counts; the sally's faults.
+- **22:30, the slot left empty: eight agents in flight** (E17, E18, H1, I9, I10, K7, O4,
+  T6). No building agent started after 22:30 can land before the final run; the queue
+  holds 160 one-core jobs of the agents already at work; and the user cleared the
+  standing goal at 22:15. N5's two small general faults (the arrow over the man in
+  front; the hold's reach) open the next plan.
 
 **The plan for the remaining hours** (the log below says what happened):
 
