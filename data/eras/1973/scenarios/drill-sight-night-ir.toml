@@ -1,0 +1,77 @@
+# drill-sight-night-ir: two tank duels side by side on a dark night (docs/37 §8.7, §12): a check
+# of the night sights as rows of the sensor table, not a fit. West: a Syrian T-62 (gunner's
+# TPN-1-41-11 with the L-2G searchlight, `ir-tpn1-l2`: 800 m out and back, FM 100-2-3, 1991, A)
+# against an Israeli Centurion (no night sight in 1973: the pack's comment, Dunstan), 600 m
+# apart, both halted and buttoned, facing each other. East: the control, the same Centurion
+# against a Centurion on the Syrian side (no night sight on either), 600 m apart. Expected: in
+# the west the T-62 finds the Centurion and fires first; the Centurion sees nothing but what the
+# night lets the eye see; in the east neither finds the other at 600 m. First runs (docs/37
+# §9.4): by day all fight within 20 s; at night, with the night edge, nobody fires in 30 minutes:
+# the east as expected, but the west too, because a vehicle perceives and decides by its
+# commander alone (rb-sim `crew_rep`) and the IR sight is the gunner's: what the gunner sees is
+# not passed to the commander (no intercom report). What is not modelled: the
+# lamp in use is seen by an enemy IR viewer far beyond its own reach (the row's `lamp_seen_m`;
+# no Israeli tank had a viewer in 1973, so it does not matter here).
+order = 210
+status = "wip"
+title = "Night duel: active infrared against the eye"
+subtitle = "T-62 with its IR searchlight sight against a Centurion without, and a control pair"
+section = "drill"
+group = "Weather and light"
+summary = "Two tank duels at 600 m on a dark night: a T-62 with its active-IR gunner's sight against a Centurion without one, and two Centurions without night sights as the control"
+light = "dark_night"
+
+[gallery]
+limit_s = 300
+seeds = 1
+
+[map]
+size_m = [3000, 1200]
+cell_m = 4
+relief = "open_field"
+height = "0.0"
+
+[[platform]]
+label = "T-62 (IR)"
+type = "T-62"
+side = "syria"
+at = [800, 300]
+facing = "north"
+crew_weapon = "AKM"
+order = { task = "defend", pos = [800, 300] }
+
+[[platform]]
+label = "Centurion facing the T-62"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [800, 900]
+facing = "south"
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [800, 900] }
+
+[[platform]]
+label = "Control: Centurion (Syrian side)"
+type = "Centurion Sho't Kal"
+side = "syria"
+at = [2200, 300]
+facing = "north"
+crew_weapon = "AKM"
+order = { task = "defend", pos = [2200, 300] }
+
+[[platform]]
+label = "Control: Centurion"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2200, 900]
+facing = "south"
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [2200, 900] }
+
+[outcome]
+kind = "exercise"
+attacker = "syria"
+objective = [800, 900]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

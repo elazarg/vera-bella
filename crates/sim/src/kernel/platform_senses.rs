@@ -169,7 +169,7 @@ impl Sim {
         self.vehicle_sight.prepare(self.w.terrain.sight_version, n.saturating_mul(platforms));
         let light = self.w.light.ambient.clamp(0.02, 1.0);
         // The air this step, by channel (rb-senses `optics`, docs/37 §8): clear = the calibrated case.
-        let atm = rb_senses::optics::Atmosphere::current();
+        let atm = rb_senses::optics::Atmosphere::of_world(&self.w);
         // The sun's direction (a scenario with a `sun`, docs/11): glare and frontal light.
         let sun = self.w.light.sun.as_ref().map(|s| s.at(t).dir);
         for i in 0..n {
@@ -203,23 +203,29 @@ impl Sim {
                     let mid = g + ty.hull.clearance_m + 0.5 * ty.hull.height_m - pl.sink_m;
                     let tr = self.vehicle_sight.transmittance(&self.w.terrain, i * platforms + j, eye, pl.pos.with_z(top), mid);
                     if tr > 0.05 {
-                        if prev.is_some_and(|v| v.visible) && tr > 0.1 { visible = true; } else {
+                        // Through the air and smoke by each sight that holds the bearing (rb-senses
+                        // `optics::vehicle_scale`, docs/37 §8.4): exactly `mag * sqrt(light)` for
+                        // optical sights in clear air without smoke; a thermal sight sees a running
+                        // engine; under its threshold a sight finds nothing.
+                        let smoke_t = if self.w.smoke.is_empty() { 1.0 } else { self.w.smoke_transmittance(eye, pl.pos.with_z(top)) };
+                        // Its critical dimension (Johnson: root of the frontal area) for the night
+                        // edge; a vehicle that has just fired shows its flash, a point source seen
+                        // far beyond it (as the person law's flash).
+                        let crit = if t - pl.last_fired < 10.0 { f64::INFINITY } else { (ty.hull.width_m * ty.height_m()).sqrt() };
+                        let dt0 = if !pl.knocked_out && !pl.destroyed && able_aboard(&self.w, pl) > 0 { rb_senses::optics::DT0_VEHICLE_RUNNING_K } else { rb_senses::optics::DT0_VEHICLE_COLD_K };
+                        let one = |m: f64, name: &str| { let o = rb_senses::optics::optical("port", m, ""); let s = if name.is_empty() { &o } else { rb_senses::optics::sensor(name).unwrap_or(&o) }; rb_senses::optics::vehicle_scale(s, &atm, light, r, dt0, smoke_t, crit) };
+                        let scale = match &sights {
+                            None => one(mag, ""),
+                            Some(v) => v.iter().filter(|x| rb_core::geom::angle_diff(bearing, x.0).abs() <= x.1).filter_map(|x| one(x.2, x.3)).fold(None, |a: Option<f64>, m| Some(a.map_or(m, |a| a.max(m)))),
+                        };
+                        // A vehicle in view stays in view while the terrain lets it and the air
+                        // and smoke still let a sight find it (as a man is lost behind smoke).
+                        if prev.is_some_and(|v| v.visible) && tr > 0.1 && scale.is_some() { visible = true; } else {
                             // What shows of it (docs/24 §9): a vehicle whose hull middle is hidden
                             // (hull down behind a crest, a berm or a wall) is found as a smaller
                             // target: the range scales with the critical dimension, the root of
                             // the area shown (Johnson's criteria, 1958; the ACQUIRE model, US Army
                             // NVESD; B for the law). Towed guns have their own concealment.
-                            // Through the air and smoke by each sight that holds the bearing (rb-senses
-                            // `optics::vehicle_scale`, docs/37 §8.4): exactly `mag * sqrt(light)` for
-                            // optical sights in clear air without smoke; a thermal sight sees a running
-                            // engine; under its threshold a sight finds nothing.
-                            let smoke_t = if self.w.smoke.is_empty() { 1.0 } else { self.w.smoke_transmittance(eye, pl.pos.with_z(top)) };
-                            let dt0 = if !pl.knocked_out && !pl.destroyed && able_aboard(&self.w, pl) > 0 { rb_senses::optics::DT0_VEHICLE_RUNNING_K } else { rb_senses::optics::DT0_VEHICLE_COLD_K };
-                            let one = |m: f64, name: &str| { let o = rb_senses::optics::optical("port", m, ""); let s = if name.is_empty() { &o } else { rb_senses::optics::sensor(name).unwrap_or(&o) }; rb_senses::optics::vehicle_scale(s, &atm, light, r, dt0, smoke_t) };
-                            let scale = match &sights {
-                                None => one(mag, ""),
-                                Some(v) => v.iter().filter(|x| rb_core::geom::angle_diff(bearing, x.0).abs() <= x.1).filter_map(|x| one(x.2, x.3)).fold(None, |a: Option<f64>, m| Some(a.map_or(m, |a| a.max(m)))),
-                            };
                             let r0 = DETECT_R0_M * scale.unwrap_or(0.0) * if AREA_SHOWN && pl.gun.is_none() { shown_root(&self.w.terrain, ty, eye, pl.pos, g - pl.sink_m) } else { 1.0 };
                             let mut rate = DETECT_RATE * tr / (1.0 + (r / r0).powi(2));
                             if pl.speed.abs() > 0.5 { rate *= MOVING_MULT_SEEN; }

@@ -651,3 +651,108 @@ No new key is needed from the reader. What the senses read from a scenario:
   weather. A wind-noise term (the 1991 storm) would be `[weather] wind_db`; there is no sourced
   level for it, so it is not asked for.
 - `light`, `light_change`, `[[flare]]`, `sun`: as they are.
+
+### 9.2 The path through the air, finished (O2)
+
+What 509f682 left: the law (`optics`), the sensor table, the vehicle look reading it; the person
+look reading it only for the eye and plain optical ports; the atmosphere from interim pack keys
+that no pack sets. What O2 added:
+
+1. **The scenario's weather is read.** `optics::Atmosphere::of_world(w)` takes rb-core
+   `Weather.visibility_m / obscurant / sgr` (the reader's `[weather]` keys, K4), `sgr` 0 meaning
+   `WEATHER_SGR` (3); without a visibility it falls back to the interim pack keys. Both looks
+   (rb-senses `Look`, rb-sim `platform_senses`) call it once a step.
+2. **One sight choice for both looks.** `optics::best_sight(ports, bearing, atm, light, r, dt0,
+   smoke_t)`: of the sights on the bearing (rb-core `view_sights`, a port's fourth element names
+   its row), the one with the largest `gain x sqrt(light)` (the vehicle law's own factor). The
+   person look now uses it (it used `port_mag`, magnification only): a crewman sees men through a
+   thermal sight at `DT0_MAN_K` 5 K and needs no light for it, and through an active-IR sight
+   within its lamp's reach. With plain optical sights in clear air it is `port_mag` exactly, at
+   any light (unit test `best_sight_is_the_old_port_mag_in_clear_air`).
+3. **Night sights as a second port.** A night sight is a second port on the same arc naming its
+   row; by day the day sight always scores higher, so a day battle is unchanged (unit test
+   `a_night_sight_beside_a_day_sight_wins_only_in_the_dark`). 1973: the T-55 and T-62 gunner's
+   `ir-tpn1-l2` (TPN-1 family with the L-2G: 800 m, FM 100-2-3, A; 5.5x, C). The commander's
+   OU-3 channel is not given (his cupola port is 2.5x; the TKN-1's day channel is 5x and giving
+   the row would also move the day battle: a data question for the 1973 pack, not a sense one).
+
+### 9.3 What 509f682 switched on: fingerprints (O2)
+
+509f682 put `HEAR_MOVE`, `HEAR_FOE_VOICE` and `CANOPY_LIGHT` at 1 in the compiled-in
+calibration on the strength of a panel of 1944, 1916, 1973 and 1943-pacific whose two sides were
+different commits (A 63ba382 against B = a later HEAD with O1's files: §8.9 says so), and no
+other pack was measured. O2's measure: the same commit (e91d170) with the three switches at 0
+(scratch commit `refs/rb-agents/O2/offh`) against itself as committed, `fingerprint --runs 1
+--limit 300`, a sample of 32 scenarios over every pack (job 6269):
+
+- **differ (23 of 24 measured):** 1863 little-round-top, vedette-marsh-creek, drill-vedette; 1916
+  raid, flers-d1; 1944 lanzerath, singling, kommerscheidt, brecourt, la-fiere, omaha-dog-white,
+  hedgerow, drill-dawn-patrol, bocage, drill-tank-dust; 1973 valley-of-tears; 1991 73 Easting;
+  classical thyrea, ridge-open; napoleonic maida, quatre-bras-69th, drill-cavalry-square,
+  drill-musketry-rain.
+- **identical:** jungle-patrol-night (1943-pacific sets the three switches itself: the control).
+- **not run (8):** the scenarios of the packs not built into the binary (1415, 1811, 1879, 1904,
+  1914, 1940, 1982: they run with `--pack`): to be measured by the held-out score.
+
+So the switches move every pack that has men in it: they are a change of the whole model, and
+were landed measured on four packs with a confounded base.
+
+### 9.4 Drills of the path, and a defect of the old vehicle law at night
+
+Drills (wip, `RB_WIP=1`; seed 1, `run --log`), each against its clear twin on the same build:
+
+- `1944/drill-sight-fog` (drill-tank-range in radiation fog, V 450 m: ARL-MR-35, B). Clear twin:
+  all six targets knocked out between 3:09 and 5:21, the first at 400 m. Fog: one target only,
+  the 300 m one, at 20:41 (the tank's contrast edge for the eye at SGR 3 is ~310 m, §9.2; the
+  300 m target sits on it, so it is found late; no other target is found in 30 minutes). As the
+  law says: a magnified sight resolves more but cannot pass the contrast edge.
+- `1944/drill-sight-smoke` (three HC clouds between the firing line and the targets). First
+  run identical to the clear twin: the default wind (3 m/s from the west) had carried the clouds
+  off the range before the section reached its firing line; the drill now has light air along
+  the range (`wind = [0, 0.5]`).
+- `1944/drill-tank-dust` (existing): the section's own dust between it and the targets.
+- `1973/drill-sight-night-ir` (dark night, 600 m: a T-62 with its IR gunner's sight against a
+  Centurion without; a control pair of Centurions). First run: the *control* pair engaged each
+  other at 600 m within 5 s. That is the defect: the vehicle law took the light only as
+  `sqrt(light)` on r0 (light clamped at 0.02), with the 1/(1+(r/r0)^2) tail and no edge, so a
+  6x sight on a dark night found a tank at 600 m at once (r0 = 700 x 6 x 0.2 = 840 m). The person
+  law has an edge (`lit_ranges`: nothing beyond MAX_VISUAL_RANGE x light: 48 m for a man on a
+  dark night, 150 m under the moon, the anchors of LIGHT_DARK_NIGHT and LIGHT_MOON).
+  **Fix, general:** `optics::night_edge_m(light, crit)`: the same edge for any target, scaled by
+  its critical dimension over a man's (Johnson: range of a task scales with the root of the area
+  shown; B for the law; man 1.75 x 0.5 m, D): a tank of ~3 m is not found beyond ~150 m on a dark
+  night and ~480 m under a full moon (docs/42 §1.3 proposes 2-3 times a man: D, consistent);
+  magnification does not move it (as for men); a thermal sight, a lamp within its reach or an
+  intensifier's gain lift the light the edge reads; a vehicle that has fired in the last 10 s
+  shows its flash and has no edge. By day (light 1) there is no edge: every day battle is
+  unchanged by construction. Night and dusk battles with vehicles move (flers-d1-1916 at dawn).
+
+### 9.5 The switches, measured on one commit: the panel
+
+The panel of 1944, 1916 and 1973 (4 runs; 54.6 CPU-minutes a side), the same commit e91d170
+with the switches as committed (on) against the scratch commit with the three at 0 (off),
+`tools/panel diff`: **bands met 28 -> 30 of 44 (held-out 9 -> 10 of 16, fitted 19 -> 20); no band
+leaves its range.**
+
+| battle | band | off -> on | |
+|---|---|---|---|
+| Lanzerath | attacker/defender losses [4, 100] | 2.64 -> 11.08 | MISS -> ok |
+| Lanzerath | US incapacitated in the frontal phase [0, 1] (held out) | 11.25 -> 3.00 | MISS, toward the band |
+| Kommerscheidt | median range of US rounds through German armour [183, 274] | 274.07 -> 268.58 | MISS -> ok (at the edge: noise-sized) |
+| Kommerscheidt | German tanks lost [1, 5] | 1.75 -> 3.25 | ok |
+| Brécourt | Germans who gave themselves up [3, 12] | 0.50 -> 0.75 | MISS both: **not** the switches |
+| Singling | Germans who gave up [5, 40] | 10.25 -> 11.75 | ok |
+| Omaha | half the platoon at the bluff [600, 1800] s | 830 -> 950 | ok |
+| raid-1916 | the party back out (share) [0.5, 1] | 1.00 -> 0.50 | ok, at the edge |
+| Valley of Tears | Israeli tanks knocked out [5, 15]; exchange [2, 6] | 8 -> 12; 3.75 -> 2.50 | ok |
+
+Against §8.9: the Lanzerath and Kommerscheidt moves are confirmed on a clean base; Omaha's two
+bands were already met with the switches off on this commit (the §8.9 move was the other commits
+between its A and B); and Brécourt's surrenders, which §8.9 put on the switches, miss with them off
+too (0.50): its loss belongs to something landed between 63ba382 and e91d170, not to hearing. So
+hearing stays on by default, as O1 left it, now measured on the three packs with banded battles.
+**Not measured:** napoleonic, 1863 and classical moved in the fingerprints (§9.3) and have bands
+(napoleonic: drills and Maida; the panel there is ~190 CPU-minutes for both sides at 2 runs: a
+request), and the packs not built into the binary (1415, 1811, 1879, 1904, 1914, 1940, 1982)
+are measured only by the held-out score (`tools/panel heldout`). The raid's "back out" share at
+the band's edge (1.00 -> 0.50 in 4 runs) is the one move to watch.

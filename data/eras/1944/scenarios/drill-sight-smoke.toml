@@ -1,0 +1,183 @@
+# drill-sight-smoke: drill-tank-range with three HC smoke clouds standing between the firing
+# line and the targets (the cloud form of omaha-dog-white's grass fires: rb-effects smoke, kind
+# "hc"). A check of the path through the air for vehicles (docs/37 §8.4, §12): before O1's
+# change a vehicle read no smoke and the section shot through the screen as through clear air;
+# now a sight line whose smoke transmittance is under SMOKE_OPAQUE finds nothing, and a thinner
+# one loses contrast as the person rule does (FM 3-50, 1990: a smoke blanket leaves a vehicle
+# identified at 0-50 m, A for the definition). Compare with drill-tank-range.
+order = 328
+status = "wip"
+title = "Tank section behind smoke"
+subtitle = "The range drill with a smoke screen in front of the targets"
+section = "drill"
+group = "Weather and light"
+summary = "Training field: the tank range drill with three smoke clouds between the firing line and the targets"
+# Light air (Beaufort 1) along the range, so the screen stays in front of the targets (the default
+# 3 m/s from the west carries it off the range within the first minutes).
+wind = [0, 0.5]
+
+[[smoke]]
+kind = "hc"
+at = [150, 860]
+sigma_m = 60
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [380, 860]
+sigma_m = 60
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [610, 860]
+sigma_m = 60
+height_m = 20
+centre_depth = 4
+emit_until_s = 3600
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [1300, 1900]
+cell_m = 4
+relief = "open_field"
+height = "0.004 * y + 0.6 * sin(x / 110) * cos(y / 190)"
+
+[[map.vegetation]]
+label = "wood west of the route"
+where = "x < 200 && 250 <= y && y < 450"
+height_m = 14.0
+extinction = 0.12
+kind = "forest"
+
+[[map.wall]]
+label = "hedge across the route"
+from = [150, 520]
+to = [500, 520]
+height_m = 2.0
+thickness_m = 1.0
+material = "hedge"
+
+# Somebody has to watch the range: a range officer by the firing line.
+[[force]]
+label = "Range"
+side = "us"
+name = "Range party"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [40, 700]
+facing = "north"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 30
+at = [40, 700]
+posture = "kneeling"
+
+[[platform]]
+label = "Sherman 1"
+type = "M4A3(75)W"
+side = "us"
+at = [260, 100]
+facing = "north"
+hatch_open = true
+
+[[platform.timetable]]
+at_s = 0
+task = "move"
+to = [260, 700]
+formation = "column"
+fire_at_will = false
+
+[[platform.timetable]]
+at_s = 150
+task = "defend"
+pos = [260, 700]
+facing = "north"
+
+[[platform]]
+label = "Sherman 2"
+type = "M4A3(75)W"
+side = "us"
+at = [360, 100]
+facing = "north"
+hatch_open = true
+
+[[platform.timetable]]
+at_s = 0
+task = "move"
+to = [360, 700]
+formation = "column"
+fire_at_will = false
+
+[[platform.timetable]]
+at_s = 150
+task = "defend"
+pos = [360, 700]
+facing = "north"
+
+[[platform]]
+label = "Target 300 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [300, 1000]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Target 650 m, side-on"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [200, 1350]
+facing = "east"
+target = true
+
+[[platform]]
+label = "Target 1000 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [400, 1700]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Target 400 m, half left"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [20, 1000]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Target 500 m, right, side-on"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [800, 900]
+facing = "north"
+target = true
+
+[[platform]]
+label = "Target 750 m, abeam right"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [1100, 720]
+facing = "west"
+target = true
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [300, 700]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

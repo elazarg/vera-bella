@@ -789,7 +789,7 @@ impl HumanSenses {
             opaque_depth: self.opaque_depth, smoke_born: self.smoke_born, calls: self.calls,
             light,
             sun: sun_now(w),
-            atm: optics::Atmosphere::current(),
+            atm: optics::Atmosphere::of_world(w),
             // No cue on a man is read beyond this range (posture, rush: 400 m; an MG firing: 350 m).
             cue_max: k::CUE_POSTURE_M.v().max(k::CUE_RUSH_M.v()).max(k::CUE_FIRE_MG_M.v()) * light,
             max_r, max2: max_r.powi(2),
@@ -873,7 +873,9 @@ impl Look<'_> {
         // A crewman buttoned up in a vehicle sees men only through his ports, each searched
         // less well than with his head out and magnified by its glass (rb-core
         // `platform::view_ports`, `BUTTONED_SEARCH`; docs/14 §2). None in a world without vehicles.
-        let ports = if w.aboard.is_empty() { None } else { rb_core::platform::view_ports(w, obs) };
+        // Each port names its sight (docs/37 §8.4): a thermal or night sight sees men by its own
+        // channel (rb-senses `optics::best_sight`).
+        let ports = if w.aboard.is_empty() { None } else { rb_core::platform::view_sights(w, obs) };
         let qk_o = tg[o].qk;
         let cut_o = tg[o].cut;
         let po = posture_code(obs.posture);
@@ -937,27 +939,27 @@ impl Look<'_> {
             let u = pair_draw(key_o, t);
             let r = r2.sqrt().max(0.5);
             let posture = tgt.posture;
-            let (pmag, pk) = match &ports {
-                None => (1.0, 1.0),
-                Some(v) => match rb_core::platform::port_mag(v, d.angle()) {
-                    Some(m) => (m, rb_core::platform::BUTTONED_SEARCH),
+            // Through the air (docs/37 §8): the eye, or the best of the sights that hold the
+            // bearing, by channel; its resolving power at this range is the factor on range
+            // (R_eff = R / gain) and its light the light the law reads (an intensifier's, or
+            // none needed by a thermal sight); below its threshold nothing is found. Clear air
+            // and plain optics: the magnification and the target's light (the calibrated case).
+            let (pmag, pk, tlight) = match &ports {
+                None if !self.atm.active() => (1.0, 1.0, tgt.light),
+                None => match optics::view(optics::eye(), &self.atm, tgt.light, r, optics::DT0_MAN_K) {
+                    Some(v) => (v.gain, 1.0, v.light),
+                    None => { if let Some(i) = ix { row.trk[i] = None; } continue }
+                },
+                Some(v) => match optics::best_sight(v, d.angle(), &self.atm, tgt.light, r, optics::DT0_MAN_K, 1.0) {
+                    Some(x) => (x.gain, rb_core::platform::BUTTONED_SEARCH, x.light),
                     None => { if let Some(i) = ix { row.trk[i] = None; } continue }
                 },
             };
-            // Through the air (docs/37 §8): in an obscurant the sight's resolving power at this
-            // range replaces its magnification (R_eff = R / gain); below its threshold nothing
-            // is found. Clear air: untouched (the calibrated case).
-            let pmag = if self.atm.active() {
-                match optics::view(&optics::optical("port", pmag, ""), &self.atm, 1.0, r, 0.0) {
-                    Some(v) => v.gain,
-                    None => { if let Some(i) = ix { row.trk[i] = None; } continue }
-                }
-            } else { pmag };
             // Upper bound of the hazard (transmittance 1): if the draw fails even that,
             // no sight line is needed. Exact, since transmittance <= 1.
             let lam_max = if tracked { 0.0 } else {
                 let sector = match watch_v { Some((u, ch)) => if d.dot(u) >= r2.sqrt() * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
-                let (rl, rn, gl) = lit_ranges(r, tgt.light);
+                let (rl, rn, gl) = lit_ranges(r, tlight);
                 let (far, near) = if (tgt.cut != 0 && tgt.cut == cut_o) || tgt.shown >= 1.0 { (1.0, 1.0) } else { (shown_far(tgt.shown), shown_ratio(posture, rn, tgt.shown)) };
                 let mut x = (l0 * gl * size_response(posture, if pmag == 1.0 { rl } else { rl / pmag }) * sector * far + near_field(rn) * near) * tgt.tf * att_o;
                 // Sun glare or frontal light (only in a world with a sun).

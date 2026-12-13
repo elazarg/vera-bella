@@ -45,9 +45,17 @@ limit_s = 1500
 seeds = 1
 
 # Dry desert after the night's rain: dusty ground is the model's only ground key for vehicles
-# raising dust (docs/23). The sandstorm itself cannot be said (docs/35 §4).
+# raising dust (docs/23). The sandstorm (docs/35 §9 row 7, B): optical visibility 400-600 m (at
+# times 100, at times ~1,000: [WP] C, DMN B, CALL 92-4 B), thermals limited to under 2 km and
+# ahead of the eye by "more than 1,600 m" (Biddle 1996, B): visibility 500 m of wind-raised dust
+# (`obscurant = "dust"`: thermal 0.5 of the visible extinction, docs/42 §1.1, D), the desert's
+# sky-to-ground ratio under a bright sky 1.4 (V&J 2004 Table 8.1, B). Read by the senses' path
+# through the air (docs/37 §8.2, §9); set by O2 after the first results of docs/37 §8.6.
 [weather]
 ground = "dusty"
+visibility_m = 500
+obscurant = "dust"
+sgr = 1.4
 
 [points]
 position = [3250, 4050]

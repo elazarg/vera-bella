@@ -280,6 +280,9 @@ mounts = [
 # TKN-1 (its night channel), driver TVN-2, with the L-2 "Luna" IR searchlight on the gun mantlet
 # and the OU-3 on the cupola (night devices: docs/24 §4; data in `night` below when the pack
 # reads it). Bow SGMT fixed in the glacis, fired by the driver (most T-55s still had it).
+# The gunner's night sight is a second port of the same arc naming its row ("ir-tpn1-l2": 800 m
+# out and back, 5.5x; rb-senses optics, docs/37 §8.3, §12); by day the 7x day sight is always the
+# better of the two, so a day battle is unchanged. The commander's OU-3 channel is not given yet.
 # Gun -5 to +17 degrees from the hull (Zaloga, T-54 and T-55 Main Battle Tanks 1944-2004, 2004; C): the low Soviet turret's small depression, which kept it from fighting hull-down on a crest and from firing down slopes (docs/24 §7).
 [[platform]]
 name = "T-55"
@@ -324,7 +327,7 @@ components = [
 ]
 slots = [
   { role = "commander", part = "turret", seat = [-0.4, 0.5, -0.30], eye = [-0.4, 0.5, 0.60], hatch = true, eye_open_z = 2.9, exit_s = 6, ports = [[0, 180, 2.5]] },
-  { role = "gunner", part = "turret", seat = [0.3, 0.45, -0.40], eye = [0.5, 0.45, 0.45], exit_s = 10, ports = [[0, 4.5, 7.0]] },
+  { role = "gunner", part = "turret", seat = [0.3, 0.45, -0.40], eye = [0.5, 0.45, 0.45], exit_s = 10, ports = [[0, 4.5, 7.0], [0, 4.5, 5.5, "ir-tpn1-l2"]] },
   { role = "loader", part = "turret", seat = [-0.1, -0.55, -0.40], eye = [-0.1, -0.55, 0.60], hatch = true, eye_open_z = 2.85, exit_s = 6, ports = [[0, 45, 1.0]] },
   { role = "driver", part = "hull", seat = [2.3, 0.8, 0.85], eye = [2.5, 0.8, 1.75], hatch = true, eye_open_z = 2.3, exit_s = 7, ports = [[0, 30, 1.0]] },
 ]
@@ -338,6 +341,9 @@ mounts = [
 # spent-case ejection (the loader's rate 3-4 a minute: the turret must index the gun to load).
 # Armour as the T-55's hull with a larger cast turret (~242 mm at the front). Sights TSh2B-41
 # x3.5/x7, night TPN-1-41-11 with the L-2G searchlight; commander TKN-1 with the OU-3GK.
+# The gunner's night sight is a second port of the same arc naming its row ("ir-tpn1-l2": 800 m
+# out and back, 5.5x; rb-senses optics, docs/37 §8.3, §12); by day the 7x day sight is always the
+# better of the two, so a day battle is unchanged. The commander's OU-3 channel is not given yet.
 # Gun -6 to +16 degrees from the hull (Zaloga, T-62 Main Battle Tank 1965-2005, 2004; C).
 [[platform]]
 name = "T-62"
@@ -382,7 +388,7 @@ components = [
 ]
 slots = [
   { role = "commander", part = "turret", seat = [-0.4, 0.5, -0.30], eye = [-0.4, 0.5, 0.62], hatch = true, eye_open_z = 2.9, exit_s = 6, ports = [[0, 180, 2.5]] },
-  { role = "gunner", part = "turret", seat = [0.3, 0.45, -0.40], eye = [0.5, 0.45, 0.47], exit_s = 10, ports = [[0, 4.5, 7.0]] },
+  { role = "gunner", part = "turret", seat = [0.3, 0.45, -0.40], eye = [0.5, 0.45, 0.47], exit_s = 10, ports = [[0, 4.5, 7.0], [0, 4.5, 5.5, "ir-tpn1-l2"]] },
   { role = "loader", part = "turret", seat = [-0.1, -0.55, -0.40], eye = [-0.1, -0.55, 0.62], hatch = true, eye_open_z = 2.85, exit_s = 6, ports = [[0, 45, 1.0]] },
   { role = "driver", part = "hull", seat = [2.4, 0.8, 0.85], eye = [2.6, 0.8, 1.75], hatch = true, eye_open_z = 2.3, exit_s = 7, ports = [[0, 30, 1.0]] },
 ]

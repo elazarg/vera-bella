@@ -229,6 +229,14 @@ impl Atmosphere {
         let v = k::WEATHER_VIS_M.v();
         if v <= 0.0 { Atmosphere::CLEAR } else { Atmosphere::of_visibility(v, Obscurant::from_code(k::WEATHER_OBSCURANT.v()), k::WEATHER_SGR.v()) }
     }
+    /// The world's atmosphere: the scenario's `[weather] visibility_m / obscurant / sgr`
+    /// (rb-core `Weather`; sgr 0 = WEATHER_SGR), else the pack's interim keys (`current`).
+    /// No visibility anywhere: clear air, the calibrated case.
+    pub fn of_world(w: &rb_core::world::World) -> Atmosphere {
+        let x = &w.weather;
+        if x.visibility_m <= 0.0 { return Atmosphere::current() }
+        Atmosphere::of_visibility(x.visibility_m, Obscurant::from_code(x.obscurant as f64), if x.sgr > 0.0 { x.sgr } else { k::WEATHER_SGR.v() })
+    }
     pub fn active(&self) -> bool { self.sigma_vis > 0.0 }
     /// Excess extinction in channel `c`, per m.
     pub fn sigma(&self, c: Channel) -> f64 { self.sigma_vis * self.kind.ratio(c) }
@@ -285,13 +293,55 @@ pub fn view_in(s: &Sensor, atm: &Atmosphere, light: f64, r: f64, dt0: f64, smoke
     Some(View { gain: f / eye_ref, light: lit })
 }
 
+/// The critical dimension (Johnson: the root of the area shown) of a standing man, m: 1.75 m
+/// by 0.5 m (D). The person law's night edge (`lit_ranges`: a man is not seen beyond
+/// MAX_VISUAL_RANGE x light) is for him.
+pub fn man_crit_m() -> f64 { (1.75f64 * 0.5).sqrt() }
+
+/// The range beyond which nothing of critical dimension `crit_m` is seen by the light the law
+/// reads (`light` < 1; at or above 1 there is no edge): the person law's edge, MAX_VISUAL_RANGE x
+/// light, scaled by the target's critical dimension over a man's (Johnson 1958: the range of a
+/// given task scales with the critical dimension; B for the law). A tank (~3 m) on a dark night
+/// (0.04): ~150 m, under a full moon (0.125) ~500 m; docs/42 §1.3 proposes 2-3 times a man (D).
+/// Magnification does not move it, as for men (the person law's edge reads no port).
+pub fn night_edge_m(light: f64, crit_m: f64) -> f64 {
+    if light >= 1.0 { return f64::INFINITY }
+    k::MAX_VISUAL_RANGE.v() * light.max(1e-3) * crit_m / man_crit_m()
+}
+
 /// For the vehicle detection law (rb-sim `platform_senses`, docs/37 §8.4): the factor that
 /// replaces `mag * light.sqrt()` in its r0 (DETECT_R0_M x this). Exactly `mag * light.sqrt()` for
-/// an optical sight in clear air without smoke; None when the sensor cannot find it at all.
-pub fn vehicle_scale(s: &Sensor, atm: &Atmosphere, light: f64, r: f64, dt0: f64, smoke_t: f64) -> Option<f64> {
-    if smoke_t >= 1.0 && !atm.active() && s.channel == Channel::Visible && s.light_gain == 1.0 { return Some(s.mag * light.sqrt()) }
+/// an optical sight in clear air without smoke in daylight, and by night within the night edge
+/// (`night_edge_m` for a target of critical dimension `crit_m`); None when the sensor cannot find
+/// it at all.
+pub fn vehicle_scale(s: &Sensor, atm: &Atmosphere, light: f64, r: f64, dt0: f64, smoke_t: f64, crit_m: f64) -> Option<f64> {
+    if smoke_t >= 1.0 && !atm.active() && s.channel == Channel::Visible && s.light_gain == 1.0 {
+        if r > night_edge_m(light, crit_m) { return None }
+        return Some(s.mag * light.sqrt())
+    }
     let v = view_in(s, atm, light, r, dt0, smoke_t)?;
+    if r > night_edge_m(v.light, crit_m) { return None }
     Some(v.gain * v.light.sqrt())
+}
+
+/// The best of a crewman's sights that hold `bearing` (rb-core `platform::view_sights`:
+/// bearing, half width, magnification, sight name; "" = an optical sight of that
+/// magnification), as a `View` on a target at `r` of light `light` and thermal contrast `dt0`:
+/// the one with the largest `gain * sqrt(light)` (the factor of the vehicle law). None: no sight
+/// holds the bearing, or none finds the target. In clear air with plain optical sights this is
+/// the best magnification and the light unchanged (the old `port_mag`).
+pub fn best_sight(ports: &[(f64, f64, f64, &'static str)], bearing: f64, atm: &Atmosphere, light: f64, r: f64, dt0: f64, smoke_t: f64) -> Option<View> {
+    let mut best: Option<(f64, View)> = None;
+    for &(b, h, m, name) in ports {
+        if rb_core::geom::angle_diff(bearing, b).abs() > h { continue }
+        let o = optical("port", m, "");
+        let s = if name.is_empty() { &o } else { sensor(name).unwrap_or(&o) };
+        let Some(v) = view_in(s, atm, light, r, dt0, smoke_t) else { continue };
+        // (light floored so that, all lights equal, the order is the gain's: the old max)
+        let score = v.gain * v.light.max(1e-9).sqrt();
+        if best.map_or(true, |(x, _)| score > x) { best = Some((score, v)) }
+    }
+    best.map(|x| x.1)
 }
 
 /// The range (m) to which a sensor finds anything of critical dimension `h_m` with at least
@@ -384,13 +434,29 @@ mod tests {
 
     #[test]
     fn vehicle_scale_is_the_old_factor_in_clear_air() {
-        for &(m, l) in &[(1.0, 1.0), (8.0, 1.0), (10.0, 0.3), (5.5, 0.02)] {
+        // By day at any range; by night within the night edge (a 3 m tank: 0.3 -> 900 m, 0.02 -> 60 m).
+        for &(m, l, r) in &[(1.0, 1.0, 1500.0), (8.0, 1.0, 4000.0), (10.0, 0.3, 800.0), (5.5, 0.02, 50.0)] {
             let s = optical("x", m, "");
-            assert_eq!(vehicle_scale(&s, &Atmosphere::CLEAR, l, 1500.0, 0.0, 1.0), Some(m * l.sqrt()));
+            assert_eq!(vehicle_scale(&s, &Atmosphere::CLEAR, l, r, 0.0, 1.0, 3.0), Some(m * l.sqrt()));
         }
         // Smoke now hides a vehicle from the eye; a thermal imager sees through it.
-        assert_eq!(vehicle_scale(eye(), &Atmosphere::CLEAR, 1.0, 300.0, 0.0, 0.01), None);
-        assert!(vehicle_scale(sensor("tis-flir1-10x").unwrap(), &Atmosphere::CLEAR, 1.0, 300.0, DT0_VEHICLE_RUNNING_K, 0.01).is_some());
+        assert_eq!(vehicle_scale(eye(), &Atmosphere::CLEAR, 1.0, 300.0, 0.0, 0.01, 3.0), None);
+        assert!(vehicle_scale(sensor("tis-flir1-10x").unwrap(), &Atmosphere::CLEAR, 1.0, 300.0, DT0_VEHICLE_RUNNING_K, 0.01, 3.0).is_some());
+    }
+
+    #[test]
+    fn the_night_edge_is_the_person_laws_scaled_by_size() {
+        // A man: the person law's MAX_VISUAL_RANGE x light (dark night 0.04: 48 m).
+        assert!((night_edge_m(0.04, man_crit_m()) - 48.0).abs() < 1e-9);
+        // A 3 m tank on a dark night ~150 m, under the full moon ~500 m; none by day.
+        assert!((140.0..170.0).contains(&night_edge_m(0.04, 3.0)));
+        assert!((450.0..550.0).contains(&night_edge_m(0.125, 3.0)));
+        assert!(night_edge_m(1.0, 3.0).is_infinite());
+        // On a dark night the eye and a 6x sight miss a tank at 600 m; the T-62's lamp sight finds it.
+        let dark = 0.04;
+        assert_eq!(vehicle_scale(&optical("x", 6.0, ""), &Atmosphere::CLEAR, dark, 600.0, 0.0, 1.0, 3.0), None);
+        assert!(vehicle_scale(sensor("ir-tpn1-l2").unwrap(), &Atmosphere::CLEAR, dark, 600.0, 0.0, 1.0, 3.0).is_some());
+        assert!(vehicle_scale(sensor("tis-flir1-10x").unwrap(), &Atmosphere::CLEAR, dark, 2000.0, DT0_VEHICLE_RUNNING_K, 1.0, 3.0).is_some());
     }
 
     #[test]
@@ -407,6 +473,45 @@ mod tests {
             }
         }
         assert!(n > 0);
+    }
+
+    #[test]
+    fn best_sight_is_the_old_port_mag_in_clear_air() {
+        // Plain optical ports: the best magnification holding the bearing, the light unchanged,
+        // at any light (the old `port_mag`, so a clear day with plain sights is bit-identical).
+        let ports: Vec<(f64, f64, f64, &'static str)> = vec![(0.0, 0.1, 7.0, ""), (0.0, 0.5, 1.0, ""), (1.0, 0.1, 12.0, "")];
+        for &l in &[1.0, 0.3, 0.0] {
+            let v = best_sight(&ports, 0.05, &Atmosphere::CLEAR, l, 900.0, 0.0, 1.0).unwrap();
+            assert_eq!((v.gain, v.light), (7.0, l));
+        }
+        assert!(best_sight(&ports, -2.0, &Atmosphere::CLEAR, 1.0, 900.0, 0.0, 1.0).is_none());
+    }
+
+    #[test]
+    fn a_night_sight_beside_a_day_sight_wins_only_in_the_dark() {
+        // The T-55 / T-62 gunner (1973 pack): day sight 7x and the TPN-1 with its lamp on the
+        // same arc. By day the day sight is always the better (a day battle is unchanged); on a
+        // dark night the lamp's sight within its 800 m.
+        let ports: Vec<(f64, f64, f64, &'static str)> = vec![(0.0, 0.08, 7.0, ""), (0.0, 0.08, 5.5, "ir-tpn1-l2")];
+        let day = best_sight(&ports, 0.0, &Atmosphere::CLEAR, 1.0, 600.0, 0.0, 1.0).unwrap();
+        assert_eq!((day.gain, day.light), (7.0, 1.0));
+        let night = best_sight(&ports, 0.0, &Atmosphere::CLEAR, 0.02, 600.0, 0.0, 1.0).unwrap();
+        assert_eq!((night.gain, night.light), (5.5, 1.0));
+        let far = best_sight(&ports, 0.0, &Atmosphere::CLEAR, 0.02, 1200.0, 0.0, 1.0).unwrap();
+        assert_eq!((far.gain, far.light), (7.0, 0.02));
+    }
+
+    #[test]
+    fn radiation_fog_hides_a_tank_beyond_about_300_m() {
+        // ARL-MR-35's moderate radiation fog (V 450 m), SGR 3, C0 0.4: the eye's contrast edge
+        // (0.01) at ~310 m; a 10x sight resolves more but cannot pass that edge; a thermal sight
+        // on a running engine (fog: thermal 0.3 of visible) sees much farther.
+        let fog = Atmosphere::of_visibility(450.0, Obscurant::Fog, 3.0);
+        for s in [eye(), sensor("sight-10x").unwrap()] {
+            assert!(view(s, &fog, 1.0, 280.0, 0.0).is_some(), "{}", s.name);
+            assert!(view(s, &fog, 1.0, 340.0, 0.0).is_none(), "{}", s.name);
+        }
+        assert!(view(sensor("tis-flir1-10x").unwrap(), &fog, 1.0, 1200.0, DT0_VEHICLE_RUNNING_K).is_some());
     }
 
     #[test]
