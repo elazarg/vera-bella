@@ -2532,7 +2532,7 @@ impl Individual {
             // an unseen target (heard, or lost from view) only with a line of fire to it
             let line = if tg.visible || moving { Some(me.posture) } else if allowed && !lifted && !refused { self.line_of_fire(obs, tg.pos) } else { None };
             if allowed && !lifted && !refused && line.is_some() && !self.friend_in_line(obs, tg.pos) {
-                self.fire_up = line.filter(|p| *p != me.posture && (*p == Posture::Kneeling || (*p == Posture::Standing && crate::opening::wall_posture_on())));
+                self.fire_up = line.filter(|p| *p != me.posture && (*p == Posture::Kneeling || (*p == Posture::Standing && crate::opening::at_wall(obs.map, me.pos, tg.pos))));
                 if moving {
                     if tg.dist <= 60.0 && t - self.last_shot >= self.doc.fire_interval_s(class, true) {
                         let mut rng = rng_for(obs, 2);
@@ -2586,7 +2586,7 @@ impl Individual {
             if let Some(p) = self.area_target(obs, sit) {
                 let line = if p.dist(me.pos) <= max_r { self.line_of_fire(obs, p) } else { None };
                 if line.is_some() && !self.friend_in_line(obs, p) {
-                    self.fire_up = line.filter(|q| *q != me.posture && (*q == Posture::Kneeling || (*q == Posture::Standing && crate::opening::wall_posture_on())));
+                    self.fire_up = line.filter(|q| *q != me.posture && (*q == Posture::Kneeling || (*q == Posture::Standing && crate::opening::at_wall(obs.map, me.pos, p))));
                     self.shoot(obs, AimPoint::Area(p), p, false, class, plan);
                 }
             }
@@ -3173,7 +3173,7 @@ impl Individual {
         let mut up = if dug { Posture::Standing } else { Posture::Kneeling };
         // (WALL_POSTURE, docs/36 §14: behind a wall or at a loophole he comes up to the posture
         // that puts his eye over the top or in the hole, standing as well as kneeling)
-        let stand_up = !dug && crate::opening::wall_posture_on() && (self.fight_posture == Some(Posture::Standing) || self.fire_up == Some(Posture::Standing));
+        let stand_up = !dug && crate::opening::at_wall(obs.map, me.pos, pos) && (self.fight_posture == Some(Posture::Standing) || self.fire_up == Some(Posture::Standing));
         let parapet = parapet || stand_up;
         if stand_up { up = Posture::Standing; }
         let next_in = self.fire_gap(class, !aimed, dist) - (t - self.last_shot);
@@ -3681,7 +3681,7 @@ impl Individual {
             Some(me.posture)
         } else if me.posture == Posture::Prone && clear(Posture::Kneeling) {
             Some(Posture::Kneeling)
-        } else if me.posture != Posture::Standing && self.fight_posture == Some(Posture::Standing) && crate::opening::wall_posture_on() && clear(Posture::Standing) {
+        } else if me.posture != Posture::Standing && self.fight_posture == Some(Posture::Standing) && crate::opening::at_wall(map, me.pos, pos) && clear(Posture::Standing) {
             Some(Posture::Standing) // (WALL_POSTURE: over a wall or through a loophole, docs/36 §14)
         } else {
             None

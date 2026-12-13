@@ -87,6 +87,13 @@ pub(crate) fn fire_posture(map: &Terrain, p: V2, w: &Wall, reach: f64) -> Option
     best.map(|(_, q, s)| (q, Some(s)))
 }
 
+/// The switch on and a wall at arm's length between `p` and `toward` (the rule's own place: he
+/// stands to fire only there). Without it the standing fire of the rule leaked to every man whose
+/// fighting posture was standing for another reason, a trench's (Merville, 4 seeds, K7).
+pub(crate) fn at_wall(map: &Terrain, p: V2, toward: V2) -> bool {
+    wall_posture_on() && p.dist(toward) > 1e-6 && wall_in_front(map, p, (toward - p).norm(), map.max_wall_half_thickness() + 1.5, 0.5).is_some()
+}
+
 /// The wall in front of `p` facing `fwd` within `r` m (its normal within `min_cos` of `fwd`, the
 /// wall ahead of him), the nearest; with its distance.
 pub(crate) fn wall_in_front(map: &Terrain, p: V2, fwd: V2, r: f64, min_cos: f64) -> Option<(f64, Wall)> {
