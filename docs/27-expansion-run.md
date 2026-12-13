@@ -1751,6 +1751,35 @@ half hours.
   men falling round him; the ridges' clock; Agincourt's two lost bands), O3 (the vehicle
   switch on) and T5 (ledger ids used twice). Nine agents in flight: D5, H1, I7, I8, K6,
   N4, O3, T5, X3.
+- **20:01, T5 done in 1 h 14** (`3fe81b3`, `e3c4001`; docs/38 §16). The tests at HEAD
+  (`b90af9c`): 379 passed, none failed (the look test passes with the coordinator's
+  line). **Twenty-two corrections of readings**, each with a dated comment in its file
+  and a row in docs/38 §16.1, none re-run: the breaks trap in Agincourt, Goose Green and
+  Beersheba; Haukila's failed runs dropped (it was "met" at 10,800 s only because a
+  failed run counted as the band's upper limit); Bénouville's, Beersheba's, Lechaeum's and
+  Merville's bands as T4 wrote them (the mine metric by side: 3.25-3.50 a run had passed
+  falsely, British only 0.25-0.38; three of Merville's commented bands readable from a
+  new gap event); a time that read 0 when nothing happened now reads no value.
+  **drill-mine-lane fields the party its band's source describes** (an NCO and ten
+  engineers: a scenario change, said as one): no lane -> a lane in 1,887 s, inside
+  900-2,700. **Agincourt's two lost bands are the model's, not the measure's** (the
+  English loss share 0.11 -> 0.26; the prisoners at the band's edge). Beersheba #16's
+  missing value is the model's too (about 46 defenders stand where no rider comes).
+  **`tools/panel report`**: the score per battle beside the score per band, the
+  battle's outcome band first, bands with no value counted apart, and every stored panel
+  in the same currency. The latest stored value of each held-out band: 13 of 31; each
+  battle counted once: 0.33 over 3 battles with no fitted band, 0.30 over 5 with one,
+  0.58 over 6 drills; 86 held-out bands have no stored value. **The final run re-planned
+  at `3fe81b3`**: 11 packs, 29 scenarios, 120 held-out bands, about 480 CPU-minutes at
+  four runs, 51 minutes on 16 cpus; Rorke's Drift at full length about 116 CPU-minutes
+  (its job 46 minutes here, 87 on the worker): recommended at full length, since the cut
+  reads 4 of its 7 bands. Ledger ids used twice: Lechaeum's are A1-A6 now.
+- **Started 20:04: U3** the suppression law completed: a sheet on how long a man stays
+  down after a burst (the law's held-out drill misses 0 of 4 on the 3 s measured for a
+  passing round), behind a shield, in ranks, and under repetition; the hold by what put
+  him down; a trial drill for passing rounds; Kommerscheidt traced; the battles off
+  against on, with I8's rules that read the hold if they have landed. Nine agents in
+  flight: D5, H1, I7, I8, K6, N4, O3, U3, X3.
 
 **The plan for the remaining hours** (the log below says what happened):
 
