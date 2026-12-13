@@ -2125,6 +2125,282 @@
     }
    ],
    "batch": []
+  },
+  "h-gg-on": {
+   "job": 7279,
+   "name": "g5-h-gg-on",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1982-on/1982",
+    "--only",
+    "goose-green-darwin-hill",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "Darwin Hill taken the same morning",
+     "value": 0.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "A Coy goes to ground but does not break",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "time pinned in the gully before the restart",
+     "value": 11862.0,
+     "band": [
+      3600.0,
+      10800.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "gap to the defending trenches while pinned",
+     "value": 60.59,
+     "band": [
+      90.0,
+      500.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "from the restart to the white flags",
+     "value": null,
+     "band": [
+      300.0,
+      1800.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Argentine killed + wounded on Darwin Hill",
+     "value": 11.0,
+     "band": [
+      25.0,
+      60.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "killed+wounded share of the Darwin Hill defenders",
+     "value": 0.14,
+     "band": [
+      0.35,
+      0.65
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "A Coy + Tac HQ killed and wounded",
+     "value": 41.0,
+     "band": [
+      12.0,
+      24.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "share of A Coy + Tac HQ put out of action",
+     "value": 0.37,
+     "band": [
+      0.08,
+      0.22
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "attacker losses / defender losses",
+     "value": 3.73,
+     "band": [
+      0.15,
+      0.6
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Darwin Hill defenders who surrendered",
+     "value": 0.5,
+     "band": [
+      30.0,
+      74.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "trenches taken in the first rush at the gully base",
+     "value": 0.0,
+     "band": [
+      4.0,
+      9.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-gg-off": {
+   "job": 7280,
+   "name": "g5-h-gg-off",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1982-off/1982",
+    "--only",
+    "goose-green-darwin-hill",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "Darwin Hill taken the same morning",
+     "value": 0.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "A Coy goes to ground but does not break",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "time pinned in the gully before the restart",
+     "value": 10998.0,
+     "band": [
+      3600.0,
+      10800.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "gap to the defending trenches while pinned",
+     "value": 85.3,
+     "band": [
+      90.0,
+      500.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "from the restart to the white flags",
+     "value": null,
+     "band": [
+      300.0,
+      1800.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Argentine killed + wounded on Darwin Hill",
+     "value": 9.0,
+     "band": [
+      25.0,
+      60.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "killed+wounded share of the Darwin Hill defenders",
+     "value": 0.12,
+     "band": [
+      0.35,
+      0.65
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "A Coy + Tac HQ killed and wounded",
+     "value": 36.0,
+     "band": [
+      12.0,
+      24.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "share of A Coy + Tac HQ put out of action",
+     "value": 0.33,
+     "band": [
+      0.08,
+      0.22
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "attacker losses / defender losses",
+     "value": 4.0,
+     "band": [
+      0.15,
+      0.6
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Darwin Hill defenders who surrendered",
+     "value": 1.5,
+     "band": [
+      30.0,
+      74.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "trenches taken in the first rush at the gully base",
+     "value": 0.0,
+     "band": [
+      4.0,
+      9.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
   }
  }
 }

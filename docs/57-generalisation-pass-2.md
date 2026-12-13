@@ -39,7 +39,7 @@ now against 2 of 11 on 12 December.
 - Hearing as physics (on by default since `509f682`): Maida, a fitted battle, 8 of 8 -> 5 of 8.
   The cause is a fitted constant (the volleys' shock) that relied on the old perception law. On
   the held-out battles it moves one band each way (Haukila +1, Bénouville -1), nothing on
-  Agincourt and 73 Easting. On the 1944, 1916 and 1973 packs O2 measured 28 -> 30 of 44.
+  Agincourt, 73 Easting and Darwin Hill. On the 1944, 1916 and 1973 packs O2 measured 28 -> 30 of 44.
 - The classical contact rules (`bb17af4`): the two ridge scenarios now end on their 240 s clock
   with nobody broken in 4 of 4 runs; the clock was a number that fitted the old rule. Agincourt
   0 of 11 with or without them.
@@ -187,7 +187,7 @@ a few CPU-seconds a simulated minute).
 `509f682` switched `HEAR_MOVE`, `HEAR_FOE_VOICE` and `CANOPY_LIGHT` on for every pack; O2
 measured 1944, 1916 and 1973 (28 -> 30 of 44). Here the rest. **Off** = a copy of the pack with
 the three at 0 in its `[params]`, **on** = the same copy unchanged; binary `9d36863`, 2 seeds
-(4 for classical), `validate --pack` (jobs 7160-7174). First a fingerprint of every scenario of
+(4 for classical), `validate --pack` (jobs 7160-7174, 7279-7280). First a fingerprint of every scenario of
 each pack, off against on (seed 1, 300 s, state; jobs 7072-7094): **all 20 scenarios read
 differ**, in every pack, so the choice of what to run was by bands and cost, not by the
 fingerprint.
@@ -201,16 +201,16 @@ fingerprint.
 | 1415 | agincourt-centre (2), held out | 0/11 -> 0/11 | none: every value the same to the printed digit |
 | classical | ridge-open, ridge-outcrop, thyrea (4; no bands) | — | ridges: the same ends and the same medians; Thyrea incapacitated 48/85 -> 54/86 |
 | 1863 | vedettes x3 (no band read by validate); little-round-top-1863 and -real | not run | fingerprints differ; LRT is ~12 CPU-min a run (48 for both sides at 2 seeds): a request |
-| 1982 | goose-green-darwin-hill, held out | not run | fingerprint differs; ~35 CPU-min for both sides at 2 seeds: over the budget, a request |
+| 1982 | goose-green-darwin-hill (2), held out | 1/12 -> 1/12 | none; gap to the trenches while pinned 85 -> 61 m (90-500); A Coy and Tac HQ killed and wounded 36 -> 41 (12-24); Argentine K+W 9 -> 11 (25-60); surrendered 1.5 -> 0.5 (30-74) (jobs 7280 off, 7279 on) |
 | 1879 | rorke-first-assaults | skipped (brief) | fingerprint differs |
 | 1811, 1904, 1914 | barrosa, nanshan, göritten (no bands) | — | fingerprints differ; nothing to score |
 | 1943-pacific | — | unchanged by construction | its `[params]` set all three on before `509f682` |
 
-**Read together:** of the 42 bands scored here (13 met off, 10 on), hearing moves **5** across a
+**Read together:** of the 54 bands scored here (14 met off, 11 on), hearing moves **5** across a
 status line, 1 towards the record and 4 away; 3 of the 4 are Maida's, fitted under the old law
 (§2); the two held-out battles it moves (Haukila, Bénouville) move one band each, one each way,
-within the noise of two seeds. O2's 1944/1916/1973 panel (28 -> 30 of 44) and this table (13 ->
-10 of 42, Maida's three included; 5 -> 5 of 34 without Maida) do not say hearing is wrong; they say the close-order nerve was fitted
+within the noise of two seeds. O2's 1944/1916/1973 panel (28 -> 30 of 44) and this table (14 ->
+11 of 54, Maida's three included; 6 -> 6 of 46 without Maida) do not say hearing is wrong; they say the close-order nerve was fitted
 on top of a perception law that hearing replaced. Keep it on; repair the formed body's
 perception of its own files (§2, §8).
 
@@ -304,7 +304,7 @@ and taken by five packs' doctrines through `parent` (T4, docs/38 §15.2); the ri
 |---|---|---|---|---|
 | 1 | `VEHICLE_LOST_IN_OBSCURANT` | off -> **on** (every pack) | §5: 16/28 -> 16/28; two ranges toward their bands; Singling US tank loss +1.25 to trace | senses (O3) |
 | 2 | a formed body perceives its adjacent files' falls by touch and sight, whatever the noise | **new rule**, then re-measure `CO_DOWN_SHOCK` (N4) | §2: `HEAR_MOVE` alone takes Maida 8/8 -> 5/8, through `friends_fell_near` | senses (O3) builds; close order (N3's successor) measures Maida, Quatre Bras, the square drill |
-| 3 | `HEAR_MOVE`, `HEAR_FOE_VOICE`, `CANOPY_LIGHT` | **stay on** | §4: 5 -> 5 of 34 bands outside Maida; the Maida loss is the fit's, not the law's | — |
+| 3 | `HEAR_MOVE`, `HEAR_FOE_VOICE`, `CANOPY_LIGHT` | **stay on** | §4: 6 -> 6 of 46 bands outside Maida; the Maida loss is the fit's, not the law's | — |
 | 4 | classical ridges' `after_s`/`limit_s` | 240 -> **900 s** | §3: 4 of 4 end on the clock with the classical rules | classical stream (after K5's walls_block hunks) |
 | 5 | `BODY_UNDERFOOT`, `CO_CONTACT_HOLD` (classical, 1415) | **stay on**, but measured on no band | §3: Agincourt 0/11 either way; English K+W 0.17 -> 0.26 (further out); the ridges have no bands | N3's successor: N27/N29 need a state word ("queued") |
 | 6 | the Haukila band "time from step-off to the road held" | **reading**, not a switch | met at 10,800 s, the run's end, when nobody takes the road (§4) | T4 (measures) |
@@ -314,10 +314,9 @@ and taken by five packs' doctrines through `parent` (T4, docs/38 §15.2); the ri
 
 In order:
 
-1. **Hearing on Goose Green and Little Round Top** (not run: over this pass's budget). Darwin Hill
-   (12 held-out bands): `validate --pack` of 1982 with and without the three switches, 2 seeds,
-   about 35 CPU-minutes for both; Little Round Top and -real, 2 seeds each side, about 96
-   CPU-minutes. The copies are made by `~/.cache/rb-agents/G5/bin/stage.py REV PACK OUT --set
+1. **Hearing on Little Round Top** (not run: over this pass's budget): little-round-top-1863 and
+   -real, 2 seeds each side, about 96 CPU-minutes (the 1863 pack stands on the napoleonic and reads
+   the same `CO_DOWN_SHOCK`). The copies are made by `~/.cache/rb-agents/G5/bin/stage.py REV PACK OUT --set
    PACK:HEAR_MOVE=0.0 ...` (a pack and its bases at REV; a `[params]` line set or dropped).
 2. **The napoleonic panel with hearing on and off** (with the user, about 190 CPU-minutes): Quatre
    Bras and the cavalry drills read the same `CO_DOWN_SHOCK`; §2's rule should be built first, so
