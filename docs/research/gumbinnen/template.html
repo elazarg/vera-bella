@@ -1,0 +1,169 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gumbinnen · Real Bellum</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f7f5ef;--ink:#192e32;--dim:#536469;--line:#d7d6cd;--de:#176766;--ru:#ad5036;--gold:#ffd077}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1210px;margin:auto;padding:0 3.5% 42px}
+header,.flex,.top,.controls,.rail,.nav,.phase,.legend{display:flex;align-items:center;gap:14px}
+header{border-bottom:1px solid var(--ink);padding:19px 0 14px;justify-content:space-between}
+.k,header,th,big,.tick{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+header strong{font:bold 14px system-ui;letter-spacing:.17em}header i{display:inline-block;background:repeating-linear-gradient(115deg,var(--de) 0 4px,transparent 4px 7px);width:27px;height:14px;vertical-align:-2px;margin-right:9px}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(37px,5.5vw,67px)/1.06 Georgia,serif;letter-spacing:-.045em}
+h2{font-size:29px;letter-spacing:-.025em}
+.top{margin:24px 0;justify-content:space-between;flex-wrap:wrap}
+p{color:var(--dim);font-size:14px}.top p{margin-top:8px}
+select,button{background:transparent;border:1px solid #c1c5be;color:inherit;border-radius:4px;font:inherit;font-size:14px;padding:8px 11px;cursor:pointer}
+button:hover,select:hover{border-color:var(--de)}button[aria-pressed=true],#play{background:var(--ink);color:white;border-color:var(--ink)}
+select{display:block;margin-top:5px;width:100%;background:#fffdf7}
+label,.muted{color:var(--dim);font-size:13px}
+.rail{justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding:14px 0}
+.nav{gap:5px;flex-wrap:wrap}.nav button{padding:7px 12px;font-weight:500}
+#scope{font-size:13px}
+.controls{border-block:1px solid var(--line);padding:14px 0;gap:8px}
+#play{width:86px}#clock{font:32px/1 Georgia,serif;font-variant-numeric:tabular-nums;min-width:86px}
+.controls button{height:37px;white-space:nowrap;flex-shrink:0}
+input{width:100%;accent-color:var(--de);cursor:pointer;min-width:0;margin:0}
+.grid{display:grid;grid-template-columns:1.05fr 1fr;gap:24px;margin:19px 0}
+.focus{background:#173538;color:#f4f5eb;padding:23px;border-radius:6px}
+.focus .k{color:#b6d3ce}h2{margin:6px 0 15px}
+#people{display:grid;grid-template-columns:88px repeat(10,1fr);align-items:center;justify-items:center;row-gap:9px;font:13px/1.2 ui-monospace,monospace}
+#people label{justify-self:start;color:#c7d9d4;font:13px system-ui}
+#people span{color:#b6d3ce;font-size:11px}
+.dot{width:17px;height:17px;border:1.5px solid #98b8b1;border-radius:50%;display:inline-block;vertical-align:-3px}
+.dot.on{background:var(--gold);border-color:var(--gold)}
+#people .mark{color:#a8ede1;font-size:16px}#people .off{color:#698b88}
+.legend{gap:16px;font-size:12px;flex-wrap:wrap;margin-top:15px;color:#d1e3df}.legend .dot{width:12px;height:12px;margin-right:4px;vertical-align:-1px}
+#story{color:white;font-size:14px;padding-top:12px;margin-top:12px;border-top:1px solid #446261;min-height:56px}
+#signal{color:#c4d8d5;margin-top:6px;font-size:13px}
+.board{padding:6px 0}.board h2{margin:4px 0 10px}
+.flex,.phase{justify-content:space-between}
+#roster{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;gap:14px 12px}
+#roster>div:nth-child(3n){text-align:right}.de{color:var(--de)}.ru{color:var(--ru)}
+.tiles{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.tiles i{height:11px;background:linear-gradient(to top,currentColor var(--p),#deded5 var(--p));border-radius:1px}
+.tiles i.wait{background:transparent;border:1px solid #cdcec5}
+.mid{text-align:center;font-size:13px}.mid small{display:block;color:var(--dim)}
+#roster b{font-size:17px}.board p{font-size:13px;margin-top:14px}
+.evidence{border-top:1px solid var(--ink);padding:20px 0;display:grid;grid-template-columns:.75fr 1.3fr;gap:34px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{padding:7px;border-bottom:1px solid var(--line)}th{letter-spacing:.04em;color:var(--dim)}td:first-child,th:first-child{text-align:left}
+tr.sel{background:#dfeae5}td:last-child{font-weight:bold;color:var(--de)}
+#effect{margin-top:12px;color:var(--ink);font-weight:500}
+details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:600}details p{margin-top:10px;max-width:850px}a{color:var(--de)}
+@media(max-width:960px){.grid,.evidence{grid-template-columns:1fr}.grid{gap:18px}.evidence{gap:12px}#people{grid-template-columns:84px repeat(10,1fr)}}
+@media(max-width:590px){main{padding:0 14px 24px}header{font-size:9px;gap:4px}header strong{font-size:11px}header i{width:19px;margin-right:5px}
+.top{margin:16px 0}.top .flex{width:100%;gap:6px}label{flex:auto}
+.nav button,select,button{font-size:12px;padding:7px}.rail{gap:10px}
+.controls{flex-wrap:wrap;padding:10px 0;gap:5px}.controls button{padding:6px}#play{width:74px}.controls input{order:5;flex-basis:100%}#clock{margin-right:auto}
+.focus{padding:16px 12px}#people{grid-template-columns:73px repeat(10,1fr)}#people label{font-size:12px}
+.dot{width:13px;height:13px}.legend{gap:8px;font-size:11px}#roster{grid-template-columns:1fr 56px 1fr;gap:13px 6px}
+.tiles{gap:2px}h2{font-size:25px}td,th{padding:6px 3px;font-size:12px}th{font-size:10px}table{white-space:normal}#roster b{font-size:15px}}
+</style></head>
+<body><main>
+<header><strong><i></i>Real Bellum</strong><span>East Prussia &nbsp; / &nbsp; 20 Aug 1914</span></header>
+<section class="top"><div><h1>Gumbinnen</h1><p>Can individual decisions produce a collective pause? A simulation of participation and recovery.</p></div>
+<div class="flex"><label>People per battalion<select id="size"><option>600</option><option selected>800</option><option>1000</option></select></label>
+<label>Sector assignment<select id="alt"><option value="0">All 191 battalions</option><option value="1">169 assigned · 22 out</option></select></label></div></section>
+<div class="rail"><div class="nav" id="modes" role="group" aria-label="Available information"></div><span id="scope"></span></div>
+<div class="controls"><output id="clock"></output><button id="play">▶ Play</button><button id="back" aria-label="Back five minutes">−5m</button>
+<input type="range" min="0" max="156" value="84" id="time" aria-label="Time of day">
+<button id="next" aria-label="Forward five minutes">+5m</button><button id="reset">04:00</button></div>
+<section class="grid">
+<div class="focus"><div class="k">Germany · Battalion 01 · Group 01</div><h2>Ten people, five minutes</h2>
+<div id="people"></div>
+<div class="legend"><span><i class="dot"></i> Participating</span><span><i class="dot on"></i> Paused</span><span>✓ &nbsp;Information available</span></div>
+<p id="story"></p><p id="signal"></p></div>
+<div class="board"><div class="k">Both armies · Seed 01</div><h2>Participation by sector</h2><div id="roster"></div>
+<p id="context"></p>
+<p>Each block represents one battalion. Colour shows the fraction participating. Outlines mark sectors waiting to open. The layout is schematic.</p></div></section>
+<section class="evidence"><div><div class="k" id="seeds"></div><h2>Do pauses start together?</h2>
+<p>Of every 10,000 local pairs who could pause, how many more pause together than expected from random pairs in their battalion during those same five minutes?</p>
+<p id="effect"></p></div><div><table><thead><tr><th>Information</th><th>Paused<br>% of time</th><th>Agreement<br>extra pp</th><th>Joint starts<br>extra / 10k</th></tr></thead><tbody id="scores"></tbody></table></div></section>
+<details open><summary>What each person knows</summary>
+<p id="explain"></p>
+<p>Each person makes a separate decision every five minutes. They share sector conditions and have their own previous state. All variants reuse the same random draws. A pause is temporary. No one is removed and there is no instruction to pause as a group.</p></details>
+<details><summary>How to read the experiment</summary>
+<p>The rows above show cumulative channels. Memory and acknowledgement are alternative extensions of Reports. The first ten people in the first German battalion are shown in every replay. The table covers the full day and both sides. Paused time counts individual intervals in open sectors. Agreement compares matching states in local pairs with random pairs from the same battalion and time, in percentage points. Joint starts count only pairs who were both participating before the step.</p>
+<p>In each sector, the baseline chance of starting a pause is 18% times the opposite side’s share of participation. A pause has a 75% baseline chance of continuing. Neighbours contribute 25% of the decision probability, the latest report 12% and an older report up to 12%. Missing information leaves that weight on the baseline. All weights and timings are experimental assumptions.</p></details>
+<details><summary>Historical sources and limits</summary>
+<p>The <a href="https://www.dhm.de/lemo/kapitel/erster-weltkrieg/kriegsverlauf/gumbinnen-1914">German Historical Museum</a> describes the encounter in East Prussia.
+<a href="https://kreis-gumbinnen.de/wp-content/uploads/heimatbriefe/Gumbinner%20Heimatbrief%20124.pdf#page=55">Gumbinner Heimatbrief 124, p. 53</a> and <a href="https://militera.lib.ru/science/strokov_aa/app.html">A. A. Strokov, note 763</a> give 105 German and 86 Russian infantry battalions. The accounts share a source.</p>
+<p>Only those opening counts anchor the scale. Personnel totals, group structure, sector assignments and activity windows are assumptions. The smaller allocation leaves 22 German battalions outside the experiment. This model omits movement, casualties and command decisions. It cannot predict the outcome of the battle.</p></details>
+</main><script>
+const [results,traces]=__PAYLOAD__;
+const $=id=>document.getElementById(id),names={Private:'Private',Neighbours:'Neighbours',Reports:'Reports',Memory:'Private memory',Confirmed:'Acknowledged'};
+const explanations={
+Private:'Everyone uses their own current state and the common sector conditions. Nobody observes a neighbour or hears a report.',
+Neighbours:'Each person also sees two immediate neighbours in a ring of ten. Everyone sees the previous state. A change cannot spread through the whole ring in a single step.',
+Reports:'As well as observing neighbours, people can hear a rotating speaker from the preceding group in the same company. Each listener has a 75% chance of hearing the speaker’s state after a five-minute delay.',
+Memory:'Listeners can use a report for one additional interval with an independent 75% chance, provided they heard it. This matches the average retention chance in the acknowledged condition.',
+Confirmed:'A listener uses an older report only if they heard it and saw the preceding neighbour acknowledge it. This gives them evidence that one other person heard it. It does not establish what the whole group knows.'};
+const list=Array.from({length:10},(_,i)=>i),fmt=n=>n.toLocaleString('en-US'),pad=n=>String(n).padStart(2,'0'),clock=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+let mode='Confirmed',timer=null,trace,stats,size,frames;
+for(const [key,label] of Object.entries(names)){
+ const b=document.createElement('button');b.textContent=label;b.id=key;b.onclick=()=>{mode=key;loadRun()};$('modes').append(b)
+}
+const signed=x=>(x>0?'+':'')+x.toFixed(2);
+function loadRun(){
+ size=+$('size').value;
+ const alt=$('alt').value;
+ stats=results[size][alt];trace=traces[[size,alt,mode].join('-')];
+ frames=new DataView(Uint8Array.from(atob(trace.frames),c=>c.charCodeAt(0)).buffer);
+ $('scope').textContent=fmt(191*size)+' people on roster · assumed strength';
+ $('explain').textContent=explanations[mode];
+ $('seeds').textContent='Full day · '+(stats.seeds===1?'1 seed · scale check':'16 paired seeds');
+ $('scores').innerHTML=Object.entries(names).map(([key,label])=>{
+   $(key).setAttribute('aria-pressed',key===mode);
+   const s=stats.means[key];return '<tr class="'+(key===mode?'sel':'')+'"><td>'+label+'</td><td>'+s.interrupted_pct.toFixed(2)+'%</td><td>'+signed(s.agreement_pp)+'</td><td>'+signed(s.joint_pp*100)+'</td></tr>'
+ }).join('');
+ const effect=stats.paired['Confirmed minus Memory'];
+ $('effect').textContent='Acknowledgement compared with private memory gives '+signed(effect.mean.joint_pp*100)+' joint starts per 10,000 pairs.'+(stats.seeds>1?' The difference was positive in '+effect.positive_joint+' of 16 runs.':' This size uses only seed 01.');
+ render()
+}
+function render(){
+ const k=+$('time').value,t=240+5*k,open=t>=330;
+ $('clock').textContent=clock(t);$('time').setAttribute('aria-valuetext',clock(t));$('back').disabled=!k;$('next').disabled=k===156;
+ const [before,msg,heard,old,used,after]=trace.sample[k-1]||[0,-1,0,-1,0,0];
+ const bit=(mask,i)=>(mask>>i)&1,count=m=>list.filter(i=>bit(m,i)).length;
+ function row(text,mask,isState){
+   return '<label>'+text+'</label>'+list.map(i=>{
+     const yes=bit(mask,i),who='Person '+(i+1)+' · '+text+' · ';
+     if(!open)return '<span>–</span>';
+     if(isState)return '<i class="dot '+(yes?'on':'')+'" title="'+who+(yes?'Paused':'Participating')+'"></i>';
+     return '<span class="'+(yes?'mark':'off')+'" title="'+who+(yes?'Yes':'No')+'">'+(yes?'✓':'·')+'</span>'
+   }).join('')
+ }
+ $('people').innerHTML='<label>Person</label>'+list.map(i=>'<span>'+pad(i+1)+'</span>').join('')+row('Before',before,true)+row('Heard now',heard,false)+row(mode==='Memory'?'Recalled':'Prior report',used,false)+row('After',after,true);
+ const state=v=>v?'paused':'participating';
+ $('story').textContent=!open?'This group enters the simulation at 05:30.':k===18?'The northern sector has just opened. First decisions appear at 05:35.':
+ clock(t-5)+' – '+clock(t)+'  ·  '+count(after&~before)+' started a pause, '+count(before&~after)+' resumed and '+(10-count(before^after))+' stayed as they were.';
+ $('signal').textContent=!open?'Use the timeline to step through the day.':mode==='Private'?'Each person decides independently given the sector conditions and their own state.':mode==='Neighbours'?'Each person sees one neighbour on each side. The row wraps around.':
+ (msg===-1?'No new report was heard.':count(heard)+' heard “'+state(msg)+'” from the other group.')+(used?' '+count(used)+(mode==='Memory'?' recalled':' saw a neighbour acknowledge')+' the prior “'+state(old)+'” report.':'');
+ const starts=[330,540,630],titles=['North','Centre','South'];
+ let active=[0,0],assigned=0,grid='';
+ for(let g=0;g<3;g++){
+   const cells=stats.split.map((split,side)=>{
+     const n=split[g],first=(side?105:0)+split.slice(0,g).reduce((a,b)=>a+b,0),live=t>=starts[g];
+     let tiles='',total=0;
+     for(let j=first;j<first+n;j++){
+       const participating=size-frames.getUint16(2*(k*191+j),true);
+       total+=participating;
+       tiles+='<i class="'+(live?'':'wait')+'" style="--p:'+100*participating/size+'%" title="Battalion '+(j+1-(side?105:0))+' · '+(live?participating+' participating':'waiting')+'"></i>'
+     }
+     if(live){active[side]+=total;assigned+=n*size}
+     return '<div class="tiles '+(side?'ru':'de')+'">'+tiles+'</div>'
+   });
+   grid+=cells[0]+'<div class="mid">'+titles[g]+'<small>'+clock(starts[g])+'</small></div>'+cells[1]
+ }
+ $('roster').innerHTML='<div class="de">Germany<br><b>'+fmt(active[0])+'</b></div><div></div><div class="ru">Russia<br><b>'+fmt(active[1])+'</b></div>'+grid;
+ $('context').textContent=assigned?fmt(assigned-active[0]-active[1])+' paused out of '+fmt(assigned)+' people in open sectors.':'No sector is open yet.';
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ Play'}
+function seek(k){$('time').value=k;render();if(k>=156)stop()}
+$('time').oninput=render;$('size').onchange=$('alt').onchange=loadRun;
+$('play').onclick=()=>{if(timer)return stop();if(+$('time').value===156)seek(0);$('play').textContent='Ⅱ Pause';timer=setInterval(()=>seek(+$('time').value+1),800)};
+$('reset').onclick=()=>{stop();seek(0)};$('next').onclick=()=>{stop();seek(+$('time').value+1)};$('back').onclick=()=>{stop();seek(+$('time').value-1)};
+loadRun()
+</script></body></html>

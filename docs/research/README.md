@@ -2,6 +2,11 @@
 
 ## New evidence
 
+* [Gumbinnen, 1914](gumbinnen/README.md) · [Private replay](https://real-bellum-gumbinnen.eloquentfolio8.chatgpt.site).
+  Across 191 battalions, individual decisions produce different patterns of agreement
+  and simultaneous pauses. The study compares peer observation, delayed reports,
+  private memory and acknowledgements.
+
 * [WWII field studies](wwii/README.md) · [Private replay](https://real-bellum-wwii.eloquentfolio8.chatgpt.site).
   A new Dunkirk embarkation exercise compares four timing rules over 64 paired seeds.
   Two ground scenarios test whether individual probabilities reproduce group counts.
