@@ -1614,7 +1614,7 @@ half hours.
   hole is still seen (Lanzerath). Men in ranks: the foxhole trials do not support the law
   there; it stays off in the musket packs. Not built: a shell's hold, a gun shield as a
   parapet, the law for vehicle weapons and volleys.
-- **Started 18:36: D5** the pack schema, measured by what a new pack must state: `take`
+- **Started 18:34: D5** the pack schema, measured by what a new pack must state: `take`
   across packs (Beersheba restated 70 of its 120 numbers from the napoleonic pack because
   1916 has no horse), general defaults for what no source distinguishes between armies (a
   mount's physiology, drill keys and words stated twice, shared cartridges), no table that
