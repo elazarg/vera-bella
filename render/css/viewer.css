@@ -249,6 +249,9 @@ body.noui .plate, body.noui #ticker, body.noui #ov { display: none !important; }
 #aidnote { left:50%; top:calc(var(--edge) + 4px); transform:translateX(-50%); padding:3px 10px; font-size:11px; color:var(--dim); z-index:6; pointer-events:none; }
 
 #watchControls { margin-top:6px; }
+#watchControls:not([hidden]) { display:flex; flex-wrap:wrap; gap:4px; }
+#watchChapters { display:contents; }
+#watchControls:has(#watchChapters button) button { font-size:11px; padding:4px 6px; }
 #filmDialog { width:min(1160px, 96vw); max-height:96dvh; padding:0; color:var(--ink); background:#191915; border:1px solid var(--rule); border-radius:4px; }
 #filmDialog::backdrop { background:rgba(13,13,12,.94); }
 .filmHead, .filmFoot { padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }

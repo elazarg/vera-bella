@@ -13,6 +13,36 @@ TOOLS = Path(__file__).resolve().parent
 
 
 class ViewerStageTest(unittest.TestCase):
+    def test_offline_viewer_retains_chapters_and_only_selected_replay(self):
+        import base64
+        import re
+        import runpy
+        offline = runpy.run_path(str(TOOLS / "viewer-offline"))
+        with tempfile.TemporaryDirectory() as directory:
+            gallery = Path(directory) / "gallery"
+            gallery.mkdir()
+            payload = b'{"schema_version":3}'
+            packed = gzip.compress(payload)
+            (gallery / "a").write_bytes(packed[:1])
+            (gallery / "b").write_bytes(packed[1:])
+            entry = dict(file="full.json", parts=["a", "b"], bytes=len(payload),
+                         pack={"id": "test"}, film={"file": "unused.webm"},
+                         opening={"time_s": 2, "chapters": [{"time_s": 4, "label": "</script>"}]})
+            offline["STAGE"]["stage_replay"].__globals__["ROOT"] = directory
+            page = offline["export"]({"entries": [entry, {"file": "other.json"}]}, entry)
+            encoded = re.search(r'const encoded = "([^"]+)"', page)[1]
+            self.assertEqual(gzip.decompress(base64.b64decode(encoded)), payload)
+            files = json.loads(re.search(r'const files = (.+);\n', page)[1])
+            manifest = files["gallery/index.json"]
+            self.assertEqual(manifest["featured"], "full.json")
+            self.assertEqual(len(manifest["entries"]), 1)
+            single = manifest["entries"][0]
+            self.assertEqual(single["opening"], entry["opening"])
+            self.assertNotIn("parts", single)
+            self.assertNotIn("film", single)
+            self.assertNotIn('"</script>"', page)
+            self.assertNotIn('src="js/main.js"', page)
+
     def test_shared_films_are_staged_once_and_must_fit(self):
         import runpy
         with tempfile.TemporaryDirectory() as directory:

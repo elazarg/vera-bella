@@ -148,7 +148,7 @@ starts between two samples is interpolated across the gap, so his speed is appro
     | 0–1 | posture | 0 standing, 1 kneeling, 2 prone |
     | 2–3 | status | 0 unhurt, 1 wounded, 2 casualty (down: dead, unconscious, immobile or out of action), 3 dead |
     | 4–5 | nerve | 0 steady, 1 pinned, 2 shaken (gone to ground), 3 routed (before docs/10: "broken", permanent; now it can end); with bit 22 set, 4 falling back (bits 4–5 then 0) |
-    | 6–8 | movement | 0 still, 1 crawl, 2 walk, 3 quick, 4 rush (pace while `vel` > 0.2 m/s) |
+    | 6–8 | movement | 0 still, 1 crawl, 2 walk, 3 quick, 4 rush (pace above 0.2 m/s, also recorded during slower active crawls since 8e1513b) |
     | 9 | lod | his unit is simulated as a coarse element |
     | 10–12 | busy | 0 free, 1 reloading, 2 clearing a stoppage, 3 speaking, 4 throwing, 5 treating, 6 changing posture |
     | 13–16 | suppression | suppression = value / 4, clamped to 0–3.75 |
@@ -527,6 +527,11 @@ Optional fields are a button `label`, playback `speed`, camera `zoom` in pixels 
 `rot` in quarter turns, a boolean `markers`, and either a person index `follow` or a
 ground position `x`, `y`. The whole recording remains
 seekable. The viewer offers the cue and the beginning as separate playback buttons.
+For additional views of the same run, supply an array of cues in `opening.chapters`.
+Each adds a button with a label and timestamp. Supply a camera position or follow
+index, rotation, zoom, marker setting and speed for a reproducible view. Missing
+settings retain the current view, except that each jump clears any previous follow.
+Times outside the recording are ignored. These cues only affect playback.
 
 An entry may also include `film: {file, speed, cue_s, label}` for a recording of the source
 scene. The film path is relative to the manifest. `speed` gives the simulation seconds per

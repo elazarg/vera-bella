@@ -81,37 +81,46 @@ async function loadJSON(obj, initial, token, opening) {
 }
 function configureOpening(opening, initial) {
   const watch = $('watchCue'), beginning = $('watchBeginning');
-  const hasCue = opening && Number.isFinite(opening.time_s) && opening.time_s >= 0 && opening.time_s < M.duration;
+  const chapters = $('watchChapters');
+  chapters.replaceChildren();
+  const valid = cue => cue && Number.isFinite(cue.time_s) && cue.time_s >= 0 && cue.time_s < M.duration;
+  const hasCue = valid(opening);
   $('watchControls').hidden = !hasCue;
   if (!hasCue) return;
   const start = { x: cam.tx, y: cam.ty, zoom: cam.zoom };
-  const startAt = (time, play) => {
+  const startAt = (time, play, cue = opening) => {
     set({ tNow: time, playing: false });
     $('play').textContent = '▶ Play';
     cam.follow = -1; cam.followVeh = -1; cam.anchor = null;
-    if (Number.isFinite(opening.rot)) {
-      cam.rot = opening.rot;
+    if (Number.isFinite(cue.rot)) {
+      cam.rot = cue.rot;
       cam.yaw = cam.yawTarget = cam.yaw0 + cam.rot * Math.PI / 2;
     }
-    if (typeof opening.markers === 'boolean') setMarkers(opening.markers);
-    if (Number.isInteger(opening.follow) && opening.follow >= 0 && opening.follow < M.np) {
-      cam.follow = opening.follow;
+    if (typeof cue.markers === 'boolean') setMarkers(cue.markers);
+    if (Number.isInteger(cue.follow) && cue.follow >= 0 && cue.follow < M.np) {
+      cam.follow = cue.follow;
       const [s0, s1, fr] = sampleAt(M, time);
       const person = personAt(M, cam.follow, s0, s1, fr, { ...PS });
       cam.tx = person.x; cam.ty = person.y;
     } else if (time === 0) {
       cam.tx = start.x; cam.ty = start.y;
-    } else if (Number.isFinite(opening.x) && Number.isFinite(opening.y)) {
-      const f = (groundZ(opening.x, opening.y) - cam.tz) / Math.tan(TUNE.pitch);
-      cam.tx = opening.x - Math.sin(cam.yaw) * f; cam.ty = opening.y + Math.cos(cam.yaw) * f;
+    } else if (Number.isFinite(cue.x) && Number.isFinite(cue.y)) {
+      const f = (groundZ(cue.x, cue.y) - cam.tz) / Math.tan(TUNE.pitch);
+      cam.tx = cue.x - Math.sin(cam.yaw) * f; cam.ty = cue.y + Math.cos(cam.yaw) * f;
     }
-    const zoom = time === 0 && cam.follow < 0 ? start.zoom : opening.zoom;
+    const zoom = time === 0 && cam.follow < 0 ? start.zoom : cue.zoom;
     if (Number.isFinite(zoom)) cam.zoom = cam.zoomT = clamp(zoom, cam.minZoom, cam.maxZoom);
-    if (Number.isFinite(opening.speed) && opening.speed > 0) setSpeed(opening.speed);
+    if (Number.isFinite(cue.speed) && cue.speed > 0) setSpeed(cue.speed);
     if (play) togglePlay();
   };
   watch.textContent = (opening.label || 'Watch moment') + ' · ' + fmtT(opening.time_s);
   watch.onclick = () => startAt(opening.time_s, true);
+  for (const cue of Array.isArray(opening.chapters) ? opening.chapters.filter(valid) : []) {
+    const button = document.createElement('button');
+    button.textContent = (cue.label || 'Jump') + ' · ' + fmtT(cue.time_s);
+    button.onclick = () => startAt(cue.time_s, true, cue);
+    chapters.append(button);
+  }
   beginning.onclick = () => startAt(0, true);
   const params = new URLSearchParams(initial ? location.search : '');
   const explicitPlayback = ['t', 'moment', 'play'].some(key => params.has(key));

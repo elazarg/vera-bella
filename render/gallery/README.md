@@ -40,3 +40,10 @@ python3 -m http.server -d render 8000    # http://localhost:8000/
 
 `?replay=gallery/<file>` opens one replay directly (the tagged name, from `index.json`); `?gallery=<url>` points the browser at
 another manifest.
+
+To make one recording portable, pass its exact `file` field to
+`tools/viewer-offline FILE --out replay.html`. The HTML contains the main viewer,
+catalogue, textures, opening cues and complete interactive replay. Open it in a
+recent WebGL 2 browser. It needs no local server. Linked films and other gallery
+entries are omitted. To verify the package transport, run
+`python3 -B tools/test_viewer_stage.py`.

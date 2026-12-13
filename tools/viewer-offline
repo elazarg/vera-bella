@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Export a single gallery entry with the main viewer as a network-free HTML file."""
+import argparse
+import base64
+import json
+from pathlib import Path
+import re
+import runpy
+import tempfile
+
+STAGE = runpy.run_path(str(Path(__file__).with_name("viewer-stage")))
+ROOT = Path(STAGE["ROOT"]).resolve()
+
+
+def data_url(mime, data):
+    return f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
+
+
+def script_json(value):
+    return json.dumps(value, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError(f"Viewer format changed, expected one occurrence of {old!r}")
+    return text.replace(old, new)
+
+
+def modules():
+    # Relative imports cannot resolve against data URLs. Keep the same module
+    # graph (including cycles) using bare names in the embedded import map.
+    result = {}
+    for path in sorted((ROOT / "js").glob("*.js")):
+        code = re.sub(r"""((?:from|import)\s*['"])\./([\w.-]+\.js)(['"])""",
+                      r"\1rb/\2\3", path.read_text())
+        if path.name == "catalogue.js":
+            code = replace_once(code, 'new URL(`../catalogue/${name}.json`, import.meta.url)',
+                                '`catalogue/${name}.json`')
+        if path.name == "vehicle-detail.js":
+            code = replace_once(code, 'new URL(`../textures/armour-${textureSize}.png`, import.meta.url)',
+                                'globalThis.rbTextures[`armour-${textureSize}.png`]')
+        if path.name == "loading.js":
+            code = replace_once(code, 'if (hist) {', 'if (hist && location.protocol !== "file:") {')
+        result["rb/" + path.name] = data_url("text/javascript", code.encode())
+    return result
+
+
+def export(manifest, entry):
+    name = entry["file"]
+    with tempfile.TemporaryDirectory() as scratch:
+        with STAGE["source_payload"](entry, scratch, 1, 3) as (stream, _, _):
+            payload = base64.b64encode(stream.read()).decode("ascii")
+    entry = dict(entry)
+    # A single binary response goes through the viewer's regular gzip reader.
+    entry.pop("parts", None)
+    entry.pop("transfer_bytes", None)
+    entry.pop("film", None)
+    manifest = dict(manifest, entries=[entry], featured=name, total_bytes=entry["bytes"],
+                    build=entry.get("build"), packs=[entry["pack"]], pack=entry["pack"])
+    files = {"gallery/index.json": manifest}
+    for path in sorted((ROOT / "catalogue").glob("*.json")):
+        files["catalogue/" + path.name] = json.loads(path.read_bytes())
+    textures = {p.name: data_url("image/png", p.read_bytes()) for p in sorted((ROOT / "textures").glob("*.png"))}
+    bridge = """<script>
+(() => {
+  const files = """ + script_json(files) + """;
+  const replay = """ + script_json("gallery/" + name) + """;
+  const encoded = """ + script_json(payload) + """;
+  globalThis.rbTextures = """ + script_json(textures) + """;
+  globalThis.fetch = async (url, options = {}) => {
+    options.signal?.throwIfAborted();
+    const path = String(url);
+    if (path === replay) {
+      const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(encoded) :
+        Uint8Array.from(atob(encoded), ch => ch.charCodeAt(0));
+      return new Response(bytes, {headers: {'Content-Length': String(bytes.length)}});
+    }
+    if (Object.hasOwn(files, path)) return Response.json(files[path]);
+    return new Response('', {status:404});
+  };
+})();
+</script>"""
+    html = replace_once((ROOT / "index.html").read_text(), '<link rel="stylesheet" href="css/viewer.css">',
+                        '<style>' + (ROOT / "css/viewer.css").read_text() + '</style>')
+    return replace_once(html, '<script type="module" src="js/main.js"></script>',
+                        bridge + '<script type="importmap">' + script_json({"imports": modules()}) +
+                        '</script><script type="module">import "rb/main.js";</script>')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", help="file field in render/gallery/index.json")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    manifest = json.loads((ROOT / "gallery/index.json").read_bytes())
+    matches = [e for e in manifest["entries"] if e["file"] == args.file]
+    if len(matches) != 1:
+        parser.error("expected one matching gallery entry")
+    if args.out.suffix.lower() != ".html":
+        parser.error("--out must end in .html")
+    args.out.write_text(export(manifest, matches[0]))
+
+
+if __name__ == "__main__":
+    main()
