@@ -1921,3 +1921,68 @@ fn launcher_is_fired_at_the_work_holding_him() {
     close.contacts = vec![enemy(9, V2::new(505.0, 500.0), 10.0, true, true)];
     assert!(run(&mut Individual::new(Billet::Rifleman, us()), &me2, &close, 10.0).is_none());
 }
+
+/// The attack renewed after a hold (docs/31 §12.2, `I8_RENEW`): the second-in-command took over
+/// a company holding at its rally point after its repulses (he heard both platoons ordered to
+/// hold, t = 200). Nothing fires from the objective: once the reorganising time is up he sends
+/// both platoons in again; with the switch off he holds to the end.
+#[test]
+fn a_company_holding_renews_the_attack_when_the_fire_on_its_front_has_died() {
+    crate::util::I5_PLAN_PASSES.set(1.0);
+    let fx = Fx::new();
+    let obj = V2::new(500.0, 800.0);
+    let rally = V2::new(500.0, 200.0);
+    let run = |renew: bool| {
+        crate::util::I8_RENEW.set(if renew { 1.0 } else { 0.0 });
+        let mut c = explaining_controller_for(Billet::PlatoonSergeant, us());
+        let me = me_at(2, V2::new(505.0, 205.0), Some(WeaponClass::Rifle));
+        let mut belief = Belief::default();
+        for (who, x) in [(10u32, 490.0), (30, 520.0), (1, 500.0)] {
+            belief.friends.push(friend(who, V2::new(x, 210.0), 0.0, FriendStatus::Ok));
+        }
+        for k in 0..20u32 {
+            belief.friends.push(friend(11 + k, V2::new(480.0 + 3.0 * k as f64, 215.0), 0.0, FriendStatus::Ok));
+        }
+        let say = |id: u64, t: f64, to: u32, leader: u32, task: Task| {
+            let mut o = order(id, to, task, Trigger::Now);
+            o.issued_at = t - 1.0;
+            let mut r = heard(id, 1, t, Content::Order(o));
+            r.msg.to = Addressee::Person(PersonId(leader));
+            r
+        };
+        let billet = company_billet(Billet::PlatoonSergeant, false);
+        let facing = std::f64::consts::FRAC_PI_2;
+        let heard_all = [
+            say(501, 10.0, 1, 10, Task::Assault { obj }),
+            say(502, 10.0, 2, 30, Task::Assault { obj: obj + V2::new(80.0, 0.0) }),
+            say(503, 200.0, 1, 10, Task::Defend { pos: rally, facing }),
+            say(504, 201.0, 2, 30, Task::Defend { pos: rally, facing }),
+        ];
+        for r in &heard_all {
+            fx.step(c.as_mut(), r.at, &me, &[], std::slice::from_ref(r), &belief, &billet);
+        }
+        let billet = company_billet(Billet::PlatoonSergeant, true);
+        belief.friends[2].status = FriendStatus::Down;
+        let mut orders: Vec<(f64, Task)> = vec![];
+        let mut t = 300.0;
+        while t < 1200.0 {
+            for f in belief.friends.iter_mut() {
+                f.at = t;
+            }
+            for a in fx.step(c.as_mut(), t, &me, &[], &[], &belief, &billet) {
+                if let Act::Say { content: Content::Order(o), .. } = a {
+                    orders.push((t, o.task));
+                }
+            }
+            t += 1.0;
+        }
+        orders
+    };
+    let renewed = run(true);
+    let held = run(false);
+    crate::util::I8_RENEW.set(0.0);
+    let first = renewed.first().expect("he renews the attack");
+    assert!(first.0 >= 300.0 + 600.0, "not before the reorganising time from the hold: {renewed:?}");
+    assert!(renewed.iter().any(|(_, task)| *task == Task::Assault { obj }), "{renewed:?}");
+    assert!(held.is_empty(), "off: he holds: {held:?}");
+}

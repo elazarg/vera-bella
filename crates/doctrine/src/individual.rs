@@ -29,6 +29,9 @@ pub(crate) const BOUND_S: f64 = 4.0;
 pub(crate) const BOUND_M: f64 = 18.0;
 /// Distance from the objective at which bounding stops and the final assault is awaited, m.
 pub(crate) const ASSAULT_POSITION_M: f64 = 40.0;
+/// The squad leader within this of a movement's end is there (`squad::run_task`, Move: the same
+/// 5 m at which he reports it done; no new number): his men deploy about it (`I8_DEPLOY`).
+const DEPLOY_AT_M: f64 = 5.0;
 /// Grenades before the entry (`entry_grenade`): thrown from at most `DoctrineParams::entry_throw_m`,
 /// at most this many at one point, and the radius within which a comrade's grenade counts as at
 /// the same point, m (grade D: one or two grenades into the bay to be entered, FM 21-100, 1941).
@@ -715,7 +718,7 @@ impl Individual {
                 // 300 (1933) §§36-37: every leader acts within the intent above him; docs/31 §9.1).
                 Content::Order(o) if !addressed => {
                     let mine = o.to == bv.unit || bv.subordinates.iter().any(|s| s.0 == o.to);
-                    if mine && on(&I5_PLAN_PASSES) && !self.noted.iter().any(|h| h.id == o.id) {
+                    if mine && crate::company::plan_passes() && !self.noted.iter().any(|h| h.id == o.id) {
                         self.noted.push(o.clone());
                         if self.noted.len() > 32 {
                             self.noted.remove(0);
@@ -1776,6 +1779,13 @@ impl Individual {
                 self.halt(sit, plan, heading, k);
                 return;
             }
+            // The squad's leader at the end of its movement: every man goes to his place in a
+            // line about the point across the way they came, not where he halted in the file
+            // (docs/31 §12.4, `I8_DEPLOY`; docs/42 §32: the squad on its objective reorganises
+            // and deploys to hold it; grade C). The interval is the formation's own.
+            Some(Task::Move { to, .. }) if on(&I8_DEPLOY) && obs.billet.echelon != Echelon::Platoon && lp.dist(*to) <= DEPLOY_AT_M && gunner_billet(self.role).is_none() => {
+                (to_world(*to, heading, formation_offset(Formation::Line, k, d)), "end of the movement: deploying to my place in line", true)
+            }
             _ => {
                 if obs.billet.echelon == Echelon::Platoon {
                     let r = self.role.traits();
@@ -2054,6 +2064,11 @@ impl Individual {
                         Some((ph, dst)) if ph == phase => dst,
                         _ => {
                             let dst = me.pos + dir_v * BOUND_M.min(dist - ASSAULT_POSITION_M + 5.0);
+                            // A rush whose straight line is barred by ground no man can cross (the
+                            // canal at Bénouville: docs/31 §12.1) goes onto the objective by the way
+                            // open to it, the kernel's route, for the rush's time (`I8_BOUND_ROUTE`;
+                            // grade C: the assault goes by the way open to it, FM 7-10, 1944).
+                            let dst = if on(&I8_BOUND_ROUTE) && rb_core::nav::walk_cost(obs.map, me.pos, dst).is_infinite() { obj } else { dst };
                             self.bound_dest = Some((phase, dst));
                             dst
                         }

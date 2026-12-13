@@ -29,13 +29,13 @@ no code is keyed on a scenario's name.)
 | State | Rows |
 |---|---:|
 | general | 90 |
-| sourced | 138 |
-| queued | 68 |
+| sourced | 140 |
+| queued | 75 |
 | suspect | 42 |
-| **total** | **338** |
+| **total** | **347** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 110 of 338.)
+Queued and suspect together: 117 of 347.)
 
 The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
 2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
@@ -215,6 +215,11 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | I37 | `fire_order.fire_at_will_m`, `rapid_m` | 91 m (100 yd), 183 m (200 yd) | C (the reading of the text) | FM 23-15 1943 (single shots beyond 300 yd, bursts at 200, larger bursts at 100 against mass assaults); FM 7-10 1944 (at close range control released) | none | off (with I35) | queued |
 | I38 | `fire_order.rapid_s`; `squad::RATE_HOLD_S` | 120 s; 15 s | A (120 s) / T (15 s: an order is not changed with every flicker of contact) | FM 7-10 1944: the final protective line at 125 a minute "for two minutes", then 60 | none | off (with I35) | queued |
 | I39 | the word "redistribute ammunition" at a squad's Consolidate (`individual::REDISTRIBUTE_WORD`): while it stands a man takes casualties' rounds and levels at any count under his first load; given only where the army has `[doctrine.<id>.supply]` | no number | A (practice) | FM 7-10 1944, 1949 (reorganisation: "ammunition is redistributed") | none | with the table (off) | queued |
+| I40 | the attack renewed after a hold: the company holding after its repulses renews it once `reorganise_s` has passed and either a reserve is free or no enemy near the objective has fired, nor one of his men newly been hit, for `company::RENEW_QUIET_S` 120 s; switch `I8_RENEW` | all packs | C (rule) / D (120 s) | FM 7-10 (1942) par. 108g, (1944) par. 116g; FM 7-20 (1944) par. 143; H.Dv. 300 (docs/42 §32) | none (Darwin Hill held out) | off | queued (docs/31 §12.8: Darwin Hill 4 seeds 1 -> 2 of 12 bands, Argentine K+W 22 -> 31, but A Coy 36.8 -> 43.5: the same men at the same point, as the sheet warns) |
+| I41 | the immediate assault: a squad with an assault order, fired on with its objective or the enemy within `squad::RUSH_M` 91 m, goes straight into the final assault; the platoon makes no deliberate attack within it; switch `I8_RUSH` | all packs | C (rule; 100 yd the night attack's near edge, FM 7-10 1944 pars. 38-39, used as a charge range no source gives) | FM 7-10 (1944); Instructor's Handbook (1942) (docs/42 §32) | none (Bénouville held out) | off | queued (docs/31 §12.8: Bénouville 4 seeds: no band moves; the sections' rushes do not carry them, §12.9) |
+| I42 | a squad at the end of its movement deploys: each man within 5 m of the leader's end point (his own "done" distance, no new number) goes to his place in line about the point, not in file; switch `I8_DEPLOY` | all packs | C | Infantry Training (1944) Pt VIII par. 101; H.Dv. 130/2a Nr. 309 (docs/42 §32) | none (drill-wire-cutters held out) | see docs/31 §12.9 | queued (docs/31 §12.8: drill-wire-cutters share through 0.71 MISS -> 0.98 ok) |
+| I43 | I5's plan passing repaired: a successor's heard orders make him hold the plan only if at least one is an attack order (Assault, SupportByFire, Suppress) to the command's subordinates; switch `I8_PLAN_HEARD` (no number) | all packs | C | FM 7-10 (1944) (the plan passes with the command: docs/31 §9.1) | none (the defect found by the Darwin Hill trace, docs/31 §12.1 a) | see docs/31 §12.9 | queued (docs/31 §12.8: Darwin Hill 1 of 12 either way; Brécourt US 9.5 -> 8.25) |
+| I44 | a bound whose straight line cannot be walked (`nav::walk_cost` infinite) ends at the objective, reached by the kernel's route (no number); switch `I8_BOUND_ROUTE` | all packs | C | FM 7-10 (1944): the squad advances by the routes the ground allows | none (found by the Bénouville trace, docs/31 §12.1 c) | see docs/31 §12.9 | queued (docs/31 §12.8: Bénouville British K+W 48.5 -> 41.2, within the noise; the sections still do not move, §12.9) |
 
 ## 7. Close order and melee
 

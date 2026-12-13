@@ -143,6 +143,8 @@ pub struct PlatoonLeaderPlan {
     checked: Vec<(UnitId, Time)>,
     answers: Vec<(UnitId, Time)>,
     rerouted: Vec<UnitId>,
+    /// The attack is an immediate assault (docs/31 §12.3, `I8_RUSH`): no base of fire placed.
+    rush: bool,
 }
 
 impl PlatoonLeaderPlan {
@@ -173,6 +175,7 @@ impl PlatoonLeaderPlan {
             checked: Vec::new(),
             answers: Vec::new(),
             rerouted: Vec::new(),
+            rush: false,
         }
     }
 
@@ -278,6 +281,7 @@ impl PlatoonLeaderPlan {
             self.checked.clear();
             self.answers.clear();
             self.rerouted.clear();
+            self.rush = false;
             if let Some(o) = &order {
                 if trigger_met(o, obs, &ind.codes) {
                     self.make_plan(obs, o);
@@ -288,6 +292,18 @@ impl PlatoonLeaderPlan {
                 if trigger_met(o, obs, &ind.codes) {
                     self.make_plan(obs, o);
                 }
+            }
+        }
+
+        // Fired on at very short range before the deliberate assault is released: it becomes an
+        // immediate assault, every squad at once (docs/31 §12.3, `I8_RUSH`).
+        if on(&I8_RUSH) && !self.rush && enemy_within_rush(obs) {
+            let pending = self.scheme.as_ref().is_some_and(|s| s.kind == SchemeKind::Assault && s.released_at.is_none() && !s.consolidated);
+            if let (true, Some(o)) = (pending, order.as_ref()) {
+                self.rush = true;
+                self.issues.clear();
+                self.staging.clear();
+                self.make_plan(obs, o);
             }
         }
 
@@ -469,9 +485,16 @@ impl PlatoonLeaderPlan {
                 let perp = dir_v.perp();
                 let dist = me.pos.dist(obj);
                 let leader_pos = |u: UnitId| Self::leader_of(obs, u).and_then(|l| obs.belief.friend(l)).map(|f| f.pos);
+                // An immediate assault (docs/31 §12.3, `I8_RUSH`; docs/42 §32): the objective
+                // within rushing distance, or the enemy firing on him from within it: no base of
+                // fire is sent to a support position, every squad assaults at once and fires as
+                // it goes.
+                if on(&I8_RUSH) && (dist <= crate::squad::RUSH_M || enemy_within_rush(obs)) {
+                    self.rush = true;
+                }
                 // base of fire: the squad with the strongest automatic weapons still in action
                 // (MG 42 > BAR), ties to the order of the squads
-                let support = if n >= 2 {
+                let support = if n >= 2 && !self.rush {
                     subs.iter().copied().enumerate().max_by(|(ia, a), (ib, b)| Self::fire_power(obs, *a).cmp(&Self::fire_power(obs, *b)).then(ib.cmp(ia))).map(|x| x.1)
                 } else {
                     None
@@ -1237,4 +1260,11 @@ impl PlatoonLeaderPlan {
             plan.watch = Some(Some((s.dir, 0.8)));
         }
     }
+}
+
+/// An enemy he places firing on him (fire heard or seen from him in the last 10 s, placed within
+/// 30 m) within rushing distance (`squad::RUSH_M`): the moment of the immediate assault.
+fn enemy_within_rush(obs: &Observation) -> bool {
+    let t = obs.t;
+    obs.belief.hostiles(obs.me.side).any(|c| !c.down && c.err_m <= 30.0 && t - c.last_fired <= 10.0 && c.pos.dist(obs.me.pos) <= crate::squad::RUSH_M)
 }

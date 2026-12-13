@@ -58,6 +58,11 @@ const WALK_TO_M: f64 = 120.0;
 const BACK_M: f64 = 4.0;
 /// A platoon leader's place known within this is current, s.
 const LEADER_FRESH_S: f64 = 180.0;
+/// A company holding after its repulses renews the attack (docs/31 §12.2, `I8_RENEW`) when no
+/// enemy at the objective has been seen or heard firing, and no man of his seen hit, for this
+/// long, s (grade D, ledger row queued: the company's counterpart of the section's `SILENT_S`,
+/// the time the platoons' fire fight is given before he judges an attack stalled, `stall_s`).
+const RENEW_QUIET_S: f64 = 120.0;
 /// A platoon leader known this much farther from the objective than his nearest in this attack
 /// has gone back with his platoon, m.
 const LEADER_BACK_M: f64 = 40.0;
@@ -150,13 +155,29 @@ impl Default for CompanyDoctrine {
 /// successor knows it (docs/31 §9.1).
 pub(crate) fn holds_plan(obs: &Observation, ind: &Individual) -> bool {
     let b = obs.billet;
-    b.is_leader && !b.subordinates.is_empty() && known_orders(obs, ind).iter().any(|o| b.subordinates.iter().any(|s| s.0 == o.to) && !matches!(o.task, Task::Signal { .. } | Task::Word { .. }))
+    let part = |o: &Order| b.subordinates.iter().any(|s| s.0 == o.to) && !matches!(o.task, Task::Signal { .. } | Task::Word { .. });
+    if !b.is_leader || b.subordinates.is_empty() {
+        return false;
+    }
+    // I5's rule repaired (docs/31 §12.5, `I8_PLAN_HEARD`): what passes by hearing is an attack
+    // plan (this layer is the attack's: its judge reads an objective, a rally and repulses). A
+    // successor in a defence who heard only "defend" orders keeps the defence by the layers
+    // below, as his platoons do.
+    if on(&I8_PLAN_HEARD) && !on(&I5_PLAN_PASSES) {
+        let attack = |o: &Order| matches!(o.task, Task::Assault { .. } | Task::SupportByFire { .. } | Task::Suppress { .. });
+        let heard = known_orders(obs, ind);
+        return obs.belief.orders.iter().any(part) || (heard.iter().any(part) && heard.iter().any(|o| part(o) && attack(o)));
+    }
+    known_orders(obs, ind).iter().any(part)
 }
+
+/// The plan passes with the command (I5's `I5_PLAN_PASSES`, or its repair `I8_PLAN_HEARD`).
+pub(crate) fn plan_passes() -> bool { on(&I5_PLAN_PASSES) || on(&I8_PLAN_HEARD) }
 
 /// The leader's orders and any orders overheard from a predecessor in the same headquarters.
 fn known_orders(obs: &Observation, ind: &Individual) -> Vec<Order> {
     let mut v: Vec<Order> = Vec::new();
-    let passes = on(&I5_PLAN_PASSES);
+    let passes = plan_passes();
     let inherited = ind.noted.iter().filter(|o| {
         passes && successor(obs) && o.issuer != obs.me.id && obs.billet.unit_members.contains(&o.issuer)
     });
@@ -315,6 +336,12 @@ pub struct Commander {
     pub took_over_at: Option<Time>,
     /// Withdrawals ordered (time, why), for reports.
     pub withdrawals: Vec<(Time, &'static str)>,
+    /// Holding (docs/31 §12.2): since when, the sub-units that were attacking (bit k: `subs[k]`),
+    /// the men he believed down and when that count last grew; renewals made after a hold.
+    hold_since: Time,
+    held: u64,
+    hold_down: (usize, Time),
+    pub renewals: Vec<Time>,
 }
 
 /// The enemy he believes nearest his own position: the seen contacts (not heard only) of the
@@ -353,6 +380,10 @@ impl Commander {
             flanks: Vec::new(),
             took_over_at: None,
             withdrawals: Vec::new(),
+            hold_since: 0.0,
+            held: 0,
+            hold_down: (0, 0.0),
+            renewals: Vec::new(),
         }
     }
 
@@ -395,7 +426,7 @@ impl Commander {
         self.home = obs.me.pos;
         self.post = obs.me.pos;
         let me_unit = obs.billet.unit;
-        let took_over = successor(obs) && on(&I5_PLAN_PASSES);
+        let took_over = successor(obs) && plan_passes();
         // A successor who never heard the mission takes the objective his platoons were last
         // sent against, else the enemy he believes nearest his men (docs/31 §9.1).
         let heard_obj = || known.iter().filter(|o| obs.billet.subordinates.iter().any(|s| s.0 == o.to)).filter_map(|o| if let Task::Assault { obj } = o.task { Some((o.issued_at, obj)) } else { None }).max_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1);
@@ -462,10 +493,14 @@ impl Commander {
         let holding = !lasts.is_empty() && lasts.iter().all(|t| matches!(t, Some(Task::Defend { .. })));
         self.wave = breaks.len() as u32;
         if holding {
-            for s in self.subs.iter_mut() {
+            for (k, s) in self.subs.iter_mut().enumerate() {
+                if s.attacking && k < 64 {
+                    self.held |= 1 << k;
+                }
                 s.attacking = false;
             }
             self.phase = Phase::Hold;
+            self.hold_since = obs.t;
         } else if rallying {
             let since = breaks.last().copied().unwrap_or(obs.t).min(obs.t);
             self.phase = Phase::Reorganise { since, most: 0, most_at: obs.t };
@@ -695,7 +730,9 @@ impl Commander {
         match self.phase {
             Phase::Opening | Phase::Withdrawn => {}
             Phase::Hold => {
-                self.withdraw_if(obs, cd, l);
+                if !self.withdraw_if(obs, cd, l) && on(&I8_RENEW) {
+                    self.renew_after_hold(obs, cd, l);
+                }
             }
             Phase::Attack => {
                 if self.withdraw_if(obs, cd, l) {
@@ -1067,11 +1104,53 @@ impl Commander {
         self.begin_wave(obs, l.down);
     }
 
+    /// The attack renewed after a hold (docs/31 §12.2; docs/42 §32). Holding what he has after
+    /// his repulses, the commander goes on "at the first change in the situation" (FM 7-10,
+    /// 1942 par. 108g, 1944 par. 116g: the stopped platoon holds, digs in and waits for it; A),
+    /// by his belief: fresh means (a reserve not committed: committed "without hesitation" once
+    /// the attack can no longer advance, on a flank where the map gives one: FM 7-20, 1944, par.
+    /// 143, A; `renew` takes the covered approach), or the fire from the objective has died (no
+    /// enemy within `assault_zone_m` of it seen or heard firing, and none of his men newly seen
+    /// hit, for `RENEW_QUIET_S`: grade C for the trigger, D for the time). Never before the time a
+    /// renewed attack takes to reorganise (`reorganise_s`, the most of it: H.Dv. 300, renewed
+    /// only after reorganising and fresh fire preparation). One attack each time (it holds again if repulsed, its reserve
+    /// goes in with it); the end is the withdrawal's (losses seen after a repulse, an enemy on
+    /// the flank: `withdraw_if`), not a count.
+    fn renew_after_hold(&mut self, obs: &Observation, cd: &CompanyDoctrine, l: &Look) {
+        let t = obs.t;
+        if l.down > self.hold_down.0 {
+            self.hold_down = (l.down, t);
+        }
+        if self.held == 0 || t - self.hold_since < cd.reorganise_s.1 {
+            return;
+        }
+        let firing = obs.belief.hostiles(obs.me.side).any(|c| !c.down && c.pos.dist(self.obj) <= cd.assault_zone_m && t - c.last_fired < RENEW_QUIET_S);
+        let quiet = !firing && t - self.hold_down.1 >= RENEW_QUIET_S;
+        let fresh = self.free_reserve().is_some();
+        if !(quiet || fresh) {
+            return;
+        }
+        for k in 0..self.subs.len().min(64) {
+            if self.held & (1 << k) != 0 {
+                self.subs[k].attacking = true;
+            }
+        }
+        self.held = 0;
+        self.renewals.push(t);
+        // one attack: repulsed, it holds again (and the reserve goes in with it)
+        self.wave = self.wave.max(cd.attempts.saturating_sub(1));
+        self.renew(obs, l, cd);
+    }
+
     /// No more attacks: the rallied sub-units hold at the rally point facing the enemy.
     fn hold(&mut self, obs: &Observation) {
         let facing = bearing(self.rally, self.obj);
+        self.hold_since = obs.t;
         for k in 0..self.subs.len() {
             if self.subs[k].attacking {
+                if k < 64 {
+                    self.held |= 1 << k;
+                }
                 let u = self.subs[k].unit;
                 let at = self.rally;
                 self.order(obs, u, Task::Defend { pos: at, facing });

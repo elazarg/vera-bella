@@ -55,6 +55,7 @@ what the pack has now, and the sheet says what source would settle it.
 29. Sights and ranging by riflemen under stress (agent B5)
 30. Surprise: sentries, waking, the alarm, the challenge, recognition by day (agent O3)
 31. Fire control in open order: named rates, the fire order, holding fire (agent I7)
+32. Carrying an attack through: renewal, the immediate assault, the objective (agent I8)
 33. A formed body under missiles it cannot answer: losses, time and what breaks it (agent N4)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
@@ -4340,6 +4341,235 @@ kept):
   assault element moves is C (IDR ¶255 for the attacker's own halt; FM 7-10 1944 for the base of
   fire keeping the enemy down until the assault arrives, docs/31 §8).
 
+
+## 32. Carrying an attack through: renewal, the immediate assault, the objective
+
+**For the mechanism** (I8: the attack carried through). This section takes up where §6 (when
+attacks stop) leaves off. It covers what the manuals tell the leader to do when the attack stalls,
+when he gets the chance of a quick assault, and when he reaches the objective. A sub-agent read the
+following texts: FM 7-10 (1942 and 1944), FM 7-20 (1944), FM 100-5 (1944), SS 143 (1917, in the US
+reprint), *The Instructor's Handbook on Fieldcraft and Battle Drill* (1942), *Infantry Training*
+Part VIII (1944, read from page images) and H.Dv. 130/2a (1941, read through a bilingual
+German-Estonian OCR). Every manual gives the same answers.
+
+**Key results.**
+
+**(i) Renewing a stalled attack.**
+- No manual gives a waiting time or a number of attempts.
+- The platoon leader who has "employed all means at his disposal" reports the stall to the company
+  commander. The platoon then holds the ground it has gained and digs in. It renews the attack at
+  the first change in the situation: the neighbours outflank the enemy, more fire comes, or the
+  company commits its support.
+- The company or battalion commander commits the support or reserve. He does it "without
+  hesitation" once the attacking echelon "can no longer advance". He does not do it while the
+  platoons still have supports of their own uncommitted, or while "supporting fires alone will
+  permit a resumption".
+- The support goes in on a flank or in a new direction. It does not pass through the stalled unit
+  and repeat the same attack.
+- If the whole battalion is held up by a position that "cannot be outflanked", the battalion
+  commander arranges a new, prepared and coordinated assault behind concentrated supporting fire.
+- When the advance is "definitely halted", the leading companies "pass immediately to the
+  defensive on the ground held".
+
+**(ii) The immediate assault.**
+- Any section that reaches an assault position "will go in". The 1942 handbook says it "is too
+  dangerous to hang about attempting to synchronise".
+- A squad assaults "at the earliest moment that promises success and without regard to the
+  progress of adjacent squads". An assault begun by a few men is to be joined by "every individual
+  and unit within sight".
+- The British drill "Down-Crawl-Observe-Fire" is to be used "only if you are surprised". Men go to
+  ground only under effective fire aimed at them.
+- No manual read gives a distance in yards at which troops fired on must charge instead of going
+  to ground. The distance is set by the friendly fire: the troops close up as near as they can
+  without being hit by it, and they assault the moment it lifts. Night attacks give the only
+  figures: deploy 100-200 yd from the objective, advance at 100 yd in 6-10 min, use the bayonet
+  only, and assault "when resistance is encountered".
+
+**(iii) On the objective.**
+- The section does not halt. It goes through the post and **consolidates at least 50 yd beyond
+  it** (British, 1942 and 1944, grade A).
+- In the British platoon drill, the sections take the axis and the far flank, facing 4 or 8
+  o'clock. The fire section covers the open flank. The Bren covers the reorganisation.
+- The leaders replace casualties among leaders and key men and redistribute ammunition. Section
+  commanders report "ammunition, casualties and intelligence". If the attack does not go on at
+  once, the men dig in.
+- Battalion level: small security groups "strong in automatic weapons" go forward of the
+  objective, and the battalion reorganises on the reverse slope.
+- The German group leader regroups at once and "das Gewonnene zunächst zu behaupten" (first holds
+  what has been won). Then, by the situation, he pushes on, fires on the fleeing enemy, or repels
+  the *Gegenstoß* (immediate counter-attack).
+
+### 32.1 The engineer's table
+
+| rule | value | unit | grade | source |
+|---|---|---|---|---|
+| who reports a stalled platoon attack | platoon leader, to company commander, after "all means at his disposal" are used | - | A | FM 7-10 (1942) par. 108g; (1944) par. 116g |
+| what a stalled platoon does | holds the ground gained and digs in; watches "for the first change in the situation" to resume | - | A | same |
+| who commits the support/reserve | company commander (company support); battalion commander (battalion reserve). The reserve moves only on his order "except in emergencies so grave as to justify immediate movement on the initiative of its commander" | - | A | FM 7-10 (1942) par. 21e(3); FM 7-20 (1944) par. 143 |
+| German company reserve committed on its own leader's initiative | only "ausnahmsweise" (by exception): when the situation has changed fundamentally (e.g. a successful enemy *Gegenstoß*) or when contact with the battalion commander is lost | - | A (OCR) | H.Dv. 130/2a (1941) Nr. 557 |
+| when the reserve is committed | "without hesitation whenever the attacking echelon can no longer advance"; not while platoons still hold supports, or while "supporting fires alone will permit a resumption" | - | A | FM 7-20 (1944) par. 143; FM 7-10 (1942) par. 21e(3) |
+| where it goes | flank or envelopment, "where the enemy is weakening rather than to redeem failure"; "on the flank of the unit being relieved and attack in a new direction rather than pass through" it | - | A | FM 7-20 (1944) par. 143; FM 7-10 (1942) par. 21e(3) |
+| a whole battalion held up, no flank | prepared, coordinated assault: fires concentrated, time fixed or signal; assault fire, then grenade and bayonet | - | A | FM 7-20 (1944) par. 145b; FM 100-5 (1944) par. 534 |
+| the attack definitely halted | "pass immediately to the defensive on the ground held"; foxholes at once; complete the position after dark if need be | - | A | FM 7-10 (1944) par. 30a; FM 100-5 (1944) par. 535 |
+| a temporary halt (to bring weapons up) | reorganise, replenish ammunition, dig foxholes | - | A | FM 7-10 (1944) par. 30b |
+| holding to the first objective | the platoon commander presses his original plan on the post that first stopped him, "detaching as small a portion of his force as possible" against other posts | - | A | Instructor's Handbook (1942) Sec. 29-30 |
+| WWI: a platoon held up | "obtain superiority of fire and envelop one or both flanks"; Lewis gun "traversing fire ... from the nearest cover", rifle bombers a "hurricane bombardment"; riflemen and bombers gain a flank "without halting" | - | A | SS 143 (US WD Doc. 613, 1917) sec. 7, pp. 12-13 |
+| how long before renewing; how many attempts | **not given by any manual read** | min, n | - | - |
+| who launches the assault | the leader on the spot once at assaulting distance; often a squad "or even ... a few individuals"; all within sight join | - | A | FM 7-10 (1942) pars. 22b, 108c |
+| when | "at the earliest moment that promises success and without regard to the progress of adjacent squads" | - | A | FM 7-10 (1942) par. 145; (1944) par. 154 |
+| a section in an assault position | "will go in": no waiting to synchronise with the other pincer | - | A | Instructor's Handbook (1942) Sec. 30, point (e) |
+| assault distance | as close to the supporting fire as safety allows; assault the moment it lifts ("Any delay ... allows the enemy to man his defenses") | - | A | FM 100-5 (1944) par. 534; FM 7-10 par. 22a; H.Dv. 130/2a Nr. 304, 468 |
+| Brens before the assault | "at very short range ... immediate covering fire over the last 200 or so yards" | yd | A (OCR) | Instructor's Handbook (1942), assault notes |
+| a fixed distance at which troops fired on must charge instead of going to ground | **not found** | yd | - | - |
+| going to ground | "Down-Crawl-Observe-Fire" "only ... if you are surprised"; only if effective fire is brought "ON THEM" | - | A | Instructor's Handbook (1942) |
+| the final rush | "a single rush with the bayonet"; against an entrenched enemy "preceded by a hand-grenade volley"; assault fire from the hip/standing at a rapid rate | - | A | FM 7-10 (1942) pars. 145-146; IT 1944 par. 101(a) |
+| German *Sturm* | group closes up for the *Einbruch*; rifles topped up to 5 rounds, bayonets fixed, grenades ready; the leader storms first; all weapons at the highest rate of fire just before and during the break-in | - | A (OCR) | H.Dv. 130/2a Nr. 304-308 |
+| night attack: deployment | delayed "until within 100 or 200 yards of the objective" | yd | A | FM 7-10 (1944) par. 38b(12) |
+| night attack: rate | "100 yards in from 6 to 10 minutes" (beyond the assembly area, ~1 mph to it) | yd/min | A | FM 7-10 (1944) par. 38d |
+| night attack: front and spacing | skirmish line at not over 2 yd (1942) / 2 paces (1944); a squad covers ~20 yd | yd | A | FM 7-10 (1942) par. 34e(1); (1944) par. 38e(1) |
+| night attack: fire | bayonet only; weapons unloaded (untrained troops) or loaded and locked, "firing ... only on order of an officer" | - | A | FM 7-10 (1944) par. 38g(3), (5) |
+| night attack: the assault | "When resistance is encountered, the attacking personnel launch the final assault"; deployment may be forced "by the enemy opening fire at close range" | - | A | FM 7-10 (1942) par. 35b; (1944) par. 39b |
+| night attack: objective taken by | at least half an hour before dawn, to reorganise in darkness | h | A | FM 7-10 (1944) par. 38c(2) |
+| consolidation distance (section) | "without halting consolidates at least 50 yds. beyond the enemy post" | yd | A | IT 1944 Pt VIII par. 101(d) p. 56; Instructor's Handbook (1942) section drill (same words: "reorganises") |
+| section layout | half arrowhead facing the axis, one man facing the flank, No. 2 rifleman facing about; Bren group completes the arrowhead, No. 2 Bren facing the flank | - | A | IT 1944 drills 12-13 p. 61 |
+| platoon layout | leading section takes the axis; second section the opposite flank from which it assaulted, facing 4 or 8 o'clock; fire section on the open flank; platoon HQ 15 yd behind the O group | yd | A | IT 1944 drills 24-26 p. 72; Instructor's Handbook (1942) Sec. 30 |
+| covering the reorganisation | Bren group "cover consolidation"; squad leader "may use the automatic rifle team to cover this reorganization" | - | A | IT 1944 drill 11; FM 7-10 (1944) par. 156 |
+| actions | replace leaders and key men; collect and redistribute ammunition; report strength and ammunition; send prisoners back; dig in unless the attack resumes "almost immediately" | - | A | FM 7-10 (1942) pars. 24, 108e; IT 1944 pars. 116-118 |
+| not lingering on the post | "likely to attract enemy mortar fire" | - | A | IT 1944 par. 102(c) |
+| battalion | security groups "strong in automatic weapons" forward of the objective; reorganisation "on or near the reverse slope" | - | A | FM 7-20 (1944) par. 147 |
+| platoon in the attacking echelon | does not stop to clean up isolated resistance; leaves it to succeeding echelons | - | A | FM 7-10 (1942) par. 108d; H.Dv. 130/2a Nr. 461 |
+| night: patrols out | "far enough to prevent the enemy from secretly re-forming for counterattack within assaulting distance" | - | A | FM 7-10 (1944) par. 39c |
+| times for consolidation | "reduced to a minimum"; no minutes given | min | - | FM 7-10 (1942) par. 24a |
+
+### 32.2 Sources and quotations
+
+- **FM42** = FM 7-10 *Rifle Company, Rifle Regiment*, 2 Jun 1942, archive.org `fm-7-10-infantry-company-1942` (djvu text; already §21).
+- **FM44** = FM 7-10 *Rifle Company, Infantry Regiment*, 1944, archive.org `fm-7-10-infantry-rifle-company-infantry-regiment-1944` (already §19, §21).
+- **FM7-20-44** = FM 7-20 *Infantry Battalion*, Oct 1944, archive.org `fm-7-20-infantry-battalion-1944`.
+- **FM100-5-44** = FM 100-5 *Field Service Regulations, Operations*, 1944, archive.org `FM_100_5_O_1944`.
+- **SS143** = *Instructions for the Training of Platoons for Offensive Action, 1917*, US War Department Document No. 613 (14 Jun 1917), a reprint of the British SS 143 (Feb 1917), archive.org `instructionsfor02offigoog`.
+- **IH42** = *The Instructor's Handbook on Fieldcraft and Battle Drill* (1942), archive.org `1942-uk-instructors-handbook-on-fieldcraft-and-battle-drill` (djvu OCR, page numbers ±1).
+- **IT44** = *Infantry Training, Part VIII: Fieldcraft, Battle Drill, Section and Platoon Tactics* (War Office, Mar 1944), archive.org `1944-uk-part-viii-fieldcraft-battle-drill-etc`. There is no OCR, so the pages were read from the scan images (leaf n = page + 6).
+- **HDv130** = H.Dv. 130/2a *Ausbildungsvorschrift für die Infanterie, Heft 2a: Die Schützenkompanie* (approved 16 Mar 1941), read from the bilingual German/Estonian reprint at dspace.ut.ee. The OCR is broken in places, so the quotations below are reassembled from the German lines.
+
+| source | par./page | quotation | grade |
+|---|---|---|---|
+| FM42 | 108g, pp. 117-118 | "When the advance of the platoon is stopped by hostile fire and the platoon leader has employed all means at his disposal to continue the advance, he notifies the company commander. The platoon holds the ground it has gained and starts digging protective trenches or foxholes. ... In the meantime, the advance of adjacent units may force the enemy to withdraw. The platoon leader watches for the first change in the situation permitting his advance to be resumed" | A |
+| FM44 | 116g | same text ("starts digging foxholes") | A |
+| FM42 | 21e(3), pp. 41-42 | "The support should not be used piecemeal. Except to take advantage of an opportunity to strike a decisive blow or to repel hostile counterattack, the company support should not be employed when the attacking platoons still have supports not committed to action, or when supporting fires alone will permit a resumption of the attack. However, when the opportunity occurs to strike a decisive blow or its use is necessary to renew the impetus of a stalled attack, the company support should be committed without hesitation. In either case, it should be employed, preferably for flank attack or envelopment, where the attack has progressed against enemy weakness rather than against strong resistance." | A |
+| FM42 | 21e(4), p. 42 | "Whenever the support is committed, the company commander seeks to reconstitute another support. However, troops actually under hostile fire cannot be withdrawn for this purpose without suffering excessive casualties." | A |
+| FM42 | 21a(4), p. 40 | "A platoon or company not stopped by fire pushes on to capture the final objective, even though adjacent units have been stopped. This advance outflanks resistances holding up adjacent units ... Islands of resistance are thus overcome by combined frontal and flanking action." | A |
+| FM7-20-44 | 143 (reserve), pp. 125-126 | "The reserve should be employed to exploit success at points where the enemy is weakening rather than to redeem failure where he is offering stubborn resistance. ... it should, if practicable, be committed on the flank of the unit being relieved and attack in a new direction rather than pass through the unit being relieved and attempt to continue an unsuccessful attack." ... "It should be committed without hesitation whenever the attacking echelon can no longer advance" | A |
+| FM7-20-44 | same | "The reserve moves only on orders of the battalion commander, except in emergencies so grave as to justify immediate movement on the initiative of its commander." | A |
+| FM7-20-44 | 145b, p. 127 | "When the entire battalion is held up in front of a hostile position that cannot be outflanked, the battalion commander arranges for a prepared and coordinated assault by his attacking echelon, supported by the regimental cannon company, the artillery, and his heavy weapons." | A |
+| FM44 | 30a, p. 58 | "When the advance of the battalion is definitely halted by hostile resistance, the leading rifle companies pass immediately to the defensive on the ground held. Foxholes are dug immediately. ... It may be necessary for the platoons and squads to dig in as best they can and wait for darkness to complete the organization of the position." | A |
+| FM100-5-44 | 535, p. 144 | "Resistances are reduced by fire or are outflanked. ... If the attack is unable to make further progress, the captured terrain is promptly organized for all-around defense and held until the attack can be continued." | A |
+| FM100-5-44 | 534, pp. 143-144 | "After the first onrush, a series of local assaults delivered by units of varying strength on their own initiative continues the action. Each unit delivers its assault at the earliest moment that promises success. ... When the supporting fires are lifted from the objective, the assault unit overruns the hostile resistance in a single rush. Any delay in launching the assault after the fires lift allows the enemy to man his defenses." | A |
+| SS143 | sec. 7, pp. 12-13 | "(i) Push on to the objective at all costs and get in with the bayonet. (ii) If held up, obtain superiority of fire and envelop one or both flanks. (iii) If reinforcing another platoon which is held up, help to obtain superiority of fire and envelop a flank." ... "The section of Lewis gunners should in the first instance open traversing fire on the point of resistance from the nearest cover available. At a later stage it may be desirable to work round a flank." ... "If a neighboring platoon is held up, one of the surest ways of helping it is to push on." | A |
+| SS143 | sec. 8, p. 13 | "'Consolidation' in trench warfare corresponds to the occupation of an 'outpost position' in open warfare." | A |
+| IH42 | Sec. 29-30 (platoon flanking: complications) | "the platoon commander's task is clear—'maintenance of the objective'. He must try to carry out his original intention, namely attack and destroy the original enemy post which first barred his line of advance. ... The platoon commander must therefore press on with his original plan, detaching as small a portion of his force as possible to counter the enemy fire" | A (OCR) |
+| IH42 | pincer, points to note (e)-(f), pp. ~69-70 | "Any section reaching an assault position successfully will go in. It is too dangerous to hang about attempting to synchronise." A late pincer, on the other's assault signal, "will either rush in and assault also or get down into a fire position and give covering fire" | A (OCR) |
+| IH42 | assault notes, p. ~23 | "Begin the assault immediately your supporting fire stops or lifts. The enemy may be a bit 'rattled' and his shooting may be wild. Therefore, do not give him time to recover his composure." "Before you assault see if you can get one or two Brens in position at very short range, to give you immediate covering fire over the last 200 or so yards." | A (OCR) |
+| IH42 | p. ~8 (faults) | "'Stickiness' when first fired on. Remember that the drill 'Down—Crawl—Observe—Fire' should only be applied if you are surprised." | A (OCR) |
+| IH42 | section drill notes | "the section will only go to cover if effective fire is brought to bear ON THEM. They must never go to cover just because they hear the noise of fire directed at someone else." | A (OCR) |
+| IH42 | day patrol, p. ~88 | "The enemy confusion may be such that a first-class opportunity for an immediate attack is presented and the platoon ... should always be ready to put in such an immediate attack." | A (OCR) |
+| FM42 | 22b, p. 44 | "When the attacking echelon has reached assaulting distance, the assault usually is launched by subordinate leaders; otherwise, the company commander orders it by a signal or command" | A |
+| FM42 | 108c, pp. 116-117 | "Frequently in the heat of battle the assault is started on the initiative of a squad or even of a few individuals. Wherever and whenever the assault begins, it should receive the immediate cooperation of every individual and unit within sight." | A |
+| FM42 / FM44 | 145 / 154, p. 142 / 181 | "It is delivered at the earliest moment that promises success and without regard to the progress of adjacent squads. ... In the final stage of the assault the hostile position is overrun in a single rush with the bayonet. Against an intrenched enemy, the final charge may be preceded by a hand-grenade volley." | A |
+| FM42 | 146, p. 142 | assault fire: riflemen "with bayonets fixed ... advance rapidly toward the enemy and fire as they advance ... usually delivered from the standing position and ... at a rapid rate." | A |
+| FM44 | 151e (approach march: scouts fired on) | "When the scouts are halted by fire, the squad leader immediately gets the squad under cover ... and watches the platoon leader for orders." | A |
+| HDv130 | Nr. 304-306 | "Der Einbruch geht oft von dem Entschluß des Gruppenführers aus. Zum Einbruch arbeitet er sich mit seiner Gruppe so nahe an den Feind heran, wie es ohne Gefährdung durch das auf der Einbruchsstelle liegende Feuer möglich ist." "Beim Heranarbeiten auf Einbruchsentfernung zieht der Gruppenführer meist die Gruppe näher zusammen" (the break-in is often the group leader's own decision; he works up as close as the fire on the break-in point allows, and closes up the group); riflemen "laden ihre Gewehre bis auf 5 Patronen nach. Sie pflanzen das Seitengewehr auf." | A (OCR) |
+| HDv130 | Nr. 307-308 | "Beim Sturm reißt der Gruppenführer durch sein persönliches Beispiel die ganze Gruppe vor. Er stürmt allen voran." "Kurz vor und während des Einbruchs ist der Feind mit allen Waffen unter höchster Feuersteigerung zu bekämpfen." | A (OCR) |
+| HDv130 | Nr. 309 | "Der Augenblick der Schwäche nach dem Einbruch verlangt vom Gruppenführer besondere Umsicht und Tatkraft. Es gilt, das Gewonnene zunächst zu behaupten. Die beim Einbruch durcheinandergeratene Gruppe ist vom Gruppenführer sofort auseinanderzuziehen und neu zu gliedern. Je nach Lage stößt die Gruppe in der befohlenen Richtung weiter, vernichtet fliehenden Feind durch Feuer oder wehrt feindlichen Gegenstoß ab." (the moment of weakness after the break-in: hold what is won, at once spread out and regroup the mixed-up group, then push on, fire on the fleeing enemy or repel the counter-thrust) | A (OCR) |
+| HDv130 | Nr. 461 | "Oft läßt der Zugführer ein feindliches Widerstandsnest frontal mit Feuer bekämpfen und seine Gruppen seitlich daran vorbeistoßen. Wegnahme des feindlichen Widerstandnestes und Säubern des Geländes vom Feinde bleibt nachfolgenden Kräften überlassen." | A (OCR) |
+| HDv130 | Nr. 468-470 | after the light mortar's last rounds the storm groups close "so ... daß sie ihre Waffen im Nahkampf zur Wirkung bringen können"; "Ist der erste Einbruch des Zuges geglückt, hat der Zugführer den Angriff ohne Aufenthalt fortzusetzen." | A (OCR) |
+| HDv130 | Nr. 471 | resistance nests and close ground break the fight into single combats and *Kampfgruppen*: "Jeder Zugführer, Zugtruppführer und Gruppenführer kann Führer einer solchen Kampfgruppe werden. Meist reißt er die Führung durch eigenen Entschluß an sich." | A (OCR) |
+| HDv130 | Nr. 557 | the company commander of the battalion reserve may commit it on his own decision only "ausnahmsweise", when "(1) sich die Lage grundlegend geändert hat und sofortiges Handeln notwendig ist, z. B. bei erfolgreichem feindlichem Gegenstoß (2) die Verbindung zum Bataillonskommandeur fehlt" | A (OCR) |
+| HDv130 | Nr. 563-564 | "arbeiten sich die vorderen Züge so dicht an die Einschläge des Feuers der Steilfeuerwaffen und Artillerie heran, daß sie nach Verlegen dieses Feuers in einem einzigen Sturmanlauf in die feindliche Stellung einbrechen können." "Bei jedem Nachlassen des feindlichen Widerstandes stoßen die vordersten Züge ohne Rücksicht auf das Folgen der schweren Waffen weiter vor. Reserven folgen dichtauf." | A (OCR) |
+| FM44 | 38b(12), pp. 67-68 | "If practicable, deployment as skirmishers should be delayed until within 100 or 200 yards of the objective. However, deployment should be completed before coming within view of hostile sentinels" | A |
+| FM44 | 38c(2), p. 68 | "The attack should begin in time to complete the capture of the objective at least ½-hour before dawn in order to allow time for reorganization" (OCR "44-hour") | A |
+| FM44 | 38d, p. 69 | "the rate will be limited to 100 yards in from 6 to 10 minutes, depending upon the visibility." | A |
+| FM44 | 38e(1), p. 69 | "skirmish lines may be formed with not over 2-pace intervals between men ... a deployed rifle squad can usually cover about 20 yards." | A |
+| FM44 | 38g(3), pp. 70-71 | "If troops are well trained, rifles may be kept loaded and locked and instructions given that firing will be opened only on order of an officer." (5) "only the bayonet will be used during the advance and attack" | A |
+| FM42 / FM44 | 35a(3) / 39a(3) | a challenging sentinel: "the scouts or members of the leading patrol close in with the bayonet ... the rest of the troops lie down. The company commander must prevent firing by the enemy from bringing on a premature assault." | A |
+| FM44 | 39b, pp. 73-74 | "Deployment may be forced by the enemy opening fire at close range ... The advance is then continued at a walk ... When resistance is encountered, the attacking personnel launch the final assault." | A |
+| IT44 | par. 101, p. 56 | "(c) As soon as the post is captured, the group wheels and assumes its original line of advance. (d) The rifle group without halting consolidates at least 50 yds. beyond the enemy post. (e) The section commander calls up the Bren group to join in the consolidation. (f) The section commander checks section casualties and ammunition, redistributing this if necessary. (g) The advance continues." | A |
+| IH42 | section drill (assault), p. ~61 | "Rifle group without halting reorganises at least 50 yards beyond the enemy post." | A (OCR) |
+| IT44 | par. 102(c), p. 56 | "The section must not be allowed to linger in the area of the post because such lingering is likely to attract enemy mortar fire. If it is the intention to remain on the captured ground for any length of time, immediate attention must be paid to digging in" | A |
+| IT44 | drills 11-15, p. 61 | Bren group: "Rapid fire—Bren group—stop (as soon as rifle group cross post)—cover consolidation." Section commander: "Consolidate—follow me" ... "halts them so as to form half arrowhead facing axis. Man on opposite flank to sec. comd. faces flank. No. 2 rifleman faces about." Then "Sec. comd. reports 'ammunition, casualties and intelligence'" | A |
+| IT44 | drills 24-26, p. 72 | "Leading section in flank order of march takes axis, second section takes opposite flank from which it assaulted facing 4 or 8 o'clock." "Fire section consolidate on open flank facing 4 or 8 o'clock"; "Pl. sjt. marshals platoon H.Q. 15 yds. behind 'O' group." | A |
+| IT44 | pars. 115-118, pp. 73-74 | "Troops arriving on an objective may be exhausted, and will often be temporarily disorganized. ... the platoon commander ... must at once set about the task of reorganization and consolidation." "If there is to be no further advance, the platoon must immediately dig in and prepare an all-round defensive position." He must "(a) Provide all-round defensive fire. (b) Establish communication ... (c) Report information, casualties, and ammunition requirements. (d) See that all men can get below ground if necessary. (e) Attend to any wounded men and deal with prisoners." | A |
+| IH42 | pincer, Phase II | "The Platoon takes up a position well past the captured post having all round fields of fire." | A (OCR) |
+| FM42 | 24, p. 45 | "If possible, complete reorganization is postponed until the final objective of the company is reached. ... If hostile fires permit, the rifle platoons move to defiladed positions for complete reorganization; if not, they must make a partial reorganization in place. Time consumed in reorganization must be reduced to a minimum." | A |
+| FM42 | 108e, p. 117 | "Leaders and scouts are replaced; ammunition from dead and wounded is collected and redistributed ... even a squad of 5 men, including a competent leader, an automatic rifleman, and a rifle grenadier, may constitute an effective fighting unit. (2) Unless the attack is to be resumed almost immediately, the platoon should dig in" | A |
+| FM44 | 156, p. 182 | "After a successful assault, the squad leader reorganizes his squad. He may use the automatic rifle team to cover this reorganization. He then prepares to advance or to repel hostile counterattacks." | A |
+| FM7-20-44 | 147, pp. 129-130 | reorganisation "on or near the reverse slope of the objective captured in order to insure defilade from aimed fire of the retiring enemy"; "The first step in reorganization is placing small security groups, strong in automatic weapons and rocket launchers, forward of the objective to block counterattack" | A |
+| FM44 | 39c, p. 74 | "Patrols should be pushed out far enough to prevent the enemy from secretly re-forming for counterattack within assaulting distance of the captured position." | A |
+
+### 32.3 Reading for the model
+
+- **Renewal is the commander's decision, made one level up.** The squad or platoon that is stopped
+  holds its ground, digs in and reports. The company commander, or the battalion commander for the
+  reserve, renews the attack. A renewal needs one of three triggers:
+  1. new fire: the supports' fire, or a prepared assault behind concentrated fire;
+  2. a fresh element committed on a flank or in a new direction;
+  3. the neighbours' advance outflanking the resistance.
+
+  A renewal that sends the same men at the same point again has no support in the sources (FM 7-20
+  advises against it). The waiting time is the time for that trigger to arrive. The manuals give
+  no minutes and no count of attempts. Use §6's triggers and §21's command delays (D).
+- **"Definitely halted" leads to the defensive on the ground held**, with foxholes dug at once
+  (FM 7-10 1944). This is the "attack then defend" type in §6 (HERO).
+- **The immediate assault is a property of the leader on the spot, not of a range.** The
+  conditions for it are these:
+  - the men are as close as the supporting fire allows, or the enemy is "rattled" (fire just
+    lifted, surprise, fire from the rear);
+  - the assault position has been reached;
+  - the leader goes in at once and does not wait for the neighbours.
+
+  Men under effective fire aimed at them go to ground only when surprised and without an order. If
+  the engine needs a distance, take the night-attack figures (deploy 100-200 yd out; assault when
+  resistance is met) and the 1942 handbook's "last 200 or so yards" of Bren covering fire. Treat
+  these as the only numbers available, D for any day rule.
+- **On the objective:**
+  - the section goes on through the post and consolidates **≥50 yd (46 m) beyond it**;
+  - it forms a half arrowhead facing the axis, one man facing the flank and one facing about;
+  - the automatic weapon covers the reorganisation and then joins;
+  - the leader counts casualties and ammunition and redistributes it;
+  - it digs in if it is staying;
+  - it does not linger in the post itself.
+
+  The German group does the same: it regroups at once, then pushes on, fires on the fleeing enemy,
+  or repels the counter-thrust.
+
+### Caveats
+
+- The FM 7-10 and FM 7-20 texts are djvu OCR. Page numbers come from the running heads and may be
+  off by ±1.
+- IH42 is a 1942 semi-official training handbook (Battle School practice), not War Office
+  doctrine. IT44 Part VIII repeats its 50 yd rule and its drill, so the rule is doctrine by 1944.
+- The H.Dv. 130/2a text is reassembled from a broken bilingual OCR. The paragraph numbers (Nr.)
+  are certain. The printed pages (~210-216, 340-345 of the reprint) are not.
+- SS 143 was read in the US June 1917 reprint (WD Doc. 613), not in the British original.
+- The 1944 IT Part VIII was read only at pp. ii, i, 56, 58, 61, 72-74. Section 26 (the attack,
+  pp. 53-58) may hold further rules for a section fired on, and was not read in full.
+
+### Not reached
+
+- H.Dv. 300 *Truppenführung* (1933): no text found. Its rules for the stalled attack and for
+  renewal after a fresh fire preparation are therefore unsourced here.
+- FM 7-20 (1942); FM 100-5 (1941): the archive.org OCR is incomplete, so the 1944 text was used.
+- The 1943 British battle-drill pamphlets; SS 144 and SS 135.
+- *Notes from Theatres of War*: Nos. 8-9 were grepped, and only narratives of attacks held up were
+  found, so they are not used here.
+- *Infantry Training* Part III (consolidation, cited by IT44 par. 118).
+- The 1918 *Stoßtrupp* instructions.
+- FM 21-100 (1941) has nothing on the assault or consolidation.
+- No source reached gives:
+  - a fixed range at which troops fired on must charge instead of going to ground;
+  - a waiting time before a stalled attack is renewed;
+  - a number of attempts before an attack is given up;
+  - minutes for consolidation.
 
 ## 33. A formed body under missiles it cannot answer: losses, time and what breaks it (agent N4)
 

@@ -29,10 +29,16 @@ switch!(I6_LAUNCHER_WORKS, 0.0, "docs/31 §10.5: a light AT launcher fired at th
 switch!(I7_FIRE_RATE, 0.0, "docs/31 §11: the leader's fire order sets the rate (slow, rapid) his men keep to, outside close quarters (off until measured)");
 switch!(I9_SIGHT, 0.0, "docs/31 §13.2: a rifle's sight is a state, set by the leader's fire order beyond individual fire and by the man inside it, kept until set again (off until measured)");
 switch!(I9_OPEN_RANGE, 0.0, "docs/31 §13.3: where a doctrine's opening ranges are a night's hold, fire opens by day at the individual-fire range, and beyond it by the leader's collective fire order (off until measured)");
+// Carrying an attack through (agent I8, docs/31 §12): each off until measured.
+switch!(I8_RENEW, 0.0, "docs/31 §12.2: a company holding after its repulses renews the attack when the fire on its front has died or fresh means have come");
+switch!(I8_RUSH, 0.0, "docs/31 §12.3: an attack opened within rushing distance of its objective goes in at once, no fire fight first");
+switch!(I8_DEPLOY, 0.0, "docs/31 §12.4: a squad at the end of its movement deploys about the point, every man to his place in line");
+switch!(I8_BOUND_ROUTE, 0.0, "docs/31 §12.6: a rush whose straight line is barred by ground no man can cross (water, a wall) goes by the way the ground allows");
+switch!(I8_PLAN_HEARD, 0.0, "docs/31 §12.5: I5's plan passing, repaired: only orders heard from the fallen leader himself, and never the defence's");
 
 /// The overridable switches of rb-doctrine (to be re-exported for rb-sim's `apply_params`).
 pub fn tunables() -> Vec<&'static rb_core::data::Tunable> {
-    let mut v = vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE, &I9_SIGHT, &I9_OPEN_RANGE];
+    let mut v = vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE, &I9_SIGHT, &I9_OPEN_RANGE, &I8_RENEW, &I8_RUSH, &I8_DEPLOY, &I8_PLAN_HEARD, &I8_BOUND_ROUTE];
     v.extend(crate::cavalry::tunables());
     v
 }

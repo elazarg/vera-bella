@@ -79,6 +79,12 @@ const FIGHT_S: f64 = 60.0;
 const WENT_ON_SAME_M: f64 = 20.0;
 /// The position he went on at is the objective itself when within this of it, m.
 const HOLDER_AT_OBJ_M: f64 = 30.0;
+/// Fired on while the objective or the enemy is within this, an assaulting squad goes in at once
+/// instead of going to ground for a fire fight (docs/31 §12.3, `I8_RUSH`; docs/42 §32), m.
+/// 100 yd: the near edge of the night attack's deployment, from which it assaults "when
+/// resistance is encountered" (FM 7-10, 1944, pars. 38-39, A for the text; grade C for its use
+/// as the distance of an immediate assault by day or night: no source gives one; ledger queued).
+pub(crate) const RUSH_M: f64 = 91.0;
 /// He consolidates on a position he took on the way this long before going on, s (grade D).
 const TAKEN_PAUSE_S: f64 = 30.0;
 /// Error radius a leader gives a contact report he can place by bearing only ("fire from over
@@ -179,6 +185,10 @@ pub struct SquadLeaderDrill {
     rush: Option<(i64, f64, u32, bool)>,
     failed_cycles: u32,
     pub(crate) checked_at: Option<Time>,
+    /// Fired on within rushing distance while assaulting: the squad goes in at once
+    /// (docs/31 §12.3, `I8_RUSH`).
+    rush_in: bool,
+    rush_close: bool,
     sup_advance_at: Time,
     /// Going on at the one position that holds the checked section (HOLDER_M): the positions
     /// gone on at, the order to resume once it is taken (the order in force before), orders of
@@ -250,6 +260,8 @@ impl SquadLeaderDrill {
             rush: None,
             failed_cycles: 0,
             checked_at: None,
+            rush_in: false,
+            rush_close: false,
             sup_advance_at: f64::NEG_INFINITY,
             went_on: Vec::new(),
             resume: None,
@@ -416,6 +428,8 @@ impl SquadLeaderDrill {
             self.rush = None;
             self.failed_cycles = 0;
             self.checked_at = None;
+            self.rush_in = false;
+            self.rush_close = false;
             // a new order from above ends going on at positions on the way (docs/31 §9.2)
             if order.as_ref().is_none_or(|o| o.issuer != me.id) {
                 self.resume = None;
@@ -797,6 +811,23 @@ impl SquadLeaderDrill {
         // to their places short of the wall, where they could not fire over it (Brécourt: the
         // base of fire fell silent for minutes while the assault went in).
         let positional = matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. } | Task::SupportByFire { .. }));
+        // Fired on at very short range while assaulting: no fire fight, the squad goes in at
+        // once on the objective, firing as it goes (docs/31 §12.3; docs/42 §32). Its objective or
+        // the enemy he places within `rush_m`.
+        if on(&I8_RUSH) && sit.under_fire && matches!(self.phase, Phase::Waiting | Phase::Approach | Phase::Contact | Phase::Bounding) {
+            if let Some(Task::Assault { obj }) = sit.order.as_ref().map(|o| &o.task) {
+                let d_enemy = sit.target.as_ref().map(|tg| tg.dist).unwrap_or(f64::INFINITY).min(sit.hostile_near_m);
+                if obs.me.pos.dist(*obj).min(d_enemy) <= RUSH_M {
+                    self.rush_in = true;
+                    self.shout(Command::FollowMe);
+                    let at = sit.target.as_ref().map(|tg| tg.pos).or(sit.threat);
+                    if let Some(p) = at {
+                        self.shout(Command::Enemy { bearing: bearing(obs.me.pos, p) });
+                    }
+                    return;
+                }
+            }
+        }
         if (sit.under_fire && !positional) || (seen && on_move) {
             self.shout(Command::GetDown);
         }
@@ -1004,6 +1035,16 @@ impl SquadLeaderDrill {
             self.set_phase(Phase::Approach, t);
         }
         let dir = ind.attack_dir().unwrap_or_else(|| bearing(me.pos, obj));
+        // fired on within rushing distance (`react_to_contact`): straight into the final assault
+        if self.rush_in && matches!(self.phase, Phase::Approach | Phase::Contact | Phase::Bounding) {
+            self.set_phase(Phase::Final, t);
+        }
+        // the men following at the run are called into the final assault once it is close
+        // (`Individual::apply_command`, FollowMe: the final assault within 60 m)
+        if self.rush_in && !self.rush_close && self.phase == Phase::Final && d <= 60.0 {
+            self.rush_close = true;
+            self.shout(Command::FollowMe);
+        }
         match self.phase {
             Phase::Approach => {
                 if self.contact_reacted || d <= 150.0 {
@@ -1084,6 +1125,8 @@ impl SquadLeaderDrill {
                         Some((ph, p)) if ph == k => p,
                         _ => {
                             let p = me.pos + (obj - me.pos).norm() * BOUND_M.min(d - ASSAULT_POSITION_M + 1.0);
+                            // barred (`I8_BOUND_ROUTE`, docs/31 §12.6): by the way open to it
+                            let p = if on(&I8_BOUND_ROUTE) && rb_core::nav::walk_cost(obs.map, me.pos, p).is_infinite() { obj } else { p };
                             self.bound_dest = Some((k, p));
                             p
                         }

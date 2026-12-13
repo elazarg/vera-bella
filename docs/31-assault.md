@@ -1459,3 +1459,296 @@ Germans' own fire orders begin at 1:29); the first difference that matters is no
 moved far (2.0 -> 5.25 tanks) by a mechanism not yet traced. `I7_FIRE_RATE` stays off, with its
 rows I35-I38 queued; C2's supply table stays in no pack (its repair is in the code; a pack that
 writes `[doctrine.<id>.supply]` gets the shares). Valley of Tears did not move.
+
+## 12. Round eight (agent I8): carrying an attack through
+
+Three held-out encounters built in the last two days, their bands frozen before any run and none
+used to build a rule, miss for one family of reasons: Darwin Hill 1982 (the company holds at
+about 43 minutes and nothing renews its attack), Bénouville 1944 (nobody rushes the bridge) and
+drill-wire-cutters (the squad halts in file on its objective). This round traces each, reads the
+manuals on the three questions (docs/42 §32), and puts one rule for each behind a switch, off by
+default (`util.rs`: `I8_RENEW`, `I8_RUSH`, `I8_DEPLOY`, `I8_PLAN_HEARD`, `I8_BOUND_ROUTE`; `RB_DOCTRINE_ON` for
+every measurement). Code: `company.rs`, `platoon.rs`, `squad.rs`, two small hunks in
+`individual.rs`, a test in `tests.rs`.
+
+### 12.1 Traces (no code)
+
+Each cause in three sentences; the evidence under it.
+
+**(a) Darwin Hill, `I5_PLAN_PASSES` on and off (seed 1, 14 400 s; staged 1982 at 77cf190).** The
+two runs are one run until 7:03, an hour before any British success: at 6:03.5 the Argentine
+company headquarters' leader falls and "Darwin Hill positions now led by Messenger 1" in both, and
+with the rule on that messenger inherits the "Order Defend" he overheard at 0:07.5 and with it the
+attack layer, `company::Commander`, whose `take_over` of a successor who heard only defensive
+orders is a company *holding* ("company commander: holding what he has", every few seconds from
+6:03 to 11:29, then shaken and falling back). Everything after is chaotic divergence from that
+one man (on: British 37 incapacitated, Argentine 9, 0 prisoners; off: 42, 35, 15), so I5/I6's
+two-seed "worse with the rule" was this defect plus noise, not a property of a plan passing in an
+attack. Repaired in §12.5.
+
+**(b) Brécourt, `I5_POST_GIVES_UP` on and off (seeds 1-4, at 7a5a401 = HEAD + my rules off).** The
+run logs are identical line for line in all four seeds: the rule never fires at Brécourt, because
+the attack breaks (AttackerBroken at 644-952 s, seeds 2-4) before any assault team enters a
+post; the one prisoner (seed 3, the German squad leader at 2:08.5) gives himself up by the older
+law in both. The "2.00 -> 0.75" of §10.4 is the column with every §9 rule off against HEAD;
+the column with the post rule alone off reads 0.75 as HEAD does: the prisoners went with some
+other §9 rule, not this one. For Merville (docs/56: a garrison in a closed work never gives in as
+a body), the same holds: the rule's case, a post entered by the enemy, needs an assault that
+reaches the work, and at Merville none does (no overrun in any run): the missing prisoners are the
+missing assault's, not a missing surrender rule, as far as this trace can say.
+
+**(c) Bénouville, seed 1 (staged 1944-british at HEAD's committed scenario, without O3's
+readiness key; log and `trace` to 900 s).** At the first shot (0:03) every section leader of 25 Pln
+shouts "get down" (`react_to_contact`), the platoon leader's `make_plan` makes a deliberate
+attack (1 Section sent to a support position, 2 and 3 Sections held for the whistle) and he is
+killed at 0:18; the sergeant re-issues the orders by 2:03 and whistles at 3:46. From then on 2
+Section's men alternate "my half rushes" and "covering the other half" every 4 s for ten minutes
+without moving (they end within 10 m of where they lay at 3:47: (659-671, 321-323) and (629-633,
+368-369), the objective at (563, 426)): each man's bound goes straight along the attack's lane,
+and the straight line from there is barred by ground no man can walk (the canal's bed, an
+unclimbable wall in the file, or a glider wreck), so the kernel has no way to the bound's end and
+he stays. The section does not stay down from fire (nerve Steady throughout); it stays because
+its rushes are aimed where no man can go, which no rule of the attack's decision (§12.3) can
+reach: hence the fifth switch, §12.6.
+
+### 12.2 The attack renewed after a hold (`I8_RENEW`, company.rs)
+
+The sources (docs/42 §32, A): a stopped platoon does not renew the attack itself; it holds what
+it gained, digs in, reports and waits "for the first change in the situation" (FM 7-10, 1942
+par. 108g; 1944 par. 116g). The company commander renews it: he commits his support "without
+hesitation" once the attack can no longer advance, on a flank or in a new direction rather than
+through the stopped unit (FM 7-20, 1944, par. 143), or puts in a prepared assault behind
+concentrated fire; "supporting fires alone" may permit a resumption. No manual gives a waiting
+time or a number of attempts.
+
+Rule: a company that holds after its repulses (`attempts`, or a successor who took over a hold)
+renews the attack when, by its commander's belief, something has changed on its front:
+- fresh means: a reserve not yet committed (it goes in with the renewed attack, by the covered
+  approach `renew` finds where the map has one); or
+- the fire from the objective has died: no enemy within `assault_zone_m` of the objective seen
+  or heard firing, and none of his men newly seen hit, for `RENEW_QUIET_S` (120 s, grade D, ledger
+  queued: the company's counterpart of the section's `SILENT_S` and of the platoons' `stall_s`;
+  grade C for the trigger: the manuals' "fire alone permits a resumption", read by belief).
+Never before `reorganise_s` (the most of it) has passed since the hold: H.Dv. 300's "renewed only
+after reorganising". Each renewal is one attack: repulsed, the company holds again. The end is the
+withdrawal's (I5's triggers: losses seen after a repulse, an enemy on the flank or behind), not
+a count. No pack key.
+
+Caveat, from the sheet: "a renewal that sends the same men at the same point again has no
+support in the sources". The quiet trigger does that when the company has no reserve and the map
+no covered approach; it is the weaker half of the rule.
+
+### 12.3 The immediate assault (`I8_RUSH`, squad.rs, platoon.rs)
+
+The sources (docs/42 §32, A): the assault goes in "at the earliest moment that promises success
+and without regard to the progress of adjacent squads" (FM 7-10); a section that reaches its
+assault position "will go in"; men under fire aimed at them go to ground only when surprised
+(Instructor's Handbook, 1942); the night attack deploys 100-200 yd from its objective and
+assaults "when resistance is encountered" (FM 7-10, 1944, pars. 38-39). No source gives a range
+at which men fired on must charge rather than go to ground: the one number is the night
+attack's near edge, 100 yd (`squad::RUSH_M` 91 m, grade C for its use, ledger queued).
+
+Rule:
+- Section: a squad with an assault order, fired on while its objective or the enemy it places
+  is within `RUSH_M`, does not go to ground for a fire fight: its leader shouts "follow me", the
+  squad goes straight into the final assault (the existing `Final` phase: at the run, firing as
+  it goes, grenades at the entry, never checked once launched); the men are called into the
+  assault line again within 60 m (the individual's own final-assault distance).
+- Platoon: the platoon leader makes no deliberate attack (no base of fire sent to a support
+  position, no squad held for the signal) when his objective is within `RUSH_M` when he makes
+  his plan, or when an enemy he places is firing on him from within it; a deliberate assault not
+  yet released becomes an immediate one at that moment: every squad assaults at once.
+- The defender's unreadiness is not modelled here (O3's readiness, docs/37 §10, when it lands):
+  this rule is the attacker's decision only.
+
+### 12.4 A squad at the end of its movement deploys (`I8_DEPLOY`, individual.rs)
+
+The sources (docs/42 §32, A): the section goes on through the post and consolidates at least
+50 yd beyond it, in a half arrowhead facing the axis, the automatic weapon covering
+(Infantry Training 1944 Part VIII par. 101); the German Gruppe regroups at once and holds what it
+has won (H.Dv. 130/2a Nr. 309). Rule (I6's design, docs/31 §10.8 (1)): once the squad leader is
+at the end of a movement (within the 5 m at which he reports it done: no new number), each man
+goes to his place in a line about the point, across the direction they came, at the formation's
+interval, instead of keeping station in file behind the man ahead. Not built: the 50 yd beyond,
+the arrowhead's shape and the facing-about man (the line is the existing consolidation's).
+
+### 12.5 The plan passing with the command, repaired (`I8_PLAN_HEARD`, company.rs)
+
+Cause (§12.1 a): `I5_PLAN_PASSES` let a successor note any order he heard given to the
+command's subordinates and run the attack layer on it; in a defence the overheard orders are
+Defend orders, and a successor of a defending headquarters then ran `company::Commander` as a
+company holding after an attack. Repair (`I8_PLAN_HEARD`; it acts as the plan passing does, and
+I5's switch, if on, keeps its old reading):
+- the plan passes only if the successor heard at least one *attack* order (Assault, SupportByFire,
+  Suppress) given to the command's subordinates: an attack plan passes by hearing, a defence's
+  does not (its posts were given their tasks and hold them without a commander's scheme);
+- orders the successor holds himself (belief) count as before.
+Not done: "heard from the fallen leader himself" (the switch's text): the noted orders are
+already admitted only from the same headquarters (7d9aa72), which at company level is the fallen
+leader's own net. The test `a_company_holding_renews_the_attack_when_the_fire_on_its_front_has_died`
+uses the plan passing.
+
+### 12.6 A rush the ground bars goes the way open to it (`I8_BOUND_ROUTE`, individual.rs, squad.rs)
+
+Cause: §12.1 (c). Rule: when the straight line to a man's next bound (`individual::bound`, and
+the squad-leader's own in `squad.rs`) cannot be walked at all (`nav::walk_cost` infinite: an
+unclimbable wall or its footprint in the way), the bound's end is the objective itself, which the
+kernel reaches by its route around the obstacle; the rest of fire and movement is unchanged (he
+still rushes in his half's turn and lies down in the other's). No new number; grade C (FM 7-10,
+1944: the squad advances by the covered and open routes the ground allows; the manuals do not
+consider a lane barred). This is a defect of the bound's geometry, found by the Bénouville trace;
+it is in my subject because it is what stops the rush.
+
+### 12.7 Identity
+
+With every I8 switch off the code is the old code: `rb fingerprint --mode state` (stricter than
+`text`: the states hash the same, so the logs do) of 12 scenarios across the four packs (bocage,
+brecourt, brecourt-real, hedgerow, hedgerow-company, lanzerath-real, omaha-dog-white,
+counterattack, raid-1916, flers-d1-1916, valley-of-tears, jungle-patrol-day), seed 1, 300 s:
+766b20b against its parent's code (2f31df6; nothing in crates/ between them): IDENTICAL 12 of 12.
+Again after the rebase on I7's commit (d41d9fb against b386d9b's code, rbq 7732): IDENTICAL 12 of 12. The doctrine tests: 64 passed, the new one included (d41d9fb).
+
+### 12.8 Measurements
+
+Every run on one build (7a5a401 for the first columns, 766b20b with `I8_BOUND_ROUTE` added; the
+rules are the same code), `RB_DOCTRINE_ON` naming the switches ("none" for off), 4 seeds, held-out
+packs staged from HEAD's committed files (O3's `readiness` key, uncommitted, left out: no readiness
+column, O3 has not landed). "all4" = RENEW, RUSH, DEPLOY, PLAN_HEARD; "all5" adds BOUND_ROUTE.
+Bands met in bold.
+
+Darwin Hill (held out; staged 1982; 14 400 s):
+
+| band (h) | off | renew | plan | all4 |
+|---|---|---|---|---|
+| Darwin Hill taken (0.6-1) | 0 | 0 | 0 | 0 |
+| time pinned before the restart (3600-10800 s) | 12501 | 12501 | 12546 | 12870 |
+| gap while pinned (90-500 m) | **202** | **203** | **203** | **159** |
+| Argentine K+W (25-60) | 22.2 | **30.5** | 22.8 | **38.5** |
+| share of the defenders hit (0.35-0.65) | 0.21 | 0.28 | 0.23 | 0.35 (0.349) |
+| A Coy + Tac HQ K+W (12-24) | 36.8 | 43.5 | 38.8 | 47.5 |
+| A Coy share (0.08-0.22) | 0.34 | 0.40 | 0.35 | 0.43 |
+| losses ratio (0.15-0.60) | 1.65 | 1.43 | 1.70 | 1.23 |
+| defenders surrendered (30-74) | 9.2 | 12.8 | 8.5 | 14.5 |
+| trenches in the first rush (4-9) | 0 | 0 | 0 | 0 |
+| bands met (of 12; two NaN in every column) | 1 | 2 | 1 | 2 |
+
+Bénouville (held out; staged 1944-british; frozen pack and bands):
+
+| band (h) | off | rush | route | all4 | all5 |
+|---|---|---|---|---|---|
+| bridge taken and held (0.7-1) | 0 | 0 | 0 | 0 | 0 |
+| glider at rest to the west end (300-900 s) | 1809 | 2412 | 1608 | NaN | NaN |
+| first German shot (10-120 s) | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 |
+| British killed (0-3) | 37.0 | 35.0 | 29.0 | 29.2 | 36.0 |
+| British K+W (3-12) | 48.5 | 49.5 | 41.2 | 44.8 | 51.5 |
+| garrison breaks (0.6-1) | 0 | 0 | 0 | 0 | 0 |
+| prisoners (1-15) | **3.0** | **2.5** | **3.5** | **3.0** | **4.0** |
+| range of the first knock-out (10-50 m) | NaN | 65 | 85 | **35** | NaN |
+| vehicles knocked out (0.7-1.5) | 0 | 0.25 | 0.25 | 0.25 | 0 |
+| PIAT bombs (1-2) | 0 | 0.25 | 0.50 | 0.25 | 0 |
+| German K+W (3-20) | **14.5** | **16.5** | **15.5** | **16.5** | **16.8** |
+| bands met (of 12) | 2 | 2 | 2 | 3 | 2 |
+
+Merville (held out; staged 1944-british at 1e68a56, validation and weapons as committed; bands
+frozen):
+
+| band (h) | off | all5 |
+|---|---|---|
+| battery overrun (0.6-1) | 0 | 0 |
+| British K+W+M (30-75) | **57.8** | **61.2** |
+| British share (0.2-0.5) | 0.54 | 0.57 |
+| British hit by mines (1-10) | **2.75** | **2.75** |
+| Germans surrendering (15-45) | 9.75 | 6.50 |
+| garrison inside the wire hit or taken (0.5-1) | 0.36 | 0.34 |
+
+Bénouville with O3's readiness on (`READINESS` set to 1 in the staged pack's `[params]`, a copy of
+HEAD's pack at 5388ba1 with the garrison asleep but for the sentries; 4 seeds, 15 bands): off
+2 of 15, all5 1 of 15; British K+W 52.0 -> 60.8, killed 34.5 -> 42.5, prisoners 0.75 -> 0.25.
+The first German shot is still at 3.2 s in both: the sentries fire at once, and the rush then goes
+into a garrison already awake. A rush "by surprise" would hold the attacker's fire and close in
+silence until it is discovered. That is not built (§12.9).
+
+drill-wire-cutters (held out; 4 seeds): share of the squad through the wire (0.8-1): off 0.71,
+`I8_DEPLOY` **0.98**, all4 **0.98**; time to a cut lane 307 s in all three (ok).
+
+Brécourt, Brécourt-real and Omaha Dog White (1944, 4 seeds, at 766b20b):
+
+| band | off | plan | all5 |
+|---|---|---|---|
+| brecourt: position taken (0.5-1) | 0 | 0 | 0 |
+| brecourt: US incapacitated (1-5) | 9.50 | 8.25 | 9.50 |
+| brecourt: German incapacitated (15-40) | 3.0 | 3.0 | 3.0 |
+| brecourt: prisoners (3-12, h) | 0.25 | 0.25 | 0.00 |
+| brecourt-real: two guns destroyed (0.5-1) | 0 | 0 | 0 |
+| brecourt-real: US incapacitated (1-5) | 5.50 | 5.50 | **4.50** |
+| brecourt-real: German incapacitated (15-40) | **15.8** | **15.8** | **19.5** |
+| brecourt-real: ratio (2-15) | **2.86** | **2.86** | **4.33** |
+| brecourt-real: prisoners (3-12) | **3.25** | **3.25** | **5.25** |
+| omaha-dog-white: platoon incapacitated (0-6) | 6.50 | 6.50 | 7.75 |
+| omaha-dog-white: the other three bands | ok | ok | ok |
+
+Read: the renewal does what it says at Darwin Hill (the attack goes in again: Argentine losses and
+prisoners up, two of twelve bands) and pays for it with A Coy's men, as the sheet warned: the
+same men against the same trenches. The rush and the bound's route change nothing at Bénouville
+beyond the noise: the decision is now right (no deliberate attack, "follow me"), the men's bounds
+still do not carry them (§12.9). The deploy closes the drill's band. The repair of the plan
+passing is neutral where it was harmful.
+Panel (`tools/panel run --runs 4 --only-pack 1944,1916,1973,1943-pacific`, about 59 CPU-min a
+side). Off: 766b20b, `docs/panel/i8-off-766b20b.json`. On: e3aa2c9 = 766b20b with `I8_DEPLOY`,
+`I8_BOUND_ROUTE` and `I8_PLAN_HEARD` compiled on, `docs/panel/i8-on-e3aa2c9.json`. The
+environment does not enter the result cache's key, so the on side is its own build. Off: 30 of 52
+bands (held-out 8 of 18). On: 30 of 52 (held-out 9 of 18).
+
+Two bands changed status:
+- drill-wire-cutters, share through: 0.71 MISS -> 0.98 ok (held out).
+- singling, US mediums lost (of 7): 2.00 ok -> 2.25 MISS. This is the same band that I7's switch
+  moved (docs/31 §11.7). It sits at its edge. Other values moved within their bands: singling
+  prisoners 14.2 -> 10.8, US men 6.8 -> 9.2, la-fiere tanks 2.75 -> 2.50, the 1916 belt drill
+  0.84 -> 0.94.
+
+Values that changed without a change of status:
+- brecourt prisoners 0.25 -> 0;
+- the raid share 0.43 -> 0.47;
+- drill-mine-blunder 1.0 -> 1.25.
+
+### 12.9 What is on, and what remains
+
+Nothing is on by default. The rule: on only what the panel and both held-out encounters
+support. The renewal (`I8_RENEW`) gains two Darwin Hill bands and costs A Coy six more men: the
+sheet's warning, not a support. The rush (`I8_RUSH`) and the bound's route (`I8_BOUND_ROUTE`)
+move no Bénouville band. The deploy (`I8_DEPLOY`) closes the drill's band but was not measured
+alone on the two held-out battles. The plan repair (`I8_PLAN_HEARD`) is neutral. The panel with the three
+repairs on is 30 of 52 either way: it gains the drill's band and loses Singling's US mediums
+(2.00 -> 2.25, the band's edge). None goes on. `I8_DEPLOY` alone is the first candidate. It
+needs Singling run with it alone, to see which of the three moved the tanks.
+
+What remains:
+- **Bénouville: the sections do not move during their rushes.** 25 Pln's 2 and 3 Sections
+  alternate "my half rushes" and "covering" for ten minutes and end within 10 m of where they
+  started, nerve steady. Their objective is across the canal, with the bridge as the only way.
+  Neither the decision (§12.3) nor the bound's end (§12.6) reaches the cause. Next step: trace a
+  man's motion in the kernel (`Motion::Go` with `Pace::Rush` to an end across the canal: the
+  route, the posture change at every 4 s phase, the going of the patch he lies in).
+- **The rush should read an order that says so** (the coordinator, from Merville: parties with
+  named objectives rushing in the dark). `Task::Assault` has no manner field. The design: an
+  `immediate` (or `by surprise`) flag on the assault order, set in the scenario. It holds the
+  base of fire silent until the assault is discovered or a signal (O3's finding: at Haukila and
+  Bénouville the attacker's own fire is the alarm), and makes the squad go in at once whatever
+  the distance. This is a change in rb-core's `Task` and the data reader, not built here.
+- **Orders take no time** (Merville: the wire breached at 100 s against 15-30 min). A renewal costs
+  the time to make, give and pass the order on. The sheet (docs/42 §32) has no order times. Its
+  one rate is the night attack's 100 yd in 6-10 minutes (FM 7-10 1944 par. 38d, A). For the
+  command delays it points to docs/42 §21's (D).
+- **Renewal by a fresh direction.** The sources' renewal is the reserve on a flank, not the same
+  men at the same point. `renew` picks a covered approach only where the map has one. A flank
+  manoeuvre with the reserve is the sourced form.
+- **The prisoners** (Brécourt, Merville): `I5_POST_GIVES_UP` never fires at Brécourt (§12.1 b),
+  because no assault reaches a post. A work entered by the enemy is the missing case only after
+  the assault gets there.
+- **SUPP_LAW:** my rules read the enemy's silence through belief (`last_fired`), not
+  `Nerve::down_until`. They neither need the law nor are broken by it. Whether it can come on is
+  not settled by these runs: none was made with it on (budget). The assault that waits for the
+  position to be down is the "by surprise / immediate" order above, and the law's natural reader.
+- **Ammunition levelled at a reorganisation** (I7, docs/31 §11.3): passing the word down from the
+  platoon's Consolidate and the company's Reorganise is not three lines beside the renewal (it
+  needs the word's addressees and the platoon's phase hook). Left.
