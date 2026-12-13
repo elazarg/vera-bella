@@ -2058,6 +2058,18 @@ missed at both revisions and are "re-read" in `tools/panel report` of either pan
 account for the loss. (Prisoners at 0.03 was met at the band's edge on 4 runs: one of the two was
 inside the noise.)
 
+**Checked at 3fe81b3** (rbq 7684: merville-battery-breach, 2 runs, the committed pack; not a panel):
+both Bangalore gaps at 102 s (band 600-2,400, MISS); gaps a run 4.00 (band 1.5-2.0, MISS); first
+gap to the garrison overcome no value (it is never overcome: overrun 0.00); British hit by mines
+2.00 (ok; both sides counted 3.25-3.50 before); British K+W 56.5 (ok). The 4 gaps are the four
+torpedoes, two a party: the reading counts every gap the engineers' log records, and two torpedoes
+fired at one place are two gaps in the log where the record has one. Whether gaps within a few
+metres are one is for the scenario's owner (a `within_m` merge on the mark would be the general
+form; not built). The fingerprints of 3fe81b3 against 5d81ee7 (same crates as its parent; rbq 7652,
+seed 1, 300 s): hedgerow, la-fiere, drill-wire-bangalore identical; drill-mine-lane differs (its
+scenario changed in this commit, row 14); Bénouville not run (a wip scenario the fingerprint mode
+refused). The record's platforms and gaps are read only.
+
 Merville's two other comments stay comments: "Bangalore sections fired to open one gap" is 4 or 8 by
 construction (the scenario fixes four lengths a torpedo: docs/56 §1); "MGs outside the wire silenced
 before the gaps" can now be timed (`before = { event = "gap" }`) but "silenced" is not "all its
@@ -2305,6 +2317,17 @@ python3 tools/panel heldout --plan --rev FINAL --force --pool-cpus 16     # the 
 python3 tools/panel heldout --rev FINAL --runs 4 --force                  # the score (~490 CPU-min, ~45-90 min wall)
 python3 tools/panel report docs/panel/heldout-FINAL.json --rev FINAL       # per battle, for the log
 ```
+
+**Re-planned at 3fe81b3** (this pass's files committed; `tools/panel heldout --plan --force
+--pool-cpus 16` with the same files, after Merville's builder finished): **11 packs, 29 scenarios,
+120 held-out bands** (118 above, + Merville's three gap bands, - the share of ~150, row 20),
+**~463 CPU-min at 4 runs (~231 at 2), ~51 min wall** on 16 cpus, the longest job ~50.5 min
+(Rorke's Drift). By pack, CPU-min at 4 runs: 1944 32.5; 1916 1.5; napoleonic 98.9; 1991 9.5;
+1415 6.0; 1879 225.2; 1917-palestine 20.2; 1940 10.1; 1944-british 23.8 (Bénouville 14.2,
+merville-battery-breach 8.6, merville-paths 0.9); 1982 19.9; 390bc 15.1. **merville-battery-breach
+is under-costed**: the plan takes the median of its latest queue jobs (129 CPU-s a run, remote
+walls of short runs); its builder measured ~6 CPU-min a run (docs/56), so ~24 CPU-min at 4 runs:
+the total is ~480 CPU-min. The recommendation on Rorke's Drift stands.
 
 ### 16.4 What remains
 
