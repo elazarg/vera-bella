@@ -1973,3 +1973,31 @@ runs (one job, ~6-10 min wall on 4 cpus), so the full plan of §15.3 is ~470 CPU
 ~57 min wall (Rorke's Drift). Its bands #2 and #16 were changed after a result: they stay held out
 under §15.2's rule (no number of the model was moved), but the report should say they were
 re-measured.
+
+**Lechaeum 390 BC (pack 390bc, 12 bands frozen at 60e6ba5, ~3.5 CPU-min a run: ~14 CPU-min at 4
+runs in the final run, found through its directory).** Its builder's two notes on the measures:
+- `melee_share` is the share of *runs* with a sustained melee (more than `MELEE_STRIKES` thrusts),
+  not the share of the dead killed by hand weapons; the name misleads. Not renamed here (stored
+  panels key on it); its doc line in `validate/line.rs` says what it is, and the quantity the
+  builder wanted is `event_count`, `event = "killed"`, `cause = ["blade", "blunt"]`, `per = { event =
+  "killed" }`, as the builder wrote.
+- "Share killed after the break" met at 0.30 by an artefact: a `killed` mark is dated by the death,
+  so men wounded in the fight who die after the break count as killed in flight; and the run stops
+  at the break. The band text that reads the quantity: `event = "casualty"` (dated when the man was
+  first put out of the fight) with the same `after` and `per = { event = "casualty", side =
+  "defender" }` (the share of the mora's losses taken after the break), and the scenario's break rule
+  given `run_on_s` (K4) so that a flight exists to be measured. A share of the *dead* dated by
+  their wound needs a key not built (`killed` selected by the time of its casualty mark).
+
+**A band met while its scenario's main event misses.** At Lechaeum the mora breaks at 157 s
+against 3,600-18,000 s, and three of the four met bands are met trivially or for another cause.
+How the score treats it: the held-out score counts each band; it does not discount a met band
+because another band of the scenario misses, since that would make one band's result depend on
+the reading of another, chosen after the fact. What the score does instead: (a) §15.1's third
+point, the per-battle view: a battle whose main event misses by orders of magnitude is one miss of
+one mechanism, and its other bands say little either way; the report of the final run should give
+the score per battle beside the score per band; (b) a band that is met by construction (a quantity
+that cannot move in this scenario, e.g. the breaks without a line log, §15.7 above) is a fault of
+the band and gets no value. The next measures agent can make (a) mechanical: `tools/panel` printing
+each battle once (its share of bands met) and flagging a battle whose outcome or timing band misses
+by more than its own width.
