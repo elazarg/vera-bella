@@ -1919,6 +1919,52 @@ half hours.
   candidate), "can close" as the ability to charge so that the napoleonic pack can take
   it, the sally (Lechaeum's four unreadable bands). Nine agents in flight: D5, E17, H1,
   I8, I9, K6, N5, O4, U3.
+- **21:21, U3 done in 1 h 19** (`e53f54b`, `0a0812c`; docs/50 §7; docs/42 §19.6; ledger
+  P4 corrected, P11-P14). **U2's "a shell holds several times longer" is withdrawn**:
+  the 3 s hold of the law was itself measured after single shell bursts (Mueller &
+  Pietsch 1978: means 3.17, 2.94 and 4.41 s for 81, 105 and 155 mm; 894 trials), not
+  after passing rounds; no source scales it with the shell, none measures time down
+  after a passing round, and the 1975 Ad Hoc Group wrote "no data ... on the duration
+  of suppression". Not found: any number for a gun shield, overhead cover, men in
+  ranks, habituation. Landed off: a burst's hold drawn from the measured distribution
+  (`SUPP_HOLD_DRAW`), a towed gun's shield as the trials' parapet (`SUPP_SHIELD`, D), a
+  note in the record per man put down, and a drill of passing rounds with bands written
+  before its first run (4 of 5; the .50 at 100 m is the law's own residual, not tuned).
+  The held-out volume drill: still 0 of 4. **Kommerscheidt traced: the scenario has no
+  towed guns; its held-out range band was met with the law off through an artefact of
+  the old rule** (a buttoned-up tank crew pinned 4.5 s by a near miss, so the American
+  shot first), and at today's HEAD it misses with the law off too (274.45 against
+  183-274). Six battles off, on and with both additions (4 seeds): three fitted bands
+  go from ok to MISS with the law on, none the other way; no held-out band changes.
+  The law stays off in every pack until doctrine reads the hold (I8's; sent to I8).
+- **21:22, K6 done in 3 h 10** (`a4d2dbd`, `180f962`; docs/11 §2.6-§2.7, §7; docs/36
+  §13; ledger K10-K12). **Built, each absent by default and identical where a file does
+  not use it** (14 of 15 built-in fingerprints, the fifteenth its own drill; six
+  directory packs): a force or vehicle that arrives at a time or on a cue (`arrive_s`,
+  `arrive_on`, `[[cue]]`), an order given on a cue (`on_cue`), water deeper than 1.5 m
+  (C) that refuses a man and a hull, bridges, `via` on orders (the reader only is
+  tested). The lines that let sight and a round pass a wall through a loophole, and a
+  roof stop sight from above, are in. **A loophole changes nothing yet: the riflemen go
+  prone at once under `defend`, their eyes below every sill, and nobody looks through
+  it**: the man's part is missing (to K7). Seven 1944 drills whose file's tail began
+  off the map moved 5-25 m in (no band changed); la-fiere, Goose Green and
+  drill-mine-lane left to owners (to E18). Lines for builders: Bénouville's canal as
+  water with a bridge and its tanks as arrivals; Callias's hoplites at Lechaeum on a
+  cue; Agincourt's side walls are 3 m of earth, which a man climbs (to N5: inside its
+  bisect range). Not built: the sea as a way off the field, the trench against a horse
+  (design; to H1), a shut door, digging in. The replay export draws a waiting unit at
+  the map's corner (to K7). K6 broke the one-build-waiting rule several times by
+  mistake and cancelled the extra jobs.
+- **Started 21:25: K7** the man at an opening (the posture and place that put his eye
+  and weapon in a loophole, a window or over a parapet: one rule for every era, off by
+  default; Hougoumont, Rorke's Drift, Merville and La Haye Sainte as its measure), the
+  export of a waiting unit, the bridge drill (a squad files over at 4 of 12 by 1,500
+  s), `via` run in a drill. **E18** the encounters restated with the kit, each against
+  its frozen bands and in scratch copies until landed as one commit: Bénouville (the
+  canal as water, the bridge, the tanks at their hour), a new longer Lechaeum slice
+  with Callias's hoplites on a cue (the test of N4's rule; bands before its first
+  run), the three slips of placing. Nine agents in flight: D5, E17, E18, H1, I8, I9,
+  K7, N5, O4.
 
 **The plan for the remaining hours** (the log below says what happened):
 
