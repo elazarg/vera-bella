@@ -372,3 +372,248 @@ enemy, which is the record at Agincourt.
 reports "retiring" (the retreat ordered), "falling back" (a recoil under way), "rallying"
 (recoiled, standing out of range until the word forward), "halted" (halted to fire by the
 culmination rule); a square's states come first. The 1863 regiment adds "charge" as before.
+
+## 10. Bodies in contact, second part: five rules as built (agents N2, N3)
+
+Built by N2 (`e4b2aa9`, the fifth in the checkout when it stopped; landed by N3) and measured by
+N3 on 13 December. Each rule is a `[params]` switch, off in the compiled-in calibration: with
+every switch off the binary is the one before, bit for bit (`rb fingerprint --vs` at limit 300,
+seed 1: maida-1806, quatre-bras-1815, drill-cavalry-square, ridge-open, ridge-outcrop,
+little-round-top-1863, agincourt-centre: identical). Ledger N27-N31.
+
+### 10.1 The fallen take up ground (`BODY_UNDERFOOT`)
+
+A man down (dead, unconscious, unable to walk) or lying (a wounded man fallen out, a man knocked
+over in the press) lies on a disc of `UNDERFOOT_R_M` (0.5 m: a man lying takes about
+1.7 x 0.45 m). A man on foot whose step ends on n such discs goes at `UNDERFOOT_PACE_K`^n of his
+pace (0.5: a high step onto a soft, rolling surface; a heap of two at a quarter) and, for each
+second of such going, falls with `UNDERFOOT_TRIP_RATE` x n (0.05); a man who falls lies, and is
+underfoot himself, until he has got up. Rb-sim `kernel/bodyspace.rs` (`under`, `underfoot`, in
+`body_step`), on top of `BODY_SPACE`. Sources: the general rule is docs/29 §9.2's body space
+kept after a man falls; for its scale the chronicles of Agincourt (heaps "higher than a man" at
+the banners: Gesta ch. 13, Waurin; disputed in scale, docs/43 §2.7). Grades C (the disc), D
+(pace, trip).
+
+### 10.2 The press (`CROWD_PRESS`)
+
+The weight of the rear ranks, passed forward through the men who hold each other: a man whose
+step is held by a pressed friend pushes him with his own weight and the push he carries (one
+tick later, split among the friends who hold him). The push reaches the front only when the
+rear actually closes up behind it; rear ranks standing at their places push nobody. A man
+carrying the weight of `CROWD_PUSH_N` = 6 men cannot lift his arms (his thrust at
+(1 - push / 6) of its chance: rb-sim `musket::strike` through `bodyspace::press_room`), and,
+held in front, is knocked off his feet at `CROWD_FALL_RATE` 0.1 a second (and lies underfoot,
+§10.1). Only one's own side presses. Sources: Fruin 1993 (forces of about 4,500 N from "six or
+seven people pushing"), Still 2000 (above about 6 persons a square metre a crowd moves as a
+fluid and people are pushed off their feet); grade C for the weight, D for the fall rate.
+Othismos (the literal push of hoplite battle) is disputed (Krentz 1985, van Wees 2004 against;
+Hanson 1989, Luginbill 1994 for): the rule takes no side; it acts only when the rear closes up.
+
+### 10.3 A man in contact cannot turn (`CO_CONTACT_HOLD`)
+
+A man in the ranks of a close-order body who believes an enemy on foot within `CO_HOLD_M`
+(2.5 m: the spear's reach and a step) and a friend up within `CO_HOLD_BEHIND_M` (1.5 m: the
+next rank) on the side away from that enemy does not break, whatever his stress: he stays,
+shaken. He goes when the men behind him have gone, and then turns with the enemy at his back.
+The men who can leave first are those behind the front and on the wings with no enemy at their
+face. Rb-senses `close_nerve::held_in_contact`, called from `integrate::update_nerve` (the rout
+gate of a man with `ctx.close_order`). Sources: du Picq, *Battle Studies* (the front rank cannot
+flee; the body fails from the rear and the wings), Thucydides 5.72-73 and Krentz 1985 (Mantinea:
+wings and rear give way first), Goldsworthy 1996 ch. 5. Grades: the rule B, the distances D.
+
+### 10.4 Only the enemies who can come at him (`CONTACT_SCREEN`)
+
+N2's fifth rule, written after its first held-out runs of Agincourt: docs/29 §9.1's fear of an
+enemy close counts every enemy within 30 m, so a man of a line four deep facing a column sixteen
+deep feels all sixteen ranks. With the switch on an enemy counts (in E and in the evidence of
+being rushed) only when no nearer enemy stands within half a body's width (`BODY_W_M` / 2) of
+the line from him and more than 0.3 m nearer. Friends are counted as before. Rb-senses
+`close_nerve::screened`, called from `integrate::contact_threat` (unit test: a file of four
+straight ahead screens three; two men abreast screen nobody). Grade D (the geometry). Against
+it stands du Picq's own reading that the mass of a deep column is what acts on the defender's
+morale (the "moral impulse"): the rule takes the other side of a disputed point.
+
+### 10.5 Horse against a closed square (`CAV_SQUARE_ORDER`)
+
+The fear of horsemen as a function of what a man sees of his own body's order. In a square, a
+man who sees at least `CAV_ORDER_N` = 4 friends up within `CAV_ORDER_R_M` = 2 m feels no fear
+from horsemen (`cavalry_fear` exposure 0); a man whose face has opened fears them as a man in
+line (exposure 1, not `CAV_SQUARE_K` 0.15). A line is unchanged. What horsemen do reach him with
+is felt by its own rules (a man hit, friends falling near him, friends fleeing). Sources (docs/22
+§4-5, docs/42): men in square "felt safe" (Gronow; Mercer); no square was broken by the French
+horse at Waterloo (Siborne); squares broke when opened by fire, a falling horse (Garcia
+Hernandez, Oman V pp. 477-481) or caught forming. Grade B for the rule, D for the counts.
+
+
+## 11. The five rules measured (N3, 13 December)
+
+Binary: `e91d170` + the screen (landed as `2738572`); each rule switched on in a copy of the
+classical and napoleonic packs (1415 and 1863 stand on them), `--pack`. Replays read with a
+script of N2's (who breaks first, measured from his body's front along the line between the two
+bodies; losses at the moment 30 % of a side is broken or down, and after; heaps = men down
+within 1 m of one).
+
+**Fingerprints, seed 1, whole run** (does the rule touch the battle at all?):
+
+| rule | maida-1806 | drill-cavalry-square | little-round-top-1863 |
+|---|---|---|---|
+| BODY_UNDERFOOT | moves | (not run) | moves |
+| CROWD_PRESS | identical | identical | identical |
+| CO_CONTACT_HOLD | moves | identical | (not run) |
+| CONTACT_SCREEN | moves | moves | moves |
+| CAV_SQUARE_ORDER | identical | see below | identical |
+
+**The ridge (classical, 2 x 96 hoplites 8 deep; the scenario's 240 s end lengthened to 600 s in
+the copy, 4 seeds x 2 grounds):**
+
+| | side broken (time) | first ten to break, m behind their front | loser's loss at the break | heaps (max) |
+|---|---|---|---|---|
+| rules off | 8 of 8, 193-231 s | 0.0-0.6 (the front rank) | 0.31-0.38 | 1-3 |
+| BODY_UNDERFOOT | 8 of 8, 198-237 s | 0.0-0.4 | 0.31-0.39 | 1-3 |
+| CROWD_PRESS | identical to off | | | |
+| CO_CONTACT_HOLD | 7 of 8, 391-550 s | 0.4-2.4 (mostly the 2nd-3rd rank) | 0.26-0.34 | 2-9 |
+| CONTACT_SCREEN | 8 of 8, 247-321 s | 0.0-0.6 (the front rank) | 0.31-0.34 | 1-3 |
+| all five | **0 of 8** in 600 s | - | (lost 0.12-0.28 by 600 s) | 4-10 |
+| UNDERFOOT + HOLD (+ the square's) | 7 of 8, 401-567 s | 1.4-2.1 | 0.23-0.33 | 3-9 |
+
+**Agincourt** (`agincourt-centre` as it stands, on mud, limit 1200 s; 2 seeds; the French front
+reaches the English line at about 300 s): English broken (30 %) at / English lost / French lost:
+
+| | English break | English lost | French lost | men down, largest heap |
+|---|---|---|---|---|
+| rules off | 319-320 s | 0.61-0.69 | 0.05-0.06 | 11-17, 1-3 |
+| BODY_UNDERFOOT | 320-322 s | 0.57-0.69 | 0.05-0.07 | 11-19, 1-3 |
+| CROWD_PRESS | identical to off | | | |
+| CO_CONTACT_HOLD | 336-343 s | 0.67 | 0.06-0.08 | 13-23, 1-3 |
+| CONTACT_SCREEN | 346-350 s | 0.66-0.74 | 0.08-0.09 | 12-20, 2-3 |
+| all five | 510-575 s (one run not ended by 1200 s) | 0.52-0.64 | 0.14 | 78-89, 9-10 |
+| UNDERFOOT + HOLD (+ the square's) | 337-339 s | 0.66-0.69 | 0.06-0.08 | 14-23, 2-3 |
+
+With the hold the English first breakers are still mostly in the front rank (0.0-0.3 m; a few at
+2-4 m): to be looked at (whether the English men-at-arms see the rank behind within
+`CO_HOLD_BEHIND_M` 1.5 m in the press of their four ranks). The English still break in every run: the held-out bands (French fail, English hold, English
+killed and wounded 0.005-0.15) are missed as before. With all five rules the fight at the line
+lasts four minutes instead of twenty seconds and heaps of nine or ten form: what the chronicles
+describe, but the losses fall the wrong way.
+
+**The press is exactly zero.** With `CROWD_PUSH_N` set to 0.5 (any push would take a man's arms
+and knock him down) the replays of Agincourt (2 seeds), the ridge (both grounds) and the
+fingerprint of Maida are identical to the rule off: no man ever stepped into a held friend.
+Why: §13 (1).
+
+**Maida** (`validate --only maida-1806`, seeds 1-4 one per job, values the mean of the four;
+fitted bands). At HEAD (`e91d170`, every rule off) Maida meets **5 of 8**, not the 8 of 8 of
+`a4a10fd`: a melee in seed 2 (0.25 against 0-0.2), the British killed and wounded 0.18 (band
+0.03-0.15), the loss ratio 3.80 (4-20). Not these rules (all off); something landed between
+`a4a10fd` and `e91d170` (a bisect is a request, §13).
+
+| | bands met | sustained melee | British K+W share | ratio | per seed British K+W |
+|---|---|---|---|---|---|
+| rules off (HEAD) | 5 of 8 | 0.25 | 0.18 | 3.80 | 0.14 0.17 0.27 0.15 |
+| UNDERFOOT + SQUARE | 5 of 8 | 0.25 | 0.24 | 3.73 | 0.27 0.24 0.10 0.33 |
+| UNDERFOOT + HOLD + SQUARE (2 seeds) | 5 of 8 | **1.00** | 0.25 | 2.71 | 0.26 0.24 |
+
+**Little Round Top, the real ground** (held out; 2 seeds off, 1 with UNDERFOOT + SQUARE: the
+1863 pack stands on the napoleonic): 5 of 9 either way; Alabamians lost 0.62 (0.59), prisoners
+0.01 (0.04) for 0.05-0.3, killed 75 (75) for 21-50: the misses N1 left are unchanged.
+
+**The cavalry square drill** (fitted bands; the band "the square breaks" read with `side_broke`,
+N2's fix of the metric that missed the square's rout, docs/41 §3): 
+
+| | the square breaks (runs) | bands met | defender incap (mean) | attacker incap | horses killed by fire per horseman |
+|---|---|---|---|---|---|
+| rules off (HEAD) | 4 of 4 | 3 of 4 | 119 | 51 | 0.15 |
+| CAV_SQUARE_ORDER | 1 of 4 (seed 4) | 3 of 4 | 56 | 84 | 0.23 |
+
+At HEAD the square of the 42nd routs by nerve in every run (docs/41 §3: the metric hid it). With
+the rule it stands in three runs of four; the fourth (seed 4, replay) breaks after the horse
+has closed: 25 hits on the square by 240 s, 73 and 43 men down by 450 s, the rout after that
+(21 broken at 600 s): a square opened by losses, which the sources allow.
+
+**Quatre Bras** (fitted bands, 2 seeds; the 42nd caught forming square by lancers): rules off,
+4 of 4 bands (the 42nd's K+W 0.07, a colour taken 0.00, prisoners 0.01); with
+`CAV_SQUARE_ORDER`, 2 of 4 (K+W 0.10, a colour taken 0.50, prisoners 0.14: seed 1 loses a
+colour and 27 % prisoners; defender incapacitated 102 for 20). The band (0-0.2 of runs)
+is missed by one run in four either way; the defender's loss halves and the horsemen lose more.
+
+## 12. Decisions: what is on where, and why (N3)
+
+| rule | classical (1415 inherits) | napoleonic (1863 inherits) | why |
+|---|---|---|---|
+| BODY_UNDERFOOT | **on** | off | the general rule of body space kept after a fall; small effects on the ridge and at Agincourt, heaps where a fight lasts. Napoleonic off: with it Maida's British killed and wounded rise from 0.18 to 0.24 (4 seeds; band 0.03-0.15, already missed at HEAD) and no band is gained; within the noise of four seeds, but not shown harmless |
+| CROWD_PRESS | off | off | never acts in any measured battle (§11): on, it would be an unmeasured rule the first time a body drives on; it waits on the drive (§13 (1)) |
+| CO_CONTACT_HOLD | **on** | **off** | classical: moves the first break from the front rank to the 2nd-3rd rank, as the sources have it, and the loser's loss at the break down toward the sources (§11). Napoleonic: both seeds run (1, 2) turn into a sustained melee (1.00, band 0-0.2; 0.25 at HEAD), the British losing 0.25 (0.18 at HEAD), the ratio 2.71 (3.80). A musket-era body that breaks as the bayonets come breaks before they meet (du Picq: one side always gives way before the shock); the hold must apply to a man already fighting, not to a man whom a charge reaches. Refinement to build: held only when he has struck or been struck within a few seconds (rb-sim `close.last_strike` into the nerve's context) |
+| CONTACT_SCREEN | off | off | takes the opposite side of du Picq's moral impulse of the mass (a 25-deep Theban column would frighten no more than an 8-deep one); with the hold, no side breaks on the ridge in 600 s (8 of 8). It also moves Maida, the square drill and Little Round Top, unmeasured there |
+| CAV_SQUARE_ORDER | (no squares) | off | on the drill the square stands in 3 runs of 4 (it routs in 4 of 4 at HEAD, the band 0-0.2 missed either way); at Quatre Bras (2 seeds, fitted bands) it costs two: a colour of the 42nd taken 0.50 (0-0.4) and prisoners 0.14 (0-0.01), the defender incapacitated 102 for 20. The 42nd forms its square as the lancers come: every face is open while it forms, and an open face now fears horse as a line (exposure 1 for `CAV_SQUARE_K` 0.15). Refinement to measure: a closed face 0, an open one the square's 0.15 (as before), a line 1 |
+
+## 13. Left for the next close-order agent (N2's designs, N3's findings)
+
+**(1) The drive that makes a press (the missing half of §10.2).** The press never arose in any
+measured battle (§11): the push is exactly zero (with `CROWD_PUSH_N` 0.5, where any push would
+cripple a man's thrust and knock him down, ridge and Agincourt replays are identical to the rule
+off). The reason is the frame: an assault's frame stops at its objective (`init_frame`: goal =
+the distance to `to`), and a man keeps his place in it, so the rear ranks halt at their
+intervals and nobody steps into a held man. At Agincourt the French column closes to about
+1.5 men a square metre at the English line, a quarter of the crush density body space allows.
+Only in `Mode::Charge` (goal None) does the frame run on into a held front. The rule to build
+(rb-doctrine `close_order`, pack data, default off): an attacking body whose front is held by
+an enemy keeps its frame moving at its step (`[close_order] drive = true`), so its rear closes
+up and the push of §10.2 passes forward; the officer's word "halt" ends it. Sources for whether
+a body drove on are the same disputed literature as othismos (§10.2); for the French at
+Agincourt the chronicles say the rear pressed the front (Gesta ch. 13; Waurin, docs/43 §2.7).
+
+**(2) The pursuit** (N2, corrected by B4's sheet, docs/42 §23). Krentz's 14 % (loser) and 5 %
+(winner) are the dead only, over whole hoplite battles, and Krentz does not say most fell in the
+pursuit (the Greeks "did not usually pursue far", Thucydides 5.73.4); docs/41 §2's "upside down"
+overstated it. What the sources give: at the break killed and wounded stand near 1 : 1 to
+1 : 1.5 between the sides (Berndt; du Picq); the loser's surplus comes after the break, as dead
+in close-combat eras and as prisoners from the 17th century on (missing 0.30-0.80 of a routed
+side's loss, Livermore). To measure it: `run_on_s` on `[[outcome.end]]` (the run goes on that
+long after the end's condition first holds; the scenario reader is K5's: the key and its two
+lines are a request) and event metrics counted after a mark (docs/38 §13.3: `event_count` of
+`killed` / `surrendered` with `after` = the time the side broke; harness, not mine). Bands then:
+at the break the loser's dead over the winner's 1-1.5 (Berndt, du Picq; B); after it the
+loser's prisoners as a share of his loss 0.3-0.8 (Livermore; B) in the musket packs; the hoplite
+ratio of dead 1 : 1.7 to 1 : 5.2 (Krentz; B) over the whole run. The ridge as it stands cannot
+show a pursuit: its end condition (a side under 0.4 able) stops the run at the break.
+
+**(3) The weight of armour** (N2's design). J1 put each piece of harness on its wearer's load
+(docs/49 §5), so the load model (rb-sim `physique`, docs/19) already charges a man-at-arms
+25-30 kg as if carried in a pack. Askew, Formenti and Minetti 2012 (*Proc R Soc B* 279:
+640-644): walking in 15th-century armour cost 2.1-2.3 times the unloaded energy, and per
+kilogram 1.9 (walking) to 2.3 (running) times the same mass on the back (memory, B). The rule:
+`[protection.X] worn_cost_k` (default 1), the item's mass counted k times in
+`physique::metabolic_w`: 1.9 for plate on limbs and body, 1 for a helmet. Not built: `physique`
+is shared rb-sim code outside these files, and the Agincourt fight is decided in minutes where
+W' binds, not the walking cost. Fatigue on blows needs a source sheet first (Goldsworthy 1996;
+Sabin 2000 give the pauses of close combat, not its cost).
+
+**(4) Roles as data** (N2's design). File closers (`file_closer = true` in the napoleonic
+roles) and the colour party (hard-coded in kernel/cavalry.rs) belong in the pack: rb-data
+`org.rs` and rb-core `BilletTraits` gain `colour = true`, read by kernel/cavalry.rs (today's
+rule when no role has it); the close-order nerve reads a file closer in his belief as §10.3
+reads the rank behind: a rear-rank man with a file closer up within `CO_HOLD_BEHIND_M` behind
+him is held as the front rank is (the file closers' duty "to keep the men in their ranks",
+Dundas 1798; the serre-files a pace behind the rear rank, Reglement 1791; memory, B), until the
+file closer is down or gone. Needs a role byte on rb-core `FriendMark` (shared; a request).
+
+**(5) Fitted thresholds carried to other packs** (N2, answer to D2's lint). ROUT_ON 0.9
+(napoleonic, fitted to Maida; carried to 1863, classical, 1415): the rules here change who may
+break and what a man in square fears, not the stress at which a man free to go goes; it stays a
+fit on Maida and contaminates the classical and 1415 break readings and Little Round Top's.
+FALLBACK_ON / OFF (1863, Little Round Top's fitting seeds) and the horses' `recovery_k`
+(napoleonic cavalry drills; now `fit_on` in cavalry.toml) are untouched.
+
+**(6) The hold for the musket packs.** As built, a man is held whenever an enemy stands within
+2.5 m with a friend behind him: at Maida that turns the French column's arrival into a melee
+nobody can leave (§12). The refinement: held only while he is fighting (he has struck or been
+struck in the last few seconds: rb-sim `close.last_strike` passed into the nerve's context, a
+shared rb-core field), so a body that gives way as the bayonets come still runs before they
+meet (du Picq). Then measure it on Maida again.
+
+**(7) Two things seen, not looked into.** At Agincourt, with the hold on, the English first
+breakers are still mostly in the front rank (0.0-0.3 m behind it); whether the men-at-arms see
+the rank behind within `CO_HOLD_BEHIND_M` 1.5 m, or the enemy within 2.5 m in the last 2 s, is
+unchecked. And Maida meets 5 of 8 at `e91d170` with every rule here off (seed 2 a melee; the
+British losses 0.18): something landed after `a4a10fd` (8 of 8) moved it; a bisect on seed 2
+(fingerprint first) is a request to the coordinator.
