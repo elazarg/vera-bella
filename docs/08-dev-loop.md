@@ -115,6 +115,13 @@ How it works:
     A lost job is requeued. After two losses it runs locally when enabled.
     A heartbeat every 20 seconds lets a disconnected worker stop the job
     after 90 seconds of silence.
+  - **A pack directory and the packs it stands on:** `rb --pack DIR` looks for DIR's base packs
+    in the directories beside DIR first (docs/06 §3.10), here and on a worker. Beside a pack in
+    the checkout lie the built-in packs as the working tree has them, other people's uncommitted
+    edits included, whatever `--rev` says. For a measured run of a pack that is a directory:
+    `--pack "$(tools/stage-pack data/eras/NAME [--rev REV])"`: a copy of NAME as it lies in the
+    checkout, and beside it every pack it stands on or names, as committed at REV (default
+    HEAD). `tools/panel heldout` stages in the same way by itself.
   - **Results:** they go to the same result cache as local runs. Remote output was checked
     identical to a local run of the same job, except the speed line (again on 2026-12-11 for a
     `--pack` run of the 1991 pack, and a `fingerprint --vs` of two binaries: IDENTICAL).

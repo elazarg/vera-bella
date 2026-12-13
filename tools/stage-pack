@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""stage-pack: a pack directory with the packs it stands on as one commit has them.
+
+  tools/stage-pack DIR [--rev REV] [--out STAGE]      prints the staged pack's path
+  tools/rbq run -- validate --pack "$(tools/stage-pack data/eras/NAME)" --only SCENARIO --runs 8
+
+Why: `rb --pack DIR` looks for the packs DIR stands on (`base = "<id>"`, docs/06 §3.10) in the
+directories beside DIR first. Beside a pack in the checkout lie the built-in packs as the
+working tree has them, with whatever other people have not committed: a run of your pack would
+read their half-done edits and name no commit for them (found on Bénouville, 2026-12-13: the
+1944 pack in the checkout would not even load).
+
+What it does: copies DIR as it lies in the checkout (your uncommitted files included: that is
+the point of a pack under construction) into a new directory, and beside it every pack DIR
+stands on or names (`base`, and `"<id>:..."` in its TOML, such as a doctrine's `parent`),
+followed through their own bases, each as committed at REV (default HEAD). Prints the path of
+the staged DIR and, on stderr, the commit. Staged copies older than a day are removed.
+"""
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tarfile
+import io
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+STORE = os.path.expanduser("~/.cache/rb-stage")
+ID = r"[A-Za-z0-9._-]+"
+
+
+def git(*a, binary=False):
+    r = subprocess.run(["git", "-C", ROOT, *a], capture_output=True)
+    if r.returncode != 0:
+        return None
+    return r.stdout if binary else r.stdout.decode(errors="replace")
+
+
+def named_packs(texts):
+    """The pack ids a set of TOML texts names: `base = "id"` and `"id:name"` strings."""
+    ids = set()
+    for t in texts:
+        ids.update(re.findall(rf'^base\s*=\s*"({ID})"', t, re.M))
+        ids.update(m for m in re.findall(rf'"({ID}):[A-Za-z0-9._-]+"', t))
+    return ids
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    rev, out, src = "HEAD", None, None
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--rev" and i + 1 < len(argv):
+            rev = argv[i + 1]
+            i += 2
+        elif argv[i] == "--out" and i + 1 < len(argv):
+            out = argv[i + 1]
+            i += 2
+        elif src is None:
+            src = argv[i]
+            i += 1
+        else:
+            print(f"stage-pack: unexpected argument {argv[i]}", file=sys.stderr)
+            return 2
+    src = os.path.realpath(src or "")
+    if not os.path.isfile(os.path.join(src, "pack.toml")):
+        print(f"stage-pack: {src} has no pack.toml", file=sys.stderr)
+        return 2
+    sha = (git("rev-parse", "--verify", f"{rev}^{{commit}}") or "").strip()
+    if not sha:
+        print(f"stage-pack: no commit {rev}", file=sys.stderr)
+        return 2
+    name = os.path.basename(src)
+    eras = os.path.relpath(os.path.dirname(src), ROOT)  # where the packs live in the repo: data/eras
+    if eras.startswith(".."):
+        eras = "data/eras"
+
+    # Remove what is stale, then make this call's own directory.
+    os.makedirs(STORE, exist_ok=True)
+    for d in os.listdir(STORE):
+        p = os.path.join(STORE, d)
+        try:
+            if time.time() - os.path.getmtime(p) > 86400:
+                shutil.rmtree(p, ignore_errors=True)
+        except OSError:
+            pass
+    stage = os.path.realpath(out) if out else os.path.join(STORE, f"{name}@{sha[:12]}.{secrets.token_hex(4)}")
+    if os.path.exists(stage) and os.listdir(stage):
+        print(f"stage-pack: {stage} exists and is not empty", file=sys.stderr)
+        return 2
+    os.makedirs(stage, exist_ok=True)
+    shutil.copytree(src, os.path.join(stage, name), symlinks=False,
+                    ignore=shutil.ignore_patterns("*.json", "__pycache__"))
+
+    # The packs it names, and the ones those stand on, from the commit.
+    texts = []
+    for dp, _, fs in os.walk(src):
+        for f in fs:
+            if f.endswith(".toml"):
+                with open(os.path.join(dp, f), errors="replace") as fh:
+                    texts.append(fh.read())
+    todo, done = sorted(named_packs(texts) - {name}), []
+    while todo:
+        pid = todo.pop(0)
+        if pid in done or pid == name:
+            continue
+        data = git("archive", "--format=tar", sha, f"{eras}/{pid}", binary=True)
+        if data is None:
+            continue  # not a directory of the repo at that commit: a doctrine id that looks like a pack, or built in only
+        with tarfile.open(fileobj=io.BytesIO(data)) as t:
+            members = [m for m in t.getmembers()
+                       if (m.isdir() or m.isfile()) and (m.name + "/").startswith(f"{eras}/{pid}/")]
+            for m in members:
+                m.name = os.path.relpath(m.name, eras)
+            t.extractall(stage, members=members, filter="data")
+        done.append(pid)
+        pt = git("show", f"{sha}:{eras}/{pid}/pack.toml") or ""
+        todo += sorted(named_packs([pt]) - set(done) - {name})
+    print(f"stage-pack: {name} from the checkout; {', '.join(done) or 'no other pack'} as committed at {sha[:12]}",
+          file=sys.stderr)
+    print(os.path.join(stage, name))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
