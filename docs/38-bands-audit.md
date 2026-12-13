@@ -2368,7 +2368,8 @@ pass follows at about 00:45 when the agents in flight have landed; this section 
 ### 17.1 HEAD whole
 
 - **Tests**: `tools/rbq test --rev 1fa8890` (job 8099, 3.3 min wall, 435 CPU-s): 32 test binaries,
-  **394 passed, 0 failed**, 5 ignored (rb-senses). Nothing to repair.
+  **394 passed, 0 failed**, 5 ignored (rb-senses). Nothing to repair. Again at `2e64367` (I8's
+  and I9's code landed; job 8563, 3.9 min): **395 passed, 0 failed**, 5 ignored.
 - **Packs**: `rb check-pack` of all **19** packs (8 built in, the 10 directory packs and 1815-kgl),
   each read from `git archive 1fa8890 data/eras` with its base packs beside it, `RB_WIP=1` (wip
   scenarios built), binary of I9's candidate `53fc31b` (the same `crates/` tree as 1fa8890; the
@@ -2378,6 +2379,9 @@ pass follows at about 00:45 when the agents in flight have landed; this section 
   of 24, goose-green-darwin-hill 3 of 204.
 - **`python3 -I tools/pack-lint`** on the same archive and binary: exit 0, no error (its report is
   of twins and unsourced numbers, not errors).
+- **Again at `68e2ce5`** (22:30: I8, I9, O4, N5, E17's 360 s cut and E18's lechaeum-hill landed
+  since): check-pack of the 19 packs from `git archive 68e2ce5`, binary of N5's `0ce4fe6` (the
+  same `crates/` tree): job 8636, **19 of 19 ok**, the same four warnings.
 
 ### 17.2 Every held-out band of the final run reads a number
 
@@ -2399,7 +2403,14 @@ nearer, their tails on the map): the readings are unchanged; their stored values
 - la-haye-sainte "buildings still held by the KGL at the end of the first assault"
   (`defender_holds`: DefenderHeld or AttackerBroken): the scenario's end rules give
   `defender_held` at 600 s or on time-up, `attacker_took_objective` at 4 French within 18 m of the
-  yard: always a value (job 8236: **1.00**).
+  yard: always a value (job 8236: **1.00**). E17 then cut the slice to 360 s (`6adee65`): the
+  orchard band's window (30-600 s) is read to the run's end, so it still reads.
+- lechaeum-hill (390bc, E18, `c1f99b0`, 1,500 s, four held-out bands; read by its code, not run:
+  ~32 CPU-min a run): `side_broke` defender and `side_count` attacker killed per man always give
+  a number; "share of the mora's dead killed hand to hand" (`per` killed) gives none only in a run
+  set with no Lacedaemonian killed; "killed in the final flight" (`after` the condition "half the
+  defenders routed") counts 0 in a run with no break, so with no break it reads 0 against
+  100-150: a miss, never a false meet. Readable.
 
 The 29 scenarios' latest validate outputs in the queue's records (agents' runs at near-HEAD
 revisions, many on pack copies) were read for held-out bands with no value. Each such band was
@@ -2439,15 +2450,15 @@ python3 tools/panel report docs/panel/heldout-<FINAL7>.json docs/panel/whole-194
 tools/commit.sh --no-build -m "..." docs/panel/heldout-<FINAL7>.json docs/panel/whole-1944-<FINAL7>.json
 ```
 
-- `--force`: three jobs pass the 10-minute job cap (la-haye-sainte, Lechaeum, Quatre Bras); without
-  it they are skipped. `--runs 4`, seeds 1-4, every job on 4 cpus; jobs are submitted longest
+- `--force`: several jobs pass the 10-minute job cap (lechaeum-mora, lechaeum-hill, la-haye-sainte,
+  Quatre Bras); without it they are skipped. `--runs 4`, seeds 1-4, every job on 4 cpus; jobs are submitted longest
   first. The second command (`panel run`) writes to `~/.cache/rb-agents/panel-<t>.json` unless
   `--out` is given; it can be started in a second shell as soon as the first has submitted (its
   jobs are not those of `heldout`: other arguments, no shared cache). Its cost: 22 scenarios of
   the 1944 registry in one job of 4 cpus, ~500 CPU-s a run at the queue's medians, **~35 CPU-min,
   ~10-15 min wall**.
-- **No `--cut` recommended.** Every long scenario is already a cut slice by its file (Lechaeum 600 s,
-  la-haye-sainte 600 s, Quatre Bras 600 s). Rorke's Drift is the exception to watch: at `cf56387`
+- **No `--cut` recommended.** Every long scenario is already a cut slice by its file (lechaeum-mora
+  600 s, lechaeum-hill 1,500 s, la-haye-sainte 360 s since `6adee65`, Quatre Bras 600 s). Rorke's Drift is the exception to watch: at `cf56387`
   (N4's rules, as landed in `46c5637`) a run to its full 5,400 s took 380-492 s of one pool core,
   because the Zulu break and the run ends early (both side_broke bands then read 1.0); T5's
   ~116 CPU-min (46 min local, ~87 min on worker-2 for the job) holds only if the rush does not
@@ -2462,14 +2473,15 @@ tools/commit.sh --no-build -m "..." docs/panel/heldout-<FINAL7>.json docs/panel/
   `--pack` runs are never cached) and give both files to `report`. If the `heldout` command itself is
   interrupted, the jobs run on: `python3 tools/panel collect ~/.cache/rb-agents/heldout-<t>.json.pending`.
 
-**Cost**, `heldout --plan` at 1fa8890 (21:55; per run: the median of each scenario's latest queue
+**Cost**, `heldout --plan` at 1fa8890 (21:55) and again at `10e432e` (22:40; per run: the median of each scenario's latest queue
 jobs, remote ones as wall x cpus, so upper bounds on a local core; the medians move as agents run;
 re-plan at FINAL):
 
 | Pack | Scenarios (held-out bands) | s / run | CPU-min, 4 runs | Measured by the builders |
 |---|---|---:|---:|---|
-| 1815-kgl | la-haye-sainte-1815 (2) | 1,503 | 100 | E17: 60 s cost 140 s of one core (1,608 men); 4 seeds of 600 s ~92 CPU-min (docs/58 §1) |
+| 1815-kgl | la-haye-sainte-1815 (2) | 1,503 -> 810 | 100 -> 54 | the slice cut 600 -> 360 s at `6adee65`; E17: 60 s cost 140 s of one core (1,608 men); job 8236: 300 s took 598 s of a worker core |
 | napoleonic | quatre-bras-1815 (1), -69th (1) | 1,068, 675 | 71, 45 | |
+| 390bc | lechaeum-hill (4), new at `c1f99b0` (E18) | 787-1,912 | 52-128 | 1,500 s; E18's runs, few: the widest uncertainty of the plan |
 | 390bc | lechaeum-mora (8) | 511-1,393 | 34-93 | 3.5 CPU-min a run when the mora broke at 157 s (docs/54 §6); with N4's rule it does not break and runs its 600 s: 1,093 s on one worker-2 core (job 7752) |
 | 1879 | rorke-first-assaults (7), drill-open-ground-1879 (1) | 436, 279 | 29, 19 | Rorke at full length 380-492 s a run at cf56387 (runs end early); T5: up to 1,740 CPU-s a run if they do not |
 | 1917-palestine | beersheba-charge (16) | 381 | 25 | E15: 8 seeds 8.1 min on 8 cpus |
@@ -2480,16 +2492,20 @@ re-plan at FINAL):
 | 1940 | haukila-night-cut (5), drill-surprise-night (2) | 145, 12 | 10, 1 | |
 | 1415 | agincourt-centre (11) | 99-173 | 7-12 | |
 | 1916 | flers-d1-1916 (4), drill-wire-shelling-1916 (2) | 17, 5 | 1.4 | |
-| **all** | **29 (122 held-out bands)** | | **~425-490** | |
+| **all** | **30 (126 held-out bands) at `10e432e`** | | **~457 (range ~420-560)** | |
 
-**Wall**, on the pools as they are tonight: local 5 cpus (one 4-cpu job at a time), worker-2 16 cpus
-(four jobs), the remote worker when awake (two jobs; it sleeps: its jobs are lost and run again,
-so do not count on it). On 16 + 5 (five jobs at a time) the plan gives **~25 min**, the longest
-job la-haye-sainte ~25 min (1,503 s a run, four runs in parallel); add the FINAL build (~3-5 min
+**Estimated wall time.** With five jobs running concurrently, the plan gives **~23-32 min**, the longest
+job lechaeum-hill or lechaeum-mora, ~18-32 min (four runs in parallel); add the FINAL build (~3-5 min
 local, one build), the pool's slower cores (worker-2 ran Rorke's Drift 1.9 times slower than a
 local core, T5 §16.3) and the 1944 whole-pack job: **~45-60 min in all if the queue is empty**,
 ~90 min if Rorke's Drift runs its full 5,400 s on worker-2. Order: `heldout` submits longest
-first (la-haye-sainte, Lechaeum, Quatre Bras, Rorke's Drift, ...), then the 1944 job.
+first (the Lechaeum slices, Quatre Bras, la-haye-sainte, Rorke's Drift, ...), then the 1944 job.
+**The queue must be empty of other work**: since about 21:00 a 4-cpu job goes to a worker only
+when 4 of its slots are free at once, and 1-cpu jobs keep them filled (docs/27 §10, 22:15: 40
+4-cpu jobs waiting, the oldest 52 minutes); every job of `heldout` and `panel run` asks for 4
+cpus. With nothing else queued they fit; with agents' 1-cpu jobs beside them they are served one
+at a time by the local queue (~2 h for the plan, its sum of job walls). The repair of tools/rbq the log names (a
+remote-eligible job blocked past the backfill time reserves the remote workers too) is not in HEAD.
 
 **The interim numbers are stale** (`tools/panel report --latest --role held_out` at 22:00, no new
 runs): every stored held-out value comes from a panel older than at least one of today's
