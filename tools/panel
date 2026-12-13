@@ -720,7 +720,7 @@ def cmd_rescore(argv):
 
 
 # ---------------------------------------------------------------- heldout: the held-out score of every pack
-TIERS = (("unseen", "battle never fitted"), ("seen", "battle fitted on another band"), ("drill", "drill"))
+TIERS = (("unseen", "no fitted band on the battle"), ("seen", "a fitted band on the battle"), ("drill", "drill"))
 
 
 def battle_tiers(rev=None):
@@ -728,7 +728,7 @@ def battle_tiers(rev=None):
     selection "drill" in docs/panel/families.toml); "seen" (its battle, the family of
     docs/panel/families.toml or else the scenario alone, carries a `fitted` band on any member at
     `rev`: the battle was in view when something was fitted); else "unseen" (no band of the battle
-    is fitted: the held-out bands that test a battle the model was never fitted on)."""
+    is fitted; general rules may still have been built with its runs in view, docs/38 §15.1)."""
     import tomllib
     fam_file = os.path.join(REPO, "docs/panel/families.toml")
     of = {}
@@ -750,7 +750,7 @@ def battle_tiers(rev=None):
 
 
 def tier_split(groups, tiers):
-    """'battle never fitted a of b, battle fitted on another band c of d, drill e of f' over the
+    """'no fitted band on the battle a of b, a fitted band on the battle c of d, drill e of f' over the
     held-out bands of [(scenario, bands)]."""
     out = []
     for key, name in TIERS:
