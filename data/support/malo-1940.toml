@@ -1,0 +1,14 @@
+# RNLI wartime account, The Life-boats of Ramsgate and Margate at Dunkirk.
+# Later four-boat phase only. Passengers exclude crew.
+boats = 4
+seats = 8
+transfer_limit = 160 # reported calm-water maximum, used as a model ceiling
+
+# Authored exercise inputs, grade D. Uniform inclusive ranges in seconds.
+people = 1000
+duration_s = 21600
+ready_s = [0, 180]
+board_s = [6, 16]
+leg_s = [150, 330]
+handoff_s = [30, 90]
+offshore_s = [600, 1200]
