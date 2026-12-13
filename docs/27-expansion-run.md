@@ -1586,6 +1586,42 @@ half hours.
   switches. Beersheba's sight and opening range went to I7 (one fire order names a range
   and a rate), the `defender_breaks` trap to T4, the trench against a mount to K6. Nine
   agents in flight: E14, E16, G5, I7, I8, K6, O3, T4, U2.
+- **18:30, an agent's script wrote docs/42 whole and lost another's uncommitted section**
+  (I7 erased O3's §30, the sheet on surprise; I7 reported it at once). The coordinator put
+  it back at 18:32 from O3's own tool call in the session's record (60 lines and the
+  contents line), and both were told. New briefs say: never write a shared file whole from
+  a script; edit by exact replacement.
+- **18:33, U2 done in 3 h 35** (`8e9e365`; docs/50; ledger P1-P10 in §8o). **The law of
+  suppression by fire that does not hit is landed, off in every pack**, identical with the
+  switch off (18 of 18 runs, text fingerprints). The chance that a passing round or a burst
+  puts a man down falls with the logarithm of the miss distance, with a reach that grows
+  with the round's energy or the shell's filling, fitted only on the trials' table: the
+  distance at which half go down is 7.2 m for a 7.62 mm burst (trials 6), 23 m for a .50
+  (24-26), 106 m for a 105 mm shell (51-118), 174 m for a 155 mm (104-144, the worst
+  point). On the training field the fitted drill meets 3 of 3; **the held-out drill, the
+  share of men kept down by a rate of shells, meets 0 of 4** (0.30-0.38 at 20 shells a
+  minute against 0.75-1.0): a shell holds a man down several times the 3 s measured for a
+  passing round, and no source for a shell's hold was found, so none was built. **In the
+  battles the law costs three bands and gains none** (4 seeds, off against on, one binary):
+  Brécourt on the real ground (German losses 16.75 -> 14.75 against 15-40), Omaha (the
+  platoon's losses 4.25 -> 7.25 against 0-6), Kommerscheidt, held out (the median range of
+  US rounds through German armour 269 -> 61 m against 183-274). The traces say why: **the
+  doctrine does not use the suppression.** At Brécourt the crews fired at are now pinned
+  six times as often, and the assault team is still shot from a hole whose gunner was
+  pinned five times and at whom nobody fired in the 3.5 s before the team reached him: the
+  assault neither waits for the position to be down nor fires as it closes; a pinned man
+  in the open stays where the fire reaches him (Omaha); a pinned man kneeling in a shallow
+  hole is still seen (Lanzerath). Men in ranks: the foxhole trials do not support the law
+  there; it stays off in the musket packs. Not built: a shell's hold, a gun shield as a
+  parapet, the law for vehicle weapons and volleys.
+- **Started 18:36: D5** the pack schema, measured by what a new pack must state: `take`
+  across packs (Beersheba restated 70 of its 120 numbers from the napoleonic pack because
+  1916 has no horse), general defaults for what no source distinguishes between armies (a
+  mount's physiology, drill keys and words stated twice, shared cartridges), no table that
+  nothing reads, a load per army (Lechaeum's peltasts carry the hoplite's bronze); identity
+  on every pack is the test. U2's findings went to I8 (the assault reads who is held down)
+  and I7 (the rate a base of fire must keep: 0.7 rounds per metre of front per minute to
+  hold half the men). Nine agents in flight: D5, E14, E16, G5, I7, I8, K6, O3, T4.
 
 **The plan for the remaining hours** (the log below says what happened):
 
