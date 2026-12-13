@@ -1,0 +1,1125 @@
+{
+ "rev": "c2a4708e5926976afda6edd85813912522d47f08",
+ "with": null,
+ "runs": 4,
+ "seed0": 1,
+ "limit": null,
+ "created": "2026-12-13 22:17:05",
+ "skipped": [],
+ "wall_s": 2182.877672433853,
+ "cpu_s": 2041.68,
+ "scenarios": [
+  {
+   "pack": "1944",
+   "scenario": "hedgerow",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 7.8,
+    "defender_incap": 0.0,
+    "ratio": 77.5,
+    "hits_lt183m": 0.1,
+    "hits": 67,
+    "rounds_per_hit": 262.0
+   },
+   "bands": [],
+   "job": 8216,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 19.55,
+   "cpu_s": 78.2,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "bocage",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.75,
+    "attacker_incap": 15.2,
+    "defender_incap": 24.0,
+    "ratio": 0.6,
+    "hits_lt183m": 0.99,
+    "hits": 226,
+    "rounds_per_hit": 28.0
+   },
+   "bands": [],
+   "job": 8218,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 19.3,
+   "cpu_s": 77.2,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "counterattack",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 7.5,
+    "defender_incap": 21.8,
+    "ratio": 0.3,
+    "hits_lt183m": 0.99,
+    "hits": 159,
+    "rounds_per_hit": 81.0
+   },
+   "bands": [],
+   "job": 8219,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 11.42,
+   "cpu_s": 45.68,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "lanzerath",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 31.8,
+    "defender_incap": 2.2,
+    "ratio": 14.1,
+    "hits_lt183m": 0.62,
+    "hits": 285,
+    "rounds_per_hit": 102.0
+   },
+   "bands": [
+    {
+     "label": "lanzerath: frontal assaults fail",
+     "value": 1.0,
+     "lo": 0.8,
+     "hi": 1.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "docs/03 V1: three frontal attacks failed",
+     "fin": "one-minus-ratio"
+    },
+    {
+     "label": "lanzerath: attacker/defender losses",
+     "value": 14.11111111111111,
+     "lo": 4.0,
+     "hi": 100.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "docs/03 V1: Wijers 92 German vs ~15 US over the whole day",
+     "fin": "means-ratio"
+    },
+    {
+     "label": "lanzerath: US incapacitated in the frontal phase (mean)",
+     "value": 2.25,
+     "lo": 0.0,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Della-Giustina, MIPB 1996: 'Only one soldier had been wounded' before the dusk flank move (which the scenario leaves out); every other loss came at the end (docs/38 \u00a73.3)",
+     "fin": "ratio"
+    }
+   ],
+   "job": 8213,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 80.09,
+   "cpu_s": 126.04,
+   "remote": null,
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "singling",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 15.5,
+    "defender_incap": 51.5,
+    "ratio": 0.3,
+    "hits_lt183m": 0.86,
+    "hits": 295,
+    "rounds_per_hit": 23.0
+   },
+   "bands": [
+    {
+     "label": "singling: the village is not cleared",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.3,
+     "ok": true,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: village half taken, the west and north never cleared",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: US mediums lost (of 7)",
+     "value": 4.75,
+     "lo": 0.0,
+     "hi": 2.0,
+     "ok": false,
+     "role": "fitted",
+     "source": "Small Unit Actions (1946), Singling: of the five tanks lost over the day only Farese's (p. 187) fell soon after entry; Hauptman's and Hayward's around noon to early afternoon (pp. 201-202, 208), Goble's later, Gray's after 1400 (pp. 205-207); first hour 1 of 14, half scale 0.5. ALTERNATIVE: keep 1-4 and run the scenario over the day",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: German AFVs lost (of 3)",
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 2.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: 1-4 (2 Panthers, 1 SP crew driven out), halved",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: share of vehicles lost to infantry AT",
+     "value": 0.17391304347826086,
+     "lo": 0.0,
+     "hi": 0.25,
+     "ok": true,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: few or none to Panzerfaust (the source mentions none); the bazooka drove one SP crew out",
+     "fin": "ratio-max1"
+    },
+    {
+     "label": "singling: US men incapacitated",
+     "value": 15.5,
+     "lo": 5.0,
+     "hi": 20.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: 10-40 (22 historically, 6 killed), halved",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: Germans who gave themselves up",
+     "value": 12.25,
+     "lo": 5.0,
+     "hi": 40.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: 10-80 when US infantry and tanks reach the houses (56 historically), halved",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: US crewmen hit per US tank lost",
+     "value": 2.1578947368421053,
+     "lo": 1.5,
+     "hi": 3.5,
+     "ok": true,
+     "role": "fitted",
+     "source": "Small Unit Actions (1946) pp. 187, 201-202, 205, 206-207: crewmen hit in the five US tanks lost 3, 1, 4, 2, 2 = 12, 2.4 a tank (docs/38 \u00a73.5); the US side alone, which the two-sided crew band mixes with the German",
+     "fin": "ratio-max1"
+    }
+   ],
+   "job": 8212,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 75.3,
+   "cpu_s": 301.2,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "kommerscheidt",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 37.0,
+    "defender_incap": 69.5,
+    "ratio": 0.5,
+    "hits_lt183m": 0.52,
+    "hits": 800,
+    "rounds_per_hit": 33.0
+   },
+   "bands": [
+    {
+     "label": "kommerscheidt: the village holds",
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.2: held that day (lost on 7 November)",
+     "fin": "one-minus-ratio"
+    },
+    {
+     "label": "kommerscheidt: German tanks lost (of 5)",
+     "value": 1.5,
+     "lo": 1.0,
+     "hi": 5.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "Three Battles pp. 307-309: 'at least five' attacked; five claimed: three by the Shermans from the rise (claims), Fleig's Panther at 200-300 yd, one bombed by a P-47 and finished by a bazooka (the air is left out); none by artillery",
+     "fin": "ratio"
+    },
+    {
+     "label": "kommerscheidt: US tanks lost (of 3)",
+     "value": 2.5,
+     "lo": 0.0,
+     "hi": 1.0,
+     "ok": false,
+     "role": "fitted",
+     "source": "MacDonald & Mathews, Three Battles (CMH 1952) p. 309: at least five German tanks knocked out 'without losing one of their own three'; one loss allowed for a single case",
+     "fin": "ratio"
+    },
+    {
+     "label": "kommerscheidt: median range of US rounds through German armour, m",
+     "value": 158.63354223745864,
+     "lo": 183.0,
+     "hi": 274.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "MacDonald and Mathews, Three Battles (CMH 1952) p. 308: Fleig's Panther 'At a range of 200 to 300 yards' (183-274 m), the one range the text gives for the US kills of the afternoon (docs/38 \u00a73.6); grade C for taking one duel as the median",
+     "fin": "quantile"
+    }
+   ],
+   "job": 8211,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 187.9,
+   "cpu_s": 751.6,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "la-fiere",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 8.0,
+    "defender_incap": 36.0,
+    "ratio": 0.2,
+    "hits_lt183m": 0.22,
+    "hits": 310,
+    "rounds_per_hit": 38.0
+   },
+   "bands": [
+    {
+     "label": "la-fiere: the bridge holds",
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "docs/21 \u00a76: Marshall, Night Drop; Dolan's letter (1959): held on 6 June (and through 9 June)",
+     "fin": "one-minus-ratio"
+    },
+    {
+     "label": "la-fiere: French tanks lost (of 3)",
+     "value": 2.0,
+     "lo": 1.5,
+     "hi": 3.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "Dolan to Gavin, 23 Mar 1959 (Ryan papers, Ohio Univ., box 7 f. 52): three tanks, two burned by the bazookas, the last by the 57 mm; Ruppenthal, Utah Beach to Cherbourg (CMH 1947) p. 39: two tanks, both destroyed by the bazooka-covered road block. The band spans both",
+     "fin": "ratio"
+    },
+    {
+     "label": "la-fiere: range of the first US round to strike a tank, m (mean)",
+     "value": 186.72759662250928,
+     "lo": 25.0,
+     "hi": 60.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Dolan to Gavin, 23 March 1959 (Cornelius Ryan papers, Ohio Univ., box 7 f. 52) letter pp. 4-6: the bazooka teams rose 'When the lead tank was about 40 or 50 yards away from the bridge'; 'The first tank received several direct hits' (docs/38 \u00a73.7): 37-46 m from the bridge; 25-60 m because the teams' places at the bridge are not given",
+     "fin": "mean",
+     "mean_n": 3
+    }
+   ],
+   "job": 8214,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 96.42,
+   "cpu_s": 133.0,
+   "remote": null,
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "brecourt",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 6.8,
+    "defender_incap": 9.2,
+    "ratio": 0.7,
+    "hits_lt183m": 0.84,
+    "hits": 188,
+    "rounds_per_hit": 53.0
+   },
+   "bands": [
+    {
+     "label": "brecourt: attacker takes the position",
+     "value": 0.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "ok": false,
+     "role": "fitted",
+     "source": "docs/03 V2: guns 1-3 taken by Winters' group (one witness, medium)",
+     "fin": "ratio"
+    },
+    {
+     "label": "brecourt: US incapacitated (of 13)",
+     "value": 6.75,
+     "lo": 1.0,
+     "hi": 5.0,
+     "ok": false,
+     "role": "fitted",
+     "source": "docs/39 \u00a75: Winters' group (the scenario leaves Speirs' party out): Halls and Hill killed, Wynn wounded (battlefieldtravels; Wikipedia after Ambrose and Alexander); Winters 2004: 'the loss of only one man'. The old 4 killed, 2 wounded include Speirs' three at gun 4 (Houck, a D Co man killed, a D Co man wounded)",
+     "fin": "ratio"
+    },
+    {
+     "label": "brecourt: German incapacitated (of 53)",
+     "value": 9.25,
+     "lo": 15.0,
+     "hi": 40.0,
+     "ok": false,
+     "role": "fitted",
+     "source": "docs/03 V2: ~20 killed, 12 captured (Wikipedia infobox, D)",
+     "fin": "ratio"
+    },
+    {
+     "label": "brecourt: defender/attacker losses",
+     "value": 1.3703703703703705,
+     "lo": 2.0,
+     "hi": 15.0,
+     "ok": false,
+     "role": "fitted",
+     "source": "docs/03 V2: ~32 German vs 6 US",
+     "fin": "means-ratio"
+    },
+    {
+     "label": "brecourt: Germans who gave themselves up (mean)",
+     "value": 2.25,
+     "lo": 3.0,
+     "hi": 12.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "12 prisoners for the whole action, Speirs' party at gun 4 included (docs/39; docs/38 \u00a73.4, \u00a711.2): 12 is the ceiling for Winters' group; the split between the parties is an estimate (the 3 of bands-proposed-2 for brecourt-real)",
+     "fin": "ratio"
+    }
+   ],
+   "job": 8217,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 12.42,
+   "cpu_s": 49.68,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "meeting",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 5.8,
+    "defender_incap": 3.5,
+    "ratio": 1.6,
+    "hits_lt183m": 0.0,
+    "hits": 69,
+    "rounds_per_hit": 264.0
+   },
+   "bands": [],
+   "job": 8215,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 16.79,
+   "cpu_s": 67.16,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "omaha-dog-white",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.5,
+    "attacker_incap": 7.5,
+    "defender_incap": 4.5,
+    "ratio": 1.7,
+    "hits_lt183m": 0.49,
+    "hits": 92,
+    "rounds_per_hit": 47.0
+   },
+   "bands": [
+    {
+     "label": "omaha-dog-white: a gap blown in the wire on the road",
+     "value": 1.0,
+     "lo": 0.7,
+     "hi": 1.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "Omaha Beachhead (CMH 1945) pp. 55-61: Lambert's Bangalore, fired by Schwartz, made the gap",
+     "fin": "ratio"
+    },
+    {
+     "label": "omaha-dog-white: men hurt by mines",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.5,
+     "ok": true,
+     "role": "held_out",
+     "source": "Omaha Beachhead (CMH 1945) p. 61: progress 'slowed by fear of mines', no mine casualty mentioned for Company C (the signed field of pp. 99-103 was the Rangers': 'German warning signs enabled the Rangers to avoid a minefield')",
+     "fin": "ratio"
+    },
+    {
+     "label": "omaha-dog-white: time for half the platoon to reach the bluff foot, s",
+     "value": 1192.5000000000002,
+     "lo": 600.0,
+     "hi": 1800.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "C/116th interview / Omaha Beachhead: moved off the wall ~0750, ~10 min in the trenches past the road, on the bluff by ~0810-0820 (grade C)",
+     "fin": "mean",
+     "mean_n": 3
+    },
+    {
+     "label": "omaha-dog-white: platoon incapacitated (of ~44), wall to crest",
+     "value": 7.5,
+     "lo": 0.0,
+     "hi": 6.0,
+     "ok": false,
+     "role": "fitted",
+     "source": "Omaha Beachhead p. 62: 'Company C had taken only half-a-dozen casualties after leaving the sea wall' (the company, ~180); p. 61: Lambert killed at the wire, the first man through the gap shot down; a platoon's share ~1-2. The road/marsh split is the C/116th interview's, not the book's",
+     "fin": "ratio"
+    }
+   ],
+   "job": 8221,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 18.17,
+   "cpu_s": 72.68,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "relay",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [],
+   "job": 8230,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 4.87,
+   "cpu_s": 19.48,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "relay2",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [],
+   "job": 8234,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 4.77,
+   "cpu_s": 19.08,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "approach",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 195.0
+   },
+   "bands": [],
+   "job": 8223,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 9.4,
+   "cpu_s": 37.6,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "march",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [],
+   "job": 8225,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 6.47,
+   "cpu_s": 25.88,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-wire-cutters",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-wire-cutters: time to a cut lane through a 3 m double apron, s",
+     "value": 304.55,
+     "lo": 180.0,
+     "hi": 600.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "docs/20 \u00a72: 1-3 man-minutes a metre of belt by hand (estimate, D), plus the approach",
+     "fin": "mean",
+     "mean_n": 4
+    },
+    {
+     "label": "drill-wire-cutters: share of the squad through the wire",
+     "value": 0.7115384615384615,
+     "lo": 0.8,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "a drill without enemy: the squad goes through the lane (eed8fb9, set before any run)",
+     "fin": "ratio"
+    }
+   ],
+   "job": 8233,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 4.96,
+   "cpu_s": 19.84,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-wire-bangalore",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-wire-bangalore: time to a gap in a double apron 60 m off, s",
+     "value": 83.0,
+     "lo": 60.0,
+     "hi": 240.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "docs/20 \u00a76: approach ~40 s, placing 20-60 s, fuse ~15 s (FM 5-250 / OSI as quoted; times D)",
+     "fin": "mean",
+     "mean_n": 4
+    }
+   ],
+   "job": 8231,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 4.47,
+   "cpu_s": 17.88,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-mine-lane",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.75,
+    "attacker_incap": 0.2,
+    "defender_incap": 0.0,
+    "ratio": 2.5,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-mine-lane: time to a swept lane through 40 m of marked field, s",
+     "value": 1947.1,
+     "lo": 900.0,
+     "hi": 2700.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "docs/20 \u00a75: 100-200 m2/h a detector team (C/D) over a 1.5 m x 40 m lane: 18-36 min, plus finds. A TEAM's rate (docs/42 \u00a726.3: doctrinal lane rates are for a party; FM 5-34 T.19 detector with probing 9.3-13.5 m2 a man-hour, 11 men ~100-150 m2/h, agrees): the drill must field a team; with one engineer it is not this quantity (docs/38 \u00a715.4, T4 2026-12-13; range unchanged)",
+     "fin": "mean",
+     "mean_n": 4
+    },
+    {
+     "label": "drill-mine-lane: the squad through the swept lane and at rest",
+     "value": 0.75,
+     "lo": 0.75,
+     "hi": 1.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "training-field drill: the squad passes the lane its engineer has swept (docs/20 \u00a76); a regression guard (docs/31 \u00a77.1: success 1.0 -> 0.5 went unflagged), not a calibration band",
+     "fin": "ratio"
+    },
+    {
+     "label": "drill-mine-lane: men hurt by mines (a marked field, a swept lane)",
+     "value": 0.25,
+     "lo": 0.0,
+     "hi": 0.3,
+     "ok": true,
+     "role": "fitted",
+     "source": "docs/20 \u00a74: a swept, taped lane was walked without loss as a rule",
+     "fin": "ratio"
+    }
+   ],
+   "job": 8224,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 6.44,
+   "cpu_s": 25.76,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-mine-blunder",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.75,
+    "attacker_incap": 1.0,
+    "defender_incap": 0.0,
+    "ratio": 10.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 3.0
+   },
+   "bands": [
+    {
+     "label": "drill-mine-blunder: men hurt by mines walking into an unmarked field",
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 4.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "docs/20 \u00a73: P(meet) = 1 - exp(-rho w L) ~0.2 a man for 40 m of this field; the first blast stops the rest (FM 5-31, 1943)",
+     "fin": "ratio"
+    }
+   ],
+   "job": 8229,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 5.42,
+   "cpu_s": 21.68,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-mine-probe-path",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-mine-probe-path: time for a lane party of 11 to probe a footpath 100 m through a marked field, s",
+     "value": 6561.65,
+     "lo": 5340.0,
+     "hi": 7340.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "FM 5-34 (1962) Table 19 p. 70: 16-22 man-hours per 100 m of footpath 'by probing', 'average conditions of visibility and moderate enemy activity' (docs/42 \u00a726.1, \u00a726.5 test 4): the lane of ~102 m (the field and a metre either side) by 11 men, 1.48-2.04 h. B for 1944 (a 1962 manual)",
+     "fin": "mean",
+     "mean_n": 4
+    }
+   ],
+   "job": 8227,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 6.2,
+   "cpu_s": 24.8,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-supp-trial-105",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "men of the pair put down per 105 mm burst at 35 m (2 x share)",
+     "value": 0.0,
+     "lo": 1.34,
+     "hi": 2.0,
+     "ok": false,
+     "role": "fitted",
+     "source": "BRYSON Table I p. III-C-23 (Fort Sill symposium 1979, DTIC ADA081134), 105 mm howitzer: P(S) = 0.5 at 118 (DAR), 91 (SUPEX I/II), 51 m (SUPEX III); 0.9 at 55, 46, 21 m; docs/42 \u00a719.1",
+     "fin": "mean",
+     "mean_n": 101
+    },
+    {
+     "label": "men of the pair put down per 105 mm burst at 85 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.54,
+     "hi": 1.34,
+     "ok": false,
+     "role": "fitted",
+     "source": "BRYSON Table I p. III-C-23 (Fort Sill symposium 1979, DTIC ADA081134), 105 mm howitzer: P(S) = 0.5 at 118 (DAR), 91 (SUPEX I/II), 51 m (SUPEX III); 0.9 at 55, 46, 21 m; docs/42 \u00a719.1",
+     "fin": "mean",
+     "mean_n": 113
+    },
+    {
+     "label": "men of the pair put down per 105 mm burst at 200 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.44,
+     "ok": true,
+     "role": "fitted",
+     "source": "BRYSON Table I p. III-C-23 (Fort Sill symposium 1979, DTIC ADA081134), 105 mm howitzer: P(S) = 0.5 at 118 (DAR), 91 (SUPEX I/II), 51 m (SUPEX III); 0.9 at 55, 46, 21 m; docs/42 \u00a719.1",
+     "fin": "mean",
+     "mean_n": 115
+    }
+   ],
+   "job": 8228,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 5.02,
+   "cpu_s": 20.08,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-supp-volume-105",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 15.0
+   },
+   "bands": [
+    {
+     "label": "share of men down under 7.5 rounds of 105 mm a minute on 500 m, at 300 s",
+     "value": 0.0,
+     "lo": 0.3,
+     "hi": 0.75,
+     "ok": false,
+     "role": "held_out",
+     "source": "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 \u00a719.1 (4)",
+     "fin": "mean",
+     "mean_n": 4
+    },
+    {
+     "label": "share of men down under 20 rounds of 105 mm a minute on 500 m, at 300 s",
+     "value": 0.025,
+     "lo": 0.75,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 \u00a719.1 (4)",
+     "fin": "mean",
+     "mean_n": 4
+    },
+    {
+     "label": "share of men down under 7.5 rounds of 105 mm a minute on 500 m, at 500 s",
+     "value": 0.0,
+     "lo": 0.3,
+     "hi": 0.75,
+     "ok": false,
+     "role": "held_out",
+     "source": "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 \u00a719.1 (4)",
+     "fin": "mean",
+     "mean_n": 4
+    },
+    {
+     "label": "share of men down under 20 rounds of 105 mm a minute on 500 m, at 500 s",
+     "value": 0.0,
+     "lo": 0.75,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 \u00a719.1 (4)",
+     "fin": "mean",
+     "mean_n": 4
+    }
+   ],
+   "job": 8226,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 5.7,
+   "cpu_s": 22.8,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-supp-trial-pass",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.2,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 3,
+    "rounds_per_hit": 11725.0
+   },
+   "bands": [
+    {
+     "label": "men of the pair put down per .30 MG burst passing at 6 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.74,
+     "hi": 1.18,
+     "ok": false,
+     "role": "fitted",
+     "source": "KUBALA p. 2-9 and ALLEN (Fort Sill symposium 1979, DTIC ADA081134): M60 P(S) = 0.5 at 6 m, 0.9 under 1 m (A = 89.556, B = 5.395); range of d50 3-10 m, docs/42 \u00a719.4; P at 6 m 0.37-0.59",
+     "fin": "mean",
+     "mean_n": 2534
+    },
+    {
+     "label": "men of the pair put down per .30 MG burst passing at 30 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.15,
+     "hi": 0.6,
+     "ok": false,
+     "role": "fitted",
+     "source": "ALLEN's M60 fit (DTIC ADA081134): P(S) 0.20 at 30 m (docs/42 \u00a719.1 (3)); with d50 3-10 m, slope 5.4: 0.07-0.30",
+     "fin": "mean",
+     "mean_n": 2534
+    },
+    {
+     "label": "men of the pair put down per .50 burst passing at 25 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.88,
+     "hi": 1.12,
+     "ok": false,
+     "role": "fitted",
+     "source": "BRYSON Table I p. III-C-23 (DTIC ADA081134), M2: P(S) = 0.5 at 24 (DAR), 26 m (SUPEX); 0.9 at 5, 8 m; curves through each column: 0.49-0.51 at 25 m, +-0.05",
+     "fin": "mean",
+     "mean_n": 2170
+    },
+    {
+     "label": "men of the pair put down per .50 burst passing at 50 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.46,
+     "hi": 0.72,
+     "ok": false,
+     "role": "fitted",
+     "source": "BRYSON Table I (DTIC ADA081134), M2, curves through each column's d50 and d90: 0.28-0.31 at 50 m (ALLEN's fit 0.31), +-0.05",
+     "fin": "mean",
+     "mean_n": 2170
+    },
+    {
+     "label": "men of the pair put down per .50 burst passing at 100 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.38,
+     "ok": true,
+     "role": "fitted",
+     "source": "BRYSON Table I (DTIC ADA081134), M2, curves through each column's d50 and d90: 0.04-0.14 at 100 m (ALLEN's fit 0.13), +0.05",
+     "fin": "mean",
+     "mean_n": 2170
+    }
+   ],
+   "job": 8220,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 5.58,
+   "cpu_s": 22.32,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1916",
+   "scenario": "raid-1916",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 12.5,
+    "defender_incap": 26.5,
+    "ratio": 0.5,
+    "hits_lt183m": 1.0,
+    "hits": 267,
+    "rounds_per_hit": 7.0
+   },
+   "bands": [
+    {
+     "label": "raid ends with the party back out (share of runs)",
+     "value": 0.75,
+     "lo": 0.5,
+     "hi": 1.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "Nicholson, CEF 1914-1919 (1962), original pp. 122-125: the 7th Bn withdrew 'At the end of twenty minutes'; the 5th Bn's half failed at the wire and withdrew the same night",
+     "fin": "ratio"
+    },
+    {
+     "label": "prisoners taken per raid (mean)",
+     "value": 8.75,
+     "lo": 1.0,
+     "hi": 15.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "Nicholson: 12 prisoners (7th Bn), 0 (5th Bn, the same night); 47 of 63 British raids 'succeeded', Dec 1915-May 1916",
+     "fin": "ratio"
+    },
+    {
+     "label": "raiders incapacitated or taken (mean share)",
+     "value": 0.24038461538461542,
+     "lo": 0.0,
+     "hi": 0.25,
+     "ok": true,
+     "role": "fitted",
+     "source": "Petite Douve 1915: 1-2 of ~65 (7th Bn); raids with heavier losses were common (D)",
+     "fin": "ratio"
+    }
+   ],
+   "job": 8222,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 10.24,
+   "cpu_s": 40.96,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1916",
+   "scenario": "drill-wire-shelling-1916",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.5,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-wire-shelling-1916: lanes cut in 100 m of belt by 600 rounds of 18-pdr HE",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 1.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "Monash files, artillery notes, June 1916 (AWM rcdig0000613-5; unofficial): HE 'practically no effect' on wire; docs/42 \u00a74.1: 18-pdr HE before the No. 106 fuze 0-0.2 m2 a round, so 600 rounds clear at most ~120 m2, about one lane through a 10-yd belt (docs/38 \u00a711.4). 5-6 rounds a yard is the SHRAPNEL rate. ALTERNATIVE: fire shrapnel in the drill and band it from that rate",
+     "fin": "ratio"
+    },
+    {
+     "label": "drill-wire-shelling-1916: share of the section through the belt",
+     "value": 0.84375,
+     "lo": 0.75,
+     "hi": 1.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "a drill without enemy: lanes are cut and found",
+     "fin": "ratio"
+    }
+   ],
+   "job": 8232,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 5.27,
+   "cpu_s": 21.08,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1973",
+   "scenario": "valley-of-tears",
+   "runs": 4,
+   "summary": null,
+   "bands": [],
+   "job": 8210,
+   "state": "cancelled",
+   "exit": 130,
+   "cached": false,
+   "wall_s": null,
+   "cpu_s": 0.0,
+   "remote": null,
+   "note": ""
+  }
+ ],
+ "pack_wide": {}
+}
