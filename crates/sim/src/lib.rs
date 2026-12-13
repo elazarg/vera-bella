@@ -5,6 +5,7 @@ pub mod drills;
 pub mod exercises;
 pub mod experiment;
 pub mod fidelity;
+pub mod formation_day;
 pub mod kernel;
 pub mod linefight;
 pub mod pack;
