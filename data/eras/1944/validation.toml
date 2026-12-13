@@ -503,7 +503,7 @@ metric = "first_lane_s"
 label = "drill-mine-lane: time to a swept lane through 40 m of marked field, s"
 lo = 900.0
 hi = 2700.0
-source = "docs/20 §5: 100-200 m2/h a detector team (C/D) over a 1.5 m x 40 m lane: 18-36 min, plus finds"
+source = "docs/20 §5: 100-200 m2/h a detector team (C/D) over a 1.5 m x 40 m lane: 18-36 min, plus finds. A TEAM's rate (docs/42 §26.3: doctrinal lane rates are for a party; FM 5-34 T.19 detector with probing 9.3-13.5 m2 a man-hour, 11 men ~100-150 m2/h, agrees): the drill must field a team; with one engineer it is not this quantity (docs/38 §15.4, T4 2026-12-13; range unchanged)"
 grade = "D"
 role = "held_out"
 
@@ -537,12 +537,12 @@ source = "FM 5-34 (1962) Table 19 p. 70: 16-22 man-hours per 100 m of footpath '
 grade = "B"
 role = "fitted"  # the pack's probe rate (5 m2 a man-hour) is this table's own number: the drill checks the mechanism (the party, the lane, the lifts), not the rate (X1, 2026-12-12)
 
-# The run must outlast the band's ~2 h: validate it with `--limit 10800` until a drill may have a
-# [[run_limit]] (rb-harness validate::check accepts a drill's band but not its run limit; X2's
-# request to the measures stream, docs/20 §14):
-# [[run_limit]]
-# scenario = "drill-mine-probe-path"
-# limit_s = 10800
+# The run must outlast the band's ~2 h (a drill's run limit is accepted since T4, docs/38 §15.4;
+# X2's request, docs/20 §14):
+[[run_limit]]
+scenario = "drill-mine-probe-path"
+limit_s = 10800
+source = "the band's ~1.5-2 h (FM 5-34 T.19) with room; X2, docs/20 §14"
 
 [[band]]
 scenario = "drill-mine-blunder"

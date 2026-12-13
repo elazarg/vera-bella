@@ -200,7 +200,9 @@ pub fn check(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenari
     // Work-in-progress battles and drills can carry bands and limits before they join default
     // validation (a wip drill with bands is validated with RB_WIP=1, as `drills::registry` lists it).
     let known = |name| registry.iter().any(|sc| sc.name == name) || rb_sim::scenario::find(name).is_some_and(|sc|
-        sc.pack == pack.id && sc.status == Status::Wip && !matches!(sc.section, Section::Cqb));
+        sc.pack == pack.id && sc.status == Status::Wip && !matches!(sc.section, Section::Cqb))
+        // (a training drill may have bands and a run limit of its own: docs/20 §6, §14)
+        || rb_sim::drills::registry().iter().any(|d| d.name == name && d.pack == pack.id);
     let mut errs = vec![];
     for b in &bands {
         match find_for(b) {
@@ -208,8 +210,7 @@ pub fn check(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenari
             // (argument errors name the band themselves)
             Some(m) => if let Some(Err(e)) = m.args.map(|f| f(b)) { errs.push(e) },
         }
-        // (a training drill may have bands of its own: docs/20 §6)
-        if let Some(s) = b.scenario { if !known(s) && !rb_sim::drills::registry().iter().any(|d| d.name == s && d.pack == pack.id) { errs.push(format!("{:?}: no scenario {s} in the registry", b.label)) } }
+        if let Some(s) = b.scenario { if !known(s) { errs.push(format!("{:?}: no scenario {s} in the registry", b.label)) } }
     }
     match rb_data::bands::run_limits(pack) {
         Err(e) => errs.push(e.to_string()),

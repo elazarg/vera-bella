@@ -38,7 +38,8 @@
 //! - `event_time` (selection, `n` or `which = "last"` or `share_of_side` (the time the distinct
 //!   men selected reach that share of the side), `since` (a time: the value is the difference),
 //!   `missing` = "drop" (default: runs without it are left out) or "end"): seconds, mean over runs.
-//! - `event_share` (as `event_time`): share of runs in which the time exists.
+//! - `event_share` (as `event_time`): share of runs in which the time exists; `given` (a time):
+//!   of the runs in which that one exists (a share conditioned on another event of the run).
 //! - `event_count` (selection, `distinct` (count men, not marks), `weight = "rounds"`, `per` =
 //!   "run" (default), "man" (per man of the side's strength) or a selection (the ratio of the
 //!   two counts, pooled), `peak_window_s` (the highest count in any window that long, per run)):
@@ -90,10 +91,13 @@ pub const METRICS: &[Metric] = &[
         }).collect();
         mean(v)
     } },
-    Metric { name: "event_share", scope: Scope::Scenario, oro_ph: false, args: Some(|b| check(b, time_spec(&b.args, true).map(|_| ()))), value: |c, b| {
+    Metric { name: "event_share", scope: Scope::Scenario, oro_ph: false, args: Some(|b| check(b, time_spec(&b.args, true).and_then(|_| given(b.args)).map(|_| ()))), value: |c, b| {
         let (ts, since, _) = time_spec(b.args, true).unwrap_or_else(|e| super::fail(e));
-        let k = c.runs.iter().filter(|r| { let e = Env::new(c, b, r); e.time(&ts).is_some() && since.as_ref().is_none_or(|s| e.time(s).is_some()) }).count();
-        Stat::new(Fin::Mean, vec![k as f64, c.runs.len() as f64])
+        // (`given`: only the runs in which that time exists count, docs/38 §15.4)
+        let given = given(b.args).unwrap_or_else(|e| super::fail(e));
+        let runs: Vec<_> = c.runs.iter().filter(|r| given.as_ref().is_none_or(|g| Env::new(c, b, r).time(g).is_some())).collect();
+        let k = runs.iter().filter(|r| { let e = Env::new(c, b, r); e.time(&ts).is_some() && since.as_ref().is_none_or(|s| e.time(s).is_some()) }).count();
+        Stat::new(Fin::Mean, vec![k as f64, runs.len() as f64])
     } },
     Metric { name: "event_count", scope: Scope::Scenario, oro_ph: false, args: Some(|b| check(b, count_args(b.args))), value: event_count },
     // (the same over every scenario of the pack: no side, no named point, docs/38 §14)
@@ -323,6 +327,9 @@ impl TimeRef {
 }
 
 /// `event_time`'s time, its `since` and whether a missing time is the run's end.
+/// `event_share`'s `given`: a time; runs without it are left out of the share.
+fn given(t: &Table) -> Result<Option<TimeRef>, String> { t.get("given").map(TimeRef::parse).transpose() }
+
 fn time_spec(t: &Table, _top: bool) -> Result<(TimeRef, Option<TimeRef>, bool), String> {
     let ts = TimeRef::of_table(t)?;
     let since = t.get("since").map(TimeRef::parse).transpose()?;
@@ -358,7 +365,7 @@ struct Sel {
     before: Option<Box<TimeRef>>,
 }
 
-const EVENTS: &[&str] = &["shot", "hit", "wounded", "casualty", "killed", "surrendered", "pinned", "shaken", "routed", "falling_back", "steady", "detected", "gun_shot", "vehicle_hit", "perforated", "knocked_out", "burst", "boarded", "dismounted", "note", "said", "contact", "condition", "stall_start", "stall_end"];
+const EVENTS: &[&str] = &["shot", "hit", "wounded", "casualty", "killed", "surrendered", "pinned", "shaken", "routed", "falling_back", "steady", "detected", "gun_shot", "vehicle_hit", "perforated", "knocked_out", "burst", "boarded", "dismounted", "carried", "note", "said", "contact", "condition", "stall_start", "stall_end"];
 
 impl Sel {
     fn parse(t: &Table) -> Result<Sel, String> {
@@ -370,10 +377,10 @@ impl Sel {
             "routed" => (vec![Kind::Nerve], vec![3]), "falling_back" => (vec![Kind::Nerve], vec![4]),
             "detected" => (vec![Kind::Detected], vec![]), "gun_shot" => (vec![Kind::GunShot], vec![]),
             "vehicle_hit" | "perforated" => (vec![Kind::VehicleHit], vec![]), "knocked_out" => (vec![Kind::KnockedOut], vec![]),
-            "burst" => (vec![Kind::Burst], vec![]), "boarded" => (vec![Kind::Boarded], vec![]), "dismounted" => (vec![Kind::Dismounted], vec![]),
+            "burst" => (vec![Kind::Burst], vec![]), "boarded" => (vec![Kind::Boarded], vec![]), "dismounted" => (vec![Kind::Dismounted], vec![]), "carried" => (vec![Kind::Carried], vec![]),
             "note" => (vec![Kind::Note], vec![]), "said" => (vec![Kind::Said], vec![]),
             "contact" => (vec![Kind::Shot, Kind::GunShot, Kind::Hit], vec![]),
-            e => return Err(format!("event {e:?} here must be one of {}", EVENTS[..22].join(", "))),
+            e => return Err(format!("event {e:?} here must be one of {}", EVENTS[..23].join(", "))),
         };
         let opt_bool = |k: &str| -> Result<Option<bool>, String> { t.get(k).map(|v| v.as_bool().ok_or(format!("{k}: true or false"))).transpose() };
         let own = opt_bool("own")?.or(if ev == "contact" { Some(false) } else { None });
@@ -742,13 +749,21 @@ fn scenario_points(name: Option<&str>) -> Vec<(String, V2)> {
     let Some(name) = name else { return vec![] };
     let mut out = vec![];
     if let Some(sc) = rb_sim::scenario::find(name) { out.push(("objective".to_string(), sc.objective)); }
-    let pack = rb_sim::pack::current().pack;
-    if let Some((_, t)) = pack.scenarios.iter().find(|(_, t)| t.get("name").and_then(Value::as_str) == Some(name)) {
+    if let Some(t) = scenario_table(&rb_sim::pack::current().pack.scenarios, name) {
         if let Some(ps) = t.get("points").and_then(Value::as_table) {
             for (k, v) in &ps.entries { if let Ok(Pt::Xy(p)) = point(v) { out.insert(0, (k.clone(), p)); } }
         }
     }
     out
+}
+
+/// The pack's table of scenario `name`: its `name` key, or, when it has none, its file's stem
+/// (as the scenario reader names it: rb-data `scenario::file_stem`, 64fc9e9).
+fn scenario_table<'a>(scenarios: &'a [(String, Table)], name: &str) -> Option<&'a Table> {
+    scenarios.iter().find(|(path, t)| match t.get("name") {
+        Some(v) => v.as_str() == Some(name),
+        None => rb_data::scenario::file_stem(path) == name,
+    }).map(|(_, t)| t)
 }
 
 #[cfg(test)]
@@ -864,6 +879,27 @@ mod tests {
         close("metric = \"event_count\"\nevent = \"casualty\"\nbillet = [\"PlatoonLeader\", \"PlatoonSergeant\"]\nrole = \"held_out\"", 1.0);
         close("metric = \"event_count\"\nevent = \"surrendered\"\nbillet = \"PlatoonLeader\"\nbefore = 90", 0.0);
         close("metric = \"event_count\"\nevent = \"shot\"\nbillet = \"Rifleman\"", 1.0);
+        // a casualty lifted (rb-sim `Kind::Carried`): none in this run
+        close("metric = \"event_count\"\nevent = \"carried\"", 0.0);
+        // a share given another event: of the runs whose attackers' leader fell (this one), the
+        // share in which an attacker reached y >= 150 after it (man 0 at t = 90: 1 of 1); given a
+        // fall that never happened, no run counts (NaN)
+        let share = |extra: &str| value_on(&format!("metric = \"event_share\"\nevent = \"condition\"\nside = \"attacker\"\narea = [0, 150, 300, 300]\ncount_at_least = 1\n{extra}"), run());
+        assert_eq!(share("given = { event = \"casualty\", billet = \"PlatoonLeader\", side = \"attacker\" }\nafter = { event = \"casualty\", billet = \"PlatoonLeader\", side = \"attacker\" }"), 1.0);
+        assert!(share("given = { event = \"surrendered\", side = \"attacker\" }").is_nan());
+    }
+
+    /// A scenario's points are found by its `name`, or by its file's stem when it has no `name`
+    /// (E13's Bénouville file, docs/51 §7).
+    #[test]
+    fn scenario_found_by_file_stem() {
+        let scenarios = [
+            ("scenarios/from-file.toml".to_string(), rb_data::toml::parse("[points]\nbridge_c = [1, 2]\n").unwrap()),
+            ("scenarios/other.toml".to_string(), rb_data::toml::parse("name = 'named'\n").unwrap()),
+        ];
+        assert!(scenario_table(&scenarios, "from-file").is_some_and(|t| t.get("points").is_some()));
+        assert!(scenario_table(&scenarios, "named").is_some());
+        assert!(scenario_table(&scenarios, "other").is_none());
     }
 
     /// The pack-wide form of `event_count` takes no side and no named point.

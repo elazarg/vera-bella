@@ -67,6 +67,9 @@ pub enum Kind {
     Burst,
     Boarded,
     Dismounted,
+    /// A casualty lifted by a carrier (`Event::CasualtyCarry` with `carrying`; the setting down
+    /// is not a mark): `who` the man carried, `other` the carrier.
+    Carried,
     /// A note in the log (`Event::Note`, and `Event::Reason` when the log is verbose): `item`
     /// the text (`Record::texts`), `who` the man (`NONE`: none).
     Note,
@@ -364,6 +367,7 @@ pub fn record(w: &World, stats: &Stats) -> Record {
                 r.marks.push(m);
             }
             Event::Dismounted { t, who, platform } => { let mut m = Mark::new(*t, Kind::Dismounted, side(*who), who.0); m.other = platform.0; r.marks.push(m); }
+            Event::CasualtyCarry { t, carrier, patient, carrying: true } => { let mut m = Mark::new(*t, Kind::Carried, side(*patient), patient.0); m.other = carrier.0; r.marks.push(m); }
             _ => {}
         }
     }
@@ -415,11 +419,14 @@ mod tests {
             Event::Hit { t: 4.5, shooter: a, victim: b, region: rb_core::body::Region::ALL[0], energy_j: 100.0, range_m: 12.0 },
             Event::Died { t: 5.0, who: b },
             Event::NerveChange { t: 6.0, who: a, from: NerveState::Steady, to: NerveState::Broken },
+            Event::CasualtyCarry { t: 7.0, carrier: a, patient: b, carrying: true },
+            Event::CasualtyCarry { t: 8.0, carrier: a, patient: b, carrying: false },
         ];
         let stats = Stats { shot_class: vec![class_code(WeaponClass::Smg)], ..Default::default() };
         let r = record(&w, &stats);
         let kinds: Vec<Kind> = r.marks.iter().map(|m| m.kind).collect();
-        assert_eq!(kinds, vec![Kind::Detected, Kind::Shot, Kind::Burst, Kind::Hit, Kind::Casualty, Kind::Killed, Kind::Nerve]);
+        assert_eq!(kinds, vec![Kind::Detected, Kind::Shot, Kind::Burst, Kind::Hit, Kind::Casualty, Kind::Killed, Kind::Nerve, Kind::Carried]);
+        assert_eq!((r.marks[7].who, r.marks[7].other, r.marks[7].t), (b.0, a.0, 7.0));
         let shot = r.marks[1];
         assert_eq!((shot.class, shot.item, shot.v), (2, 3, 50.0));
         assert_eq!(r.marks[2].cause, 3);
