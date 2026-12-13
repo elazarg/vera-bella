@@ -1217,3 +1217,241 @@ median range of US rounds through German armour 88 -> 269 m (held out 183-274: a
 no infantry rule of §9 acts on it: noise until traced). Files: docs/panel/i6-off-a7e01e0.json,
 docs/panel/i6-on-a7e01e0.json (`tools/panel diff`). With `I5_PLAN_PASSES` now off, Omaha's band is
 expected back at MISS (6.75, §10.4).
+
+## 11. Round seven (agent I7): the rate of fire set by order; C2's ammunition rule repaired
+
+Sources: docs/42 §31 (new: the named rates, the fire order, fire held to a range, from IDR 1911,
+FM 7-10 1942/1944/1949, FM 23-5, FM 23-15, FM 23-45, SAT 1924/1937/1942, TM-E 30-451, MIS 14).
+
+### 11.1 The rule (`I7_FIRE_RATE`, rb-doctrine `fire_order`; off by default)
+
+One mechanism for any army in open order, the open-order counterpart of the close-order volley on
+the word of command (`close_order`: `fire_control`, `first_volley_m`, `fire_at_will_m`: the same
+name and meaning here):
+
+1. The leader of a squad, section or team decides the rate from his belief, each step of a fire
+   fight (after the squad's first fire: holding fire to a range stays the opening range's, I23,
+   and the "open fire" command): **rapid** while his own men rush under his order (Phase
+   `Bounding`), while the element his squad supports by fire is closing on its target (friends he
+   sees, not his own, nearer the target than his stand-off from it), or to meet an enemy he
+   believes within `rapid_m` (183 m: FM 23-15 1943 ¶132c, bursts against moving men from 200 yd;
+   C as the reading); **slow** in any other fire fight. Rapid lasts `rapid_s` (120 s, the final
+   protective line's "125 rounds per minute for two minutes and then 60", FM 7-10 1944, A), then
+   slow until the need has passed. A leader who has heard a man of his call for ammunition
+   (`Report::Ammo`, C2's call) orders no rapid fire except to meet an assault (IDR 1911 ¶249 "prevents
+   exhaustion of the ammunition supply"; FM 7-10 1944 "the fire of automatic rifles is conserved";
+   the rule D).
+2. He gives it as a drill command by voice (`Command::FireRate(Slow | Rapid)`, rb-core) when it
+   changes, at most every `RATE_HOLD_S` 15 s (T), and keeps it himself.
+3. A man who hears it fires no faster than the rate for his weapon class: the interval between
+   pulls is `max(fire_interval_s, rounds of his last pull x 60 / rate)` (an automatic weapon counts
+   the rounds of its bursts), until a new rate is ordered; at a target within `fire_at_will_m`
+   (91 m: FM 23-15 ¶132c, "larger bursts ... against mass assaults" at 100 yd; FM 7-10 1944 ¶149,
+   the order reduced to "commence firing", control released; C as the range) he fires at will.
+   A man who has heard no rate fires as before. Under a rate, fire ceases when the enemy
+   disappears: no area fire at a place where he was believed, unless the man's order is to fire on
+   a place (support by fire, suppress) (IDR 1911 ¶254 "a cessation of fire when the enemy
+   disappears", ¶419; A).
+4. The rates (`[doctrine.<id>.fire_order.rate_per_min]`, `class = [slow, rapid]`, rounds a minute;
+   the general defaults in Rust, docs/42 §31.1, all A): rifle and carbine 5 / 25, light MG and
+   automatic rifle 40 / 120, medium MG 60 / 150; none for sub-machine guns and pistols (not found).
+   No pack states its own: the only army-specific numbers read are a US report's German practical
+   rates, not an ordered rate (docs/42 §31.3).
+
+Code: crates/doctrine/src/fire_order.rs (the table, the interval), squad.rs (`fire_order`, the
+leader), individual.rs (`fire_gap`, the man), rb-core c2.rs (`Command::FireRate`), rb-comms (slow
+and rapid misheard for each other). Not built: a number of rounds as the order's content ("five
+rounds", SAT 1924); the platoon leader's own fire order over his squads; the sight setting and the
+opening range as part of the same order (§11.5).
+
+### 11.2 Doctrine switches in a pack's `[params]` (I6's request)
+
+`rb_doctrine::tunables()` (re-exported from util) is registered in rb-sim `pack::apply_params`: a
+pack may now set `I7_FIRE_RATE = { value = 1, unit = "1", ... }` (or any I5-I8 switch) in its
+`[params]`. Identical where no pack sets one (every switch is reset to its default, then
+`RB_DOCTRINE_OFF`/`ON` apply as before).
+
+### 11.3 Ammunition levelled at a reorganisation (C2's line (b))
+
+A squad leader reaching `Phase::Consolidate` gives his men the word "redistribute ammunition" (a
+`Task::Word` order to his unit, `individual::REDISTRIBUTE_WORD`; FM 7-10 1949 ¶48 and 1944: "he
+causes ammunition to be redistributed", A for the practice). While it stands (until a later order
+of a task to the unit) a man takes a casualty's rounds and levels with a comrade at any count
+below his first load (rb-doctrine `supply`, `reorganising`), not only below `level_below`. The word
+is given only where the army has a `[doctrine.<id>.supply]` table, the only rule that reads it, so
+nothing changes where no pack has one. Not wired: the platoon's Consolidate and the company's
+Reorganise (their leaders' men are leaders; the word would have to be passed down by each squad
+leader: a relay of a superior's word, not built).
+
+### 11.4 C2's supply table and the tank battles: the trace, and the repair
+
+The coordinator's reading of the panel (docs/27 §10, 17:52): the thresholds are counts of rounds
+read for every weapon, so tank and anti-tank guns fire at half rate from their first shot and
+launchers hold their fire to 50 m. **The trace refutes that mechanism and finds a different one.**
+`run --log`, seed 1, `ba36380` (no table) against `40bec04` (C2's 1944 table):
+
+- **Tanks, towed guns and launchers aimed at tanks never reach the rule's fire economy.** In
+  `Soldier::step` a man aboard a vehicle runs the crew drill and returns; a gun detachment runs
+  the gun drill and returns; a man with a launcher and a tank about runs the tank hunt
+  (`TankHunt::step`) and returns, all before `Supply::fire_control`. The economy filters only the
+  infantry weapon layer's `Act::Fire`, which never fires a launcher at men.
+- **What does reach them is the call.** A launcher's load is one to a few rounds, under the
+  30-round `call_rounds`, so every launcher man shouts "ammunition" (`Report::Ammo`) at his first
+  step: at Singling the Panzerschreck team's leader at 0:09; at Kommerscheidt the two US bazooka
+  team leaders at 0:07; a rifleman who takes up his Panzerfaust calls when he does (Singling
+  5:05, 5:46). After his first rocket he is at half his load and goes for a casualty's rounds
+  (`refill_below`). The shout is heard by both sides and changes the comms draw; the run
+  diverges from there (Singling: the US platoon leader's "Forward" at 1:25 exists only with the
+  table; by the end US gun rounds fired 166 -> 44, German infantry Panzerfaust kills of US tanks
+  1 -> 4, US men incapacitated 7 -> 19, German 79 -> 40). Kommerscheidt's median range rests on
+  two or three perforations a run (seed 1: 3 at 269-283 m without the table, 2 at 43 m with
+  it): it moves by chance with any change of the first minutes (I6 saw it move 88 -> 269 m with
+  no rule acting on it, §10.10).
+
+**The repair, general** (rb-doctrine `supply`): (1) the rule is a rifleman's: it runs only for
+small arms carried by the man (`supply::small_arm`: rifle, carbine, sub-machine gun, light and
+medium MG, pistol; not a launcher, a grenade or a gun), which the sources speak of (IDR 1911
+¶¶550-552: the belt and the bandoleer; docs/42 §25); (2) the thresholds are shares of the man's
+own first load, as `refill_below` and `level_below` already were: `economy_below` 0.3 (IDR 1911
+¶551, 30 rounds of the belt's 100), `hold_below` 0.08 (Trepp's "about 5 rounds per man" of 60,
+OR 27/1 p. 517), `call_below` 0.3; the count keys `economy_rounds`, `hold_rounds`, `call_rounds`
+are gone (no pack had the table). A pistol's 21 rounds no longer put its man under economy from
+the start either.
+
+### 11.5 Two findings of Beersheba (docs/55 §5) that belong to the fire order: designed, not built
+
+**The sight set by the fire order.** A fire order names a range as well as a rate (IDR 1911 ¶249
+"announces the sight setting"; FM 7-10 1942 ¶136 "announces the range"; docs/42 §29 (a): the
+leader sets the sight and it stays set until a new order, MR 1909 ¶¶281-283, Schv 1909 §§147-150,
+FM 23-5 §82). Today rb-effects draws a fresh range estimate at every shot (ballistics.rs, "Range
+estimate -> sight setting / holdover"), so a sight is never left high and Beersheba's defenders
+hit riders inside 800 m that the record says they fired over. Design: a `sight_m: Option<f32>` on
+the shooter's weapon state (rb-core `WeaponState`), set by the man when he hears a fire order that
+names a range (the leader's own estimate of the target's range, with the leader's error, docs/42
+§29 (d)), read in ballistics.rs in place of the fresh estimate when set, cleared only by a new
+order, by `sight_reset_p` / `sight_reset_delay_s` of docs/42 §29 at close range, or inside
+`individual_fire_max_m` where the man judges for himself; the `Command::FireRate` of §11 would
+become a fire order carrying `{ rate, sight_m }`. Not built here: the read is in rb-effects
+(agent U2's, at work today) and the state in rb-core; it needs its own switch and the Beersheba
+bands as its test.
+
+**The opening range follows from light, weapon and order.** The 1916 German doctrine opens rifle
+fire at 100 m and the MG 08 at 400 m, numbers set for the night raid, and every pack on 1916
+inherits them by day (Beersheba: first rifle fire at 384 m against 800-2,000 m; the flanking MGs
+silent at 1 km). The sources give the opening range as the leader's choice from the light and the
+weapon's effective range: US defence "withheld until ... effective rifle range (500 yards)" (FM
+7-10 1942-1949, docs/42 §31), IDR 1911 ¶¶323, 404 (open as soon as fire can break the enemy up,
+ammunition allowing), collective fire by the leader beyond the man's own range (Schv 1909, docs/42
+§29). Design: `open_range_m` becomes the day value of the pack (from the manual), scaled at night
+by the same sight limit the senses already use (a man does not open at what he cannot see: at
+night the opening range is the range at which he sees, not a pack number), and a leader's fire
+order with a sight setting opens collective fire beyond the man's own `open_range_m` up to the
+weapon's `max_range_m`. The 1916 German values would then be the day values of the 1909
+*Schießvorschrift* (unreadable OCR: docs/42 §31.3) or the general default, and the raid's 100 m
+would come from the night. Not built: it changes every 1916-based pack and needs its own panel.
+
+**The rate of a base of fire from the front it must hold down** (U2, docs/50 §5, from the
+trials: a rifle about 0.7 rounds a metre of front a minute holds half the men down, 2.3 for nine
+in ten; the .50 about 0.26 and 0.86). It is the sourced reason for what "rapid" must deliver and
+for how long: a leader supporting an assault on a front of W m with n men firing can state the
+rate his order needs (W x 0.7 / n rounds a minute a man for half held down) and see whether his
+named rates reach it. Not built: with U2's law off (as it is in every pack) the rate here stays
+the order's named content; the next step is the support-by-fire order computing its rate from
+the target's front and the law's numbers, capped by the named rapid rate and `rapid_s`.
+
+### 11.6 Measured (seed 1 replays; the identity; the tank battles with the repaired table)
+
+**Identity.** `rb fingerprint` (state mode, seed 1, 300 s) of the code with the switch off
+against the binary of its parent's code: 12 of 12 identical (1944 hedgerow, lanzerath,
+omaha-dog-white, singling, brecourt, kommerscheidt, bocage; 1916 raid-1916, flers-d1-1916; 1973
+valley-of-tears-crisis; 1943-pacific jungle-patrol-day, jungle-patrol-dusk), twice: candidate
+438994c against 8e9e365 (jobs 7297-7300) and the landed code (a200fd0's crates) against b1049fd
+(jobs 7470-7473).
+
+**The drill** (drill-ammo-hold, 3 h, the US rifle squad's mean count; bands docs/53 §5):
+
+| read | off | `I7_FIRE_RATE` on | band |
+|---|---|---|---|
+| time to mean count < 5, no table | 219 s | 1,077 s (68 at 5 min, 41 at 10, 18 at 15) | 1-3 h: out, both |
+| the squad's rounds, 3 h, no table | 1,104 | 1,104 | — |
+| with the repaired table: mean at 5 / 15 / 30 / 60 min | 31 / 11 / 8 / 8 | 69 / 40 / 23 / 7 | — |
+| with the table: mean count at 3 h | 7.9 | 7.1 | above 5: in, both |
+
+The order works as written: the squad leader orders rapid while the enemy is within reach of
+an assault and slow otherwise, and at slow fire (5 rounds a minute, SAT 1942) a rifleman's 96
+rounds last 19 minutes. The drill's band asks for 1-3 h: the sources' slow rate against a target
+that **never goes to ground** spends the load in twenty minutes, so the band's hours come from
+the targets' disappearing (IDR 1911 ¶254: "cessation of fire when the enemy disappears"), which
+the drill's kneeling German squad never does. With the order, a man under it does no area fire
+at a place where the enemy was believed unless his order is to fire on a place (support by
+fire); it changed neither the drill (the enemy stays in sight) nor the battles beyond the noise
+of the order itself (below).
+
+**The defenders, rounds a man in the first 30 minutes** (seed 1; sheet: 60-160 over one to
+three hours, docs/53 §2):
+
+| | off | on (first build) | on (with fire ceasing) |
+|---|---|---|---|
+| hedgerow, Germans (34): rounds a man / out of rounds at 30 min | 134 / 22 | 115 / 17 | 105 / 15 |
+| hedgerow, US attackers (41): rounds a man | 24 | 13 | 18 |
+| lanzerath, US defenders (22): rounds a man / out | 136 / 13 | 158 / 5 | 121 / 3 |
+| lanzerath, German attackers (140): rounds a man / out | 46 / 9 | 38 / 9 | 32 / 1 |
+
+At Lanzerath the US platoon now keeps its rounds: 13 of 22 empty at half an hour becomes 3; at
+the hedgerow the German MG 42s still fire their 950 rounds (the rate for the class is a ceiling
+on bursts; an MG 42 team in the fire fight at slow fire may fire 40 bursts of 5 a minute) and 15
+of 34 are out. The sheet's rate is met for the rifles and not yet for the German MGs: the slow
+rate for an MG is FM 23-45's US figure, given to the German MG 42 for want of a German one
+(§31.3).
+
+**The tank battles with the repaired table** (1944, `validate --only singling, kommerscheidt,
+omaha-dog-white --runs 4`; C2's table as shares; job 7260 no table, 7305 with it):
+
+| band | no table | repaired table | C2's table |
+|---|---|---|---|
+| singling: US mediums lost (0-2) | 2.00 | 2.00 | 6 on seed 1 (trace) |
+| singling: US men incapacitated (5-20) | 6.75 | 9.25 | — |
+| singling: share lost to infantry AT (0-0.25) | 0.13 | 0.13 | out (Panzerfausts at 50-59 m, seed 1) |
+| kommerscheidt: US tanks lost (0-1) | 2.00 MISS | 1.75 MISS | — |
+| kommerscheidt: median range of perforations (183-274 m) | 274.45 MISS | 76.6 MISS | moved by chance |
+| omaha-dog-white: platoon incapacitated (0-6) | 6.50 MISS | 8.25 MISS | — |
+
+The losses of US tanks at Singling no longer move; Kommerscheidt's median range rests on two or
+three perforations a run and moves with anything (§11.4), and Omaha's platoon losses move within
+their noise (6.5 to 8.25 on 4 runs).
+
+Misses with the table 3 of the 15 bands, as without it (3 of 15).
+
+### 11.7 The panel, and what is on
+
+`tools/panel run --runs 4 --only-pack 1944,1916,1973,1943-pacific`, started about 19:10 UTC (off,
+438994c: the code with the switch off) and 19:59 UTC (on, 17808d1: the same code with the fire
+order and its ceasing, `I7_FIRE_RATE` 1 by default; a measuring commit not landed). Files:
+docs/panel/i7-off-438994c.json, docs/panel/i7-on-17808d1.json (`tools/panel diff`).
+
+Three band status changes, 21 band values moved; on the 46 bands both sides ran, 26 -> 27 met:
+
+| band | off | on | |
+|---|---|---|---|
+| singling: US mediums lost (of 7), 0-2 | 2.00 | 5.25 | ok -> **MISS** |
+| brecourt: US incapacitated (of 13), 1-5 | 9.50 | 5.00 | MISS -> ok |
+| omaha-dog-white: platoon incapacitated, wall to crest, 0-6 | 6.50 | 3.50 | MISS -> ok |
+
+Moved without a change of status: singling US men incapacitated 6.75 -> 18.0 (5-20) and Germans
+incapacitated 79 -> 47; Kommerscheidt's median range 274 -> 157 m (two or three perforations a
+run, §11.4); Lanzerath's loss ratio 11 -> 24 and US losses in the frontal phase 3.0 -> 1.25
+(band 0-1, still out); raid-1916 raiders lost 0.43 -> 0.31 (0-0.25, still out). The 1943-pacific
+and 1916 drills did not move.
+
+At Singling the US riflemen at slow fire kill fewer Germans in the village (79 -> 47
+incapacitated), and the German Panzerfaust and Panzerschreck men who live take more of the US
+tanks (5.25 lost of 7). Not traced: whether the squads there should be ordered rapid while the
+tanks close on the houses (the rule orders rapid for a squad whose task is support by fire when
+it sees friends nearer the target than itself; a squad in the assault behind its tanks has no
+such task), or whether the German anti-tank men simply live because fewer rounds come at them.
+
+**On by default: nothing.** The panel gives two bands for one, and the one lost is a fitted band
+moved far (2.0 -> 5.25 tanks) by a mechanism not yet traced. `I7_FIRE_RATE` stays off, with its
+rows I35-I38 queued; C2's supply table stays in no pack (its repair is in the code; a pack that
+writes `[doctrine.<id>.supply]` gets the shares). The 1973 scenario's on side (job 7658, 4 cores)
+had not run by the time of writing.

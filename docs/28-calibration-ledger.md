@@ -29,13 +29,13 @@ no code is keyed on a scenario's name.)
 | State | Rows |
 |---|---:|
 | general | 80 |
-| sourced | 133 |
-| queued | 54 |
+| sourced | 135 |
+| queued | 61 |
 | suspect | 41 |
-| **total** | **308** |
+| **total** | **317** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 95 of 308.)
+Queued and suspect together: 102 of 317.)
 
 The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
 2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
@@ -207,6 +207,11 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | I32 | a post gives itself up as a body: its leader's word when an enemy is within `POST_ENEMY_M` 30 m of the post, no way back, and half the post hit or he shaken or disarmed; the men follow unless they can get away along the work; switch `I5_POST_GIVES_UP` | all packs | B/C (rule) / D (30 m) | docs/42 §20: Shils & Janowitz 1948, Rowland 1989, AOH pp. 209-214 | none (Brecourt, Goose Green prisoners held out) | on | queued (docs/31 §10.4, §10.7: bocage attacker success 0.00 -> 0.75 with it; prisoners fewer, not more, at brecourt-real 5.50 -> 3.50 (band ok both); Darwin Hill unchanged: to trace why) |
 | I33 | an order held for a time or a signal ranks from when it came into force (`util::current_order`, no number); switch `I5_ORDER_IN_FORCE` | all packs | C | raid orders of 1915-16 (withdrawal by the watch or the whistle) | raid-1916 (docs/31 §8.6 watch item) | on | general (docs/31 §10.4: no effect on raid-1916 now; alone off -> brecourt-real defender/attacker losses 2.68 ok -> 1.91 MISS, lanzerath-real frontal 1.25 -> 2.50) |
 | I34 | launchers against works: a shoulder launcher (class AntiTank, battle zero > 5 m) fired at an enemy seen firing from an excavation between 15 m (D) and its battle_zero_m, under fire, no enemy armour believed about; put away after 20 s (D) or when spent; switch `I6_LAUNCHER_WORKS` | all packs | C (rule) / D (15 m, 20 s) | FM 23-30 (1944) rocket launcher against pillboxes and emplacements (to quote) | none (Darwin Hill held out) | off | queued (docs/31 §10.5: Darwin Hill 4 seeds: fragment-wounded 1 -> 4 men in all, defender incapacitated 17.0 both; 1944 identical but omaha platoon incapacitated 4.25 -> 4.50) |
+| I35 | the rate of fire set by order (rb-doctrine `fire_order`; squad.rs `fire_order`; individual.rs `fire_gap`): the squad leader orders rapid while his men rush, while the element he supports closes on its target, or against an enemy within `rapid_m`, for `rapid_s` at most; slow in any other fire fight; once a man has called for ammunition, rapid only against an assault; his men fire no faster than the rate outside `fire_at_will_m`, and under the order fire ceases when the enemy disappears (no area fire at a believed place unless supporting by fire); `Command::FireRate` (Slow, Rapid), misheard for each other; switch `I7_FIRE_RATE` | no number | C (rule) / D (the conserving) | docs/42 §31: IDR 1911 ¶¶249-255, 254 ("a cessation of fire when the enemy disappears"), 419; FM 7-10 1942 ¶136, 1944 ¶¶145-149; SAT 1924 Sec. 31; SAT Pam 2 1942 | drill-ammo-hold, hedgerow, lanzerath seed 1 (docs/31 §11.6); panel docs/31 §11.7 | off | queued |
+| I36 | `[doctrine.<id>.fire_order] rate_per_min` defaults, slow / rapid | rifle, carbine 5 / 25; LMG, automatic rifle 40 / 120; medium MG 60 / 150 rounds a minute; none for SMG, pistol, launchers, guns | A (US, British) / D (given to other armies for want of their own) | docs/42 §31.1: SAT Pam 3 1942 ("Slow fire is only five rounds per minute"); FM 23-5 1940 (25 a minute); FM 23-15 1943 (BAR sustained 40-60, effective 120-150); SAT 1937 Bren (rapid 120); FM 23-45 1943 M1919A4 (slow 40, rapid 150, 60 for 30 min) | none | off (with I35) | sourced |
+| I37 | `fire_order.fire_at_will_m`, `rapid_m` | 91 m (100 yd), 183 m (200 yd) | C (the reading of the text) | FM 23-15 1943 (single shots beyond 300 yd, bursts at 200, larger bursts at 100 against mass assaults); FM 7-10 1944 (at close range control released) | none | off (with I35) | queued |
+| I38 | `fire_order.rapid_s`; `squad::RATE_HOLD_S` | 120 s; 15 s | A (120 s) / T (15 s: an order is not changed with every flicker of contact) | FM 7-10 1944: the final protective line at 125 a minute "for two minutes", then 60 | none | off (with I35) | queued |
+| I39 | the word "redistribute ammunition" at a squad's Consolidate (`individual::REDISTRIBUTE_WORD`): while it stands a man takes casualties' rounds and levels at any count under his first load; given only where the army has `[doctrine.<id>.supply]` | no number | A (practice) | FM 7-10 1944, 1949 (reorganisation: "ammunition is redistributed") | none | with the table (off) | queued |
 
 ## 7. Close order and melee
 
@@ -608,9 +613,9 @@ not listed is inherited from 1944 with its rows.
 |---|---|---|---|---|---|---|---|
 | L1 | rb-doctrine `supply`: a man at `refill_below` of his first load takes a casualty's rounds within 2.5 m (goes `gather_m` for one in a quiet moment); at `level_below`, in a lull, levels with a comrade | 0.5, 15 m; 0.25 | A (practice) / D (numbers) | IDR 1911 ¶550; FM 7-10 1949 ¶48; OR 27/1 pp. 249, 603, 624 (docs/42 §25.2) | drill-ammo-hold (training field); none fitted | off: no pack has `[doctrine.<id>.supply]` | queued: docs/53 §4.3 |
 | L2 | `[doctrine.<id>.supply] take_s` | 30 s | D | docs/42 §25.4 `redistribute_time_s` 30 (10-60), none measured | none | off | queued |
-| L3 | `economy_rounds`, `economy_interval_k`: from 30 rounds fire only at an enemy seen now, at twice the interval | 30 rounds, 2 | A (US 1911) / D (1944, the factor) | IDR 1911 ¶551 (30 rounds held for an officer's order) | none | off | queued |
-| L4 | `hold_rounds`, `hold_range_m`: the last rounds held for an enemy within the range | 5 rounds, 50 m | A (one case) / D | Trepp, OR 27/1 p. 517 "not more than about 5 rounds per man"; not La Haye Sainte (held out, docs/43 §16) | none | off | queued |
-| L5 | carriers: `carrier_roles` (a headquarters' men only), `carrier_returns`, `carrier_issue_rounds`, `carrier_load_rounds`, `carrier_refill_below`, `carrier_reach_m`, `call_rounds` | 1 (return), 48, 1,000, 48, 300 m, 30 | A (practice) / C (48: ROTT) / D | FSPB 1914 §33; IDR 1911 ¶552; FM 7-10 1949 ¶357e; docs/42 §25.4 `carrier_capacity` man ~1,000 (not sourced) | drill-ammo-hold | off | queued |
+| L3 | `economy_below`, `economy_interval_k`: from 0.3 of his first load a man fires only at an enemy seen now, at twice the interval; small arms carried by the man only (`supply::small_arm`), was 30 rounds for every weapon (I7, docs/31 §11.4) | 0.3 of the first load, 2 | A (US 1911) / D (1944, the factor) | IDR 1911 ¶551 (30 rounds of the belt's 100 held for an officer's order) | none | off | queued |
+| L4 | `hold_below`, `hold_range_m`: the last rounds held for an enemy within the range; small arms only; was 5 rounds (I7, docs/31 §11.4) | 0.08 of the first load, 50 m | A (one case) / D | Trepp, OR 27/1 p. 517 "not more than about 5 rounds per man" (of 60); not La Haye Sainte (held out, docs/43 §16) | none | off | queued |
+| L5 | carriers: `carrier_roles` (a headquarters' men only), `carrier_returns`, `carrier_issue_rounds`, `carrier_load_rounds`, `carrier_refill_below`, `carrier_reach_m`, `call_below` (a share of the first load, was `call_rounds` 30; a launcher no longer calls at its first step: I7, docs/31 §11.4) | 1 (return), 48, 1,000, 48, 300 m, 0.3 | A (practice) / C (48: ROTT) / D | FSPB 1914 §33; IDR 1911 ¶552; FM 7-10 1949 ¶357e; docs/42 §25.4 `carrier_capacity` man ~1,000 (not sourced) | drill-ammo-hold | off | queued |
 | L6 | rb-sim kernel `supply::same_round`: rounds pass only between weapons of one type or small arms whose bullets weigh the same and leave within 10 % of the speed | rule | D (A: rifles could not use musket rounds, docs/42 §25.2) | BAR p. 458 fn | none | all packs, when a doctrine has the table | general (no calibre key: docs/12 §7) |
 | L7 | rb-doctrine `supply` constants: reach 2.5 m (as `Act::Treat`), `RETRY_S` 120, `STAND_BY_S` 40, `RESERVE_M` 6, `CARRY_PRIO` 50 | as stated | T | engineering of the rule | drill-ammo-hold (the carrier faults of the first run, docs/53 §4) | with the table | sourced (T: no historical meaning) |
 
