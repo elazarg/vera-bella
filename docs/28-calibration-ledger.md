@@ -29,13 +29,13 @@ no code is keyed on a scenario's name.)
 | State | Rows |
 |---|---:|
 | general | 93 |
-| sourced | 143 |
-| queued | 89 |
+| sourced | 144 |
+| queued | 93 |
 | suspect | 44 |
-| **total** | **369** |
+| **total** | **374** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 133 of 369.)
+Queued and suspect together: 137 of 374.)
 
 The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
 2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
@@ -762,6 +762,19 @@ Everything not listed is the napoleonic pack's, with its rows; the count stated 
 | E19 | `1815-kgl` `[doctrine.kgl.supply]`: the supply rule on for the KGL, every key the general default (rows L1-L7), no carriers, no reserve | switch | D (practice in 1815) / B (no rifle rounds reached the farm) | docs/53 §2, §5; BEA p. 363; SIB pp. 305-306 n. | none | 1815-kgl (`kgl` only) | queued (on in a wip pack; no man reaches half his load in the 360 s slice, docs/58 §5) |
 | E20 | `la-haye-sainte-1815` the farm: barn 6 m, stables 5 m, house 7 m, walls 0.7 m brick, tile roofs; road wall 2.5 m; the barn's west door an open 3 m doorway; loopholes every 3 m in the barn's south face (15) and the stables' west face (12), default shape; the orchard 71 x 222 m hedged | scenario | A/B (layout, openings: SIB pp. 207-208, BEA p. 453) / D (heights, spacing, door width) | SIB pp. 207-208; BEA pp. 353, 453; WL No. 179 (Graeme: three apertures, not taken); OSM ways 105616615, 105616622 | none | that scenario | sourced (D: heights and spacing) |
 | E21 | `la-haye-sainte-1815` the cut slice: 360 s of the first assault, two French battalions (`bauduin_battalion`) for the brigade, columns 138 m short of the orchard hedge | scenario | D | cost (docs/58 §2, §6); BEA p. 454 (two columns, the rise) | none | that scenario | suspect (cut for cost, not from the record) |
+
+
+### 8r. Mounted troops (H1, 2026-12-13; docs/22 §10)
+
+Rules behind switches, off in every pack (measured in docs/22 §10.5: CAV_CONFORM loses Quatre Bras' held-out prisoners band, CAV_DISMOUNT Beersheba's garrison break on a stated copy, CAV_JUMP keeps every band and gains none); the numbers of the dismount from the sheet of docs/22 §10.0.
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| H26 | rb-doctrine `cavalry` `CAV_CONFORM`: a horseman conforms his frame and pace to the guide he sees (leader; else nearest troop officer or sergeant) | switch, no number | A (the rule) | CDR16 par. 323, 347-349; YMRT12 p. 3; Cooke vol. II; IR1799 s. 11 | none (built from the regulations; measured on the cavalry drills, Quatre Bras, Beersheba) | off | queued (measured, stays off: Quatre Bras held-out prisoners 0.01 -> 0.14-0.33) |
+| H27 | rb-sim kernel `cavalry`: DISMOUNT_MAX_M_S 1.5 m/s, DISMOUNT_S 4 s, MOUNT_S 5 s, HOLD_REACH_M 4 m, HOLD_MAX 3, LED_MAX 1.0 x trot | 6 keys | A (HOLD_MAX) / C (DISMOUNT_S) / D (the rest) | YMRT12 s. 108; CDR16 pars. 421-431; Parker 1916 pp. 43, 47, 79 | none | read only on Act::Dismount / Act::Horse (no pack issues them with CAV_DISMOUNT off) | queued (D estimates) |
+| H28 | rb-doctrine `cavalry` `CAV_DISMOUNT` and `[doctrine.<id>.cavalry.dismount]` (at_m, hold_every, holder, led_back_m, word, mount_word) | switch + table; in no pack | A (one in four, No. 3) / D (led_back_m: no yardage in any source) | YMRT12 ss. 108, 149-150; CDR16 pars. 421-431, 728 | none | off; no pack has the table | queued |
+| H29 | horse physiology at the gallop (the Waler's CP above its 6.7 m/s with 135 kg) | no change | D | Schott 2007 (160 km at 4.2 m/s); Eaton 1995 (1-3 min above VO2max); YMRT12, CDR16, AM23 (paces, 'not over long distances') | none | — | sourced (consistent: no correction; the Beersheba pace is the pack's gallop_m, R3) |
+| H30 | rb-sim kernel `cavalry` `CAV_JUMP` (switch in rb-doctrine `cavalry`): JUMP_BROAD_M 2.4 m, JUMP_HIGH_M 0.9 m, JUMP_FALL_P 0.01 | 3 keys + switch | C (the jump: CDR16 par. 288, a training limit) / D (the fall: Beersheba anecdote, AWM) | CDR16 par. 288; Dengate (12th LH) quoted by the AWM | none | off | queued |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 

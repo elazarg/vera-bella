@@ -569,5 +569,69 @@ cut, or any cut at the walk or trot, is **refused**: the horse pulls up at the l
 men (`refused_at`). One law for every pack's horse; the numbers are kernel parameters (a pack key on
 the horse, `jump_broad_m`, is the next step when a horse of another kind needs another value: D5).
 Not built: a wall or hedge (a mounted man crosses walls by the walking man's rules, `wall_waypoint`;
-deep water refuses him as it refuses a man on foot, K6's a4d2dbd: a horse neither swims nor fords
-deeper than a man); the trench's men as an obstacle in the cut.
+deep water: read from the code, not run: a mounted man's step takes its direction from
+`wall_waypoint` before `horse_speed`, so the edge of `[[map.water]]` deeper than 1.5 m (K6's
+a4d2dbd, rb-core `Material::Water`, crossed by no one) refuses him as it refuses a man on foot: a
+horse neither swims nor fords deeper than a man; a horse's own fording depth is not sourced); the
+trench's men as an obstacle in the cut.
+
+### 10.5 Measured (13 December 2026, rbq, one core a job)
+
+Identity with all three switches off: maida-1806, quatre-bras-1815, drill-cavalry-square,
+drill-cavalry-line and beersheba-charge (frozen pack staged), seed 1, 300 s: IDENTICAL 5 of 5 at
+c622e76's code against its parent (rbq 7885, 7886) and again at e0b09f4's (CAV_JUMP) against
+364e581's (rbq 8438, 8440, 8442, 8445, 8447).
+
+The drills and Quatre Bras, seeds 1-2, the mean of the two seeds against each band (`CAV_CONFORM`
+by `RB_DOCTRINE_ON`; "on, 364e581" conforms in the charge too, "on, cand7" in the formed advance
+only: refs/h1/cand7, built, its tests not run, so not on main):
+
+| band (range) | off | on, 364e581 | on, cand7 |
+|---|---|---|---|
+| line: ridden down per man (0.05-0.60) | 0.54 ok | 0.03 MISS | 0.53 ok |
+| line: killed and wounded (0.05-0.60) | 0.29 ok | 0.03 MISS | 0.32 ok |
+| line: prisoners (0-0.25) | 0.13 ok | 0.00 ok | 0.11 ok |
+| square: in square at once (0.6-1) | 1.00 ok | 1.00 ok | 1.00 ok |
+| square: the square breaks (0-0.2) | 1.00 MISS | 1.00 MISS | 0.50 MISS |
+| square: ridden down (0-0.05) | 0.01 ok | 0.00 ok | 0.00 ok |
+| square: horses killed per horseman (0.02-0.4) | 0.17 ok | 0.17 ok | 0.18 ok |
+| QB: the 42nd breaks (0-0.4) | 0.00 ok | 0.00 ok | 0.00 ok |
+| QB: 42nd killed and wounded (0.03-0.4) | 0.07 ok | 0.15 ok | 0.16 ok |
+| QB: a colour taken (0-0.4) | 0.00 ok | 0.00 ok | 0.00 ok |
+| QB: 42nd prisoners (0-0.01, held out) | 0.01 ok | 0.14 MISS | 0.33 MISS |
+
+`CAV_CONFORM` costs Quatre Bras' held-out prisoners band in both forms: the conformed squadrons
+arrive together on the 42nd and take men; it stays off. (The pace is not a cost of pace: H4.)
+
+Beersheba (held out; the frozen pack at HEAD staged, or the stated copy: the frozen pack plus
+`[doctrine.australia.cavalry.dismount]` at_m 20, hold_every 4, holder 2, led_back_m 100; 300 s
+after the break, `RB_WIP=1`). Off and conform: 8 seeds in one job (rbq 7956, 7957); the rest one
+seed a job, the mean of the seeds' values (a pooled share is near it, not equal):
+
+| band (range) | off (8) | conform, 364e581 (8) | conform + dismount, stated (8) | jump (4) | all three, stated (4) |
+|---|---|---|---|---|---|
+| into Beersheba by 17:45 (0.6-1) | 1.00 ok | 1.00 ok | 1.00 ok | 1.00 ok | 0.75 ok |
+| the garrison breaks or gives up (0.6-1) | 1.00 ok | 0.88 ok | 0.25 MISS | 0.75 ok | 0.00 MISS |
+| the charging regiments do not break (0-0.2) | 0.00 ok | 0.00 ok | 0.00 ok | 0.00 ok | 0.00 ok |
+| LH killed (26-40) | 55.5 MISS | 55.3 MISS | 64.4 MISS | 66.3 MISS | 80.8 MISS |
+| LH killed + wounded (52-85) | 141 MISS | 138 MISS | 161 MISS | 158 MISS | 166 MISS |
+| K+W per rider (0.06-0.17) | 0.27 MISS | 0.28 MISS | 0.32 MISS | 0.31 MISS | 0.34 MISS |
+| killed / (K+W) (0.38-0.6) | 0.46 ok | 0.46 ok | 0.47 ok | 0.47 ok | 0.54 ok |
+| approach hits within 800 m (0-0.35) | 0.97 MISS | 0.98 MISS | 0.97 MISS | 0.97 MISS | 0.97 MISS |
+| killed within 50 m of the trenches (0.6-1) | 0.73 ok | 0.61 ok | 0.63 ok | 0.73 ok | 0.60 ok |
+| range of the first rifle fire (800-2000) | 384 MISS | 459 MISS | 459 MISS | 384 MISS | 533 MISS |
+| Ottoman killed at the works (70-200) | 8.6 MISS | 4.5 MISS | 11.5 MISS | 8.8 MISS | 16.0 MISS |
+| prisoners (500-900) | 291 MISS | 267 MISS | 200 MISS | 246 MISS | 167 MISS |
+| horses killed (45-110) | 152 MISS | 134 MISS | 119 MISS | 157 MISS | 104 ok |
+| first riders at the trench to surrender (120-900) | none MISS | none MISS | none MISS | none MISS | none MISS |
+| move-off to the town (1200-3600) | 749 MISS | 847 MISS | 939 MISS | 754 MISS | 1187 MISS |
+| riders who pass the works mounted (0.3-0.7) | 0.23 MISS | 0.16 MISS | 0.10 MISS | 0.14 MISS | 0.10 MISS |
+
+Five bands in range off; conform keeps the five; dismounting at the trenches (the stated copy)
+loses the garrison's break (the riders who dismount at 20 m stop riding over the line; the
+garrison is not broken by the bayonet-armed men on foot within the slice: 174 dismounted on seed 1,
+rbq 7960, the word given at 9:51); the jump keeps the five and adds Light Horse dead (the falls).
+The frozen file names no dismount, so `CAV_DISMOUNT` alone on it changes nothing (the table is
+read from the pack). None of the three is on in any pack. Not run (CPU budget spent, about 400
+CPU-minutes against 200): conform in the formed advance only at Beersheba, and docs/55 §7's three
+counterfactual pairs.
