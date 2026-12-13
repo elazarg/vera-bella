@@ -39,6 +39,13 @@ BODY_SPACE = { value = 1.0, unit = "1", grade = "T", source = "switch on: men oc
 BODY_D_M = { value = 0.45, unit = "m", grade = "D", source = "chest to back ~0.3 m and the aspis carried before the chest on the forearm, its bowl ~0.1-0.15 m deep (Schwartz 2009; the Met's shields; memory): a man and his shield ~0.45 m deep. Across the shoulders as other men (BODY_W_M): the shield's rim overlaps the man on his left (Thucydides 5.71, memory)" }
 MELEE_REACH = { value = 1.0, unit = "1", grade = "T", source = "switch on: the thrust reaches as far as the weapon does (docs/29 §9.3)" }
 CONTACT_FEAR = { value = 1.0, unit = "1", grade = "T", source = "switch on: the fear of an enemy close weighed against the friends beside him, felt by both sides (docs/29 §9.1)" }
+# Bodies in contact, second part (docs/41 §10-§12, agents N2 and N3; ledger N27-N31). On here:
+# the fallen take up ground, and a man in contact cannot turn (measured on the ridge, docs/41 §11:
+# the first to break stand in the 2nd-3rd rank, not the front; the loser's loss at the break
+# 0.23-0.33 for 0.31-0.38). Off: the press (CROWD_PRESS: never acts, no rear closes up, §13) and
+# the screen (CONTACT_SCREEN: against du Picq's mass; with the hold no side breaks in 600 s, §12).
+BODY_UNDERFOOT = { value = 1.0, unit = "1", grade = "T", source = "switch on: men down or lying take up ground underfoot (docs/41 §10.1)" }
+CO_CONTACT_HOLD = { value = 1.0, unit = "1", grade = "T", source = "switch on: a man with an enemy at his face and a rank at his back does not break (du Picq; Thucydides 5.72-73; Krentz 1985; docs/41 §10.3)" }
 
 # Physique (rb-sim `physique`, docs/19). Classical Greek men from skeletal series: mean stature
 # ~1.65-1.70 m (Angel's Attic series as summarised in the osteological literature; memory,
