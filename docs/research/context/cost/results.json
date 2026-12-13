@@ -1,0 +1,1005 @@
+{
+  "panel_rev": "c7f12704ce1eebe841caf924be6288a234304422",
+  "panel_sha256": "2e3f9a1040405707bee12257ac022b256c30548e49966286b8df12e6e2ebc6b6",
+  "registry_rev": "77e4a4d1c8bb73f5bb029358c5cad768733c370b",
+  "target": "archived elapsed seconds on one remote worker",
+  "cpu_prediction": false,
+  "sample_size": 28,
+  "families": 23,
+  "packs": {
+    "1944": 18,
+    "1916": 2,
+    "napoleonic": 7,
+    "1973": 1
+  },
+  "models": [
+    "constant",
+    "log_roster",
+    "log_roster_plus_shrunken_pack_residual"
+  ],
+  "records": [
+    {
+      "job": 3435,
+      "case": "1944/hedgerow",
+      "family": "hedgerow-approach-march",
+      "pack": "1944",
+      "people": 75,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 12.8
+    },
+    {
+      "job": 3436,
+      "case": "1944/bocage",
+      "family": "1944/bocage",
+      "pack": "1944",
+      "people": 75,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 13.53
+    },
+    {
+      "job": 3430,
+      "case": "1944/counterattack",
+      "family": "crest-fixtures",
+      "pack": "1944",
+      "people": 75,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 10.9
+    },
+    {
+      "job": 3427,
+      "case": "1944/lanzerath",
+      "family": "lanzerath",
+      "pack": "1944",
+      "people": 162,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 46.35
+    },
+    {
+      "job": 3424,
+      "case": "1944/singling",
+      "family": "singling",
+      "pack": "1944",
+      "people": 181,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 82.73
+    },
+    {
+      "job": 3425,
+      "case": "1944/kommerscheidt",
+      "family": "kommerscheidt",
+      "pack": "1944",
+      "people": 226,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 144.59
+    },
+    {
+      "job": 3426,
+      "case": "1944/la-fiere",
+      "family": "la-fiere",
+      "pack": "1944",
+      "people": 166,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 47.21
+    },
+    {
+      "job": 3432,
+      "case": "1944/brecourt",
+      "family": "brecourt",
+      "pack": "1944",
+      "people": 66,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 12.03
+    },
+    {
+      "job": 3429,
+      "case": "1944/meeting",
+      "family": "crest-fixtures",
+      "pack": "1944",
+      "people": 75,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 11.44
+    },
+    {
+      "job": 3431,
+      "case": "1944/omaha-dog-white",
+      "family": "omaha",
+      "pack": "1944",
+      "people": 51,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 11.73
+    },
+    {
+      "job": 3440,
+      "case": "1944/relay",
+      "family": "relay-drills",
+      "pack": "1944",
+      "people": 2,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 4.64
+    },
+    {
+      "job": 3438,
+      "case": "1944/relay2",
+      "family": "relay-drills",
+      "pack": "1944",
+      "people": 3,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 4.77
+    },
+    {
+      "job": 3433,
+      "case": "1944/approach",
+      "family": "hedgerow-approach-march",
+      "pack": "1944",
+      "people": 75,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 7.07
+    },
+    {
+      "job": 3437,
+      "case": "1944/march",
+      "family": "hedgerow-approach-march",
+      "pack": "1944",
+      "people": 123,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 5.54
+    },
+    {
+      "job": 3443,
+      "case": "1944/drill-wire-cutters",
+      "family": "wire-cutters",
+      "pack": "1944",
+      "people": 13,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 4.56
+    },
+    {
+      "job": 3441,
+      "case": "1944/drill-wire-bangalore",
+      "family": "wire-bangalore",
+      "pack": "1944",
+      "people": 13,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 4.69
+    },
+    {
+      "job": 3439,
+      "case": "1944/drill-mine-lane",
+      "family": "mine-lane",
+      "pack": "1944",
+      "people": 13,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 4.91
+    },
+    {
+      "job": 3442,
+      "case": "1944/drill-mine-blunder",
+      "family": "mine-blunder",
+      "pack": "1944",
+      "people": 12,
+      "roster_evidence": "check-pack 3847",
+      "wall_s": 4.75
+    },
+    {
+      "job": 3434,
+      "case": "1916/raid-1916",
+      "family": "raid",
+      "pack": "1916",
+      "people": 83,
+      "roster_evidence": "check-pack 3313",
+      "wall_s": 9.04
+    },
+    {
+      "job": 3428,
+      "case": "1916/drill-wire-shelling-1916",
+      "family": "wire-1916",
+      "pack": "1916",
+      "people": 8,
+      "roster_evidence": "check-pack 3313",
+      "wall_s": 4.62
+    },
+    {
+      "job": 3420,
+      "case": "napoleonic/maida-1806",
+      "family": "maida",
+      "pack": "napoleonic",
+      "people": 1197,
+      "roster_evidence": "check-pack 3314",
+      "wall_s": 370.2
+    },
+    {
+      "job": 3418,
+      "case": "napoleonic/hougoumont-1815-wall",
+      "family": "hougoumont",
+      "pack": "napoleonic",
+      "people": 791,
+      "roster_evidence": "check-pack 3314",
+      "wall_s": 812.68
+    },
+    {
+      "job": 3416,
+      "case": "napoleonic/quatre-bras-1815",
+      "family": "quatre-bras",
+      "pack": "napoleonic",
+      "people": 867,
+      "roster_evidence": "check-pack 3314",
+      "wall_s": 451.73
+    },
+    {
+      "job": 3417,
+      "case": "napoleonic/quatre-bras-1815-69th",
+      "family": "quatre-bras",
+      "pack": "napoleonic",
+      "people": 816,
+      "roster_evidence": "check-pack 3314",
+      "wall_s": 795.37
+    },
+    {
+      "job": 3419,
+      "case": "napoleonic/drill-cavalry-square",
+      "family": "cavalry-square",
+      "pack": "napoleonic",
+      "people": 631,
+      "roster_evidence": "check-pack 3314",
+      "wall_s": 289.13
+    },
+    {
+      "job": 3422,
+      "case": "napoleonic/drill-cavalry-line",
+      "family": "cavalry-line",
+      "pack": "napoleonic",
+      "people": 631,
+      "roster_evidence": "check-pack 3314",
+      "wall_s": 190.66
+    },
+    {
+      "job": 3423,
+      "case": "napoleonic/drill-square-forming",
+      "family": "square-forming",
+      "pack": "napoleonic",
+      "people": 731,
+      "roster_evidence": "check-pack 3314",
+      "wall_s": 93.7
+    },
+    {
+      "job": 3421,
+      "case": "1973/valley-of-tears",
+      "family": "valley",
+      "pack": "1973",
+      "people": 354,
+      "roster_evidence": "committed roster",
+      "wall_s": 193.86
+    }
+  ],
+  "comparisons": {
+    "family": {
+      "fold_count": 23,
+      "fold_errors": {
+        "1944/bocage": [
+          0.811579720622086,
+          0.6290862414889178,
+          0.47243270494978207
+        ],
+        "brecourt": [
+          0.9334377036402737,
+          0.6326851383687604,
+          0.47545699603114855
+        ],
+        "cavalry-line": [
+          1.9319871037007506,
+          0.1423727999197384,
+          0.21229837073722901
+        ],
+        "cavalry-square": [
+          2.3637934352953462,
+          0.5947532267087281,
+          0.25849309083557337
+        ],
+        "crest-fixtures": [
+          1.0495313071268209,
+          0.8605530259636645,
+          0.7138092178197
+        ],
+        "hedgerow-approach-march": [
+          1.4728792835883286,
+          1.440857442042956,
+          1.339819265663077
+        ],
+        "hougoumont": [
+          3.435530783322653,
+          1.515443964289494,
+          1.2105770649519316
+        ],
+        "kommerscheidt": [
+          1.6451534589336716,
+          0.8111778861535388,
+          0.9970905868484286
+        ],
+        "la-fiere": [
+          0.4844016196191716,
+          0.07131278721862566,
+          0.09352999639665249
+        ],
+        "lanzerath": [
+          0.4653362717933467,
+          0.0676759408360681,
+          0.09725850027032745
+        ],
+        "maida": [
+          2.620114754295973,
+          0.2492188960458197,
+          0.10393529235464882
+        ],
+        "mine-blunder": [
+          1.8971136123188308,
+          0.012228918945351275,
+          0.15414429746636826
+        ],
+        "mine-lane": [
+          1.862757276567845,
+          0.05413316383262168,
+          0.11215633018104065
+        ],
+        "omaha": [
+          0.9596268993807806,
+          0.4202410115751549,
+          0.25909283796458915
+        ],
+        "quatre-bras": [
+          3.239860467761588,
+          1.2530128904796922,
+          0.9519854346924306
+        ],
+        "raid": [
+          1.2297651835036092,
+          1.1412714556502102,
+          1.1973623047038187
+        ],
+        "relay-drills": [
+          1.9804333631528477,
+          2.2638160435377657,
+          2.384632617183625
+        ],
+        "singling": [
+          1.0661550878424717,
+          0.43283904984360566,
+          0.6088962319821896
+        ],
+        "square-forming": [
+          1.1952826837381738,
+          0.7784879450444668,
+          1.1686042800188803
+        ],
+        "valley": [
+          1.9492480791071523,
+          0.705982031060989,
+          0.705982031060989
+        ],
+        "wire-1916": [
+          1.9258912998255446,
+          0.3624898991725014,
+          0.5797810797860736
+        ],
+        "wire-bangalore": [
+          1.9102964640400952,
+          0.10397736622570242,
+          0.06222161534643811
+        ],
+        "wire-cutters": [
+          1.9394475325620588,
+          0.13454187177665355,
+          0.03160160749254026
+        ]
+      },
+      "rows": [
+        {
+          "job": 3436,
+          "fold": "1944/bocage",
+          "roster_outside_train_range": false,
+          "error": [
+            0.811579720622086,
+            0.6290862414889178,
+            0.47243270494978207
+          ]
+        },
+        {
+          "job": 3432,
+          "fold": "brecourt",
+          "roster_outside_train_range": false,
+          "error": [
+            0.9334377036402737,
+            0.6326851383687604,
+            0.47545699603114855
+          ]
+        },
+        {
+          "job": 3422,
+          "fold": "cavalry-line",
+          "roster_outside_train_range": false,
+          "error": [
+            1.9319871037007506,
+            0.1423727999197384,
+            0.21229837073722901
+          ]
+        },
+        {
+          "job": 3419,
+          "fold": "cavalry-square",
+          "roster_outside_train_range": false,
+          "error": [
+            2.3637934352953462,
+            0.5947532267087281,
+            0.25849309083557337
+          ]
+        },
+        {
+          "job": 3430,
+          "fold": "crest-fixtures",
+          "roster_outside_train_range": false,
+          "error": [
+            1.0737079054850978,
+            0.8847296243219414,
+            0.7379858161779769
+          ]
+        },
+        {
+          "job": 3429,
+          "fold": "crest-fixtures",
+          "roster_outside_train_range": false,
+          "error": [
+            1.025354708768544,
+            0.8363764276053876,
+            0.6896326194614231
+          ]
+        },
+        {
+          "job": 3435,
+          "fold": "hedgerow-approach-march",
+          "roster_outside_train_range": false,
+          "error": [
+            0.9958674965271723,
+            0.815742679367327,
+            0.7147045029874479
+          ]
+        },
+        {
+          "job": 3433,
+          "fold": "hedgerow-approach-march",
+          "roster_outside_train_range": false,
+          "error": [
+            1.5894521875442624,
+            1.4093273703844171,
+            1.308289194004538
+          ]
+        },
+        {
+          "job": 3437,
+          "fold": "hedgerow-approach-march",
+          "roster_outside_train_range": false,
+          "error": [
+            1.8333181666935514,
+            2.0975022763771243,
+            1.996464099997245
+          ]
+        },
+        {
+          "job": 3418,
+          "fold": "hougoumont",
+          "roster_outside_train_range": false,
+          "error": [
+            3.435530783322653,
+            1.515443964289494,
+            1.2105770649519316
+          ]
+        },
+        {
+          "job": 3425,
+          "fold": "kommerscheidt",
+          "roster_outside_train_range": false,
+          "error": [
+            1.6451534589336716,
+            0.8111778861535388,
+            0.9970905868484286
+          ]
+        },
+        {
+          "job": 3426,
+          "fold": "la-fiere",
+          "roster_outside_train_range": false,
+          "error": [
+            0.4844016196191716,
+            0.07131278721862566,
+            0.09352999639665249
+          ]
+        },
+        {
+          "job": 3427,
+          "fold": "lanzerath",
+          "roster_outside_train_range": false,
+          "error": [
+            0.4653362717933467,
+            0.0676759408360681,
+            0.09725850027032745
+          ]
+        },
+        {
+          "job": 3420,
+          "fold": "maida",
+          "roster_outside_train_range": true,
+          "error": [
+            2.620114754295973,
+            0.2492188960458197,
+            0.10393529235464882
+          ]
+        },
+        {
+          "job": 3442,
+          "fold": "mine-blunder",
+          "roster_outside_train_range": false,
+          "error": [
+            1.8971136123188308,
+            0.012228918945351275,
+            0.15414429746636826
+          ]
+        },
+        {
+          "job": 3439,
+          "fold": "mine-lane",
+          "roster_outside_train_range": false,
+          "error": [
+            1.862757276567845,
+            0.05413316383262168,
+            0.11215633018104065
+          ]
+        },
+        {
+          "job": 3431,
+          "fold": "omaha",
+          "roster_outside_train_range": false,
+          "error": [
+            0.9596268993807806,
+            0.4202410115751549,
+            0.25909283796458915
+          ]
+        },
+        {
+          "job": 3416,
+          "fold": "quatre-bras",
+          "roster_outside_train_range": false,
+          "error": [
+            2.956999088275351,
+            0.9449662261260636,
+            0.643938770338802
+          ]
+        },
+        {
+          "job": 3417,
+          "fold": "quatre-bras",
+          "roster_outside_train_range": false,
+          "error": [
+            3.5227218472478246,
+            1.5610595548333208,
+            1.2600320990460592
+          ]
+        },
+        {
+          "job": 3434,
+          "fold": "raid",
+          "roster_outside_train_range": false,
+          "error": [
+            1.2297651835036092,
+            1.1412714556502102,
+            1.1973623047038187
+          ]
+        },
+        {
+          "job": 3440,
+          "fold": "relay-drills",
+          "roster_outside_train_range": true,
+          "error": [
+            1.9942493324838906,
+            2.4708159421862708,
+            2.5916325158321296
+          ]
+        },
+        {
+          "job": 3438,
+          "fold": "relay-drills",
+          "roster_outside_train_range": true,
+          "error": [
+            1.9666173938218048,
+            2.056816144889261,
+            2.1776327185351203
+          ]
+        },
+        {
+          "job": 3424,
+          "fold": "singling",
+          "roster_outside_train_range": false,
+          "error": [
+            1.0661550878424717,
+            0.43283904984360566,
+            0.6088962319821896
+          ]
+        },
+        {
+          "job": 3423,
+          "fold": "square-forming",
+          "roster_outside_train_range": false,
+          "error": [
+            1.1952826837381738,
+            0.7784879450444668,
+            1.1686042800188803
+          ]
+        },
+        {
+          "job": 3421,
+          "fold": "valley",
+          "roster_outside_train_range": false,
+          "error": [
+            1.9492480791071523,
+            0.705982031060989,
+            0.705982031060989
+          ]
+        },
+        {
+          "job": 3428,
+          "fold": "wire-1916",
+          "roster_outside_train_range": false,
+          "error": [
+            1.9258912998255446,
+            0.3624898991725014,
+            0.5797810797860736
+          ]
+        },
+        {
+          "job": 3441,
+          "fold": "wire-bangalore",
+          "roster_outside_train_range": false,
+          "error": [
+            1.9102964640400952,
+            0.10397736622570242,
+            0.06222161534643811
+          ]
+        },
+        {
+          "job": 3443,
+          "fold": "wire-cutters",
+          "roster_outside_train_range": false,
+          "error": [
+            1.9394475325620588,
+            0.13454187177665355,
+            0.03160160749254026
+          ]
+        }
+      ],
+      "row_mean_absolute_log_error": [
+        1.6994716820341904,
+        0.7834734228660022,
+        0.7471866984199783
+      ],
+      "fold_mean_absolute_log_error": [
+        1.6682444952930182,
+        0.6381808259209142,
+        0.6170070328146732
+      ]
+    },
+    "pack": {
+      "fold_count": 4,
+      "fold_errors": {
+        "1916": [
+          1.6385139432670606,
+          0.7213741116282522,
+          0.7213741116282522
+        ],
+        "1944": [
+          2.4870047441063154,
+          0.7326254626276898,
+          0.7326254626276898
+        ],
+        "1973": [
+          1.9492480791071523,
+          0.705982031060989,
+          0.705982031060989
+        ],
+        "napoleonic": [
+          3.2668971486607536,
+          1.4160066803403526,
+          1.4160066803403526
+        ]
+      },
+      "rows": [
+        {
+          "job": 3434,
+          "fold": "1916",
+          "roster_outside_train_range": false,
+          "error": [
+            1.3028817086118418,
+            1.128753155317396,
+            1.128753155317396
+          ]
+        },
+        {
+          "job": 3428,
+          "fold": "1916",
+          "roster_outside_train_range": false,
+          "error": [
+            1.9741461779222795,
+            0.31399506793910836,
+            0.31399506793910836
+          ]
+        },
+        {
+          "job": 3435,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            2.43684776592534,
+            0.7697816314317731,
+            0.7697816314317731
+          ]
+        },
+        {
+          "job": 3436,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            2.3813834946682144,
+            0.7143173601746478,
+            0.7143173601746478
+          ]
+        },
+        {
+          "job": 3430,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            2.5975301476158132,
+            0.9304640131222466,
+            0.9304640131222466
+          ]
+        },
+        {
+          "job": 3427,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            1.1500716448390471,
+            0.28982894805298676,
+            0.28982894805298676
+          ]
+        },
+        {
+          "job": 3424,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            0.5707106436488196,
+            0.17334412227631102,
+            0.17334412227631102
+          ]
+        },
+        {
+          "job": 3425,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            0.012390785810876714,
+            0.4990402636007296,
+            0.4990402636007296
+          ]
+        },
+        {
+          "job": 3426,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            1.1316872022927158,
+            0.29699883086754353,
+            0.29699883086754353
+          ]
+        },
+        {
+          "job": 3432,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            2.4988894068643237,
+            0.6978953939899828,
+            0.6978953939899828
+          ]
+        },
+        {
+          "job": 3429,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            2.5491769508992594,
+            0.8821108164056928,
+            0.8821108164056928
+          ]
+        },
+        {
+          "job": 3431,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            2.524143274185527,
+            0.45302804659406704,
+            0.45302804659406704
+          ]
+        },
+        {
+          "job": 3440,
+          "fold": "1944",
+          "roster_outside_train_range": true,
+          "error": [
+            3.4515785706127473,
+            2.012620393508067,
+            2.012620393508067
+          ]
+        },
+        {
+          "job": 3438,
+          "fold": "1944",
+          "roster_outside_train_range": true,
+          "error": [
+            3.4239466319506615,
+            1.615456513637285,
+            1.615456513637285
+          ]
+        },
+        {
+          "job": 3433,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            3.03043245694243,
+            1.3633663224488632,
+            1.3633663224488632
+          ]
+        },
+        {
+          "job": 3437,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            3.274298436091719,
+            2.125513383677953,
+            2.125513383677953
+          ]
+        },
+        {
+          "job": 3443,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            3.4689703133246166,
+            0.034187560038764886,
+            0.034187560038764886
+          ]
+        },
+        {
+          "job": 3441,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            3.440860354392723,
+            0.06229751897065827,
+            0.06229751897065827
+          ]
+        },
+        {
+          "job": 3439,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            3.395018995044482,
+            0.10813887831889946,
+            0.10813887831889946
+          ]
+        },
+        {
+          "job": 3442,
+          "fold": "1944",
+          "roster_outside_train_range": false,
+          "error": [
+            3.4281483188043613,
+            0.15886833018194357,
+            0.15886833018194357
+          ]
+        },
+        {
+          "job": 3421,
+          "fold": "1973",
+          "roster_outside_train_range": false,
+          "error": [
+            1.9492480791071523,
+            0.705982031060989,
+            0.705982031060989
+          ]
+        },
+        {
+          "job": 3420,
+          "fold": "napoleonic",
+          "roster_outside_train_range": true,
+          "error": [
+            3.3432635145220195,
+            1.2267021125244773,
+            1.2267021125244773
+          ]
+        },
+        {
+          "job": 3418,
+          "fold": "napoleonic",
+          "roster_outside_train_range": true,
+          "error": [
+            4.129557542512032,
+            2.279242217717824,
+            2.279242217717824
+          ]
+        },
+        {
+          "job": 3416,
+          "fold": "napoleonic",
+          "roster_outside_train_range": true,
+          "error": [
+            3.5423047706004263,
+            1.6330294789526443,
+            1.6330294789526443
+          ]
+        },
+        {
+          "job": 3417,
+          "fold": "napoleonic",
+          "roster_outside_train_range": true,
+          "error": [
+            4.108027529572899,
+            2.2377143741744074,
+            2.2377143741744074
+          ]
+        },
+        {
+          "job": 3419,
+          "fold": "napoleonic",
+          "roster_outside_train_range": true,
+          "error": [
+            3.096096528342844,
+            1.391021452993118,
+            1.391021452993118
+          ]
+        },
+        {
+          "job": 3422,
+          "fold": "napoleonic",
+          "roster_outside_train_range": true,
+          "error": [
+            2.679711851448055,
+            0.974636776098329,
+            0.974636776098329
+          ]
+        },
+        {
+          "job": 3423,
+          "fold": "napoleonic",
+          "roster_outside_train_range": true,
+          "error": [
+            1.969318303626999,
+            0.16970034992166827,
+            0.16970034992166827
+          ]
+        }
+      ],
+      "row_mean_absolute_log_error": [
+        2.6021657642921507,
+        0.901715547999942,
+        0.901715547999942
+      ],
+      "fold_mean_absolute_log_error": [
+        2.3354159787853206,
+        0.8939970714143208,
+        0.8939970714143208
+      ]
+    }
+  }
+}

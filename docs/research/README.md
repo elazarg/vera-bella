@@ -2,6 +2,12 @@
 
 ## New evidence
 
+* [Context and transfer](context/README.md) and [interactive sample design](context/report.html).
+  Nineteen families span six periods and eight theatres. No pair of periods
+  shares two theatres. The movement audit uncovered a missing ground
+  adjustment in the cheaper walking model. Separate tests examine the
+  transfer of precipitation rates and elapsed simulation time.
+
 * [Golan to Sinai review](sinai/README.md) and [interactive journal coverage](sinai/report.html).
   Both 1973 variants belong to a single fitted historical family. The
   archived four-seed run met two of seven held-out checks. The frozen

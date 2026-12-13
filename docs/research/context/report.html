@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where can we test transfer?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#153436;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:26px 28px 60px}
+h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.035em;line-height:1.1;margin:.3em 0}
+h1{font-size:clamp(2.25rem,5vw,3.45rem)}h2{font-size:1.8rem}
+header p{max-width:850px}p{margin:10px 0}
+.kicker{font-weight:650;font-size:.77rem;text-transform:uppercase;letter-spacing:.13em;color:#86471f}
+section{margin:20px 0 24px}
+.flex{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.card{flex:1 1 152px;background:#e2eae2;border-radius:4px;padding:10px 16px;font-size:.94rem}
+.card b{display:block;font:2.1rem Georgia,serif;color:#115053}
+select,button{border-radius:4px;border:1px solid #bcc7bf;color:#163f3e;background:white;padding:7px 10px;font:inherit;font-size:.9rem}
+button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #b94e15;outline-offset:1px}
+.table{overflow:auto}table{width:100%;border-spacing:4px;table-layout:fixed;min-width:770px;font-size:.85rem}
+th{font-weight:550;color:#344f4f;padding:5px 0;line-height:1.2}
+th:first-child{text-align:left;width:115px}td{padding:0}
+td button{width:100%;background:transparent;border:1px dashed #bfcac4;color:#69837a;font-variant-numeric:tabular-nums}
+td button:hover{outline:2px solid #558785}
+td .data{background:#bddbd1;color:#102e30;border:1px solid #bddbd1;font-weight:700}
+td .dense{background:#14625d;border-color:#14625d;color:white}
+td .proposed{background:#f5d4a7;border-color:#b46620;font-weight:bold;color:#653711}
+td .selected{outline:2px solid #754315}
+select{max-width:100%}small,footer{color:#48605b;font-size:.88rem}
+#details{padding:12px 16px;min-height:68px;background:#173f40;color:#fcfcf8;border-radius:5px;margin:10px 0;font-size:.95rem}
+#details b{color:#ffddac}
+.line{border-top:1px solid #bac9c1;padding-top:20px}
+.cols{display:flex;gap:22px;flex-wrap:wrap}.cols>div{flex:1 1 310px}
+a{color:#155957}
+@media(max-width:550px){main{padding:18px 14px 34px}.card{flex-basis:120px}.flex{gap:6px}.card b{font-size:1.65rem}th:first-child{width:95px;position:sticky;left:0;background:#f8f6ef;z-index:1}table{min-width:720px}}
+</style>
+<main>
+<header><div class="kicker">Real Bellum &nbsp; / &nbsp; Transfer study</div><h1>Which comparisons are missing?</h1>
+<p>Several battles in one place help us see how much cases differ there. To tell whether a period difference also appears elsewhere, we need periods and locations that overlap.</p></header>
+<section class="flex" id="stats" aria-live="polite"></section>
+<div class="flex">
+<select id="axes" aria-label="Compare"><option value="period,theatre">Period × theatre</option><option value="period,scale">Period × scale</option><option value="theatre,scale">Theatre × scale</option></select>
+<select id="set" aria-label="Include"><option value="all">All families</option><option value="named">Named events only</option><option value="clean">No recorded fit</option></select>
+<button id="example">Try one missing comparison</button><button id="reset">Clear proposals</button>
+</div>
+<div class="table"><table id="matrix" aria-label="Historical families per combination"></table></div>
+<small>Select a count to see its families. Select + to try a hypothetical case. Orange cells are proposals. Scale is the larger side’s initial headcount.</small>
+<div id="details" aria-live="polite"></div>
+<p id="reading"></p>
+<small>Each family counts once across its variants. The labels describe broad settings. No recorded fit does not establish blindness. This chart changes no scenario files.</small>
+<section class="line cols">
+<div><div class="kicker">Shared rule · variable context</div><h2>Movement</h2><p>All 12 era packs share the same pedestrian pace and fatigue equations. Six inherit their body and fitness profiles. The group model previously missed wet and muddy ground. Both detail levels now use the same walking adjustment.</p></div>
+<div><div class="kicker">External observations</div><h2>Daily precipitation</h2><p>In 28 station-years the forecast with local seasonal rates and shared persistence cut mean squared error from 0.1608 to 0.1560. Estimating both locally achieved 0.1547. These observations do not calibrate walking speed.</p></div>
+</section>
+<footer>Roster snapshot e9d7cb3 · Movement correction ddcab03 · <a href="https://doi.org/10.7289/V5D21VHZ">NOAA GHCN-Daily</a> · All comparisons are descriptive.</footer>
+</main>
+<script id="records" type="application/json">[{"family":"agincourt","period":"medieval","theatre":"northwest-europe","scale":"201-500","kind":"named","fit":false},{"family":"little-round-top","period":"late-19th","theatre":"north-america","scale":"201-500","kind":"named","fit":true},{"family":"rorke","period":"late-19th","theatre":"southern-africa","scale":"501+","kind":"named","fit":false},{"family":"flers","period":"1914-18","theatre":"northwest-europe","scale":"1-50","kind":"named","fit":false},{"family":"raid","period":"1914-18","theatre":"northwest-europe","scale":"51-200","kind":"representative","fit":true},{"family":"haukila","period":"1939-45","theatre":"northern-europe","scale":"51-200","kind":"named","fit":false},{"family":"jungle-patrol","period":"1939-45","theatre":"pacific","scale":"1-50","kind":"representative","fit":true},{"family":"brecourt","period":"1939-45","theatre":"northwest-europe","scale":"51-200","kind":"named","fit":true},{"family":"kommerscheidt","period":"1939-45","theatre":"northwest-europe","scale":"51-200","kind":"named","fit":true},{"family":"la-fiere","period":"1939-45","theatre":"northwest-europe","scale":"51-200","kind":"named","fit":true},{"family":"lanzerath","period":"1939-45","theatre":"northwest-europe","scale":"51-200","kind":"named","fit":true},{"family":"omaha","period":"1939-45","theatre":"northwest-europe","scale":"1-50","kind":"named","fit":true},{"family":"singling","period":"1939-45","theatre":"northwest-europe","scale":"51-200","kind":"named","fit":true},{"family":"valley","period":"post-1945","theatre":"middle-east","scale":"201-500","kind":"named","fit":true},{"family":"goose-green","period":"post-1945","theatre":"south-atlantic","scale":"51-200","kind":"named","fit":false},{"family":"easting","period":"post-1945","theatre":"middle-east","scale":"51-200","kind":"named","fit":false},{"family":"hougoumont","period":"napoleonic","theatre":"northwest-europe","scale":"501+","kind":"named","fit":true},{"family":"maida","period":"napoleonic","theatre":"mediterranean","scale":"501+","kind":"named","fit":true},{"family":"quatre-bras","period":"napoleonic","theatre":"northwest-europe","scale":"501+","kind":"named","fit":true}]</script>
+<script>
+const el=id=>document.getElementById(id), records=JSON.parse(el('records').textContent);
+const labels={period:['medieval','napoleonic','late-19th','1914-18','1939-45','post-1945'],theatre:['northwest-europe','northern-europe','mediterranean','north-america','southern-africa','pacific','middle-east','south-atlantic'],scale:['1-50','51-200','201-500','501+']};
+const display={'northwest-europe':'NW Europe','northern-europe':'N. Europe','mediterranean':'Mediterranean','north-america':'N. America','southern-africa':'S. Africa','middle-east':'Middle East','south-atlantic':'S. Atlantic','late-19th':'Late 19th c.','post-1945':'After 1945'};
+const name=s=>display[s]||s[0].toUpperCase()+s.slice(1);
+let additions=new Set(), current='';
+function draw(){
+ const [x,y]=el('axes').value.split(','), group=el('set').value;
+ const rows=records.filter(r=>group==='all'||(group==='named'?r.kind==='named':!r.fit));
+ const grid=el('matrix'), data={};grid.replaceChildren();
+ for(const r of rows){const key=[r[x],r[y]].join('/');(data[key]??=[]).push(r.family)}
+ const head=grid.createTHead().insertRow(), body=grid.createTBody();
+ function th(row,text,scope){let h=document.createElement('th');h.textContent=text;h.scope=scope;row.append(h)}
+ th(head,name(x),'col');for(const b of labels[y])th(head,name(b),'col');
+ for(const a of labels[x]){
+  const row=body.insertRow();th(row,name(a),'row');
+  for(const b of labels[y]){
+   const key=a+'/'+b, count=data[key]?.length||0, test=additions.has(key);
+   let btn=document.createElement('button');btn.textContent=count|| (test?'− 1':'+');
+   btn.className=(count?'data'+(count>1?' dense':''):test?'proposed':'')+(current===key?' selected':'');
+   btn.setAttribute('aria-label',name(a)+' / '+name(b)+' · '+(count?count+' families':test?'Remove proposal':'Add proposal'));
+   btn.onclick=()=>{current=key;if(!count){if(test)additions.delete(key);else additions.add(key)}draw();grid.querySelector('.selected').focus({preventScroll:true})};
+   row.insertCell().append(btn)
+  }
+ }
+ const cells=new Set([...Object.keys(data),...additions]);
+ let rectangles=0,cycles=0;const parents=new Map();
+ function root(a){while(parents.has(a))a=parents.get(a);return a}
+ for(const key of cells){
+  const [a,b]=key.split('/');let p=root('x'+a),q=root('y'+b);
+  if(p===q)cycles++;else parents.set(p,q);
+  for(const c of labels[x])for(const d of labels[y])if(a<c&&b<d&&cells.has(a+'/'+d)&&cells.has(c+'/'+b)&&cells.has(c+'/'+d))rectangles++;
+ }
+ const stats=[[rows.length,'Existing families'],[cells.size,'Occupied cells'],[rectangles,'Complete 2 × 2 sets'],[cycles,'Independent contrasts']];
+ el('stats').replaceChildren(...stats.map(([n,title])=>{let d=document.createElement('div');d.className='card';let b=document.createElement('b');b.textContent=n;d.append(b,title);return d}));
+ const box=el('details'),title=document.createElement('b');title.textContent=current?current.split('/').map(name).join(' · '):'How to read the grid';
+ box.replaceChildren(title,document.createElement('br'),current?(data[current]?.map(name).join(', ')||(additions.has(current)?'One hypothetical family added. No historical evidence added.':'No recorded family in this cell.')):'A complete 2 × 2 set compares the same two row groups in two different columns.');
+ el('reading').textContent=(additions.size?additions.size+' proposed. ':'')+(cycles?'These combinations allow a comparison beyond adding separate row and column effects. They do not guarantee matched measurements or reliable estimates.':'There is no independent comparison here to test whether a row difference changes across columns. More variants in the same cells cannot fix that.');
+ el('example').disabled=el('axes').value!=='period,theatre'||group!=='all';
+}
+function reset(){additions.clear();current='';draw()}
+el('set').onchange=el('axes').onchange=el('reset').onclick=reset;
+el('example').onclick=()=>{current='1914-18/northern-europe';additions=new Set([current]);draw()};
+draw()
+</script></html>

@@ -1,0 +1,1377 @@
+{
+  "packs": {
+    "1415": {
+      "approach_kg": {
+        "source_file": "crates/sim/src/physique.rs",
+        "value": 0.0
+      },
+      "base": "classical",
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 85.0,
+              "mean": 63.0,
+              "min": 47.0,
+              "sd": 6.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 60.0,
+              "mean": 46.0,
+              "min": 32.0,
+              "sd": 6.0,
+              "source": "as trained (estimate)",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 108.0,
+              "mean": 66.0,
+              "min": 33.0,
+              "sd": 14.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/classical/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 85.0,
+              "mean": 63.0,
+              "min": 47.0,
+              "sd": 6.0,
+              "source": "stature ~1.68 m (Attic skeletal series, memory); mass from a BMI of ~22 (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 48.0,
+              "min": 34.0,
+              "sd": 5.0,
+              "source": "estimate: farmers who walked everywhere; as the napoleonic pack",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 112.0,
+              "mean": 70.0,
+              "min": 35.0,
+              "sd": 14.0,
+              "source": "as the 1944 pack, scaled to body mass",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/classical/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 85.0,
+              "mean": 63.0,
+              "min": 47.0,
+              "sd": 6.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 63.0,
+              "mean": 49.0,
+              "min": 35.0,
+              "sd": 5.0,
+              "source": "as trained (estimate)",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 112.0,
+              "mean": 70.0,
+              "min": 35.0,
+              "sd": 14.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/classical/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1415/pack.toml",
+        "value": 5.0
+      },
+      "local_builds": [],
+      "physique_selection_table": false,
+      "physique_uses_code_fallback": false,
+      "role_load_table": false
+    },
+    "1863": {
+      "approach_kg": {
+        "source_file": "crates/sim/src/physique.rs",
+        "value": 0.0
+      },
+      "base": "napoleonic",
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 90.0,
+              "mean": 65.0,
+              "min": 48.0,
+              "sd": 7.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 60.0,
+              "mean": 46.0,
+              "min": 32.0,
+              "sd": 6.0,
+              "source": "as trained, less hardened (estimate)",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 110.0,
+              "mean": 68.0,
+              "min": 34.0,
+              "sd": 15.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1863/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 90.0,
+              "mean": 65.0,
+              "min": 48.0,
+              "sd": 7.0,
+              "source": "Gould 1869 (memory): Union soldiers ~171 cm, ~64-66 kg; mass from a BMI of ~22",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 48.0,
+              "min": 34.0,
+              "sd": 5.0,
+              "source": "estimate: men who marched 15-25 miles a day on campaign, poorly fed; as the napoleonic pack",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 115.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 15.0,
+              "source": "as the 1944 pack, scaled to body mass",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1863/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 88.0,
+              "mean": 63.0,
+              "min": 46.0,
+              "sd": 7.0,
+              "source": "as trained, worn by campaigning (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 63.0,
+              "mean": 49.0,
+              "min": 35.0,
+              "sd": 5.0,
+              "source": "as trained, hardened by marching (estimate)",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 115.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 15.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1863/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1863/org/roles.toml",
+        "value": 9.0
+      },
+      "local_builds": [
+        "green",
+        "trained",
+        "veteran"
+      ],
+      "physique_selection_table": false,
+      "physique_uses_code_fallback": false,
+      "role_load_table": false
+    },
+    "1879": {
+      "approach_kg": {
+        "source_file": "crates/sim/src/physique.rs",
+        "value": 0.0
+      },
+      "base": "1863",
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 90.0,
+              "mean": 65.0,
+              "min": 48.0,
+              "sd": 7.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 60.0,
+              "mean": 46.0,
+              "min": 32.0,
+              "sd": 6.0,
+              "source": "as trained, less hardened (estimate)",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 110.0,
+              "mean": 68.0,
+              "min": 34.0,
+              "sd": 15.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1863/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 90.0,
+              "mean": 65.0,
+              "min": 48.0,
+              "sd": 7.0,
+              "source": "Gould 1869 (memory): Union soldiers ~171 cm, ~64-66 kg; mass from a BMI of ~22",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 48.0,
+              "min": 34.0,
+              "sd": 5.0,
+              "source": "estimate: men who marched 15-25 miles a day on campaign, poorly fed; as the napoleonic pack",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 115.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 15.0,
+              "source": "as the 1944 pack, scaled to body mass",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1863/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 88.0,
+              "mean": 63.0,
+              "min": 46.0,
+              "sd": 7.0,
+              "source": "as trained, worn by campaigning (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 63.0,
+              "mean": 49.0,
+              "min": 35.0,
+              "sd": 5.0,
+              "source": "as trained, hardened by marching (estimate)",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 115.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 15.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1863/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1863/org/roles.toml",
+        "value": 9.0
+      },
+      "local_builds": [],
+      "physique_selection_table": false,
+      "physique_uses_code_fallback": false,
+      "role_load_table": false
+    },
+    "1916": {
+      "approach_kg": {
+        "source_file": "crates/sim/src/physique.rs",
+        "value": 0.0
+      },
+      "base": null,
+      "effective_builds": {
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 88.0,
+              "mean": 63.0,
+              "min": 48.0,
+              "sd": 6.5,
+              "source": "British recruits of 1914-18 averaged ~5 ft 6 in (168 cm) and ~9 st 10 lb (62 kg) (estimate from the stature series of Floud, Wachter & Gregory 1990, as commonly cited)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 48.0,
+              "min": 34.0,
+              "sd": 5.0,
+              "source": "trained infantry, modern army data as proxy (Knapik et al. 2004), a little lower for poorer nutrition (estimate)",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 120.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 15.0,
+              "source": "as the 1944 pack, scaled to body mass",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1916/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1916/org/roles.toml",
+        "value": 9.0
+      },
+      "local_builds": [
+        "trained"
+      ],
+      "physique_selection_table": true,
+      "physique_uses_code_fallback": false,
+      "role_load_table": true
+    },
+    "1940": {
+      "approach_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1944/org/roles.toml",
+        "value": 12.0
+      },
+      "base": "1944",
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 47.0,
+              "min": 34.0,
+              "sd": 6.0,
+              "source": "US Army recruits ~45 rising ~5-10 % over basic training (Patton, Daniels & Vogel 1980; Knapik et al. 2006); estimate between",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 120.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 16.0,
+              "source": "as trained, less trained (estimate)",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1944/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 70.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "US WWII inductees ~68-70 kg, ~173 cm (Karpinos 1958, Height and weight of Selective Service registrants, as commonly cited); German recruits similar; the kernel's earlier draw kept",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 50.0,
+              "min": 36.0,
+              "sd": 5.0,
+              "source": "trained infantry ~50-55 ml/kg/min with sd ~5-6 in US Army field studies (reviewed by Knapik et al. 2004, Mil Med 169:45, and Knapik 1989); proxy for 1944",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "W' ~15-25 kJ of mechanical work in active men (Jones et al. 2010, MSSE 42:1876) over a gross efficiency ~0.25",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1944/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained, a little weight lost in the line (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 51.0,
+              "min": 38.0,
+              "sd": 5.0,
+              "source": "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1944/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1944/org/roles.toml",
+        "value": 15.0
+      },
+      "local_builds": [],
+      "physique_selection_table": true,
+      "physique_uses_code_fallback": false,
+      "role_load_table": true
+    },
+    "1943-pacific": {
+      "approach_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1944/org/roles.toml",
+        "value": 12.0
+      },
+      "base": "1944",
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 47.0,
+              "min": 34.0,
+              "sd": 6.0,
+              "source": "US Army recruits ~45 rising ~5-10 % over basic training (Patton, Daniels & Vogel 1980; Knapik et al. 2006); estimate between",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 120.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 16.0,
+              "source": "as trained, less trained (estimate)",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1944/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 70.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "US WWII inductees ~68-70 kg, ~173 cm (Karpinos 1958, Height and weight of Selective Service registrants, as commonly cited); German recruits similar; the kernel's earlier draw kept",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 50.0,
+              "min": 36.0,
+              "sd": 5.0,
+              "source": "trained infantry ~50-55 ml/kg/min with sd ~5-6 in US Army field studies (reviewed by Knapik et al. 2004, Mil Med 169:45, and Knapik 1989); proxy for 1944",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "W' ~15-25 kJ of mechanical work in active men (Jones et al. 2010, MSSE 42:1876) over a gross efficiency ~0.25",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1944/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained, a little weight lost in the line (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 51.0,
+              "min": 38.0,
+              "sd": 5.0,
+              "source": "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1944/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1944/org/roles.toml",
+        "value": 15.0
+      },
+      "local_builds": [],
+      "physique_selection_table": true,
+      "physique_uses_code_fallback": false,
+      "role_load_table": true
+    },
+    "1944": {
+      "approach_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1944/org/roles.toml",
+        "value": 12.0
+      },
+      "base": null,
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 47.0,
+              "min": 34.0,
+              "sd": 6.0,
+              "source": "US Army recruits ~45 rising ~5-10 % over basic training (Patton, Daniels & Vogel 1980; Knapik et al. 2006); estimate between",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 120.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 16.0,
+              "source": "as trained, less trained (estimate)",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1944/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 70.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "US WWII inductees ~68-70 kg, ~173 cm (Karpinos 1958, Height and weight of Selective Service registrants, as commonly cited); German recruits similar; the kernel's earlier draw kept",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 50.0,
+              "min": 36.0,
+              "sd": 5.0,
+              "source": "trained infantry ~50-55 ml/kg/min with sd ~5-6 in US Army field studies (reviewed by Knapik et al. 2004, Mil Med 169:45, and Knapik 1989); proxy for 1944",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "W' ~15-25 kJ of mechanical work in active men (Jones et al. 2010, MSSE 42:1876) over a gross efficiency ~0.25",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1944/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained, a little weight lost in the line (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 51.0,
+              "min": 38.0,
+              "sd": 5.0,
+              "source": "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1944/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1944/org/roles.toml",
+        "value": 15.0
+      },
+      "local_builds": [
+        "green",
+        "trained",
+        "veteran"
+      ],
+      "physique_selection_table": true,
+      "physique_uses_code_fallback": false,
+      "role_load_table": true
+    },
+    "1973": {
+      "approach_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1973/org/roles.toml",
+        "value": 12.0
+      },
+      "base": null,
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 47.0,
+              "min": 34.0,
+              "sd": 6.0,
+              "source": "US Army recruits ~45 rising ~5-10 % over basic training (Patton, Daniels & Vogel 1980; Knapik et al. 2006); estimate between",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 120.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 16.0,
+              "source": "as trained, less trained (estimate)",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1973/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 70.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "US WWII inductees ~68-70 kg, ~173 cm (Karpinos 1958, Height and weight of Selective Service registrants, as commonly cited); German recruits similar; the kernel's earlier draw kept",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 50.0,
+              "min": 36.0,
+              "sd": 5.0,
+              "source": "trained infantry ~50-55 ml/kg/min with sd ~5-6 in US Army field studies (reviewed by Knapik et al. 2004, Mil Med 169:45, and Knapik 1989); proxy for 1944",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "W' ~15-25 kJ of mechanical work in active men (Jones et al. 2010, MSSE 42:1876) over a gross efficiency ~0.25",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1973/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained, a little weight lost in the line (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 51.0,
+              "min": 38.0,
+              "sd": 5.0,
+              "source": "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1973/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1973/org/roles.toml",
+        "value": 15.0
+      },
+      "local_builds": [
+        "green",
+        "trained",
+        "veteran"
+      ],
+      "physique_selection_table": true,
+      "physique_uses_code_fallback": false,
+      "role_load_table": true
+    },
+    "1982": {
+      "approach_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1973/org/roles.toml",
+        "value": 12.0
+      },
+      "base": "1973",
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 47.0,
+              "min": 34.0,
+              "sd": 6.0,
+              "source": "US Army recruits ~45 rising ~5-10 % over basic training (Patton, Daniels & Vogel 1980; Knapik et al. 2006); estimate between",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 120.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 16.0,
+              "source": "as trained, less trained (estimate)",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1973/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 70.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "US WWII inductees ~68-70 kg, ~173 cm (Karpinos 1958, Height and weight of Selective Service registrants, as commonly cited); German recruits similar; the kernel's earlier draw kept",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 50.0,
+              "min": 36.0,
+              "sd": 5.0,
+              "source": "trained infantry ~50-55 ml/kg/min with sd ~5-6 in US Army field studies (reviewed by Knapik et al. 2004, Mil Med 169:45, and Knapik 1989); proxy for 1944",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "W' ~15-25 kJ of mechanical work in active men (Jones et al. 2010, MSSE 42:1876) over a gross efficiency ~0.25",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1973/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained, a little weight lost in the line (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 51.0,
+              "min": 38.0,
+              "sd": 5.0,
+              "source": "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1973/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1973/org/roles.toml",
+        "value": 15.0
+      },
+      "local_builds": [],
+      "physique_selection_table": true,
+      "physique_uses_code_fallback": false,
+      "role_load_table": true
+    },
+    "1991": {
+      "approach_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1973/org/roles.toml",
+        "value": 12.0
+      },
+      "base": "1973",
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 47.0,
+              "min": 34.0,
+              "sd": 6.0,
+              "source": "US Army recruits ~45 rising ~5-10 % over basic training (Patton, Daniels & Vogel 1980; Knapik et al. 2006); estimate between",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 120.0,
+              "mean": 72.0,
+              "min": 36.0,
+              "sd": 16.0,
+              "source": "as trained, less trained (estimate)",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1973/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "C",
+              "max": 95.0,
+              "mean": 70.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "US WWII inductees ~68-70 kg, ~173 cm (Karpinos 1958, Height and weight of Selective Service registrants, as commonly cited); German recruits similar; the kernel's earlier draw kept",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 50.0,
+              "min": 36.0,
+              "sd": 5.0,
+              "source": "trained infantry ~50-55 ml/kg/min with sd ~5-6 in US Army field studies (reviewed by Knapik et al. 2004, Mil Med 169:45, and Knapik 1989); proxy for 1944",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "W' ~15-25 kJ of mechanical work in active men (Jones et al. 2010, MSSE 42:1876) over a gross efficiency ~0.25",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1973/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 95.0,
+              "mean": 69.0,
+              "min": 55.0,
+              "sd": 7.0,
+              "source": "as trained, a little weight lost in the line (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 65.0,
+              "mean": 51.0,
+              "min": 38.0,
+              "sd": 5.0,
+              "source": "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 130.0,
+              "mean": 80.0,
+              "min": 40.0,
+              "sd": 16.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/1973/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/1973/org/roles.toml",
+        "value": 15.0
+      },
+      "local_builds": [],
+      "physique_selection_table": true,
+      "physique_uses_code_fallback": false,
+      "role_load_table": true
+    },
+    "classical": {
+      "approach_kg": {
+        "source_file": "crates/sim/src/physique.rs",
+        "value": 0.0
+      },
+      "base": null,
+      "effective_builds": {
+        "green": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 85.0,
+              "mean": 63.0,
+              "min": 47.0,
+              "sd": 6.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 60.0,
+              "mean": 46.0,
+              "min": 32.0,
+              "sd": 6.0,
+              "source": "as trained (estimate)",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 108.0,
+              "mean": 66.0,
+              "min": 33.0,
+              "sd": 14.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/classical/pack.toml"
+        },
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 85.0,
+              "mean": 63.0,
+              "min": 47.0,
+              "sd": 6.0,
+              "source": "stature ~1.68 m (Attic skeletal series, memory); mass from a BMI of ~22 (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 48.0,
+              "min": 34.0,
+              "sd": 5.0,
+              "source": "estimate: farmers who walked everywhere; as the napoleonic pack",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 112.0,
+              "mean": 70.0,
+              "min": 35.0,
+              "sd": 14.0,
+              "source": "as the 1944 pack, scaled to body mass",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/classical/pack.toml"
+        },
+        "veteran": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 85.0,
+              "mean": 63.0,
+              "min": 47.0,
+              "sd": 6.0,
+              "source": "as trained",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 63.0,
+              "mean": 49.0,
+              "min": 35.0,
+              "sd": 5.0,
+              "source": "as trained (estimate)",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 112.0,
+              "mean": 70.0,
+              "min": 35.0,
+              "sd": 14.0,
+              "source": "as trained",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/classical/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/classical/org/roles.toml",
+        "value": 12.0
+      },
+      "local_builds": [
+        "green",
+        "trained",
+        "veteran"
+      ],
+      "physique_selection_table": false,
+      "physique_uses_code_fallback": false,
+      "role_load_table": false
+    },
+    "napoleonic": {
+      "approach_kg": {
+        "source_file": "crates/sim/src/physique.rs",
+        "value": 0.0
+      },
+      "base": null,
+      "effective_builds": {
+        "trained": {
+          "distribution": {
+            "mass_kg": {
+              "grade": "D",
+              "max": 80.0,
+              "mean": 60.0,
+              "min": 45.0,
+              "sd": 6.0,
+              "source": "French conscripts of c. 1800-1815 ~164 cm, British line ~167 cm (army stature series as summarised by Komlos and by Floud, Wachter & Gregory 1990); mass from a BMI of ~21-22 (estimate)",
+              "unit": "kg"
+            },
+            "vo2max": {
+              "grade": "D",
+              "max": 62.0,
+              "mean": 48.0,
+              "min": 34.0,
+              "sd": 5.0,
+              "source": "estimate: habitual marching (25-30 km a day on campaign, docs/07) against poor nutrition; modern army data as proxy",
+              "unit": "ml/kg/min"
+            },
+            "w_prime_kj": {
+              "grade": "D",
+              "max": 110.0,
+              "mean": 68.0,
+              "min": 34.0,
+              "sd": 14.0,
+              "source": "as the 1944 pack, scaled to body mass",
+              "unit": "kJ"
+            }
+          },
+          "source_file": "data/eras/napoleonic/pack.toml"
+        }
+      },
+      "equipment_kg": {
+        "grade": "D",
+        "source_file": "data/eras/napoleonic/org/roles.toml",
+        "value": 19.0
+      },
+      "local_builds": [
+        "trained"
+      ],
+      "physique_selection_table": false,
+      "physique_uses_code_fallback": false,
+      "role_load_table": false
+    }
+  },
+  "revision": "01b2e7c0a9f229983aaec85061fdab548110e9a2",
+  "shared_model": {
+    "base_pace_mps": {
+      "Crawl": 0.4,
+      "Quick": 2.7,
+      "Rush": 4.2,
+      "Walk": 1.5
+    },
+    "crouch_factor": 0.6,
+    "physiology_parameters": {
+      "BINK_SLOPE": {
+        "grade": "B",
+        "unit": "1",
+        "value": 3.1
+      },
+      "BINK_T0_MIN": {
+        "grade": "B",
+        "unit": "min",
+        "value": 5700.0
+      },
+      "CP_FRACTION": {
+        "grade": "D",
+        "unit": "1",
+        "value": 0.75
+      },
+      "CRAWL_COST": {
+        "grade": "D",
+        "unit": "1",
+        "value": 3.0
+      },
+      "ENDURANCE_REST_FRACTION": {
+        "grade": "D",
+        "unit": "1",
+        "value": 0.3
+      },
+      "ENDURANCE_REST_TAU": {
+        "grade": "D",
+        "unit": "s",
+        "value": 2400.0
+      },
+      "ENDURANCE_SLOW": {
+        "grade": "D",
+        "unit": "1",
+        "value": 0.4
+      },
+      "ENDURANCE_SLOW_FROM": {
+        "grade": "D",
+        "unit": "1",
+        "value": 0.5
+      },
+      "FATIGUE_SLOW": {
+        "grade": "D",
+        "unit": "1",
+        "value": 0.4
+      },
+      "LOAD_AGILITY": {
+        "grade": "D",
+        "unit": "1",
+        "value": 1.0
+      },
+      "LOAD_FREE_FRACTION": {
+        "grade": "T",
+        "unit": "1",
+        "value": 0.29
+      },
+      "LOAD_SLOW": {
+        "grade": "T",
+        "unit": "1",
+        "value": 0.56
+      },
+      "LYING_W_PER_KG": {
+        "grade": "B",
+        "unit": "W/kg",
+        "value": 1.2
+      },
+      "MUSCLE_EFFICIENCY": {
+        "grade": "B",
+        "unit": "1",
+        "value": 0.25
+      },
+      "O2_KJ_PER_L": {
+        "grade": "A",
+        "unit": "kJ/L",
+        "value": 20.9
+      },
+      "RISE_LIFT_M": {
+        "grade": "D",
+        "unit": "m",
+        "value": 0.85
+      },
+      "RUN_COST": {
+        "grade": "D",
+        "unit": "J/(kg\u00b7m)",
+        "value": 3.3
+      },
+      "TERRAIN_ETA": {
+        "grade": "B",
+        "unit": "1",
+        "value": 1.2
+      },
+      "WALK_RUN_MPS": {
+        "grade": "B",
+        "unit": "m/s",
+        "value": 2.2
+      }
+    }
+  }
+}

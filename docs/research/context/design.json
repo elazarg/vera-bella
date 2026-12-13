@@ -1,0 +1,2710 @@
+{
+  "revision": "e9d7cb358b6c08064366e8bbffc6982378aefe57",
+  "coverage_sha256": "f724304f0fe871ed88b4897073b7142d147137d3c87aced6fe8c7432125465f5",
+  "labels_sha256": "4faaf6a896ab7a50000385a31c017ed00a18a81fed27e2ba375ebb67ae61c012",
+  "families": {
+    "agincourt": {
+      "family": "agincourt",
+      "pack": "1415",
+      "period": "medieval",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/1415/scenarios/agincourt-centre.toml",
+      "cases": [
+        "1415/agincourt-centre"
+      ],
+      "scales": [
+        "201-500"
+      ],
+      "people": 559,
+      "people_per_unit": 50.81818181818182,
+      "fit": false
+    },
+    "little-round-top": {
+      "family": "little-round-top",
+      "pack": "1863",
+      "period": "late-19th",
+      "theatre": "north-america",
+      "kind": "named",
+      "source": "data/eras/1863/scenarios/little-round-top-1863.toml",
+      "cases": [
+        "1863/little-round-top-1863",
+        "1863/little-round-top-1863-real"
+      ],
+      "scales": [
+        "201-500"
+      ],
+      "people": 464.0,
+      "people_per_unit": 16.0,
+      "fit": true
+    },
+    "rorke": {
+      "family": "rorke",
+      "pack": "1879",
+      "period": "late-19th",
+      "theatre": "southern-africa",
+      "kind": "named",
+      "source": "data/eras/1879/scenarios/rorke-first-assaults.toml",
+      "cases": [
+        "1879/rorke-first-assaults"
+      ],
+      "scales": [
+        "501+"
+      ],
+      "people": 1193,
+      "people_per_unit": 27.74418604651163,
+      "fit": false
+    },
+    "flers": {
+      "family": "flers",
+      "pack": "1916",
+      "period": "1914-18",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/1916/scenarios/flers-d1-1916.toml",
+      "cases": [
+        "1916/flers-d1-1916"
+      ],
+      "scales": [
+        "1-50"
+      ],
+      "people": 80,
+      "people_per_unit": 8.0,
+      "fit": false
+    },
+    "raid": {
+      "family": "raid",
+      "pack": "1916",
+      "period": "1914-18",
+      "theatre": "northwest-europe",
+      "kind": "representative",
+      "source": "data/eras/1916/scenarios/raid-1916.toml",
+      "cases": [
+        "1916/raid-1916"
+      ],
+      "scales": [
+        "51-200"
+      ],
+      "people": 83,
+      "people_per_unit": 8.3,
+      "fit": true
+    },
+    "haukila": {
+      "family": "haukila",
+      "pack": "1940",
+      "period": "1939-45",
+      "theatre": "northern-europe",
+      "kind": "named",
+      "source": "data/eras/1940/scenarios/haukila-night-cut.toml",
+      "cases": [
+        "1940/haukila-night-cut"
+      ],
+      "scales": [
+        "51-200"
+      ],
+      "people": 272,
+      "people_per_unit": 8.0,
+      "fit": false
+    },
+    "jungle-patrol": {
+      "family": "jungle-patrol",
+      "pack": "1943-pacific",
+      "period": "1939-45",
+      "theatre": "pacific",
+      "kind": "representative",
+      "source": "data/eras/1943-pacific/scenarios/jungle-patrol-day.toml",
+      "cases": [
+        "1943-pacific/jungle-patrol-day"
+      ],
+      "scales": [
+        "1-50"
+      ],
+      "people": 22,
+      "people_per_unit": 11.0,
+      "fit": true
+    },
+    "brecourt": {
+      "family": "brecourt",
+      "pack": "1944",
+      "period": "1939-45",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/1944/scenarios/brecourt.toml",
+      "cases": [
+        "1944/brecourt",
+        "1944/brecourt-real"
+      ],
+      "scales": [
+        "51-200"
+      ],
+      "people": 67.0,
+      "people_per_unit": 6.5,
+      "fit": true
+    },
+    "kommerscheidt": {
+      "family": "kommerscheidt",
+      "pack": "1944",
+      "period": "1939-45",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/1944/scenarios/kommerscheidt.toml",
+      "cases": [
+        "1944/kommerscheidt",
+        "1944/kommerscheidt-real"
+      ],
+      "scales": [
+        "51-200"
+      ],
+      "people": 226.0,
+      "people_per_unit": 7.533333333333333,
+      "fit": true
+    },
+    "la-fiere": {
+      "family": "la-fiere",
+      "pack": "1944",
+      "period": "1939-45",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/1944/scenarios/la-fiere.toml",
+      "cases": [
+        "1944/la-fiere"
+      ],
+      "scales": [
+        "51-200"
+      ],
+      "people": 166,
+      "people_per_unit": 7.545454545454546,
+      "fit": true
+    },
+    "lanzerath": {
+      "family": "lanzerath",
+      "pack": "1944",
+      "period": "1939-45",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/1944/scenarios/lanzerath.toml",
+      "cases": [
+        "1944/lanzerath",
+        "1944/lanzerath-real"
+      ],
+      "scales": [
+        "51-200"
+      ],
+      "people": 162.0,
+      "people_per_unit": 7.714285714285714,
+      "fit": true
+    },
+    "omaha": {
+      "family": "omaha",
+      "pack": "1944",
+      "period": "1939-45",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/1944/scenarios/omaha-dog-white.toml",
+      "cases": [
+        "1944/omaha-dog-white"
+      ],
+      "scales": [
+        "1-50"
+      ],
+      "people": 51,
+      "people_per_unit": 7.285714285714286,
+      "fit": true
+    },
+    "singling": {
+      "family": "singling",
+      "pack": "1944",
+      "period": "1939-45",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/1944/scenarios/singling.toml",
+      "cases": [
+        "1944/singling"
+      ],
+      "scales": [
+        "51-200"
+      ],
+      "people": 181,
+      "people_per_unit": 6.703703703703703,
+      "fit": true
+    },
+    "valley": {
+      "family": "valley",
+      "pack": "1973",
+      "period": "post-1945",
+      "theatre": "middle-east",
+      "kind": "named",
+      "source": "data/eras/1973/scenarios/valley-of-tears.toml",
+      "cases": [
+        "1973/valley-of-tears",
+        "1973/valley-of-tears-crisis"
+      ],
+      "scales": [
+        "201-500"
+      ],
+      "people": 353.0,
+      "people_per_unit": 3.98876404494382,
+      "fit": true
+    },
+    "goose-green": {
+      "family": "goose-green",
+      "pack": "1982",
+      "period": "post-1945",
+      "theatre": "south-atlantic",
+      "kind": "named",
+      "source": "data/eras/1982/scenarios/goose-green-darwin-hill.toml",
+      "cases": [
+        "1982/goose-green-darwin-hill"
+      ],
+      "scales": [
+        "51-200"
+      ],
+      "people": 204,
+      "people_per_unit": 10.736842105263158,
+      "fit": false
+    },
+    "easting": {
+      "family": "easting",
+      "pack": "1991",
+      "period": "post-1945",
+      "theatre": "middle-east",
+      "kind": "named",
+      "source": "data/eras/1991/scenarios/eagle-troop-73-easting.toml",
+      "cases": [
+        "1991/eagle-troop-73-easting"
+      ],
+      "scales": [
+        "51-200"
+      ],
+      "people": 255,
+      "people_per_unit": 3.1097560975609757,
+      "fit": false
+    },
+    "hougoumont": {
+      "family": "hougoumont",
+      "pack": "napoleonic",
+      "period": "napoleonic",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/napoleonic/scenarios/hougoumont-1815.toml",
+      "cases": [
+        "napoleonic/hougoumont-1815",
+        "napoleonic/hougoumont-1815-wall"
+      ],
+      "scales": [
+        "501+"
+      ],
+      "people": 1243.5,
+      "people_per_unit": 72.16538461538461,
+      "fit": true
+    },
+    "maida": {
+      "family": "maida",
+      "pack": "napoleonic",
+      "period": "napoleonic",
+      "theatre": "mediterranean",
+      "kind": "named",
+      "source": "data/eras/napoleonic/scenarios/maida-1806.toml",
+      "cases": [
+        "napoleonic/maida-1806"
+      ],
+      "scales": [
+        "501+"
+      ],
+      "people": 1197,
+      "people_per_unit": 85.5,
+      "fit": true
+    },
+    "quatre-bras": {
+      "family": "quatre-bras",
+      "pack": "napoleonic",
+      "period": "napoleonic",
+      "theatre": "northwest-europe",
+      "kind": "named",
+      "source": "data/eras/napoleonic/scenarios/quatre-bras-1815.toml",
+      "cases": [
+        "napoleonic/quatre-bras-1815",
+        "napoleonic/quatre-bras-1815-69th"
+      ],
+      "scales": [
+        "501+"
+      ],
+      "people": 841.5,
+      "people_per_unit": 58.16428571428571,
+      "fit": true
+    }
+  },
+  "all": {
+    "period_theatre": {
+      "occupied": 11,
+      "possible": 48,
+      "components": [
+        {
+          "period": [
+            "1914-18",
+            "1939-45",
+            "medieval",
+            "napoleonic"
+          ],
+          "theatre": [
+            "mediterranean",
+            "northern-europe",
+            "northwest-europe",
+            "pacific"
+          ]
+        },
+        {
+          "period": [
+            "late-19th"
+          ],
+          "theatre": [
+            "north-america",
+            "southern-africa"
+          ]
+        },
+        {
+          "period": [
+            "post-1945"
+          ],
+          "theatre": [
+            "middle-east",
+            "south-atlantic"
+          ]
+        }
+      ],
+      "excluded_ambiguous_scale": [],
+      "additive_rank": 11,
+      "independent_interaction_contrasts": 0,
+      "rectangles": [],
+      "cells": [
+        {
+          "period": "1914-18",
+          "theatre": "northwest-europe",
+          "families": [
+            "flers",
+            "raid"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "1939-45",
+          "theatre": "northern-europe",
+          "families": [
+            "haukila"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "1939-45",
+          "theatre": "northwest-europe",
+          "families": [
+            "brecourt",
+            "kommerscheidt",
+            "la-fiere",
+            "lanzerath",
+            "omaha",
+            "singling"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "1939-45",
+          "theatre": "pacific",
+          "families": [
+            "jungle-patrol"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "late-19th",
+          "theatre": "north-america",
+          "families": [
+            "little-round-top"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "late-19th",
+          "theatre": "southern-africa",
+          "families": [
+            "rorke"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "medieval",
+          "theatre": "northwest-europe",
+          "families": [
+            "agincourt"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "napoleonic",
+          "theatre": "mediterranean",
+          "families": [
+            "maida"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "napoleonic",
+          "theatre": "northwest-europe",
+          "families": [
+            "hougoumont",
+            "quatre-bras"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "theatre": "middle-east",
+          "families": [
+            "easting",
+            "valley"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "theatre": "south-atlantic",
+          "families": [
+            "goose-green"
+          ],
+          "estimable_if_removed": false
+        }
+      ]
+    },
+    "period_scale": {
+      "occupied": 10,
+      "possible": 24,
+      "components": [
+        {
+          "period": [
+            "1914-18",
+            "1939-45",
+            "late-19th",
+            "medieval",
+            "napoleonic",
+            "post-1945"
+          ],
+          "scale": [
+            "1-50",
+            "201-500",
+            "501+",
+            "51-200"
+          ]
+        }
+      ],
+      "excluded_ambiguous_scale": [],
+      "additive_rank": 9,
+      "independent_interaction_contrasts": 1,
+      "rectangles": [
+        {
+          "period": [
+            "1914-18",
+            "1939-45"
+          ],
+          "scale": [
+            "1-50",
+            "51-200"
+          ]
+        }
+      ],
+      "cells": [
+        {
+          "period": "1914-18",
+          "scale": "1-50",
+          "families": [
+            "flers"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "period": "1914-18",
+          "scale": "51-200",
+          "families": [
+            "raid"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "period": "1939-45",
+          "scale": "1-50",
+          "families": [
+            "jungle-patrol",
+            "omaha"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "period": "1939-45",
+          "scale": "51-200",
+          "families": [
+            "brecourt",
+            "haukila",
+            "kommerscheidt",
+            "la-fiere",
+            "lanzerath",
+            "singling"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "period": "late-19th",
+          "scale": "201-500",
+          "families": [
+            "little-round-top"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "late-19th",
+          "scale": "501+",
+          "families": [
+            "rorke"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "medieval",
+          "scale": "201-500",
+          "families": [
+            "agincourt"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "napoleonic",
+          "scale": "501+",
+          "families": [
+            "hougoumont",
+            "maida",
+            "quatre-bras"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "scale": "201-500",
+          "families": [
+            "valley"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "scale": "51-200",
+          "families": [
+            "easting",
+            "goose-green"
+          ],
+          "estimable_if_removed": false
+        }
+      ]
+    },
+    "theatre_scale": {
+      "occupied": 12,
+      "possible": 32,
+      "components": [
+        {
+          "theatre": [
+            "mediterranean",
+            "middle-east",
+            "north-america",
+            "northern-europe",
+            "northwest-europe",
+            "pacific",
+            "south-atlantic",
+            "southern-africa"
+          ],
+          "scale": [
+            "1-50",
+            "201-500",
+            "501+",
+            "51-200"
+          ]
+        }
+      ],
+      "excluded_ambiguous_scale": [],
+      "additive_rank": 11,
+      "independent_interaction_contrasts": 1,
+      "rectangles": [
+        {
+          "theatre": [
+            "middle-east",
+            "northwest-europe"
+          ],
+          "scale": [
+            "201-500",
+            "51-200"
+          ]
+        }
+      ],
+      "cells": [
+        {
+          "theatre": "mediterranean",
+          "scale": "501+",
+          "families": [
+            "maida"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "middle-east",
+          "scale": "201-500",
+          "families": [
+            "valley"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "theatre": "middle-east",
+          "scale": "51-200",
+          "families": [
+            "easting"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "theatre": "north-america",
+          "scale": "201-500",
+          "families": [
+            "little-round-top"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northern-europe",
+          "scale": "51-200",
+          "families": [
+            "haukila"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "1-50",
+          "families": [
+            "flers",
+            "omaha"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "201-500",
+          "families": [
+            "agincourt"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "501+",
+          "families": [
+            "hougoumont",
+            "quatre-bras"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "51-200",
+          "families": [
+            "brecourt",
+            "kommerscheidt",
+            "la-fiere",
+            "lanzerath",
+            "raid",
+            "singling"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "theatre": "pacific",
+          "scale": "1-50",
+          "families": [
+            "jungle-patrol"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "south-atlantic",
+          "scale": "51-200",
+          "families": [
+            "goose-green"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "southern-africa",
+          "scale": "501+",
+          "families": [
+            "rorke"
+          ],
+          "estimable_if_removed": false
+        }
+      ]
+    }
+  },
+  "named": {
+    "period_theatre": {
+      "occupied": 10,
+      "possible": 42,
+      "components": [
+        {
+          "period": [
+            "1914-18",
+            "1939-45",
+            "medieval",
+            "napoleonic"
+          ],
+          "theatre": [
+            "mediterranean",
+            "northern-europe",
+            "northwest-europe"
+          ]
+        },
+        {
+          "period": [
+            "late-19th"
+          ],
+          "theatre": [
+            "north-america",
+            "southern-africa"
+          ]
+        },
+        {
+          "period": [
+            "post-1945"
+          ],
+          "theatre": [
+            "middle-east",
+            "south-atlantic"
+          ]
+        }
+      ],
+      "excluded_ambiguous_scale": [],
+      "additive_rank": 10,
+      "independent_interaction_contrasts": 0,
+      "rectangles": [],
+      "cells": [
+        {
+          "period": "1914-18",
+          "theatre": "northwest-europe",
+          "families": [
+            "flers"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "1939-45",
+          "theatre": "northern-europe",
+          "families": [
+            "haukila"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "1939-45",
+          "theatre": "northwest-europe",
+          "families": [
+            "brecourt",
+            "kommerscheidt",
+            "la-fiere",
+            "lanzerath",
+            "omaha",
+            "singling"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "late-19th",
+          "theatre": "north-america",
+          "families": [
+            "little-round-top"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "late-19th",
+          "theatre": "southern-africa",
+          "families": [
+            "rorke"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "medieval",
+          "theatre": "northwest-europe",
+          "families": [
+            "agincourt"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "napoleonic",
+          "theatre": "mediterranean",
+          "families": [
+            "maida"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "napoleonic",
+          "theatre": "northwest-europe",
+          "families": [
+            "hougoumont",
+            "quatre-bras"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "theatre": "middle-east",
+          "families": [
+            "easting",
+            "valley"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "theatre": "south-atlantic",
+          "families": [
+            "goose-green"
+          ],
+          "estimable_if_removed": false
+        }
+      ]
+    },
+    "period_scale": {
+      "occupied": 9,
+      "possible": 24,
+      "components": [
+        {
+          "period": [
+            "1914-18",
+            "1939-45",
+            "late-19th",
+            "medieval",
+            "napoleonic",
+            "post-1945"
+          ],
+          "scale": [
+            "1-50",
+            "201-500",
+            "501+",
+            "51-200"
+          ]
+        }
+      ],
+      "excluded_ambiguous_scale": [],
+      "additive_rank": 9,
+      "independent_interaction_contrasts": 0,
+      "rectangles": [],
+      "cells": [
+        {
+          "period": "1914-18",
+          "scale": "1-50",
+          "families": [
+            "flers"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "1939-45",
+          "scale": "1-50",
+          "families": [
+            "omaha"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "1939-45",
+          "scale": "51-200",
+          "families": [
+            "brecourt",
+            "haukila",
+            "kommerscheidt",
+            "la-fiere",
+            "lanzerath",
+            "singling"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "late-19th",
+          "scale": "201-500",
+          "families": [
+            "little-round-top"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "late-19th",
+          "scale": "501+",
+          "families": [
+            "rorke"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "medieval",
+          "scale": "201-500",
+          "families": [
+            "agincourt"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "napoleonic",
+          "scale": "501+",
+          "families": [
+            "hougoumont",
+            "maida",
+            "quatre-bras"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "scale": "201-500",
+          "families": [
+            "valley"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "scale": "51-200",
+          "families": [
+            "easting",
+            "goose-green"
+          ],
+          "estimable_if_removed": false
+        }
+      ]
+    },
+    "theatre_scale": {
+      "occupied": 11,
+      "possible": 28,
+      "components": [
+        {
+          "theatre": [
+            "mediterranean",
+            "middle-east",
+            "north-america",
+            "northern-europe",
+            "northwest-europe",
+            "south-atlantic",
+            "southern-africa"
+          ],
+          "scale": [
+            "1-50",
+            "201-500",
+            "501+",
+            "51-200"
+          ]
+        }
+      ],
+      "excluded_ambiguous_scale": [],
+      "additive_rank": 10,
+      "independent_interaction_contrasts": 1,
+      "rectangles": [
+        {
+          "theatre": [
+            "middle-east",
+            "northwest-europe"
+          ],
+          "scale": [
+            "201-500",
+            "51-200"
+          ]
+        }
+      ],
+      "cells": [
+        {
+          "theatre": "mediterranean",
+          "scale": "501+",
+          "families": [
+            "maida"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "middle-east",
+          "scale": "201-500",
+          "families": [
+            "valley"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "theatre": "middle-east",
+          "scale": "51-200",
+          "families": [
+            "easting"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "theatre": "north-america",
+          "scale": "201-500",
+          "families": [
+            "little-round-top"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northern-europe",
+          "scale": "51-200",
+          "families": [
+            "haukila"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "1-50",
+          "families": [
+            "flers",
+            "omaha"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "201-500",
+          "families": [
+            "agincourt"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "501+",
+          "families": [
+            "hougoumont",
+            "quatre-bras"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "51-200",
+          "families": [
+            "brecourt",
+            "kommerscheidt",
+            "la-fiere",
+            "lanzerath",
+            "singling"
+          ],
+          "estimable_if_removed": true
+        },
+        {
+          "theatre": "south-atlantic",
+          "scale": "51-200",
+          "families": [
+            "goose-green"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "southern-africa",
+          "scale": "501+",
+          "families": [
+            "rorke"
+          ],
+          "estimable_if_removed": false
+        }
+      ]
+    }
+  },
+  "without_recorded_fit": {
+    "period_theatre": {
+      "occupied": 6,
+      "possible": 25,
+      "components": [
+        {
+          "period": [
+            "1914-18",
+            "medieval"
+          ],
+          "theatre": [
+            "northwest-europe"
+          ]
+        },
+        {
+          "period": [
+            "1939-45"
+          ],
+          "theatre": [
+            "northern-europe"
+          ]
+        },
+        {
+          "period": [
+            "late-19th"
+          ],
+          "theatre": [
+            "southern-africa"
+          ]
+        },
+        {
+          "period": [
+            "post-1945"
+          ],
+          "theatre": [
+            "middle-east",
+            "south-atlantic"
+          ]
+        }
+      ],
+      "excluded_ambiguous_scale": [],
+      "additive_rank": 6,
+      "independent_interaction_contrasts": 0,
+      "rectangles": [],
+      "cells": [
+        {
+          "period": "1914-18",
+          "theatre": "northwest-europe",
+          "families": [
+            "flers"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "1939-45",
+          "theatre": "northern-europe",
+          "families": [
+            "haukila"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "late-19th",
+          "theatre": "southern-africa",
+          "families": [
+            "rorke"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "medieval",
+          "theatre": "northwest-europe",
+          "families": [
+            "agincourt"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "theatre": "middle-east",
+          "families": [
+            "easting"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "theatre": "south-atlantic",
+          "families": [
+            "goose-green"
+          ],
+          "estimable_if_removed": false
+        }
+      ]
+    },
+    "period_scale": {
+      "occupied": 5,
+      "possible": 20,
+      "components": [
+        {
+          "period": [
+            "1914-18"
+          ],
+          "scale": [
+            "1-50"
+          ]
+        },
+        {
+          "period": [
+            "1939-45",
+            "post-1945"
+          ],
+          "scale": [
+            "51-200"
+          ]
+        },
+        {
+          "period": [
+            "late-19th"
+          ],
+          "scale": [
+            "501+"
+          ]
+        },
+        {
+          "period": [
+            "medieval"
+          ],
+          "scale": [
+            "201-500"
+          ]
+        }
+      ],
+      "excluded_ambiguous_scale": [],
+      "additive_rank": 5,
+      "independent_interaction_contrasts": 0,
+      "rectangles": [],
+      "cells": [
+        {
+          "period": "1914-18",
+          "scale": "1-50",
+          "families": [
+            "flers"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "1939-45",
+          "scale": "51-200",
+          "families": [
+            "haukila"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "late-19th",
+          "scale": "501+",
+          "families": [
+            "rorke"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "medieval",
+          "scale": "201-500",
+          "families": [
+            "agincourt"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "period": "post-1945",
+          "scale": "51-200",
+          "families": [
+            "easting",
+            "goose-green"
+          ],
+          "estimable_if_removed": false
+        }
+      ]
+    },
+    "theatre_scale": {
+      "occupied": 6,
+      "possible": 20,
+      "components": [
+        {
+          "theatre": [
+            "middle-east",
+            "northern-europe",
+            "south-atlantic"
+          ],
+          "scale": [
+            "51-200"
+          ]
+        },
+        {
+          "theatre": [
+            "northwest-europe"
+          ],
+          "scale": [
+            "1-50",
+            "201-500"
+          ]
+        },
+        {
+          "theatre": [
+            "southern-africa"
+          ],
+          "scale": [
+            "501+"
+          ]
+        }
+      ],
+      "excluded_ambiguous_scale": [],
+      "additive_rank": 6,
+      "independent_interaction_contrasts": 0,
+      "rectangles": [],
+      "cells": [
+        {
+          "theatre": "middle-east",
+          "scale": "51-200",
+          "families": [
+            "easting"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northern-europe",
+          "scale": "51-200",
+          "families": [
+            "haukila"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "1-50",
+          "families": [
+            "flers"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "northwest-europe",
+          "scale": "201-500",
+          "families": [
+            "agincourt"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "south-atlantic",
+          "scale": "51-200",
+          "families": [
+            "goose-green"
+          ],
+          "estimable_if_removed": false
+        },
+        {
+          "theatre": "southern-africa",
+          "scale": "501+",
+          "families": [
+            "rorke"
+          ],
+          "estimable_if_removed": false
+        }
+      ]
+    }
+  },
+  "folds": {
+    "family": {
+      "agincourt": {
+        "train": [
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "agincourt"
+        ],
+        "test_without_recorded_fit": [
+          "agincourt"
+        ]
+      },
+      "brecourt": {
+        "train": [
+          "agincourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "brecourt"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "easting": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "easting"
+        ],
+        "test_without_recorded_fit": [
+          "easting"
+        ]
+      },
+      "flers": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "flers"
+        ],
+        "test_without_recorded_fit": [
+          "flers"
+        ]
+      },
+      "goose-green": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "goose-green"
+        ],
+        "test_without_recorded_fit": [
+          "goose-green"
+        ]
+      },
+      "haukila": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "haukila"
+        ],
+        "test_without_recorded_fit": [
+          "haukila"
+        ]
+      },
+      "hougoumont": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "hougoumont"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "jungle-patrol": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "jungle-patrol"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "kommerscheidt": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "kommerscheidt"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "la-fiere": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "la-fiere"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "lanzerath": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "lanzerath"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "little-round-top": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "little-round-top"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "maida": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "maida"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "omaha": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "omaha"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "quatre-bras": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "quatre-bras"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "raid": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "raid"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "rorke": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "rorke"
+        ],
+        "test_without_recorded_fit": [
+          "rorke"
+        ]
+      },
+      "singling": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "valley"
+        ],
+        "test": [
+          "singling"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "valley": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling"
+        ],
+        "test": [
+          "valley"
+        ],
+        "test_without_recorded_fit": []
+      }
+    },
+    "pack": {
+      "1415": {
+        "train": [
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "agincourt"
+        ],
+        "test_without_recorded_fit": [
+          "agincourt"
+        ]
+      },
+      "1863": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "little-round-top"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "1879": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "rorke"
+        ],
+        "test_without_recorded_fit": [
+          "rorke"
+        ]
+      },
+      "1916": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "flers",
+          "raid"
+        ],
+        "test_without_recorded_fit": [
+          "flers"
+        ]
+      },
+      "1940": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "haukila"
+        ],
+        "test_without_recorded_fit": [
+          "haukila"
+        ]
+      },
+      "1943-pacific": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "jungle-patrol"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "1944": {
+        "train": [
+          "agincourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "little-round-top",
+          "maida",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "valley"
+        ],
+        "test": [
+          "brecourt",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "omaha",
+          "singling"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "1973": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling"
+        ],
+        "test": [
+          "valley"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "1982": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "goose-green"
+        ],
+        "test_without_recorded_fit": [
+          "goose-green"
+        ]
+      },
+      "1991": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "easting"
+        ],
+        "test_without_recorded_fit": [
+          "easting"
+        ]
+      },
+      "napoleonic": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "omaha",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "hougoumont",
+          "maida",
+          "quatre-bras"
+        ],
+        "test_without_recorded_fit": []
+      }
+    },
+    "period": {
+      "1914-18": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "flers",
+          "raid"
+        ],
+        "test_without_recorded_fit": [
+          "flers"
+        ]
+      },
+      "1939-45": {
+        "train": [
+          "agincourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "hougoumont",
+          "little-round-top",
+          "maida",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "valley"
+        ],
+        "test": [
+          "brecourt",
+          "haukila",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "omaha",
+          "singling"
+        ],
+        "test_without_recorded_fit": [
+          "haukila"
+        ]
+      },
+      "late-19th": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "little-round-top",
+          "rorke"
+        ],
+        "test_without_recorded_fit": [
+          "rorke"
+        ]
+      },
+      "medieval": {
+        "train": [
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "agincourt"
+        ],
+        "test_without_recorded_fit": [
+          "agincourt"
+        ]
+      },
+      "napoleonic": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "omaha",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "hougoumont",
+          "maida",
+          "quatre-bras"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "post-1945": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "flers",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling"
+        ],
+        "test": [
+          "easting",
+          "goose-green",
+          "valley"
+        ],
+        "test_without_recorded_fit": [
+          "easting",
+          "goose-green"
+        ]
+      }
+    },
+    "theatre": {
+      "mediterranean": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "maida"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "middle-east": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling"
+        ],
+        "test": [
+          "easting",
+          "valley"
+        ],
+        "test_without_recorded_fit": [
+          "easting"
+        ]
+      },
+      "north-america": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "little-round-top"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "northern-europe": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "haukila"
+        ],
+        "test_without_recorded_fit": [
+          "haukila"
+        ]
+      },
+      "northwest-europe": {
+        "train": [
+          "easting",
+          "goose-green",
+          "haukila",
+          "jungle-patrol",
+          "little-round-top",
+          "maida",
+          "rorke",
+          "valley"
+        ],
+        "test": [
+          "agincourt",
+          "brecourt",
+          "flers",
+          "hougoumont",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "singling"
+        ],
+        "test_without_recorded_fit": [
+          "agincourt",
+          "flers"
+        ]
+      },
+      "pacific": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "jungle-patrol"
+        ],
+        "test_without_recorded_fit": []
+      },
+      "south-atlantic": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "goose-green"
+        ],
+        "test_without_recorded_fit": [
+          "goose-green"
+        ]
+      },
+      "southern-africa": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "rorke"
+        ],
+        "test_without_recorded_fit": [
+          "rorke"
+        ]
+      }
+    },
+    "scale": {
+      "1-50": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "maida",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "flers",
+          "jungle-patrol",
+          "omaha"
+        ],
+        "test_without_recorded_fit": [
+          "flers"
+        ]
+      },
+      "201-500": {
+        "train": [
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "hougoumont",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "raid",
+          "rorke",
+          "singling"
+        ],
+        "test": [
+          "agincourt",
+          "little-round-top",
+          "valley"
+        ],
+        "test_without_recorded_fit": [
+          "agincourt"
+        ]
+      },
+      "501+": {
+        "train": [
+          "agincourt",
+          "brecourt",
+          "easting",
+          "flers",
+          "goose-green",
+          "haukila",
+          "jungle-patrol",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "little-round-top",
+          "omaha",
+          "raid",
+          "singling",
+          "valley"
+        ],
+        "test": [
+          "hougoumont",
+          "maida",
+          "quatre-bras",
+          "rorke"
+        ],
+        "test_without_recorded_fit": [
+          "rorke"
+        ]
+      },
+      "51-200": {
+        "train": [
+          "agincourt",
+          "flers",
+          "hougoumont",
+          "jungle-patrol",
+          "little-round-top",
+          "maida",
+          "omaha",
+          "quatre-bras",
+          "rorke",
+          "valley"
+        ],
+        "test": [
+          "brecourt",
+          "easting",
+          "goose-green",
+          "haukila",
+          "kommerscheidt",
+          "la-fiere",
+          "lanzerath",
+          "raid",
+          "singling"
+        ],
+        "test_without_recorded_fit": [
+          "easting",
+          "goose-green",
+          "haukila"
+        ]
+      }
+    }
+  }
+}

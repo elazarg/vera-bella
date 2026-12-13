@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Measure crossed historical coverage and export family-safe holdouts. No simulations."""
+import argparse
+from collections import defaultdict
+from itertools import combinations, product
+import csv
+import hashlib
+import json
+from pathlib import Path
+from statistics import median
+
+HERE = Path(__file__).resolve().parents[1]/"docs/research/context"
+
+
+def collate(metadata, scenarios):
+    by_family = {}
+    for row in metadata:
+        key = row["family"]
+        if key in by_family or not all(row.get(k) for k in ("period","theatre","pack","kind")):
+            raise ValueError("duplicate or incomplete metadata for "+key)
+        by_family[key] = dict(row, cases=[], scales=set(), people=[], people_per_unit=[])
+    seen = set()
+    for s in scenarios:
+        key = s["family"]
+        row = by_family[key]
+        if s["case"] in seen or s["case"].split("/")[0] != row["pack"]:
+            raise ValueError("duplicate case or mismatched pack")
+        seen.add(s["case"])
+        if row.setdefault("fit",s["family_fit"]) != s["family_fit"]:
+            raise ValueError("inconsistent exposure within "+key)
+        row["cases"].append(s["case"])
+        row["people"].append(s["people"])
+        row["people_per_unit"].append(s["people"]/s["units"])
+        row["scales"].add(s["scale"])
+    for key, row in by_family.items():
+        if not row["cases"]:
+            raise ValueError("missing roster for "+key)
+        row["scales"] = sorted(row["scales"])
+        for k in ("people","people_per_unit"):
+            row[k] = median(row[k])
+    return by_family
+
+
+def reachable(edges, node):
+    graph = defaultdict(set)
+    for a,b in edges:
+        graph[(0,a)].add((1,b))
+        graph[(1,b)].add((0,a))
+    found, todo = {node}, [node]
+    while todo:
+        for other in graph[todo.pop()] - found:
+            found.add(other)
+            todo.append(other)
+    return found
+
+
+def crossing(rows, axis, other):
+    # Treat a family as one observation. Do not duplicate variants across
+    # scale bins when computing the rank of a comparison.
+    cells = defaultdict(list)
+    excluded = []
+    for name, row in rows.items():
+        if "scale" in (axis,other):
+            if len(row["scales"]) != 1:
+                excluded.append(name)
+                continue
+            row = dict(row, scale=row["scales"][0])
+        cells[(row[axis], row[other])].append(name)
+    edges = set(cells)
+    left = sorted({a for a,b in edges})
+    right = sorted({b for a,b in edges})
+    parts = []
+    unvisited = {(0,x) for x in left} | {(1,y) for y in right}
+    while unvisited:
+        nodes = reachable(edges, min(unvisited))
+        unvisited -= nodes
+        parts.append({axis:sorted(x for k,x in nodes if k==0),other:sorted(x for k,x in nodes if k==1)})
+    rank = len(left) + len(right) - len(parts)
+    rectangles = []
+    for a,b in combinations(left,2):
+        for x,y in combinations(right,2):
+            if set(product((a,b),(x,y))) <= edges:
+                rectangles.append({axis:[a,b],other:[x,y]})
+    # Leaving a whole cell out, can its mean be determined by an additive
+    # fit to the other cells? This needs a path linking its two factor levels.
+    detail = []
+    for a,b in sorted(cells):
+        path = (1,b) in reachable(edges-{(a,b)},(0,a))
+        detail.append({axis:a,other:b,"families":sorted(cells[a,b]),"estimable_if_removed":path})
+    return dict(occupied=len(edges), possible=len(left)*len(right), components=parts,
+                excluded_ambiguous_scale=excluded, additive_rank=rank,
+                independent_interaction_contrasts=len(edges)-rank, rectangles=rectangles, cells=detail)
+
+
+def folds(rows, axis):
+    groups = defaultdict(set)
+    for key,row in rows.items():
+        for value in row["scales"] if axis == "scale" else [row[axis]]:
+            groups[value].add(key)
+    return {value:dict(train=sorted(rows.keys()-test),test=sorted(test),
+                       test_without_recorded_fit=sorted(k for k in test if not rows[k]["fit"]))
+            for value,test in sorted(groups.items())}
+
+
+def analyze(rows):
+    return {axis+"_"+other:crossing(rows,axis,other) for axis,other in
+            [("period","theatre"),("period","scale"),("theatre","scale")]}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--coverage",type=Path,default=HERE.parent/"coverage.json")
+    parser.add_argument("--families",type=Path,default=HERE/"families.csv")
+    args = parser.parse_args()
+    raw = args.coverage.read_bytes()
+    data = json.loads(raw)
+    with args.families.open() as f:
+        rows = collate(csv.DictReader(f),data["scenarios"])
+    named = {k:v for k,v in rows.items() if v["kind"]=="named"}
+    clean = {k:v for k,v in rows.items() if not v["fit"]}
+    result = dict(revision=data["rev"], coverage_sha256=hashlib.sha256(raw).hexdigest(),
+                  labels_sha256=hashlib.sha256(args.families.read_bytes()).hexdigest(),
+                  families=rows, all=analyze(rows), named=analyze(named),
+                  without_recorded_fit=analyze(clean),
+                  folds={key:folds(rows,key) for key in ("family","pack","period","theatre","scale")})
+    print(json.dumps(result, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
