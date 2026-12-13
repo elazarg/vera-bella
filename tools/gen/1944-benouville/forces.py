@@ -283,6 +283,10 @@ w(f"""# ------------------------------------------------------------------------
 # §4). Time: {'02:00 (the late end: Thornton "It was 0200hrs", [FOW] p. 44, D)' if LATE else '01:15 (the early end: "within an hour" of the landing, [WD], A)'}: t = {T} s; they are told to
 # go to the junction and then to the bridge ([OO]: the expected counter-attack "down one of the rds
 # leading from WEST or SW"; what they were told is not known: D).
+# Not on the field before their time: the format has no arrival at a time (docs/11 §6), so they wait
+# halted with fire held (`fire_at_will = false` on the halt: rb-doctrine tank holds fire unless under
+# fire) where they will start from. E13, after the first run: as first written (fire free), the lead
+# vehicle machine-gunned the east bank from 500 m at 81 s, an hour before any vehicle was there.
 """)
 for i, (p, lab) in enumerate((((158.0, 303.0)), (140.0, 286.0), (122.0, 269.0))):
     pass
@@ -297,6 +301,7 @@ hatch_open = true
 
 [[platform.orders]]
 task = "halt"
+fire_at_will = false
 
 [[platform.orders]]
 task = "move"

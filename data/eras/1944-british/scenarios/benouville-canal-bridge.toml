@@ -46,6 +46,8 @@
 # waits by the junction.
 #
 # Claims table and claim record: docs/51-benouville-1944.md, frozen before the first run on 2026-12-12.
+# `name` stated because the validator's event metrics find a scenario's [points] by it (E13).
+name = "benouville-canal-bridge"
 order = 20
 status = "wip"
 title = "The canal bridge at Bénouville, 6 June 1944"
@@ -53,6 +55,7 @@ subtitle = "Caen canal · 6 June 1944 · night coup de main"
 section = "history"
 group = "Night"
 summary = "Bénouville, 6 June 1944, 00:16-02:30: three glider loads of the Ox & Bucks take the canal bridge from a sleeping garrison; a PIAT waits for the tanks at the T-junction"
+look_for = "Three glider loads on the east bank rush the bridge. In the record the garrison fired its first shot only as 25 Platoon reached the bridge, the west end fell within 10-15 minutes with one man killed, most of the garrison ran, and at 01:15-02:00 (59-104 min) one PIAT at the T-junction stopped the leading vehicle and the others turned back. Work in progress: see docs/51 for what the model does differently."
 wind = [0, 0]                # not stated in the sources reached (D: still)
 sun = { lat = 49.242, lon = -0.2765, date = "1944-06-06", time = "00:16", utc_offset_h = 2, north_deg = 0 }
 # Light: the moon 99 % lit at 22-24 deg in the south, the sun 14-18 deg down (docs/43 §10.3, a
@@ -1711,6 +1714,7 @@ label = "wire round the east-bank post (D: place and kind)"
 kind = "concertina"
 from = [669.5, 340.0]
 to = [658.1, 336.8]
+gaps = [[8.8, 6]]   # glider 91's nose
 
 [[map.wire]]
 label = "wire round the east-bank post (D: place and kind)"
@@ -2327,6 +2331,10 @@ foxhole_cover_m = 0.8
 # §4). Time: 01:15 (the early end: "within an hour" of the landing, [WD], A): t = 3540 s; they are told to
 # go to the junction and then to the bridge ([OO]: the expected counter-attack "down one of the rds
 # leading from WEST or SW"; what they were told is not known: D).
+# Not on the field before their time: the format has no arrival at a time (docs/11 §6), so they wait
+# halted with fire held (`fire_at_will = false` on the halt: rb-doctrine tank holds fire unless under
+# fire) where they will start from. E13, after the first run: as first written (fire free), the lead
+# vehicle machine-gunned the east bank from 500 m at 81 s, an hour before any vehicle was there.
 
 [[platform]]
 label = "H39 (lead)"
@@ -2338,6 +2346,7 @@ hatch_open = true
 
 [[platform.orders]]
 task = "halt"
+fire_at_will = false
 
 [[platform.orders]]
 task = "move"
@@ -2361,6 +2370,7 @@ hatch_open = true
 
 [[platform.orders]]
 task = "halt"
+fire_at_will = false
 
 [[platform.orders]]
 task = "move"
@@ -2384,6 +2394,7 @@ hatch_open = true
 
 [[platform.orders]]
 task = "halt"
+fire_at_will = false
 
 [[platform.orders]]
 task = "move"

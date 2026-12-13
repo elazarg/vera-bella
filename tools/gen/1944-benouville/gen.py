@@ -98,6 +98,8 @@ w(f"""# benouville-canal-bridge: the coup de main on the canal bridge at Bénouv
 # waits by the junction.
 #
 # Claims table and claim record: docs/51-benouville-1944.md, frozen before the first run on 2026-12-12.
+# `name` stated because the validator's event metrics find a scenario's [points] by it (E13).
+name = "benouville-canal-bridge{'-late' if LATE else ''}"
 order = 20
 status = "wip"
 title = "The canal bridge at Bénouville, 6 June 1944{' (vehicles at 02:00)' if LATE else ''}"
@@ -105,6 +107,7 @@ subtitle = "Caen canal · 6 June 1944 · night coup de main"
 section = "history"
 group = "Night"
 summary = "Bénouville, 6 June 1944, 00:16-02:30: three glider loads of the Ox & Bucks take the canal bridge from a sleeping garrison; a PIAT waits for the tanks at the T-junction"
+look_for = "Three glider loads on the east bank rush the bridge. In the record the garrison fired its first shot only as 25 Platoon reached the bridge, the west end fell within 10-15 minutes with one man killed, most of the garrison ran, and at 01:15-02:00 (59-104 min) one PIAT at the T-junction stopped the leading vehicle and the others turned back. Work in progress: see docs/51 for what the model does differently."
 wind = [0, 0]                # not stated in the sources reached (D: still)
 sun = {{ lat = 49.242, lon = -0.2765, date = "1944-06-06", time = "00:16", utc_offset_h = 2, north_deg = 0 }}
 # Light: the moon 99 % lit at 22-24 deg in the south, the sun 14-18 deg down (docs/43 §10.3, a
@@ -286,15 +289,22 @@ at = {fmt(at(BW, -6, 10))}
 # wire round the east post: radius 40 m from the east end, land side only (bearings 40-108, 122-210)
 def brg(b, r=40.0):
     return (BE[0] + r * math.sin(math.radians(b)), BE[1] + r * math.cos(math.radians(b)))
+# Glider 91 came to rest "nose in the wire" ([FOW] p. 35; docs/43 §10.5, C): the belt is broken where
+# its nose lies (E13, after the first run: a gap 6 m wide, D, centred on the bearing of the glider).
+G91B = math.degrees(math.atan2(G91[0] - BE[0], G91[1] - BE[1])) % 360
 for lo_, hi_ in ((40, 108), (122, 210)):
     bs = list(range(lo_, hi_, 17)) + [hi_]
     for a, c in zip(bs, bs[1:]):
+        gap = ""
+        if a <= G91B < c:
+            seg = 2 * 40.0 * math.sin(math.radians(c - a) / 2)
+            gap = f"gaps = [[{min(40.0 * math.radians(G91B - a), seg - 3.0):.1f}, 6]]   # glider 91's nose\n"
         w(f"""[[map.wire]]
 label = "wire round the east-bank post (D: place and kind)"
 kind = "concertina"
 from = {fmt(brg(a))}
 to = {fmt(brg(c))}
-""")
+{gap}""")
 
 exec(open(__file__.replace("gen.py", "forces.py")).read())
 open(OUT, "w").write("\n".join(out))
