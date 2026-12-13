@@ -1040,10 +1040,10 @@ assault and withdraw orders (§2.2; below). Still open, with designs:
   is `[[map.wire]] kind`); an overflight as a stimulus (aircraft heard and seen: no construct).
 - **Men placed off the map (K5's check-pack warning; K6 read seed 1's first frame)**. All slips
   of a file's tail, none meant: a body in `squad_file` placed with its head about as far from the
-  edge as the file is long, so the jitter of the formation puts its last one or two men 0-8 m
-  beyond it. In a run such a man stands outside for his first seconds (terrain reads clamp to
+  edge as the file is long, so the jitter of the formation puts its last one or two men up to
+  ~15 m beyond it. In a run such a man stands outside for his first seconds (terrain reads clamp to
   the edge) and walks on with his file. Corrected (K6): drill-squad-us, drill-squad-us-mixed,
-  drill-dawn-patrol, drill-fm-us (head 100 -> 110 m), drill-wire-cutters, drill-wire-bangalore,
+  drill-dawn-patrol, drill-fm-us (head 100 -> 125 m), drill-wire-cutters, drill-wire-bangalore,
   drill-mine-blunder (110 -> 115 m). Left to their owners: drill-mine-lane (T5's file under edit:
   the same +5 m), la-fiere (2. Zug at [30, 420] facing east, frontage 12: its headquarters 6-8 m
   west of the edge; `at = [40, 420]`, a calibrated battle, to be rerun by its owner), and the

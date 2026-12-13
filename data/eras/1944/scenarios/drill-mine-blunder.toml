@@ -34,11 +34,11 @@ side = "german"
 marked = false
 mines = [{ type = "S-mine 35", count = 100 }, { type = "Schu-mine 42", count = 100 }]
 
-# A US rifle squad in file, its head 35 m short of the field, moving through it.
+# A US rifle squad in file, its head 30 m short of the field, moving through it.
 [[force]]
 unit = "us_platoon"
 layout = "squad_file"
-at = [100, 110]
+at = [100, 115]              # K6: was 110, the file's tail began off the map (check-pack)
 facing = "north"
 quality = "trained"
 

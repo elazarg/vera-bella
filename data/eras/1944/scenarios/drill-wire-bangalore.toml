@@ -29,13 +29,13 @@ from = [0, 170]
 to = [200, 170]
 
 
-# A US rifle squad in file, its head 60 m short of the obstacle (the file runs 110 m back), and a field engineer of the
+# A US rifle squad in file, its head 55 m short of the obstacle (the file runs 110 m back), and a field engineer of the
 # battalion's attached engineers leading it (docs/20 §4: the engineer breaches, the squad
 # waits short of the obstacle and goes through the lane he shouts).
 [[force]]
 unit = "us_platoon"
 layout = "squad_file"
-at = [100, 110]
+at = [100, 115]              # K6: was 110, the file's tail began off the map (check-pack)
 facing = "north"
 quality = "trained"
 
@@ -50,7 +50,7 @@ fire_at_will = false
 role = "Engineer"
 weapon = "M1 rifle"
 spare = 88
-at = [100, 116]
+at = [100, 121]
 tools = { "Bangalore torpedo" = 1 }
 
 [outcome]

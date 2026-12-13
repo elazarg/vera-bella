@@ -25,7 +25,7 @@ height = "0.004 * y + 0.6 * sin(x / 110) * cos(y / 190)"
 [[force]]
 unit = "us_platoon"
 layout = "squad_file"
-at = [300, 100]
+at = [300, 125]              # K6: was 100, the file's tail began off the map (check-pack)
 facing = "north"
 
 # The exercise briefing: each order in force from its time (the squad leader passes each

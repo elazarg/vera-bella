@@ -71,7 +71,7 @@ width_m = 4
 [[force]]
 unit = "us_platoon"
 layout = "squad_file"
-at = [300, 100]
+at = [300, 125]              # K6: was 100, the file's tail began off the map (check-pack)
 facing = "north"
 
 [[force.timetable]]
