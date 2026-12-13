@@ -1,0 +1,196 @@
+# drill-supp-trial-pass: the CDEC suppression trials for passing rounds on the training field
+# (docs/50 §4; docs/42 §19.1). Two machine guns fire live bursts at a point 300 m in front of them
+# (support by fire on a place), in the dark, so that they fire at the place and not at men; pairs
+# of men in foxholes stand beside that point at stated lateral distances, facing the guns: the
+# rounds pass them at that miss distance (the trials: "rounds past or into the berm in front",
+# a target just in front of the man). An M1919A4 (.30-06 ball, 3.5 kJ: the M60's 7.62 mm NATO
+# is 3.5 kJ) with pairs at 6 and 30 m; an M2 HB (.50 ball, 16.8 kJ) with pairs at 25, 50 and
+# 100 m. Lanes 1,100 m apart (beyond the law's reach of a .50 round, ~230 m). The men carry
+# carbines, which do not reach the guns at 300 m (US doctrine's 250 m), so they do not fire
+# back. Read: the law's put-downs ("supp down" notes, one per man and event, renewals while
+# down included) per trigger pull of the lane's gun, against the share the trials put down at
+# that distance (x2, a pair). Only the suppression law (`SUPP_LAW`) gives these notes.
+# Format: docs/11.
+name = "drill-supp-trial-pass"
+order = 347
+title = "Suppression trial: machine-gun bursts passing at 6-100 m"
+subtitle = "CDEC 1975-78 set-up · men in foxholes · M1919A4 and M2 HB"
+section = "drill"
+group = "Suppression"
+summary = "Training field: machine-gun bursts striking 300 m out, passing pairs of men in foxholes at 6 and 30 m (.30) and 25, 50 and 100 m (.50); the share who go down per burst, against the 1970s field trials"
+light = "dark_night"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [2200, 700]
+cell_m = 10
+relief = 0.0
+
+[[force]]
+label = "Gun .30"
+side = "german"
+name = "Gun .30"
+echelon = "squad"
+at = [500, 100]
+facing = "north"
+posture = "prone"
+order = { task = "support_by_fire", pos = [500, 100], target = [500, 400] }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "M1919A4"
+spare = 6000
+at = [500, 100]
+
+[[force]]
+label = "Gun .50"
+side = "german"
+name = "Gun .50"
+echelon = "squad"
+at = [1600, 100]
+facing = "north"
+posture = "prone"
+order = { task = "support_by_fire", pos = [1600, 100], target = [1600, 400] }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "M2 HB"
+spare = 6000
+at = [1600, 100]
+
+[[force]]
+label = ".30 at 6 m"
+side = "us"
+name = ".30 at 6 m"
+echelon = "squad"
+at = [506, 400]
+facing = "south"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [506, 400], facing = "south", fire_at_will = false }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 0
+at = [506, 395]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 0
+at = [506, 405]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = ".30 at 30 m"
+side = "us"
+name = ".30 at 30 m"
+echelon = "squad"
+at = [470, 400]
+facing = "south"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [470, 400], facing = "south", fire_at_will = false }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 0
+at = [470, 395]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 0
+at = [470, 405]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = ".50 at 25 m"
+side = "us"
+name = ".50 at 25 m"
+echelon = "squad"
+at = [1625, 400]
+facing = "south"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [1625, 400], facing = "south", fire_at_will = false }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 0
+at = [1625, 395]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 0
+at = [1625, 405]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = ".50 at 50 m"
+side = "us"
+name = ".50 at 50 m"
+echelon = "squad"
+at = [1550, 400]
+facing = "south"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [1550, 400], facing = "south", fire_at_will = false }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 0
+at = [1550, 395]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 0
+at = [1550, 405]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = ".50 at 100 m"
+side = "us"
+name = ".50 at 100 m"
+echelon = "squad"
+at = [1700, 400]
+facing = "south"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.6, cohesion = 0.6 }
+posture = "standing"
+order = { task = "defend", pos = [1700, 400], facing = "south", fire_at_will = false }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 0
+at = [1700, 395]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 0
+at = [1700, 405]
+foxhole_cover_m = 0.0
+
+[outcome]
+kind = "exercise"
+attacker = "german"
+objective = [1050, 400]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -853,3 +853,91 @@ hi = 1.0
 source = "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 §19.1 (4)"
 grade = "A"
 role = "held_out"
+
+# ---- U3, docs/50 §4: the law for passing rounds on the training field (CDEC trials, docs/42 §19) ----
+# drill-supp-trial-pass: live bursts at a point 300 m out, pairs of men in foxholes beside it at a
+# stated lateral miss distance. The metric counts the law's put-downs of the pair ("supp down"
+# notes: one per man and event, a renewal while down included) per trigger pull of the lane's
+# gun: twice the share of men one event puts down at that distance. Written before the drill's
+# first run (U3, 2026-12-13). Fitted: the M60 and M2 trial distances are what the law was fitted
+# to (docs/50 §2); the drill tests the kernel's use of the law (the miss distance of rounds in
+# flight, one event per trigger pull, the hole and company factors), not the fit. The M1919A4's
+# .30-06 ball (3.5 kJ) stands for the M60's 7.62 mm NATO (3.5 kJ): the law reads only the energy.
+# Ends: the 7.62 mm MG's d50 of 3-10 m (docs/42 §19.4, one fit at 6 m) with ALLEN's slope 5.4;
+# the .50's two Table I columns (DAR 24 / 5 m, SUPEX 26 / 8 m) each read as a log curve through
+# its own d50 and d90, widened by 0.05 for sampling (~480 draws a pair).
+
+[[band]]
+scenario = "drill-supp-trial-pass"
+metric = "event_count"
+event = "note"
+text = "supp down"
+side = "defender"
+unit = ".30 at 6 m"
+per = { event = "shot", unit = "Gun .30" }
+label = "men of the pair put down per .30 MG burst passing at 6 m (2 x share)"
+lo = 0.74
+hi = 1.18
+source = "KUBALA p. 2-9 and ALLEN (Fort Sill symposium 1979, DTIC ADA081134): M60 P(S) = 0.5 at 6 m, 0.9 under 1 m (A = 89.556, B = 5.395); range of d50 3-10 m, docs/42 §19.4; P at 6 m 0.37-0.59"
+grade = "A"
+role = "fitted"
+
+[[band]]
+scenario = "drill-supp-trial-pass"
+metric = "event_count"
+event = "note"
+text = "supp down"
+side = "defender"
+unit = ".30 at 30 m"
+per = { event = "shot", unit = "Gun .30" }
+label = "men of the pair put down per .30 MG burst passing at 30 m (2 x share)"
+lo = 0.15
+hi = 0.60
+source = "ALLEN's M60 fit (DTIC ADA081134): P(S) 0.20 at 30 m (docs/42 §19.1 (3)); with d50 3-10 m, slope 5.4: 0.07-0.30"
+grade = "A"
+role = "fitted"
+
+[[band]]
+scenario = "drill-supp-trial-pass"
+metric = "event_count"
+event = "note"
+text = "supp down"
+side = "defender"
+unit = ".50 at 25 m"
+per = { event = "shot", unit = "Gun .50" }
+label = "men of the pair put down per .50 burst passing at 25 m (2 x share)"
+lo = 0.88
+hi = 1.12
+source = "BRYSON Table I p. III-C-23 (DTIC ADA081134), M2: P(S) = 0.5 at 24 (DAR), 26 m (SUPEX); 0.9 at 5, 8 m; curves through each column: 0.49-0.51 at 25 m, +-0.05"
+grade = "A"
+role = "fitted"
+
+[[band]]
+scenario = "drill-supp-trial-pass"
+metric = "event_count"
+event = "note"
+text = "supp down"
+side = "defender"
+unit = ".50 at 50 m"
+per = { event = "shot", unit = "Gun .50" }
+label = "men of the pair put down per .50 burst passing at 50 m (2 x share)"
+lo = 0.46
+hi = 0.72
+source = "BRYSON Table I (DTIC ADA081134), M2, curves through each column's d50 and d90: 0.28-0.31 at 50 m (ALLEN's fit 0.31), +-0.05"
+grade = "A"
+role = "fitted"
+
+[[band]]
+scenario = "drill-supp-trial-pass"
+metric = "event_count"
+event = "note"
+text = "supp down"
+side = "defender"
+unit = ".50 at 100 m"
+per = { event = "shot", unit = "Gun .50" }
+label = "men of the pair put down per .50 burst passing at 100 m (2 x share)"
+lo = 0.00
+hi = 0.38
+source = "BRYSON Table I (DTIC ADA081134), M2, curves through each column's d50 and d90: 0.04-0.14 at 100 m (ALLEN's fit 0.13), +0.05"
+grade = "A"
+role = "fitted"

@@ -33,7 +33,19 @@ use rb_core::data::{Grade, Param, Tunable, WeaponType};
 pub use rb_core::person::SUPP_LAW;
 
 /// The parameters of this module an era pack may override (`[params]`, rb-sim `pack`).
-pub fn tunables() -> Vec<&'static Tunable> { vec![&SUPP_LAW] }
+pub fn tunables() -> Vec<&'static Tunable> { vec![&SUPP_LAW, &SUPP_HOLD_DRAW, &SUPP_SHIELD] }
+
+/// Switch (docs/50 §8): with the law on, the hold of a burst is drawn from the distribution the
+/// trials measured for single shell bursts (MUELLER: gamma), not the fixed `HOLD_S`. Off: fixed.
+pub static SUPP_HOLD_DRAW: Tunable = Tunable::new("SUPP_HOLD_DRAW", 0.0, "1", Grade::T, "switch (docs/50 §8): the hold of a burst drawn from MUELLER's gamma (pooled 81/105/155 mm: mean 3.22 s, shape 1.91); 0 = HOLD_S fixed");
+/// Switch (docs/50 §8): with the law on, a man at his towed gun with the event in front of its
+/// shield has the parapet factor. Off: a gun's crew is reached as men in the open.
+pub static SUPP_SHIELD: Tunable = Tunable::new("SUPP_SHIELD", 0.0, "1", Grade::T, "switch (docs/50 §8): a towed gun's shield read as the trials' frontal parapet (PARAPET_K) for its crew, the event in front of the gun; 0 = men in the open");
+
+#[inline]
+pub fn hold_draw_on() -> bool { SUPP_HOLD_DRAW.v() > 0.5 }
+#[inline]
+pub fn shield_on() -> bool { SUPP_SHIELD.v() > 0.5 }
 
 /// Is the law on in this process?
 #[inline]
@@ -50,7 +62,10 @@ pub const BURST_K: Param = Param::new(1.883, "1", Grade::A, "slope of the log la
 
 // ---- Hold and factors ------------------------------------------------------------------------
 
-pub const HOLD_S: Param = Param::new(3.0, "s", Grade::B, "time down per event: ~3 s a round (gamma means 2.9-4.4 s; MUELLER via docs/42 §15 (e), §19.1 (2)); renewed by each event that puts him down");
+pub const HOLD_S: Param = Param::new(3.0, "s", Grade::B, "time down per event: measured for single shell bursts, not rounds (MUELLER & PIETSCH 1978, DTIC ADA061417, p. 81: gamma means 81 mm 3.17, 105 mm 2.94, 155 mm 4.41 s; men under overhead cover, bursts 10-20 s apart; docs/42 §19.6); for a passing round an extrapolation (D), as the 1960s target rule's 3.6 s (KUSHNICK p. 2-23); renewed by each event that puts him down");
+pub const BURST_HOLD_MEAN_S: Param = Param::new(3.22, "s", Grade::A, "mean time down after one shell burst, the three calibres pooled by sample (N 445, 348, 101: 3.17, 2.94, 4.41 s; MUELLER & PIETSCH 1978 p. 81, r / lambda of their gamma fits); no monotone growth with the shell (105 mm the shortest): not scaled by the cue (docs/50 §8)");
+pub const BURST_HOLD_SHAPE: Param = Param::new(1.91, "1", Grade::A, "shape of the gamma of the time down after one burst, pooled by sample (r 2.174, 1.374, 2.591; same source; 'a rough fit', long tails to 14-17 s)");
+pub const SHIELD_R_M: Param = Param::new(4.0, "m", Grade::D, "a man within this of his towed gun's centre is behind its shield (the posts are 1-3 m from it; atgun POST_REACH_M 2.5)");
 pub const PARAPET_K: Param = Param::new(0.38, "1", Grade::A, "a frontal-parapet hole against the trials' standard foxhole: 62 % less suppressed (SASE II, BRYSON p. III-C-15)");
 pub const PARAPET_MIN_M: Param = Param::new(0.3, "m", Grade::D, "a cut whose spoil parapet is at least this high counts as a parapet hole (trench, weapon pit); a foxhole's 0.15 m spoil is the trials' standard hole");
 pub const ALONE_K: Param = Param::new(1.8, "1", Grade::A, "a man alone against men in a group: 43-115 % more suppressed (SASE II), the middle");
@@ -116,6 +131,32 @@ pub fn p_down(cue: Cue, d_m: f64, s: Situation) -> f64 {
 /// A man put down at `t` stays down until the later of what he had and `t + HOLD_S`.
 pub fn hold_until(down_until: f64, t: f64) -> f64 { down_until.max(t + HOLD_S.v()) }
 
+/// The hold of one event, s: `HOLD_S`, or with `SUPP_HOLD_DRAW` a burst's hold drawn from the
+/// measured gamma (mean `BURST_HOLD_MEAN_S`, shape `BURST_HOLD_SHAPE`) with `rng`, a stream of
+/// its own (drawn from only then).
+pub fn hold_s(cue: Cue, rng: &mut rb_core::rng::Rng) -> f64 {
+    if hold_draw_on() && matches!(cue, Cue::Burst { .. }) {
+        let (k, mean) = (BURST_HOLD_SHAPE.v(), BURST_HOLD_MEAN_S.v());
+        gamma(k, rng) * mean / k
+    } else {
+        HOLD_S.v()
+    }
+}
+
+/// A gamma variate of shape `k` (>= 1) and scale 1 (Marsaglia & Tsang 2000).
+fn gamma(k: f64, rng: &mut rb_core::rng::Rng) -> f64 {
+    let d = k.max(1.0) - 1.0 / 3.0;
+    let c = 1.0 / (9.0 * d).sqrt();
+    for _ in 0..64 {
+        let x = rng.normal();
+        let v = (1.0 + c * x).powi(3);
+        if v <= 0.0 { continue }
+        let u = rng.f64();
+        if u.max(1e-300).ln() < 0.5 * x * x + d - d * v + d * v.ln() { return d * v }
+    }
+    d
+}
+
 /// Every number of the law, for `rb params` style listings and the ledger.
 pub fn params() -> Vec<(&'static str, Param)> {
     vec![
@@ -123,6 +164,7 @@ pub fn params() -> Vec<(&'static str, Param)> {
         ("BURST_R0_M", BURST_R0_M), ("BURST_R0_EXP", BURST_R0_EXP), ("BURST_K", BURST_K),
         ("HOLD_S", HOLD_S), ("PARAPET_K", PARAPET_K), ("PARAPET_MIN_M", PARAPET_MIN_M), ("ALONE_K", ALONE_K),
         ("ALONE_R_M", ALONE_R_M), ("BEHIND_K", BEHIND_K), ("P_MIN", P_MIN), ("REACH_MAX_M", REACH_MAX_M), ("GRENADE_FILLER_KG", GRENADE_FILLER_KG),
+        ("BURST_HOLD_MEAN_S", BURST_HOLD_MEAN_S), ("BURST_HOLD_SHAPE", BURST_HOLD_SHAPE), ("SHIELD_R_M", SHIELD_R_M),
     ]
 }
 
@@ -193,6 +235,21 @@ mod tests {
         assert_eq!(hold_until(-1e9, 10.0), 13.0);
         assert_eq!(hold_until(13.0, 11.0), 14.0);
         assert_eq!(hold_until(20.0, 11.0), 20.0);
+    }
+
+    /// The drawn hold of a burst (SUPP_HOLD_DRAW): the measured mean, the fixed hold for a pass,
+    /// and the fixed hold with the switch off.
+    #[test]
+    fn drawn_hold_has_the_measured_mean() {
+        let mut r = rb_core::rng::Rng::stream(7, &[1, 2]);
+        assert_eq!(hold_s(burst(2.18), &mut r), HOLD_S.v());
+        SUPP_HOLD_DRAW.set(1.0);
+        let n = 20000;
+        let m: f64 = (0..n).map(|_| hold_s(burst(2.18), &mut r)).sum::<f64>() / n as f64;
+        let pass_h = hold_s(pass(M60), &mut r);
+        SUPP_HOLD_DRAW.reset();
+        assert!((m - BURST_HOLD_MEAN_S.v()).abs() < 0.08, "mean {m}");
+        assert_eq!(pass_h, HOLD_S.v());
     }
 
     /// Extrapolations named in docs/50 §2 (grade D): what the law gives outside the trials.

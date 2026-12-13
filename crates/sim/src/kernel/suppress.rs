@@ -77,14 +77,27 @@ impl Sim {
         let alone = !self.w.persons.iter().enumerate().any(|(j, q)| j != i && q.side == p.side && q.can_act() && !q.is_casualty() && q.pos.dist_le(p.pos, r));
         let to_src = src - p.pos;
         let behind = to_src.len2() > 1e-6 && to_src.norm().dot(V2::from_angle(p.facing)) < 0.0;
-        let pd = law::p_down(cue, d, Situation { parapet, alone, behind });
+        // At his gun, the event in front of its shield (SUPP_SHIELD, docs/50 §8): the shield is
+        // frontal cover between him and the fire, as the trials' parapet.
+        let shield = law::shield_on() && super::atgun::gun_of(&self.w, p.id).is_some_and(|g| {
+            let pl = self.w.platform(g);
+            p.pos.dist(pl.pos) <= law::SHIELD_R_M.v() && (src - pl.pos).len2() > 1e-6 && (src - pl.pos).norm().dot(V2::from_angle(pl.heading)) > 0.0
+        });
+        let pd = law::p_down(cue, d, Situation { parapet: parapet || shield, alone, behind });
         if pd <= 0.0 { return }
         let key = src.x.to_bits() ^ src.y.to_bits().rotate_left(32);
         let u = self.rng(&[tag::NERVE, SUPP_TAG, self.w.tick, i as u64, key]).f64();
         if u < pd {
+            // (the drawn hold, SUPP_HOLD_DRAW: a stream of its own, drawn from only then)
+            let mut hr = self.rng(&[tag::NERVE, SUPP_TAG ^ 0x484F_4C44, self.w.tick, i as u64, key]);
+            let hold = law::hold_s(cue, &mut hr);
             let n = &mut self.w.persons[i].nerve;
-            n.down_until = law::hold_until(n.down_until, t);
+            n.down_until = n.down_until.max(t + hold);
             n.down_bearing = (to_src.len2() > 1e-6).then(|| to_src.angle());
+            // One mark per man put down (renewals included) in the run's record (docs/50 §5, for
+            // T: the trials' drills read shares of events from it): with the law on only.
+            let who = self.w.persons[i].id;
+            self.w.log.push(rb_core::events::Event::Note { t, who: Some(who), text: if matches!(cue, Cue::Pass { .. }) { "supp down: pass".into() } else { "supp down: burst".into() } });
         }
     }
 }
