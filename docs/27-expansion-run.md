@@ -1295,6 +1295,9 @@ half hours.
   the test run compiles, rejects it, so no test could run at any commit since. Found by the
   baseline test run at the start of this resumption (job 6232, 27 s); the exports now keep
   their plain names only in the WebAssembly build. The test run at `e91d170` is in the queue.
+- **15:12, the test run at `e91d170`** (job 6238, 3.4 minutes): every crate builds and all tests
+  pass but one, `grenades_help_the_pair` (crates/sim/tests/cqb.rs), which was failing on
+  12 December before that day's work (§8). It is I6's first task.
 
 **The plan for the remaining hours** (the log below says what happened):
 
