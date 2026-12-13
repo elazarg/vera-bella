@@ -30,27 +30,31 @@ no code is keyed on a scenario's name.)
 |---|---:|
 | general | 80 |
 | sourced | 133 |
-| queued | 53 |
-| suspect | 40 |
-| **total** | **306** |
+| queued | 54 |
+| suspect | 41 |
+| **total** | **308** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 93 of 306.)
+Queued and suspect together: 95 of 308.)
 
-The ten rows most likely to be overfit (ID links to the row below):
+The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
+2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
 
 | # | Row | Why it is suspect | What would settle it |
 |---|---|---|---|
-| 1 | G3 `range_err_sd` 0.15 (Sho't Kal) | moved from the general 0.11 against the Valley's own range band (docs/24 §5); the source says "fitted" | the same range error on a second tank battle in open ground (a 1944 desert or plains case, or the 1973 Sinai), or a ranging-accuracy source for eye estimates at 1.5-2.5 km |
-| 2 | T1 Israel `ap_min_p` 0.65 | fitted 0.3→0.5→0.65→0.55→0.6→0.55→0.65 against the Valley kill-range and exchange bands (docs/24 §5-6) | one opening rule (judged first-round chance) for every army, its value from gunnery manuals; measured on the 1944 tank battles with the panel |
-| 3 | T6 Israel `shelled_armour_m` 800 | fitted 1000→600→800 against the Valley bands (docs/24 §6) | the panel with the rule on in Singling and Kommerscheidt; any account of when crews went back up |
-| 4 | N1 `ROUT_ON` 0.9 (napoleonic, 1863) | tuned to Maida's bands; 1863 copies it without a test | Quatre Bras, Hougoumont and Little Round Top with 0.95 (the 1944 value) on the panel |
-| 5 | N3 `FALLBACK_ON/OFF` 0.9/0.75 (1863) | tuned on Little Round Top's fitting seeds; "not yet tested on a second action" (pack.toml) | a second 1863 action; or a general mechanism (men in cover under long fire at 40-100 m) that makes 1944 and 1863 agree on one threshold |
-| 6 | C1 Confederate `ordinary_m_s` 0.6 (T) | the pace measured in the model so the frame does not run ahead of the men up the slope (docs/25 §6 r6): a workaround for a missing general mechanism (the close-order frame ignores slope) | make the frame's pace follow the ground (as men's walking does); then the drill-book 1.07 m/s |
-| 7 | N8 `STRESS_ENEMY_CLOSE_RATE` 0.005 | general constant set for Brécourt's German nerve (docs/23 §2) | the panel: the other close-assault battles (Lanzerath, Hougoumont, Kommerscheidt, raid-1916) with the value halved and doubled |
-| 8 | N4/N5 `CO_DOWN_SHOCK`, `CO_PIN_K` | general close-order nerve constants tuned to the Maida bands | Quatre Bras, Hougoumont and Little Round Top, which were not used to tune them, on the panel |
-| 9 | S7 Valley disengagement end rule (540 s, 30 Syrian KO) | the end condition shares its threshold with the loss band it is judged by (docs/24 baseline table) | an end rule from the attacker's own nerve (losses seen, momentum), as other battles end |
-| 10 | I1-I6 1944 US/German infantry numbers (opening range 300/200 m, rifle interval 2-4/3-5 s, react range 300/400 m, base of fire 250/400 m, flank gain 0.7/0.5) | differ between the two armies as "estimate", grade D, no source for the difference; the 1944 battles were calibrated with them | FM 7-10 / FM 21-100 and H.Dv. 130/2a figures; else one value for both armies and the 1944 panel before and after |
+| 1 | N4/N5 `CO_DOWN_SHOCK`, `CO_PIN_K`, with N1 `ROUT_ON` 0.9 (napoleonic, 1863) | tuned to the Maida bands under the flat friend-hearing law (every fall within 20 m perceived); with `HEAR_MOVE` on (509f682) Maida falls from 8 of 8 to 5 of 8 (melee 0 -> 0.25, British K+W 0.105 -> 0.18, ratio 6.5 -> 3.8; docs/57 §2): the fit did not survive a general change of perception | a formed body perceives the falls of its adjacent files and ranks by touch and sight whatever the noise (a perception rule, not a number); then Maida, Quatre Bras, the square drill and Little Round Top on the panel with these constants as they are |
+| 2 | G3 `range_err_sd` 0.15 (Sho't Kal) | moved from the general 0.11 against the Valley's own range band (docs/24 §5); the source says "fitted" | the same range error on a second tank battle in open ground, or a ranging-accuracy source for eye estimates at 1.5-2.5 km |
+| 3 | T1/W11 Israel `ap_min_p` 0.65 | fitted 0.3->0.5->0.65->0.55->0.6->0.55->0.65 on the Valley (`fit_on`, D4); carried by `parent` into the 1982 and 1991 doctrines, whose held-out battles (Darwin Hill, 73 Easting 0 of 5) read it | one opening rule (judged first-round chance) for every army from gunnery manuals; the panel on the 1944 tank battles |
+| 4 | G8 1944 `us.tank.ap_range_m` 1,400 m | `fit_on = ["?"]`, in fact singling-lite ("the ridge tank never fired", docs/14 §7; T4 docs/38 §15.2); taken through `parent` by the German, 1940 Finnish and Soviet and 1944-british doctrines: one fit sets the opening range of every tank in five packs | the US and German manuals' opening ranges (docs/13 §2.4 gives 600-1,000 m); the 1944 tank battles and Bénouville's junction with it |
+| 5 | T6 Israel `shelled_armour_m` 800 | fitted 1000->600->800 against the Valley bands (docs/24 §6); its bands now `fitted` (T4) | the panel with the rule on in Singling and Kommerscheidt; any account of when crews went back up |
+| 6 | N3 `FALLBACK_ON/OFF` 0.9/0.75 (1863) | tuned on Little Round Top's fitting seeds; T4 (docs/38 §15.2) moved every Little Round Top band to `fitted` because of it: 1863 has no held-out band left | a second 1863 action, held out; or a general mechanism (men in cover under long fire at 40-100 m) that makes 1944 and 1863 agree on one threshold |
+| 7 | C1/W12 Confederate `ordinary_m_s` 0.6 (T) | the pace measured in the model so the frame does not run ahead of the men up the slope; `fit_on` Little Round Top, carried to the 1879 Zulu doctrine (W12) | the frame's pace following the ground as men's walking does; then the drill-book 1.07 m/s |
+| 8 | M2 the classical ridges' 240 s clock (`after_s`, `limit_s`) | a scenario knob that fitted the old contact rule: with `BODY_UNDERFOOT` and `CO_CONTACT_HOLD` on (bb17af4) both ridges end on the clock in 4 of 4 with nobody broken (docs/57 §3) | the cap at 900 s (the break comes at 391-567 s); docs/29 §9.5's "a minute and a half to two minutes" replaced by what the sources say ("long and stubborn", no figure) |
+| 9 | N8 `STRESS_ENEMY_CLOSE_RATE` 0.005 | general constant set for Brécourt's German nerve (docs/23 §2); Brécourt meets 0 of 5 at 9d36863 | the panel: the other close-assault battles with the value halved and doubled |
+| 10 | S7 Valley disengagement end rule (540 s, 30 Syrian KO) | the end condition shares its threshold with the loss band it is judged by (docs/24 baseline table) | an end rule from the attacker's own nerve (losses seen, momentum), as other battles end |
+
+Left the list since the last update: I1-I5 (the 1944 infantry numbers: one value for both armies,
+general, I2's panel); N4/N5 and N1 are merged into #1 with the new evidence.
 
 ## 2. How to append a row
 
@@ -650,6 +654,42 @@ Pack `390bc` on `classical`; every value set from sources before the first run, 
 | P8 | `suppress::GRENADE_FILLER_KG` 0.06 kg (also a munition with no filling in its data, e.g. the 1916 18-pdr); `P_MIN` 0.02, `REACH_MAX_M` 250 m (numerical search bounds) | one value each | C / T | TM 9-1900 (Mk II 57 g, Mills ~71 g; from memory) / numerical | none | with P1 | sourced (acts only with P1); the 18-pdr's filling should be data (1916 weapons owner) |
 | P9 | 1944 `validation.toml` bands of `drill-supp-trial-105` (3, fitted) and `drill-supp-volume-105` (4, held out) | — | A | BRYSON Tables I and II | the trials | 1944 | sourced |
 | P10 | rb-sim `kernel/suppress.rs`: a man aboard an armoured vehicle with his hatch shut is reached by no event (head out: as the trials' man) | rule | D | BRYSON p. III-C-10 ("reasoned suppression": cover taken from perceived physical danger); the trials had no vehicles | none | with P1 | sourced (acts only with P1, off in every pack) |
+
+### 8p. Generalisation pass 2 (G5, 2026-12-13; docs/57)
+
+**The count, then and now** (every row read by the rule of `tools/ledger`: the state is the
+first word of the last cell; the §1 tables of the day were behind the rows):
+
+| When | Rows | queued | suspect | queued + suspect |
+|---|---:|---:|---:|---:|
+| a4a10fd, 12 Dec 00:00 (before the night's agents) | 205 | 48 | 29 | 48 + 29 |
+| 1e4a04f, 13 Dec 14:57 (the run resumed) | 240 | 50 | 31 | 50 + 31 |
+| this commit (13 Dec, after this pass) | 310 | 54 | 41 | 54 + 41 (+2 rows with no state word: N27, N29, on in classical only, queued by their own text) |
+
+**What today's agents did to it** (since 1e4a04f): 70 rows added (8 general, 41 sourced, 11 queued, 10 suspect); state changes:
+N27 queued -> (none); N29 queued -> (none); H1 queued -> sourced; H2 queued -> sourced; H3 queued -> sourced; H4 queued -> sourced; H14 queued -> sourced. By agent: O2 resolved five queued rows to sourced (H1-H4 the hearing switches and canopy
+light, H14 the weather keys: measured on one commit, docs/37 §9.5) and added two sourced (H15,
+H16); D4 added W11-W13 suspect (fits written with `fit_on`: the Israeli `ap_min_p`, the
+Confederate pace, the napoleonic `cover_losses`), W14 sourced, W15 general; I6 added I28, I32,
+I34 queued and I29-I31, I33 general; X2 E1-E9 (seven sourced, two general); C2 L1-L5 queued, L6
+general, L7 sourced; E13 and E16 B1-B14 (eleven sourced, B7, B9, B11 suspect); E15 R1-R8 (R1,
+R2, R6 suspect, R4 queued); E14 P1-P6 sourced; U2 P1-P10 (SUPP_LAW queued, the rest sourced;
+**its IDs P1-P6 collide with E14's**: one of the two should renumber, the counting tool does not
+see the collision); N3 left N27 and N29 without a state word (they read "on in classical ...":
+queued by the rule of §2, on in one pack, built on the ridge). This pass adds M1 (queued) and M2
+(suspect).
+
+**What the count says.** Queued and suspect rows went from 50 + 31 to 54 + 41 today while
+the ledger grew by 70 rows: the count of overfit candidates **rose**, by the new packs'
+unsourced numbers (R1, R2, R6, B7, B9, B11), the fits that were named for the first time (W11-W13:
+not new fits, old ones now written down) and the rules that landed off (L1-L5, I28, I32, I34,
+SUPP_LAW). Five queued rows were resolved (O2's), none by turning a queued rule on everywhere.
+The share of rows queued or suspect went from 50+31 of 240 to 54+41 of 310.
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| M1 | rb-senses `VEHICLE_LOST_IN_OBSCURANT` (switch, `platform_senses`): a vehicle keeps a target in view only while a sight still finds it through smoke, fog or the night edge | 0 (off) | T (a switch) | docs/37 §9.7 (O2) | O2's smoke drill; measured here on Kommerscheidt, Singling, La Fière, Lanzerath, Brécourt (4 seeds) and the Valley (2): no band changes status in 28; La Fière first-round range 155 -> 113 m, the Valley's nearest perforation 601 -> 283 m, Singling US mediums lost 2.25 -> 3.50 (docs/57 §5) | off in every pack | queued (G5: switch it on; owner the senses stream) |
+| M2 | `ridge-open.toml`, `ridge-outcrop.toml` `[gallery] limit_s` 240 and `[[outcome.end]] after_s` 240 | 240 s | D | the gallery window (docs/research/thyrea/protocol.md: "reuse the drill's 240-second gallery window") | fitted in effect to the old contact rule (breaks at 193-231 s); with bb17af4 both ridges end on the clock in 4 of 4 (docs/57 §3) | both ridges | suspect (G5: the cap at 900 s; the classical stream's file) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
