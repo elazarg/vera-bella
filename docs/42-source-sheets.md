@@ -55,6 +55,7 @@ what the pack has now, and the sheet says what source would settle it.
 29. Sights and ranging by riflemen under stress (agent B5)
 30. Surprise: sentries, waking, the alarm, the challenge, recognition by day (agent O3)
 31. Fire control in open order: named rates, the fire order, holding fire (agent I7)
+33. A formed body under missiles it cannot answer: losses, time and what breaks it (agent N4)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -4285,6 +4286,132 @@ kept):
   assault element moves is C (IDR ¶255 for the attacker's own halt; FM 7-10 1944 for the base of
   fire keeping the enemy down until the assault arrives, docs/31 §8).
 
+
+## 33. A formed body under missiles it cannot answer: losses, time and what breaks it (agent N4)
+
+**For the mechanism** (N4, docs/41 §14: when a formed body breaks). The rule of a close-order
+body's nerve under missiles (javelins, arrows, round shot, skirmishers' musketry) that it cannot
+answer or close with: how much a body bears, for how long, and what finally turns it. Cases
+already in the repo are cited, not repeated: Lechaeum (docs/43 §8), Agincourt (docs/43 §2),
+Rorke's Drift (docs/43 §1), the culmination studies (§6), the pursuit (§23). Read by a sub-agent
+(Thucydides, du Picq, Mercer, the *Waterloo Letters*, Kincaid as OCR or plain text; Plutarch and
+Dio through a summarising fetch); the Xenophon quotations through docs/43 §8.
+
+**Key result: no source gives a loss share at which a body under unanswerable missiles breaks,
+and no case breaks within minutes from missiles alone.** The shares borne run from about 20 % to
+about 65 %, over 1.5 to 8 hours: the Lechaeum mora broke after roughly 17-25 % killed (estimate)
+and 3-5 h; the Spartans on Sphacteria gave ground after "many" were wounded and held a strong
+point "most of the day"; the Romans at Carrhae stood about six hours without breaking; the 27th
+Foot at Waterloo lost about two-thirds in square and did not break. The primary texts name the
+same triggers: (1) being *unable to harm* the enemy (Lechaeum, Sphacteria, in so many words);
+(2) a **new threat that can close**: hoplites advancing (Lechaeum), men in the rear (Sphacteria);
+(3) the loss of the best men, those who sally or lead; (4) the senses taken away: dust, noise,
+commands unheard; (5) no end in sight, fresh arrows always arriving (Carrhae). Steadiness rests
+on officers and sergeants physically keeping the ranks closed (Mercer). Du Picq: a man takes a
+fixed *dose* of fear, which modern fire delivers faster: a rate argument, not a share.
+
+### 33.1 The cases
+
+| case | body, depth, training | missile; could the enemy close? | time under it before the break (or not broken) | losses borne | what broke it (per source) | source | grade |
+|---|---|---|---|---|---|---|---|
+| Lechaeum 390 BC | Spartan mora, ~600 hoplites, elite citizen troops; the youngest year-classes sallied | peltasts' javelins on the unshielded side; the peltasts could not close and did not try; Athenian hoplites came on at the end | ~3-5 h, midday to late afternoon (Konecny's estimate) | 250 killed in all (0.38-0.50 of 500-600); before the break ~100-150 (0.17-0.25, estimate); wounded carried off by the shield-bearers, number not given | "suffering and being slain, while unable to inflict any harm themselves, and, besides this, seeing the Athenian hoplites also coming against them"; the sallies cost "the best men" | Xen. *Hell.* 4.5.11-17 (Brownson) via docs/43 §8.5-8.6; Konecny 2014 | A (text) / D (time, losses before the break) |
+| Sphacteria 425 BC | 420 hoplites (Spartiates and perioeci) and Helots, drafted by lot from all the companies | arrows, darts, stones, slings from ~800 archers, ~800 peltasts and armed rowers on the flanks and rear; the light troops would not stand; the Athenian hoplites stayed "stationary" | open ground "some little while", then the fort at the island's end "most of the day"; surrendered late in the day | killed 128 (420 - 292), ~30 of them at the outpost at dawn: ~98 of ~390 (0.25) in the missile phase and at the fort, and "many" wounded; 292 surrendered (~120 Spartiates) | gave ground blinded by dust, commands unheard, "helpless for offence", "many had been already wounded"; at the last the Messenians on the heights behind them, hunger, exhaustion: surrender, not rout | Thuc. 4.31-4.38 (Crawley, Gutenberg 7142) | A |
+| Carrhae 53 BC, first day | 7 legions and horse (strength from memory); close order, shields locked | horse archers resupplied with arrows by camels; cataphracts charged whoever spread out; the Roman light troops driven in | noon to nightfall, ~6-8 h; **not broken that day**; withdrew by night | Publius' sortie (1,300 horse, 8 cohorts) destroyed; the main body's loss for the day not given | Crassus "began to lose heart" seeing the arrows would not run out; Publius' head "shattered and unstrung the spirits of the Romans" (26.4) | Plut. *Crassus* 24-31 (Perrin); Dio 40.21-24 (Cary), through a summarising fetch | A (texts) / C (size) |
+| Waterloo, 27th (Inniskilling) | ~698-747 men in one square at the crossroads; veterans | French skirmishers (and guns, per Hamilton-Williams) after La Haye Sainte fell; the square could fire a face but the skirmishers knelt; cavalry or column could close | ~18:00-18:30 to the general advance ~20:00: ~1.5-2 h (derived); **not broken** | 105 killed, 373 wounded = 478 (0.64-0.68); Siborne: "in a few minutes it lost more than half its numbers" | did not break; Kincaid ~19:00: "lying literally dead, in square" | Siborne (ed.) *Waterloo Letters* (1891) pp. 390-391; Kincaid (1830) p. 342; losses Smith *Data Book* p. 543 via a summary | A (Kincaid) / B / C (numbers) |
+| Waterloo, 40th Foot | ~720 rank and file, in line and column behind the Wavre road | tirailleurs lying across the road, and guns | all afternoon; not broken | 13 officers and 180 men killed and wounded (~0.27); one round shot put "more than twenty-five men" hors de combat | did not break | Stretton, *Waterloo Letters* no. 177, pp. 400-401 | A |
+| Waterloo, 30th/73rd (Halkett) | two battalions reduced at Quatre Bras into one square | guns brought close, cavalry threatening | "nearly the whole of the day" in square | not given | "thrown into some confusion, but the Enemy retiring at the moment, it was brought into order again" | Halkett, *Waterloo Letters* no. 135, pp. 318-320 | A |
+| Waterloo, Brunswick squares by Mercer's troop | young conscripts who had "fled panicstricken" the day before | round shot; cavalry closing | the afternoon; not broken | "falling fast", "great gaps" | held because "the officers and sergeants" kept the squares closed | Mercer, *Journal* (1870) I pp. 312-313 | A |
+| Agincourt 1415, the French vanguard | dismounted men-at-arms, deep, packed | longbow; the archers could close and at the end did | half an hour to 2-3 h; "went forward a little, then made a little retreat" | arrows wounded limbs and faces, maddened the horses | the press, the mud and the melee, not the arrows alone | docs/43 §2 | A/B there |
+| Rorke's Drift 1879 (the Zulu under fire) | amabutho, ~3,000-4,000 | Martini-Henry fire, answered in part by ~100 Zulu guns | ~16:30 to 04:00 with lulls; withdrew at dawn, did not rout | 351-600 dead (~0.09-0.20) | withdrew; no source gives the cause | docs/43 §1.6 | A/B there |
+| Wagram 1809, Macdonald's column (du Picq's reading) | 22,000 in a closed column of deployed battalions | artillery and musketry on the advance | — | "Seven out of twenty-two ... may have been hit"; 1,500-3,000 reached the position | ~12,000 "had lain down on the road" | du Picq, *Battle Studies* (Gutenberg 7294), Part II | A (claim) / D (his numbers) |
+
+### 33.2 What the record says on each question
+
+**(a) Losses borne before breaking, share and time.** Ancient bodies that broke under missiles:
+Lechaeum ~17-25 % killed before the break (estimate), 42 % with the flight, over ~3-5 h;
+Sphacteria ~25 % killed in the missile phase and at the fort over most of a day, ending in
+surrender. Killed is the only count in both; the wounded are "many". Bodies that did not break:
+Carrhae ~6-8 h (loss not stated); the 27th 64-68 % killed and wounded in ~1.5-2 h; the 40th 27 %
+over the afternoon. The spread (~20 % to ~65 %) shows a cumulative share does not set the break
+(as §6: Clark, "gross oversimplification"; defending battalions withdrawn at 37-69 %). **Time:
+1.5-8 h in every case; no case breaks within minutes from missiles alone.**
+
+**(b) Wounds seen to kill against light wounds.** Thucydides: "darts had broken off in the armour
+of the wounded"; Plutarch: men "break them off in their wounds", "died no easy nor even speedy
+death"; Dio: the arrows "rendered many useless for battle". At Lechaeum the wounded left the rank,
+carried off. The texts stress lingering, crippling wounds and the endlessness of it; the Spartan
+prisoner's remark (the arrow cannot "tell men of honour from the rest") shows the selection was
+seen as random. **Not sourced**: a share of light against mortal arrow or javelin wounds, and any
+measure of the effect on his neighbours of a man hit who keeps his rank (for firearms §5: 23 %
+"light", returned to duty, Bougainville).
+
+**(c) Can the enemy close?** Where he cannot, bodies bear for hours (Carrhae, until the
+cataphracts threatened whoever spread out; Lechaeum, 3-5 h of sallies). In both Greek breaks the
+trigger named is a threat that *can* close: "seeing the Athenian hoplites also coming against
+them" (Lechaeum); the Messenians on the heights behind ("attacked in front and behind, began to
+give way", Sphacteria). Being unable to answer is named as a cause beside it ("unable to inflict
+any harm themselves"; "helpless for offence"); du Picq's modern form: "The Frenchman wants to
+fight, to return blow for blow. If he is not allowed to, this is what happens" (Wagram). **No
+number separates the two (A as a rule; no rate).**
+
+**(d) Training, officers, file closers.** Mercer (A): the Brunswick boys who had fled the day
+before held in square under round shot because "officers and sergeants ... pushing their men
+together, and sometimes thumping them" kept the squares closed. Halkett: the 30th/73rd "thrown into
+some confusion" by guns and re-ordered when the enemy drew off. Elite bodies broke all the same
+(Lechaeum, Sphacteria, the best-trained of the age); the sallies spent "the best men" first and
+the mora grew "fewer and fainter of heart". **No numeric effect of training is sourced.**
+
+**(e) Loss rate against loss so far.** Du Picq (B, a claim): "Man is capable of but a given
+quantity of fear. To-day one must swallow in five minutes the dose that one took in an hour in
+Turenne's day": a cumulative dose delivered at a faster rate. Against a break on rate (A): the
+27th's "more than half ... in a few minutes" and the 40th's 25 men to one round shot, neither
+broken; Clark (§6): a battalion that took half its losses within 24 h "may be able to continue the
+attack after a few hours". **No source shows a body breaking on rate rather than share; the
+record leans the other way (Lechaeum and Sphacteria broke after hours, on a trigger). Not sourced
+as a rule.**
+
+**(f) Men in ranks suppressed by fire that does not hit** (for docs/50). The one number is du
+Picq's estimate for Macdonald's column: of 22,000 about 7,000 hit and about 12,000 "had lain down
+on the road, had played dummy" (about 55 % of a closed column dropping out unhit; "one-half of the
+men drop out on the way"): an estimate in an argument, D as a number, and it is men leaving an
+advance, not men pinned in a standing body. Lying down at Waterloo was ordered (the Guards "ordered
+to lie down", the Royal Scots "form line and lie down", the 92nd "lie down under cover in the
+ditch", Somerset's cavalry, *Waterloo Letters* pp. 37, 254, 369-383). **No count of men in ranks
+going to ground unordered under fire was found**; §19's pinning trials are of men in foxholes.
+
+### 33.3 Quotations
+
+- Xenophon, *Hell.* 4.5.16-17 (Brownson, via docs/43 §8): "the Lacedaemonians themselves kept continually becoming fewer and fainter of heart, while their enemies were becoming bolder"; "being now desperate, because they were suffering and being slain, while unable to inflict any harm themselves, and, besides this, seeing the Athenian hoplites also coming against them, took to flight."
+- Thucydides 4.34 (Crawley): "their caps would not keep out the arrows, darts had broken off in the armour of the wounded, while they themselves were helpless for offence, being prevented from using their eyes to see what was before them, and unable to hear the words of command for the hubbub raised by the enemy".
+- Thucydides 4.35: "At last, after many had been already wounded in the confined space in which they were fighting, they formed in close order and retired on the fort"; "For a long time, indeed for most of the day, both sides held out against all the torments of the battle, thirst, and sun".
+- Thucydides 4.36: "being now attacked in front and behind, began to give way, and overcome by the odds against them and exhausted from want of food, retreated."
+- Thucydides 4.38: "four hundred and twenty heavy infantry had passed over; three hundred all but eight were taken alive to Athens; the rest were killed ... The Athenian loss was small, the battle not having been fought at close quarters."
+- Thucydides 4.40: the arrow "would be worth a great deal if it could tell men of honour from the rest".
+- Plutarch, *Crassus* 24.6, 25.1, 25.5-6 (Perrin; summarising fetch): "if they kept their ranks, they were wounded in great numbers"; "Crassus, seeing no end to this, began to lose heart".
+- Mercer, *Journal* (1870) I pp. 312-313: "The Brunswickers were falling fast — the shot every moment making great gaps in their squares, which the officers and sergeants were actively employed in filling up by pushing their men together, and sometimes thumping them ere they could make them move ... There they stood, with recovered arms, like so many logs".
+- Siborne (ed.), *Waterloo Letters* p. 391: the French skirmishers "opened such a close and deadly fire on the Regiment, that in a few minutes it lost more than half its numbers."
+- Kincaid (1830) p. 342: "The twenty-seventh regiment were lying literally dead, in square, a few yards behind us."
+- Stretton, *Waterloo Letters* p. 401: a round shot "striking his Company on the left flank, put hors de combat more than twenty-five men."
+- Halkett, *Waterloo Letters* p. 320: "The fire of some of these Guns on the Square of the 30th and 73rd was at one time so destructive, that it was thrown into some confusion, but the Enemy retiring at the moment, it was brought into order again."
+- du Picq, *Battle Studies*: "Man is capable of but a given quantity of fear. To-day one must swallow in five minutes the dose that one took in an hour in Turenne's day"; (Wagram) "Seven out of twenty-two, a third, an enormous proportion may have been hit. What became of the twelve thousand unaccounted for? They had lain down on the road, had played dummy in order not to go on to the end"; "in ancient conflicts, demoralization and flight began in the rear ranks."
+
+### 33.4 What could not be sourced
+
+- Not read (anything known of them is memory and not used): Keegan, *The Face of Battle*; Muir 1998; Nosworthy; Hughes, *Firepower*; Sabin 2000; Goldsworthy 1996; Lendon; Hanson; Dupuy 1987; Rowland 2006 (only his 1989 and 1999 papers, §20).
+- Losses before the break from a primary text (Lechaeum's killed before the hill, Sphacteria's wounded): killed totals only.
+- The 27th's numbers (478 of 698-747) through a summary of Smith 1998, not read in Smith; its time in square derived; Siborne (musketry) and Hamilton-Williams (artillery at 300 yd) disagree on the fire.
+- Carrhae: the main body's loss on the first day; the army's strength.
+- Not found in any text: a share of light against mortal javelin or arrow wounds; a measure of the effect of men hit but standing on their neighbours; a body breaking on loss rate rather than share; a count of men in ranks going to ground unordered under fire (other than du Picq's estimate).
+- Fox: no ACW regiment standing under artillery it could not answer was extracted (§6's Fox rows are assaults).
+
+### 33.5 What the model takes from it (docs/41 §14)
+
+The rule `CO_BREAK_CLOSING`: a man in the ranks breaks (beyond being shaken) only on a threat
+that can close with him now (an enemy on foot within the close-assault distance, the evidence of
+being rushed, horsemen, an enemy on his flank or in his rear, his neighbours fleeing): (c), A as a
+rule from Xenophon 4.5.17 and Thucydides 4.36, with Carrhae and the Waterloo squares as bodies
+that bore hours of loss without one. It adds no number. Not taken, for want of a source: a light
+wound counted apart from a man seen to fall (b), steadiness per army (d), a rate law (e).
 
 ## Notes
 
