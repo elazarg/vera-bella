@@ -1880,6 +1880,60 @@ EVANS-W); suppression-to-pin thresholds and stress (docs/10); cue kinds (docs/06
 - German H.Dv. 130/2a, H.Dv. 73 (Niederhalten): archive.org full-text search gave only Bundeswehr manuals. FM 7-10 1942 and FM 23-45 not read (FM 7-10 1944 and FM 23-55 1945 read instead). Small Arms Training Pam. 7 Pt. II (rates for the Vickers): not read.
 - JANUS/CASTFOREM near-miss radii documentation: not searched (time); ALLEN's model survey (AMSWAG, DYNTACS, CARMONETTE, NWC) stands in for 1970s model inputs.
 
+### 19.6 How long a man stays down; shields; ranks; habituation (agent U3, 13 December)
+
+Read for the suppression law's hold (docs/50 §8). **The finding corrects 19.1 (2) and docs/42
+§15 (e): MUELLER's ~3 s was measured after single shell bursts (81, 105, 155 mm), not after
+passing rounds.** No measured time down after a passing round was found.
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| Time down after one burst, 81 mm | mean 3.17 (0-16.15) | s | N 445; gamma lambda 0.686, r 2.174 (mean r/lambda, computed here) | A | MUELLER-P p. 81 |
+| same, 105 mm | mean 2.94 (0-13.7) | s | N 348; lambda 0.468, r 1.374 | A | MUELLER-P p. 81 |
+| same, 155 mm | mean 4.41 (0-16.75) | s | N 101; lambda 0.587, r 2.591 | A | MUELLER-P p. 81 |
+| pooled by sample (computed here) | mean 3.22, shape 1.91 | s, 1 | the three above | A | — |
+| Growth with the shell | none monotone (105 mm the shortest); "we know of no evidence" that a more lethal weapon takes longer to recover from | — | | A (data) / B (review) | MUELLER-P; SYMP (Horrigan section) |
+| Neutralisation and the number of rounds | "correlated with the number of rounds fired rather than their lethality" | — | British OR, 1944 (AORG Report 179, as summarised) | C | BRITART |
+| Duration data in 1975 | "There is no data available, either qualitative or quantitative, on the duration of suppression"; models use "a constant duration of suppression of 10 - 60 seconds" | — | expert panel | D | ADHOC p. 87 |
+| Model inputs | AMSWAG 15 s (men), 10 s (vehicles); NWC 1-3 intervals of 5-10 s; DIVLEV (artillery against a battery) "total suppression during period of attack and subsequent 15 min" (30 min on later attacks within 5 h) | s, min | inputs, "best estimates" | D | SYMP; ADHOC App. D |
+| Recovery after a bombardment lifts (WW II, abstracts) | Il Casone 1944: effect "disappeared after 3 minutes" (a prisoner); Garigliano 1944: Germans had 1-2 h to recover, no neutralisation; Gothic Line: a 10-min delay, "neutralized"; Fontanelice: infantry arrived "before they had time to take up their weapons" | min | No 1 ORS and AORG reports, abstracted 1989 | C | SAIC App. E |
+| Densities (Goodwood) | 0.17 lb/sq yd neutralises with an armoured attack; 0.56 lb/sq yd in 45 min then 0.1 neutralised troops in open defences | lb/sq yd | MORU 23 | C | SAIC App. E |
+| The authors' conclusion | "some durational effect after the bombardment ceases. This effect is transitory"; a threshold intensity below which nothing | — | WW II data review | C | SAIC p. 7-3 |
+| Doctrine and review on lasting effect | "as long as the fires continue and for some brief, indeterminate period thereafter" | — | | D | DUPUY p. 251 |
+| Overhead cover | MUELLER-P's men sat under "several layers of wire mesh and steel plates" and still went down per burst for ~3 s; SUPEX IIIA: covered less suppressed than open for simulated 155 mm, no difference for 81 mm (no number) | — | | A (qualitative) | MUELLER-P p. 60; BRYSON III-C-18 |
+| Gun shield; a tank's crew head out | **no number found** | | only a 1973 anecdote (a non-killing hit on a turret stopped a crew 8-10 min) | D | ADHOC; KUBALA |
+| Men in ranks under passing balls | **no number found**: du Picq, qualitative ("fearful whistlings that make heads duck"; "one flinches and the bullets are fired into the air") | — | | C | DUPICQ |
+| Habituation | **no rate found**; 46 % of ~700 wounded (N. Africa) said their most-feared weapon became less frightening with time, against ~1/4 of 48 psychiatric casualties; with experience men fear weapons "with real striking power" more and the others less | % | survey | B | STOUFFER vol. 2 ch. 5 |
+| Expectation | Germans came up after 3 min "because [they] knew infantry attacks followed bombardment" | — | | C | SAIC serial 10.05 |
+
+Keys:
+- **MUELLER-P** = M. P. Mueller and K.-H. Pietsch, *Human Factors in Field Experimentation: Design and Analysis of an Analytical Suppression Model*, Naval Postgraduate School MS thesis, September 1978, DTIC ADA061417, https://archive.org/download/DTIC_ADA061417/DTIC_ADA061417_djvu.txt. Set-up pp. 60-62 (CDEC SUPEX II, Fort Hunter Liggett: four foxhole-bunkers "covered with several layers of wire mesh and steel plates"; 81, 105, 155 mm projectiles or equivalent charges "randomly detonated one at a time with the time between detonations randomly selected from three possibilities of ten, fifteen, and twenty seconds"); p. 80: "The suppression time data, which were collected in seconds, represent the time for which an individual remains suppressed as a reaction of a single round."; table p. 81 ("Caliber λ r N interval range: 81 mm 0.686 2.174 445 0.5 0 to 16.15; 105 mm 0.468 1.374 348 0.4 0 to 13.7; 155 mm 0.587 2.591 101 0.5 0 to 16.75"). A. The 10-20 s spacing caps what one event can show.
+- **ADHOC** = Army Scientific Advisory Panel, Ad Hoc Group on Fire Suppression (1975), DTIC ADA017784, archive.org text. p. 87 and summary.
+- **SAIC** = Frame, McEnany and Kladivko, *Combat Operational Data Analysis: An Examination of World War II Suppression Data*, SAIC-89/1098 (1989), DTIC ADA206606, https://archive.org/download/DTIC_ADA206606/DTIC_ADA206606_djvu.txt, App. E (abstracts of No 1 ORS, AORG and MORU reports), p. 7-3.
+- **BRITART** = britishartillery.co.uk, "Weight of Fire" (citing AORG Report 179, 1944): "There was no information about recovery rates or how long the effect lasted." C.
+- **DUPUY** = T. N. Dupuy, *Understanding War* (1987), p. 251, as quoted. D.
+- **STOUFFER** = Stouffer et al., *The American Soldier*, vol. 2 (1949), ch. 5 (~pp. 231-237), archive.org text. B.
+- **DUPICQ** = Ardant du Picq, *Battle Studies* (Project Gutenberg 7294). C.
+- SYMP, BRYSON, KUBALA, KUSHNICK as in 19.2.
+
+What it means for the law (docs/50 §8): the fixed 3 s hold is the measured hold of a shell burst
+(A), and an extrapolation for a passing round (D; the 1960s target rule's 3.6 s agrees); no
+source scales the hold with the shell. Table II's volume (19.1 (4)) needs ~10-22 s down per burst
+that puts a man down under the law (docs/50 §8) and no measured single-event hold gives it: the
+gap is not in the single event. Whether a man under a continuing rate of fire stays down between
+events (the doctrine of every period: "as long as the fire"; the 1970s Horrigan rule "the firing
+time plus four mean intervals", a model) has no measurement. Table II's columns carry the names of
+the reports that gave Table I (DAR, SUPEX); how its volumes were obtained (observed, or computed
+from the single events with a model's duration) is not said in BRYSON: not resolved.
+
+Not reached (U3): Rowland, *The Stress of Battle* (2006) and Rowland & Speight (2007) (no open
+text); AORG Memos 635 and 535A, No 2 ORS Memo 7 ("The morale effects of artillery"), 24/Gen/2431
+(1943), Wigram's notes, Copp's *Montgomery's Scientists* (titles in SAIC's bibliography; none
+online); DTIC ADA951850 (No 2 ORS NW Europe; DTIC direct PDFs failed); SUPEX/DAR/SASE II
+themselves; Aiken, Phillips & Stribling 1975; AMSAA TM 142 (Blakeslee 1972); Hughes *Firepower*,
+Janis *Air War and Emotional Stress*, Rachman *Fear and Courage* (lending only); Swank & Marchand
+1946.
+
 ## 20. A position that gives itself up
 
 **For the mechanism** (docs/41 §8 (b): "Men surrender one by one, never as a body"). Today the

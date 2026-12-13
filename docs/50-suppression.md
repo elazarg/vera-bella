@@ -4,7 +4,9 @@ Status: December 2026 (agent U1 of the expansion run, docs/27; finished and land
 US field trials of 1975-78 as reported at the Fort Sill symposium, 1979). Code: rb-effects
 `suppress` (the law), rb-sim `kernel/suppress.rs` (events to men), rb-core `person::Nerve`
 (`down_until`, `down_bearing`, the switch `SUPP_LAW`), rb-senses `integrate::update_nerve` (the
-Pinned test). Ledger rows P1-P10 (docs/28 §8o).
+Pinned test). Ledger rows P1-P14 (docs/28 §8o). §7 (U3): the hold's source corrected (it was
+measured for shell bursts), the drawn hold and the shield, the passing-round drill, Kommerscheidt
+traced, the battles off / on / plus and the verdict per pack.
 
 ## 1. The path as it was (before `SUPP_LAW`)
 
@@ -345,3 +347,137 @@ No compensating number was found in the ledger that stood in for the missing sup
 old pin threshold's T-grade numbers (PIN_ON 1.5, PIN_OFF 0.5, SUPP_TAU_S 5 s, the near-miss
 weights) are the pin rule itself, not a calibration of something else, and they are what the
 law replaces when on.
+
+## 7. The law completed from the sources (U3, 2026-12-13)
+
+**What the sources say** (docs/42 §19.6). The ~3 s hold was measured after single *shell
+bursts* (MUELLER & PIETSCH 1978, CDEC SUPEX II: 81 mm 3.17 s, 105 mm 2.94 s, 155 mm 4.41 s, gamma
+fits, N 894, men under overhead cover, bursts 10-20 s apart), not after passing rounds, as §1-§4
+and docs/42 §15 (e) had it. No time down after a passing round was measured (the 1960s target rule
+of 3.6 s is a rule). No source scales the hold with the shell (105 mm is the shortest of the
+three; the 1979 symposium knew "of no evidence" that a more lethal weapon takes longer to
+recover from; British OR found neutralisation went with the number of rounds, not their
+lethality). The WW II recoveries after a bombardment lifted (3 minutes to 1-2 hours, C) are
+neutralisation of positions, a different state (docs/42 §19.3: stress). No number for a gun
+shield, a crew head out, men in ranks under passing balls, or habituation.
+
+**So §4's finding is withdrawn**: the volume drill does not miss because a shell holds a man
+longer than a round; the measured hold of a shell is the 3 s the law already had. The gap lies
+between the single events (Table I, MUELLER) and the volumes (Table II), and no source in hand
+closes it (docs/42 §19.6: a man under a continuing rate staying down between events is the
+doctrine of every period, unmeasured; how Table II was obtained is not said).
+
+**Additions** (each its own key, each off by default, each identical with `SUPP_LAW` off: nothing
+in the law runs then):
+- `SUPP_HOLD_DRAW`: a burst's hold drawn from MUELLER's gamma, pooled by sample (mean
+  `BURST_HOLD_MEAN_S` 3.22 s, shape `BURST_HOLD_SHAPE` 1.91, A), from a stream of its own
+  (`(seed, NERVE, "SUPP" ^ "HOLD", tick, man, source point)`: drawn from only when on); a
+  passing round keeps `HOLD_S` 3 s (D). For a Poisson stream of events the share of time down is
+  1 - exp(-rate x E[hold]), whatever the spread, so this moves the volume drill by the mean only
+  (3.0 -> 3.22 s): it is the measured distribution, not a remedy.
+- `SUPP_SHIELD`: a man within `SHIELD_R_M` (4 m, D) of his towed gun, the event in front of the
+  gun (within 90 deg of its heading), has the parapet factor `PARAPET_K` 0.38 (SASE II's frontal
+  parapet, A) read for the shield (D: an analogy; no trial of a shield).
+- Not built, for want of a number: a hold growing with the cue; overhead cover; habituation;
+  men in ranks.
+- The run's record now carries one note per man the law puts down ("supp down: pass" or
+  "supp down: burst", renewals included), with the law on only (§5's request to T): the
+  passing-round drill reads it.
+
+**The passing-round drill** (`drill-supp-trial-pass`, fitted, bands written before its first
+run): live bursts of an M1919A4 (.30-06, 3.5 kJ: the M60's energy) and of an M2 HB (.50, 16.8 kJ)
+at a point 300 m out, in the dark (so the guns fire at the place and not at the men), pairs of
+men in foxholes beside the point at 6 and 30 m (.30) and 25, 50 and 100 m (.50); read: the law's
+put-downs of a pair per trigger pull. The trials' own events were 10-20 s apart; the guns fire
+every 2-2.5 s (US doctrine's area interval), so a count of `pinned` transitions would miss the
+men already down: the note counts the draw, as the trials counted the periscope going down.
+
+**Identity.** `rb fingerprint --mode text` of HEAD 8138e98 + these files against 3fe81b3 (the law
+as U2 left it): hedgerow, lanzerath, brecourt-real, raid-1916, maida-1806, kommerscheidt,
+valley-of-tears-crisis, seeds 1-2, 300 s: **IDENTICAL, 14 of 14** (rbq 7799). The rb-effects and
+rb-sim tests pass (rbq 7756; a new test of the drawn hold's mean).
+
+**The drills** (4 runs each; "on" = `SUPP_LAW`; "plus" = `SUPP_LAW` + `SUPP_HOLD_DRAW` +
+`SUPP_SHIELD`; one binary, rbq 7793-7798):
+
+| drill, band | role | trials | on | plus |
+|---|---|---|---|---|
+| trial-105: per burst at 35 / 85 / 200 m (x2) | fitted | 1.34-2.00 / 0.54-1.34 / 0-0.44 | 1.66 / 1.12 / 0.31 ok | 1.68 / 1.02 / 0.27 ok |
+| volume-105: share down, 7.5 a min, 300 / 500 s | held out | 0.30-0.75 | 0.00 / 0.00 MISS | 0.00 / 0.03 MISS |
+| volume-105: share down, 20 a min, 300 / 500 s | held out | 0.75-1.00 | 0.30 / 0.38 MISS | 0.22 / 0.38 MISS |
+| trial-pass: .30 at 6 / 30 m (x2) | fitted | 0.74-1.18 / 0.15-0.60 | 0.95 / 0.33 ok | same |
+| trial-pass: .50 at 25 / 50 / 100 m (x2) | fitted | 0.88-1.12 / 0.46-0.72 / 0-0.38 | 0.98 / 0.69 / **0.39 MISS** | same |
+
+The passing-round drill reproduces the law (its arithmetic: .50 at 100 m, 2 x ln(254/100)/4.80 =
+0.39) and so shows the law's own residual: one slope for the pass class (4.80) is shallower than
+the .50's own (ALLEN 3.74; Table I's d90 5-8 m), so the .50's tail at 100 m is 0.19 against the
+trials' 0.04-0.14 (docs/50 §2: the .50 d90 was the worst point). Not tuned. The volume drill
+stays **held out** (nothing in this section was fitted to Table II; the drawn hold is the single
+events' measurement and moves it by its mean only) and misses 0 of 4 as before.
+
+**Kommerscheidt traced** (seed 1, `run --log`, 3fe81b3, rbq 7734 off, 7736 on). The scenario has
+no towed guns: the US rounds through German armour are the three Shermans' (Fleig, Barton,
+Spooner). Off: at 5:14 the whole crew of Pz IV 2, buttoned up, goes Pinned for 4.5 s under the old
+near-miss level (rounds and bursts about the tanks reach men aboard in the old weights), and Barton
+puts the first round through it at 269 m (5:18.5), then Panther 1 at 274 m; Fleig Pz IV 1 at 283 m
+at 19:21. On: a crew with its hatches shut is reached by no event (P10) and the old level no
+longer pins anyone, so Pz IV 2 is not held down; it fires first and knocks out Barton (5:30.5, 286
+m) and Fleig (5:47.5, 440 m); the only US kill is Spooner's on Panther 1 at 46 m (7:28). The median
+falls because the first long-range duels change hands, not because anyone is held down at range
+by infantry fire. Who the law holds down there: the infantry of both sides (Pinned transitions
+677 -> 3,995 in the six squads and Gruppen: US squads 467 -> 2,185, German Gruppen 210 -> 1,810)
+and head-out tank commanders (crew Pinned 16 -> 69); 6,798 put-downs in the run (5 by bursts).
+The same seed with `SUPP_SHIELD` and the drawn hold (rbq 7800): the same duels at the same
+seconds. **Finding: the held-out range band was met with the law off by an artefact of the old
+rule (a buttoned-up crew pinned by fire it cannot feel; docs/50 §3, P10), and at HEAD it misses
+off too (274.45 against 183-274, 4 seeds).** The gun shield was not the cause (§6's reading
+withdrawn).
+
+**The battles** (4 seeds each, off / on / plus, one binary per row: HEAD 8138e98 + these files,
+Brécourt-real HEAD a4d2dbd + these files; rbq 7775-7792, 7873-7875; started 20:39, about 160
+CPU-minutes in all with the drills, traces, fingerprint and tests). U2's table (§6) is at an
+older HEAD: the off column moved since (Omaha 4.25 -> 6.50, Singling's mediums 3.25 -> 2.00).
+
+| battle | band (role) | off | on | plus | |
+|---|---|---|---|---|---|
+| brecourt-real (wip) | two or more guns destroyed (f) | 0.00 | 0.00 | 0.00 | MISS all |
+| | US incapacitated, 1-5 (f) | 5.50 | 7.00 | 6.75 | MISS all |
+| | German incapacitated, 15-40 (f) | 15.75 | 10.25 | 9.00 | ok -> MISS |
+| | loss ratio, 2-15 (f) | 2.86 | 1.46 | 1.33 | ok -> MISS |
+| | gave themselves up, 3-12 (f) | 3.25 | 3.50 | 1.50 | ok, ok, MISS |
+| omaha-dog-white | gap; mines; half at the bluff foot (held out, held out, f) | 1.00; 0.25; 932 | 1.00; 0.25; 1,152 | 1.00; 0.25; 1,152 | ok all |
+| | incapacitated wall to crest, 0-6 (f) | 6.50 | 10.50 | 10.25 | MISS all |
+| kommerscheidt | holds; German tanks lost 1-5 (f) | 1.00; 2.00 | 1.00; 1.50 | 1.00; 1.25 | ok all |
+| | US tanks lost, 0-1 (f) | 2.00 | 2.50 | 2.75 | MISS all |
+| | median range of US rounds through armour, 183-274 (held out) | 274.45 | 53.98 | 45.60 | MISS all |
+| lanzerath | frontal assaults fail (f) | 1.00 | 1.00 | 1.00 | ok all |
+| | loss ratio, 4-100 (f) | 11.00 | 4.94 | 3.89 | ok, ok, MISS |
+| | US incapacitated in the frontal phase, 0-1 (held out) | 3.00 | 4.25 | 4.75 | MISS all |
+| singling | US mediums lost, 0-2 (f) | 2.00 | 4.25 | 3.25 | ok -> MISS |
+| | US men incapacitated 5-20; gave themselves up 5-40 (f) | 6.75; 14.25 | 14.50; 6.50 | 11.00; 13.00 | ok all |
+| | the other four bands (f) | ok | ok | ok | |
+| raid-1916 | back out; prisoners (f) | 0.75; 7.75 | 1.00; 4.50 | 0.75; 6.00 | ok all |
+| | raiders incapacitated or taken, 0-0.25 (f) | 0.43 | 0.39 | 0.44 | MISS all |
+
+Off -> on: three bands ok -> MISS (Brécourt-real's German losses and ratio, Singling's mediums),
+none MISS -> ok; held-out bands: none changes status (Kommerscheidt's range and Lanzerath's
+frontal losses miss either way). On -> plus: two more at their edges (Lanzerath's ratio 4.94 ->
+3.89, Brécourt-real's surrenders 3.50 -> 1.50): the drawn hold changes the draws, not the mean
+(4 seeds); no measured battle has a towed gun facing the fire, so the shield did not act.
+No rule of I8's that reads the hold had landed by 21:19 (`git log --grep I8`): no column with it.
+
+**Verdict, pack by pack.** Nothing decided by one battle; the law does what the trials did on
+the training field (fitted drills 7 of 8 in band, the eighth the fit's own residual), and in the
+battles it moves losses from the side in cover to the side in the open, because nothing reads the
+hold.
+- 1944, 1944-british: **off**. On only with I8's rules that read `down_until` (the assault goes in
+  while the position is down; a man pinned in the open goes to cover; a pinned man in a shallow
+  hole goes below its lip), then measured again on these six battles.
+- 1916: **off**: no band gains, the raid's loss band misses both ways, and the 18-pdr's filling is
+  not in the data (docs/50 §3).
+- 1973, 1991, 1943-pacific: **off** (not measured here; inherit 1944's rules and the same lack).
+- napoleonic, 1863, classical, 1415, 1917-palestine: **off**: no source for men standing in ranks
+  (docs/42 §19.6), and Maida's line at 80 m (§6) is what the foxhole trials do not cover.
+- `SUPP_HOLD_DRAW`: to come on with `SUPP_LAW` wherever that comes on (the measured distribution,
+  the mean unchanged in effect). `SUPP_SHIELD`: off until a battle with a towed gun under frontal
+  fire is measured (grade D).
