@@ -532,6 +532,14 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
         let mut step = V2::ZERO;
         let mut turned = false;
         let mut terr = 1.0;
+        let leader = sim.w.unit_leader(u);
+        // Cached element speed is for dry, level ground. Apply the live
+        // foot factor once per step, including when a follower catches up.
+        // Riders use the horse speed law at both levels of detail.
+        let foot = crate::kernel::weather::foot_f(&sim.w.weather);
+        let ground = |m| {
+            if foot != 1.0 && !sim.w.riders.is_empty() && sim.w.mounted(m).is_some() { 1.0 } else { foot }
+        };
         if let Some(d) = el.dest {
             let to = d - el.pos; let dist = to.len();
             if dist > 0.5 {
@@ -542,7 +550,8 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
                 let slope_f = ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0);
                 let veg = veg_factor(&sim.w.terrain, el.pos);
                 terr = slope_f * veg;
-                let v = (el.speed * terr).min(dist / dt);
+                let lead = leader.or_else(|| sim.w.unit(u).members.first().copied());
+                let v = (el.speed * terr * lead.map_or(foot, ground)).min(dist / dt);
                 el.heading = to.angle(); step = V2::from_angle(el.heading) * (v * dt); el.pos = el.pos + step;
                 // A turn of the route: the leader turns here and the men behind him will turn
                 // where he did (`column_place`); a sharper turn than a right angle is a transient.
@@ -560,7 +569,7 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
         let mut track = std::mem::take(&mut sim.lod.track[ui]);
         let gone = sim.lod.gone[ui] + v * dt;
         if turned { track.push((from, sim.lod.gone[ui])); }
-        let (pace, leader) = (march_pace(sim.lod.pace[ui]), sim.w.unit_leader(u));
+        let pace = march_pace(sim.lod.pace[ui]);
         let (tol, far) = station_tolerance(sim, u);
         let corner_r = sim.lod.corner_r[ui];
         // Each man's new lag (station keeping), speed along the route and new position.
@@ -572,6 +581,7 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
             let mi = m.0 as usize;
             let p = sim.w.person(m);
             if !carried(p) { continue }
+            let terr = terr * ground(m);
             let mut lag = sim.lod.lag[mi];
             let s = if leader == Some(m) { v } else { keep_station(&sim.w, p, &mut lag, pace, v, terr, tol, dt) };
             let behind = sim.lod.place[mi].0 + lag;
