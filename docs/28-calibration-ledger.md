@@ -29,13 +29,13 @@ no code is keyed on a scenario's name.)
 | State | Rows |
 |---|---:|
 | general | 80 |
-| sourced | 120 |
-| queued | 52 |
-| suspect | 39 |
-| **total** | **291** |
+| sourced | 133 |
+| queued | 53 |
+| suspect | 40 |
+| **total** | **306** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 91 of 291.)
+Queued and suspect together: 93 of 306.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -564,6 +564,11 @@ not listed is inherited from 1944 with its rows.
 | B7 | `1944-british` doctrine "british" `parent = "1944:us"`, no key restated; army smoke M8 HC stand-in | doctrine, army record | D | none (no British manual of 1944 read) | none | 1944-british | suspect (the US 1944 drill tables stand for the British) |
 | B8 | `benouville-canal-bridge` garrison: 26 men, quality green, lying in cover at their posts (no alert state), 2 MG 42; 3 H39 at 3,540 s | scenario | A/C (about 50 for two bridges, 2 sentries, 2-3 vehicles) / D (the split, the MG type, green, the vehicle type) | WO 171/1357 Appx A; Op Order No 1 as repr.; Fowler p. 13; By Air to Battle p. 77 | sources | that scenario | sourced (D: green as the lowest preset for a static division) |
 | B9 | `benouville-canal-bridge` the canal as a 3 m unclimbable wall in an 8 m, 3.2 m trough; the gliders as timber walls | scenario | D | docs/51 §2 (OSM, Fowler p. 13) | none (a stand-in for water that stops a man) | that scenario | suspect (stand-in until water refuses a man without a ford) |
+| B10 | `1944-british` weapons "Vickers Mk I": .303 Mk VII, 475 rpm, 250-round belt, 15 kg, dispersion and reload as the M1919A4 (E16, docs/56 §3) | one entry | C (cartridge) / D (rate, belt, mass, from memory) | the 9 Para CO's report "One MG" (A, for its presence); figures commonly quoted, not read in a manual | sources | 1944-british | sourced (D: the Vickers handbook would source it) |
+| B11 | `1944-british` tool "Bangalore torpedo (British, 4 lengths)": 1.524 m lengths, gap 3.66 m; four lengths a torpedo; place 40 s, fuse 15 s, misfire 0.15, re-prime 20 s as the M1A1; burst the M1A1's | one entry | B (length, gap: Ellis I p. 155 fn) / D (four lengths: the builder's choice; the times as the base's estimates) | Ellis, Victory in the West I p. 155 fn; 9 Para Bn WD Appx 'A' (15 ft of wire, 20 lengths) | sources | 1944-british | suspect (four lengths sets the held-out "sections a gap" by construction: docs/56 §1) |
+| B12 | `merville-paths`, `merville-battery-breach` minefield: 100 yd deep (south), 90 yd (east), 5.0 S-mine 35 a metre of front, known to the attackers; B: unmined paths 1.2 m wide at the three gaps | scenario | A (depths: CO's report, Op Order Appx A) / B (density: Appx A's two air-photo patterns) / D (type, uniform spread, the paths as gaps between strips) | 9 Para Bn WD WO 171/1242 Appx 'A'; Op Order No 1 Appx A | sources | those scenarios | sourced (D: type and spread) |
+| B13 | `merville-*` light 0.076: full moon under 10/10 cloud at 1,000 ft taken as ~0.02 lux (10 % of 0.2), mapped on LIGHT_ANCHORS; B: to 0.11 from 1,200 to 3,600 s (nautical twilight under cloud) | scenario | B (the cloud: By Air to Battle p. 84) / D (the cloud's transmission, the twilight level) | docs/43 §14.3; By Air to Battle p. 84 | sources | those scenarios | sourced (D: a 1944 table of illuminance under overcast would source it) |
+| B14 | `merville-battery-breach` garrison 130: 6 MG 42 teams outside the wire, 4 inside, flak post 4, four gun crews of 12 in the casemates, 48 at the quarters; quality green; casemates 18 x 14 m stone with 2 m walls, concrete roof, two open doors | scenario | A (MG counts: CO's report; walls 2 m, doors: Op Order Appx A) / C (130: Pegasus Archive) / D (places, the split, MG type, green, the outline, stone for concrete) | docs/43 §14.4; docs/56 §1-§2 | sources | that scenario | sourced (D: the split and places) |
 
 ### 8l. Fits named, fits that stay with their value; what a pack on a base states (D4, 2026-12-13; docs/06 §3.14)
 

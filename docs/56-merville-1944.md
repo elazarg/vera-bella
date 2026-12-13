@@ -63,11 +63,68 @@ account of the cratered condition of the ground"), which the format cannot say e
 
 ## 3. The pack: what it states and what it takes
 
-(filled in from `rb check-pack` below)
+`rb check-pack` (RB_WIP=1, staged on 9d36863): before Merville the pack **stated 15 entries with
+122 numbers**; with it **17 entries with 164 numbers**; it **takes 147 entries with 3,345 numbers**
+from 1944 (the same as before: doctrine 1+3, tool 1+5, unit 1+1, round 1+22, weapon 5+17, throwable
+1+4, wire 0+3, mine 0+3, munition 0+10, shell_cut 0+2, role 0+22, load 0+3, load.role 0+6, physique
+0+3, params 0+1, platform 0+12, field defaults 0+30). **Merville adds 2 entries and 42 numbers**:
+
+- **Vickers Mk I** (weapons.toml): the battalion's "One MG" ([CO] A). Figures from memory of the
+  commonly quoted values, D (450-500 rounds/min, the 250-round belt, ~15 kg with water); the .303 Mk
+  VII cartridge stated a fifth time in the British packs (docs/51 §3 asks for cartridges as entries).
+- **The British Bangalore** (engineering.toml, the pack's first): 5-ft lengths (B) and the 12-ft gap
+  (B), both Ellis I p. 155 fn; four lengths a torpedo (D, §1); placing, fuse, misfire and re-priming as
+  the 1944 M1A1's (D, restated: a tool is not built on another tool); its burst the M1A1's munition.
+
+What 9 Para needed that the pack lacked, and what it took instead:
+
+| Needed (the record) | Source | In the pack? | Stated as |
+|---|---|---|---|
+| a parachute battalion's parties as they were that night, not the establishment | [CO] A: "Each Coy was about 30 strong ... One MG ... No sappers"; [PAR]: "about twelve men" a party | no (the pack's table is the airlanding platoon of 22) | the scenario's own forces, man by man (§1); no unit table: no establishment of the night exists to state |
+| the Sten, rifle and Bren | [CO], [PAR] | yes (E12) | taken |
+| the Vickers | [CO] "One MG" | no | stated (D) |
+| the Bangalore in 5-ft lengths | [ELL] B | no (the base's US M1A1, 2 sections of 1.52 m: too short for 15 ft of wire, "bangalore short") | stated |
+| the No. 36 grenade; the Gammon bomb No. 82 | [PAR] | the No. 36M yes; the Gammon no | grenades only (the Gammon, a plastic-explosive bag charge, has no model: docs/20 §11 "charges by the formula") |
+| men doing engineers' work | [CO] | the `Engineer` role and the base's `probe` | role `Engineer` on the path and Bangalore men (docs/20 §13) |
+| German 716 ID garrison: MG 42 (type not stated), Kar 98k, MP 40 | [CO], [BDE] | yes (1944) | taken; quality `green` (D) |
 
 ## 4. What the files could not say (findings for the owners of the mechanisms)
 
-(below)
+What is new at Merville, each with what the files say today and what they cannot:
+
+- **Paths made by creeping, not probing** (X2, engineering): §5.2. The files say a probed footpath at
+  the manual's rate; they cannot say a crawl that feels for trip wires and finds pressure mines only by
+  chance, nor a lane that is walked and heel-marked rather than cleared. The Merville record is the
+  first held-out number for it; no rate source was reached.
+- **Trip-wire mines** (X2): a mine type with `trigger_w_m` the wire's length is data (the 1944 pack's
+  own comment: "a tripwire raises it to its length"), but no act finds a wire by hand, and the record
+  gives no count of wired mines: not stated; all mines are pressure S-mines.
+- **A lane in the start state** (X2 / K5): sub-slice B begins with the paths made. There is no key for
+  a lane known at t = 0; the paths are ground left unmined between known strips (§1). It works only
+  while men keep to their belief; a man who strays steps into a strip he believes mined only if
+  something drives him there.
+- **A party's tool passed on** (X2): §5.3, the lane dies with its prodder.
+- **Engineer work under the fidelity switch** (fidelity, docs/08; R-stream): §5.3.
+- **Casemates with steel doors** (K5): `[[map.building]]` (in HEAD since 3716a44) gives the four
+  casemates as closed outlines with 2 m walls, a concrete roof and two doors. The format has no
+  concrete wall material (`stone` is the nearest), and a door is an opening, always open: no closed,
+  barred or blown steel door, no embrasure as distinct from a door.
+- **The guns as objects to disable** (no owner yet; armour/guns): no act disables a gun (a Gammon bomb
+  or a charge in the breech), and the battery's guns are not on the map. The dossier keeps the guns'
+  later firing out of the bands.
+- **The diversion at the gate** (K5 / I6): the north gate is a 4 m gap in the north wire, open; a gate
+  that must be forced is not sayable. Its order at the plan's time (1,800 s) is a timetable, not the
+  record's "at the same time" as the gaps (no order waits on another unit's event).
+- **The glider that did not land** (O2 / K5): no aircraft, no overflight as a stimulus that alerts the
+  garrison, no glider that lands at a time and place: not represented. The garrison is at its posts
+  and alert from t = 0, which is what the record has at 04:00 ([CO]: the MGs opened as the battalion
+  formed up), unlike Bénouville.
+- **Craters** (K5): ~400, up to 60 ft across, slowing the going and giving cover: no crater field.
+- **The cattle fence** (K5): no fence material (docs/11 §6); not drawn (cut at t = 0 in A).
+- **Flares, the bugle, German shelling on fixed lines**: scripted flares and fire exist but no source
+  gives times or places inside the slice; not used.
+- **Measures** (T): no gap event and no gap count; bands 5-8 and 14 stay comments (validation.toml
+  says what each needs); this document reads them from the replay.
 
 ## 5. Sub-slice A: the first result (held out)
 
@@ -132,6 +189,83 @@ docs/42 is a rate of advance, not of search). Nothing was tuned.
 
 ## 6. Sub-slice B: the first result (held out)
 
+At 9d36863 (staged); the file of 3e4ae83 (the frozen af9684f with the one fix below). Cost: **about
+6 CPU-minutes a run of 3,600 s here** (9.7 simulated s a wall s for 237 men; 60 s cost 6 s); on the
+remote pool the 8-seed validate took 176 s of wall on 5 cpus.
+
+### 6.1 One seed, traced (seed 1, the frozen file, 3,600 s)
+
+- **The breach goes at once.** The breaching parties, briefed on the paths and starting at their
+  mouths, go up them under fire and place their torpedoes at 46-49 s; the gaps open at 101-104 s
+  (both places). The record: 15-30 min after the O group. Nothing in the files holds a breaching
+  party for the orders to be passed and the companies formed up (the O group itself at 04:00, then
+  the move from the lay-up), nor for the plan's signal (the Bangalores to be blown when the gliders
+  landed, [OO] Appx B; the CO "decided to advance immediately" when they did not).
+- **The flank MGs are not dealt with first.** At the first gap all six gunners outside the wire are
+  able and none routed: the diversion has hit MG right 1 from 25 s and the right-hand teams give
+  themselves up at 145-230 s, after the gaps; the Vickers and the snipers do not stop the left-hand
+  teams (the record: "silence the MGs on the left flank - it did").
+- **The assault goes by fire and movement**, half bounding while half covers ("fire and movement: my
+  half rushes / covering the other half": 38 % of the assault parties' time in the first 30 min), 200-
+  300 m inside the wire to the casemates, against the 48 men in the trenches by the quarters, the four
+  inner MGs and the gun crews firing from the casemates' doors. By 1,200 s about 15 of 48 are down;
+  by 3,600 s ~40; 0-2 British are able inside the wire at the end. The gun crews are hardly touched
+  (Gun crew 3 and 4: 12 of 12 able). The record: "As soon as the gaps were blown the Assault Party
+  went in for the guns", a rush in the dark, the casemates reached, "some thirty to forty Bosches came
+  out of the casemates and surrendered" ([PAR]).
+- **Germans in their own minefield.** A man of MG left 2, falling back, walks into the south strip at
+  211 s and is killed by an S-mine; most "mine casualties" of B are German (below).
+- **One fault of the file**, fixed before the 8 seeds (3e4ae83): the recce and taping men at the
+  paths' heads were placed 1.5 m beside the paths, inside strips they believed mined, and froze and
+  probed from t = 0. Now on the paths' axes.
+
+### 6.2 Eight seeds (the file of 3e4ae83 at 9d36863; job 7098 for the metrics, jobs 7129-7136 for
+the replays read by `~/.cache/rb-agents/E16/parse_b.py`)
+
+| # | Band | Range | Grade | Model (8 seeds) | |
+|---|---|---|---|---|---|
+| 4 | battery overrun by 05:00 (`attacker_wins`) | 0.6-1.0 | A | 0.00 | MISS |
+| 5 | s from the O group to both gaps (replay) | 600-2,400 | A | 101-104 in the 6 runs with two gap places; the first gap 99.5-102.5 in all 8 | MISS |
+| 6 | gaps opened, mean a run (replay: distinct gap places) | 1.5-2.0 | A | 1.62 (2,1,1,1,2,2,2,2) | ok |
+| 7 | Bangalore sections fired a gap (replay) | 3-10 | A/B | 4-8 (6.0 median) | ok, **by construction** (four lengths a torpedo, §1) |
+| 8 | s from the first gap to success (replay) | 600-2,400 | A | no success in any run | MISS |
+| 9 | British incapacitated (`side_count`) | 30-75 | A | 61.4 | ok |
+| 10 | the same, share (`side_count`, share) | 0.2-0.5 | A | 0.57 of the 107 on the map (0.41 of the record's 150) | MISS |
+| 11 | British hit by mines (`mine_casualties`) | 1-10 | C | 3.25 by the metric, **but 0.25 British**: the metric counts both sides, and 2.9 a run are Germans falling back through their own field (replay: mines fired by side) | MISS (a false pass of the metric) |
+| 12 | Germans surrendering (`prisoners_taken`) | 15-45 | A/B | 7.1 (2-16) | MISS |
+| 13 | German killed, wounded or captured, share (`side_count` kwc) | 0.5-1.0 | D | 0.29 | MISS |
+| 14 | flank MGs (of 6) quiet before the gaps (replay: no able, unbroken gunner or assistant) | 3-6 | A | 0 in every run | MISS |
+
+**3 of 11 met** (one by construction). Each miss, its cause from the traces, and the general
+mechanism it points at:
+
+- *Gaps in 100 s, not 15-30 min; the flank MGs not dealt with first* (#5, #14): the breach runs ahead
+  of everything the record put before it. **Time for orders and a plan's hold** (I6, command: an O
+  group's orders take minutes to give and pass on, and a party told "blow when the gliders land / on
+  my signal" waits for the signal; K5, the format: an order that waits on another unit's event, "when
+  the left flank MGs are silent", not only on a time). With them the flank MGs would have time to be
+  dealt with; whether the Vickers and seven men can silence three MG teams each at night is U2's
+  (suppression) and O2's (night sight) question, and is then testable.
+- *No overrun, no success time, few prisoners, garrison losses 0.29* (#4, #8, #12, #13): the assault
+  parties cross 200-300 m inside the wire by fire and movement against a garrison that fights from
+  every post and never gives in as a body; they are shot down before the casemates. **The assault on
+  a position at night** (I6: "a rush in the dark" against a garrison of "low category" troops; a
+  briefed assault group going straight for its objective rather than bounding), **group surrender**
+  (I6/N: men in a closed work, the attackers at the door, give themselves up together: Parry's 30-40
+  "came out of the casemates and surrendered"), and the same **alert garrison** finding as Bénouville,
+  here milder: the record has this garrison awake and firing from 04:00.
+- *British loss share 0.57* (#10): the count (61.4) is in band; the share is of the 107 fielded, not
+  the 150 (0.41 of 150): the band and the scenario's strength differ by construction (§1).
+- *Mines* (#11): no British man strays off a path into a strip (0.25 a run); the Germans do (2.9 a run).
+  The paths hold the British only because a man keeps to his belief; what made men stray at Merville
+  (the dark, the craters, the rush, fire) does not push a man across a mark he believes in. **A man
+  who believes ground mined may still cross it when driven** (X2 / I6: a rush or a rout across a
+  believed mark), and **a side's own minefield as its own men know it** (X2: the field is the Germans'
+  (`side = "german"`: "his men know it"), yet the MG teams falling back go through it: a man falling
+  back or routed seems not to route round a mark he knows; seed 1: MG left 2's ammunition man at
+  211 s).
+  The metric needs a `side` (T).
+
 ## 7. Counterfactual pairs
 
 Sub-slice A (seed 1, 9d36863, `--no-lod`, files in the scratch only):
@@ -148,6 +282,54 @@ recce prodder's rate, ~5.5 h by day for 3 men. Engineers of another unit count o
 the lane (docs/20 §11, `PARTY_M`); waiting in file behind the recce party they were further. A fault
 of that variant file, not of the rule.)
 
+Sub-slice B (8 seeds each, 9d36863, remote pool; files and bands in the scratch only):
+
+| Variant | Overrun | British incap. | Prisoners | German kwc share | British by mines (metric, both sides) |
+|---|---|---|---|---|---|
+| as run (paths 1.2 m, breach at once) | 0.00 | 61.4 | 7.1 | 0.29 | 3.25 |
+| paths 3 m wide (not sourced: a test of the representation) | 0.00 | 58.5 | 13.5 | 0.49 | 2.25 |
+| the breaching and assault parties held to the plan's time (1,800 s, the gliders' landing, [OO] Appx B) | 0.00 | 58.1 | 5.4 | 0.21 | 1.12 |
+
+- **Wider paths** roughly double the prisoners and the garrison's losses: with 1.2 m between two
+  believed marks, men in file drift a few centimetres into a strip, believe themselves on mined
+  ground, freeze and probe out (5 % of the assault parties' time in seed 1): the representation of
+  §1 costs the assault some of its weight. A lane in the start state (§4) would be read with the
+  lanes' own tolerance (0.25 m outside still counts as in it, docs/20 §4) and avoid this.
+- **Holding to the plan's time** does not help: 30 minutes lying at the lay-up and the path mouths
+  under the flank MGs cost as many men as the assault, and the Vickers, snipers and diversion do not
+  silence the six MG teams in that time either. So the speed of the breach is not what loses the
+  assault: the fight inside the wire is (§6.2).
+
 ## 8. The claims table (docs/18 §4)
 
+What sets the scene (the claims that test it are the bands, held out, in validation.toml). Status:
+attested (A), inferred (I), authored (Au).
+
+| Claim | Source | Status | Competing reading | Sets in the simulation |
+|---|---|---|---|---|
+| Minefield ~100 yd deep, inner wire Dannert 15 ft x 5 ft | [CO] (A); [OO] Appx A; [ELL] p. 154 | A | 90-170 yd; "approx 10 ft wide" ([OO]) | the field 91 m, the belts 4.57 m |
+| Mine density from two air-photo patterns | [OO] Appx A (A as intelligence) | I | patterns seen NE and in a bombed field E, not on the approach | 5.0 a metre of front |
+| No detector, no tape, no sappers | [CO] | A | none | the `probe` only; no tape |
+| Recce 3 + half the taping party | [OO] para 17; [CO] | A | taping party 4 or 5 | 3 + 4 men |
+| Three gaps planned, lanes to each | [OO] Appx A; [SMI] (D) | A / D | 2 used, 4 made ([PA] C) | three paths |
+| Garrison ~130, 6 + 4 MGs, flak | [PA] C; [CO] A; [SMI] D | A / C / D | 120-200 | 130, 10 MG teams, flak post |
+| British ~150, parties as listed | [CO]; [PAR] | A | — | 107 on the map |
+| 20 Bangalore lengths, 5 ft, 12 ft gap | [CO]; [ELL] fn | A / B | — | two torpedoes of four lengths a party |
+| 10/10 cloud at 1,000 ft, full moon | [BATB] p. 84; docs/43 §14.3 | B | the cloud's thickness | light 0.076 |
+| Casemates: 2 m concrete, steel door front, wooden rear | [OO] Appx A | A (intelligence) | — | stone buildings, two doors |
+| The paths' places and the gates' | [SMI] D; [OO] 23(c) | Au | — | the south face's east end; the north gate |
+
 ## 9. What remains, in order
+
+1. The creeping path (§5.2, X2): a second engineer act for a path felt and walked, with a source for
+   its rate; then sub-slice A again.
+2. The rules handed on (§4, §6.2): orders' time and a hold on another unit's event (I6, K5), the
+   assault in the dark and group surrender (I6), a man driven across a believed mark and a side kept
+   off its own field (X2), night sight of still prone men (O2), engineer work under the fidelity
+   switch (LOD owner). Measure both sub-slices again when each is on.
+3. Measures (T): a gap event and a gap count; `mine_casualties` by side; the five commented bands.
+4. A lane in the start state (K5/X2), to replace the gaps between strips.
+5. The garrison's split (48 at the quarters, D) is the largest authored choice in B; a German record
+   of 1./AR 1716 would fix it.
+6. Both scenarios stay `status = "wip"`: the paths are not made in the slice and the battery is never
+   overrun.

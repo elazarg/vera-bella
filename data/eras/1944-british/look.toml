@@ -44,3 +44,8 @@ source = "plausible: a small French light tank with a cast turret, repainted in 
 shape = "timber"
 colour = "wood"
 source = "plausible: the gliders' plywood fuselages lying where they stopped (the scenario's timber bodies)"
+
+[look.wall.stone]
+shape = "stone"
+colour = [170, 166, 152]
+source = "plausible: pale grey for both the Normandy limestone of Bénouville's houses and the Merville casemates' concrete, which the scenario writes as stone (docs/56 §4: no concrete material)"
