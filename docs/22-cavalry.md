@@ -555,14 +555,19 @@ other packs would need: **1863** has `union_cavalry` with a drill: a `dismount` 
 dismounted fighting by cavalry (§10.0), so his javelin horsemen want the drill and a javelin from the
 saddle, not this table.
 
-### 10.4 A trench or a wall against a horse: not built
+### 10.4 A trench against a horse (`CAV_JUMP`, rb-sim kernel `cavalry::cut_ahead`, off)
 
-Agent K6 was given this at 18:27 as a small addition; nothing of it had landed by 20:30 (K6's
-uncommitted work is water and arrivals). Not built here, to avoid building it twice. The sources
-(§10.0 iv): a troop horse is schooled to 8 ft broad and 3 ft high (CDR16 par. 288); at Beersheba
-"some of the chaps jumped clear over the trenches in places, some fell into them"; no share of
-falls or refusals was found. Design for whoever builds it: the kernel's `horse_speed` reads the
-map's trench strips and walls ahead within its stopping distance: a cut no wider than the jump
-(`jump_broad_m`, 2.4 m) and a wall or parapet no higher than `jump_high_m` (0.9 m) is jumped at the
-canter or faster (a fall drawn by `fall_p`, D, queued; `horse_falls` exists), wider or higher it
-refuses as at a front of men; at the walk it refuses either.
+Agent K6 finished without building it and left the design to this owner (docs/11 §7). Built on the
+map's excavations as `platform_route::wide_cut` reads them for a hull: within the horse's stopping
+distance, the nearest cut across its way is **jumped** at the canter or faster when it is no wider
+than `JUMP_BROAD_M` (2.4 m) and its parapet no higher than `JUMP_HIGH_M` (0.9 m) (CDR16 par. 288:
+troop horses schooled over 8 ft broad and 3 ft high; A as a training limit, C as what a horse
+takes in the field), with a fall into it drawn at take-off at `JUMP_FALL_P` (0.01, D: Beersheba,
+"some of the chaps jumped clear over the trenches in places, some fell into them", "three or four
+horses came down", of some 700 riders; `horse_falls`, the rider thrown or pinned); a wider or higher
+cut, or any cut at the walk or trot, is **refused**: the horse pulls up at the lip as at a front of
+men (`refused_at`). One law for every pack's horse; the numbers are kernel parameters (a pack key on
+the horse, `jump_broad_m`, is the next step when a horse of another kind needs another value: D5).
+Not built: a wall or hedge (a mounted man crosses walls by the walking man's rules, `wall_waypoint`;
+deep water refuses him as it refuses a man on foot, K6's a4d2dbd: a horse neither swims nor fords
+deeper than a man); the trench's men as an obstacle in the cut.

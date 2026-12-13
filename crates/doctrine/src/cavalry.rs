@@ -27,8 +27,12 @@ pub static CAV_CONFORM: rb_core::data::Tunable = rb_core::data::Tunable::new("CA
     "docs/22 §10.1: a horseman conforms his pace and line to the guide he sees (his squadron leader, else the nearest troop officer or sergeant), the word of command only for what sight cannot say (off until measured)");
 pub static CAV_DISMOUNT: rb_core::data::Tunable = rb_core::data::Tunable::new("CAV_DISMOUNT", 0.0, "1", rb_core::data::Grade::T,
     "docs/22 §10.3: mounted riflemen dismount on their leader's word (`[doctrine.<id>.cavalry.dismount]`), one in four holds the horses and leads them back, the rest fight on foot under the army's foot doctrine (off until measured)");
+pub static CAV_JUMP: rb_core::data::Tunable = rb_core::data::Tunable::new("CAV_JUMP", 0.0, "1", rb_core::data::Grade::T,
+    "docs/22 §10.4: a horse jumps a cut or parapet within its jump at the canter or faster (a fall drawn), refuses a wider or higher one or any at a slower pace (rb-sim kernel `cavalry`; off until measured)");
 /// The switches of this module (rb-doctrine `tunables`).
-pub fn tunables() -> Vec<&'static rb_core::data::Tunable> { vec![&CAV_CONFORM, &CAV_DISMOUNT] }
+pub fn tunables() -> Vec<&'static rb_core::data::Tunable> { vec![&CAV_CONFORM, &CAV_DISMOUNT, &CAV_JUMP] }
+/// Is one of this module's switches on (for rb-sim's kernel, which reads `CAV_JUMP`)?
+pub fn switch_on(t: &rb_core::data::Tunable) -> bool { on(t) }
 
 /// The cavalry drill of a doctrine (`[doctrine.<id>.cavalry]`; every field a pack Param).
 #[derive(Clone, Debug, PartialEq)]

@@ -70,6 +70,12 @@ pub const DISMOUNT_S: Param = p(4.0, "s", Grade::C, "US 1st Cavalry Brigade stan
 pub const MOUNT_S: Param = p(5.0, "s", Grade::D, "to sling the rifle and get up into the saddle (estimate)");
 pub const HOLD_REACH_M: Param = p(4.0, "m", Grade::D, "a holder takes the reins of a horse beside his own (a file's interval and a horse's length; estimate)");
 pub const HOLD_MAX: Param = p(3.0, "horses", Grade::A, "one man in four holds the horses: 'all except the Nos. 3 dismount ... hand them to the No. 3' (Yeomanry and Mounted Rifle Training 1912 s. 108, pp. 112-114); US: 'a single horse holder to each four' (Cavalry Drill Regulations 1916 pars. 421-431); docs/22 §10.0");
+/// A cut or parapet in the horse's way (docs/22 §10.4, `CAV_JUMP`): jumped at the canter or faster
+/// when no wider than JUMP_BROAD_M and its parapet no higher than JUMP_HIGH_M, with a fall at
+/// JUMP_FALL_P; refused otherwise (the horse pulls up at the lip).
+pub const JUMP_BROAD_M: Param = p(2.4, "m", Grade::C, "troop horses are schooled over broad jumps up to 8 ft and high jumps up to 3 ft (US Cavalry Drill Regulations 1916 par. 288, A as a training limit; what a horse will take in the field, C)");
+pub const JUMP_HIGH_M: Param = p(0.9, "m", Grade::C, "high jumps up to 3 ft (CDR 1916 par. 288), as JUMP_BROAD_M");
+pub const JUMP_FALL_P: Param = p(0.01, "1", Grade::D, "Beersheba 1917: 'some of the chaps jumped clear over the trenches in places, some fell into them'; 'three or four horses came down' (Dengate, 12th LH, quoted by the AWM, C) of some 700 riders over the works: ~0.005-0.01 a jump; estimate");
 pub const LED_MAX: Param = p(1.0, "1", Grade::D, "a holder leading three horses goes no faster than the trot (estimate)");
 
 /// Metabolic rate of a horse going at `v` with its load, W: (horse + load) (a + b v + c v²).
@@ -145,7 +151,49 @@ impl Sim {
                 if room < 1.0 { self.w.riders[i].as_mut().expect("mounted").horse.refused_at = t; }
             }
         }
+        if !self.w.terrain.excavations.is_empty() && rb_doctrine::cavalry::switch_on(&rb_doctrine::cavalry::CAV_JUMP) { v = self.cut_ahead(i, pos, dir, v, dt); }
         if v > RIDE_DOWN_MIN_M_S.v() { v = self.ride_down(i, pos, dir, v, dt); }
+        v
+    }
+
+    /// A cut (trench, ditch, pit) across the horse's way within its stopping distance (docs/22
+    /// §10.4): jumped at the canter or faster within JUMP_BROAD_M and JUMP_HIGH_M (the fall drawn
+    /// as it takes off), else refused at the lip. Returns the horse's speed.
+    fn cut_ahead(&mut self, i: usize, pos: V2, dir: V2, v: f64, dt: f64) -> f64 {
+        let (chest, canter) = { let h = &self.w.riders[i].as_ref().expect("mounted").horse; (0.5 * h.ty.length_m, 0.5 * (h.ty.trot_m_s + h.ty.canter_m_s)) };
+        let dec = DECEL.v();
+        let look = chest + v * v / (2.0 * dec) + 2.0;
+        let b = pos + dir * look;
+        let mut near: Option<(f64, bool)> = None;
+        for e in &self.w.terrain.excavations {
+            if e.trace().len() < 2 { continue }
+            let (lo, hi) = e.bbox();
+            if pos.x.max(b.x) < lo.x || pos.x.min(b.x) > hi.x || pos.y.max(b.y) < lo.y || pos.y.min(b.y) > hi.y { continue }
+            let jumpable = e.width_m <= JUMP_BROAD_M.v() && e.parapet_height_m <= JUMP_HIGH_M.v();
+            for w in e.trace().windows(2) {
+                // the near lip: the centre line less half the width
+                if let Some((u, _)) = rb_core::geom::seg_intersect(pos, b, w[0], w[1]) {
+                    let d = (u * look - 0.5 * e.width_m).max(0.0);
+                    if near.is_none_or(|x| d < x.0) { near = Some((d, jumpable)); }
+                }
+            }
+        }
+        let Some((d, jumpable)) = near else { return v };
+        let room = d - chest;
+        if jumpable && v >= canter {
+            // Taking off this tick: the jump, and perhaps a fall into the cut.
+            if room <= v * dt && room > -0.5 {
+                let mut rng = self.rng(&[tag::BALLISTICS, 0xCA3, i as u64, self.w.tick]);
+                if rng.chance(JUMP_FALL_P.v()) { self.horse_falls(i, true, "falls at a trench"); return 0.0 }
+            }
+            return v;
+        }
+        if room <= 0.0 { return v } // already over the lip (a man on a slow horse in the cut)
+        let allow = (2.0 * dec * (room - 0.3).max(0.0)).sqrt().min((room - 0.3).max(0.0) / dt);
+        if v >= allow {
+            if room < 1.0 { self.w.riders[i].as_mut().expect("mounted").horse.refused_at = self.w.t; }
+            return allow;
+        }
         v
     }
 
