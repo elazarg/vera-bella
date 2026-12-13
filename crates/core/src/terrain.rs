@@ -5,7 +5,11 @@ use crate::geom::{seg_intersect, V2, V3};
 use crate::person::Posture;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Material { Stone, Brick, Earth, Timber, Hedge }
+pub enum Material { Stone, Brick, Earth, Timber, Hedge,
+    /// The edge of water too deep to wade (`[[map.water]]` past `REFUSE_FOOT_M`, docs/11 §2.6):
+    /// a line of no height that sight and fire pass over and no man or vehicle crosses but at a
+    /// ford or a bridge (gaps cut in it).
+    Water }
 
 impl Material {
     /// Thickness (m) of this material that stops a full-power rifle ball round (~3.5 kJ).
@@ -16,14 +20,14 @@ impl Material {
     /// tenth of its energy in 2 m of them); the stems and trunks in it are drawn round by round
     /// from the map's `HedgeWood` (rb-effects ballistics).
     pub fn stop_thickness_m(self) -> f64 {
-        match self { Material::Stone => 0.30, Material::Brick => 0.45, Material::Earth => 0.90, Material::Timber => 0.60, Material::Hedge => 20.0 }
+        match self { Material::Stone => 0.30, Material::Brick => 0.45, Material::Earth => 0.90, Material::Timber => 0.60, Material::Hedge => 20.0, Material::Water => 1.0 }
     }
     /// Optical: is this material see-through? Hedges are treated as dense vegetation.
-    pub fn opaque(self) -> bool { !matches!(self, Material::Hedge) }
+    pub fn opaque(self) -> bool { !matches!(self, Material::Hedge | Material::Water) }
     /// Optical depth per metre of path through the material (non-opaque materials only).
     /// Mature bocage hedges are described as impenetrable to sight except at gaps and cut
     /// firing ports (Doubler 1988, ch. II): 2.5 /m makes a 1.5 m hedge pass ~2% (grade D).
-    pub fn optical_depth_per_m(self) -> f64 { match self { Material::Hedge => 2.5, _ => f64::INFINITY } }
+    pub fn optical_depth_per_m(self) -> f64 { match self { Material::Hedge => 2.5, Material::Water => 0.0, _ => f64::INFINITY } }
 }
 
 // ------------------------------------------------------------------ the wood in a hedge
@@ -159,6 +163,7 @@ impl Wall {
         let top = 0.5 * (th - 0.5).max(0.0);
         match self.material {
             Material::Hedge => Some(10.0 * th),
+            Material::Water => None,
             Material::Earth => (h <= 3.5).then(|| 1.0 + 3.0 * (h - 0.5).max(0.0) + top),
             _ => (h <= 2.2).then(|| 1.0 + 4.0 * (h.min(1.5) - 0.5).max(0.0) + 10.0 * (h - 1.5).max(0.0) + top),
         }

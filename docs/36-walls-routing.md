@@ -473,3 +473,42 @@ pack (`close_order.pass_m`, N3's: passing an obstacle by files), the other is th
 runs. Nothing tuned: the exception is logged in the files and here and goes when 24 runs of each
 twin with walls blocking (about 2 × 70 CPU-minutes) have been read, with a trace of the charge.
 Every other scenario takes the default.
+
+## 13. Loopholes read, deep water refused, bridges (K6, 2026-12-13)
+
+- **§10's lines landed** (from a private index; rb-senses is O3's, rb-effects U2's tonight):
+  `crates/senses/src/clearance.rs` `Clearance::sight` lets a line through a loophole pass its wall
+  and stops a line through a roof (`Terrain::roof_block`), and `crates/effects/src/ballistics.rs`
+  `first_crossing` lets a round through a loophole pass its wall, as `Terrain::sight` and
+  `Terrain::crossings` already did. Identical on every map without loopholes and roofs (the
+  `loopholes.is_empty()` guard; `roof_block` is false with no roof). No battle file states a
+  loophole yet (Hougoumont's and Rorke's Drift's mention them in comments only); the files with
+  `[[map.building]]` (so a roof) are drill-kit-ground, drill-kit-loophole and
+  merville-battery-breach (1944-british, E16's: its casemates' roofs now stop the senses' sight
+  from above as they stopped `Terrain::sight`).
+  Not done: the roof as the burst point of a falling round (`roof_over`), in rb-effects.
+- **What the test scene showed** (drill-kit-loophole, 4 seeds, before and after: identical): the
+  four riflemen at their loopholes, written `posture = "standing"`, go prone at once under their
+  `defend` (eye 0.3 m, under the 1.3 m sill), so nobody looks through a hole; a stated sill of
+  0.8 m (kneeling) changed nothing. The wall's part is done; the man's is not: a man at a
+  loophole (within a stride of it, inside) should take the posture that puts his eye in it
+  (standing for the default 1.3-1.6 m; kneeling for a hole under 1.2 m) and keep it while he
+  fires, as a man at a window does. Owner: the doctrine's posture choice (rb-doctrine
+  `individual`), with the hole found from rb-core `Terrain::loopholes`. Also fragile: the default
+  hole's top (1.6 m) is a standing man's eye exactly, so a standing man sees only lines that
+  fall; a hole of 1.25-1.65 m (K3's height 0.4) would leave a margin.
+- **Deep water** (`[[map.water]]` deeper than 1.5 m): its edge is `Material::Water`, a line of no
+  height: `Wall::climb_s` none (men go round to a ford or a bridge), `wall_pass` Block for every
+  hull, transparent and never crossed by a round (no height). One arm each in rb-effects
+  `cover::medium` (never read) and `structures::material_k` (not breachable).
+- **Bridges** (`[[map.bridge]]`): gaps of the deck's width in the banks and deep edges its centre
+  line crosses, its cells a road, and over deep water two edges along the deck's sides. Routing
+  needs nothing new: a gap is a gap.
+- **Cost on a map whose only walls are water** (Lechaeum's sea): its edges made `walls_block` live
+  on a 4.5 km map of 600+ men, and every man's walk went through the route graph (`route_near`,
+  walls nobody climbs), and seed 1's 300 s fingerprint differed. The kernel's `wall_waypoint` now
+  lets a man walk straight when every wall of the map is a water edge and his straight walk meets
+  none (as on a map without walls); on any map with another wall nothing changes. With it
+  Lechaeum's 4 runs of `rb batch` print the same numbers as before K6, every metric (the mora
+  never comes near the sea in the cut slice); wall time 0.49 simulated s per s against 1.07, on
+  a loaded remote pool (not a clean measure).

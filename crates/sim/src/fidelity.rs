@@ -193,6 +193,8 @@ pub fn apply(sim: &mut Sim) {
         let u = UnitId(ui as u32);
         let unit = sim.w.unit(u);
         if unit.members.is_empty() { continue }
+        // A unit still to arrive (docs/11 §2.7): left as it is, off the field (K6).
+        if !sim.w.arrivals.is_empty() && unit.members.iter().any(|&m| sim.w.arrivals.held(m.0 as usize)) { continue }
         // A vehicle's crew: its own fidelity policy (kernel `platform`, docs/14).
         if !sim.w.aboard.is_empty() && unit.members.iter().any(|&m| sim.w.aboard_of(m).is_some()) { continue }
         // Steadiness of the layout (relative to the acting leader).

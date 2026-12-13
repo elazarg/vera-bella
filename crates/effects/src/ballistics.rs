@@ -379,8 +379,10 @@ pub(crate) fn first_crossing(w: &World, a: V3, b: V3, walls: &[(f64, usize)], s0
         let Some((t, u)) = rb_core::geom::seg_intersect(a.xy(), b.xy(), wl.a, wl.b) else { continue };
         if best.is_some_and(|c| c.t < t || (c.t == t && !matches!(c.kind, CrossingKind::Wall { index: j, .. } if j > index))) { continue }
         let z = a.z + (b.z - a.z) * t;
-        let top = tr.ground(wl.a.lerp(wl.b, u)) + wl.height_m;
-        if z < top {
+        let g = tr.ground(wl.a.lerp(wl.b, u));
+        let top = g + wl.height_m;
+        // A round through a loophole passes the wall (docs/36 §10; as Terrain::crossings).
+        if z < top && !(!tr.loopholes.is_empty() && tr.loopholes.iter().any(|l| l.passes(wl, a.xy(), b.xy(), u, z, g))) {
             let wn = (wl.b - wl.a).norm().perp();
             let cos = dir.dot(wn).abs().max(0.2);
             best = Some(Crossing { t, kind: CrossingKind::Wall { index, path_thickness_m: wl.thickness_m / cos } });

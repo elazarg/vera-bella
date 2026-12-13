@@ -22,6 +22,7 @@ pub mod atgun;
 mod suppress;
 mod care;
 mod supply;
+mod arrival;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
 use rb_core::belief::{ContactKey, FriendStatus};
@@ -346,6 +347,7 @@ impl Sim {
         if let Some(p) = self.prof.as_mut() { p.ticks += 1; p.person_ticks += self.w.persons.len() as u64; }
         self.w.noise.prune(self.w.t);
         self.light_step();
+        if !self.w.arrivals.is_empty() { self.arrivals(); }
 
         let t0 = self.tic();
         if tick % self.periods.fidelity == 0 { crate::fidelity::apply(self); }
@@ -510,7 +512,8 @@ impl Sim {
             let leader = self.leaders[p.unit.0 as usize] == Some(p.id);
             // The crew of a coarse vehicle: its commander perceives for them (docs/14).
             let carried = !self.w.platforms.is_empty() && platform::inactive_crew(&self.w, i);
-            if (coarse && !leader) || carried {
+            // A man still to arrive (rb-core `arrival`) is off the field: he neither perceives nor decides.
+            if (coarse && !leader) || carried || self.w.arrivals.held(i) {
                 if let Some(pf) = self.prof.as_mut() { pf.by_state[3] += 1; }
                 s.state[i] = Schedule::INACTIVE;
                 self.last_perceived[i] = f64::NAN;

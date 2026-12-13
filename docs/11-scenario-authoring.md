@@ -296,7 +296,17 @@ label = "stream"
 polygon = [[0, 800], [600, 790], [600, 806], [0, 816]]       # or where = "..." (no bank then)
 depth_m = 0.9
 # bank_m = 1.5               # the bank: earth walls along the polygon's edges, climbed as walls
-# fords = [[300, 795]]       # gaps in the bank (ford_w_m, default 5)
+# fords = [[300, 795]]       # gaps in the bank (ford_w_m, default 5); deeper than 1.5 m the water refuses
+                             # men and vehicles but at a ford or a bridge (K6)
+
+# [[map.bridge]]             # a deck over water: the banks and deep edges it crosses are cut its width,
+# from = [300, 780]          # its cells are a road; from/to on dry ground (K6)
+# to = [300, 830]
+# width_m = 4                # default 4
+
+# [[cue]]                    # a condition on the field (the end rules' after_s, near, clear, able_below,
+# name = "enemy on the hill" # knocked_out; near/clear with at): brings units on, gives orders (§2.7)
+# near = { side = "german", at = [300, 1100], within_m = 100 }
 
 [[force]]                    # built in file order, all from one setup random stream
 label = "US rifle platoon"
@@ -311,6 +321,8 @@ facing = "north"             # north | south | east | west, or degrees counter-c
 # squad_formation = "wedge"  # after building: its squads' formation
 # y_max = 451                # after building: x_min, x_max, y_min, y_max keep men on their side of a wall
 order = { task = "assault", obj = [300, 1100] }
+# arrive_s = 3540            # not on the field until then (or arrive_on = "<cue>"): enters where `at`
+                             # puts it, holding its orders (§2.7); also on [[platform]]
 
 [[force]]
 unit = "german_platoon"
@@ -358,7 +370,7 @@ task = "halt"
 Tasks and their fields: `move` (to, formation, pace), `halt`, `defend` (pos, facing; default
 the force's), `assault` (obj; formed bodies also to_x / to_y), `support_by_fire` (pos,
 target), `suppress` (target), `withdraw` (to), `rally` (at). Every order also takes
-`fire_at_will` (default true).
+`fire_at_will` (default true), and any trigger (`at_s`, `on_code`, `on_line` or `on_cue`, §2.7).
 
 ### 2.1 Units written out man by man
 
@@ -441,6 +453,7 @@ pace = "quick"
 task = "assault"
 obj = "entry"
 at_s = 60                    # in force from 60 s (default: at once)
+# via = [[150, 600], "ford"] # move, assault, withdraw: passed in order first (K6; docs/11 §7)
 
 [[force.squad.orders]]
 task = "withdraw"
@@ -614,6 +627,105 @@ the rules, rb-core the code).
   1 km, haze above), `sgr`. Read by rb-senses' atmosphere (docs/37; until O1 wires it the
   pack's interim `WEATHER_VIS_M` still applies: see docs/36 §10). Ambient noise is the
   top-level `ambient_db` (already read; rain adds its own noise).
+
+**Added by K6 (2026-12-13).**
+- **Water that refuses a man.** A `[[map.water]]` deeper than `REFUSE_FOOT_M` (1.5 m: past the
+  end of `WADE_FOOT` a man in fighting order would have to swim; grade C, FM 21-75 and FM 90-13:
+  men ford to chest depth with weapons held up) has its polygon's edges drawn as
+  `Material::Water`: a line of no height that sight and fire pass over and that no man
+  (`Wall::climb_s` none) and no hull (`platform_route::wall_pass` Block: no platform states a
+  fording depth yet) crosses. `fords` cut it as they cut a bank; a ford's own shallow water is a
+  second, shallower `[[map.water]]` drawn over it (later entries win). Shallower water is as
+  before. Errors: deep water given by `where` ("need a polygon").
+- **Bridges** (`[[map.bridge]]`: `from`, `to` the deck's ends on dry ground, `width_m` default 4):
+  every bank and deep-water edge the deck's centre line crosses is cut the deck's width, and the
+  cells under the deck are a road; over deep water the deck has sides (two water edges along it,
+  so a man on it does not step off). Sight and fire pass over it as over the water. Error: a deck
+  that crosses no bank and no deep edge. Seen in drill-kit-ground (seed 1): nobody is ever in
+  the canal off the deck, but a squad in file takes the default 4 m deck slowly, 4 of 12 across
+  by 1500 s (not read further: the men's crowding at a gap, docs/29 §9, is the first suspect).
+- **Loopholes are read by the senses and the fire model** (rb-senses `Clearance::sight`, rb-effects
+  `first_crossing`; docs/36 §10's lines): a man behind a loophole sees and fires through its arc,
+  a man outside sees him only along lines through the hole, and a round that misses the hole meets
+  the wall's material. Roofs stop the senses' sight from above as they did `Terrain::sight`.
+  Test scenes: `drill-kit-ground` (the canal and its bridge), `drill-kit-loophole`.
+
+**What Bénouville's file should say now (a diff for its builder, E13; the frozen file is not
+edited).** The canal: drop the 3.2 m trough from `height` and the 26 `[[map.wall]]` pieces
+labelled "canal ... unclimbable wall in the bed"; replace the OSM water's `[[map.vegetation]]`
+(`ground = 0.05`) by
+```toml
+[[map.water]]
+label = "Caen canal (OSM, modern width, D)"
+polygon = [...]              # the OSM ring tools/osm-crop holds (it writes where = today)
+depth_m = 3.0                # the canal's draught (D: the dossier gives none; any value over 1.5 m says the same)
+
+[[map.bridge]]
+label = "the canal bridge (OSM way 30319467)"
+from = "bridge_e"            # the deck's ends must be on dry ground beyond the water's polygon:
+to = "bridge_w"              # extend them along the deck if the OSM ring reaches them (tools/site)
+width_m = 6                  # D: a road bridge of two lanes
+```
+and the same for the river Orne if it is ever in the window. The vehicles and 17 Platoon:
+`arrive_s = 3540` (and 3546, 3552) on each `[[platform]]` in place of the held `halt` with
+`fire_at_will = false` (their `move` orders keep their times: at 3540 they enter at `at` with
+the move in force); 17 Pln `arrive_s = 900` with its `move` to the PIAT position as its first
+order (no `halt`); the later glider loads (92 at 60 s, 93 at 90 s) `arrive_s = 60` / `90` in
+place of `halt` + `at_s`, if the builder wants the loads not to exist before they land. Shown on
+a copy (§2.7): the three H39s are nowhere on the field before 3540 s.
+
+### 2.7 Arrivals and cues (K6)
+
+A unit, a vehicle or a formed body that is not on the ground at the start says so on its
+`[[force]]` or `[[platform]]`:
+
+```toml
+arrive_s = 3540              # seconds after the start (> 0)
+# arrive_on = "mora on the hill"   # or when a [[cue]] is met (not both)
+```
+
+It is built where the file puts it (its `at`, its formation, its `place`s), then held off the field
+(rb-core `arrival::HOLD_OFFSET_M`, 50 km beyond the map in x and y: past every sense and weapon;
+its men neither perceive nor decide). At its time or cue it is put back exactly where it was built,
+in one tick, holding its orders: an order without a trigger is in force at once; `at_s` times stay
+times from the start. To enter at an edge, put `at` at the edge (`rb check-pack` warns of men placed
+off the map, counting a waiting man at the place he enters). Its side's count of men includes it
+before it arrives (a unit on its way is part of its side's strength: `able_below` reads it);
+`near` and `clear` never see it. A sub-unit that comes later is written as a force of its own.
+
+A **cue** is a condition on the field, checked by the umpire every tick and latched once met:
+
+```toml
+[[cue]]
+name = "mora on the hill"
+near = { side = "spartan", at = "hill", within_m = 150 }   # at least 1 able man (at_least = N)
+# clear = { side, within_m, at }; after_s = T; able_below = { side, share }; knocked_out = { side, at_least }
+```
+
+All its conditions must hold (they are the end rules' conditions, §4; `near` and `clear` need
+their `at`). An order with `on_cue = "<name>"` is given when the cue is met: issued then, so it is
+the latest in force (a reserve sent in, a garrison told to fall back), held by the unit's leader
+or, briefed, by all its men. A cue is the record's ("the cavalry came up after the second sally",
+"Callias advanced when the mora was on the hill"): what the unit does with its order is its
+doctrine's. It is not a trigger on what the unit itself sees (that is `on_line`, §2.2, or a
+belief rule of the doctrine).
+
+- **Errors**: `arrive_s` not over 0; `arrive_s` with `arrive_on`; an unknown cue name in
+  `arrive_on` or `on_cue`; a cue with no condition, a second cue of the same name, `near` or
+  `clear` without `at`.
+- **One implementation**: rb-data `scenario` (`ArriveDef`, `CueDef`, `TriggerDef::Cue`), rb-sim
+  `scenario_data` (cues resolved, men held last), rb-core `arrival` (`Arrivals`, `Cue::holds`),
+  rb-sim kernel `arrival.rs` (every tick, only when the file has cues) and one line in the
+  kernel's schedule (a waiting man is inactive). A file without these keys builds and runs as
+  before (identity: docs/36 §13).
+- **Test scene**: `drill-kit-arrival` (1944, wip): a German squad enters at 90 s and attacks; the
+  US squad's withdrawal is given when the first German is within 100 m (unit tests
+  `arrivals_and_cues`, rb-data; `arrival_at_a_time_and_an_order_on_a_cue`, rb-sim).
+- **What it does not do**: an arrival spread over time (gliders landing over 90 s are three forces
+  with three times); entry by a road or a column filing on from the edge (the whole body appears at
+  once in its formation); a signal heard (`on_code`) as the cue of an arrival (a unit off the field
+  hears nothing; a cue on a code given by anyone of a side is small: a `signal = "FallBack"` cue
+  read from the event log); a unit leaving the field (below, §7).
 
 ## 3. Formulas
 
@@ -870,6 +982,120 @@ dig_m3_per_h`; absent: average) and `[[map.soil]]` areas (`polygon` or `where`, 
 the exceptions (a rocky crest, a sandy beach), rasterised to a per-cell byte in rb-core
 `Terrain` beside `going`. Errors: an unknown soil, `until` not one of the four, `dig_in` on a
 formed body. Identity: absent keys build every file as before.
+
+**Built by K6 (2026-12-13)**: arrivals at a time or a cue and orders on a cue (§2.7); water
+deeper than a man wades refuses men and vehicles but at fords and bridges, `[[map.bridge]]`
+(§2.6); loopholes and roofs read by the senses and the fire model (§2.6); `via` on move,
+assault and withdraw orders (§2.2; below). Still open, with designs:
+
+- **`via` (built, K6)**: `via = [[x, y], "name", ...]` on a `move`, `assault` or `withdraw` order
+  of a force, sub-unit, squad or platform: the reader keeps the points; the builder gives the
+  unit a move to the first point on the order's own trigger, a move to each next point when a man
+  of the unit is on or past the line across the leg through the point just reached (rb-core
+  `Trigger::OnLine`), and the order's own task last, on the line through the last point (rb-sim
+  `scenario_data::via_legs`). No change to rb-core `Task` (56 constructors in doctrine) and none
+  where `via` is absent. Not with `on_cue` or `on_code` (the legs after the first are in force from the order's issue or `at_s`; a signal's time is not known when the file is read), a timetable or a formed body (errors). What it does
+  not do: a leg's line is unbounded, so a route that doubles back on itself needs its points far
+  enough apart that the next line is not already behind the unit.
+- **Leaving the field** (Lechaeum: "some of them plunged into the sea", the flight to the
+  boats; any rout off the map edge). Design, not built: `[[map.exit]]` (`polygon` or an edge,
+  `side`, `label`): a man of that side who enters it while falling back, routed or under a
+  `withdraw` to a point inside it leaves the field: a new state "gone" (rb-core `Person`, a flag
+  beside `out_of_action`, which today means prisoner or fled and is counted with the casualties
+  by the stats), not able, not a casualty, not a target, counted in the record as escaped (T: a
+  metric "men of a side who left by an exit"). With `arrival`'s holding place it costs one
+  kernel line (a gone man is moved to the hold and made inactive, as a man still to arrive) and a
+  stats column; the outcome rules count him as not able. The sea as such: a deep `[[map.water]]`
+  refuses men (§2.6), so a sea exit is an exit polygon over the shelf where the boats lay
+  (Lechaeum's 1.0 m water). Not built tonight: the record's "gone" is a column of the stats
+  (crates/sim/src/stats, T's measures) and needs its metric first.
+- **From the Merville builder (docs/56 §8-§9), in order of use.**
+  (1) *An order that waits on another unit's event* (the breach waits for the paths, the assault
+  for the gaps): built as the same construct as an arrival on an event, the `[[cue]]` (§2.7): one
+  named cue serves `arrive_on` and `on_cue` alike. Its conditions today: a time, a side's men
+  near or clear of a place (`near`/`clear`: "reached", "the field is clear"), a side's strength
+  (`able_below`), vehicles knocked out. To add, each a condition read from the event log, so one
+  line in `rb_core::arrival::Cue::holds` and one in the reader: `signal = { side, code }` (a
+  signal given by anyone of the side: "the gaps are open" as a flare or a whistle), `breached =
+  "<wall or wire label>"` (a gap blown or cut in it: rb-effects `structures`, the wire's lane
+  log), `fired_on = { side, at, within_m }` (a shot by the side landing within the circle).
+  Not built tonight: each needs its event kind named in the log first.
+  (2) *A door that is shut*: a building's `door` is a gap, always open. Design: `door = { at,
+  shut = true, kind = "steel" | "timber" }` keeps the door's wall unbroken (no gap cut) and
+  records the door as a `late_gap` opened by an act (a man at it for `open_s`, timber 3 s; a
+  locked or steel door only by a charge: the structures law with the door's material);
+  forcing as a task (`[[force.orders]] task = "breach"`, the engineers' agent's). *Concrete as a
+  wall material*: sayable now as `material = "stone"`: rb-effects `cover::medium` Stone already
+  carries plain concrete's figures (FM 5-15 Table XXIII: S 1.7 concrete against 1.9 masonry,
+  docs/40 §2; one S for both, grade B) and `structures::material_k` Stone 0.45 is FM 5-25's
+  factor for concrete. What is missing is *reinforced* concrete (FM 5-25 K 0.70, and its S, which
+  docs/40 does not give): a `Material::Concrete` with those, when a casemate is fired on by guns.
+  (3) *A lane or path known at the start* (the builder used unmined strips): design for the
+  engineers' agent (X3): `[[map.lane]]` (`label`, `trace`, `width_m`, `marked = true`) through a
+  `[[map.minefield]]`, read as a lane already cleared and taped (the same state the lane party
+  leaves, docs/20 §5), known to the side that made it (its belief map) and not to the other.
+  For this list only: guns as objects to disable (a gun's breech blown: a platform state
+  `disabled`); craters (a hole with a lip: `[[map.foxhole]]` with no fire step is the nearest);
+  a low fence (a wall of `timber` at 1.2 m with a `thickness_m` of 0.1 is sayable; a wire fence
+  is `[[map.wire]] kind`); an overflight as a stimulus (aircraft heard and seen: no construct).
+- **Men placed off the map (K5's check-pack warning; K6 read seed 1's first frame)**. All slips
+  of a file's tail, none meant: a body in `squad_file` placed with its head about as far from the
+  edge as the file is long, so the jitter of the formation puts its last one or two men 0-8 m
+  beyond it. In a run such a man stands outside for his first seconds (terrain reads clamp to
+  the edge) and walks on with his file. Corrected (K6): drill-squad-us, drill-squad-us-mixed,
+  drill-dawn-patrol, drill-fm-us (head 100 -> 110 m), drill-wire-cutters, drill-wire-bangalore,
+  drill-mine-blunder (110 -> 115 m). Left to their owners: drill-mine-lane (T5's file under edit:
+  the same +5 m), la-fiere (2. Zug at [30, 420] facing east, frontage 12: its headquarters 6-8 m
+  west of the edge; `at = [40, 420]`, a calibrated battle, to be rerun by its owner), and the
+  1982 directory pack's goose-green-darwin-hill (3 Platoon's 3/1 Section: three men at y 1305-1325 on a map
+  1300 m deep, up to 25 m beyond the north edge: move the force 30 m south or deepen the map).
+- **What Lechaeum's file can say now (for its builder, E14; the file is not edited).**
+  (1) The sea: its 2.5 m `[[map.water]]` (y 3730-3800) now refuses men, so a man driven north
+  stops at the shelf's edge instead of wading out to his death; the 1.0 m shelf still slows
+  him. Nothing in the slice reaches y 3670 in the cut run, so the cut slice should run as before
+  (not measured). (2) Callias' hoplites can be fielded at C and kept still until the record's
+  moment, at the cost of their men's cpu only from their arrival:
+  ```toml
+  [[cue]]
+  name = "mora on the hill"
+  near = { side = "sparta", at = [1870, 3336], within_m = 150, at_least = 50 }
+
+  [[force]]
+  label = "Callias' hoplites"
+  unit = "<the hoplite body>"
+  at = [1932, 667]
+  arrive_on = "mora on the hill"     # not on the field before (docs/11 §2.7)
+  order = { task = "assault", obj = [1870, 3336] }
+  ```
+  or, standing from the start, `[[force.orders]] task = "defend"` then
+  `task = "assault"`, `on_cue = "mora on the hill"`. (3) The Spartan cavalry "after the second
+  sally": `arrive_on` a cue on the time or on the mora's losses (`able_below`), once the classical
+  pack has a horse. (4) The boats and "into the sea": leaving the field (below), not built.
+- **A trench is no obstacle to a horse** (Beersheba 1917, docs/55 §6): a mounted man rides over
+  any `[[map.trench]]` at the gallop; the horses ride down the men standing in it. Design for the
+  close-order and mounted rules (docs/22): the mount reads the cut's `width_m` and `depth_m` as a
+  hull reads them (`platform_route::wide_cut`): a horse clears a cut up to its stated jump
+  (`[horse] jump_m`, a pack key on the mount, general default with its source: a trained
+  cavalry horse takes about 2.5-3 m of ditch at the gallop, a steeplechase water jump is 4-4.5 m;
+  to be sourced from the cavalry manuals, e.g. the British Cavalry Training 1912 on jumping); a
+  wider cut is refused (the horse stops at the lip: the rider dismounts or goes round), and a
+  cut within the jump is taken with a chance of a fall that grows with the speed and the cut's
+  width over the jump (a source needed). Who owns it: rb-sim kernel `cavalry.rs` (`horses_step`
+  has the step's start and end: the test is `wide_cut` on the segment). Not built: no sourced
+  jump or fall rate was at hand.
+- **From the Beersheba builder, for this list only**: a drill file cannot say a single-rank line
+  (the organisation table's formation); a standing order to a defender to retire at a time
+  (`withdraw` with `at_s` exists for a unit; the builder wanted it as the defender's standing
+  order "hold until T, then retire", which is two orders: `defend`, then `withdraw` `at_s = T`:
+  sayable, to tell the builder); guns limbering up and being taken (a towed gun's `limbered`
+  is a start state; limbering in action is the guns' doctrine, rb-sim `atgun`).
+- **The 1415 builder (agincourt-centre)**: the slice's two side walls (x = 9 and 35, "the
+  neighbouring line and columns", "walls nobody climbs") are earth 3.0 m high, which a man
+  climbs in 10 s (earth banks to 3.5 m, docs/36 §1): with walls blocking by default (K1) a
+  man pressed against them goes over into the neighbours' slice. The line for its builder, to
+  say what the comment says: `material = "stone"` (climbable only to 2.2 m), or `height_m = 4.0`
+  with earth; no other key changes. It is a behaviour change in a held-out file: its builder
+  reruns it (docs/36 §12).
 
 For the agent who builds the scenario reader (`crates/data/src/scenario.rs`,
 `crates/sim/src/scenario_data.rs`). Each item: what `tools/osm-crop` can already take from

@@ -151,6 +151,8 @@ pub fn medium(m: Material) -> Medium {
         Material::Brick => Medium { s: Param::new(2.7, "1", Grade::B, "FM 5-15 (1944) Table XXIII brick masonry (S 2.2-3.3 by column); Mahan 1862: brick masonry takes 1.75 x the limestone penetration (docs/40 §2)"), rho: Param::new(1900.0, "kg/m^3", Grade::B, "brickwork 1,800-2,000") },
         Material::Timber => Medium { s: Param::new(4.3, "1", Grade::C, "FM 5-15 (1944) Table XXIII wood (S 3.4-5.2), timber 5.6-6.6; oak and pine differ by 1.75 (Mahan 1862), one figure here (docs/40 §2)"), rho: Param::new(700.0, "kg/m^3", Grade::B, "seasoned oak 650-750, pine 450-550") },
         Material::Hedge => Medium { s: Param::new(4.3, "1", Grade::C, "the wood in a hedge is timber (rb-core HedgeWood)"), rho: Param::new(700.0, "kg/m^3", Grade::D, "as timber") },
+        // A deep water's edge has no height: no round crosses it above the ground (K6).
+        Material::Water => Medium { s: Param::new(6.5, "1", Grade::D, "never read: a water edge (rb-core Material::Water) is a line of no height; as earth"), rho: Param::new(1000.0, "kg/m^3", Grade::A, "water") },
     }
 }
 

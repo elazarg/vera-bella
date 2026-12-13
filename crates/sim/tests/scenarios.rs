@@ -95,6 +95,63 @@ fn run_on_goes_on_after_the_end_rule_and_keeps_its_result() {
     }
 }
 
+/// An arrival at a time and an order on a cue (docs/11 §2.7, drill-kit-arrival): before 90 s the
+/// German squad is off the field (no American perceives it, none of its men acts); at 90 s it
+/// stands where the file built it; when its first man is within 100 m of the US position the US
+/// squad's withdrawal is given, and not before.
+#[test]
+fn arrival_at_a_time_and_an_order_on_a_cue() {
+    use rb_core::c2::Task;
+    let sc = rb_sim::scenario::find("drill-kit-arrival").unwrap();
+    let t = (sc.terrain)();
+    let w = (sc.build)(&ScenarioConfig { seed: 1, ..Default::default() }, &t);
+    let ger: Vec<usize> = (0..w.persons.len()).filter(|&i| w.persons[i].side.0 == 1).collect();
+    assert!(!ger.is_empty() && ger.iter().all(|&i| w.arrivals.held(i) && !w.terrain.contains(w.persons[i].pos)), "the Germans wait off the field");
+    let entry: Vec<rb_core::V2> = w.arrivals.list[0].persons.iter().map(|x| x.1).collect();
+    assert!(entry.iter().all(|&p| w.terrain.contains(p)));
+    let ctrls = rb_sim::default_controllers(&w);
+    let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
+    let us_unit = sim.w.persons[0].unit;
+    let withdraw = |sim: &rb_sim::Sim| sim.w.unit(us_unit).orders.iter().any(|o| matches!(o.task, Task::Withdraw { .. }));
+    while sim.w.t < 89.0 {
+        sim.step();
+        assert!(!withdraw(&sim));
+        for &i in &ger { assert!(!sim.w.terrain.contains(sim.w.persons[i].pos), "German {i} on the field at {}", sim.w.t); }
+        for p in sim.w.persons.iter().filter(|p| p.side.0 == 0) { assert!(p.belief.contacts.is_empty(), "an American perceived someone at {}", sim.w.t); }
+    }
+    while sim.w.t < 91.0 { sim.step(); }
+    for (k, &i) in ger.iter().enumerate() { assert!(sim.w.persons[i].pos.dist(entry[k]) < 3.0, "German {i} enters at his place"); }
+    let mut given = None;
+    while sim.w.t < 600.0 && given.is_none() {
+        sim.step();
+        if withdraw(&sim) { given = Some(sim.w.t); }
+    }
+    let at = given.expect("the withdrawal is given on the cue");
+    assert!(sim.w.arrivals.cues[0].met_at.is_some_and(|m| m <= at));
+}
+
+/// Deep water refuses a man but at its bridge (docs/11 §2.6, drill-kit-ground): the squad walks
+/// to a point beyond a canal 2.5 m deep; no man is ever in the canal off the deck, and men get
+/// across by it.
+#[test]
+fn deep_water_is_crossed_only_by_its_bridge() {
+    let sc = rb_sim::scenario::find("drill-kit-ground").unwrap();
+    let t = (sc.terrain)();
+    let w = (sc.build)(&ScenarioConfig { seed: 1, ..Default::default() }, &t);
+    let ctrls = rb_sim::default_controllers(&w);
+    let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
+    while sim.w.t < 1500.0 {
+        sim.step();
+        for p in &sim.w.persons {
+            let in_canal = p.pos.y > 340.5 && p.pos.y < 351.5;
+            assert!(!in_canal || (p.pos.x - 60.0).abs() <= 2.6, "{} in the canal at {:?}, t {}", p.name, p.pos, sim.w.t);
+        }
+    }
+    let across = sim.w.persons.iter().filter(|p| p.pos.y > 352.0).count();
+    // (seed 1: 4 of 12 across by 1500 s, the rest still filing at the deck: slow, docs/11 §7)
+    assert!(across >= 1, "nobody across the canal by 1500 s");
+}
+
 /// P9 on the march: the squads and HQs of a company become Elements once their layout is steady
 /// and stay coarse on a march out of contact; an observer's focus refines the unit it rests on,
 /// and only that unit.

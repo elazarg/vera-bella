@@ -395,8 +395,13 @@ relief = "open_field"
 # Walls block movement (men climb or go round, by each wall's material and height); a map whose
 # walls must not block says walls_block = false with walls_block_reason. Say the rest of the ground
 # as it was (docs/11 §2): [[map.building]] (outline, doors, openings, loopholes, roof),
-# [[map.water]] (polygon, depth_m, bank_m, fords), [[map.trench]] width_m / depth_m (a ditch a
+# [[map.water]] (polygon, depth_m, bank_m, fords: water deeper than 1.5 m refuses men and vehicles
+# but at a ford or a [[map.bridge]] from/to/width_m), [[map.trench]] width_m / depth_m (a ditch a
 # vehicle must cross), areas as polygon = [[x, y], ...], and [weather] visibility_m (fog, dust).
+# A unit or vehicle not on the ground at the start: arrive_s = T (or arrive_on = "<cue>") on its
+# [[force]] / [[platform]]: it enters where its `at` puts it, holding its orders; an order given
+# when something happens on the field: on_cue = "<cue>", with [[cue]] name = "...", near = {{ side,
+# at, within_m }} / clear / after_s / able_below / knocked_out (docs/11 §2.7).
 
 {chr(10).join(feat_lines) + chr(10) + chr(10) if feat_lines else ""}[points]
 {chr(10).join(pts_lines) + chr(10) if pts_lines else ""}{f"objective = [{defend[0]:g}, {defend[1]:g}]   # TODO" + chr(10) if not pts_lines else ""}

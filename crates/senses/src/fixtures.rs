@@ -82,7 +82,7 @@ pub fn world(seed: u64, persons: Vec<Person>, units: Vec<Unit>) -> World {
         thrown: vec![],
         blank_fire: false,
         fires: vec![],
-        light: Default::default(), weather: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![], eng: Default::default(),
+        light: Default::default(), weather: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![], eng: Default::default(), arrivals: Default::default(),
     }
 }
 

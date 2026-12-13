@@ -152,7 +152,7 @@ impl<'a> Builder<'a> {
 }
 
 pub fn empty_world(seed: u64, terrain: Terrain, catalogue: Catalogue) -> World {
-    World { t: 0.0, tick: 0, dt: 0.1, seed, terrain, catalogue, sides: vec![SideInfo { name: "US".into() }, SideInfo { name: "German".into() }], persons: vec![], units: vec![], noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 }, log: EventLog::default(), next_msg: 1, wind: V2::new(3.0, 0.0), smoke: vec![], thrown: vec![], blank_fire: false, fires: vec![], light: Default::default(), weather: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![], eng: Default::default() }
+    World { t: 0.0, tick: 0, dt: 0.1, seed, terrain, catalogue, sides: vec![SideInfo { name: "US".into() }, SideInfo { name: "German".into() }], persons: vec![], units: vec![], noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 }, log: EventLog::default(), next_msg: 1, wind: V2::new(3.0, 0.0), smoke: vec![], thrown: vec![], blank_fire: false, fires: vec![], light: Default::default(), weather: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![], eng: Default::default(), arrivals: Default::default() }
 }
 
 /// Offset of member `i` in a formation, in the leader's frame (x forward, y left), m.

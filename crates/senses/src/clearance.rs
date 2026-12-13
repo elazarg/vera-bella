@@ -98,15 +98,18 @@ impl Clearance {
         let opaque = t.any_wall_crossing(a2, b2, |_, w| {
             if let Some((s, u)) = seg_intersect(a2, b2, w.a, w.b) {
                 let z = a.z + (b.z - a.z) * s;
-                let top = t.ground(w.a.lerp(w.b, u)) + w.height_m;
+                let g = t.ground(w.a.lerp(w.b, u));
+                let top = g + w.height_m;
                 if z < top {
+                    // Through a loophole the wall is no obstacle (docs/36 §10; as Terrain::sight).
+                    if !t.loopholes.is_empty() && t.loopholes.iter().any(|l| l.passes(w, a2, b2, u, z, g)) { return false }
                     if w.material.opaque() { return true }
                     depth += w.material.optical_depth_per_m() * w.path_m(dir); // as Terrain::sight
                 }
             }
             false
         });
-        if opaque { return None }
+        if opaque || t.roof_block(a, b) { return None }
         if depth >= max_depth { return None }
         // Excavations: walls, floor, parapet and roof of a cut (exact; nothing to do without any).
         if t.cut_block(a, b).is_some() { return None }

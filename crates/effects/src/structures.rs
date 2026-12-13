@@ -44,7 +44,7 @@ pub const SPOT_MERGE_M: f64 = 1.0;
 
 /// FM 5-25 material factor K (see above); None: not damaged by this law (hedges).
 pub fn material_k(m: Material) -> Option<f64> {
-    match m { Material::Earth => Some(0.07), Material::Timber => Some(0.23), Material::Brick => Some(0.35), Material::Stone => Some(0.45), Material::Hedge => None }
+    match m { Material::Earth => Some(0.07), Material::Timber => Some(0.23), Material::Brick => Some(0.35), Material::Stone => Some(0.45), Material::Hedge | Material::Water => None }
 }
 
 /// Breaching radius of a contact charge of `kg` TNT in material factor `k`, m.

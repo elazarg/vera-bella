@@ -317,6 +317,9 @@ pub struct World {
     /// Field engineering (docs/20): wire kinds, mines and minefields, engineer kit, lanes.
     /// Empty in most scenarios, and then nothing in the kernel looks at it.
     pub eng: crate::engineering::Engineering,
+    /// Units and vehicles not on the field until a cue, and orders given on one (rb-core
+    /// `arrival`, docs/11 §2.7). Empty in most scenarios, and then nothing looks at it.
+    pub arrivals: crate::arrival::Arrivals,
 }
 impl World {
     pub fn person(&self, id: PersonId) -> &Person { &self.persons[id.0 as usize] }

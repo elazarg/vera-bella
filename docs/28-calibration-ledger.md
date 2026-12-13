@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 87 |
+| general | 90 |
 | sourced | 138 |
 | queued | 68 |
 | suspect | 42 |
-| **total** | **335** |
+| **total** | **338** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 110 of 335.)
+Queued and suspect together: 110 of 338.)
 
 The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
 2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
@@ -531,6 +531,9 @@ fitted.
 | K7 | rb-data building `roof` default; rb-core `RoofKind::burns` | tile; thatch and timber burn | D (default) / A (that thatch burns) | Rorke's Drift's thatched hospital fired (docs/43 §1.3) | — | buildings only; read: sight from above (`roof_block`) | general |
 | K8 | rb-data trench `width_m`, `depth_m`, `parapet_m`, `fire_step` | defaults the fire trench (1.2, 1.5, 0.3, yes; FM 5-15) | D (as rb-core `Excavation::trench`) | FM 5-15 (1944) | — | entries that state them; read by the vehicle's `trench_m` (docs/33 §8) | general |
 | K9 | `run_on_s` (`[outcome]`, `[[outcome.end]]`) | default 0 | — | — | — | where written | general (situation: the length of what is measured after the end) |
+| K10 | rb-data `REFUSE_FOOT_M` (`[[map.water]] depth_m` over it: the edge refuses men and hulls, K6) | 1.5 m | C | men ford to chest depth with weapons held up; past it they swim (FM 21-75, FM 90-13: fording limit ~1.2-1.5 m); the end of `WADE_FOOT` (K4) | no battle yet (drill-kit-ground's canal) | deep water only; Lechaeum's 2.5 m sea now refuses (390bc: a behaviour change, docs/11 §7) | general (default of a new construct) |
+| K11 | rb-data `WATER_EDGE_M`, `BRIDGE_W_M` (`[[map.bridge]] width_m`) | 0.5 m (the edge line's thickness, read by nothing but the wall model); 4 m | D | a lane of a road bridge, one vehicle wide | no battle yet | deep water and bridges only | general (default of a new construct) |
+| K12 | rb-core `arrival::HOLD_OFFSET_M` (where a waiting unit is held, K6) | 50 km beyond the map in x and y | — (a rule: past every sense and weapon's range; the senses' pair index cuts at `MAX_VISUAL_RANGE`, hearing at 300 m) | docs/11 §2.7 | — | `arrive_s` / `arrive_on` only | general |
 
 ### 8j. One thing, one value; fit_on (D3, 2026-12-11; docs/06 §3.13)
 

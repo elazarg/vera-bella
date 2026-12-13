@@ -4,6 +4,8 @@
 # an anti-tank ditch 4.5 m wide and 2.5 m deep (a cut the men climb through; a hull wider than its
 # span stops at the lip), and goes round a closed brick store with a door on its south face,
 # loopholes in its north wall and a thatched roof, to a point beyond it, in fog (visibility 300 m).
+# Then (K6) it crosses a canal 2.5 m deep, which refuses a man but at its bridge (a deck 4 m wide
+# 40 m west of its line), to a point beyond the canal.
 # Walls block by default. No enemy: what is seen is the ground working.
 order = 348
 status = "wip"
@@ -39,6 +41,17 @@ depth_m = 0.9
 bank_m = 1.5
 fords = [[100, 140], [100, 148]]
 
+[[map.water]]
+label = "canal"
+polygon = [[0, 340], [200, 340], [200, 352], [0, 352]]
+depth_m = 2.5
+
+[[map.bridge]]
+label = "canal bridge"
+from = [60, 334]
+to = [60, 358]
+width_m = 4
+
 [[map.trench]]
 label = "anti-tank ditch"
 trace = [[0, 200], [200, 200]]
@@ -68,11 +81,11 @@ quality = "trained"
 [[force.timetable]]
 at_s = 0
 task = "move"
-to = [100, 330]
+to = [100, 375]
 formation = "file"
 fire_at_will = false
 
 [outcome]
 kind = "exercise"
 attacker = "us"
-objective = [100, 330]
+objective = [100, 375]

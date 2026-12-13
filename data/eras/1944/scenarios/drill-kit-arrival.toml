@@ -1,0 +1,61 @@
+# drill-kit-arrival: training field (K6, docs/11 §2.7): an arrival at a time and an order on a cue,
+# in one scene. A US rifle squad holds the south end of the field. A German squad is not on the
+# field until 90 s: then it enters in file (its head at 280 m) and assaults the US position. When the
+# first German is within 100 m of it (the cue "Germans close"), the US squad is ordered back to the
+# south edge. Blank fire: nobody is hit; what is seen is the arrival and the cue working. Before
+# 90 s the German squad is nowhere on the field: nobody sees it, hears it or fires at it.
+order = 349
+status = "wip"
+title = "Kit: an arrival at a time, an order on a cue"
+subtitle = "A squad enters at 90 s · the defenders withdraw when it is within 100 m"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field: a German squad enters the field at 90 s and attacks; the US squad withdraws on a cue"
+blank_fire = true
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [200, 400]
+cell_m = 4
+relief = "open_field"
+
+[[cue]]
+name = "Germans close"
+near = { side = "german", at = [100, 150], within_m = 100 }
+
+[[force]]
+unit = "us_platoon"
+layout = "squad_file"
+at = [100, 150]
+facing = "north"
+quality = "trained"
+
+[[force.orders]]
+task = "defend"
+pos = [100, 150]
+facing = "north"
+
+[[force.orders]]
+task = "withdraw"
+to = [100, 10]
+on_cue = "Germans close"
+
+[[force]]
+unit = "german_platoon"
+layout = "squad_file"
+at = [100, 280]
+facing = "south"
+quality = "trained"
+arrive_s = 90                # not on the field before 90 s; then where `at` puts it, holding its order
+
+[[force.orders]]
+task = "assault"
+obj = [100, 150]
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = [100, 150]

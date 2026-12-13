@@ -24,7 +24,7 @@ use rb_core::terrain::Terrain;
 use rb_core::world::{SideInfo, World};
 use rb_core::{Side, UnitId, V2};
 use rb_core::org::{Billet, Echelon};
-use rb_data::scenario::{Body, Cond, End, ForceDef, LightDef, ManDef, MapDef, OrderDef, PlanDef, PlanRole, PlatformDef, QualityDef, Relief, ScenarioDef, SideRef, SubunitDef, TriggerDef};
+use rb_data::scenario::{ArriveDef, Body, Cond, End, ForceDef, LightDef, ManDef, MapDef, OrderDef, PlanDef, PlanRole, PlatformDef, QualityDef, Relief, ScenarioDef, SideRef, SubunitDef, TriggerDef};
 use rb_data::Pack;
 use std::f64::consts::{FRAC_PI_2, PI};
 use std::sync::{Arc, Mutex};
@@ -119,7 +119,7 @@ pub fn terrain(m: &MapDef) -> Terrain {
     t.rules.walls_block = m.walls_block;
     t.rules.walls_damage = m.walls_damage;
     t.hedge = m.hedge;
-    if m.height.is_some() || m.height_file.is_some() || !m.vegetation.is_empty() || !m.water.is_empty() {
+    if m.height.is_some() || m.height_file.is_some() || !m.vegetation.is_empty() || !m.water.is_empty() || !m.bridges.is_empty() {
         for j in 0..t.ny { for i in 0..t.nx {
             let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
             let k = j * t.nx + i;
@@ -138,6 +138,10 @@ pub fn terrain(m: &MapDef) -> Terrain {
             // Water over whatever grows there: men wade at its depth (rb-core `wade_foot`).
             for (a, d) in &m.water {
                 if a.holds(x, y) { t.set_going(k, rb_core::terrain::Going { ground: rb_core::terrain::wade_foot(*d).max(0.05), ..rb_core::terrain::Going::OPEN }); }
+            }
+            // A bridge's deck over it: a road (docs/11 §2.6).
+            for (a, b, wd) in &m.bridges {
+                if rb_core::geom::point_segment(V2::new(x, y), *a, *b).0 <= 0.5 * wd { t.set_going(k, rb_core::terrain::Going::kind("road").unwrap()); }
             }
         }}
     }
@@ -270,15 +274,55 @@ fn give(w: &mut World, unit: UnitId, orders: &[OrderDef], briefed: bool, anchor:
     let side = w.unit(unit).side;
     for (k, o) in orders.iter().enumerate() {
         let trigger = match o.trigger {
+            // Given when its cue is met (rb-core `arrival`, docs/11 §2.7): held aside until then.
+            TriggerDef::Cue(q) => {
+                let order = Order { id: o.id.unwrap_or(1000 * (k as u64 + 1) + unit.0 as u64), issuer: leader, to: unit, task: o.task.resolve(anchor, facing), trigger: Trigger::Now, fire_at_will: o.fire_at_will, issued_at: o.issued_s.unwrap_or(k as f64) };
+                let holders = if briefed { w.unit(unit).members.clone() } else { vec![leader] };
+                w.arrivals.orders.push(rb_core::arrival::CuedOrder { cue: q, order, holders, given_at: None });
+                continue;
+            }
             TriggerDef::Now => Trigger::Now,
             TriggerDef::At(t) => Trigger::AtTime(t),
             TriggerDef::Code(c) => Trigger::OnCode(pack::current().signals(side).whistle_code(c).unwrap_or_else(|| panic!("no whistle code for {c:?} in the signal plan of side {}", side.0))),
             TriggerDef::Line(a, b) => phase_line(unit, a, b, anchor),
         };
         let ord = Order { id: o.id.unwrap_or(1000 * (k as u64 + 1) + unit.0 as u64), issuer: leader, to: unit, task: o.task.resolve(anchor, facing), trigger, fire_at_will: o.fire_at_will, issued_at: o.issued_s.unwrap_or(k as f64) };
-        w.unit_mut(unit).orders.push(ord.clone());
-        if briefed { for m in w.unit(unit).members.clone() { w.person_mut(m).belief.orders.push(ord.clone()); } } else { w.person_mut(leader).belief.orders.push(ord); }
+        for ord in via_legs(ord, &o.via) {
+            w.unit_mut(unit).orders.push(ord.clone());
+            if briefed { for m in w.unit(unit).members.clone() { w.person_mut(m).belief.orders.push(ord.clone()); } } else { w.person_mut(leader).belief.orders.push(ord); }
+        }
     }
+}
+
+/// An order with `via` points (docs/11 §2.2, K6) as legs: a move to the first point on the
+/// order's own trigger, then a move to each next point, and last the order's own task, each in
+/// force once a man of the unit is on or past the line across the leg through the point just
+/// reached (rb-core `Trigger::OnLine`, its far side ahead). The legs are issued in order a
+/// millisecond apart (from the order's `at_s` if later), so each is the latest in force once its
+/// line is reached. A move's legs
+/// keep its formation and pace; an assault's or a withdrawal's go in column at the quick.
+/// No `via`: the order itself.
+fn via_legs(ord: Order, via: &[V2]) -> Vec<Order> {
+    if via.is_empty() { return vec![ord] }
+    let (formation, pace) = match ord.task { Task::Move { formation, pace, .. } => (formation, pace), _ => (Formation::Column, rb_core::person::Pace::Quick) };
+    let end = match ord.task { Task::Move { to, .. } | Task::Withdraw { to } => to, Task::Assault { obj } => obj, _ => unreachable!("via only on move, assault, withdraw (rb-data)") };
+    // A leg on a line is in force from its issue: after the first leg's own time (at_s), so it wins.
+    let base = match ord.trigger { Trigger::AtTime(at) => ord.issued_at.max(at), _ => ord.issued_at };
+    let mut pts = via.to_vec();
+    pts.push(end);
+    let mut v = vec![];
+    for (i, &p) in pts.iter().enumerate() {
+        let last = i + 1 == pts.len();
+        let task = if last { ord.task.clone() } else { Task::Move { to: p, formation, pace } };
+        let trigger = if i == 0 { ord.trigger.clone() } else {
+            // The line through the point reached, across the leg on: its left (far) side ahead.
+            let (q, d) = (pts[i - 1], (p - pts[i - 1]).norm());
+            let e = V2::new(d.y, -d.x) * 50.0;
+            Trigger::OnLine { unit: ord.to, a: q - e, b: q + e }
+        };
+        v.push(Order { id: ord.id * 100 + i as u64, task, trigger, issued_at: if i == 0 { ord.issued_at } else { base + 0.001 * i as f64 }, ..ord.clone() });
+    }
+    v
 }
 
 /// The trigger of a phase line `a`-`b` for `unit`, oriented so that `from` (where the unit
@@ -397,6 +441,13 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
         // to the ambient level.
         w.noise.ambient_db = crate::kernel::weather::with_rain_noise(w.noise.ambient_db, wd.rain_mm_h);
     }
+    // Cues (docs/11 §2.7): the file's, then one for each `arrive_s`.
+    let (att, def_side) = (Side(def.outcome.attacker), if def.outcome.attacker == 0 { Side(1) } else { Side(0) });
+    for q in &def.cues { w.arrivals.cues.push(rb_core::arrival::CueState { label: q.name.to_string(), when: q.when.iter().map(|c| cue(c, att, def_side)).collect(), met_at: None }); }
+    let cue_of = |w: &mut World, a: ArriveDef, label: &str| match a {
+        ArriveDef::Cue(k) => k,
+        ArriveDef::At(s) => { w.arrivals.cues.push(rb_core::arrival::CueState { label: format!("{label}: arrive_s"), when: vec![rb_core::arrival::Cue::After(s)], met_at: None }); w.arrivals.cues.len() - 1 }
+    };
     let mut built = vec![];
     let mut later = Later::default();
     {
@@ -505,9 +556,37 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
         let by = leader(&w, f.by);
         w.light.flares.push(Flare { at: f.at, from: f.from_s, until: f.until_s, radius_m: f.radius_m, level: f.level, by });
     }
-    for pd in &def.platforms { platform(&mut w, pd, cfg); }
+    // Arrivals (docs/11 §2.7): the men and vehicles of each wait off the field until its cue
+    // (held last, after everything placed at their places is built).
+    let mut arriving: Vec<(ArriveDef, &str, Vec<PersonId>, Vec<rb_core::platform::PlatformId>)> = vec![];
+    for (f, (_, men)) in def.forces.iter().zip(&built) {
+        if let Some(a) = f.arrive { arriving.push((a, f.label, men.clone().map(|i| PersonId(i as u32)).collect(), vec![])); }
+    }
+    for pd in &def.platforms {
+        let (k0, p0) = (w.platforms.len(), w.persons.len());
+        platform(&mut w, pd, cfg);
+        if let Some(a) = pd.arrive { arriving.push((a, pd.label, (p0..w.persons.len()).map(|i| PersonId(i as u32)).collect::<Vec<_>>(), (k0..w.platforms.len()).map(|k| rb_core::platform::PlatformId(k as u32)).collect::<Vec<_>>())); }
+    }
     crate::scenario_eng::finish(&mut w, def);
+    for (a, label, men, pls) in arriving {
+        let k = cue_of(&mut w, a, label);
+        rb_core::arrival::Arrivals::hold(&mut w, label, k, &men, &pls);
+    }
     w
+}
+
+/// A cue's condition on the field (rb-core `arrival::Cue`), its side resolved.
+fn cue(c: &Cond, att: Side, def: Side) -> rb_core::arrival::Cue {
+    use rb_core::arrival::Cue;
+    let side = |r: SideRef| match r { SideRef::Attacker => att, SideRef::Defender => def, SideRef::Index(i) => Side(i) };
+    match *c {
+        Cond::After(t) => Cue::After(t),
+        Cond::Near { side: s, within_m, at_least, at } => Cue::Near { side: side(s), at: at.expect("a cue's near has its at (rb-data)"), within_m, at_least },
+        Cond::Clear { side: s, within_m, at } => Cue::Clear { side: side(s), at: at.expect("a cue's clear has its at (rb-data)"), within_m },
+        Cond::AbleBelow { side: s, share } => Cue::AbleBelow { side: side(s), share },
+        Cond::KnockedOut { side: s, at_least } => Cue::KnockedOut { side: side(s), at_least },
+        ref c => panic!("{c:?} is not a cue's condition (rb-data CUE_CONDS)"),
+    }
 }
 
 /// A vehicle and its crew (docs/14): the crew a unit of its own (commander first: its leader),
@@ -647,7 +726,7 @@ pub fn end_rule(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<us
         Cond::KnockedOut { side: s, at_least } => w.platforms.iter().filter(|pl| pl.side == side(s) && pl.knocked_out).count() >= at_least,
         Cond::AtRest { side: s, after_s } => {
             let s = side(s);
-            let scheduled = w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, Trigger::AtTime(at) if at > w.t)));
+            let scheduled = w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, Trigger::AtTime(at) if at > w.t))) || w.arrivals.pending();
             w.t >= after_s && !scheduled && !w.persons.iter().any(|p| p.side == s && p.can_act() && (p.moving() || p.move_to.is_some() || matches!(p.busy, Busy::Speaking { .. })))
         }
     };

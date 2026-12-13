@@ -177,7 +177,9 @@ fn check(target: &str, coverage: bool) -> i32 {
                         classes.into_iter().collect::<Vec<_>>().join(","));
                 }
                 // Men placed off the map (drill-walls-village had nine of twelve: K5).
-                let off = w.persons.iter().filter(|p| !w.terrain.contains(p.pos)).count();
+                // (a man still to arrive is counted at the place he enters: docs/11 §2.7)
+                let off = w.persons.iter().enumerate().filter(|(i, p)| !w.arrivals.held(*i) && !w.terrain.contains(p.pos)).count()
+                    + w.arrivals.list.iter().flat_map(|a| &a.persons).filter(|(_, at)| !w.terrain.contains(*at)).count();
                 (w.persons.len(), off, w.terrain.width_m(), w.terrain.depth_m())
             }));
             match r {

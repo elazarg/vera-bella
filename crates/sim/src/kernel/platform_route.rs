@@ -27,6 +27,8 @@ pub const CREEP_MPS: f64 = 0.3;
 pub enum WallPass { Climb, Cut(f64), Push(f64), Block }
 
 pub fn wall_pass(ty: &PlatformType, w: &Wall) -> WallPass {
+    // Water too deep to wade refuses a hull too (no platform states a fording depth yet: K6).
+    if w.material == Material::Water { return WallPass::Block }
     if w.height_m <= step_m(ty) { return WallPass::Climb }
     if let Some(&(_, s)) = ty.mobility.breach.iter().find(|b| b.0 == w.material) { return WallPass::Cut(s) }
     // What it pushes is given for ordinary masonry (brick); stronger material counts for more

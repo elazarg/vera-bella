@@ -60,6 +60,9 @@ pub struct ScenarioDef {
     /// `None`: no sun is modelled.
     pub sun: Option<SunDef>,
     pub forces: Vec<ForceDef>,
+    /// Named cues (`[[cue]]`, docs/11 §2.7): conditions on the field that bring units on
+    /// (`arrive_on`) and give orders (`on_cue`). Empty in most files.
+    pub cues: Vec<CueDef>,
     /// Area fire to a timetable (barrages, box barrages and their lifts).
     pub fires: Vec<FireDef>,
     /// Smoke clouds on the field from the start (or from their time).
@@ -113,7 +116,20 @@ pub struct PlatformDef {
     pub camouflaged: bool,
     pub orders: Vec<OrderDef>,
     pub timetable: Vec<(f64, OrderDef)>,
+    /// Not on the field until then (`arrive_s`, `arrive_on`; docs/11 §2.7). None: from the start.
+    pub arrive: Option<ArriveDef>,
 }
+
+/// A cue (`[[cue]]`, docs/11 §2.7): its name and its conditions, all of which must hold (the
+/// end rules' `after_s`, `near`, `clear`, `able_below`, `knocked_out`; `near` and `clear` with
+/// their `at`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CueDef { pub name: &'static str, pub when: Vec<Cond> }
+
+/// When a force or a vehicle comes onto the field: at a time (`arrive_s`) or when a cue is met
+/// (`arrive_on`, the cue's index in `ScenarioDef::cues`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ArriveDef { At(f64), Cue(usize) }
 
 pub const SECTIONS: &[&str] = &["history", "battle", "drill", "cqb", "other"];
 pub const KINDS: &[&str] = &["attack", "meeting", "exercise", "raid"];
@@ -224,6 +240,8 @@ pub struct MapDef {
     pub roofs: Vec<Roof>,
     /// Water (`[[map.water]]`), after the vegetation: its area and depth, m.
     pub water: Vec<(Area, f64)>,
+    /// Bridges (`[[map.bridge]]`): the deck's centre line and its width, m; its cells are a road.
+    pub bridges: Vec<(V2, V2, f64)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -444,6 +462,9 @@ pub struct ForceDef {
     /// `readiness = "posts" | "rest" | "asleep"` (docs/37 §10): every man's before the alarm;
     /// absent = "posts" (alert at his post from the start, as every file before it).
     pub readiness: Option<Readiness>,
+    /// Not on the field until then (`arrive_s`, `arrive_on`; docs/11 §2.7): its men wait off
+    /// the field and enter where the file builds them, holding their orders. None: from the start.
+    pub arrive: Option<ArriveDef>,
 }
 
 /// A commander's plan for his sub-units (`[force.plan]`, docs/16-command.md): each sub-unit's
@@ -488,7 +509,9 @@ pub struct PlanTaskDef {
 /// the unit reaches a phase line (`on_line = [[x, y], [x, y]]`; the line's far side is the one
 /// away from the unit's start, docs/16 §2.3).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum TriggerDef { Now, At(f64), Code(Command), Line(V2, V2) }
+pub enum TriggerDef { Now, At(f64), Code(Command), Line(V2, V2),
+    /// Given when the named cue is met (`on_cue`, docs/11 §2.7; the cue's index).
+    Cue(usize) }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct OrderDef {
@@ -499,6 +522,9 @@ pub struct OrderDef {
     /// unit's k-th order).
     pub id: Option<u64>,
     pub issued_s: Option<f64>,
+    /// `via = [[x, y], "name", ...]` on a move, an assault or a withdrawal (docs/11 §2.2, K6): the
+    /// points passed in order before the order's own place. Empty for every order without it.
+    pub via: Vec<V2>,
 }
 
 /// A task, with what it may leave to the force: a defence's place and facing (default: the
@@ -657,11 +683,17 @@ struct Ctx<'p> {
     trenches: Vec<TrenchLine>,
     /// Force labels in file order (`by = "label"`).
     labels: Vec<&'static str>,
+    /// Cue names (`[[cue]]`) in file order.
+    cues: Vec<&'static str>,
     /// Every problem found so far, one line each.
     errs: RefCell<Vec<String>>,
 }
 
 impl Ctx<'_> {
+    /// The index of the cue named `n` (`[[cue]]`).
+    fn cue(&self, n: &str, ctx: &str) -> Result<usize> {
+        self.cues.iter().position(|x| *x == n).ok_or_else(|| Error(format!("{ctx}: {n:?}: no [[cue]] with that name{}", if self.cues.is_empty() { "" } else { " (the file's cues: see [[cue]] name)" })))
+    }
     /// Keep going past an error: record it, return `None`.
     fn ok<T>(&self, r: Result<T>) -> Option<T> {
         match r { Ok(v) => Some(v), Err(e) => { if !e.0.is_empty() { self.errs.borrow_mut().push(e.0) } None } }
@@ -772,7 +804,7 @@ fn height_file(pack: &Pack, t: &Table, width_m: f64, depth_m: f64) -> Result<cra
 
 fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let ctx = "map";
-    c.only(t, &["size_m", "cell_m", "relief", "height", "height_file", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_block_reason", "walls_damage", "hedge", "believed_maps", "openings", "building", "loophole", "water"], ctx);
+    c.only(t, &["size_m", "cell_m", "relief", "height", "height_file", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_block_reason", "walls_damage", "hedge", "believed_maps", "openings", "building", "loophole", "water", "bridge"], ctx);
     let (width_m, depth_m) = read::pair(read::get(t, "size_m", ctx)?, "map.size_m")?;
     if width_m <= 0.0 || depth_m <= 0.0 || width_m > 20_000.0 || depth_m > 20_000.0 { return err("map.size_m: each side must be in (0, 20000] m") }
     (c.width, c.depth) = (width_m, depth_m);
@@ -808,11 +840,44 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     }
     // Water: an area with a depth (men wade: rb-core `wade_foot`), its banks steps of earth
     // along a polygon's edges, cut at the fords.
-    let mut water = vec![];
+    let (mut water, mut edges) = (vec![], vec![]);
     for (wc, w) in c.ok(tables(t, "water", ctx)).unwrap_or_default() {
         c.only(w, &["label", "where", "polygon", "holes", "depth_m", "bank_m", "fords", "ford_w_m"], &wc);
-        if let Some((a, d, banks)) = c.ok(water_entry(c, w, &wc)) { water.push((a, d)); walls.extend(banks); }
+        if let Some((a, d, banks)) = c.ok(water_entry(c, w, &wc)) { water.push((a, d)); edges.extend(banks); }
     }
+    // Bridges (docs/11 §2.6, K6): a deck over the water, `width_m` wide along `from`-`to`: the
+    // banks and the deep water's edges it crosses are cut its width, and its cells are a road.
+    let mut bridges = vec![];
+    for (bc, b) in c.ok(tables(t, "bridge", ctx)).unwrap_or_default() {
+        c.only(b, &["label", "from", "to", "width_m"], &bc);
+        let r = (|| {
+            let (a, e) = (c.point_at(b, "from", &bc)?, c.point_at(b, "to", &bc)?);
+            let wd = opt_num(b, "width_m", &bc)?.unwrap_or(BRIDGE_W_M);
+            if !(0.5..=50.0).contains(&wd) { return err(format!("{bc}.width_m: {wd}: metres in [0.5, 50]")) }
+            if a.dist(e) < 1.0 { return err(format!("{bc}: from and to are the deck's ends, at least 1 m apart")) }
+            let (mut cut, mut over) = (0, (f64::INFINITY, f64::NEG_INFINITY));
+            edges = std::mem::take(&mut edges).into_iter().flat_map(|x: Wall| {
+                let Some((t, u)) = rb_core::geom::seg_intersect(a, e, x.a, x.b) else { return vec![x] };
+                cut += 1;
+                if x.material == Material::Water { over = (over.0.min(t), over.1.max(t)); }
+                cut_at(x, u, wd)
+            }).collect();
+            // Over deep water the deck has sides: a man on it does not step off into the water
+            // between the edges it crosses (from 0.5 m before the first to 0.5 m past the last).
+            if over.0 <= over.1 {
+                let (d, len) = ((e - a).norm(), a.dist(e));
+                let (p, q) = (a + d * (over.0 * len - 0.5), a + d * (over.1 * len + 0.5));
+                for side in [-0.5 * wd, 0.5 * wd] {
+                    let o = d.perp() * side;
+                    edges.push(Wall { a: p + o, b: q + o, height_m: 0.0, thickness_m: WATER_EDGE_M, material: Material::Water });
+                }
+            }
+            if cut == 0 { return err(format!("{bc}: the deck from [{}, {}] to [{}, {}] crosses no bank or deep water's edge (a bridge is over a [[map.water]] with bank_m or deeper than {REFUSE_FOOT_M} m)", a.x, a.y, e.x, e.y)) }
+            Ok((a, e, wd))
+        })();
+        if let Some(x) = c.ok(r) { bridges.push(x) }
+    }
+    walls.extend(edges);
     // Dug positions in the order their keys first appear in the file.
     let mut excavations = vec![];
     let keys: Vec<String> = t.keys().filter(|k| ["trench", "foxhole", "mg_pit", "gun_pit"].contains(k)).map(str::to_string).collect();
@@ -868,7 +933,7 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let walls_damage = c.ok(read::opt_bool(t, "walls_damage", ctx)).unwrap_or(false);
     let believed_maps = c.ok(read::opt_bool(t, "believed_maps", ctx)).unwrap_or(false);
     let hedge = match t.get("hedge") { None => HedgeWood::FIELD, Some(v) => c.ok(hedge_wood(v, "map.hedge")).unwrap_or(HedgeWood::FIELD) };
-    Ok(MapDef { width_m, depth_m, cell_m, relief, height, height_file, vegetation, walls, excavations, obstacles, wire_kinds, believed_maps, gaps, late_gaps, walls_block, walls_damage, hedge, loopholes, roofs, water })
+    Ok(MapDef { width_m, depth_m, cell_m, relief, height, height_file, vegetation, walls, excavations, obstacles, wire_kinds, believed_maps, gaps, late_gaps, walls_block, walls_damage, hedge, loopholes, roofs, water, bridges })
 }
 
 /// Openings of a building outline when neither `[map.openings]` nor the building says (rb-core
@@ -892,6 +957,28 @@ pub const BANK_THICKNESS_M: f64 = 1.0;
 /// Width of a ford cut through a bank when the file gives none, m (grade D: a cattle or cart
 /// crossing).
 pub const FORD_W_M: f64 = 5.0;
+/// Water deeper than this refuses a man on foot, m: past the end of rb-core `WADE_FOOT` he
+/// would have to swim, and a man in fighting order does not (grade C: FM 21-75 (1944) and FM
+/// 90-13: men ford to about chest depth, 1.2-1.5 m, with weapons held up; deeper water is
+/// crossed by boat, bridge or swimming parties with flotation). Its edge is drawn as
+/// `Material::Water` (a line no man or vehicle crosses; sight and fire pass), cut at `fords`
+/// and bridges. A hull is refused there too (no platform states a fording depth yet).
+pub const REFUSE_FOOT_M: f64 = 1.5;
+/// Thickness of a deep water's edge line, m (numerical: the footprint men are kept out of).
+pub const WATER_EDGE_M: f64 = 0.5;
+/// Width of a bridge's deck when the file gives none, m (grade D: a single-lane road bridge).
+pub const BRIDGE_W_M: f64 = 4.0;
+
+/// Cut a gap `w` wide centred at `u` (0..1 along) in a wall: the pieces either side.
+fn cut_at(x: Wall, u: f64, w: f64) -> Vec<Wall> {
+    let len = x.a.dist(x.b);
+    if len < 1e-6 { return vec![x] }
+    let h = 0.5 * w / len;
+    let mut v = vec![];
+    if u - h > 0.0 { v.push(Wall { b: x.a.lerp(x.b, u - h), ..x.clone() }); }
+    if u + h < 1.0 { v.push(Wall { a: x.a.lerp(x.b, u + h), ..x.clone() }); }
+    v
+}
 
 /// A `[[map.water]]`: its area (`polygon` or `where`), `depth_m`, and with `bank_m` the bank as
 /// earth walls along the polygon's edges (climbed as any earth wall, a vehicle against its
@@ -905,23 +992,22 @@ fn water_entry(c: &Ctx, w: &Table, wc: &str) -> Result<(Area, f64, Vec<Wall>)> {
     let ford_w = opt_num(w, "ford_w_m", wc)?.unwrap_or(FORD_W_M);
     let fords = if w.get("fords").is_some() { c.points(w, "fords", wc)? } else { vec![] };
     let mut walls = vec![];
-    if bank > 0.0 {
-        let Area::Polygon { ring, .. } = &a else { return err(format!("{wc}.bank_m: banks need a polygon (the edge they stand on)")) };
-        for k in 0..ring.len() { walls.push(Wall { a: ring[k], b: ring[(k + 1) % ring.len()], height_m: bank, thickness_m: BANK_THICKNESS_M, material: Material::Earth }); }
+    let deep = depth > REFUSE_FOOT_M;
+    if bank > 0.0 || deep {
+        let what = if bank > 0.0 { "bank_m: banks" } else { "depth_m: water deeper than a man wades" };
+        let Area::Polygon { ring, .. } = &a else { return err(format!("{wc}.{what} need a polygon (the edge they stand on)")) };
+        // The bank (earth, climbed), and the edge of deep water (refused: `Material::Water`).
+        if bank > 0.0 { for k in 0..ring.len() { walls.push(Wall { a: ring[k], b: ring[(k + 1) % ring.len()], height_m: bank, thickness_m: BANK_THICKNESS_M, material: Material::Earth }); } }
+        if deep { for k in 0..ring.len() { walls.push(Wall { a: ring[k], b: ring[(k + 1) % ring.len()], height_m: 0.0, thickness_m: WATER_EDGE_M, material: Material::Water }); } }
         for f in &fords {
             if !walls.iter().any(|x| rb_core::geom::point_segment(*f, x.a, x.b).0 <= 1.0) { return err(format!("{wc}.fords: [{}, {}] is not on the bank (within 1 m of the polygon's edge)", f.x, f.y)) }
             walls = walls.into_iter().flat_map(|x| {
                 let (dist, t) = rb_core::geom::point_segment(*f, x.a, x.b);
-                let len = x.a.dist(x.b);
-                if dist > 1.0 || len < 1e-6 { return vec![x] }
-                let h = 0.5 * ford_w / len;
-                let mut v = vec![];
-                if t - h > 0.0 { v.push(Wall { b: x.a.lerp(x.b, t - h), ..x.clone() }); }
-                if t + h < 1.0 { v.push(Wall { a: x.a.lerp(x.b, t + h), ..x.clone() }); }
-                v
+                if dist > 1.0 { return vec![x] }
+                cut_at(x, t, ford_w)
             }).collect();
         }
-    } else if !fords.is_empty() { return err(format!("{wc}.fords: only with bank_m (a ford is a gap in the bank)")) }
+    } else if !fords.is_empty() { return err(format!("{wc}.fords: only with bank_m or deep water (a ford is a gap in the bank or in the deep water's edge)")) }
     Ok((a, depth, walls))
 }
 
@@ -1088,7 +1174,7 @@ fn trench(c: &Ctx, e: &Table, ec: &str) -> Result<(Vec<V2>, f64)> {
     }
 }
 
-const ORDER_KEYS: &[&str] = &["task", "to", "obj", "pos", "target", "at", "facing", "formation", "pace", "fire_at_will", "to_x", "to_y", "at_s", "on_code", "on_line", "cmd", "word", "id", "issued_s"];
+const ORDER_KEYS: &[&str] = &["task", "to", "obj", "pos", "target", "at", "facing", "formation", "pace", "fire_at_will", "to_x", "to_y", "at_s", "on_code", "on_line", "on_cue", "via", "cmd", "word", "id", "issued_s"];
 
 /// One order. `timetable`: inside `[[force.timetable]]` (its `at_s` is the step's time, not a
 /// trigger of this order).
@@ -1100,19 +1186,19 @@ fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2, timetable: bool)
     read::only(t, ORDER_KEYS, ctx)?;
     let task = read::string(t, "task", ctx)?;
     let allowed: &[&str] = match task {
-        "move" => &["to", "formation", "pace"],
+        "move" => &["to", "formation", "pace", "via"],
         "halt" => &[],
         "defend" => &["pos", "facing"],
-        "assault" => &["obj", "to_x", "to_y"],
+        "assault" => &["obj", "to_x", "to_y", "via"],
         "support_by_fire" => &["pos", "target"],
         "suppress" => &["target"],
-        "withdraw" => &["to"],
+        "withdraw" => &["to", "via"],
         "rally" => &["at"],
         "signal" => &["cmd"],
         "word" => &["word"],
         _ => return err(format!("{ctx}.task: {task:?}: move, halt, defend, assault, support_by_fire, suppress, withdraw, rally, signal or word")),
     };
-    let common: &[&str] = if timetable { &["task", "fire_at_will", "at_s"] } else { &["task", "fire_at_will", "at_s", "on_code", "on_line", "id", "issued_s"] };
+    let common: &[&str] = if timetable { &["task", "fire_at_will", "at_s"] } else { &["task", "fire_at_will", "at_s", "on_code", "on_line", "on_cue", "id", "issued_s"] };
     if let Some(k) = t.keys().find(|k| !common.contains(k) && !allowed.contains(k)) {
         return err(format!("{ctx}: {k} is not a field of task {task} (its fields: {})", allowed.join(", ")))
     }
@@ -1146,17 +1232,23 @@ fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2, timetable: bool)
     };
     let trigger = if timetable { TriggerDef::Now } else {
         let line = if t.get("on_line").is_some() { Some(line(c, t, "on_line", ctx)?) } else { None };
-        match (opt_num(t, "at_s", ctx)?, opt_str(t, "on_code", ctx)?, line) {
-            (None, None, None) => TriggerDef::Now,
-            (Some(at), None, None) => TriggerDef::At(at),
-            (None, Some(s), None) => TriggerDef::Code(command(s, &format!("{ctx}.on_code"))?),
-            (None, None, Some((a, b))) => TriggerDef::Line(a, b),
-            _ => return err(format!("{ctx}: give one of at_s, on_code, on_line")),
+        let cue = opt_str(t, "on_cue", ctx)?.map(|n| c.cue(n, &format!("{ctx}.on_cue"))).transpose()?;
+        match (opt_num(t, "at_s", ctx)?, opt_str(t, "on_code", ctx)?, line, cue) {
+            (None, None, None, None) => TriggerDef::Now,
+            (Some(at), None, None, None) => TriggerDef::At(at),
+            (None, Some(s), None, None) => TriggerDef::Code(command(s, &format!("{ctx}.on_code"))?),
+            (None, None, Some((a, b)), None) => TriggerDef::Line(a, b),
+            (None, None, None, Some(k)) => TriggerDef::Cue(k),
+            _ => return err(format!("{ctx}: give one of at_s, on_code, on_line, on_cue")),
         }
     };
     if matches!(td, TaskDef::Fixed(Task::Signal { .. })) && trigger == TriggerDef::Now { return err(format!("{ctx}: a signal is given on a trigger (at_s, on_code or on_line)")) }
     if formed && trigger != TriggerDef::Now { return err(format!("{ctx}: a formed body's order takes effect at once (no at_s, on_code)")) }
+    let via = if t.get("via").is_some() { c.points(t, "via", ctx)? } else { vec![] };
+    if !via.is_empty() && matches!(trigger, TriggerDef::Cue(_) | TriggerDef::Code(_)) { return err(format!("{ctx}.via: not with on_cue or on_code (give the route as a move on the signal, then the task on_line)")) }
+    if !via.is_empty() && (formed || timetable) { return err(format!("{ctx}.via: not for {} (a route through named points is a unit's order)", if formed { "a formed body" } else { "a timetable" })) }
     Ok(OrderDef {
+        via,
         task: td, fire_at_will: if t.get("fire_at_will").is_some() { read::boolean(t, "fire_at_will", ctx)? } else { true }, trigger,
         id: if timetable { None } else { t.get("id").map(|_| read::int(t, "id", ctx)).transpose()? },
         issued_s: if timetable { None } else { opt_num(t, "issued_s", ctx)? },
@@ -1170,6 +1262,42 @@ fn line(c: &Ctx, t: &Table, key: &str, ctx: &str) -> Result<(V2, V2)> {
         [a, b] if a.dist(b) >= 1.0 => Ok((a, b)),
         _ => err(format!("{ctx}.{key}: a line is two distinct points [[x, y], [x, y]]")),
     }
+}
+
+/// When a force or a vehicle comes onto the field (docs/11 §2.7): `arrive_s = T` (seconds after
+/// the start, > 0) or `arrive_on = "<cue name>"`; neither: on the field from the start.
+fn arrive(c: &Ctx, t: &Table, ctx: &str) -> Result<Option<ArriveDef>> {
+    match (opt_num(t, "arrive_s", ctx)?, opt_str(t, "arrive_on", ctx)?) {
+        (None, None) => Ok(None),
+        (Some(s), None) if s > 0.0 && s.is_finite() => Ok(Some(ArriveDef::At(s))),
+        (Some(s), None) => err(format!("{ctx}.arrive_s: {s}: seconds after the start, more than 0 (leave it out for a unit on the field from the start)")),
+        (None, Some(n)) => Ok(Some(ArriveDef::Cue(c.cue(n, &format!("{ctx}.arrive_on"))?))),
+        (Some(_), Some(_)) => err(format!("{ctx}: give arrive_s or arrive_on, not both (a cue can hold after_s with the rest)")),
+    }
+}
+
+/// The cues (`[[cue]]`, docs/11 §2.7): a name, unique, and at least one condition.
+const CUE_CONDS: &[&str] = &["after_s", "near", "clear", "able_below", "knocked_out"];
+fn cues(c: &Ctx, t: &'static Table) -> Vec<CueDef> {
+    let mut v: Vec<CueDef> = vec![];
+    for (qc, q) in c.ok(tables(t, "cue", "scenario")).unwrap_or_default() {
+        let qc = qc.replacen("scenario.", "", 1);
+        let mut known = vec!["name"];
+        known.extend_from_slice(CUE_CONDS);
+        c.only(q, &known, &qc);
+        let r = (|| {
+            let name = read::string(q, "name", &qc)?;
+            if v.iter().any(|x| x.name == name) { return err(format!("{qc}.name: {name:?}: given to another cue")) }
+            let when: Vec<Cond> = q.entries.iter().filter(|(k, _)| CUE_CONDS.contains(&k.as_str())).filter_map(|(k, x)| c.ok(cond(c, k, x, &qc))).collect();
+            if when.is_empty() { return err(format!("{qc}: no condition: give one or more of {}", CUE_CONDS.join(", "))) }
+            for w in &when {
+                if let Cond::Near { at: None, .. } | Cond::Clear { at: None, .. } = w { return err(format!("{qc}: near and clear in a cue need their at (a point or a name of [points])")) }
+            }
+            Ok(CueDef { name, when })
+        })();
+        if let Some(x) = c.ok(r) { v.push(x) }
+    }
+    v
 }
 
 /// A unit's orders: `order = { ... }` or `[[orders]]`, and `briefed`.
@@ -1262,7 +1390,7 @@ fn subunit(c: &Ctx, t: &'static Table, ctx: &str, at0: V2, facing0: f64) -> Resu
 
 const FORCE_KEYS: &[&str] = &["label", "unit", "layout", "frontage_m", "formed", "companies", "per_row", "side", "name", "echelon", "formation", "interval_m", "squad_prefix",
     "at", "facing", "quality", "posture", "squad_formation", "x_min", "x_max", "y_min", "y_max", "order", "orders", "briefed", "timetable", "man", "subunit", "squad",
-    "place", "place_on_trench", "place_postures", "commands", "ports", "plan", "under", "load", "readiness"];
+    "place", "place_on_trench", "place_postures", "commands", "ports", "plan", "under", "load", "readiness", "arrive_s", "arrive_on"];
 
 fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
     c.only(t, FORCE_KEYS, ctx);
@@ -1368,6 +1496,7 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
         approach_load: match opt_str(t, "load", ctx)?.unwrap_or("fighting") { "fighting" => false, "approach" => true, l => return err(format!("{ctx}.load: {l:?}: fighting (stripped for the fight, the default) or approach (the approach-march load on top)")) },
         ports, body,
         readiness: readiness(t, ctx)?,
+        arrive: arrive(c, t, ctx)?,
     })
 }
 
@@ -1539,7 +1668,7 @@ fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
 fn platforms(c: &Ctx, t: &'static Table) -> Vec<PlatformDef> {
     c.ok(tables(t, "platform", "scenario")).unwrap_or_default().into_iter().filter_map(|(pc, p)| {
         let pc = pc.replacen("scenario.", "", 1);
-        c.only(p, &["label", "type", "side", "at", "facing", "name", "quality", "crew", "hatch_open", "crew_weapon", "target", "phone", "limbered", "dug_in", "camouflaged", "order", "orders", "timetable"], &pc);
+        c.only(p, &["label", "type", "side", "at", "facing", "name", "quality", "crew", "hatch_open", "crew_weapon", "target", "phone", "limbered", "dug_in", "camouflaged", "order", "orders", "timetable", "arrive_s", "arrive_on"], &pc);
         c.ok((|| {
             let at = c.point_at(p, "at", &pc)?;
             let facing = c.facing_at(p, "facing", at, &pc)?;
@@ -1567,6 +1696,7 @@ fn platforms(c: &Ctx, t: &'static Table) -> Vec<PlatformDef> {
                 dug_in: read::opt_bool(p, "dug_in", &pc)?,
                 camouflaged: read::opt_bool(p, "camouflaged", &pc)?,
                 orders, timetable,
+                arrive: arrive(c, p, &pc)?,
             })
         })())
     }).collect()
@@ -1615,8 +1745,8 @@ fn flares(c: &Ctx, t: &'static Table) -> Vec<FlareDef> {
 pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Result<ScenarioDef> {
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
-    let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer"], ctx);
+    let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], cues: vec![], errs: RefCell::new(vec![]) };
+    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue"], ctx);
     // The gallery reads this copy from the source table.
     let _ = c.ok(opt_str(t, "look_for", ctx));
     let r = parse_in(&mut c, path, t);
@@ -1655,6 +1785,8 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
             (gl, gh, gs) = (c.ok(opt_num(g, "limit_s", "gallery")).flatten(), c.ok(opt_u32(g, "hz", "gallery")).flatten(), c.ok(opt_u32(g, "seeds", "gallery")).flatten());
         }
     }
+    let cues = cues(c, t);
+    c.cues = cues.iter().map(|q| q.name).collect();
     let ftabs = tables(t, "force", ctx)?;
     c.labels = ftabs.iter().map(|(_, f)| f.get("label").and_then(Value::as_str).unwrap_or("")).collect();
     let n_forces = ftabs.len();
@@ -1745,7 +1877,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         biome: c.ok(opt_str(t, "biome", ctx)).flatten(),
         summary,
         gallery_limit_s: gl, gallery_hz: gh, gallery_seeds: gs,
-        map, wind, blank_fire, light, ambient_db, light_change, weather, sun, forces, fires, smoke, flares, platforms, casualty_transfer, outcome, eng,
+        map, wind, blank_fire, light, ambient_db, light_change, weather, sun, forces, cues, fires, smoke, flares, platforms, casualty_transfer, outcome, eng,
     })
 }
 
@@ -1839,6 +1971,68 @@ objective = [50, 300]
         assert!(!d.map.walls_block);
         let e = parse_src(&format!("{m}walls_block = true\nwalls_block_reason = \"x\"\n")).unwrap_err();
         assert!(e.contains("only with walls_block = false"), "{e}");
+    }
+
+    /// Arrivals and cues (docs/11 §2.7): `arrive_s`, `arrive_on`, `on_cue`; absent, nothing.
+    #[test]
+    fn arrivals_and_cues() {
+        let m = "[map]\nsize_m = [100, 200]\ncell_m = 4\n";
+        let d = parse_src(m).unwrap();
+        assert!(d.cues.is_empty() && d.forces.iter().all(|f| f.arrive.is_none()));
+        let cue = "[[cue]]\nname = \"on the hill\"\nnear = { side = \"german\", at = [50, 100], within_m = 30 }\nafter_s = 60\n";
+        let ger = "[[force]]\nunit = \"german_platoon\"\nlayout = \"squad_file\"\nat = [50, 190]\nfacing = \"south\"\narrive_s = 120\n[[force.orders]]\ntask = \"assault\"\nobj = [50, 100]\n[[force.orders]]\ntask = \"halt\"\non_cue = \"on the hill\"\n";
+        let d = parse_src(&format!("{m}{cue}{ger}")).unwrap();
+        assert_eq!(d.cues.len(), 1);
+        assert_eq!(d.cues[0].when.len(), 2);
+        assert_eq!(d.forces[0].arrive, Some(ArriveDef::At(120.0)));
+        assert_eq!(d.forces[0].orders[1].trigger, TriggerDef::Cue(0));
+        let d = parse_src(&format!("{m}{cue}{}", ger.replace("arrive_s = 120", "arrive_on = \"on the hill\""))).unwrap();
+        assert_eq!(d.forces[0].arrive, Some(ArriveDef::Cue(0)));
+        let e = parse_src(&format!("{m}{cue}{}", ger.replace("arrive_s = 120", "arrive_s = 120\narrive_on = \"on the hill\""))).unwrap_err();
+        assert!(e.contains("not both"), "{e}");
+        let e = parse_src(&format!("{m}{cue}{}", ger.replace("arrive_s = 120", "arrive_s = 0"))).unwrap_err();
+        assert!(e.contains("arrive_s: 0"), "{e}");
+        let e = parse_src(&format!("{m}{ger}")).unwrap_err();
+        assert!(e.contains("on_cue: \"on the hill\": no [[cue]]"), "{e}");
+        let e = parse_src(&format!("{m}[[cue]]\nname = \"x\"\nnear = {{ side = \"german\", within_m = 30 }}\n")).unwrap_err();
+        assert!(e.contains("need their at"), "{e}");
+        let e = parse_src(&format!("{m}[[cue]]\nname = \"x\"\n")).unwrap_err();
+        assert!(e.contains("no condition"), "{e}");
+        let e = parse_src(&format!("{m}{cue}{cue}")).unwrap_err();
+        assert!(e.contains("given to another cue"), "{e}");
+        // via on an assault: the points in order
+        let d = parse_src(&format!("{m}{cue}{}", ger.replace("obj = [50, 100]", "obj = [50, 100]\nvia = [[20, 170], [20, 130]]"))).unwrap();
+        assert_eq!(d.forces[0].orders[0].via, vec![V2::new(20.0, 170.0), V2::new(20.0, 130.0)]);
+        assert!(d.forces[0].orders[1].via.is_empty());
+        let e = parse_src(&format!("{m}{cue}{}", ger.replace("task = \"halt\"", "task = \"defend\"\nvia = [[20, 170]]"))).unwrap_err();
+        assert!(e.contains("not a field of task defend"), "{e}");
+    }
+
+    /// Water deeper than a man wades refuses him: its edge is `Material::Water`, cut at a ford
+    /// and under a bridge; shallow water has no edge (docs/11 §2.6).
+    #[test]
+    fn deep_water_fords_and_bridges() {
+        let m = "[map]\nsize_m = [100, 200]\ncell_m = 4\n";
+        let canal = "[[map.water]]\nlabel = \"canal\"\npolygon = [[0, 100], [100, 100], [100, 120], [0, 120]]\ndepth_m = 2.5\n";
+        let d = parse_src(&format!("{m}{canal}")).unwrap();
+        let edge: Vec<&Wall> = d.map.walls.iter().filter(|w| w.material == Material::Water).collect();
+        assert_eq!(edge.len(), 4);
+        assert!(edge.iter().all(|w| w.height_m == 0.0 && w.climb_s().is_none()));
+        let d = parse_src(&format!("{m}{canal}[[map.bridge]]\nfrom = [50, 90]\nto = [50, 130]\nwidth_m = 5\n")).unwrap();
+        // the two long edges cut by the deck: 6 pieces, and the deck's two sides over the water;
+        // none within 2.5 m of x = 50
+        let edge: Vec<&Wall> = d.map.walls.iter().filter(|w| w.material == Material::Water).collect();
+        assert_eq!(edge.len(), 8, "{edge:?}");
+        assert!(edge.iter().all(|w| rb_core::geom::point_segment(V2::new(50.0, w.a.y), w.a, w.b).0 >= 2.49));
+        assert_eq!(d.map.bridges, vec![(V2::new(50.0, 90.0), V2::new(50.0, 130.0), 5.0)]);
+        let d = parse_src(&format!("{m}{canal}fords = [[20, 100], [20, 120]]\n")).unwrap();
+        assert_eq!(d.map.walls.iter().filter(|w| w.material == Material::Water).count(), 6);
+        let shallow = canal.replace("2.5", "0.9");
+        assert!(parse_src(&format!("{m}{shallow}")).unwrap().map.walls.is_empty());
+        let e = parse_src(&format!("{m}{shallow}[[map.bridge]]\nfrom = [50, 90]\nto = [50, 130]\n")).unwrap_err();
+        assert!(e.contains("crosses no bank or deep water's edge"), "{e}");
+        let e = parse_src(&format!("{m}[[map.water]]\nwhere = \"y > 100 && y < 120\"\ndepth_m = 3\n")).unwrap_err();
+        assert!(e.contains("need a polygon"), "{e}");
     }
 
     /// A building: walls of its outline with a door where the file puts it, windows by the

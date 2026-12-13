@@ -51,6 +51,9 @@ struct Route { dest: V2, version: u64, at: Time, wps: Vec<V2>, short: bool }
 pub struct WallNav {
     graph: Option<NavGraph>,
     routes: Vec<Option<Route>>,
+    /// Are all the map's walls the edges of deep water (rb-core `Material::Water`, K6), at the
+    /// terrain version given? Then a man whose straight walk meets none walks it (no route).
+    water_only: Option<(u64, bool)>,
 }
 
 impl Sim {
@@ -64,6 +67,15 @@ impl Sim {
         let may_stop_short = self.w.persons[i].carrying.is_none();
         let solid = t.has_unclimbable();
         let nav = &mut self.walls;
+        // A map whose only walls are deep water's edges (docs/11 §2.6): far from the water a man
+        // walks straight, as on a map with no walls (no route graph over the whole map).
+        if nav.water_only.is_none_or(|(v, _)| v != t.version) {
+            nav.water_only = Some((t.version, t.walls.iter().all(|w| w.material == rb_core::terrain::Material::Water)));
+        }
+        if nav.water_only.is_some_and(|(_, w)| w) && !crosses_wall(t, pos, dest) && !leg_blocked(t, pos, dest) {
+            if let Some(r) = nav.routes.get_mut(i) { *r = None; }
+            return Some(dest)
+        }
         if nav.graph.as_ref().is_none_or(|g| !g.current(t)) {
             nav.graph = Some(NavGraph::new(t));
             nav.routes.iter_mut().for_each(|r| *r = None);
