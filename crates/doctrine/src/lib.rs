@@ -54,6 +54,8 @@ pub use platoon::PlatoonLeaderPlan;
 pub use squad::SquadLeaderDrill;
 /// The overridable switches of rb-doctrine, for rb-sim's `apply_params` (a pack's `[params]`).
 pub use util::tunables;
+/// Read by rb-sim's kernel (walls::near_side) through `cavalry::switch_on`.
+pub use util::I10_WALL_PLACE;
 
 /// A doctrine's parameters (docs/06 §3.5): the drills are Rust, the numbers each army gives
 /// them are data, read from an era pack's `[doctrine.<id>]` table by [`DoctrineParams::from_pack`]

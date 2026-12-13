@@ -37,10 +37,12 @@ switch!(I8_RUSH, 0.0, "docs/31 §12.3: an attack opened within rushing distance 
 switch!(I8_DEPLOY, 0.0, "docs/31 §12.4: a squad at the end of its movement deploys about the point, every man to his place in line");
 switch!(I8_BOUND_ROUTE, 0.0, "docs/31 §12.6: a rush whose straight line is barred by ground no man can cross (water, a wall) goes by the way the ground allows");
 switch!(I8_PLAN_HEARD, 0.0, "docs/31 §12.5: I5's plan passing, repaired: only orders heard from the fallen leader himself, and never the defence's");
+// The body's way to a place beyond a wall nobody crosses (agent I10, docs/31 §14; read by rb-sim kernel walls::near_side).
+switch!(I10_WALL_PLACE, 0.0, "docs/31 §14.1: a place beyond a wall no man can climb (deep water, a building, a high stone wall) is reached by the way round, never taken as \"at the wall\"");
 
 /// The overridable switches of rb-doctrine (to be re-exported for rb-sim's `apply_params`).
 pub fn tunables() -> Vec<&'static rb_core::data::Tunable> {
-    let mut v = vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE, &I9_SIGHT, &I9_OPEN_RANGE, &I8_RENEW, &I8_RUSH, &I8_DEPLOY, &I8_PLAN_HEARD, &I8_BOUND_ROUTE, &IDENT_CHALLENGE];
+    let mut v = vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE, &I9_SIGHT, &I9_OPEN_RANGE, &I8_RENEW, &I8_RUSH, &I8_DEPLOY, &I8_PLAN_HEARD, &I8_BOUND_ROUTE, &IDENT_CHALLENGE, &I10_WALL_PLACE];
     v.extend(crate::cavalry::tunables());
     v.extend(crate::opening::tunables());
     v
