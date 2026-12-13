@@ -1805,7 +1805,7 @@ half hours.
   load; with it the tank battles are as without the table (Singling 2.00 and 2.00).
   Doctrine switches can now be set in a pack's `[params]`. Designed, not built: the sight
   set by the fire order; the opening range from light, weapon and order.
-- **Started 20:50: I9** the sight and the opening of fire at range (Beersheba's two
+- **Started 20:49: I9** the sight and the opening of fire at range (Beersheba's two
   findings, on I7's fire order and docs/42 §29's sourced keys): Singling traced first,
   since it decides the rate rule's default; the sight kept between shots and set by
   order; the opening range from what can be seen, the weapon and the order, with the
