@@ -29,13 +29,13 @@ no code is keyed on a scenario's name.)
 | State | Rows |
 |---|---:|
 | general | 93 |
-| sourced | 141 |
-| queued | 87 |
-| suspect | 42 |
-| **total** | **363** |
+| sourced | 143 |
+| queued | 88 |
+| suspect | 44 |
+| **total** | **368** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 129 of 363.)
+Queued and suspect together: 132 of 368.)
 
 The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
 2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
@@ -748,6 +748,19 @@ The share of rows queued or suspect went from 50+31 of 240 to 54+41 of 310.
 | F8 | `1916` `18-pdr HE` `filler_kg` 0.37 | new | D | the ~0.37 kg its `burst_db` source states (docs/50 §3: the data gap) | none | read only with SUPP_LAW (off) and `walls_damage` (off in the 1916 family) | sourced (D) |
 | F9 | rb-data `like = "<pack>:<entry>"`; rb-doctrine: a doctrine with a cavalry drill and no close-order table (riders ride the drill, men on foot open order); rb-sim `[load.army.<id>]` | schema | - | docs/06 §3.15 | 1917-palestine (horse, squadrons, drill; its close-order table removed), 390bc (four protection tables re-scoped) | all packs | general (identical where absent: docs/27 §10, D5) |
 | F10 | `[cartridge.<name>]` and a weapon's `cartridge = "[<pack>:]<name>"`: 1916 `303 Mk VII` (bullet 0.01128 kg C, G1 0.47 D) and `7.92 S` (0.0099 kg C, 0.33 C), stated once for SMLE, Lewis, Hotchkiss and Gewehr 98, MG 08; 1944-british `303 Mk VII` `like = "1916:303 Mk VII"` plus calibre 7.7 mm A, for the No. 4 rifle, Bren and Vickers | moved, unchanged | C / D | as each weapon stated them ([WP]) | none | all packs | general (one cartridge, two calibres: 1916's 8 mm for all against 1944-british's nominal 7.7 mm, both sourced, kept) |
+
+### 8r. The 1815-kgl pack, La Haye Sainte (E17, 2026-12-13; docs/58)
+
+Built from the dossier (docs/43 §16) before the first run of `la-haye-sainte-1815`; nothing fitted.
+Everything not listed is the napoleonic pack's, with its rows; the count stated against taken is docs/58 §3.
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| E17 | `1815-kgl` `formed.kgl_orchard`, `kgl_barn`, `kgl_stables`, `kgl_garden`: six companies of 3 officers, 4 serjeants, 1 bugler, 59 riflemen (384 NCOs and men), Baring and the adjutant as staff; Baker rifle | 4 entries | B (total) / D (split by company) | SCH p. 630 (386 NCOs and men); BEA pp. 352, 453 (376; under 400; the posting 3/2/1) | none | 1815-kgl | sourced (D: the split) |
+| E18 | `1815-kgl` `formed.kgl_*` `spare` 60 rounds a man (Baker) | 60 | D | SCH p. 85 (60 an infantryman, KGL Rügen order 1807: an analogue); HAR p. 27 (80, 95th 1808); dossier range 40-80 | none | 1815-kgl | suspect (no 1815 figure reached) |
+| E19 | `1815-kgl` `[doctrine.kgl.supply]`: the supply rule on for the KGL, every key the general default (rows L1-L7), no carriers, no reserve | switch | D (practice in 1815) / B (no rifle rounds reached the farm) | docs/53 §2, §5; BEA p. 363; SIB pp. 305-306 n. | none | 1815-kgl (`kgl` only) | queued (on in a wip pack; no man reaches half his load in the 360 s slice, docs/58 §5) |
+| E20 | `la-haye-sainte-1815` the farm: barn 6 m, stables 5 m, house 7 m, walls 0.7 m brick, tile roofs; road wall 2.5 m; the barn's west door an open 3 m doorway; loopholes every 3 m in the barn's south face (15) and the stables' west face (12), default shape; the orchard 71 x 222 m hedged | scenario | A/B (layout, openings: SIB pp. 207-208, BEA p. 453) / D (heights, spacing, door width) | SIB pp. 207-208; BEA pp. 353, 453; WL No. 179 (Graeme: three apertures, not taken); OSM ways 105616615, 105616622 | none | that scenario | sourced (D: heights and spacing) |
+| E21 | `la-haye-sainte-1815` the cut slice: 360 s of the first assault, two French battalions (`bauduin_battalion`) for the brigade, columns 138 m short of the orchard hedge | scenario | D | cost (docs/58 §2, §6); BEA p. 454 (two columns, the rise) | none | that scenario | suspect (cut for cost, not from the record) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
