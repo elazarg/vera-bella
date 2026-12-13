@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thyrea · Real Bellum</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f1ecdb;--sub:#b1b8ad;--gold:#edc380;--rule:#39443e;--a:#ffb461;--b:#68dfd1}
+body{margin:0;background:radial-gradient(ellipse at 40% -20%,#202d29,transparent 72%),#0c1312;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{width:min(1160px,94%);margin:0 auto;padding:22px 0 40px}
+header,.row,.controls,.key,.name,nav,.jump{display:flex;align-items:center}
+header,.row,.name{justify-content:space-between}
+header{color:var(--gold);border-bottom:1px solid var(--rule);padding-bottom:13px}
+.label,header,.eyebrow{font:600 11px/1.45 ui-monospace,monospace;letter-spacing:.15em;text-transform:uppercase}
+header span{color:var(--sub);font-weight:400}
+header b{letter-spacing:.25em;display:flex;align-items:center;gap:12px}
+h1,h2,p{margin:0}
+h1,h2{font-family:Georgia,serif;font-weight:400}
+h1{font-size:clamp(44px,5vw,67px);line-height:1.06;letter-spacing:-.045em}
+h2{font-size:25px}
+.title{display:flex;align-items:baseline;gap:24px;margin:15px 0 19px}
+.title p{font:italic 21px Georgia,serif;color:#c4cabf}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 274px;border:1px solid #46534b;border-radius:8px;overflow:hidden;background:#131d1b}
+.stage{position:relative;min-width:0;height:clamp(400px,54vh,640px);isolation:isolate;background:#192722;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.stage .row{position:absolute;inset:13px 14px auto;gap:5px;pointer-events:none}
+.stage .label{font-size:10px;color:#ccd4c7;background:#101b18d9;padding:7px 10px;border-radius:4px}
+aside{border-left:1px solid var(--rule);display:flex;flex-direction:column;justify-content:center;padding:15px 22px;gap:15px}
+.label,.eyebrow{color:var(--sub)}
+.team{border-bottom:1px solid var(--rule);padding-bottom:15px}
+.team.a{--team:var(--a)}.team.b{--team:var(--b)}
+.name{color:var(--team)}
+.name h2:before{content:"";background:var(--team);display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 10px 3px 0}
+.name span{font-size:13px;color:var(--sub)}
+.bar{display:flex;height:5px;margin:8px 0 12px;background:#45514a;border-radius:3px;overflow:hidden}
+.bar i{background:var(--team)}.bar i+i{background:#f4e6bb}
+.count{display:grid;grid-template-columns:auto auto;gap:4px 8px;font-size:13px;color:#c6cfc5}
+.count b{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:500}
+.count span:before{display:inline-block;width:19px;text-align:center;margin-right:4px;color:var(--team);font-family:system-ui}
+.fit:before{content:"●"}.hurt:before{content:"◉"}.yield:before{content:"□"}.down:before{content:"×"}
+small{font-size:12px;color:var(--sub)}
+button,select{font:500 13px system-ui;color:var(--ink);border:1px solid #526159;background:#17231f;border-radius:5px;padding:9px 13px;cursor:pointer;white-space:nowrap}
+button:hover,select:hover{background:#30423a;border-color:#7b897f}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#view{pointer-events:auto;background:#14201de8;padding:7px 10px}
+#play{background:var(--gold);color:#171b15;border-color:var(--gold);font-weight:700;min-width:92px}
+#play:hover{background:#ffda9d}
+nav{grid-column:1/-1;border-top:1px solid #435149;display:block;padding:11px 20px 17px}
+.controls,.jump{gap:9px}
+.jump{margin-left:auto}
+#clock{font:500 18px ui-monospace,monospace;white-space:nowrap}
+#clock span{font-size:13px;color:var(--sub)}
+.track{height:52px;position:relative;margin:0 8px 14px}
+#plot{position:absolute;inset:0 0 6px;height:calc(100% - 6px)}
+input{position:absolute;bottom:-6px;left:-8px;margin:0;width:calc(100% + 16px);height:26px;accent-color:var(--gold);cursor:pointer}
+.key{gap:15px;justify-content:space-between;color:var(--sub);font-size:12px}
+.key strong{font-weight:500;color:#e0e6db}
+.key strong:before{content:"";display:inline-block;background:#9faf94;height:8px;width:14px;margin-right:8px}
+details{padding:16px 2px 0;color:#c4cdc2;font-size:14px}
+summary{cursor:pointer;color:var(--gold)}
+details p{max-width:88ch;margin-top:12px}
+a{color:var(--ink)}
+@media(max-width:920px){
+.layout{grid-template-columns:1fr}.stage{height:clamp(350px,49vh,540px)}
+aside{display:grid;grid-template-columns:1fr 1fr;border-left:none;border-top:1px solid var(--rule);padding:10px 16px;gap:6px 24px}
+aside>.label,aside>small{display:none}.team{border:none;padding-bottom:4px}
+nav{grid-row:2;padding:8px 12px 12px}.title p{font-size:18px}
+}
+@media(max-width:690px){
+main{padding-top:13px}.title{gap:2px;margin:10px 0 12px;flex-direction:column}.title p{font-size:16px}
+header{font-size:9px}header b{gap:5px}header span{letter-spacing:.05em}
+.stage{height:clamp(310px,43vh,440px)}
+.stage .row{inset:8px 8px auto}button,select{font-size:12px;padding:8px}
+.controls{flex-wrap:wrap;justify-content:space-between}.jump{width:100%;margin:0;gap:6px}.jump button{flex:auto;padding:8px 4px}
+.key{font-size:11px}.track{height:35px;margin-bottom:9px}
+aside{gap:14px;padding:8px 10px}.count{font-size:12px;gap:3px}.count span:before{width:12px}
+.name h2{font-size:21px}.name span{font-size:11px}.bar{margin:5px 0 8px}
+}
+</style>
+<main>
+<header><b><svg width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M1 2h24v20H1zM6 22V7h14v10h-9v-5h4"/></svg>Real Bellum</b><span>First run &nbsp; / &nbsp; Seed 01</span></header>
+<div class="title"><h1>Thyrea</h1><p>Argos and Sparta &nbsp;·&nbsp; The contest of the 600</p></div>
+<div class="layout">
+<section class="stage">
+<canvas id="map" aria-label="Replay of 600 individual positions. North is to the right."></canvas>
+<div class="row"><span class="label" id="phase"></span><select id="view" aria-label="Camera"><option value="follow">Follow group</option><option value="center">Close-up</option><option value="full">Full field</option></select></div>
+</section>
+<aside><div class="label">Recorded status</div>
+<div class="team a"></div><div class="team b"></div>
+<small>Each mark represents one person. Surrenders are counted separately from the other people down.</small>
+</aside>
+<nav aria-label="Replay controls">
+<div class="key"><strong>New surrenders per second</strong><span id="total"></span></div>
+<div class="track"><canvas id="plot" aria-hidden="true"></canvas><input type="range" min="1" max="240" step="0.05" value="59" id="seek" aria-label="Replay time in seconds"></div>
+<div class="controls">
+<button id="play">▶ &nbsp; Play</button>
+<div id="clock"><b id="now"></b><span> / 04:00</span></div>
+<select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+<div class="jump"><button data-time="1">Start</button><button data-time="59">First contact</button><button data-time="91">Slow replay</button><button data-time="240">End</button></div>
+</div></nav>
+</div>
+<details><summary>How this fight was set up &nbsp;·&nbsp; Sources and limits</summary>
+<p><a href="https://www.koxkollum.nl/herodotus/HerodotusI.pdf#page=130" target="_blank" rel="noopener">Herodotus, Histories 1.82</a> describes two contingents of 300 with their larger armies withdrawn. Only that contest is represented. The story is the basis for the headcounts. The recorded ending played no part in choosing the setup.</p>
+<p>The field is flat, the starts are mirrored, and both groups use the same fifth-century Classical model as a proxy for Archaic Greece. Exact locations, organization and weather are assumptions. The simulation stops after four minutes without judging a winner.</p>
+<p>The first recorded second is 00:01. The viewer opens at 00:59, when an opposing pair first comes within two metres. Slow replay starts at 01:31 at quarter speed with the camera close to the center. Positions interpolate between one-second samples. Status changes follow the samples, with surrender events split out of the engine’s broader down category. The remaining category combines other incapacitation and death.</p>
+<p>Follow mode adjusts to the group. Close-up keeps the camera at the meeting point. Both can omit outliers. Full field shows the entire simulated area. Marks can overlap. The counts always include everyone. The ground texture is decorative.</p>
+<p>Frozen before the sole run at <code>90b9926ba68c</code>. No side bonuses or seed selection. This example tests model behavior, and provides no independent estimate of historical accuracy.</p>
+</details>
+</main>
+<script>
+'use strict';
+const record=__RESULT__, bytes=Uint8Array.from(atob('__TAPE__'),c=>c.charCodeAt(0)), data=new DataView(bytes.buffer);
+const $=id=>document.getElementById(id), canvas=$('map'),ctx=canvas.getContext('2d'),plot=$('plot');
+const people=600, colors=['#ffb461','#68dfd1'], groups=[...document.querySelectorAll('.team')];
+groups.forEach((el,i)=>{
+  el.innerHTML='<div class="name"><h2>'+['Argos','Sparta'][i]+'</h2><span>300 total</span></div>'+
+    '<div class="bar"><i></i><i></i></div><div class="count"><span class="fit">Unhurt</span><b></b><span class="hurt">Wounded</span><b></b><span class="yield">Surrendered</span><b></b><span class="down">Down or dead</span><b></b></div>';
+});
+let time=record.first_within_2m_s, playing=false, last=0, w,h;
+const frames=[], peaks=[];
+for(let k=0;k<record.samples;k++){
+  const counts=[[0,0,0,0],[0,0,0,0]],x=[],y=[],states=[];
+  for(let i=0;i<people;i++){
+    const off=people+(k*people+i)*5, s=bytes[off+4];
+    x.push(data.getInt16(off+2,true)/10-120);
+    y.push(data.getInt16(off,true)/10-100);
+    const z=[0,1,3,3,2][s];states.push(z); counts[bytes[i]][z]++;
+  }
+  const quant=a=>a.map(Math.abs).sort((a,b)=>a-b)[575];
+  const n=counts[0][2]+counts[1][2];
+  peaks.push(n-(frames[k-1]?.n||0));
+  frames.push({x,y,states,counts,n,rx:Math.max(18,quant(x)+4),ry:Math.max(22,quant(y)+4)});
+}
+const peak=Math.max(1,...peaks);
+function setup(el){
+  const r=Math.min(2,devicePixelRatio||1);
+  el.width=Math.round(el.clientWidth*r);el.height=Math.round(el.clientHeight*r);
+  el.getContext('2d').setTransform(r,0,0,r,0,0);
+}
+let ground;
+function resize(){
+  setup(canvas);setup(plot);
+  w=canvas.clientWidth;h=canvas.clientHeight;
+  ground=document.createElement('canvas');ground.width=w;ground.height=h;
+  const g=ground.getContext('2d'),bg=g.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,w*.65);
+  bg.addColorStop(0,'#37483b');bg.addColorStop(1,'#16241f');g.fillStyle=bg;g.fillRect(0,0,w,h);
+  let seed=128;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let i=0;i<w*h*.33;i++){
+    g.fillStyle=i%2?'#f6e5af0d':'#070e0c16';
+    g.fillRect(rand()*w,rand()*h,rand()*3+.4,rand()*1.6+.4);
+  }
+  draw();
+}
+function stamp(t){return [Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,0)).join(':')}
+function chart(){
+  const c=plot.getContext('2d'),pw=plot.clientWidth,ph=plot.clientHeight;
+  c.clearRect(0,0,pw,ph); c.fillStyle='#425147';
+  for(let i=0;i<=240;i+=10)c.fillRect((i-1)*pw/239,ph-4,1,4);
+  peaks.forEach((n,k)=>{
+    if(!n)return;
+    c.fillStyle=k<time?'#e3bf86':'#9faf94';
+    const size=Math.max(2,ph*n/peak);
+    c.fillRect(k*pw/239,ph-size,Math.max(1,pw/239-.4),size);
+  });
+  c.fillStyle='#edc380';c.fillRect((time-1)/239*pw-.5,0,1,ph);
+}
+function draw(){
+  const k=Math.floor(time)-1, a=frames[k],b=frames[Math.min(239,k+1)],u=time-1-k;
+  const mix=(x,y)=>x+(y-x)*u;
+  const mode=$('view').value;
+  const scale=mode==='full'?Math.min((w-20)/240,(h-68)/200):
+    mode==='center'?Math.min((w-18)/32,(h-58)/42):Math.min((w-18)/2/mix(a.rx,b.rx),(h-58)/2/mix(a.ry,b.ry));
+  const X=x=>w/2+scale*x,Y=y=>h/2+7+scale*y;
+  ctx.drawImage(ground,0,0);
+  ctx.save();ctx.beginPath();ctx.rect(X(-120),Y(-100),240*scale,200*scale);
+  ctx.strokeStyle='#a0b9a078';ctx.stroke();ctx.clip();
+  ctx.lineWidth=1;
+  const grid=scale>4?10:20;
+  for(let i=-120;i<=120;i+=grid){
+    ctx.strokeStyle=i?'#d9ebcd15':'#d9ebcd39';ctx.beginPath();ctx.moveTo(X(i),0);ctx.lineTo(X(i),h);
+    ctx.moveTo(0,Y(i));ctx.lineTo(w,Y(i));ctx.stroke();
+  }
+  ctx.restore();
+  const r=Math.max(1.45,Math.min(7,scale*.405));
+  for(const z of [3,2,0,1]){
+    for(let i=0;i<people;i++){
+      if(a.states[i]!==z)continue;
+      const x=X(mix(a.x[i],b.x[i])),y=Y(mix(a.y[i],b.y[i])),side=bytes[i];
+      ctx.lineWidth=Math.max(1,r*.28);ctx.strokeStyle=colors[side];ctx.fillStyle=colors[side];
+      if(z===3){
+        ctx.beginPath();ctx.moveTo(x-r,y-r);ctx.lineTo(x+r,y+r);ctx.moveTo(x+r,y-r);ctx.lineTo(x-r,y+r);ctx.stroke();
+      }else if(z===2){
+        ctx.globalAlpha=.77;ctx.strokeRect(x-r*.73,y-r*.73,r*1.46,r*1.46);ctx.globalAlpha=1;
+      }else{
+        ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();
+        ctx.strokeStyle=side?'#153e3c':'#583618';ctx.lineWidth=Math.max(.55,r*.22);ctx.stroke();
+        if(z===1||r>3){
+          ctx.beginPath();ctx.arc(x,y,z?r*.52:r*.47,0,2*Math.PI);
+          ctx.fillStyle=z?'#392a1d':side?'#b3f8e7':'#ffdc96';ctx.fill();
+        }
+      }
+    }
+  }
+  ctx.fillStyle='#dae2cf';ctx.font='11px monospace';ctx.strokeStyle='#dbe4d2';ctx.lineWidth=1;
+  const len=scale>7?5:scale>3?10:20;
+  ctx.fillText(len+' m',16,h-18);ctx.beginPath();ctx.moveTo(16,h-14);ctx.lineTo(16,h-10);
+  ctx.lineTo(16+scale*len,h-10);ctx.lineTo(16+scale*len,h-14);ctx.stroke();
+  ctx.fillText('N ──▶',w-53,h-13);
+  $('now').textContent=stamp(time);$('seek').value=time;$('seek').setAttribute('aria-valuetext',stamp(time));
+  $('phase').textContent=time<59?'Approach':time<77?'Contact':time<98?'Surrenders':time<240?'Dispersal':'Time limit';
+  $('total').textContent=a.n+' of 600 surrendered';
+  groups.forEach((el,i)=>{
+    el.querySelectorAll('b').forEach((e,j)=>e.textContent=a.counts[i][j]);
+    el.querySelectorAll('i').forEach((e,j)=>e.style.width=a.counts[i][j]/3+'%');
+  });
+  chart();
+}
+function tick(at){
+  if(!playing)return;
+  time=Math.min(240,time+Math.min(.15,(at-last)/1000)*Number($('speed').value));last=at;draw();
+  if(time===240)setPlay(false);else requestAnimationFrame(tick);
+}
+function setPlay(value){
+  if(playing===value)return;
+  playing=value;
+  $('play').textContent=value?'Ⅱ  Pause':'▶  Play';
+  if(playing){if(time===240)time=1;last=performance.now();requestAnimationFrame(tick)}
+}
+$('play').onclick=()=>setPlay(!playing);
+$('view').onchange=draw;
+$('seek').oninput=e=>{setPlay(false);time=Number(e.target.value);draw()};
+document.querySelectorAll('[data-time]').forEach(btn=>btn.onclick=()=>{
+  time=Number(btn.dataset.time);$('view').value=time===91?'center':'follow';$('speed').value=time===91?'.25':'1';draw();setPlay(time!==240);
+});
+addEventListener('keydown',e=>{
+  if(e.target.matches('input,button,select,summary,a'))return;
+  if(e.code==='Space'){e.preventDefault();setPlay(!playing)}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setPlay(false);time=Math.max(1,Math.min(240,Math.floor(time)+(e.key==='ArrowRight'?1:-1)));draw()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlay(false)});
+new ResizeObserver(resize).observe(canvas);
+resize();
+</script>
+</html>

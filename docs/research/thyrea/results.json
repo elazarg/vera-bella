@@ -1,0 +1,30 @@
+{
+  "freeze": "90b9926ba68c50a5727f0a831c08b52fb0938969",
+  "replay_sha256": "77865cf04803b40990c9f1ab19d45db53a6db61379c34fe049d33d4b18edcd7a",
+  "scenario": "thyrea",
+  "pack_hash": "7d190dd8248167f0",
+  "seed": 1,
+  "hz": 2,
+  "start_s": 1.0,
+  "end_s": 240.0,
+  "samples": 240,
+  "first_within_2m_s": 59.0,
+  "final": {
+    "Argos": {
+      "unhurt": 159,
+      "wounded": 0,
+      "down": 141,
+      "dead": 0
+    },
+    "Sparta": {
+      "unhurt": 208,
+      "wounded": 5,
+      "down": 86,
+      "dead": 1
+    }
+  },
+  "surrendered_within_down": {
+    "Argos": 133,
+    "Sparta": 85
+  }
+}
