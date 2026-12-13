@@ -5,7 +5,7 @@ use rb_sim::formation_day::{Day, STEP};
 use std::fmt::Write;
 pub const CMD:Command=Command{
     name:"formation-day",group:Group::Sim,run:main,
-    help:"  rb formation-day [--size N] [--runs N] [--out NEW.json]  Gumbinnen, four paired variants\n",
+    help:"  rb formation-day [--size N] [--runs N] [--out NEW.json]  Gumbinnen, eight paired variants\n",
 };
 
 fn main(args: &[String]) {
@@ -27,20 +27,19 @@ fn main(args: &[String]) {
         "../../../../data/formation/gumbinnen-1914.toml"
     ))
     .unwrap_or_else(|e| die(&e.to_string()));
-    let mut json=format!("{{\"schema\":1,\"size\":{size},\"totals\":{:?},\"split\":{:?},\"alt\":{:?},\"start\":{},\"end\":{},\"open\":{:?},\"step\":{STEP},\"runs\":[",d.totals,d.split,d.alternative,d.start,d.end,d.open);
+    let mut json=format!("{{\"schema\":2,\"size\":{size},\"totals\":{:?},\"split\":{:?},\"alt\":{:?},\"start\":{},\"end\":{},\"open\":{:?},\"step\":{STEP},\"runs\":[",d.totals,d.split,d.alternative,d.start,d.end,d.open);
     for seed in 1..=runs {
-        for (sharing, alternative) in [(true, false), (false, false), (true, true), (false, true)] {
-            let r = d
-                .run(seed, size, sharing, alternative)
-                .unwrap_or_else(|e| die(&e.to_string()));
-            let first = r
-                .first
-                .map(|x| x.map_or("null".to_string(), |n| n.to_string()));
-            write!(json,"{{\"seed\":{seed},\"sharing\":{sharing},\"alternative\":{alternative},\"first\":[{},{}],\"peak\":{:?},\"minutes\":{:?},\"person_steps\":{}",first[0],first[1],r.peak,r.minutes,r.person_steps).unwrap();
-            if seed == 1 {
-                write!(json, ",\"frames\":{:?}", r.frames).unwrap();
+        for alternative in [false, true] {
+            for ch in rb_sim::formation_day::Channel::ALL {
+                let r = d
+                    .run(seed, size, ch, alternative)
+                    .unwrap_or_else(|e| die(&e.to_string()));
+                write!(json,"{{\"seed\":{seed},\"channel\":\"{ch:?}\",\"alternative\":{alternative},\"person_steps\":{},\"interruptions\":{},\"receipts\":{},\"confirmations\":{},\"excess\":{}",r.person_steps,r.interruptions,r.receipts,r.confirmations,r.excess).unwrap();
+                if seed == 1 {
+                    write!(json, ",\"frames\":{:?},\"sample\":{:?}", r.frames, r.sample).unwrap();
+                }
+                json.push_str("},");
             }
-            json.push_str("},");
         }
     }
     json.pop();

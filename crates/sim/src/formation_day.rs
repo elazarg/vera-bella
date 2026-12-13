@@ -16,55 +16,176 @@ pub struct Day {
     pub companies: usize,
     interrupt: f64,
     recover: f64,
-    common: f64,
+    local: f64,
+    report: f64,
+    confirmed: f64,
+    delivery: f64,
 }
 
-#[derive(Debug, PartialEq)]
+const GROUP: usize = 10;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Channel {
+    Private,
+    Neighbours,
+    Reports,
+    Confirmed,
+}
+impl Channel {
+    pub const ALL: [Self; 4] = [
+        Self::Private,
+        Self::Neighbours,
+        Self::Reports,
+        Self::Confirmed,
+    ];
+}
+
+#[derive(Debug, PartialEq, Default)]
 pub struct Run {
-    /// Number interrupted in each battalion at each time. Negative while
-    /// the entire battalion pauses. Paused groups always have interruptions.
-    pub frames: Vec<Vec<i32>>,
-    pub first: [Option<usize>; 2],
-    pub peak: [usize; 2],
-    pub minutes: [usize; 2],
+    pub frames: Vec<Vec<usize>>,
+    /// First group's previous participant mask, reported state, current
+    /// recipients, older reported state, confirmed recipients, and new mask.
+    pub sample: Vec<[i32; 6]>,
     pub person_steps: u64,
+    pub interruptions: u64,
+    pub receipts: u64,
+    pub confirmations: u64,
+    pub excess: f64,
+}
+
+#[derive(Default, Copy, Clone)]
+struct Message {
+    state: u8,
+    recipients: u16,
+}
+
+impl Message {
+    // A receiver must have heard the message and know the preceding
+    // neighbour also heard that same message. Never consult current state.
+    fn acknowledged(self) -> u16 {
+        self.recipients & ((self.recipients << 1) | (self.recipients >> (GROUP - 1)))
+    }
+    fn value(self) -> i32 {
+        if self.recipients == 0 {
+            -1
+        } else {
+            self.state as i32
+        }
+    }
 }
 
 struct Battalion {
     side: usize,
     sector: usize,
     stream: u64,
-    people: Vec<u8>,
+    state: Vec<u8>,
+    next: Vec<u8>,
+    mail: Vec<[Message; 2]>,
     interrupted: usize,
-    paused: bool,
+}
+
+fn mask(row: &[u8]) -> i32 {
+    row.iter().enumerate().map(|(j, v)| (*v as i32) << j).sum()
+}
+
+// Probability conditional only on private state and locally available cues.
+// A missing report contributes no information, regardless of its content.
+fn probability(d: &Day, prior: f64, local: Option<f64>, heard: Option<u8>, ack: Option<u8>) -> f64 {
+    let mut p = prior;
+    if let Some(x) = local {
+        p += d.local * (x - prior)
+    }
+    if let Some(x) = heard {
+        p += d.report * (x as f64 - prior)
+    }
+    if let Some(x) = ack {
+        p += d.confirmed * (x as f64 - prior)
+    }
+    p
 }
 
 impl Battalion {
-    fn step(&mut self, day: &Day, seed: u64, t: usize, common: bool, p: f64) {
-        // Key by stable identity and time. A condition change never shifts
-        // the underlying stream. All members draw even when the group rests.
+    fn step(
+        &mut self,
+        d: &Day,
+        ch: Channel,
+        seed: u64,
+        t: usize,
+        load: f64,
+        out: &mut Run,
+        trace: bool,
+    ) -> f64 {
         let mut rng = Rng::stream(seed, &[self.stream, t as u64]);
-        let width = self.people.len() / day.companies;
+        let size = self.state.len();
+        let company = size / d.companies;
         let mut count = 0;
-        for company in self.people.chunks_exact_mut(width) {
-            let shared = rng.f64() < day.common && common;
-            let draw = rng.f64();
-            for interrupted in company {
+        let mut pairs = 0;
+        for (g, (row, next)) in self
+            .state
+            .chunks_exact(GROUP)
+            .zip(self.next.chunks_exact_mut(GROUP))
+            .enumerate()
+        {
+            let start = g * GROUP;
+            let speaker = if start % company == 0 {
+                start + company - GROUP
+            } else {
+                start - GROUP
+            };
+            let mut sent = Message {
+                state: self.state[speaker + (t / STEP) % GROUP],
+                recipients: 0,
+            };
+            let [inbox, old] = self.mail[g];
+            let ack = if ch == Channel::Confirmed {
+                old.acknowledged()
+            } else {
+                0
+            };
+            let mut interrupted = 0;
+            for i in 0..GROUP {
+                // Independent private decision and delivery draws. All conditions
+                // consume exactly the same stream even when a channel is disabled.
                 let u = rng.f64();
-                *interrupted = if *interrupted != 0 {
-                    (u >= day.recover) as u8
-                } else {
-                    (!self.paused && (if shared { draw } else { u }) < p) as u8
-                };
-                count += *interrupted as usize;
+                let delivery = rng.f64();
+                if ch >= Channel::Reports && delivery < d.delivery {
+                    sent.recipients |= 1 << i;
+                }
+                let prior = if row[i] != 0 { 1. - d.recover } else { load };
+                let local = (ch >= Channel::Neighbours)
+                    .then(|| (row[(i + GROUP - 1) % GROUP] + row[(i + 1) % GROUP]) as f64 / 2.);
+                let p = probability(
+                    d,
+                    prior,
+                    local,
+                    (inbox.recipients & (1 << i) != 0).then_some(inbox.state),
+                    (ack & (1 << i) != 0).then_some(old.state),
+                );
+                next[i] = (u < p) as u8;
+                interrupted += next[i] as usize;
             }
+            if trace && g == 0 {
+                out.sample.push([
+                    mask(row),
+                    inbox.value(),
+                    inbox.recipients as i32,
+                    old.value(),
+                    ack as i32,
+                    mask(next),
+                ]);
+            }
+            out.receipts += inbox.recipients.count_ones() as u64;
+            out.confirmations += ack.count_ones() as u64;
+            self.mail[g] = [sent, inbox];
+            count += interrupted;
+            pairs += interrupted * (GROUP - interrupted);
         }
+        std::mem::swap(&mut self.state, &mut self.next);
         self.interrupted = count;
-        self.paused = if self.paused {
-            6 * count > self.people.len()
-        } else {
-            3 * count >= self.people.len()
-        };
+        out.interruptions += count as u64;
+        out.person_steps += size as u64;
+        // Within-group agreement minus the random-pair baseline, same battalion.
+        2. * ((count * (size - count)) as f64 / (size * (size - 1)) as f64
+            - pairs as f64 / (size * (GROUP - 1)) as f64)
     }
 }
 
@@ -85,7 +206,10 @@ impl Day {
                 "company_count",
                 "pause_base_pct",
                 "recover_pct",
-                "shared_pct",
+                "local_pct",
+                "report_pct",
+                "confirmed_pct",
+                "delivery_pct",
             ],
             "day",
         )?;
@@ -120,7 +244,10 @@ impl Day {
             companies: int("company_count", 1, 100)?,
             interrupt: int("pause_base_pct", 0, 100)? as f64 / 100.,
             recover: int("recover_pct", 0, 100)? as f64 / 100.,
-            common: int("shared_pct", 0, 100)? as f64 / 100.,
+            local: int("local_pct", 0, 100)? as f64 / 100.,
+            report: int("report_pct", 0, 100)? as f64 / 100.,
+            confirmed: int("confirmed_pct", 0, 100)? as f64 / 100.,
+            delivery: int("delivery_pct", 0, 100)? as f64 / 100.,
         };
         if s.start >= s.end
             || (s.end - s.start) % STEP != 0
@@ -135,29 +262,30 @@ impl Day {
         {
             return Err(Error("sector counts do not match the roster".into()));
         }
+        if s.local + s.report + s.confirmed > 1. {
+            return Err(Error("cue weights above one".into()));
+        }
         Ok(s)
     }
 
-    pub fn run(&self, seed: u64, size: usize, common: bool, alternative: bool) -> Result<Run> {
+    pub fn run(&self, seed: u64, size: usize, ch: Channel, alternative: bool) -> Result<Run> {
         let mut split = self.split;
         if alternative {
             split[0] = self.alternative
         }
-        self.simulate(seed, size, common, split, [0, 1])
+        self.simulate(seed, size, ch, split, [0, 1])
     }
-
     fn simulate(
         &self,
         seed: u64,
         size: usize,
-        common: bool,
+        ch: Channel,
         split: [[usize; 3]; 2],
         tags: [u64; 2],
     ) -> Result<Run> {
-        if !(1..=2000).contains(&size) || size % self.companies != 0 {
-            return Err(Error(
-                "require equal whole companies, up to 2000 persons per battalion".into(),
-            ));
+        if size < 2 * GROUP * self.companies || size > 2000 || size % (self.companies * GROUP) != 0
+        {
+            return Err(Error("require 2+ complete groups of ten per company and at most 2000 persons per battalion".into()));
         }
         let mut units = vec![];
         for side in 0..2 {
@@ -174,59 +302,39 @@ impl Day {
                     side,
                     sector,
                     stream: (tags[side] << 32) | i as u64,
-                    people: vec![0; size],
+                    state: vec![0; size],
+                    next: vec![0; size],
+                    mail: vec![[Message::default(); 2]; size / GROUP],
                     interrupted: 0,
-                    paused: false,
                 });
             }
         }
-        let mut out = Run {
-            frames: vec![],
-            first: [None; 2],
-            peak: [0; 2],
-            minutes: [0; 2],
-            person_steps: 0,
-        };
-        for t in (self.start..=self.end).step_by(STEP) {
+        let mut out = Run::default();
+        out.frames.push(vec![0; units.len()]);
+        let mut steps = 0;
+        for t in (self.start..self.end).step_by(STEP) {
             let mut active = [[0usize; 2]; 3];
-            let mut paused = [0; 2];
-            let mut frame = Vec::with_capacity(units.len());
             for b in &units {
-                if b.paused {
-                    paused[b.side] += 1
-                } else if b.sector < 3 && t >= self.open[b.sector] {
+                if b.sector < 3 && t >= self.open[b.sector] {
                     active[b.sector][b.side] += size - b.interrupted
                 }
-                frame.push(if b.paused {
-                    -(b.interrupted as i32)
-                } else {
-                    b.interrupted as i32
-                });
+            }
+            let mut frame = Vec::with_capacity(units.len());
+            for (j, b) in units.iter_mut().enumerate() {
+                if b.sector < 3 && t >= self.open[b.sector] {
+                    let pair = active[b.sector];
+                    let load = self.interrupt * pair[1 - b.side] as f64
+                        / (pair[0] + pair[1]).max(1) as f64;
+                    out.excess += b.step(self, ch, seed, t, load, &mut out, j == 0);
+                    steps += 1;
+                } else if j == 0 {
+                    out.sample.push([0, -1, 0, -1, 0, 0]);
+                }
+                frame.push(b.interrupted);
             }
             out.frames.push(frame);
-            for s in 0..2 {
-                if paused[s] > 0 {
-                    out.first[s].get_or_insert(t);
-                }
-                out.peak[s] = out.peak[s].max(paused[s]);
-                if t < self.end {
-                    out.minutes[s] += STEP * paused[s]
-                }
-            }
-            if t == self.end {
-                break;
-            }
-            for b in &mut units {
-                if b.sector == 3 || t < self.open[b.sector] {
-                    continue;
-                }
-                let pair = active[b.sector];
-                let p =
-                    self.interrupt * pair[1 - b.side] as f64 / (pair[0] + pair[1]).max(1) as f64;
-                b.step(self, seed, t, common, p);
-                out.person_steps += size as u64;
-            }
         }
+        out.excess /= steps.max(1) as f64;
         Ok(out)
     }
 }
@@ -234,58 +342,88 @@ impl Day {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use Channel::*;
     const DATA: &str = include_str!("../../../data/formation/gumbinnen-1914.toml");
     #[test]
-    fn swapped_sides_share_the_same_trajectory() {
-        let day = Day::parse(DATA).unwrap();
-        let a = day.run(15, 40, true, false).unwrap();
-        let mut rev = day.clone();
+    fn swapping_sides_preserves_each_person_stream() {
+        let d = Day::parse(DATA).unwrap();
+        let a = d.run(2, 80, Confirmed, false).unwrap();
+        let mut rev = d.clone();
         rev.totals.reverse();
         rev.split.reverse();
-        let b = rev.simulate(15, 40, true, rev.split, [1, 0]).unwrap();
+        let b = rev.simulate(2, 80, Confirmed, rev.split, [1, 0]).unwrap();
         for (x, y) in a.frames.iter().zip(&b.frames) {
             let mut z = y.clone();
             z.rotate_left(rev.totals[0]);
             assert_eq!(x, &z);
         }
-        assert_eq!(a.minutes, [b.minutes[1], b.minutes[0]]);
     }
     #[test]
-    fn conservation_and_clocks() {
-        let d = Day::parse(DATA).unwrap();
-        let a = d.run(3, 60, true, true).unwrap();
-        assert_eq!(a, d.run(3, 60, true, true).unwrap());
-        assert_eq!(a.frames.len(), 157);
-        for (k, f) in a.frames.iter().enumerate() {
-            assert_eq!(f.len(), 191);
-            assert!(f.iter().all(|n| n.abs() <= 60));
-            assert!(f[83..105].iter().all(|n| *n == 0));
-            if d.start + k * STEP <= d.open[0] {
-                assert!(f.iter().all(|n| *n == 0));
-            }
-        }
-    }
-    #[test]
-    fn reference_draws_match_when_sharing_disabled() {
+    fn channels_do_not_impose_a_pause() {
         let mut d = Day::parse(DATA).unwrap();
-        d.common = 0.;
+        d.local = 0.;
+        d.report = 0.;
+        d.confirmed = 0.;
+        let a = d.run(5, 120, Private, false).unwrap();
+        let b = d.run(5, 120, Confirmed, false).unwrap();
+        assert!(b.confirmations > 0);
+        assert_eq!(a.frames, b.frames);
+        assert_eq!(a.excess, b.excess);
+    }
+    #[test]
+    fn missing_messages_are_unknown() {
+        let mut d = Day::parse(DATA).unwrap();
+        d.delivery = 0.;
+        let a = d.run(4, 80, Neighbours, false).unwrap();
+        assert_eq!(a, d.run(4, 80, Confirmed, false).unwrap());
+        assert_eq!(probability(&d, 0.32, None, None, None), 0.32);
+        assert_ne!(probability(&d, 0.32, None, Some(0), None), 0.32);
+    }
+    #[test]
+    fn delays_and_reciprocal_receipts() {
+        let d = Day::parse(DATA).unwrap();
+        let r = d.run(4, 80, Confirmed, false).unwrap();
+        let i = (d.open[0] - d.start) / STEP;
+        assert_eq!(r.sample[i][2], 0);
+        assert_eq!(r.sample[i + 1][4], 0);
+        for pair in r.sample.windows(2) {
+            let a = pair[0];
+            let b = pair[1];
+            assert_eq!(a[5], b[0]);
+            assert_eq!(a[1], b[3]);
+            assert_eq!(b[4], a[2] & ((a[2] << 1) | (a[2] >> 9)));
+        }
         assert_eq!(
-            d.run(8, 40, true, false).unwrap(),
-            d.run(8, 40, false, false).unwrap()
+            Message {
+                state: 1,
+                recipients: 1
+            }
+            .acknowledged(),
+            0
+        );
+        assert_eq!(
+            Message {
+                state: 1,
+                recipients: 513
+            }
+            .acknowledged(),
+            1
         );
     }
     #[test]
-    fn no_other_group_no_interruptions() {
+    fn conservation_and_no_exposure() {
         let mut d = Day::parse(DATA).unwrap();
+        let a = d.run(1, 80, Confirmed, true).unwrap();
+        assert_eq!(a, d.run(1, 80, Confirmed, true).unwrap());
+        assert_eq!(a.frames.len(), 157);
+        for f in a.frames {
+            assert_eq!(f.len(), 191);
+            assert!(f.iter().all(|x| *x <= 80));
+            assert_eq!(f[83..105], [0; 22]);
+        }
         d.alternative = [0; 3];
-        assert!(d
-            .run(2, 40, true, true)
-            .unwrap()
-            .frames
-            .iter()
-            .flatten()
-            .all(|&x| x == 0));
-        assert!(d.run(2, 41, true, true).is_err());
+        assert_eq!(d.run(2, 80, Confirmed, true).unwrap().interruptions, 0);
+        assert!(d.run(2, 81, Private, true).is_err());
         assert!(Day::parse(&DATA.replace("105", "104")).is_err());
     }
 }
