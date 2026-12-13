@@ -955,6 +955,17 @@ profile (`width_m`, `depth_m`, `parapet_m`, `fire_step`); `[weather] visibility_
 by kind and season, roads by surface, `via` on move orders, an elevated observer, named areas
 for the measures (T2: "inside the yard", "across the line of the wall").
 
+**A vehicle held to arrive costs a run about 25 times more (K7, 2026-12-13).** E18 found that a
+platform with `arrive_s` made a run about 25 times dearer while it waited (Bénouville, the three
+H39s). The cause: the vehicle senses (rb-sim `platform_senses`) traced every man's sight line to
+the waiting hull, 50 km beyond the map in x and y, at each perception (seed 1, 300 s, `--profile`:
+PlatformSenses 43.5 s of 47.9; 6.3 simulated s per wall s against 30.5 with the vehicles not held).
+The repair is written but neither built nor tested (builds were stopped at 23:19): candidate ref
+`refs/rb-agents/K7/held-platform` (1a86dcb): a held platform marked (rb-core
+`Arrivals::platform_held`) and skipped by the vehicle senses until it enters, with the test
+`a_held_vehicle_is_out_of_the_senses_until_it_arrives`. Until it lands, a vehicle with
+`arrive_s` makes the run that much dearer; its outcome is not affected.
+
 **What Ortona and La Haye Sainte can say now, and what not (K5, 2026-12-13).** Sayable today:
 each house or range as a `[[map.building]]` (stone, its height, `doors` where the sources put
 them, `openings = "sealed"` for a blocked-up ground floor, `loopholes` with their shape, `roof`
