@@ -54,6 +54,7 @@ what the pack has now, and the sheet says what source would settle it.
 28. Hand-thrown missiles and the sling (agent B5)
 29. Sights and ranging by riflemen under stress (agent B5)
 30. Surprise: sentries, waking, the alarm, the challenge, recognition by day (agent O3)
+31. Fire control in open order: named rates, the fire order, holding fire (agent I7)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -4130,6 +4131,160 @@ of sound ranges of men and vehicles (HumRRO "Moonlight and Night Visibility", DT
 not resolve); a British or French appearance table (Musketry Regulations 1909 has the method,
 no numbers); a primary range for Rorke's Drift's first fire. The Field Service Pocket Book 1914
 "groups relieved every 8 or 12 hours" is an OCR reading not checked against the page.
+
+## 31. Fire control in open order: named rates, the fire order, holding fire (agent I7)
+
+**For the mechanism** (docs/31 §11; docs/53 §1.1, §4). The model's open-order infantry fired at
+the doctrine's sustained interval (`fire_interval_s`, 2-4 s a rifle, grade D) at any enemy in
+sight, until the pouches were empty: defenders spent in half an hour what the sources give one to
+three hours for (§25). The close-order packs already fire by volleys on the word of command
+(`close_order`: `fire_control = "volley"`, `first_volley_m`, `fire_at_will_m`). The manuals of
+every army read below say the same three things for open order:
+
+(a) **The leader gives the fire order and its rate.** The order names the target, the range or
+sight setting, the kind of fire (slow, rapid, bursts, a number of rounds) and when to open; the
+men keep to it; fire control is released to the men only at close range or when the position is
+too exposed for orders (IDR 1911 ¶¶249-252; FM 7-10 1942 ¶136, 1944 ¶¶145-149; SAT 1924 Sec. 31;
+SAT Pam 2 1942 ¶3; FM 23-5 1951 ¶¶224-225).
+
+(b) **There are two named rates for each weapon, and the slow one is a few rounds a minute.** A
+rifleman 3-6 a minute (US 1911) or 5 (British 1942) at the slow rate; an automatic rifle or light
+MG 30-60 a minute sustained; a medium MG 40-75 a minute, 60 for half an hour. The rapid rate is
+three to five times as fast and is for moments: to cover the last rush, to meet an assault; the
+final protective line fires rapid for two minutes and then 60 a minute.
+
+(c) **Fire is held to a range and for a target worth the round.** US defence: withheld to
+effective rifle range, 500 yd (FM 7-10 1942, 1944, 1949), or to a terrain feature, for surprise
+and not to disclose the position; British: hold fire for surprise; economy of ammunition: "a
+cessation of fire when the enemy disappears" (IDR 1911 ¶254).
+
+**The answer: a fire order with a rate, given by the leader and kept by the men outside close
+quarters; rapid only to cover a rush or meet an assault, and only for about two minutes at a time.**
+
+### 31.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| Rifle, slow (deliberate) rate | 5 (3-6) | rounds/min | British 1942: 5; US 1911: about 3 at effective ranges, 5-6 at close | A | SAT42-3, IDR |
+| Rifle, rapid rate | 25 (10-25) | rounds/min | US M1 1940: "25 or more accurate shots per minute" (a training standard); British: "as quickly as possible, consistent with accuracy"; at least 10 on the miniature range (1924) | A | FM23-5-40, SAT42-3, SAT24 |
+| Automatic rifle / LMG, slow or sustained | 40 (30-60) | rounds/min | BAR sustained 40-60 (US 1943); M1919A4 slow about 40 (US 1943); Bren slow about one magazine (30) a minute (1942), normal 5 bursts of 4-5 (1937) | A | FM23-15-43, FM23-45, SAT42-4, SAT37-4 |
+| Automatic rifle / LMG, rapid | 120 (120-150) | rounds/min | Bren 120 (four magazines) a minute (1937, 1942); BAR effective rate 120-150 (1940, 1943) | A | SAT37-4, FM23-15 |
+| Medium MG, slow / sustained | 60 (40-75) | rounds/min | M1919A4: slow 40, medium 75; accurate at 60 for about 30 min (1,800 rounds); the FPL goes on at 60 after two minutes | A | FM23-45, FM7-10-44 |
+| Medium MG, rapid | 150 (125-150) | rounds/min | M1919A4 rapid about 150; the FPL 125-150 for two minutes | A | FM23-45, FM7-10-44 |
+| Rapid fire, how long | 2 | min | the FPL: rapid "for two minutes and then 60 rounds per minute"; Bren: ten magazines at the rapid rate on one barrel, then reduce the rate or change the barrel | A | FM7-10-44, SAT37-4 |
+| German MG 34 / MG 42 practical rate | 100-120 / 250 as LMG; 300 / 500 as HMG | rounds/min | US intelligence 1945 (no German manual read) | A (a US report; the OCR of the MG 42 line is garbled) | TME |
+| German barrel change | 250 (400 in emergency) | rounds of full-automatic fire | US intelligence 1943 | A | MIS14 |
+| German machine pistol, practical | 80-90 | rounds/min in short bursts | US intelligence 1943 | A | MIS14 |
+| Japanese planning rates | rifle 10, LMG 150 | shots/min | a translated Japanese document (TTT 1943) | A (translation) | TTT31 |
+| Range at which fire is held in defence | 457 (500 yd) | m | US squad and platoon 1942-1949: "withheld until the attacker approaches within effective rifle range (500 yards)" | A | FM7-10-42, FM7-10-49 |
+| Range at which bursts begin against moving men | 183 (200 yd) | m | BAR: single or double shots at 300 yd and beyond, bursts of 2-4 at 200 yd, larger bursts at 100 yd against mass assaults | A for the text; C as the leader's "rapid" range | FM23-15-43 ¶132c |
+| Range of fire at will (control released) | 91 (100 yd) | m | the BAR's "larger bursts ... against mass assaults" at 100 yd; FM 7-10 1944 ¶149: at close range the order is only "commence firing", control released when exposed | A for the text; C as the range | FM23-15-43, FM7-10-44 |
+| British fire order, rounds named | 5 | rounds | "The number of rounds (normally 5) is named in order to control the expenditure of ammunition and to ensure a lull" | A | SAT24 |
+| LMG single rounds as the rule | — | — | British 1942: single rounds unless the order says "bursts", to save ammunition | A | SAT42-2 |
+| A fire fight's rounds, a dated count | 999,750 rounds, 10 Vickers, 12 h (about 139 a gun a minute) | rounds | High Wood, 24 Aug 1916, a barrage at the rapid rate kept up by order | B | MGC33 |
+| Fire held to 30 yd, a dated case | 30 yd; about 40 Germans killed | — | 4th Pl., Co. A, 30th Inf., near Fossoy, 15 July 1918 | B | IIB |
+| Bren magazines fired in a raid | about 12 of 16 a gun (about 360 rounds) | magazines | No. 4 Commando, Varengeville, 19 Aug 1942 | A (report) / B as a count | TTT21 |
+
+**Defaults the model takes** (rb-doctrine `fire_order`, the general values; an army's pack
+states `[doctrine.<id>.fire_order]` only where its own manual differs): rifle and carbine 5 / 25,
+light MG and automatic rifle 40 / 120, medium MG 60 / 150 rounds a minute (slow / rapid); none
+for sub-machine guns and pistols (not found); `fire_at_will_m` 91, `rapid_m` 183, `rapid_s` 120.
+A German table is not stated: the only German numbers read are a US report's practical rates
+(the MG 42's 250 and 500 a minute are not a rate a leader orders), and H.Dv. 130/2a was not found.
+
+### 31.2 Sources and quotations
+
+**Keys** (archive.org identifiers; the text read is `https://archive.org/download/ID/ID_djvu.txt`;
+read by a research sub-agent of I7, 13 December 2026, quotations copied from the OCR, OCR errors
+kept):
+
+- IDR = *Infantry Drill Regulations, US Army, 1911*, ID `infantrydrillreg00unit`. A.
+- FM23-5-40 = FM 23-5 *U.S. Rifle, Caliber .30, M1* (1940), ID `FM23-51940`; FM23-5-51 the 1951 edition. A.
+- FM23-15-43 = FM 23-15 *Browning Automatic Rifle* (1943), ID `FM23-151943`; FM23-15-40 (1940), ID `Fm23-15`. A.
+- FM23-45 = FM 23-45 *Browning Machine Gun, Caliber .30, HB, M1919A4* (1943). A.
+- FM7-10-42 = FM 7-10 *Rifle Company* (1942), ID `Fm7-10-nsia`; FM7-10-44 (1944), ID `fm-7-10-infantry-rifle-company-infantry-regiment-1944`; FM7-10-49 (1949), ID `FM7_10_1949`. A.
+- SAT24 = *Small Arms Training* Vol. I (1924), ID `1924-uk-satvol-1`. A.
+- SAT37-4 = SAT Vol. I Pamphlet 4, *Light Machine Gun (Bren)* (1937), ID `small-arms-training-lmg-bren-1937`; SAT42-2, -3, -4 = Pamphlets 2 (Application of Fire), 3 (Rifle), 4 (LMG), 1942, IDs `1942-uk-sat-1-pam-2`, `-3`, `-4`. A.
+- MR09 = *Musketry Regulations* Part I (1909, reprinted 1914), ID `musketry-regulations-part-1-1909-reprinted-1914`. A.
+- TME = TM-E 30-451 *Handbook on German Military Forces* (1945), IDs `TME-30-4511945`, `tm-e-30-451-handbook-on-german-military-forces-1945`. A (a US report).
+- MIS14 = MIS Special Series No. 14, *German Infantry Weapons* (1943), ID `GermanInfantryWeapons1943`. A.
+- TTT31, TTT21 = *Tactical and Technical Trends* Nos. 31-40 and 21-30 (1943, 1942). A.
+- IIB = *Infantry in Battle* (2nd ed. 1939), ID `lanham-1939-infantry-in-battle`. B.
+- MGC33 = *History and Memoir of the 33rd Battalion Machine Gun Corps* (1919), ID `historymemoirof300unse`. B.
+
+| quantity | value | source | quotation | grade |
+|---|---|---|---|---|
+| rifle, trained rate | 3; 5-6 | IDR ¶147 | "Men are trained to fire at the rate of about three shots per minute at effective ranges and five or six at close ranges, devoting the minimum of time to loading and the maximum to deliberate aiming." | A |
+| rifle, top rate | (when) | IDR ¶255 | "In attack the highest rate of fire is employed at the halt preceding the assault, and in pursuing fire," | A |
+| M1, rapid | 25+ | FM23-5-40 ¶60b | "Correct timing in firing will vary from about 5 seconds per shot for the beginner to about 2 seconds per shot for the experienced man. ... until the ability to fire 25 or more accurate shots per minute is acquired." | A |
+| rifle, slow | 5 | SAT42-3 | "Slow fire is only five rounds per minute." | A |
+| rifle, rapid | — | SAT42-3 | "On the order 'Rapid fire', fire as quickly as possible, consistent with accuracy." | A |
+| rifle, rapid (miniature range) | 10+ | SAT24 | "A rate of at least 10 rounds per minute is easily reached with practice." | A |
+| BAR | 550 / 350 cyclic; 120-150; 40-60 | FM23-15-43 ¶3 | "The normal cyclic rate is approximately 550 rounds per minute; the slow cyclic rate is approximately 350 rounds per minute. The most effective rate of fire for this weapon is from 120 to 150 rounds- per minute. The sustained rate, however, from 40 to 60 rounds per mini;" [OCR cut off] | A |
+| BAR bursts by range | — | FM23-15-43 ¶132c | "at ranges of 300 yards and beyond, use single or double shots carefully aimed; at 200 yards, use bursts of 2 to 4 rounds; and at 100 yards against mass assaults, use larger bursts, even up to 10 or more rounds." | A |
+| Bren, rapid | 120 | SAT37-4 ¶4 | "a trained man should be able to maintain, if required, an average rapid rate of 120 rounds (or four magazines) a minute with accuracy." | A |
+| Bren, normal | 5 bursts/min | SAT37-4 | "The normal rate of automatic fire is five bursts a minute." | A |
+| Bren, barrel | 10 magazines | SAT37-4 | "a man can fire ten magazines, at the above rate, using one barrel. After this ... it is advisable that the rate of fire should be reduced or the barrel changed" | A |
+| LMG rates | 1 / 4 magazines a minute | SAT42-4 | "Slow.—About one magazine per minute ... Single rounds.—Up to one magazine per minute ... Rapid fire—Four magazines per minute." | A |
+| LMG single rounds | — | SAT42-2 ¶8 | "The gunner will invariably fire single rounds unless the fire order includes the word 'bursts'. The reasons for this are :— i. It saves ammunition." | A |
+| M1919A4 rates | 40 / 75 / 150 | FM23-45 ¶204 | "(a) Slow, about 40 rounds per minute. (b) Medium, about 75 rounds per minute. (c) Rapid, about 150 rounds per minute." | A |
+| M1919A4 sustained | 60 for ~30 min | FM23-45 ¶2 | "retain accuracy at the rate of 60 rounds per minute for a period of approximately 30 minutes, or for the expenditure of about 1,800 rounds" | A |
+| FPL | 125 for 2 min, then 60 | FM7-10-44 | "the usual section rate is 125 rounds per minute for two minutes and then 60 rounds per minute until ordered to cease fire. The latter rate of fire is maintained by firing single shots." | A |
+| MG 34 | 900 cyclic; 100-120 / 300 | TME ch. VII | "(cyclic) 900 rounds per minute. (practical) As LMG 100 to 120 rounds per minute. As Hv MG 300 rounds per minute." | A |
+| MG 42 | 250 / 500 practical | TME (second scan) | "(practical) ...\5 1.41; 250 rounds per minute, \ tly Ma; 500 rounds per minute." [OCR garbled]; "It has no provision for single-shot tire, however." | A (garbled) |
+| MG 34/42 barrel | 250 (400) | MIS14 | "The barrel on this gun should be changed after firing 250 rounds in full-automatic fire, or, in cases of emergency, after firing 400 rounds." | A |
+| machine pistol | 80-90 | MIS14 | "Rate of fire (practical) 80 to 90 rounds per minute (in short bursts)." | A |
+| Japanese planning | 10; 150 | TTT31 | "Rate of flre--rlfle {10 shots per minute) --LMG {150 shots per minute)" [OCR] | A |
+| who orders, what | — | IDR ¶249 | "He designates the target ... Before beginning the fire action he determines the range, announces the sight setting, and indicates the class of fire to be employed and the time to open fire." | A |
+| the fire unit | 20-35 rifles | IDR ¶250 | "In combat the platoon is the fire unit. From 20 to 35 rifles are as many as one leader can control effectively." | A |
+| squad leaders | — | IDR ¶252 | "Squad leaders transmit commands and signals when necessary, observe the conduct of their squads and abate excitement, assist in enforcing fire discipline and participate in the firing." | A |
+| squad leader's control, its release | — | FM7-10-42 ¶136; FM7-10-44 ¶¶145-146 | "The squad leader announces the range, designates the target, and gives the command for opening fire."; "upon release of fire control by the squad leader to individual skirmishers, each member of the squad acts on his own initiative, selects his target, estimates the range, opens and ceases fire in accordance with the situation, and conserves his ammunition." | A |
+| close range | — | FM7-10-44 ¶149 | "If the target is at close range and unmistakable, fire orders may be limited to the command 'commence firing.' ... Detailed fire orders are not practicable when the squad occupies an exposed position, and fire control must be released to the individual skirmishers." | A |
+| who opens fire | — | FM7-10-44 ¶25a | "Ordinarily fire is opened on orders of the platoon leader; the company commander may, however, reserve to himself the authority for opening fire in order to gain surprise." | A |
+| the fire command | six elements | FM23-5-51 ¶¶224-225 | "The six elements are- Alert. Direction. Target description. Range. Target assignment. Fire control."; "AR, ONE MAGAZINE, SHORT BURSTS, COMMENCE FIRING" | A |
+| British fire order | rounds, kind | SAT24 Sec. 31 | "iv. Number of rounds, e.g., 'Five rounds.' v. Kind of fire, e.g., 'Fire,' or 'Rapid — Fire.'"; "The number of rounds (normally 5) is named in order to control the expenditure of ammunition and to ensure a lull in the firing" | A |
+| individual fire | — | SAT42-2 ¶3 | "Individual fire may be allowed on the orders of the section commander when on account of battle conditions the best advantage can be obtained by each individual firing on his own," | A |
+| MG fire held | — | FM23-45 ¶204 | "It is often of great importance that light machine-gun fire be withheld until the proper moment to secure maximum effect and that all guns open at the same instant." | A |
+| range classes | 0-600 yd close | IDR ¶238 | "0 to 600 yards, close range, 600 to 1,200 yards, effective range." | A |
+| attack, open fire | within 800 yd | IDR ¶307 | "Every effort should be made ... to arrive within 800 yards of the enemy before opening fire." | A |
+| defence, open fire | as soon as effective, ammunition allowing | IDR ¶¶323, 404 | "fire is opened as soon as it is possible to break up the enemy's formation, stop his advance, or inflict material loss, but this rule must be modified to suit the ammunition supply." | A |
+| defence, held | 500 yd | FM7-10-42 ¶¶76, 124, 153; FM7-10-49 ¶82a | "Fire is withheld until the attacker approaches within effective rifle range (500 yards)."; "withheld until the enemy comes within effective rifle range (maximum 500 yards) or when the enemy reaches a designated terrain feature. This gives maximum surprise and avoids the premature disclosure of the battle position." | A |
+| British, held | — | SAT42-2 | "The value of holding fire in order to obtain the maximum of surprise as well as to ensure killing the enemy must be emphasized" | A |
+| ammunition, the leader | — | IDR ¶249 | "Thereafter, he observes the fire effect, corrects material errors in sight setting, prevents exhaustion of the ammunition supply" | A |
+| economy | — | IDR ¶¶254, 418-419 | "an increase of fire when the target is favorable, and a cessation of fire when the enemy disappears; economy of ammunition."; "True economy can be practiced only by closing on the enemy before first opening fire and thereafter suspending fire when there is nothing to shoot at." | A |
+| automatic rifle conserved | — | FM7-10-44 | "the fire of automatic rifles is conserved for the actual needs of the situation. Thus, when the fires of individual riflemen serve to accomplish the desired effect, they are used in preference to the automatic rifle." | A |
+| redistribution | — | FM7-10-44 | "he causes ammunition to be redistributed. If short of ammunition he secures more by bringing forward a loaded weapon carrier, by using carrying parties, or by calling upon the battalion." | A |
+| LMG, ammunition limited | — | SAT42-2 ¶3 | "owing to the heavy expenditure of ammunition that continuous automatic fire will entail, and since the amount carried is limited, single round firing will be used unless the target calls for volume." | A |
+| High Wood | 999,750 | MGC33 | "Captain Hutchison ordered that rapid fire should be maintained continuously for twelve hours ... During the attack on the 24th, 250 rounds short of one million were fired by ten guns"; "a record of just over 120,000 rounds." | B |
+| Fossoy | 30 yd | IIB, Surprise, Example 3 | "The surprise effect was gained in this action by withholding fire until the enemy was within thirty yards of the position, then opening suddenly and simultaneously." | B |
+| Meuse-Argonne plan | 100 a gun a minute | IIB, Fire of Machine Guns, Example 1 | "Fire was to be delivered at the rate of 100 rounds per gun per minute." (a plan; what was fired is not given) | B |
+| Varengeville | ~12 of 16 magazines | TTT21 | "Each gun had 16 magazines [1 magazine holds 30 rounds] of which about 12 were fired." | A / B |
+
+### 31.3 What could not be sourced
+
+- **The British rifleman's "15 rounds a minute"** (the "mad minute" of 1914): not found in the
+  *Musketry Regulations* 1909 OCR; in SAT 1924 the "Mad Minute course" is a bayonet exercise. D,
+  not verified; the 1916 pack's comment that cites it stays a comment.
+- **German doctrine in German**: H.Dv. 130/2a (1941) not found; the *Schießvorschrift für die
+  Infanterie* 1909 (`schiessvorschrif00prus`) is unreadable Fraktur OCR. That single aimed shots
+  are the German rifleman's rule and *Schnellfeuer* is by order only (docs/31 §10.9) stays C, not
+  read. No German slow or rapid rate a leader orders was found; the MG 34/42 "practical" rates are
+  a US report's.
+- **Vickers rates** (SAT Pam 7 Parts II-III, 1939-41): read, no rounds-a-minute figure found; "If
+  no order is given, normal is implied." The High Wood count is the only Vickers figure.
+- **FM 23-55, FM 23-10 (1943), Infantry Training 1914 and 1937, Men Against Fire**: not found as
+  text, or no rate in the text (FM 23-10), or lending-only.
+- **Rounds a man over a dated infantry fire fight in 1914-45** with the time it took: none found
+  beyond §25 (Gettysburg, Korea's 2-8 hours for a basic load). Mons and Hill 60 not looked up.
+- **What a leader does to the rate as rounds run down**: the manuals say he "prevents exhaustion
+  of the ammunition supply" and conserves the automatic weapons (IDR ¶249; FM 7-10 1944), with no
+  number or threshold. The model's "a leader who has heard a call for ammunition orders no rapid
+  fire, except to meet an assault" is D.
+- **When rapid fire is ordered** beyond the two cases the sources name (the halt before the
+  assault, IDR ¶255; meeting an assault, the FPL): the base of fire's rapid rate while the
+  assault element moves is C (IDR ¶255 for the attacker's own halt; FM 7-10 1944 for the base of
+  fire keeping the enemy down until the assault arrives, docs/31 §8).
+
 
 ## Notes
 
