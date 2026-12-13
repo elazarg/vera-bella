@@ -30,12 +30,12 @@ no code is keyed on a scenario's name.)
 |---|---:|
 | general | 93 |
 | sourced | 143 |
-| queued | 88 |
+| queued | 89 |
 | suspect | 44 |
-| **total** | **368** |
+| **total** | **369** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 132 of 368.)
+Queued and suspect together: 133 of 369.)
 
 The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
 2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
@@ -229,6 +229,7 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | I48 | `[doctrine.<id>.fire_order] individual_fire_max_m`, `no_reset_mounted_m` (1916 british, german; the Ottoman doctrine inherits the German) | british 549 m, 640 m; german 400 m, 700 m | A | MR 1909 ¶¶161, 314; SCHV 1909 §§132, 152 (docs/42 §29.1-§29.2) | none | off (read only with I45 or I49) | queued |
 | I49 | the opening range by light, weapon and order (individual.rs `open_range`): a doctrine whose `open_range_m` is stated for night (`open_range_for = "night"`: the 1916 british table, "night fire was held to close range", and the german one) opens by day at `individual_fire_max_m` with the rifle, beyond it to `max_range_m` on the leader's collective setting, and with the MG at its `max_range_m`; at night the senses' recognition is the limit; switch `I9_OPEN_RANGE` | 1916 and the packs on it | C (rule; IDR 1911 ¶¶323, 404 A for the principle, C for the MG) | docs/42 §29.4, §31 (IDR 1911 ¶¶249, 323, 404; SCHV §§132, 147) | none | off | queued |
 | I50 | I7's rate of fire repaired (with `I7_FIRE_RATE` only): no rate cap and no ceasing of area fire for a man with `assault_fire` (the assault and the clearing); a squad leader's rapid fire renewed only after `fire_order.rapid_s` without the need (`squad::rate_calm_since`; no new number: I38's 120 s) | all packs | A (the release: FM 7-10 1944 ¶149, IDR 1911 ¶255); C (the renewal, the reading of FM 7-10's "for two minutes") | docs/42 §31; docs/31 §13.1 (Singling seed 1: 1st Squad's leader called rapid and slow by turns every 15 to 17 s from 8:53 to 12:06) | none | off (with I7) | queued |
+| I51 | a place beyond a wall no man can climb (`Wall::climb_s` none: deep water's edge, a building's walls, stone over 2.2 m) is never taken as "at the wall" by the kernel's near-side rule (`walls::near_side`, `NEAR_M` 5 m, `SHORT_M` 20 m unchanged): he goes round by the bridge, gap or door; a wall he could climb keeps the rule (no number); switch `I10_WALL_PLACE` | all packs | C | FM 7-10 (1944): the squad advances by the routes the ground allows (docs/31 §14.2) | none (found by K7's trace of drill-kit-ground; Bénouville) | off | queued (docs/31 §14.2-§14.5: fingerprint 11 of 12 identical, brecourt-real moves; brecourt-real 4 seeds no status change, US 5.50 -> 6.50; drill-kit-ground 5 -> 6 and 5 -> 5 of 12 across; Bénouville frozen 2 -> 2 of 12; code in refs/rb-agents/I10/cand4, not on main) |
 
 ## 7. Close order and melee
 

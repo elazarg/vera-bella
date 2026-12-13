@@ -1943,3 +1943,270 @@ effect) is not built: it needs the strike seen, which the senses do not give yet
 ids from one global counter make any extra order a chaos amplifier (a per-sender stream would
 keep the draws of others' messages); the rate a base of fire keeps to hold its target down
 (docs/50 §5) and a German MG's ordered rates were not reached.
+
+## 14. Round ten (agent I10): the rush that does not carry, the place beyond a wall, I8's repairs one by one
+
+I8 left four things (§12.9): Bénouville's sections rushing in place, K6's bridge drill, which of
+its three repairs moved Singling, and the assault order that says how it is made. All runs here
+are one binary (the candidate named in each table), switches set in the `[params]` of staged pack
+copies, one seed a job at 1 cpu.
+
+### 14.1 Bénouville: why the sections do not move (trace, HEAD's frozen file, seed 1, 600 s)
+
+A replay at 1 Hz (2e64367, staged 1944-british) of 25 Pln's 2 and 3 Sections from the whistle
+(3:46) to 10:00, the men's track against their reason and the ground under them:
+- **Time spent.** Of the twelve men's time: "my half rushes" or "bounding" 25 %, "covering the
+  other half" 25 %, base of fire 20 %, "get down: fighting from where I am" 16 %, "under fire:
+  getting down" 7 %, buddy aid 3 %. Nerve steady nearly throughout.
+- **On land a rush barely carries.** In the seconds a man is in his half's rush he goes 0.78 m/s
+  on average; 39 % of those seconds he is getting up (the kernel's `ChangingPosture`, prone to
+  standing 1.5 s times his agility factor under load: rb-sim kernel `change_posture`), and the
+  4 s phase (`individual::BOUND_S`) then ends and he lies down (1 s). A rush meant to cover
+  `BOUND_M` 18 m covers 3-5 m. This is general (every fire and movement in the model), not
+  Bénouville's: the bound's time and length are stated without the time the body takes to rise.
+  The 4 s is the maxim "I'm up, he sees me, I'm down", which includes the rise; the 18 m is
+  not reachable inside it at 4.2 m/s once 1.5-2.2 s go to rising.
+- **The ground on the lane is water drawn as slow going.** The frozen file draws the modern
+  canal's 66 m of water as open ground of going 0.05 (docs/51 §2), and the attack's lane from
+  the landing zone toward the objective on the west bank runs into it south of the bridge. Men
+  in it moved 0.08 m/s in their rush seconds (0.04 m/s over all their time) against 0.78 (0.2)
+  on land; at 600 s 5 of the 12 were in the
+  water, 30-60 m south of the bridge's east end, wading toward the unclimbable wall in the bed.
+  Nothing routes round slow ground: the route graph (`rb_core::nav`) knows walls only, and
+  `I8_BOUND_ROUTE` turns a bound only when its line is barred (infinite cost), not when it is
+  slow. A defect of the file (the water should refuse a man and the deck be a bridge: E18's
+  restatement, K6's `[[map.water]]` and `[[map.bridge]]`), and a missing general mechanism (a
+  route that weighs the going: not built).
+- **The near-side rule is not what held them**, as far as the geometry of their places at the
+  whistle says (bounds of 18 m down the lane from them, not traced in the kernel): no bound's
+  end falls within 5 m beyond a wall the straight line crosses, but one (2 m beyond the Horsa 91
+  wreck, a 2.2 m timber body a man can climb: "at the wall" there is right, switch or not).
+
+So the "rush in place" is three things at once: the rise eating the rush (general, doctrine and
+kernel together), the water as slow ground across the lane (the file), and the fire reactions.
+I8's seed-1 picture ("within 10 m in ten minutes") is the same men a few commits earlier.
+
+### 14.2 The place beyond a wall nobody crosses (`I10_WALL_PLACE`, rb-sim kernel walls.rs; off)
+
+K7's trace of K6's bridge drill (drill-kit-ground, seed 1, 1,500 s) found the kernel's
+"at the wall" rule (`walls::near_side`: a destination within `NEAR_M` 5 m beyond a wall that costs
+over `SHORT_M` 20 m of extra going is taken as the near side of the wall) stopping a man whose
+place was beyond something no man crosses, and a scout inside the store his place lay beyond.
+The rule was tuned on hedgerow for slots that fall across a hedge (2cdeeba, docs/36): there it is
+right, a man in line along a hedge stops at it. It is wrong when nobody can cross the wall: the
+place is on the other side, and he gets there by the way round, as his leader did.
+
+The rule: with `I10_WALL_PLACE` on, a wall no man can climb (`Wall::climb_s` none: deep water's
+edge, a building's walls, a stone wall over 2.2 m) is never "at the wall"; a place beyond it is
+reached by the route (a bridge, a gap, a door). A wall he could climb (a hedge, a field wall, a
+wreck) keeps the old rule. No new number. Grade C for the rule (a place across a river is reached
+by the bridge: FM 7-10 1944, the squad advances by the routes the ground allows; the manuals do
+not consider a slot across a wall); it subsumes K7's line (a wall of no height). Read by the
+kernel through `rb_doctrine::cavalry::switch_on` (the switch lives in rb-doctrine util.rs so a
+pack's `[params]` sets it).
+
+Tests: `kernel::walls::tests::a_man_stops_short_at_a_wall_he_could_cross_not_at_one_nobody_crosses`
+(near_side on a hedge, a 1 m and a 3 m stone wall, deep water's edge, the switch on and off);
+crates/sim/tests/rush_beyond_a_wall.rs: six men rushing every other 4 s to points 3 m beyond a
+200 m line with one 4 m gap 50 m off: a 3 m stone wall and deep water's edge, 0 of 6 arrive with
+the switch off, 6 of 6 with it on; a hedge, 0 and 0 (still a place to stop at).
+A third case (`the_file_crosses_by_the_bridge`: four men south of a canal with a 4 m bridge, their
+places just beyond the north edge, the tail of K7's file) prints its trace and asserts nothing in
+the committed candidate: it was built and passed (rbq 8744) but its output was not read before
+the queue's local work stopped at 23:19 (§14.3).
+
+**Identity.** `rb fingerprint --mode state`, seed 1, 300 s, the twelve scenarios of §12.7, the
+candidate with the switch on against its parent's code: 11 of 12 IDENTICAL; brecourt-real
+differs (its Le Grand Chemin houses are stone walls 6 m high a man cannot climb: a place beyond a
+house wall is now reached round the house instead of at the wall). Hence the switch, off.
+Brécourt-real (4 seeds, the same binary, the switch off and on in the staged pack): German
+incapacitated 15.75 -> 16.00 (15-40), prisoners 3.25 -> 3.00 (3-12), US incapacitated 5.50 -> 6.50
+(1-5, a miss either way), guns 0 -> 0. No status changes; the one band that moves moves the wrong
+way by one man. The switch stays off: it is measured on no panel.
+
+### 14.3 The bridge drill (task of K6, K7)
+
+Same binary (candidate 2, c6fe16c), drill-kit-ground to 1,500 s, men across the canal (y > 352)
+of 12: seed 1 off 5, on 6; seed 2 off 5, on 5. With the switch on, the man whose place lay a
+metre beyond the north edge at the deck's end now steps off the deck (the near-side case K7
+found); the rest of the file's tail does not move. The tail is held by something else: from
+160-234 s man 7 stands at (76, 314) and man 8 at (35, 337), 3-26 m south of the canal and away
+from the bridge, both "keeping place and interval in formation", and men 9-11 keep station on
+man 8 ("keeping touch: halted, waiting for the man behind" and "station on the man ahead").
+The near-side rule cannot be it for them: with water the spot it would give lies in the canal
+and crosses the near edge, so it returns none. My reading, not tested: their file places fall
+in the water itself, a place no route reaches, and the kernel then approaches "as near as he
+can" (`nav::route_near` -> the reachable node nearest the place, with `short`), which stops him
+on the near bank. If so, the repair is the place, not the walk: a file's places behind a leader
+who has crossed by a bridge lie along his track (the way he went), not on the straight line
+behind him. The case in rush_beyond_a_wall.rs prints the trace to settle it when tests run
+again. The scout in the store (man 3, "scout: leading the squad", inside the store from about
+100 s to the end) is not moved by the switch either (in both seeds).
+
+### 14.4 Which of I8's repairs moved Singling (4 seeds each; one binary, 2e64367)
+
+| band | off | `I8_DEPLOY` | `I8_BOUND_ROUTE` | `I8_PLAN_HEARD` | all three |
+|---|---|---|---|---|---|
+| singling: US mediums lost (0-2) | **2.00** | **2.00** | **2.00** | 2.25 | 2.25 |
+| singling: Germans who gave themselves up (5-40) | **14.25** | **14.25** | **14.25** | **11.00** | **10.75** |
+| singling: US men incapacitated (5-20) | **6.75** | **6.75** | **7.50** | **8.75** | **9.25** |
+| singling: share lost to infantry AT (0-0.25) | **0.13** | **0.13** | **0.13** | **0.19** | **0.19** |
+| singling: US crewmen hit per tank lost (1.5-3.5) | **1.88** | **1.88** | **1.88** | **2.11** | **2.11** |
+| drill-wire-cutters: share through the wire (0.8-1) | 0.71 | **0.98** | 0.71 | 0.71 | **0.98** |
+| la-fiere: French tanks lost (1.5-3) | **2.75** | **2.50** | **2.75** | **2.75** | **2.50** |
+| raid-1916: party back out (0.5-1) | **0.75** | **1.00** | **0.75** | **0.75** | **1.00** |
+| raid-1916: raiders hit or taken (0-0.25) | 0.43 | 0.47 | 0.43 | 0.43 | 0.47 |
+| raid-1916: prisoners (1-15) | **7.75** | **7.50** | **7.75** | **7.75** | **7.75** |
+
+(Other bands of these scenarios equal in every column: singling AFVs 1.75, village 0;
+wire-cutters lane 305 s; la-fiere first strike 155 m and the bridge 0.)
+
+`I8_PLAN_HEARD` alone is what moved Singling's mediums (2.00 -> 2.25, the band's edge) and its
+prisoners and US men. The verdicts:
+- `I8_DEPLOY`: **a candidate to be on for the final run.** It gains the held-out drill's band
+  (0.71 -> 0.98) and the raid's back-out (0.75 -> 1.00), moves La Fière inside its band and no
+  band for the worse here; the raid's hit share (0.43 -> 0.47) is a miss either way. Not
+  measured on Darwin Hill alone (I8's "all4" carried it with the renewal).
+- `I8_BOUND_ROUTE`: neutral on these four (Singling's US men 6.75 -> 7.50 inside the band); a
+  repair of a defect: a candidate to be on, with `I10_WALL_PLACE`, on maps whose water refuses.
+- `I8_PLAN_HEARD`: **off.** It costs Singling's mediums band; its repair is neutral elsewhere
+  (§12.8).
+
+### 14.5 Bénouville, 4 seeds, the frozen bands; and the restated file
+
+One binary (candidate 2, c6fe16c, `I10_WALL_PLACE` on by its default there), the frozen file
+and bands, staged 1944-british, 4 seeds (2 for the last column). "off": `I10_WALL_PLACE` = 0;
+"repair": on; "+ I8": on with `I8_RUSH` and `I8_BOUND_ROUTE`; "+ O4": as "+ I8" with O4's and
+O3's switches (`READINESS`, `IDENT_BY_LIGHT`, `IDENT_CHALLENGE`, `IDENT_FRONT_NIGHT`,
+`READINESS_ROUSE`, `NIGHT_EDGE_POSTURE`). I8's columns at its HEAD: off 2 of 12, British K+W
+48.5, bridge at 1,809 s.
+
+| band (held out) | off | repair | + I8 | + O4 (2 seeds) |
+|---|---|---|---|---|
+| canal bridge taken and held (0.7-1) | 0 | 0 | 0 | 0 |
+| glider 91 at rest to the west end held (300-900 s) | 1809 (1 of 4) | 1830 (1 of 4) | 1789 (1 of 4) | none |
+| first German shot or flare (10-120 s) | 3.25 | 3.25 | 3.25 | **19.0** |
+| British killed (0-3) | 32.8 | 36.8 | 41.3 | 42.0 |
+| British K+W (3-12) | 42.8 | 51.3 | 58.8 | 53.0 |
+| British K+W per man engaged (0.03-0.11) | 0.40 | 0.48 | 0.55 | 0.50 |
+| German K+W (3-20) | **14.8** | **15.0** | **16.8** | **13.5** |
+| prisoners (1-15) | **2.75** | **3.00** | **2.75** | **1.00** |
+| garrison breaks (0.6-1) | 0 | 0 | 0 | 0 |
+| officers and sergeants hit in 900 s (2-4) | 0.25 | 0.25 | 0.50 | 0.50 |
+| 25 Pln reaches its objective, officer fallen (0.8-1) | 0 | 0 | **1.00** | **1.00** |
+| 24 Pln, the same (0.8-1) | n/a | 0 | n/a | **1.00** |
+| 14 Pln, the same (0.8-1) | n/a | 0 | 0 | 0.50 |
+| vehicles knocked out, PIAT bombs, first knock-out range | 0, n/a, n/a | the same | the same | the same |
+| bands met | 2 | 2 | 3 | 5 |
+
+Read: on the frozen file the repair moves nothing it should (the canal there is a stone wall in
+a trough and slow water, not a wall at a place: §14.1); British losses rise with every column
+that gets men forward, into a garrison that is awake from 3 s. With O4's sentries the first shot
+waits 19 s and three platoons reach their objectives, and still nobody holds the west end.
+
+**The restated file** (E18's, not landed: the canal as `[[map.water]]` 3.0 m deep with a 6 m
+`[[map.bridge]]`; staged copy; seed 1, 900 s, replays at 1 Hz, 1 cpu each; about 7 times slower
+than the frozen file): men ever on the deck by 300/600/900 s and the first times:
+
+| column | on the deck by 300 / 600 / 900 s | first on it |
+|---|---|---|
+| off (`I10_WALL_PLACE` 0) | 0 / 0 / 2 | 603 s |
+| repair | 0 / 0 / 1 | 697 s |
+| repair + `I8_BOUND_ROUTE` | 0 / 1 / 1 | 483 s |
+| repair + `I8_BOUND_ROUTE` + `I8_RUSH` | 0 / 4 / 5 | 363 s |
+
+Nobody crosses in 900 s in any column: the men who reach the deck are hit or pinned on its east
+half (the west-bank MG pit fires down its length), the furthest at 25-30 m from the east end. So
+on a file whose water refuses a man, the movement no longer stops them short: they reach the
+bridge, and the deck is where the fight is lost (fire, the garrison awake: O4's sentries and the
+assault "by surprise" of §14.6 are the next things to put together on this file). What the repair
+needs the file to say: water deep enough to refuse a man as `[[map.water]]` with a polygon and a
+`[[map.bridge]]` for the crossing (not a stone wall in a trough, not slow ground), so that the
+route sees the barrier and the bridge; and the deck clear of the near-side case (it is: the deck's
+sides are water edges, never "at the wall" with the switch on).
+
+Why the restated file is slow (one line, not pursued): `walls::wall_waypoint`'s fast path for
+water applies only when every wall of the map is water; with the canal's ring (82 points, about
+four route nodes each) beside the glider and building walls, every man whose straight line meets
+any wall routes over a graph of some 300+ nodes every `REPLAN_S` 2 s, each replan computing
+`walk_cost` from him and to his goal for every node (uncached) and an O(n^2) linear-scan A*.
+
+### 14.6 Design (not built): an assault order that says how it is made
+
+I8 named the construct (§12.9) and did not build it. This is its design: what changes, which
+source states each part, what no source gives.
+
+**The order.** rb-core `Task::Assault { obj }` gains one field, `manner: AssaultManner`, with
+three values (default `Deliberate`, today's behaviour, so every file and every order made in
+code reads as before):
+- `Deliberate`: the fire fight first (base of fire placed, fire and movement to the assault
+  position, the assault on the platoon leader's signal): FM 7-10 (1944) pars. 116-120, as now.
+- `Immediate`: no base of fire placed; every squad goes in at once from where it is, whatever
+  the distance, by rushes if fired on (FM 7-10 1942 par. 145, 1944 par. 154: "at the earliest
+  moment that promises success and without regard to the progress of adjacent squads"; the
+  Instructor's Handbook 1942 sec. 30 (e): a section in an assault position "will go in";
+  docs/42 §32 (ii), A). `I8_RUSH` today infers this from the distance (`RUSH_M` 91 m); with the
+  field, the order says it and the distance rule stays only for an attack ordered without one.
+- `Surprise`: as `Immediate`, and every man of the attacking body, the base of fire with
+  them, holds his fire until the assault is discovered or the party reaches its assault
+  position (`squad::RUSH_M`, I8's 91 m, already the immediate assault's distance). Discovered
+  means, as the attacking leader believes it (O4's request, docs/37 §11.7): fire at any man of
+  the body (his belief `under_fire_at`, or a man of his hit), a challenge heard (the sentry's
+  `Command::Halt` shout, in the record since O4), or a flare seen. The base of fire opens on
+  discovery through the order's `Trigger` (a new `Trigger::Discovered`, beside the existing
+  `Trigger::Signal` for a named signal), not at H-hour. Night attacks: "the bayonet only" until resistance is met, then the
+  assault (FM 7-10 1944 par. 38b-d, A; the deployment at 100-200 yd and the 100 yd in 6-10 min
+  are the only figures, both A, already in docs/42 §32). This is the coup de main of
+  Bénouville and of the Merville parties: O3's finding that at Haukila and Bénouville the
+  attacker's own fire is the alarm (docs/37 §10) is the reason for the field.
+
+**Reading the defender's time down.** Under the suppression law (`SUPP_LAW`, docs/50 §7) a man
+fired on is down for the hold (`Nerve::down_until`, about 3 s after a burst: MUELLER & PIETSCH
+1978, A; 3.22 s mean with `SUPP_HOLD_DRAW`). The attacker cannot read another man's
+`down_until` (truth); he reads what he believes: the position's fire silent since his own side's
+last burst on it (`last_fired` of the believed enemy, the belief I5's rules already use). The
+rule, for an assault inside the lift distance: the assaulting squad leader times his last rush
+to start while the base of fire is still firing on the position (his belief that his own side
+fired at it within the last `HOLD_S`), and the base of fire lifts or shifts at the lift
+distance (I5's flank safety, §9.3, and the masked traverse of §8, which already lift on the
+gunner's belief of his own men's place). Sources: "assault the moment it lifts (any delay ...
+allows the enemy to man his defenses)" (FM 100-5 1944 par. 534; FM 7-10 par. 22a; H.Dv. 130/2a
+Nr. 304, 468; A); "immediate covering fire over the last 200 or so yards" (Instructor's
+Handbook 1942, A, OCR). The 3 s is the law's, not a new number.
+
+**What changes in the code.** rb-core c2.rs: the field and its `Display`; rb-data scenario.rs:
+the key `manner = "deliberate" | "immediate" | "surprise"` on a `task = "assault"` order and on
+a plan's assault role (an unknown value is an error), and `lift_m` optional (default: the
+doctrine's); rb-sim scenario_data.rs: passes it through (every `Task::Assault { obj }` built in
+code gets `manner: Deliberate`); rb-doctrine platoon.rs `make_plan` (no base of fire for
+`Immediate`/`Surprise`; for `Surprise` the base of fire, if any, gets `fire_at_will = false`
+until discovered or signalled), squad.rs and individual.rs `bound` (go in at once), the fire
+order (I7/I9: hold fire until discovered). Behind a switch, off, until measured on Bénouville,
+Merville and Darwin Hill (held out), the drills of the assault, and the panel.
+
+**What no source gives.** The time from discovery to the defenders' fire reaching full volume
+(the race to the parapet of docs/42 §20 is the 1916 figure for a garrison in dugouts: 0.5-3 min,
+B/C; nothing for men asleep in a bunker beside the bridge). The distance at which troops fired
+on charge instead of going to ground (docs/42 §32: not found). How long an assault party waits
+for a signal that does not come before it goes in on its own (no manual read gives it).
+
+### 14.7 What is on, and what remains
+
+Nothing is switched on. `I10_WALL_PLACE` is off (it moves Brécourt-real's fingerprint and was
+measured on no panel); `I8_DEPLOY` is the candidate to go on (§14.4), `I8_PLAN_HEARD` stays off.
+The code is in the candidate `refs/rb-agents/I10/cand4` (built and tested, rbq 8744: rb-doctrine
+66, rb-sim lib 31, walls_routing 1, rush_beyond_a_wall 2, all passed) on d8bd02e; HEAD has since
+moved only in rb-doctrine cavalry.rs (H1, independent): it lands after one build and test on HEAD.
+
+Remains, in order:
+1. **The rush that does not carry** (§14.1): a rush of `BOUND_S` 4 s from the prone gives 1.5-2.2 s
+   of running after the rise, 3-5 m against `BOUND_M` 18 m, in every fire and movement. The
+   sourced form is a rush by distance to the next fire position (the maxim's 3-5 s is the time
+   exposed, rise included), with the other half going when the first is down. Doctrine
+   (individual.rs `bound`) with the kernel's rise time; measure on the panel.
+2. **A route that weighs the going** (§14.1): slow ground (deep mud, water drawn as going) is
+   not avoided; a bound's lane runs into it. Kernel/core (`nav`), not doctrine.
+3. **The drill's file tail** (§14.3): read the trace of `the_file_crosses_by_the_bridge`; if the
+   places fall in the water, a file's places behind a leader who has crossed lie along his track.
+4. **The scout inside the store** (drill-kit-ground): not the near-side rule; not traced.
+5. **The deck** at Bénouville (restated file): the assault by surprise (§14.6) with O4's sentries.
