@@ -1469,7 +1469,8 @@ the ranges and roles at dfb2153). Cells: held-out met / held-out with a value.
 | 693c8c5 T3's proof (12-12 00:28, 4) | 4 / 15 (Flers 2/4, Agincourt 2/11) | — | 1 / 2 | 6 / 12 |
 | 0c7ffcf T4's proof (12-13, 4; 1916 and Bénouville) | 3 / 5 (Flers 3/4; Bénouville 0/1, the job stopped after its first band) | — | 1 / 2 | — |
 
-T1's §12.4 runs of 73 Easting (no stored file) add 0 of 2 to the first column.
+T1's §12.4 runs of 73 Easting (no stored file) add 0 of 2 to the first column; E13's own runs of
+Bénouville (docs/51 §7, not a panel file) met 2 of 12 on the frozen file (3 of 12 at c073a38).
 
 **The score as it stands** (the latest stored value of every held-out band at dfb2153's roles): on battles with no fitted band **5 of 16** (Flers 3 of 4 at 0c7ffcf, Agincourt 2 of 11 at 693c8c5, Bénouville 0 of 1; with T1's 73 Easting, 5 of 18); on battles with
 fitted bands **4 of 7** (1944); drills **5 of 7**. Fitted bands in the same panels: about 2 in 3
@@ -1743,6 +1744,11 @@ grade = "B"
 role = "held_out"
 ```
 
+K5's lines for the same (a `TimeRef::EndMet`, `"end_met"`) are what f028d87 landed; nothing of
+them is missing. N3's "the killed and surrendered after the side broke", where the break is not the
+end rule, is a time already: `after = { event = "routed", side = "attacker", share_of_side = 0.5 }`
+(the time half the side's men have been routed), with `missing = "drop"`.
+
 **A man's billet in a selection** (`billet = [...]`; rb-sim `stats::record` `Record::person_billet`,
 rb-harness `events.rs`; not `role`, which is the band's own key): the man the mark names (the doer
 of a shot, the one wounded, down, dead or taken) must hold one of the billets (`PlatoonLeader`,
@@ -1803,8 +1809,8 @@ comes on again", push the same text as a note (`plan.note` as C2 does); `event =
 |---|---|---|
 | 1944-british: `leaders_hit_early` | yes (this pass) | above (`billet = [...]`) |
 | 1944-british: PIAT bombs before the first kill | yes (this pass) | add `missing = "drop"` |
-| 1944-british: `leaderless_section_continues` | no | a per-run condition on a unit (its officer down before the objective, its men at it after): an `event_share` with two times of one unit; not general enough to build for one band |
-| 1944-british: `vehicle_attack_withdraws` | no | platforms' places in the track (the track samples men only); then `event = "condition"` over platforms |
+| 1944-british: `leaderless_section_continues` | yes (this pass: `given` on `event_share`, E13's request) | one band per platoon: `metric = "event_share"`, `event = "condition"`, `side = "attacker"`, `unit = "25 Pln"`, `near = "<its objective point>"`, `within_m = 25`, `count_at_least = 1`, `after = { event = "casualty", side = "attacker", unit = "25 Pln", billet = "PlatoonLeader" }`, `given = { event = "casualty", side = "attacker", unit = "25 Pln", billet = "PlatoonLeader" }`: of the runs in which the platoon's officer fell, the share in which its men are at the objective after his fall (a fall after the objective was taken counts as reached: close to the dossier's "falls in the assault"). Test `after_the_end_rule_and_messages` (1 of 1; NaN when the given event never happens) |
+| 1944-british: `vehicle_attack_withdraws` | no, not cheap | platforms' places in the record's track (the track samples men only; record.rs would sample each platform as a man, ~a column per platform), then `event = "condition"` with `platform = true`; until then read from the trace by hand. The `[points]` lookup that failed on a scenario file without `name` (E13: "no point") now also finds a file by its stem, as the scenario reader does (64fc9e9); test `scenario_found_by_file_stem` |
 | 1415: `heap_max_height_m` | no | the model piles no bodies (N1/N3) |
 | 1415: `attacker_strikers_rank_max` | no (metres only) | the striker's rank on the blade hit (N3); T2's metres form changes the quantity |
 | 1982: `attacker_mortar_dry_share` | no, and should not be | the 81 mm are a timetable (E8's note): it would test the input |
