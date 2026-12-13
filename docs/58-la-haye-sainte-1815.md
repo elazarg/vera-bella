@@ -137,7 +137,7 @@ Pack staged at a4d2dbd (`tools/stage-pack data/eras/1815-kgl --rev a4d2dbd`, sce
 
 | # | band | range | grade | model (8 seeds; band 1 from 4 seeds of `rb validate`) | |
 |---|---|---|---|---|---|
-| 1 | orchard abandoned by the KGL during the first assault | 0.7-1.0 | A | BAND1 | BAND1MET |
+| 1 | orchard abandoned by the KGL during the first assault | 0.7-1.0 | A | 0.25 (1 of 4 seeds: seed 2, where 58 KGL gave themselves up and 32 % ever routed; seeds 1, 3, 4: KGL men still in the orchard at 360 s) | MISS (low). In no seed do the companies retire on the barn: they stand at the hedge under the skirmish chains and are shot, broken or taken where they stand; the band's window (the whole first assault, ~1 h) is longer than 360 s, so a part of the miss may be the clock |
 | 2 | buildings still held at the end of the first assault | 0.6-1.0 | A | 1.0 (8 of 8: no Frenchman reached the yard in 360 s) | met, trivially: the French columns reach the orchard hedge at ~320 s and never come near the buildings in the cut slice |
 | 3-14 | | | | not read (§4) | |
 
@@ -243,3 +243,13 @@ cancelled for the seeds), so it is not called ready for the viewer.
 4. Schwertfeger's loss row (band 11) read on the page image (the dossier's caution).
 5. The viewer: a `[look]` for the pack (it takes napoleonic's, which has none of its own) and
    one replay looked at.
+
+## 9. The claim record (docs/18 §7)
+
+- **Frozen before the first run** (583ff4b; the slice cut and the French start moved in
+  e76003b and 6adee65 before any full-length run; ranges never changed): the pack, the
+  scenario, the 14 bands of docs/43 §16.9, 2 readable.
+- **First result** (a4d2dbd, 8 seeds of 360 s; band 1 on 4 seeds of `rb validate`, seeds 1-4,
+  the same runs, identical numbers): band 1 MISS (0.25 against 0.7-1.0), band 2 met (1.0,
+  trivially: no Frenchman near the buildings in 360 s). 12 bands not read.
+- **Changed after:** nothing.
