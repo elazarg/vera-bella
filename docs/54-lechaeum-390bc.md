@@ -289,3 +289,29 @@ Roman velites with Polybius's numbers); protection per army for hoplites and the
 a four-lochos formed body; the ground of the Corinthian plain as a formula from the SRTM profile.
 The next encounter of the era states only its forces, its ground and, where a source gives one, a
 different javelin or drill. What it cannot have yet: §2's nine items.
+
+## 9. For the viewer
+
+`look.toml`: the era (390 BC, summer), the three armies (the Lacedaemonians in red with bronze
+helmet and greaves, the Athenians undyed, the peltasts bare-headed and unarmoured), the dory and
+aspis as a spear with a round bronze shield, the javelin as a short arm with an oval wicker shield
+(the crescent pelta and the pilos are not in the viewer's lists). One replay of seed 1 (600 s,
+exported at b97889f with the staged pack, 56 MB, in the scratch) was looked at with `tools/shot.sh`
+at 60 s: the column on the plain and the chain beside it, the javelin hits in the event list. The
+side panel names side 1 by its first army, "Athens: the hoplites under Callias", though Callias is
+not fielded and the men counted are the peltasts (the viewer names a side by the pack's `sides`
+army, not by its allies: V's area). **The scenario stays `wip`**: the mora breaking in two and a half
+minutes of javelins is not plausible behaviour (§6), and the sallies are missing.
+
+## 10. What remains, in order
+
+1. N3: the nerve of a formed body under missiles it cannot answer (§6); then rerun the 8 seeds as they
+   are (nothing in this pack changes).
+2. N3: a sally by part of a formed body and its return (§2.1); then the four sally bands read as words.
+3. M1/J1: an arc of protection not centred on the facing (the aspis's front-and-left), §6.
+4. K5/T: `run_on_s` for a flight after the break, and the sea as an exit (§2.7, §2.9); then the phases
+   of the action (the hill, the flight) as scenarios of their own, with Callias' advance on a trigger.
+5. C2: a thrown missile lying on the ground as a stock to pick up (§2.4).
+6. I6/N3: a keep-out that sees a column crossing its front, and a thrower who stands (§2.2-§2.3).
+7. Real elevation for the window (tools/dem-crop) in place of the profile formula; Bertosa 2014 for
+   the pelta and the javelin; the aspis's stop energy by trial (still D).
