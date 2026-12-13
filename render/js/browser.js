@@ -84,7 +84,8 @@ function setupGallery(man, url) {
   if (GAL.era !== 'all' && !eras.includes(GAL.era)) GAL.era = 'all';
   $('galEras').innerHTML = [['all', 'All eras', GAL.entries.length], ...eras.map(k => [k, ERA_INFO[k] ? `${ERA_INFO[k].label} · ${ERA_INFO[k].long}` : k, GAL.entries.filter(e => e.era === k).length])]
     .map(([k, l, n]) => `<button data-era="${escA(k)}">${esc(l)}<span class="n">${n}</span></button>`).join('');
-  $('galFoot').textContent = `${GAL.entries.length} replays · ${eras.length} era${eras.length > 1 ? 's' : ''} · build ${man.build || '?'} · ${((man.total_bytes || 0) / 1048576).toFixed(0)} MB`;
+  const nSim = GAL.entries.filter(e => e.sim).length, nRec = GAL.entries.length - nSim, recMB = `${((man.total_bytes || 0) / 1048576).toFixed(0)} MB`;
+  $('galFoot').textContent = `${GAL.entries.length} replays${nSim ? ` (${nSim} simulated in this page, ${nRec} recorded: ${recMB})` : ''} · ${eras.length} era${eras.length > 1 ? 's' : ''} · build ${man.sim?.commit?.slice(0, 12) || man.build || '?'}${nSim ? '' : ` · ${recMB}`}`;
   renderGallery();
 }
 function blurbOf(e) { // the description without its title prefix and internal dossier references

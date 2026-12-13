@@ -99,17 +99,19 @@ def source_payload(entry, gallery, cap, level):
                 yield payload
 
 
-def stage_replay(entry, gallery, cap, level=6):
-    name = entry["file"]
+def stage_replay(entry, gallery, cap, level=6, json_names=False):
+    """json_names: a compressed payload is named .json too, for a host that serves only the types
+    it knows by extension (the viewer tells gzip by its first bytes, not by the name)."""
+    name, tail = entry["file"], ".json" if json_names else ""
     with source_payload(entry, gallery, cap, level) as (payload, size, encoded):
         entry.pop("transfer_bytes", None)
         if encoded:
             entry["transfer_bytes"] = size
         if size <= cap:
-            parts = [name + ".gz" if encoded else name]
+            parts = [name + ".gz" + tail if encoded else name]
         elif encoded:
             # Each fragment contains part of one gzip stream.
-            parts = [f"{name}.gz.part{k + 1}" for k in range((size + cap - 1) // cap)]
+            parts = [f"{name}.gz.part{k + 1}{tail}" for k in range((size + cap - 1) // cap)]
         else:
             stem = name.removesuffix(".json")
             parts = [f"{stem}.p{k + 1}.json" for k in range((size + cap - 1) // cap)]
@@ -175,6 +177,8 @@ def main():
     ap.add_argument("--batch-mb", type=float, default=60)
     ap.add_argument("--gzip-level", type=int, choices=range(1, 10), default=6,
                     help="1 for lowest compression CPU cost, 6 for the usual size tradeoff")
+    ap.add_argument("--json-names", action="store_true",
+                    help="name compressed replays .json as well (the artifact host serves known types)")
     a = ap.parse_args()
     out, cap, batch = a.out, int(a.max_mb * 2**20), int(a.batch_mb * 2**20)
     if cap <= 0 or batch <= 0:
@@ -185,7 +189,7 @@ def main():
     man = json.load(open(os.path.join(ROOT, "gallery", "index.json")))
     replays = []
     for e in man["entries"]:
-        replays.extend(stage_points(e, gallery, cap) if e.get("live") else stage_replay(e, gallery, cap, a.gzip_level))
+        replays.extend(stage_points(e, gallery, cap) if e.get("live") else stage_replay(e, gallery, cap, a.gzip_level, a.json_names))
     replays.extend(stage_films(man["entries"], gallery, min(cap, batch)))
     idx = os.path.join(gallery, "index.json")
     json.dump(man, open(idx, "w"))

@@ -6,7 +6,7 @@
 //       with the engine itself, run each to its end in Node and write DIR/runs.json: outcome,
 //       duration, sides, how fast it ran, the memory it took. A run that is slower than
 //       --slow times real time after --probe seconds is stopped and marked slow.
-//   publish --wasm FILE --work DIR [--out render] [--jobs N] [policy]
+//   publish --wasm FILE --work DIR [--out render] [--entries FILE] [--jobs N] [--remake | --no-make] [policy]
 //       Decide each run's place (simulated in the page, with saved points where a seek would
 //       wait too long; or left to its recording), make and check the saved points, write
 //       OUT/sim/engine.json, OUT/sim/<pack>.pack.json and OUT/gallery/<stem>.<t>.snap.json
@@ -187,22 +187,29 @@ async function publish() {
   if (set.engine !== sha(read(wasm))) throw new Error('runs.json was measured with another engine');
   const live = set.runs.filter(r => !r.measured.failed && !r.measured.slow && (r.measured.speed >= minSpeed || r.measured.wall_s <= 5)); // (a run of a few seconds: its speed is noise)
   // Saved points where simulating the whole run would take more than `seek` here: evenly, on whole minutes.
-  const snapdir = join(work, 'snap'); rmSync(snapdir, { recursive: true, force: true }); mkdirSync(snapdir, { recursive: true });
+  // Those made before for the same engine, run and times are in DIR/points.json (--remake: again).
+  const snapdir = join(work, 'snap'), cachePath = join(work, 'points.json'); mkdirSync(snapdir, { recursive: true });
+  const cache = !argv.includes('--remake') && existsSync(cachePath) ? JSON.parse(read(cachePath)) : null, kept = cache?.engine === set.engine ? cache.runs : {};
+  const small = p => p.bytes <= pointMb * 1048576;
   const needing = [];
   for (const r of live) {
     const m = r.measured, n = Math.min(maxPoints, Math.ceil(m.duration_s / m.speed / seek) - 1);
     const times = [...new Set(Array.from({ length: Math.max(0, n) }, (_, k) => Math.round(m.duration_s * (k + 1) / (n + 1) / 60) * 60))].filter(t => t > 0 && t < m.duration_s - 30);
-    r.points = [];
-    if (times.length) needing.push([r, times]);
+    r.points = []; r.times = times; r.made = null;
+    const k = kept[r.stem];
+    if (k && k.doc_tail === m.doc_tail && k.times.join() === times.join() && k.made.every(p => existsSync(join(snapdir, p.file)))) { r.made = k.made; r.points = k.made.filter(small); }
+    else if (times.length && !argv.includes('--no-make')) needing.push([r, times]);
   }
-  console.error(`${live.length} simulated runs; saved points for ${needing.length}`);
+  console.error(`${live.length} simulated runs; saved points to make for ${needing.length}, kept for ${live.filter(r => r.made?.length).length}`);
   await pool(needing, +flag('jobs', 5), async ([r, times]) => {
     const file = join(work, 'packs', r.pack + '.pack');
     const m = await child(['--wasm', wasm, '--packfile', file, '--pack', r.pack, '--args', JSON.stringify(r.args), '--snap', times.join(','), '--snapdir', snapdir, '--stem', r.stem]);
     if (m.failed || m.doc_tail !== r.measured.doc_tail) { console.error(`${r.stem}: the run with saved points ${m.failed || 'ended otherwise'}; none published`); return; }
-    r.points = m.snapshots.filter(s => s.same && s.bytes <= pointMb * 1048576).map(({ time, tick, file, bytes }) => ({ time, tick, file, bytes }));
+    r.made = m.snapshots.filter(s => s.same).map(({ time, tick, file, bytes }) => ({ time, tick, file, bytes }));
+    r.points = r.made.filter(small);
     console.error(`${r.stem.padEnd(38)} points ${m.snapshots.map(s => `${s.time} s ${mb(s.bytes)} MB${s.same ? '' : ' (differs)'}${s.bytes > pointMb * 1048576 ? ' (too large)' : ''}`).join(', ')}`);
   });
+  write(cachePath, JSON.stringify({ engine: set.engine, runs: Object.fromEntries(live.filter(r => r.made).map(r => [r.stem, { doc_tail: r.measured.doc_tail, times: r.times, made: r.made }])) }));
   // The engine and the packs.
   mkdirSync(join(out, 'sim'), { recursive: true }); mkdirSync(join(out, 'gallery'), { recursive: true });
   const engine = gzipSync(read(wasm), { level: 9 });
@@ -212,11 +219,16 @@ async function publish() {
   for (const id of used) { const z = gzipSync(read(join(work, 'packs', id + '.pack')), { level: 9 }); write(join(out, `sim/${id}.pack.json`), z); simBytes += z.length; }
   for (const r of live) for (const p of r.points) { write(join(out, 'gallery', p.file), read(join(snapdir, p.file))); simBytes += p.bytes; }
   // The index: a simulated entry takes the place of the recordings of the same run.
+  const KEPT = ['opening', 'film', 'look_for', 'era_info'];
   const path = join(out, 'gallery/index.json');
   const index = existsSync(path) ? JSON.parse(read(path)) : { format: 'rb-gallery', version: 1, packs: [], hz: 1, thin_s: 6, kinds: ['battle', 'historical vignette', 'close-combat exercise', 'training drill', 'other'], entries: [] };
-  const KEPT = ['opening', 'film', 'look_for', 'era_info'];
+  // --entries FILE: manifest lines of recordings made since (`rb gallery --one`: "ENTRY kind bytes
+  // json"; their files are already in OUT/gallery). Each takes the place of its run's entry.
+  const added = flag('entries') ? read(resolve(flag('entries')), 'utf8').split('\n').filter(l => l.startsWith('ENTRY ')).map(l => JSON.parse(l.slice(l.indexOf('{')))) : [];
+  for (const e of added) if (!existsSync(join(out, 'gallery', e.file))) throw new Error(`${e.file} is not in ${join(out, 'gallery')}`);
   const stems = new Set(live.map(r => r.stem)), old = new Map(index.entries.map(e => [stemOf(e.file), e]));
-  const entries = index.entries.filter(e => !stems.has(stemOf(e.file)));
+  for (const e of added) for (const k of KEPT) { const was = old.get(stemOf(e.file)); if (was?.[k] !== undefined && e[k] === undefined) e[k] = was[k]; }
+  const entries = [...index.entries.filter(e => !added.some(a => stemOf(a.file) === stemOf(e.file))), ...added].filter(e => !stems.has(stemOf(e.file)));
   const kindOf = e => { const k = index.kinds.indexOf(e.kind); return k < 0 ? index.kinds.length : k; };
   const order = Object.keys(set.packs);
   for (const r of live) {
@@ -238,9 +250,10 @@ async function publish() {
   if (index.featured && stems.has(stemOf(index.featured))) index.featured = stemOf(index.featured) + '.live';
   const head = { ...index }; delete head.entries;
   write(path, JSON.stringify(head).slice(0, -1) + ',"entries":[\n' + entries.map(e => JSON.stringify(e)).join(',\n') + '\n]}\n');
+  const recorded = new Set(entries.map(e => stemOf(e.file)));
   const left = set.runs.filter(r => !stems.has(r.stem));
   console.error(`wrote ${path}: ${entries.length} entries, ${live.length} simulated (${mb(simBytes)} MB of engine, packs and saved points), ${entries.length - live.length} recorded (${mb(index.total_bytes)} MB)`);
-  for (const r of left) console.error(`  not simulated: ${r.pack} ${r.stem}: ${r.measured.failed ? 'failed: ' + r.measured.failed.slice(0, 100) : r.measured.slow ? `slow (${r.measured.speed}x)` : `${r.measured.speed}x`}${old.has(r.stem) ? '' : '  (no recording listed)'}`);
+  for (const r of left) console.error(`  not simulated: ${r.pack} ${r.stem}: ${r.measured.failed ? 'failed: ' + r.measured.failed.slice(0, 100) : r.measured.slow ? `slow (${r.measured.speed}x)` : `${r.measured.speed}x`}${recorded.has(r.stem) ? '' : '  (no recording listed)'}`);
 }
 
 if (mode === 'one') console.log(JSON.stringify(one()));

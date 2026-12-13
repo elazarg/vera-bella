@@ -19,6 +19,16 @@ one drill under umpire casualties. Options: `--runs-per N` seeds per battle, `--
 seed, `--hz N` track rate, `--thin S` quiet-stretch sampling, and the usual variant flags
 (`--us-green`, `--pack DIR`, ...).
 
+Most entries of the published gallery are not recordings. An entry with `live` and `sim` is
+simulated in the page by the engine in `render/sim/` (`render/LIVE.md`, "Any scenario"); only
+its saved points, `<stem>.<seconds>.snap.json`, are files here. `tools/gallery-live.mjs publish`
+puts those entries into `index.json` in place of the recordings of the same runs and keeps the
+recordings of the runs that are too slow to simulate (the large close-order battles, Valley of
+Tears). A refresh by `rb gallery` writes an index of recordings only: run
+`tools/gallery-live.mjs publish` again after it. A recording made alone (`rb gallery --one
+STEM`, as `tools/gallery` does for each job) is added with its manifest line: `publish
+--entries FILE`.
+
 Each refresh is a generation. Replay files carry its tag (`bocage-s1.g<tag>.json`), and
 `index.json` is swapped in one rename only after every pack has succeeded. A failed refresh
 leaves the previous index and its files intact. The previous generation is kept readable while
