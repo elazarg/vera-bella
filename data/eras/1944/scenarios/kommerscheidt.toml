@@ -38,7 +38,6 @@ village = [1000, 1400]
 size_m = [2000, 2400]
 cell_m = 4
 relief = "open_field"
-walls_block = true
 walls_damage = true
 # The village on the lower slope; the open slope rises SE toward Schmidt (~1 km), a draw
 # curving up to the SE from the village's south-east.

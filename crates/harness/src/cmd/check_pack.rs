@@ -176,10 +176,17 @@ fn check(target: &str, coverage: bool) -> i32 {
                         roles.len(), w.persons.iter().any(|p| p.kit.radio.is_some()), w.platforms.len(),
                         classes.into_iter().collect::<Vec<_>>().join(","));
                 }
-                w.persons.len()
+                // Men placed off the map (drill-walls-village had nine of twelve: K5).
+                let off = w.persons.iter().filter(|p| !w.terrain.contains(p.pos)).count();
+                (w.persons.len(), off, w.terrain.width_m(), w.terrain.depth_m())
             }));
             match r {
-                Ok(n) => built.push(format!("{} {n}", sc.name)),
+                Ok((n, off, wm, dm)) => {
+                    // A warning, not a failure: nine files had a man or two behind the map's edge
+                    // when this was added (2026-12-13), and they run as measured.
+                    if off > 0 { println!("  warn scenario {}: {off} of its {n} men start off the map (0..{wm} × 0..{dm} m): move the force or enlarge the map", sc.name); }
+                    built.push(format!("{} {n}", sc.name))
+                }
                 Err(p) => fail(&format!("scenario {}", sc.name), p.downcast_ref::<String>().map(String::as_str).or_else(|| p.downcast_ref::<&str>().copied()).unwrap_or("panicked")),
             }
         }

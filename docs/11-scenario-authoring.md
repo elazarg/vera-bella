@@ -232,14 +232,16 @@ seeds = 1
 size_m = [600, 1600]         # width (x), depth (y)
 cell_m = 4                   # grid spacing (4 is usual)
 relief = "open_field"        # micro-relief: "open_field" (rb-core RELIEF_OPEN_FIELD) or metres; default none
-walls_block = true           # walls block movement: men route to gaps or climb (docs/09 WP 3.2); default false
+# walls_block = false        # walls block movement by default: men route to gaps or climb, at the
+                             # wall's own Wall::climb_s; false only with a reason (docs/36 §10):
+# walls_block_reason = "a test bed: the bank is cover to fire over, not an obstacle"
 hedge = "bocage"             # the wood in the hedges, which stops or turns rounds: trimmed | field | bocage (rb-core HedgeWood), or { kind = "field", stems_per_m2 = 12, stem_diam_m = 0.04, trunks_per_m2 = 0.03, trunk_diam_m = 0.3 }; default field
 height = "0.004 * y + 0.8 * sin(x / 90) * cos(y / 130)"     # ground height formula, m; default level
 # height_file = "terrain/valley-of-tears.toml"  # real elevation from a pack file (§3.1); `height`, if given, is added on top
 
 [[map.vegetation]]           # later entries win where they overlap
 label = "wood"
-where = "y > 1450 || hypot(x - 140, y - 700) < 45"
+where = "y > 1450 || hypot(x - 140, y - 700) < 45"   # or polygon = [[x, y], ...] (holes = [[[x, y], ...]])
 height_m = 15
 extinction = 0.12            # 1/m: open 0, crops ~0.04, wood 0.12-0.15
 
@@ -257,6 +259,10 @@ width_m = 4
 
 [[map.trench]]               # dug positions: trench (a trace), foxhole (at, overhead_cover_m), mg_pit, gun_pit (at)
 trace = [[20, 600], [340, 600]]
+# width_m = 1.2              # the cut's profile; defaults the fire trench of FM 5-15 (1.2 m wide, 1.5 m
+# depth_m = 1.5              # deep, 0.3 m parapet, a fire step). A ditch a vehicle must cross: its
+# parapet_m = 0.3            # width against the vehicle's trench_m (wider: the hull stops at the lip
+# fire_step = true           # and its route goes round, docs/33 §8)
 
 [[map.wire]]                 # a wire belt: slows movement, not sight or fire
 from = [10, 650]
@@ -264,6 +270,33 @@ to = [350, 650]
 depth_m = 8
 pass_speed_mps = 0.05
 gaps = [[120, 4]]            # (distance along the belt from `from`, width)
+
+[[map.building]]             # a closed outline: walls with doors and windows (rb-core outline_walls), docs/36 §10
+label = "store (OSM way ...)"
+outline = [[310, 655], [334, 655], [334, 668], [310, 668]]   # 3 or more points; the last joins the first
+height_m = 4                 # the walls' height (and the roof's eaves)
+thickness_m = 0.5
+material = "brick"           # stone (default) | brick | earth | timber
+# roof = "thatch"            # tile (default) | thatch | timber | slate | iron | concrete | none: stops sight from above; thatch and timber burn (data only)
+# front = [322, 640]         # doors on the face nearest this point (default: the longest face)
+# doors = [[322, 655]]       # doors where the sources put them (then the rule adds none)
+# openings = "sealed"        # or { door_w_m, door_per_m, window_w_m, window_every_m, sill_m } over [map.openings]
+# loopholes = [[316, 668]]   # fire ports through full-height walls a man cannot pass
+# loophole = { sill_m = 1.3, height_m = 0.3, width_m = 0.2 }   # their shape (defaults)
+
+# [map.openings]             # every building's openings unless it says (defaults: a 1.0 m door per 40 m
+# door_w_m = 1.0             # of outline, on the face toward `front`; 1.0 m windows every 4 m with a
+# window_every_m = 4         # 0.9 m sill; grade D, docs/36 §5)
+
+# [[map.loophole]]           # loopholes through any wall (a garden wall): at, sill_m, height_m, width_m
+# at = [[150, 455], [156, 455]]
+
+[[map.water]]                # men wade at its depth (rb-core wade_foot); docs/11 §2.6
+label = "stream"
+polygon = [[0, 800], [600, 790], [600, 806], [0, 816]]       # or where = "..." (no bank then)
+depth_m = 0.9
+# bank_m = 1.5               # the bank: earth walls along the polygon's edges, climbed as walls
+# fords = [[300, 795]]       # gaps in the bank (ford_w_m, default 5)
 
 [[force]]                    # built in file order, all from one setup random stream
 label = "US rifle platoon"
@@ -446,6 +479,9 @@ to_s = 900                   # civil twilight is ~30-40 min at mid-latitudes
 [weather]                    # docs/23; absent: no rain, normal ground (nothing changes)
 rain_mm_h = 4.0              # rain rate: flintlock misfires (~1 in 3 at 4 mm/h), rain noise added to ambient_db
 ground = "wet"               # normal | dusty (vehicles raise dust) | wet (foot x0.9) | mud (foot x0.65)
+# visibility_m = 300         # fog, mist, haze, dust: Koschmieder visibility, m; absent: clear air
+# obscurant = "fog"          # haze | fog | dense_fog | rain | snow | dust | smoke; default fog under 1 km, else haze (WMO)
+# sgr = 3                    # sky-to-ground ratio (V&J 2004 Table 8.1); default the senses' 3
 
 [[map.trench]]
 label = "German front trench"
@@ -547,6 +583,37 @@ mass, so his walking and running energy, endurance and the march rate (docs/19);
   `Builder::person`, its `approach_load`), set for each force before its men are built; a pack
   without `load.approach_kg` gives them nothing extra. Vehicle crews (`[[platform]]`) always
   carry the fighting load.
+
+### 2.6 Ground the sources describe: buildings, water, ditches, fog (K4)
+
+Every key below is optional and new; a file without them is built as before (docs/36 §10 has
+the rules, rb-core the code).
+
+- **Walls block** unless the file says `walls_block = false` with `walls_block_reason`. What a
+  man or a vehicle can cross is the wall's own data: material, height, thickness (docs/36 §1, §10).
+- **Areas as polygons**: `polygon = [[x, y], ...]` (and `holes`) in place of `where` on
+  `[[map.vegetation]]` and `[[map.water]]`. A polygon costs its bounding box, not the whole map.
+- **Buildings** (`[[map.building]]`): `outline`, `height_m`, `thickness_m`, `material`; the
+  openings rule (`[map.openings]`, a building's `openings`, `"sealed"`), `doors` at points of the
+  outline, `front`; `loopholes` (fire ports a man cannot pass, shape `loophole = { sill_m,
+  height_m, width_m }`, defaults 1.3, 0.3, 0.2 m) and `[[map.loophole]]` for any wall; `roof`.
+  Errors: an outline under 3 points; a door or loophole more than 1 m off the outline or on a
+  lowered piece (a window); a loophole wider than 0.59 m ("a hole a man can pass is a window or
+  a door"). Test scene: `drill-kit-ground` (1944, wip); unit test
+  `buildings_water_trench_and_weather` (rb-data).
+- **Barricades** are walls: `material = "earth"` for sandbags (and, grade D, bags of grain),
+  `"timber"` for boxes, carts, logs; `thickness_m` as built. The cover law reads both (docs/40).
+- **Water** (`[[map.water]]`): `depth_m` (men wade: 0.72 of their pace at knee depth, half at
+  0.9 m, a quarter at 1.3 m, swimming past 1.5 m; rb-core `WADE_FOOT`), `bank_m` (earth walls along
+  the polygon's edges: climbed, and cover to a man below them), `fords` (gaps in the bank,
+  `ford_w_m` 5 m). Sight and fire pass over the water.
+- **A ditch or a trench's profile**: `[[map.trench]] width_m`, `depth_m`, `parapet_m`,
+  `fire_step`. A cut wider than a vehicle's `trench_m` stops the hull at the lip; its route
+  goes round (docs/33 §8).
+- **Fog, mist, dust**: `[weather] visibility_m` (Koschmieder), `obscurant` (default fog under
+  1 km, haze above), `sgr`. Read by rb-senses' atmosphere (docs/37; until O1 wires it the
+  pack's interim `WEATHER_VIS_M` still applies: see docs/36 §10). Ambient noise is the
+  top-level `ambient_db` (already read; rain adds its own noise).
 
 ## 3. Formulas
 
@@ -655,6 +722,16 @@ the time limit.
 | `withdrawal_due = true` | the latest order time of the attacker's units has come |
 | `at_rest = { side, after_s = 0 }` | after that time, no timetable order is still to come and no able man of the side is moving or speaking |
 
+**Run-on** (`run_on_s`, K4): a rule may say how long the run goes on after it first holds, so
+that what follows is measured (a pursuit after a side breaks, a withdrawal, a consolidation):
+`run_on_s = 600` on an `[[outcome.end]]` entry, or once under `[outcome]` as the default of
+every entry (and of the built-in rules of `kind` when there are no entries). The run then ends
+that long after (or at the time limit, whichever comes first) with the result of the rule met
+first, whatever holds by then. A rule with `time_up` never runs on (`run_on_s` there is an
+error). Default 0: the run ends when the rule holds, as before. The time the rule was first met
+and its label are in the run's record (`rb_sim::stats::record::Record::end_met_s`, `end_rule`)
+for the measures (docs/38 §13: "losses of a side after its end rule was met").
+
 `side` is `"attacker"`, `"defender"`, an army id or an index. Examples: "objective held at
 45 min" is `{ result = "defender_held", after_s = 2700, near = { side = "defender",
 within_m = 100 } }`. "Attacker below 60 %" is `able_below = { side = "attacker", share = 0.6 }`.
@@ -723,16 +800,14 @@ FAIL scenario file: scenarios/my-fight.toml: scenario: unknown key sumary
   entries; there is no fire plan that lifts on a code word or a phase line, no reinforcement
   arriving at a time (a force's order `at_s` only holds it back), and no dugouts.
 
-Remaining Rust scenarios, and why (2026-12-11, R1): the four drills on the mixed training field
-(`drill-squad-us-mixed`, `drill-squad-ger-mixed`, `drill-attack-us`, `drill-attack-ger`) and
-`sides.rs` (constants). Their ground, `drills::field_mixed`, adds a fold to the open field's
-heights *in the f32 height grid* (`height_m[k] += fold as f32`), so each node is rounded twice;
-one formula is summed in f64 and rounded once, and the two differ by one unit in the last place
-in 4,875 of the 48,750 nodes. The format could say it only with a rounding function written for
-this one ground, so they stay code until a change of results is accepted for them (then: one
-`height` formula, `xab` on the four drills, and the files are a few minutes of writing each).
-Every other 1944 scenario is a data file, proven identical to the builder it replaced (`rb
-fingerprint`, docs/09 WP 2.7).
+Remaining Rust scenarios (2026-12-11, K4): none. The four drills on the mixed training field
+(`drill-squad-us-mixed`, `drill-squad-ger-mixed`, `drill-attack-us`, `drill-attack-ger`) are data
+files since K4, their ground one `height` formula: the Rust builder added the fold to the open
+field's heights in the f32 grid (each node rounded twice), the formula sums in f64 and rounds once,
+so 10 % of the nodes differ by one unit in the last place (accepted by the coordinator; `xab` on
+the four drills: docs/36 §10). `crates/sim/src/scenarios/` keeps only `march.rs` (the synthetic
+march of `rb scale`, any number of platoons: a terrain and a builder, not a registered scenario)
+and `sides.rs` (the 1944 side constants the drill umpire reads).
 
 Differences from the Rust builders: the `squad_file` layout and written-out units honour
 `--no-whistles` (empty signal plans), where `drills::lone_squad`, Lanzerath's, the raid's
@@ -743,6 +818,58 @@ those flags are identical. A data scenario always takes its side names from the 
 for 1944 these are the same names the Rust builders use.
 
 ## 7. What the map cannot say yet: proposals for the reader (K3, 2026-12-11)
+
+**Built (K4, 2026-12-11)**, each a general construct whose absence leaves every existing file as
+it was (docs/36 §10): polygons for areas (`polygon`, `holes` in place of `where`, on vegetation
+and water; not yet a raster `cover_file`); water (`[[map.water]]`: area, `depth_m`, `bank_m` as
+earth walls along the edges, `fords`; not current, tide, bottom or a vehicle's fording depth);
+buildings (`[[map.building]]`: outline, openings rule, `doors`, `front`, `"sealed"`, `loopholes`
+and `[[map.loophole]]`, `roof` with whether it burns; not `levels`, rooms, cellars); a trench's
+profile (`width_m`, `depth_m`, `parapet_m`, `fire_step`); `[weather] visibility_m`, `obscurant`,
+`sgr`; `run_on_s` on end rules (§4). Walls block by default. Still proposals: fences, land cover
+by kind and season, roads by surface, `via` on move orders, an elevated observer, named areas
+for the measures (T2: "inside the yard", "across the line of the wall").
+
+**What Ortona and La Haye Sainte can say now, and what not (K5, 2026-12-13).** Sayable today:
+each house or range as a `[[map.building]]` (stone, its height, `doors` where the sources put
+them, `openings = "sealed"` for a blocked-up ground floor, `loopholes` with their shape, `roof`
+and whether it burns); a yard wall with its gates as `[[map.wall]]` pieces and `[[map.gap]]`; a
+loopholed garden wall with `[[map.loophole]]`; a barricaded gate or a rubble barricade in a
+street as a wall across the opening (`material = "timber"` for a cart or doors, `"earth"` for
+rubble or bags; `walls_damage = true` lets HE and charges breach it, the route graph then opens);
+an interior wall as a `[[map.wall]]` inside the outline with a `[[map.gap]]` for its door; the
+abatis as a wire belt. Not sayable, each a model change before it is a key (owners in brackets):
+- **Floors** (`levels`, `level_m` on a building): a man on an upper floor needs a height of
+  his own (rb-core `Person`, the kernel's movement onto a stair), an eye and a muzzle at that
+  height (rb-senses `Look`, rb-effects ballistics), and a window per floor (`outline_walls` cuts
+  ground-floor openings only). The reader would carry `Terrain::floors` (outline, count, height
+  per floor) and stay identical without them; the rest is the senses' and the kernel's.
+- **Party walls** (a terrace: Ortona's houses "wall to wall"): two outlines sharing an edge give
+  two coincident walls, and a mouse-hole must breach both. The reader could merge coincident
+  segments of buildings (one wall of the thicker of the two) when `[map] party_walls = true`;
+  not built (no file has two buildings sharing an edge yet; drill-walls-village's terrace is
+  drawn as `[[map.wall]]`, so it is two walls).
+- **A door that is shut and opened** (La Haye Sainte's barn gate; a house entered by its door
+  in Ortona): a gap that is a wall until someone opens or forces it is dynamic terrain (a state
+  per opening, an act to open it): kernel and doctrine, after the breach model of
+  `walls_damage`.
+- **Fire** in a building (the barn set alight and put out): `RoofKind::burns` is data only; no
+  fire model.
+
+**Digging in: the keys for X2's design (docs/20 §12; K5, design only, not built).** Who digs is
+an order, not a property of a man: `task = "dig_in"` in `[[orders]]`, `order` or a timetable
+(fields `pos` (default: where the unit stands), `facing`, `until` = "scrape" | "prone" |
+"kneeling" | "standing" (the excavation the dig stops at: the `[dig]` table's volumes; default
+"standing"), and the usual triggers `at_s`, `on_code`, `on_line`). It resolves to a new rb-core
+`Task::DigIn { pos, facing, until }` that doctrine treats as `Defend` plus the act (I6's file),
+so a unit told to hold and dig is one line and an order to move later replaces it as any order
+does. A man digs only if he carries a tool (`tools = { "entrenching tool" = 1 }`, or the pack's
+default kit); no `dig = true` flag on men or forces (a switch every file must remember). Soil:
+`[map] soil = "average"` (`"hard"` | `"average"` | `"light"`: the keys of `[dig]
+dig_m3_per_h`; absent: average) and `[[map.soil]]` areas (`polygon` or `where`, `soil`) for
+the exceptions (a rocky crest, a sandy beach), rasterised to a per-cell byte in rb-core
+`Terrain` beside `going`. Errors: an unknown soil, `until` not one of the four, `dig_in` on a
+formed body. Identity: absent keys build every file as before.
 
 For the agent who builds the scenario reader (`crates/data/src/scenario.rs`,
 `crates/sim/src/scenario_data.rs`). Each item: what `tools/osm-crop` can already take from

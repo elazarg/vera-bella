@@ -75,7 +75,6 @@ size_m = [7000, 8000]
 cell_m = 10
 height_file = "terrain/valley-of-tears.toml"
 relief = "open_field"
-walls_block = true
 # Crest along y = 750, 30 m above the valley; reverse slope falling gently to the south.
 
 [[map.wall]]

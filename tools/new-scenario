@@ -392,6 +392,11 @@ relief = "open_field"
 {terrain_note}
 # TODO: land cover. tools/osm-crop writes [[map.vegetation]] and [[map.wall]] entries for the same
 # window (modern cover, grade D: review each against period maps), or write them by hand (docs/11 §2).
+# Walls block movement (men climb or go round, by each wall's material and height); a map whose
+# walls must not block says walls_block = false with walls_block_reason. Say the rest of the ground
+# as it was (docs/11 §2): [[map.building]] (outline, doors, openings, loopholes, roof),
+# [[map.water]] (polygon, depth_m, bank_m, fords), [[map.trench]] width_m / depth_m (a ditch a
+# vehicle must cross), areas as polygon = [[x, y], ...], and [weather] visibility_m (fog, dust).
 
 {chr(10).join(feat_lines) + chr(10) + chr(10) if feat_lines else ""}[points]
 {chr(10).join(pts_lines) + chr(10) if pts_lines else ""}{f"objective = [{defend[0]:g}, {defend[1]:g}]   # TODO" + chr(10) if not pts_lines else ""}
@@ -404,6 +409,8 @@ relief = "open_field"
 kind = "attack"              # attack | meeting | exercise | raid (docs/11 §4)
 attacker = "{s0}"            # TODO
 objective = "{obj_key if pts_lines else 'objective'}"{'   # TODO: the place the sources make the objective' if pts_lines else ''}
+# run_on_s = 600             # TODO if the sources describe what followed (a pursuit, a withdrawal,
+                             # a consolidation): the run goes on this long after its end rule holds
 """
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:

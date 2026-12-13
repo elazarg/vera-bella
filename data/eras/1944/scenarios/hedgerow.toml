@@ -14,7 +14,6 @@ summary = "US rifle platoon attacks a German platoon behind a stone wall across 
 size_m = [600, 1600]
 cell_m = 4
 relief = "open_field"    # farmland micro-relief (grade D)
-walls_block = true       # men route to gaps or climb (docs/09 WP 3.2)
 hedge = "bocage"         # the wood in the hedges: coppice stems and a tree every few metres (rb-core HedgeWood)
 # a low ridge at y = 380, a gentle rise northward and rolling ground
 height = "7 * exp(-((y - 380) / 90)^2) + (0.006 * y + 1.5 * (sin(x / 120) * cos(y / 210)))"

@@ -21,7 +21,6 @@ seeds = 1
 size_m = [4500, 700]
 cell_m = 4
 relief = "open_field"
-walls_block = true
 walls_damage = true
 
 [[map.wall]]

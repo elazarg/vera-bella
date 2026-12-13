@@ -37,7 +37,6 @@ southeast = [1150, 1580]
 size_m = [1800, 3000]
 cell_m = 4
 relief = "open_field"
-walls_block = true
 # Walls take damage: HE, shot and tanks pushing through (docs/14 §12).
 walls_damage = true
 # Hill 356 (US support) to the south, the village on the lower slope, an open valley north of

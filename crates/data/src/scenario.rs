@@ -872,7 +872,7 @@ pub const OPENINGS_DEFAULT: Openings = Openings { door_w_m: 1.0, door_per_m: 40.
 pub const LOOPHOLE_DEFAULT: Loophole = Loophole { at: V2 { x: 0.0, y: 0.0 }, sill_m: 1.3, height_m: 0.3, width_m: 0.2 };
 
 /// Walls block movement in every map that does not say otherwise (docs/36 §10, K4).
-pub const WALLS_BLOCK_DEFAULT: bool = false;
+pub const WALLS_BLOCK_DEFAULT: bool = true;
 
 /// Thickness of a bank drawn as an earth wall along the water's edge, m (grade D: a cut bank
 /// a man scrambles up in a stride or two; its height is the file's `bank_m`).

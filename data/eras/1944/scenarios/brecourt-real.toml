@@ -120,7 +120,6 @@ manor = [353.0, 75.0]
 size_m = [700, 800]
 cell_m = 4
 relief = "open_field"    # farmland micro-relief (grade D)
-walls_block = true       # men route to gaps or climb (docs/09 WP 3.2)
 hedge = "bocage"         # the wood in Normandy hedges (rb-core HedgeWood), as the pack's bocage
 height_file = "terrain/brecourt-real.toml"   # SRTM 1" N49W002 (docs/11 §3.1), the two mapped woods lowered
 

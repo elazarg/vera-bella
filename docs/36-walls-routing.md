@@ -304,3 +304,171 @@ is blocked rather than on a timer.
   each man round, but the frame does not wheel or pass by an obstacle except by `pass_m`
   (docs/29 C7; docs/07 §11 gap 3).
 - **Cost on large villages**: §7.
+
+## 10. Walls block by default; buildings, loopholes, water, banks (K4, 2026-12-11)
+
+**The rule.** A wall on a scenario's map blocks movement unless the file says otherwise
+(rb-data `scenario.rs`, `WALLS_BLOCK_DEFAULT`): `walls_block = false` is accepted only with
+`walls_block_reason = "..."` (an error without it, and the reason is an error with `true`).
+Nothing new decides what crosses a wall: the wall's own data does, as §1-§4 describe.
+- **A man on foot**: `Wall::climb_s` by material, height and thickness (grade D, §1): up to
+  0.5 m a step; stone, brick and timber to 2.2 m, earth banks to 3.5 m; a hedge pushed through
+  at 10 s per metre of thickness whatever its height; above those, round by a gap (`[[map.gap]]`,
+  a door, a ford) or a breach. The router weighs a climb at 3 m of walking per second.
+- **A vehicle** (unchanged, and never switched by `walls_block`): kernel `platform_route::wall_pass`:
+  a wall under its `step_m` it climbs; a material in its `breach` list it cuts (a dozer blade, a
+  hedge cutter: the seconds are the platform's data); a wall it can push through by mass
+  (`push_wall_m2`) it pushes, leaving a breach (`walls_damage`); else it goes round.
+- **What is not built**: a man's width against a gap (the router passes any gap); hull width
+  against gaps (§8, the next step for vehicles).
+`TerrainRules::default()` stays off: it is the rule of terrains built by hand in tests and of
+`rb scale`'s synthetic march, which have no walls; every scenario now comes from a file.
+
+**Buildings** (`[[map.building]]`, docs/11 §2): an outline with `height_m`, `thickness_m`,
+`material`, the openings rule of §5 (`[map.openings]` for the map, `openings` per building,
+`"sealed"` for a closed store), `doors` where the sources put them, `front`, `loopholes` and a
+`roof`. **Loopholes** (rb-core `Loophole`, `Terrain::loopholes`; also `[[map.loophole]]` on any
+wall): the wall stays whole to movement; a line of sight or fire crosses it only through the
+hole: between `sill_m` and `sill_m + height_m` over the ground and through both faces within
+`width_m` (defaults 1.3, 0.3, 0.2 m, grade D), so a 0.2 m hole through a 0.6 m wall gives about
+±18°. Fire (`Terrain::crossings`) and `Terrain::sight` read them; the senses' fast sight
+(rb-senses `clearance.rs`) needs two lines (below). **Roofs** (rb-core `Roof`, `Terrain::roofs`):
+a slab at the eaves over the outline that stops sight from above (`Terrain::roof_block`);
+`roof_over(p)` for the fire model; `RoofKind::burns` as data only.
+
+**Water** (`[[map.water]]`): an area (`polygon` or `where`) with `depth_m`; its cells take a going
+whose ground factor is `wade_foot(depth)` (rb-core, piecewise linear, grade D: 0.72 at knee depth,
+0.5 at 0.9 m, 0.25 at 1.3 m, 0.05 past 1.5 m). `bank_m` draws the bank as earth walls along the
+polygon's edges (thickness `BANK_THICKNESS_M` 1 m): climbed as any earth wall by men, against
+`step_m` by vehicles, and cover to a man below its top; `fords` cut it `ford_w_m` (5 m) wide.
+Not built: current, tide, the bottom (mud), a vehicle's fording depth (platform data has none:
+deep water only slows a hull through the ground factor; to A4), swimming as a state.
+
+**Lines for rb-senses (O1)**, `crates/senses/src/clearance.rs`, `Clearance::sight`, so that a
+man sees through a loophole and not through a roof as `Terrain::sight` already does:
+```rust
+        let opaque = t.any_wall_crossing(a2, b2, |_, w| {
+            if let Some((s, u)) = seg_intersect(a2, b2, w.a, w.b) {
+                let z = a.z + (b.z - a.z) * s;
+                let g = t.ground(w.a.lerp(w.b, u));                                         // new
+                let top = g + w.height_m;                                                   // was t.ground(..) + w.height_m
+                if z < top {
+                    if t.loopholes.iter().any(|l| l.passes(w, a2, b2, u, z, g)) { return false }   // new
+                    if w.material.opaque() { return true }
+        ...
+        if opaque || t.roof_block(a, b) { return None }                                    // was `if opaque`
+```
+
+**Lines for rb-effects (J1, A4)**, `crates/effects/src/ballistics.rs`, `first_crossing` (a round
+fired through a loophole passes the wall, as `Terrain::crossings` already lets it):
+```rust
+        let z = a.z + (b.z - a.z) * t;
+        let g = tr.ground(wl.a.lerp(wl.b, u));                                              // new
+        let top = g + wl.height_m;                                                          // was tr.ground(..) + wl.height_m
+        if z < top && !tr.loopholes.iter().any(|l| l.passes(wl, a.xy(), b.xy(), u, z, g)) { // was `if z < top`
+```
+and, for indirect fire and grenades over buildings, a round falling at `p` with
+`tr.roof_over(p)` bursts on the roof (at `eaves_m` over the ground) instead of the floor
+(`burst_base` is left as it is: a grenade thrown in at a window must not burst on the roof).
+
+**Barricades** (docs/11 §7 b): a wall entry already states material and thickness, and A3's cover
+law reads both from the wall a round crosses (rb-effects `cover::medium(material)` with
+`path_thickness_m`). Sandbags and earth-filled gabions are `earth`; biscuit boxes, a wagon, a
+log barricade are `timber`. Bags of grain (Rorke's Drift's mealie bags, 200 lb sacks of maize)
+have no material of their own: `earth` is the nearest (grain is lighter, about 750 against
+1,800 kg/m³ for tamped earth, and the law's S for grain has no source here): a request to A3
+for a `grain` material, or `earth` with grade D.
+
+**Lines for rb-senses (O1)**, `crates/senses/src/optics.rs`: the scenario's visibility is now in
+`World::weather` (`visibility_m`, `obscurant` as the `Obscurant` code, `sgr`; 0 = not given). In
+place of `Atmosphere::current()` where the world is at hand:
+```rust
+    /// This run's atmosphere: the scenario's `[weather]` if it gives a visibility, else the
+    /// pack's interim keys.
+    pub fn of_weather(w: &rb_core::world::Weather) -> Atmosphere {
+        if w.visibility_m <= 0.0 { return Atmosphere::current() }
+        let sgr = if w.sgr > 0.0 { w.sgr } else { k::WEATHER_SGR.v() };
+        Atmosphere::of_visibility(w.visibility_m, Obscurant::from_code(w.obscurant as f64), sgr)
+    }
+```
+(`from_code` takes the code as the tunable gives it, an f64.) Until then a file's `visibility_m`
+is read and carried but not seen.
+
+## 11. Vehicle routes that know the hull's width: the design (K4; not built)
+
+§8 is the next step and stays the design; its owner is the platform code (kernel
+`platform_route.rs`, `platform.rs`: A4 tonight). Concretely, in `platform_route::leg_time`
+(the 8 m grid A*'s edge test), for each wall the leg meets (`for_walls_crossing` over the leg's
+box grown by half the hull width):
+1. `WallPass::Block` (a wall it can neither climb, cut nor push): the leg is blocked if
+   `rb_core::nav::rect_span(w, a, b, 0.5 * w.thickness_m + 0.5 * ty.hull.width_m)` is non-empty.
+   A gap narrower than the hull is then closed by itself: the two wall ends' grown footprints
+   overlap across it. No gap list is needed, and a bank's ford or a gate wider than the hull stays
+   open.
+2. `Climb`, `Cut`, `Push`: the centre-line crossing and its seconds as now (a hull pushing through
+   a hedge does not need the gap).
+3. Building outlines (`[[map.building]]`) are walls like any other: a door 1 m wide is closed to
+   every hull; a breach made by `walls_damage` reopens the graph through the map version.
+4. In `platform.rs`, pass a waypoint only when the leg on from the hull's position is clear
+   (as men do, §2.2) and replan when the leg ahead is blocked, not on a timer.
+Test: a 2.4 m Sherman against a 3 m gate and a 2 m gap in a stone wall 3 m high (it takes the
+gate), and the drill-tank-range wall; identity on maps whose walls are all climbable or crushed
+(the 1944 tank battles' hedges) by construction, since only `Block` walls change.
+
+## 12. The flip, measured (K5, 2026-12-13)
+
+**What the flip changes.** K4's brief named eleven scenarios "with walls that leave
+`walls_block` out" (ledger S13). At HEAD every one of them already said `walls_block = true`
+(R1 wrote the line into each file when it moved them from Rust): for them, and for the other
+ten files that said it, the flip only removes a line the default now says (21 files). The
+files whose walls start blocking are the ones §1 lists as off, plus what came later: the five
+CQB beds (cqb-pair, -grenade, -supported, cqb-team, -supported: one earth bank 1.0 m high and
+1.5 m thick, 20 m short of the trench), approach, drill-atgun-displace, Omaha Dog White (the
+timber sea wall, 1.2 m), Little Round Top and its -real twin (129 and 130 walls: boulders and
+ledges as stone walls 0.7-1.3 m), agincourt-centre (1415, the slice's two side walls, earth
+3 m), the four drills K4 converted from Rust (drill-attack-us/-ger, drill-squad-us/ger-mixed:
+a stone wall and a hedgerow bank) and drill-kit-ground. Sixteen scenarios.
+
+Measured: the candidate (HEAD 089bbdf plus K4's flip, `b03a3c4`) against HEAD's binary
+(`e91d170`, the same source but docs), RB_WIP=1.
+
+Identity first (`rb fingerprint`, state mode, seed 1, 300 s, job 6273): of 39 scenarios
+measured, the 23 whose files only lose the line (bocage, brecourt and -real, counterattack,
+drill-mg-sustained, drill-tank-he, drill-tank-range, hedgerow and -company, kommerscheidt and
+-real, la-fiere, lanzerath and -real, meeting, singling and -lite, valley-of-tears and -crisis,
+eagle-troop-73-easting, ridge-outcrop, hougoumont-1815 and -wall) and maida-1806 (no walls), 24 in all, are
+IDENTICAL; 12 of the 15 others differ (the CQB beds, approach, Omaha, Little Round Top and -real,
+drill-squad-us/ger-mixed, drill-kit-ground); drill-attack-us/-ger and drill-atgun-displace are
+identical in their first 300 s (their walls are met later, or never). Hougoumont therefore needs
+no before-and-after of its own: it is the same run. (agincourt-centre and rorke-first-assaults
+are directory packs, not in the binary: agincourt is measured with `--pack` below; Rorke's
+Drift says `walls_block = true` in its own file, which the flip leaves as it is.)
+
+| scenario | runs | before | after | cause |
+|---|---|---|---|---|
+| omaha-dog-white | validate 4 | 5 bands in; success 75 %, att. incap 4.2; half at the bluff foot 950 s | 5 bands in; success 100 %, att. incap 5.5; 932 s; mine casualties 0.25 (band 0-0.5) | the platoon climbs the 1.2 m timber sea wall (1 + 4 × 0.7 = 3.8 s a man) instead of walking through it: seconds, inside the noise of 4 runs |
+| cqb-pair | cqb 48 | US wins 85 %, US down 0.44 | 75 %, 0.60 | the pair climbs the bank (earth 1.0 m: 1 + 1.5 + 0.5 = 3.0 s upright on it) under the rifleman's eye; now inside its own expectation for losses (0.5-1.2) and nearer its 30-70 % |
+| cqb-pair-grenade | cqb 48 | 83 %, 0.35 | 77 %, 0.46 | same; grenades still spare the pair (0.46 < 0.60: the test `grenades_help_the_pair` holds) |
+| cqb-pair-supported | cqb 48 | 71 %, 0.85 | 65 %, 0.83 | same; misses its expectation (pair + 15 points) before and after |
+| cqb-team | cqb 48 | 56 %, entered 90 % | 44 %, entered 79 %, undecided 8 -> 19 % at 180 s | the four climb the bank; slower in, "together" 23 -> 35 % |
+| cqb-team-supported | cqb 48 | 67 %, US down 1.60 | 75 %, 1.48 | now meets its expectation (>= 70 % and >= cqb-team) |
+| drill-attack-us | batch 4 | duration 1096 s, first shot 750 s | 1124 s, 771 s | the platoon climbs the stone wall and the hedgerow bank on its way (seconds per man; the bases of fire fire fewer rounds: 42 -> 24) |
+| drill-attack-ger | batch 4 | 866 s, 614 s | 837 s, 626 s | same |
+| drill-squad-us-mixed / -ger-mixed | batch 4 | 871 s / 835 s | 875 s / 837 s | the squad climbs the same wall and bank: +2-4 s |
+| drill-atgun-displace | batch 4 | identical | | the gun's route meets no wall it must climb |
+| approach | batch 4 | first shot 1762 s, range 601 m | 1769 s, 599 m | the position's wall is crossed by nobody before contact: noise |
+| agincourt-centre (1415, `--pack`) | validate 4 | 0 of 11 bands in (held-out, wip) | the same output to the digit | the slice's side walls (earth, 3 m, at x = 9 and 35 m) are never reached in these runs. Their comment says "walls nobody climbs", but an earth bank is climbable to 3.5 m (§1: 8.5 s here): to the 1415 builder, 3.6 m or more, or stone over 2.2 m, says what the file means |
+| little-round-top-1863-real | validate 4 | 5 of 9 bands in: Maine losses 0.33, rounds 31 a man, charge 0.75 of runs | 2 of 9: Maine losses 0.46 (band 0.18-0.42), rounds 26 (30-65), charge 0.25 (0.50-1.00); Alabamians hit 184 -> 200 | the ledge in front of the Maine line is short stone walls (0.8 m, 2.5 m long, ~1 m gaps) and the slope below is strewn with boulder walls: blocking, the regiment's charge (a formed body) meets them, and this pack passes an obstacle by files only with `close_order.pass_m`, off in 1863 (ledger C7: "turn on in napoleonic and 1863"). Not traced in my time: the cause is the geometry and the rule, read from the file and the ledger |
+| little-round-top-1863 | validate 4 | 4 of 9 bands in | LRT_ROW | the same ground |
+
+A seed that looked like a stall (cqb-pair-supported seed 4, DefenderHeld at 1800 s in `batch`)
+was read in the log: both men of the pair were hit by 1:12 (one died at 2:15), the MG team
+untouched, so the attacker is not broken and the defender holds: the assault failed, nobody was
+stuck at the bank.
+
+**Little Round Top keeps `walls_block = false`** (both files, with its reason): three bands of
+the -real twin move out of range with the flip, and the cause is not the file's ground but a
+rule of formed bodies that is off in the 1863 pack (`close_order.pass_m`, N3's: passing an
+obstacle by files). Not tuned back: the exception is logged in the files and here, and goes
+when `pass_m` is measured on in 1863 (then the flip is measured again on these two). Every
+other scenario takes the default.

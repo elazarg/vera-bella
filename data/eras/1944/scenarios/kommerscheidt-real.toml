@@ -58,7 +58,6 @@ village = [1000, 1400]
 size_m = [2000, 2400]
 cell_m = 4
 relief = "open_field"
-walls_block = true
 walls_damage = true
 # The ground: SRTM 1 arc-second (radar surface), cut at 20 m in the original's frame (header of
 # the terrain file); the original's formula ("0.02 * (2400 - y) * 0.5 + 0.01 * x - 6 * exp(...)")

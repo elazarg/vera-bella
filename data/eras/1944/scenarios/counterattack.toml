@@ -18,7 +18,6 @@ crest = [300, 455]
 size_m = [600, 1600]
 cell_m = 4
 relief = "open_field"    # farmland micro-relief (grade D)
-walls_block = true       # men route to gaps or climb (docs/09 WP 3.2)
 # the crest at y = 450, a swell at y = 1000 and rolling ground
 height = "9 * exp(-((y - 450) / 120)^2) + 4 * exp(-((y - 1000) / 150)^2) + 1.2 * sin(x / 80) * sin(y / 170)"
 

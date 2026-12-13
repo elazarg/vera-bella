@@ -74,6 +74,27 @@ fn vehicle_objective_counts_only_platforms_still_in_action() {
     assert_eq!(rb_sim::scenario_data::outcome(&sim, &sc, &ends, 240.0), None);
 }
 
+/// `run_on_s` (docs/11 §4): the run goes on that long after the first rule met, ends with that
+/// rule's result, and the record keeps when it was met; without it the run ends then.
+#[test]
+fn run_on_goes_on_after_the_end_rule_and_keeps_its_result() {
+    use rb_data::scenario::{Cond, End};
+    use rb_sim::stats::Outcome;
+    let mut sc = rb_sim::scenario::find("drill-squad-us").unwrap();
+    let end = |run_on_s| vec![
+        End { label: "held at 20 s", result: "defender_held", when: vec![Cond::After(20.0)], run_on_s },
+        End { label: "", result: "time_limit", when: vec![Cond::TimeUp], run_on_s: 0.0 },
+    ];
+    let t = (sc.terrain)();
+    for (run_on, ends_at) in [(0.0, 20.0), (30.0, 50.0)] {
+        sc.ends = Some(std::sync::Arc::new(end(run_on)));
+        let (sim, r) = rb_sim::run(&sc, &short(1), &t, false, false);
+        assert_eq!(r.outcome, Outcome::DefenderHeld);
+        assert!((sim.w.t - ends_at).abs() < 0.05, "run_on {run_on}: ended at {}", sim.w.t);
+        assert!(r.rec.end_met_s.is_some_and(|m| (m - 20.0).abs() < 0.05) && r.rec.end_rule == "held at 20 s", "{:?} {}", r.rec.end_met_s, r.rec.end_rule);
+    }
+}
+
 /// P9 on the march: the squads and HQs of a company become Elements once their layout is steady
 /// and stay coarse on a march out of contact; an observer's focus refines the unit it rests on,
 /// and only that unit.

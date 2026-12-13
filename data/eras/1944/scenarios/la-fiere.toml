@@ -43,7 +43,6 @@ cauquigny = [80, 400]
 [map]
 size_m = [1300, 800]
 cell_m = 4
-walls_block = true
 walls_damage = true
 hedge = "bocage"
 # The marsh flat at 0; the causeway raised ~1.5 m on its 7 m crest (sides 1:1); the east bank

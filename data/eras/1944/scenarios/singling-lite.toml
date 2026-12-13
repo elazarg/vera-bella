@@ -24,7 +24,6 @@ village = [600, 1300]
 size_m = [1200, 2400]
 cell_m = 4
 relief = "open_field"
-walls_block = true
 # Fields rising gently south to north; the ridge north of the village at y ~ 2200.
 height = "0.003 * y + 14 * exp(-((y - 2250) / 160)^2) + 0.8 * sin(x / 140) * cos(y / 230)"
 

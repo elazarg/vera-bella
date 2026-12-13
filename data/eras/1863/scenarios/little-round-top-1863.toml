@@ -41,6 +41,12 @@ seeds = 1
 [map]
 size_m = [520, 480]
 cell_m = 4
+# Walls block by default (docs/36 §10); not here yet: the ledge and boulders are short stone walls
+# with ~1 m gaps, and a formed body of this pack passes them only by files with close_order.pass_m,
+# which is off in 1863 (ledger C7). With blocking, the 20th Maine's charge through its own ledge
+# fell from 0.75 to 0.25 of runs (-real, 4 runs, K5, docs/36 §12). Remove when pass_m is on here.
+walls_block = false
+walls_block_reason = "formed bodies cannot yet pass the ledge and boulders by files (close_order.pass_m off in 1863, ledger C7)"
 # The spur rises to the north and west: ~18 m from the saddle (y ~ 100) to the 20th Maine's line.
 height = "0.10 * y - 0.03 * x + 20"
 

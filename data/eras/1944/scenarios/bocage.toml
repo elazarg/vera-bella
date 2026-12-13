@@ -17,7 +17,6 @@ summary = "Normandy fields: US platoon attacks across one 150 m field onto a Ger
 size_m = [560, 700]
 cell_m = 4
 relief = "open_field"    # farmland micro-relief (grade D)
-walls_block = true       # men route to gaps or climb (docs/09 WP 3.2)
 hedge = "bocage"         # the wood in the hedges: coppice stems and a tree every few metres (rb-core HedgeWood)
 height = "0.004 * y + 0.8 * sin(x / 90) * cos(y / 130)"
 

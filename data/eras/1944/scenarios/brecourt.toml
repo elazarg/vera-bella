@@ -181,7 +181,6 @@ rally = [96, 215]              # behind the N-S hedgerow, where the assault team
 size_m = [440, 420]
 cell_m = 4
 relief = "open_field"    # farmland micro-relief (grade D)
-walls_block = true       # men route to gaps or climb (docs/09 WP 3.2)
 height = "0.003 * y + 0.5 * sin(x / 80) * cos(y / 120)"
 
 [[map.vegetation]]

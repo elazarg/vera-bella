@@ -65,7 +65,6 @@ size_m = [9000, 5000]
 cell_m = 10
 height_file = "terrain/73-easting.toml"
 relief = "open_field"
-walls_block = true
 
 # Berms (docs/35 §9.2 row 6): U-shaped, in front and at the sides of each forward vehicle and
 # of the seven empty positions; 2.2 m high, 1.2 m thick (see gen.py for the sources).

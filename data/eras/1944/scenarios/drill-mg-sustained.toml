@@ -20,7 +20,6 @@ seeds = 1
 size_m = [500, 1100]
 cell_m = 4
 relief = "open_field"
-walls_block = true
 height = "0.003 * y + 0.5 * sin(x / 110) * cos(y / 190)"
 
 [[map.wall]]

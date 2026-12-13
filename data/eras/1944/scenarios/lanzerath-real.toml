@@ -48,7 +48,6 @@ summary = "Lanzerath ridge, 16 Dec 1944, on the SRTM ground (docs/34): the force
 size_m = [760, 720]
 cell_m = 4
 relief = "open_field"    # farmland micro-relief (grade D)
-walls_block = true       # men route to gaps or climb (docs/09 WP 3.2)
 # The rise to the ridge, a low fold south of the road and rolling ground. The fold (y ~ 110)
 # hides the assembly area from the ridge. 5 m: the least height whose dead ground (seen from a
 # kneeling man on the ridge 9 m up and ~320 m away) covers a standing man to ~200 m behind the

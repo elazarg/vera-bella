@@ -27,7 +27,6 @@ size_m = [200, 240]
 cell_m = 2
 # A low ridge across the field, crest at y = 100, ~4 m above the level (authored).
 height = "4 * exp(-((y - 100) / 30)^2)"
-walls_block = true
 
 # The outcrop: one rock 1.6 m across the advance (the wall's length) and 3 m deep (its thickness),
 # 2.5 m high, too high to climb (rb-core `Wall::climb_s`: stone over 2.2 m). A wall is a line
