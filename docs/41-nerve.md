@@ -793,3 +793,205 @@ belief: not built.
    last blow.
 6. Little Round Top's Alabamians (0.63-0.77 lost against 0.2-0.5): their attack ends by breaking,
    not by the colonel's order (docs/41 §1.3's culmination does not fire): the stream's oldest miss.
+
+## 15. Agincourt's lost bands, the drive, a threat that can charge, the sally (agent N5, 13 December)
+
+### 15.0 Agincourt: the commit and the cause
+
+**The commit** (docs/57 §3: 2 of 11 at `693c8c5`, 0 of 11 at `9d36863`). `693c8c5` is T3's commit
+before a rebase; its landed twin is `8fdf1fb` (the same code; the trees differ by one 1415 drill
+file the scenario does not read). The 1415 pack is a directory pack, so each commit was run with
+its own packs staged (`git archive` of 1415, classical, napoleonic at that commit), seed 1, 600 s,
+`fingerprint-one`: `8fdf1fb` with its packs, state `8bb52d2f` (English broken at 325 s); `78f111a`
+with its packs, `a766cf8c` (320 s). Between them every code commit and one data commit,
+**`f7398c7`** (N2 at J1's request: the English archers' rank interval `rank_m` 0.9 -> 2.0 m, so that
+every rank can draw). The binary of `78f111a` with the packs of `f7398c7`'s parent (`33b3645`) gives
+`8bb52d2f`, with the packs of `f7398c7` `a766cf8c`: the code between the two commits changes nothing
+here, the archers' interval moves it. One build (`8fdf1fb`); the rest ran on the cached `78f111a`.
+`validate --only agincourt-centre`, one job a seed (1-4), binary `78f111a`, packs of `33b3645`
+(the parent) against packs of `f7398c7` (rbq 8018-8025): **2 of 11 -> 0 of 11**; English killed and
+wounded 0.11 -> 0.17 (band 0.01-0.15; per seed 0.11 0.13 0.12 0.09 -> 0.21 0.15 0.16 0.14), French
+prisoners 0.033 -> 0.020 (0.03-0.3), arrows per archer 1.52 -> 2.48 (24-100), French K+W 0.07 -> 0.06,
+the English broken in 4 of 4 either way. The rest of the way to `9d36863`'s 0.26 is later (the
+classical hold and underfoot of `bb17af4`, docs/57 §3: 0.17 -> 0.26 with them).
+
+**The trace at HEAD** (N4's trace binary `b42ce3f` + `RB_NERVE_TRACE`, the packs as committed at
+`b42ce3f`, seed 1, `replay`, rbq 7890; the English broken at 320 s; scripts
+`~/.cache/rb-agents/N5/py/faces.py`, `around.py`). The first twelve English to break (309-335 s,
+contact at ~300 s):
+
+| | first English breakers (309-335 s) |
+|---|---|
+| who | **archers of the left wedge's front rank** (Vintenar 70, Archers 71, 72, 75, 77, 79, 81, 83, 84, 86) where the French column (24 m) laps the men-at-arms' front (16 m) at x 10-14 m; two men-at-arms of the left end last |
+| French up within 1.5 / 2.5 / 5 m | 0-6 / 2-19 / 18-62, their nearest at 0.45-2.3 m |
+| their state | steady (6-18 of those within 2.5 m), 1-2 shaken |
+| French within 30 m against English | 383-408 against 114-123: the contact fear E/(1+F) 1.9-3.9 (the cap `CONTACT_T_MAX` 3) |
+| the French crowd at their faces | 0.4-1.4 men a m² (the crush is 4-7; `CROWD_PRESS` takes a man's arms at 6 men's weight): the press is zero |
+| friend of his file behind him within `CO_HOLD_BEHIND_M` 1.5 m | 0 for 8 of 12, 1-2 for the rest (the archers' ranks stand 2.0 m apart): the hold (on in classical) cannot take them |
+| down within 5 m | English 3-11, French 1 |
+| their stress (N4's sums, first tenth) | assault evidence and contact fear 40 %, friends falling round them 30 % (seen to fall, appraised), their own hits 14 %, blows' suppression 11 % |
+
+**The cause in five sentences.** (1) The first English to break are the front rank of the archers'
+wedge, where the deeper and wider French column laps the men-at-arms' end, not the men-at-arms.
+(2) Since `f7398c7` the archers' rear ranks loose through their own front rank (16 hits of English
+arrows on English men in seed 1, "Archer 117 hits Archer 116 (Head) at 1 m"; 12-13 English down,
+0.09 of 140, before the French arrive at ~300 s), which is most of the English loss's rise of
+`f7398c7` (0.11 -> 0.17): the arc rule (J1, docs/49 §3) does not make an arrow clear the man in front.
+(3) The same 2.0 m interval puts no man of the rank behind within the hold's 1.5 m, so
+`CO_CONTACT_HOLD` (on in classical) never takes a front archer, and the wedge, thinned by its own
+arrows, meets the column with fewer friends round each man. (4) The French at their faces stand at a
+quarter of the crush, fresh and steady, because an assault's frame stops at its objective: the press
+is zero, the French front strikes with whole arms, and the stress counts every one of the 400 French
+within 30 m as a man who can come at him (the contact fear at its cap). (5) So the bands are lost by a
+fault of missiles (the friendly arrows, not mine: §15.6 item 1) and by the hold's distance against a
+drill's own interval; the drive that makes a press (§13 (1)) was the rule the trace pointed at for
+the French side, and is built and measured below.
+
+**K6's walls** (the coordinator's question): the slice's side walls are earth 3.0 m at x = 9 and 35 m,
+which a man can climb since `4dbe46c` (after the bisected commit). In the trace no man of either side
+leaves x 9.0-34.8 m in 600 s: the walls are not crossed and the break is not the file's. Left as they
+are (the record's woods, restated by their owner if a run shows a crossing).
+
+### 15.1 The drive (`[close_order] drive_m`; with `CROWD_PRESS`)
+
+N2's design (§13 (1)), built. An assault whose frame has reached its objective (the frame's goal)
+goes on at its ordinary step, up to `pursue_m` beyond the objective, while an enemy on foot, up and
+seen in the last 2 s, stands ahead of its front (from 2 m behind the line of its front rank to
+`drive_m` beyond it, within its half-front and a metre). Each man moves the frame himself, as every
+man of a body does; the front rank is held by the enemy (body space), the ranks behind walk on into
+it, and the push of §10.2 (`CROWD_PRESS`) passes forward: a front man under six men's weight cannot
+lift his arms and, held in front, is knocked down at `CROWD_FALL_RATE`. The halt (a word, the
+culmination's halt, recoil or retreat, a square, a charge) ends it; a body on `move` or `defend`
+never drives. Rb-doctrine `close_order.rs` (`front_held`, in `Formed::step`); off when `drive_m`
+is absent (0). `drive_m` 3.0 m (D: the spear's reach and a step, as `CO_HOLD_M` 2.5 m). Sources for
+a body that drove on into a held front: the French at Agincourt, the rear pressing the front until
+the front ranks were borne down (Gesta ch. 13; Waurin, docs/43 §2.7: B for the event); the push of
+hoplite battle is disputed (§10.2: Krentz 1985, van Wees 2004 against; Hanson 1989, Luginbill 1994
+for): the rule acts only when the body is at its objective with the enemy standing at its front.
+
+### 15.2 A threat that can close is an enemy body able to charge (`CO_CLOSE_CHARGE`)
+
+N4's refinement (§14.5 item 1), under its own key, with `CO_BREAK_CLOSING`. Besides an enemy on foot
+within `CLOSE_ASSAULT_M` (30 m), the close-order drive counts in full an enemy on foot seen in the last
+10 s within `CO_CHARGE_REACH_M` (100 m, D) **who stands in a body** (at least `CO_FORMED_N` 2 others of
+his side seen within `CO_FORMED_R_M` 1.5 m of him: shoulder to shoulder, not a chain) and whom he does
+not see this step going from him or fleeing (his own state). A formed line at 30-100 m can close; a
+chain of javelin men or skirmishers who give ground cannot, at any distance beyond 30 m. Rb-senses
+`close_nerve::charge_threat`, asked in `integrate::update_nerve` only of a man whose stress has passed
+`ROUT_ON` (the one whose drive decides; the rule costs nothing for the others). Unit test
+`a_formed_body_can_charge_a_chain_cannot`. Sources: Maida, the 78th's charge from 20-30 yd after its
+third volley (Oman 1930 p. 54, C); the 20th Maine's from "less than 100 yards" (Chamberlain, memory,
+D); the column's pas de charge from 150 m (napoleonic french.toml, D); against: "they caught no one,
+since they were hoplites pursuing peltasts at the distance of a javelin's cast" (Xenophon Hell.
+4.5.15, A). The enemy's own drill (`charge_m`) is not in the man's belief: what he knows is that a
+body standing formed within a minute's run can be on him.
+
+### 15.3 The sally (`[close_order.sally]`)
+
+Docs/54 §2 item 1. The leader of each company (its acting leader; at Lechaeum each lochagos) gives
+the word `word` when men of his company he believes up have newly gone down or been wounded (missiles
+taken), an enemy on foot stands within `reach_m` of the company's front centre and none within 10 m
+(he stands off: no close fight is on), the body is in its ranks (not charging, in square, loose or
+recoiling), and `again_s` has passed since the last sally came back; he gives `recall` when the chase
+has had its time (twice `pursue_m` at the charge pace). The party is the share `share` of his rank and
+file whose places lie nearest the enemy (by each place's projection on the bearing from the frame's
+centre to the nearest enemy: the ranks or files of the threatened side), as each man works it out
+from his own place. A man of the party runs at the charge pace at the nearest enemy he sees, strikes
+him if he reaches him, and turns back at `pursue_m` from his place, after 60 s, when no enemy is within
+`reach_m` of him, or on the recall; he goes back to his place at the quick step and falls in. What
+happens to him on the way is the model's (the javelins of the men he chased). The body's frame goes on
+as ordered. Rb-doctrine `close_order/sally.rs`; off without the table. Classical hoplite (measured in
+a pack copy): `word` 33, `recall` 34, `reach_m` 50 m (D: "at the distance of a javelin's cast",
+Hell. 4.5.15, A; the light javelin's cast 32-49 m, docs/42 §28.4, B), `share` 0.25 (D: "the first
+ten year-classes", 4.5.14, A, of the forty a Spartan served), `again_s` 120 s (D: no source gives
+the interval of "again and again", 4.5.16: a party's time to fall in and get its breath). The
+chase's length is the drill's `pursue_m` (30 m classical: Thucydides 5.73.4); no new number. Not
+built: the commander's (the polemarch's) word over the companies (each lochagos decides for his
+own), the cavalry with the third sally, the youngest men by a flag on the man (by place instead).
+
+### 15.4 Measured (N5, 13 December)
+
+One binary for everything: `ed397d1` (HEAD `c622e76` + the three rules; built once, rbq), each rule
+switched on in a copy of HEAD's packs (`~/.cache/rb-agents/N5/mkpacks.sh`), `RB_WIP=1`, one job a
+seed. **Identity** (`rb fingerprint --vs` the binary of `a4d2dbd`, state, seed 1, limit 300; rbq
+8238-8243): ridge-open, ridge-outcrop, drill-cavalry-square, quatre-bras-1815,
+little-round-top-1863 IDENTICAL; maida-1806 not run (its job waited past the window; cancelled). Variants: **off** = HEAD's packs (classical
+with `CO_BREAK_CLOSING`, `CO_CONTACT_HOLD`, `BODY_UNDERFOOT` on; napoleonic with `CO_RANKS_FELT`
+on); **D** = classical + `drive_m` 3 m in the hoplite drill + `CROWD_PRESS` on; **S** = classical +
+the sally table; **K** = `CO_CLOSE_CHARGE` on (napoleonic: with `CO_BREAK_CLOSING` on beside
+`CO_RANKS_FELT`); **DKS** = all three in classical, K in napoleonic.
+
+| encounter (seeds) | role | off | D | S | K | DKS |
+|---|---|---|---|---|---|---|
+| agincourt-centre (4) | held out | 0 of 11; English K+W 0.26, French K+W 0.08, ratio 0.12, prisoners 0.005; English broken 4 of 4 | 1 of 11 (prisoners 0.033 met); **English K+W 0.37**, French 0.10, ratio 0.25; broken 4 of 4 | | | 0 of 11; English 0.39, French 0.10 |
+| lechaeum-mora (8; off 4) | held out | 2 of 8; **broken 0 of 4**; killed 18 (7-26) | | 3 of 8; **broken 7 of 8** at 232-596 s (mean 324); killed 10.9 | | 3 of 8; broken 8 of 8 at 122-383 s (mean 234); killed 10.8 |
+| ridge-open / ridge-outcrop (4 each, 900 s clock) | no bands | a side broken 4 of 4 (attacker 3) at 402-567 / 415-633 s; attacker incapacitated median 29 / 31 | a side broken 1 of 4 / 2 of 4 (the attacker), the rest at the clock; attacker incapacitated 38 / 37, wounded 29 / 30 (16 / 13 off) | | | identical to D |
+| maida-1806 (4) | fitted | 7 of 8 (British K+W 0.21: seed 3 0.48) | | | **7 of 8** (British 0.15 met; the gap at the break 44 m, band 10-35: seeds 2-4 at 44-72 m) | |
+| quatre-bras-1815 (2) | fitted | 4 of 4 | | | 4 of 4 (seed 1; seed 2 not finished) | |
+| drill-cavalry-square (4) | fitted | 3 of 4 (the square breaks 4 of 4) | | | 3 of 4 (breaks 4 of 4) | |
+| little-round-top-1863-real (2) | held out | 5 of 9 (Alabamians lost 0.77, killed 90.5) | | | 5 of 9 (0.735, killed 84.5) | |
+
+**The drive at Agincourt** (seed 1 replay, `py/press.py`): no press forms. The English four ranks
+do not hold the French front: by 330 s the French front stands at y 22.7 m, 17 m inside the English
+line's place (off: at the line, y 40.2), the English down 36 (22 off), French 12 (7); the French in the
+3 m behind their front 0.3 a m² (2.2 off, where they had piled at the halted frame). The drive carries
+the column through a line that gives way instead of into one that holds; the press needs a front that
+holds, which at Agincourt the English nerve (§15.0) does not give. **The friendly arrows**: in every
+Agincourt run since `f7398c7` the archers' rear ranks loose through their own front rank (16 hits of
+English on English in seed 1, 12-13 English down before the French arrive at ~300 s; "Archer 117 hits
+Archer 116 (Head) at 1 m"): the arc rule of J1 (docs/49 §3) passes an arrow through the man 1-2 m in
+front. That is most of the 0.11 -> 0.17 of `f7398c7` (13 of 140 = 0.09 before contact). Not mine
+(missiles); a request below.
+
+**The sally at Lechaeum** (seeds 1-4 replayed, `py/sally.py`): the four lochagoi give the word at
+120 s (the first sally waits `again_s` from the start: a fault of the build, the leader's last recall
+is 0 s, not never), 2-3 companies a sally, recalled at 144 s; one sally in 600 s in three runs, two in
+one. Readings of the four commented bands (not scored; their ranges are the whole action's): #6 sallies
+1-2 in 600 s (3-8 over hours); #7 the mora killed from the first word to 60 s after the recall 0-3
+(5-20); #8 sallies that hurt a peltast 0 of 5 (0-0.34: met, "they caught no one"); #9 the farthest
+man out about 27-28 m in the runs where nothing else moved (40-300 m: the drill's `pursue_m` 30 m
+binds; Konecny's "barely more than 200 m" says the chase is the breath's, not the pursuit's). And
+**the mora breaks in 7 of 8** (0 of 4 off): the first breakers stand 37-49 m from the peltasts, beyond
+the 30 m of `CO_BREAK_CLOSING`; in two of four runs single men break before the first sally (42 s, 88 s).
+What carries the break after a sally was not traced (no build was left for it): the candidates are the
+peltasts coming back on at the run as the party turns (the evidence of being rushed, which
+`CO_BREAK_CLOSING` counts as a closing threat; XEN 4.5.15-16 has exactly this: "when they turned
+back, the peltasts pursued"), and the party's own men running back to the ranks seen as friends
+falling back. **K at Lechaeum** (DKS against S, the same runs otherwise): the break comes sooner
+(mean 234 s against 324): the peltasts' support company stands in close order 100 m behind the chain
+(5-8 men within 1.5 m of each of its men), which `CO_FORMED_N` reads as a body able to charge. A body
+in formation is not one that will charge: the peltasts' orders (never to close, 4.5.15) are not in the
+hoplites' belief, and the rule cannot tell them from Callias's hoplites.
+
+### 15.5 What is on, where, and why
+
+| rule | classical (390bc, 1415 inherit) | napoleonic (1863, 1879 inherit) | why |
+|---|---|---|---|
+| the drive (`drive_m`, with `CROWD_PRESS`) | **off** (no `drive_m` in the hoplite drill) | off (no key) | Agincourt: the English loss 0.26 -> 0.37 (band 0.01-0.15), the French carried through a line that gives way, no press; the ridge: fewer breaks in 900 s and more men hurt, against no band. It is the half of the press N2 designed, built and shown to work only where a front holds |
+| `CO_CLOSE_CHARGE` | off | **off** | napoleonic: with `CO_BREAK_CLOSING` and `CO_RANKS_FELT` it repairs N4's CR (Maida 3 -> 7 of 8, Little Round Top 5 of 9, the square 3 of 4) but gains no band over `CO_RANKS_FELT` alone (7 of 8, another band: the gap 44 m for the British K+W) and so gives no reason to switch `CO_BREAK_CLOSING` on there; classical: it reads the peltasts' formed support company as a charging body and breaks the mora sooner |
+| the sally (`[close_order.sally]`) | off (no table) | off | the mora breaks in 7 of 8 runs with it (0 of 4 without); the sally readings: no peltast caught (met), the chase 28 m (the drill's pursuit, not the breath), killed in the first sally 0-3 |
+
+No default changed; nothing changes for E17 (napoleonic as HEAD has it).
+
+### 15.6 Left, in order
+
+1. **The friendly arrows** (J1's area, missiles): the archers' rear ranks shoot through their own front
+   rank at Agincourt since the 2 m interval let them loose (12-13 English down before contact, seed 1).
+   An arrow loosed at a high angle must clear the men in front (docs/46 §5.3; docs/49 §3): until it does,
+   the English loss band reads the archers' own arrows.
+2. **The hold for a drill's own rank interval**: `CO_HOLD_BEHIND_M` 1.5 m cannot see the next rank of a
+   body whose ranks stand 2 m apart (the archers); the next rank as the drill's `rank_m` plus a margin
+   is the general statement (the man knows his drill's interval), then Agincourt's first breakers
+   re-measured.
+3. **What the fear of contact counts** at Agincourt (40 % of the first breakers' stress: 400 French
+   within 30 m against 120 English): `CONTACT_SCREEN` (built, off, §12) or a cap of E by the men who
+   can reach him; the disputed point of du Picq's mass stays the decision.
+4. **The sally, traced**: why the mora breaks after its sallies (the peltasts' return as the evidence of
+   being rushed, or the party's return as friends falling back); the leader's first sally not delayed by
+   `again_s` (State::recall_at from -inf); the chase to the breath (W') rather than `pursue_m`; then
+   Lechaeum's 8 seeds again. The longer slice with Callias (E18) is its real test.
+5. **A charging body as the enemy's intent, not his formation**: K's formed test cannot tell a peltast
+   support company from a hoplite line; what a man can know of an enemy body's will to close (it comes
+   on at him; it carries no missiles; it is of the arm that closes) is the refinement.
+6. **The drive where a front holds**: the ridge (D: fewer breaks, more wounded, against no band) is the
+   test once the ridges have bands (docs/42's hoplite losses at the break, §13 (2)).
