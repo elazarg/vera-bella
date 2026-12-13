@@ -3,7 +3,7 @@
 gallery for publishing as the "Real Bellum — battle view" artifact (docs/08-dev-loop.md §9).
 
 Copies the viewer (render/index.html, css/, js/, catalogue/, textures/*.png) and the gallery
-(render/gallery/index.json and the replays it lists) into DIR (default
+(render/gallery/index.json and the replays and films it lists) into DIR (default
 ~/.cache/rb-viewer-stage). Replays over 10 MB or the file cap are compressed with gzip when it
 saves space. Their manifest entries keep the original `file` and identify the staged payload via
 `parts`. A payload still over --max-mb is split (the artifact host takes at most 32 MB a file;
@@ -128,6 +128,30 @@ def stage_replay(entry, gallery, cap, level=6):
     return staged
 
 
+def stage_films(entries, gallery, cap):
+    """Browser video URLs need one intact file, even when several entries share it."""
+    source = (Path(ROOT) / "gallery").resolve()
+    staged = {}
+    for entry in entries:
+        film = entry.get("film")
+        if film is None:
+            continue
+        name = film.get("file") if isinstance(film, dict) else None
+        src = TRANSPORT["relative_file"](source, name)
+        if Path(name).as_posix() != name or name == "index.json":
+            raise ValueError(f"invalid film path {name!r}")
+        if name in staged:
+            continue
+        if not 0 < src.stat().st_size <= cap:
+            raise ValueError(f"{name} must fit in one nonempty upload of at most {cap} bytes")
+        dst = Path(gallery) / name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        with src.open("rb") as video, dst.open("xb") as output:
+            shutil.copyfileobj(video, output, COPY_BLOCK)
+        staged[name] = str(dst)
+    return [("gallery/" + name, path) for name, path in staged.items()]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.expanduser("~/.cache/rb-viewer-stage"))
@@ -146,6 +170,7 @@ def main():
     replays = []
     for e in man["entries"]:
         replays.extend(stage_replay(e, gallery, cap, a.gzip_level))
+    replays.extend(stage_films(man["entries"], gallery, min(cap, batch)))
     idx = os.path.join(gallery, "index.json")
     json.dump(man, open(idx, "w"))
     viewer = [("index.html", os.path.join(ROOT, "index.html"))]

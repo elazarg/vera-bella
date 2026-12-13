@@ -7,6 +7,11 @@ generated and not committed. Regenerate them from the repository root:
 tools/rbq run -q -- gallery --out $PWD/render/gallery
 ```
 
+Set `RB_WIP=1` when generating a gallery that includes unfinished exercises such as
+`drill-team-patient-transfer`. Open that drill at `/?scene=drill-team-patient-transfer`.
+For a release with curated opening views and films, stage the existing gallery directly.
+Regenerating it from the scenario registry drops manual edits to the manifest.
+
 This writes one replay per run and the manifest `index.json` (format: `render/SCHEMA.md`,
 "Gallery manifest"), about 45 MB in all. It covers every registry scenario (the battles and
 vignettes with 2 seeds each), every close-combat exercise and training drill (1 seed each), and
@@ -22,7 +27,10 @@ Untagged files from the old layout are never removed automatically. Don't run tw
 one directory at once. To publish or copy the gallery, take `index.json` and the files its entries
 list. For each entry, copy its `parts` in manifest order when present, or its `file` otherwise.
 Each part holds a consecutive byte range of the replay. The viewer joins those bytes before
-parsing the JSON.
+parsing the JSON. Include each linked `film.file` relative to the gallery directory.
+`tools/viewer-stage` copies shared films once, intact, before the index. A missing or
+oversized film stops staging. Check the staged replays with
+`tools/replay-audit DIR/gallery/index.json --source-dir render/gallery`.
 
 To view, serve `render/` over HTTP (the page fetches the files) and open `index.html`:
 

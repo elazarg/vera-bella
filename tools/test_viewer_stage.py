@@ -13,6 +13,28 @@ TOOLS = Path(__file__).resolve().parent
 
 
 class ViewerStageTest(unittest.TestCase):
+    def test_shared_films_are_staged_once_and_must_fit(self):
+        import runpy
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "gallery" / "films"
+            source.mkdir(parents=True)
+            (source / "test.webm").write_bytes(b"video")
+            stage = runpy.run_path(str(TOOLS / "viewer-stage"))["stage_films"]
+            stage.__globals__["ROOT"] = str(root)
+            out = root / "out"
+            entry = {"film": {"file": "films/test.webm"}}
+            result = stage([{}, entry, entry], out, 5)
+            self.assertEqual([name for name, _ in result], ["gallery/films/test.webm"])
+            self.assertEqual(Path(result[0][1]).read_bytes(), b"video")
+            with self.assertRaises(ValueError):
+                stage([entry], out, 4)
+            with self.assertRaises(FileExistsError):
+                stage([entry], out, 5)
+            for name in ["../escape.webm", "index.json", "/absolute", "films//test.webm"]:
+                with self.assertRaises(ValueError):
+                    stage([{"film": {"file": name}}], out, 5)
+
     def test_payload_formats_and_local_integrity(self):
         with tempfile.TemporaryDirectory() as root:
             root = Path(root)
