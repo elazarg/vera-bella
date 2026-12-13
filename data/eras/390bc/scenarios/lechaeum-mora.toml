@@ -108,15 +108,17 @@ order = { task = "move", to = [2990, 2040], formation = "column" }
 # peltasts attacked the Lacedaemonian regiment" ([XEN] 4.5.14) "on their unprotected side" (4.5.13).
 # Where they came from (the city, south) is the record's; the chain's place is D. Cut (docs/54 §3):
 # the 750 m of chain the mora meets in its first ten minutes of march (from 100 m behind its head to
-# 650 m ahead), at the corps' density. Its task: an assault onto the mora's path (the chain halts at
-# fire_m and throws; it never closes: doctrine peltast).
+# 650 m ahead), at the corps' density. Its task: to hold where it stands, facing the path, and throw
+# at what comes within fire_m (doctrine peltast; it never closes). Changed after the first result
+# (docs/54 §5): the first file gave it an assault onto the path, and the chain companies that saw no
+# enemy went on to the road and stood in the mora's way (the record never puts them there).
 [[force]]
 label = "Iphicrates' peltasts"
 formed = "peltasts_slice"
 per_row = 1
 at = [1623, 930]
 facing = { toward = [1544, 1046] }
-order = { task = "assault", obj = [1544, 1046] }
+order = { task = "defend" }
 
 # Callias' hoplites, "in line of battle not far from the city" ([XEN] 4.5.14) near C ([KON]
 # pp. 91-93, [1932, 667]), are not fielded in the cut slice (docs/54 §3): they stood until the end

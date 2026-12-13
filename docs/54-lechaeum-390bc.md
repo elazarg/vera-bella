@@ -163,3 +163,39 @@ at 28-42 m), 4 killed, 23 incapacitated, 56 wounded and on their feet; no peltas
 and its flanks; peltasts caught by men who march past them; the mora turning on the chain without a
 sally rule (contact rules inventing a fight). **What would not**: no sally, no re-use, no cavalry, no
 break on seeing the Athenians: the missing constructs of §2.
+
+**First result** (seed 1, `--limit 300 --log`, job 6971, build a3ab7df, the pack at 5b35b89; 0.87
+simulated s per wall s for 1,188 men on 2 cpus, 779 MB): **the mora broken at 271 s, 85 % of it
+routed, after a hand-to-hand fight with the peltasts it walked into.**
+- 0-90 s: the chain company abreast of the mora throws from 37-42 m (first javelin at 10 s, 38.2 m):
+  39 hits in the first 30 s, 10 in each of the next two, then nothing: three javelins a man are gone
+  in a minute and a half (expectation 2 held). Hits by region on the mora over the run (peltasts'
+  hits, javelins and blows): right arm 30, left arm 9; right leg 29, left leg 12; head 43; thorax 11,
+  abdomen 4, pelvis 6, neck 4. The aspis's arc keeps the trunk and the left side (expectation 3: the
+  unshielded side, as XEN 4.5.13 has it); the open face of the helmet (0.8 coverage) lets in the most.
+- 90-180 s: a lull; the mora marches on.
+- 3:22: the mora's head reaches company 3 of the chain, **which had marched onto the mora's road**: its
+  task was an assault onto the path (the file's), it saw no enemy within `fire_m` in front, so it went
+  on to its goal and stood on the road; when the column came on across its front, the captain's
+  `retire_m` rule did not fire (it measures the nearest enemy's closing speed toward him; a column
+  marching past at 1 m/s barely closes). 150 blows in 90 s at 1-7 m; the mora's men strike the
+  peltasts in their way (25 peltasts incapacitated, 1 killed), the peltasts strike back; 130 of the
+  mora give themselves up to peltasts within 3 m once routed; **mora 172 incapacitated, 6 killed by
+  300 s.**
+- The support company, on its assault task, gave `retire` (32: the culmination of an assault, enemy on
+  its flank within 180 m) at 2:37 and went back.
+- Own javelins: a peltast of a pair hits the man of his own pair (at 1 and 4 m, twice): the rear man of
+  a pair throws through the front man (the friend-in-the-line check passes a 22 m/s arc over a man
+  1.5 m ahead; J1's arc rule, docs/49 §3).
+
+What this says before anything changes: the javelin, the aspis's arc and the region model do what the
+record says (losses from the right side, few through the shield); the contact rules **do** invent a
+fight when the file puts the javelin men in the column's way, and the skirmish chain's keep-out does
+not see a column crossing its front as a threat (finding §2.2, owner N3/I6). The break came from that
+fight, not from the javelins.
+
+**After the first result, one fault of the file fixed** (no number, rule or band changed): the chain's
+task is `defend` facing the path from where it stands (a javelin's cast off the road: "attacked with
+javelins on their unprotected side", XEN 4.5.13), not an assault onto the road. The record never puts
+the peltasts on the road; the assault was this builder's reading of "attacked". It also removes the
+support company's culmination (an assault's), which no source asks for.

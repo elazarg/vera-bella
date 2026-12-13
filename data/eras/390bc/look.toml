@@ -1,0 +1,64 @@
+# What the viewer draws for this pack (render/SCHEMA.md "meta.look"): presentation only, read by
+# the replay export, by no rule. Shapes from the viewer's fixed lists, colours named
+# (render/catalogue/colours.json); "plausible": not checked against a source.
+
+[look.era]
+label = "390 BC"
+long = "Corinthian War (Lechaeum)"
+year = -390
+powder = "none"
+biome = "summer"
+long_m = 2.5
+bayonet_m = 0
+carry = "shoulder"
+source = "a June plain of farmland, the grain destroyed (Hell. 4.4.19-4.5.1, docs/43 §8.3): summer; the dory ~2.5 m (docs/43 §8.4)"
+
+[look.army.sparta]
+armour = "bronze"
+helm = "corinthian"
+jacket = "scarlet"
+trousers = "skin_light"
+lower = "bronze"
+boots = "brown"
+helmet = "bronze"
+kit = "scarlet"
+pack = "none"
+source = "plausible: the Lacedaemonian red cloak (Xenophon, Lak. Pol. 11.3, memory); the pilos helmet of 390 (KON p. 109) is not in the viewer's list: the nearest bronze helmet; no corslet (KON p. 109): the bronze is the greaves and the shield"
+
+[look.army.athens]
+armour = "bronze"
+helm = "corinthian"
+jacket = "undyed"
+trousers = "skin_light"
+lower = "bronze"
+boots = "brown"
+helmet = "bronze"
+kit = "undyed"
+pack = "none"
+source = "plausible: Athenian hoplites in undyed tunics, bronze helmet and greaves"
+
+[look.army.peltasts]
+armour = "none"
+helm = "bare"
+jacket = "russet"
+trousers = "skin_light"
+lower = "skin_light"
+boots = "brown"
+helmet = "bare"
+kit = "brown"
+pack = "none"
+source = "peltasts 'mostly no helmet' and no armour (KON pp. 93-94, docs/43 §8.4); tunic colour plausible"
+
+[look.weapon."Dory and aspis"]
+arm = "shield"
+length_m = 2.5
+shield = "round"
+shield_colour = "bronze"
+source = "the dory ~2.5 m and the aspis ~0.9 m faced with bronze (classical weapons.toml; docs/42 §28.1)"
+
+[look.weapon."Peltast javelin"]
+arm = "shield"
+length_m = 1.2
+shield = "oval"
+shield_colour = "wood"
+source = "a javelin ~1.2 m (docs/42 §28.1) and the wicker pelta (KON pp. 93-94); the crescent pelta is not in the viewer's list: oval"
