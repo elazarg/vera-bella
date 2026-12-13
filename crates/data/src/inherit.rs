@@ -554,6 +554,13 @@ name = "b"
         let b = load(base, "b").unwrap();
         let got: Vec<(String, Vec<String>)> = super::fits(&b).into_iter().map(|f| (f.path, f.on)).collect();
         assert_eq!(got, [("params.P".to_string(), vec!["maida-1806".to_string()]), ("doctrine.de.x".into(), vec!["?".into()]), ("doctrine.us.x".into(), vec!["?".into()])]);
+        // a child doctrine stating the record again with a value of its own is not the parent's fit
+        let base2: &[(&str, &[(&str, &str)])] = &[base[0],
+            ("b", &[("pack.toml", "id = \"b\"\ntitle = \"B\"\nbase = \"a\"\n[doctrine.de]\nparent = \"a:us\"\nx = { value = 2.0, unit = \"m\", grade = \"D\", source = \"own\" }\n")]),
+        ];
+        let b2 = load(base2, "b").unwrap();
+        let got: Vec<String> = super::fits(&b2).into_iter().map(|f| f.path).collect();
+        assert_eq!(got, ["params.P", "doctrine.us.x"]);
         let bad = |s: &str| Pack::from_files(&[("pack.toml", s)]).unwrap_err().0;
         assert!(bad("id = \"x\"\ntitle = \"t\"\n[params]\nP = { value = 1, fit_on = \"maida\" }\n").contains("params.P.fit_on"));
         assert!(bad("id = \"x\"\ntitle = \"t\"\n[params]\nP = { value = 1, fit_on = [] }\n").contains("non-empty"));

@@ -119,7 +119,7 @@ bullet_kg = { value = 0.0312, unit = "kg", grade = "A", source = "the napoleonic
 ball_diameter_m = { value = 0.0174, unit = "m", grade = "A", source = "as the napoleonic pack's Brown Bess (lead sphere of that mass)" }
 muzzle_v = { value = 300.0, unit = "m/s", grade = "D", source = "docs/42 §12: ~300 m/s (D): short and poor powder in trade guns (the Graz originals give 450 with the full service charge)" }
 bc_g1 = { value = 0.0, unit = "lb/in2", grade = "A", source = "not used: round ball" }
-dispersion_mrad = { value = 8.5, unit = "mrad", grade = "T", source = "the napoleonic pack's Brown Bess, fitted to Scharnhorst's wall trials (docs/07 §1.2); a worn trade gun is no better" }
+dispersion_mrad = { value = 8.5, unit = "mrad", grade = "T", source = "the napoleonic pack's Brown Bess, fitted to Scharnhorst's wall trials (docs/07 §1.2); a worn trade gun is no better", fit_on = ["trial: Scharnhorst 1813 wall and panel"] }
 reload_s = { value = 20.0, unit = "s", grade = "D", source = "docs/42 §12: 1-2 rounds a minute (D); loading a muzzle-loader lying among rocks" }
 mass_kg = { value = 5.0, unit = "kg", grade = "D", source = "as a Brown Bess without bayonet (estimate)" }
 rounds_per_stoppage = { value = 6.5, unit = "rounds", grade = "D", source = "the napoleonic pack's flint misfire, 1 in 6.5 (docs/07 §1.5); docs/42 §12: 'misfires (D)'" }

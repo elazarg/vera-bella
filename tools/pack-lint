@@ -6,7 +6,7 @@ from `[look]` is outside the audit.
 
     python3 -I tools/pack-lint [--eras DIR] [--rb PATH] [--json] [--top N] [--pack ID,...]
 
-Four lists:
+Six lists:
   (a) twins: an entry of the same kind and name (a weapon, round, platform, role, physique,
       doctrine, parameter ...) stated by two packs neither of which stands on the other; their
       numbers side by side where they differ (the same rifle with two muzzle velocities is a
@@ -23,7 +23,10 @@ Four lists:
   (e) fitted numbers (`fit_on = ["scenario", ...]` beside a number, docs/06 §3.13): for each
       scenario the numbers of its pack chain fitted on it, and for each band marked
       `role = "held_out"` whether its scenario (or another ground of the same battle) is one a
-      number of its pack was fitted on: then the band is not held out.
+      number of its pack was fitted on: then the band is not held out;
+  (f) what each pack on a base states (docs/06 §3.14): its numbers, those its base, its
+      doctrine's parent or a general default already says with the same value (restated), those
+      without a source text, and those a pack it does not stand on states alike.
 
 Not twins (docs/06 §3.13): a `defaults.<list>` record without a value (the unit, grade and
 source a pack gives the numbers of its own entries: a statement about its own list, not a
@@ -413,8 +416,134 @@ def main():
                 if o in all_scen and all_scen[o] not in chain(p.id) and o not in p.scenarios:
                     carried_fits.append(dict(f, scenario_pack=all_scen[o]))
 
+    # (f) what a pack on a base states: keys (records with a value) it writes itself; of them those
+    # its base (or its doctrine's parent, or a general default) already says with the same value
+    # (restated: the line can go), and those with no source text (own, entry's or the pack's
+    # [defaults.<list>] header); and those stated alike by an unrelated pack (one value in two
+    # places: a candidate for a general default or a base). docs/06 §3.14.
+    gdef = {}
+    try:
+        with open(os.path.join(REPO, "crates", "data", "src", "defaults.rs"), encoding="utf-8") as fh:
+            for m in re.finditer(r'KeyDefault \{ path: "([^"]+)", key: "([^"]+)", value: "([^"]+)"', fh.read()):
+                gdef[f"{m.group(1)}.{m.group(2)}"] = m.group(3)
+    except OSError:
+        pass
+    def parent_of(p, dname):
+        for f in sorted(os.listdir(os.path.join(p.dir, "doctrine"))) if os.path.isdir(os.path.join(p.dir, "doctrine")) else []:
+            with open(os.path.join(p.dir, "doctrine", f), encoding="utf-8") as fh:
+                txt = fh.read()
+            m = re.search(r"^\[doctrine\." + re.escape(dname) + r"\][^\[]*?^parent\s*=\s*\"([^\"]+)\"", txt, re.M | re.S)
+            if m:
+                return m.group(1)
+        return None
+    def is_num(v):
+        """A number or a list of numbers (not a flag, a name or a kind)."""
+        v = v.strip()
+        if v.startswith("[") and v.endswith("]"):
+            parts = [x.strip() for x in v[1:-1].split(",") if x.strip()]
+            return bool(parts) and all(is_num(x) for x in parts)
+        try:
+            float(v)
+            return True
+        except ValueError:
+            return False
+    def fnum(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return v
+    alike_with = collections.defaultdict(set)
+    for t in twins_same:
+        for x in t["packs"]:
+            alike_with[x].add((t["kind"], t["entry"]))
+    def generic(key, rec):
+        """The path of a key that means the same in every pack (not one weapon's): a doctrine key
+        whatever the doctrine, a defaults/params/role/load key; None for equipment."""
+        if key[0] in EQUIPMENT or key[0] == "unit" or key[0] == "physique":
+            return None
+        return f"doctrine.*{rec}" if key[0] == "doctrine" else f"{key[0]}.{key[1]}{rec}"
+    generic_vals = collections.defaultdict(set)  # generic path -> {(pack, value)} stated by that pack
+    for q in packs.values():
+        for key, e in q.entries.items():
+            if e["origin"]["from"] != q.id:
+                continue
+            for rec, r in q.own(key).items():
+                gp = generic(key, rec)
+                if gp and "value" in r:
+                    generic_vals[gp].add((q.id, r["value"]))
+    def raw_doctrine_keys(p):
+        """{doctrine id: {record path}} as the pack's own files write them (a doctrine on a parent
+        of the same pack resolves to every key of the parent: only the written ones count)."""
+        out = collections.defaultdict(set)
+        def walk(did, t, pre):
+            for k, v in t.items():
+                if isinstance(v, dict) and not ({"value", "unit", "grade", "source", "param"} & set(v)):
+                    walk(did, v, f"{pre}.{k}")
+                else:
+                    out[did].add(f"{pre}.{k}")
+        for root, dirs, files in os.walk(p.dir):
+            dirs[:] = [x for x in dirs if x not in ("drafts", "scenarios", "terrain")]
+            for f in files:
+                if f.endswith(".toml"):
+                    try:
+                        with open(os.path.join(root, f), "rb") as fh:
+                            t = tomllib.load(fh)
+                    except (OSError, tomllib.TOMLDecodeError):
+                        continue
+                    for did, dt in (t.get("doctrine") or {}).items():
+                        if isinstance(dt, dict):
+                            walk(did, dt, "")
+        return out
+    restate = []
+    for p in packs.values():
+        if not p.base or (only and p.id not in only):
+            continue
+        row = {"pack": p.id, "base": p.base, "keys": 0, "restated": 0, "unsourced": 0, "alike_elsewhere": 0,
+               "restated_items": [], "unsourced_items": [], "alike_items": []}
+        for key, e in p.entries.items():
+            if e["origin"]["from"] != p.id or key[0] in ("army", "band", "run_limit", "fit_on", "unit"):
+                continue
+            recs = p.own(key)
+            if key[0] == "doctrine":
+                written = raw_doctrine_keys(p).get(key[1], set())
+                recs = {k: v for k, v in recs.items() if k in written or k == ""}
+            entry_src = recs.get("", {}).get("source")
+            ref = None  # the records the pack would have without this statement
+            if key[0] == "doctrine":
+                par = parent_of(p, key[1])
+                if par:
+                    pk, _, dn = par.rpartition(":")
+                    q = packs.get(pk) if pk else p
+                    if q and ("doctrine", dn) in q.entries:
+                        ref = records(q.entries[("doctrine", dn)]["leaves"])
+            elif key in packs[p.base].entries if p.base in packs else False:
+                ref = records(packs[p.base].entries[key]["leaves"])
+            for rec, r in recs.items():
+                if "value" not in r or rec in ("", ".name", ".class", ".parent", ".note") or not is_num(r["value"]):
+                    continue
+                row["keys"] += 1
+                path = f"{key[0]}.{key[1]}{rec}"
+                same = ref is not None and rec in ref and fnum(ref[rec].get("value")) == fnum(r["value"])
+                if not same and key[0].startswith("defaults.") and path in gdef and fnum(gdef[path]) == fnum(r["value"]):
+                    same = True
+                if same:
+                    row["restated"] += 1
+                    row["restated_items"].append(f"{path} = {r['value']}")
+                hdr = p.lines.get(f"{key[0] if key[0].startswith('defaults.') else 'defaults.' + key[0]}.{rec.lstrip('.').split('.')[0]}.source") \
+                    if key[0] in EQUIPMENT else None
+                if not (r.get("source") or entry_src or hdr):
+                    row["unsourced"] += 1
+                    row["unsourced_items"].append(f"{path} = {r['value']}")
+                gp = generic(key, rec)
+                if gp and not same:
+                    others = sorted(q for q, v in generic_vals.get(gp, ()) if not related(q, p.id) and fnum(v) == fnum(r["value"]))
+                    if others:
+                        row["alike_elsewhere"] += 1
+                        row["alike_items"].append(f"{path} = {r['value']} (as {','.join(others)})")
+        restate.append(row)
+
     if args.json:
-        json.dump({"twins_differ": twins_diff, "twins_alike": twins_same, "twins_marked_different": twins_marked, "default_headers": headers,
+        json.dump({"restated": restate, "twins_differ": twins_diff, "twins_alike": twins_same, "twins_marked_different": twins_marked, "default_headers": headers,
                    "dead_restatements": dead, "carried": carried,
                    "weak": [{k: v for k, v in r.items() if k not in ("key", "rec")} for r in ranked], "general_defaults": general_reads,
                    "stated_taken": [{"pack": p, "class": c, "entries_here": v[0], "numbers_here": v[1], "entries_taken": v[2], "numbers_taken": v[3]} for (p, c), v in sorted(stated.items())],
@@ -485,6 +614,16 @@ def main():
           f"on another ground of the same battle: {sum(1 for c in contaminated if not c['same_scenario'])}")
     for c in contaminated:
         print(f"    {c['pack']} {c['scenario']} {c['metric']}: " + ("same scenario: " + ", ".join(c["same_scenario"]) if c["same_scenario"] else "same battle: " + ", ".join(c["same_battle"])))
+    print("(f) what each pack on a base states (numbers: keys with a numeric value, rosters apart): restated = its base, its doctrine's parent or a general default"
+          " says the same value; unsourced = no source text (own, entry, or [defaults.<list>] header); alike = a doctrine, defaults, params, role or load key stated with the same value by an unrelated pack (one value in two places: a general default or a base would say it once)")
+    print(f"    {'pack':13s} {'base':11s} {'keys':>5s} {'restated':>9s} {'unsourced':>10s} {'alike':>6s}")
+    for r in restate:
+        print(f"    {r['pack']:13s} {r['base']:11s} {r['keys']:5d} {r['restated']:9d} {r['unsourced']:10d} {r['alike_elsewhere']:6d}")
+    for r in restate:
+        for what in ("restated", "unsourced", "alike"):
+            items = r[f"{what}_items"]
+            if items:
+                print(f"    {r['pack']} {what}: " + "; ".join(items[:n]) + (f" ... {len(items) - n} more" if len(items) > n else ""))
 
 
 if __name__ == "__main__":

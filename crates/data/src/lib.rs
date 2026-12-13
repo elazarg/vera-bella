@@ -232,10 +232,25 @@ fn resolve_doctrine(root: &Table, id: &str, base: Option<&Pack>) -> Result<Table
                 out.entries.retain(|(x, _)| x != k);
             }
         }
+        unfit_restated(&mut out, t);
         out.merge_from(t);
     }
     out.entries.retain(|(k, _)| k != "parent" && k != "drop");
     Ok(out)
+}
+
+/// A record a child doctrine states again with a value of its own (`{ value = .., source = .. }`
+/// without `fit_on`) is no longer the parent's fit: the parent's `fit_on` is not merged into it
+/// (docs/06 §3.14). Records the child does not write keep theirs (a fit travels when taken).
+fn unfit_restated(out: &mut Table, child: &Table) {
+    for (k, v) in &child.entries {
+        let (Value::Table(c), Some((_, Value::Table(o)))) = (v, out.entries.iter_mut().find(|(x, _)| x == k)) else { continue };
+        if c.get("value").is_some() && c.get("fit_on").is_none() {
+            o.entries.retain(|(x, _)| x != "fit_on");
+        } else {
+            unfit_restated(o, c);
+        }
+    }
 }
 
 /// The files of a pack: (path relative to the pack directory, contents).
