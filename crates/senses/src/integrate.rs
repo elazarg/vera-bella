@@ -939,12 +939,19 @@ fn contact_threat(p: &Person, ps: &[Percept], t: Time) -> (f64, f64) {
         && ((!c.heard_only && t - c.last_seen <= 10.0) || (t - c.last_fired <= 10.0 && c.err_m <= k::CLOSE_HEARD_ERR_M.v()));
     if !p.belief.contacts.iter().any(near) { return (0.0, 0.0) }
     let fleeing = rb_core::ports::Display::Fleeing;
+    // (CONTACT_SCREEN, docs/41 §12.1: an enemy behind another enemy, as he sees them, cannot
+    // come at him; only the ones not screened count)
+    let screened: Vec<u32> = if k::CONTACT_SCREEN.v() >= 0.5 {
+        let pts: Vec<(u32, V2)> = p.belief.contacts.iter().filter(|c| near(c)).map(|c| (c.key.0, c.pos)).collect();
+        close_nerve::screened(p.pos, &pts, 0.5 * k::BODY_W_M.v())
+    } else { vec![] };
+    let open = |key: u32| screened.is_empty() || screened.binary_search(&key).is_err();
     let mut fled_e: Vec<u32> = vec![];
     let mut fled_f: Vec<u32> = vec![];
     let mut coming = 0.0;
     for x in ps {
         match x {
-            Percept::Saw { pos, side, down: false, cues, .. } if side.is_some_and(|s| s != p.side) && !cues.mounted && pos.dist_le(p.pos, r)
+            Percept::Saw { key, pos, side, down: false, cues, .. } if side.is_some_and(|s| s != p.side) && !cues.mounted && pos.dist_le(p.pos, r) && open(key.0)
                 && cues.motion.is_some_and(|m| m.dir == rb_core::ports::RelDir::Toward && matches!(m.gait, rb_core::ports::Gait::Walk | rb_core::ports::Gait::Rush)) => {
                 coming += w(pos.dist(p.pos));
             }
@@ -955,7 +962,7 @@ fn contact_threat(p: &Person, ps: &[Percept], t: Time) -> (f64, f64) {
     }
     fled_e.sort_unstable();
     fled_f.sort_unstable();
-    let e: f64 = p.belief.contacts.iter().filter(|c| near(c) && fled_e.binary_search(&c.key.0).is_err()).map(|c| w(c.pos.dist(p.pos))).sum();
+    let e: f64 = p.belief.contacts.iter().filter(|c| near(c) && fled_e.binary_search(&c.key.0).is_err() && open(c.key.0)).map(|c| w(c.pos.dist(p.pos))).sum();
     if e <= 0.0 { return (0.0, 0.0) }
     let f: f64 = p.belief.friends.iter()
         .filter(|f| f.who != p.id && matches!(f.status, FriendStatus::Ok | FriendStatus::Pinned) && t - f.at <= 10.0 && f.pos.dist_le(p.pos, r) && fled_f.binary_search(&f.who.0).is_err())

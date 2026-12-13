@@ -30,6 +30,24 @@ pub fn face_closed(b: &Belief, me: PersonId, pos: V2, t: Time, r_m: f64, n: f64)
     k as f64 >= n
 }
 
+/// The enemies screened from him by nearer enemies (CONTACT_SCREEN): of the points `pts` (key,
+/// believed place), those that stand behind a nearer one as he sees them: within the nearer
+/// man's half-width `half_w` of the line to him and more than a body's depth (0.3 m) further.
+/// A man behind the enemy's front cannot come at him until the man in front of him has gone
+/// (docs/41 §12.1). Keys sorted.
+pub fn screened(me: V2, pts: &[(u32, V2)], half_w: f64) -> Vec<u32> {
+    let mut v: Vec<(f64, f64, u32)> = pts.iter().map(|(k, q)| (q.dist(me), (*q - me).angle(), *k)).collect();
+    v.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
+    let mut front: Vec<(f64, f64, f64)> = vec![];
+    let mut out = vec![];
+    for (d, a, key) in v {
+        let hid = front.iter().any(|&(df, af, wf)| d > df + 0.3 && rb_core::geom::angle_diff(a, af).abs() < wf);
+        if hid { out.push(key) } else { front.push((d, a, (half_w / d.max(0.3)).atan())) }
+    }
+    out.sort_unstable();
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -70,6 +88,16 @@ mod tests {
         b.contacts[0].last_seen = 10.0;
         b.contacts[0].mounted = true;
         assert!(!held_in_contact(&b, me, Side(0), V2::ZERO, 10.0, 2.5, 1.5), "horse is the cavalry rule");
+    }
+
+    #[test]
+    fn the_ranks_behind_the_enemy_front_are_screened() {
+        // a file of four enemies straight ahead, one off to the side
+        let pts = vec![(1, V2::new(1.0, 0.0)), (2, V2::new(1.9, 0.0)), (3, V2::new(2.8, 0.05)), (4, V2::new(3.7, 0.0)), (5, V2::new(2.0, 2.0))];
+        assert_eq!(screened(V2::ZERO, &pts, 0.25), vec![2, 3, 4]);
+        // two men side by side at the front: neither screens the other
+        let pts = vec![(1, V2::new(1.0, 0.0)), (2, V2::new(1.0, 0.6))];
+        assert!(screened(V2::ZERO, &pts, 0.25).is_empty());
     }
 
     #[test]
