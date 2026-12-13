@@ -1913,7 +1913,7 @@ half hours.
   with an address past 2 GiB read as unsigned (Barrosa's failure). Checked before it in
   a headless browser on a copy laid out as the artifact: the new night drill, simulated
   in the page by the new engine, opened and shown at 5:00 (33 s to load here). 84 files.
-- **Started 21:06: N5** the close fight and what can close: Agincourt's commit and cause
+- **Started 21:04: N5** the close fight and what can close: Agincourt's commit and cause
   (0 of 11, the English broken by the enemy at their faces; two bands lost on 12-13
   December), the rule its trace points at (the drive that makes a press is the first
   candidate), "can close" as the ability to charge so that the napoleonic pack can take
