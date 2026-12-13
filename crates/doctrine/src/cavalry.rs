@@ -578,11 +578,14 @@ impl Rider {
     /// seeing him, the nearest of his troop officers and sergeants he sees) sets his reckoning of
     /// the frame by where the guide is in it, and its pace by how fast the guide goes; a guide
     /// going faster than half-way from the gallop to the charge is the charge, and the man takes it
-    /// as if he had heard it. Before contact only, as the incline; the leader conforms to no one.
+    /// as if he had heard it. In the formed advance only: once the charge is taken every man rides
+    /// at the charge (CDR16 pars. 347-349, the charging gait; conforming there read the leader's pace a
+    /// sighting late and held the line back: drill-cavalry-line at e0b09f4, the horse 13 s late at
+    /// the 42nd); the leader conforms to no one.
     fn conform(&mut self, d: &Drill, role: Billet, obs: &Observation, dt: f64) {
         let Some(m) = obs.me.mount else { return };
         if dt <= 0.0 { return }
-        match self.phase { Phase::Formed | Phase::Charge { contact: None, .. } => {}, _ => { self.conf = None; return } }
+        if !matches!(self.phase, Phase::Formed) { self.conf = None; return }
         let roles = &obs.billet.member_roles;
         let me = obs.me.id;
         if roles.first().is_none_or(|x| x.0 == me) { return }
