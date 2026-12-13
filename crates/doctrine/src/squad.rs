@@ -207,6 +207,9 @@ pub struct SquadLeaderDrill {
     ammo_called: bool,
     /// Rapid fire has been kept up for `rapid_s` in this need (slow until it passes).
     rapid_spent: bool,
+    /// Since when the need for rapid fire has been absent (docs/31 §13.1): a new period of rapid
+    /// fire only after `rapid_s` without it.
+    rate_calm_since: Option<Time>,
     /// The word to redistribute ammunition is to be given (on reaching Consolidate, when his
     /// army has a `[doctrine.<id>.supply]` table), and how many he has given.
     redistribute_due: bool,
@@ -272,6 +275,7 @@ impl SquadLeaderDrill {
             sight_given: None,
             ammo_called: false,
             rapid_spent: false,
+            rate_calm_since: None,
             redistribute_due: false,
             redistributed: 0,
         }
@@ -342,7 +346,13 @@ impl SquadLeaderDrill {
         let need = assault_near || (!self.ammo_called && (rushing || covering));
         // rapid for `rapid_s` at most (FM 7-10, 1944: the final protective line at the rapid rate
         // for two minutes, then 60 a minute), then slow until the need has passed
-        if !need { self.rapid_spent = false; }
+        // The rapid rate is spent for two minutes at a time (the final protective line's "for two
+        // minutes and then 60 rounds per minute until ordered to cease fire", FM 7-10 1944); a
+        // need that comes and goes about `rapid_m` does not renew it: only `rapid_s` without the
+        // need does (docs/31 §13.1: at Singling a squad leader called rapid and slow by turns
+        // every 15 s for three minutes).
+        if need { self.rate_calm_since = None; } else if self.rate_calm_since.is_none() { self.rate_calm_since = Some(t); }
+        if !need && self.rate_calm_since.is_some_and(|c| t - c >= fo.rapid_s) { self.rapid_spent = false; }
         if need && self.rate_given.is_some_and(|(r, at)| r == FireRate::Rapid && t - at >= fo.rapid_s) { self.rapid_spent = true; }
         let want = if need && !self.rapid_spent { FireRate::Rapid } else { FireRate::Slow };
         if self.rate_given.is_some_and(|(r, at)| r == want || t - at < RATE_HOLD_S) { return }

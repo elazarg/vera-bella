@@ -339,12 +339,12 @@ pub struct Individual {
     last_rounds: u32,
     /// The sight kept set (docs/31 §13.2, `I9_SIGHT`): the setting on his weapon as he set it, m
     /// (None: none set yet); the last setting ordered (m, 0 the battle sight; when heard; acted
-    /// on); when he may next re-set on his own; and the range of what he last fired at and when
-    /// (to judge a fast closer).
+    /// on); when he may next re-set on his own; and the range of the nearest enemy he saw, when,
+    /// and how fast it closed (to judge a fast closer).
     pub(crate) sight: Option<f64>,
     pub(crate) sight_order: Option<(f64, Time, bool)>,
     sight_self_at: Time,
-    sight_track: Option<(AimPoint, f64, Time, f64)>,
+    sight_track: Option<(f64, Time, f64)>,
     /// Supporting fire shifted off the objective.
     shifted: bool,
     enemy_bearing: Option<(f64, Time)>,
@@ -2529,7 +2529,7 @@ impl Individual {
         // where he was believed, unless the order is to fire on a place (support by fire,
         // suppress): IDR 1911 ¶254 "a cessation of fire when the enemy disappears", ¶419
         // "suspending fire when there is nothing to shoot at" (A).
-        let ceased = on(&I7_FIRE_RATE) && self.fire_rate.is_some() && support_point.is_none();
+        let ceased = on(&I7_FIRE_RATE) && self.fire_rate.is_some() && support_point.is_none() && !self.assault_fire;
         if perm && !ceased {
             if let Some(p) = self.area_target(obs, sit) {
                 let line = if p.dist(me.pos) <= max_r { self.line_of_fire(obs, p) } else { None };
@@ -3157,7 +3157,7 @@ impl Individual {
         let mut rng = rng_for(obs, 3);
         let rounds = self.doc.burst(class, &mut rng).min(me.loaded).max(1);
         if on(&I9_SIGHT) && matches!(class, WeaponClass::Rifle | WeaponClass::Carbine | WeaponClass::Lmg | WeaponClass::Gpmg) {
-            if let Some(m) = self.sight_step(obs, at, dist) {
+            if let Some(m) = self.sight_step(obs, dist) {
                 plan.weapon.push(Act::Sight(Some(m)));
                 self.sight = Some(m);
             }
@@ -3208,18 +3208,20 @@ impl Individual {
     /// ordered, carried out `SIGHT_RESET_DELAY_S` after he heard it with `SIGHT_RESET_P` (much
     /// less against a fast closer), or on his own judgment with `SIGHT_SELF_RESET_P` every
     /// `SIGHT_SELF_RESET_S`. Nothing returns it to the battle sight by itself.
-    fn sight_step(&mut self, obs: &Observation, at: AimPoint, dist: f64) -> Option<f64> {
+    fn sight_step(&mut self, obs: &Observation, dist: f64) -> Option<f64> {
         use crate::fire_order as fo;
         let t = obs.t;
         let ind_max = self.doc.fire_order.individual_fire_max_m;
         let own_max = if ind_max > 0.0 { ind_max } else { fo::OWN_BATTLE_SIGHT_MAX_M };
         let battle = obs.me.weapon_range_m.max(fo::SIGHT_STEP_M);
-        // how fast what he fires at closes on him (from the ranges at his shots)
+        // how fast the enemy closes on him: the range of the nearest enemy he sees, from shot to
+        // shot (whatever man he aims at: a line of riders is one fast closer)
+        let near = obs.belief.hostiles(obs.me.side).filter(|c| c.visible && !c.down).map(|c| c.pos.dist(obs.me.pos)).fold(dist, f64::min);
         let closing = match self.sight_track {
-            Some((a, d0, t0, v)) if a == at => if t - t0 >= 2.0 { (d0 - dist) / (t - t0) } else { v },
-            _ => 0.0,
+            Some((d0, t0, v)) => if t - t0 >= 2.0 { (d0 - near) / (t - t0) } else { v },
+            None => 0.0,
         };
-        if self.sight_track.is_none_or(|(a, _, t0, _)| a != at || t - t0 >= 2.0) { self.sight_track = Some((at, dist, t, closing)); }
+        if self.sight_track.is_none_or(|(_, t0, _)| t - t0 >= 2.0) { self.sight_track = Some((near, t, closing)); }
         let hurried = closing > fo::FAST_CLOSER_MPS;
         let mut rng = rng_for(obs, 913);
         let judged = dist * rng.gauss(0.0, fo::OWN_RANGE_LOGSD).exp();
@@ -3248,11 +3250,14 @@ impl Individual {
 
     /// The least time between trigger pulls at a target `dist` off: the doctrine's interval, or
     /// under the fire order he heard (docs/31 §11, `I7_FIRE_RATE`) no faster than its rate for his
-    /// weapon, except within `fire_at_will_m`, where he fires at will.
+    /// weapon, except within `fire_at_will_m`, where he fires at will, and in the assault and the
+    /// clearing (`assault_fire`), where fire control is released to the men (FM 7-10 1944 ¶149:
+    /// "fire control must be released to the individual skirmishers"; IDR 1911 ¶255: the highest
+    /// rate in the assault; docs/31 §13.1).
     fn fire_gap(&self, class: WeaponClass, area: bool, dist: f64) -> f64 {
         let own = self.doc.fire_interval_s(class, area);
         match self.fire_rate {
-            Some((r, _)) if on(&I7_FIRE_RATE) && dist > self.doc.fire_order.fire_at_will_m => self.doc.fire_order.interval(class, r, self.last_rounds, own),
+            Some((r, _)) if on(&I7_FIRE_RATE) && dist > self.doc.fire_order.fire_at_will_m && !self.assault_fire => self.doc.fire_order.interval(class, r, self.last_rounds, own),
             _ => own,
         }
     }
