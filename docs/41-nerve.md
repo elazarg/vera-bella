@@ -915,7 +915,7 @@ One binary for everything: `ed397d1` (HEAD `c622e76` + the three rules; built on
 switched on in a copy of HEAD's packs (`~/.cache/rb-agents/N5/mkpacks.sh`), `RB_WIP=1`, one job a
 seed. **Identity** (`rb fingerprint --vs` the binary of `a4d2dbd`, state, seed 1, limit 300; rbq
 8238-8243): ridge-open, ridge-outcrop, drill-cavalry-square, quatre-bras-1815,
-little-round-top-1863 IDENTICAL; maida-1806 not run (its job waited past the window; cancelled). Variants: **off** = HEAD's packs (classical
+little-round-top-1863 IDENTICAL; maida-1806 not run (cancelled after 40 min in a queue of 190 jobs; the code is the same for every pack and the rules are read only behind their keys). Variants: **off** = HEAD's packs (classical
 with `CO_BREAK_CLOSING`, `CO_CONTACT_HOLD`, `BODY_UNDERFOOT` on; napoleonic with `CO_RANKS_FELT`
 on); **D** = classical + `drive_m` 3 m in the hoplite drill + `CROWD_PRESS` on; **S** = classical +
 the sally table; **K** = `CO_CLOSE_CHARGE` on (napoleonic: with `CO_BREAK_CLOSING` on beside
@@ -927,7 +927,7 @@ the sally table; **K** = `CO_CLOSE_CHARGE` on (napoleonic: with `CO_BREAK_CLOSIN
 | lechaeum-mora (8; off 4) | held out | 2 of 8; **broken 0 of 4**; killed 18 (7-26) | | 3 of 8; **broken 7 of 8** at 232-596 s (mean 324); killed 10.9 | | 3 of 8; broken 8 of 8 at 122-383 s (mean 234); killed 10.8 |
 | ridge-open / ridge-outcrop (4 each, 900 s clock) | no bands | a side broken 4 of 4 (attacker 3) at 402-567 / 415-633 s; attacker incapacitated median 29 / 31 | a side broken 1 of 4 / 2 of 4 (the attacker), the rest at the clock; attacker incapacitated 38 / 37, wounded 29 / 30 (16 / 13 off) | | | identical to D |
 | maida-1806 (4) | fitted | 7 of 8 (British K+W 0.21: seed 3 0.48) | | | **7 of 8** (British 0.15 met; the gap at the break 44 m, band 10-35: seeds 2-4 at 44-72 m) | |
-| quatre-bras-1815 (2) | fitted | 4 of 4 | | | 4 of 4 (seed 1; seed 2 not finished) | |
+| quatre-bras-1815 (2) | fitted | 4 of 4 | | | 3 of 4 (the 42nd taken prisoner 0.015, band 0-0.01: per seed 0.02 0.01; K+W 0.075) | |
 | drill-cavalry-square (4) | fitted | 3 of 4 (the square breaks 4 of 4) | | | 3 of 4 (breaks 4 of 4) | |
 | little-round-top-1863-real (2) | held out | 5 of 9 (Alabamians lost 0.77, killed 90.5) | | | 5 of 9 (0.735, killed 84.5) | |
 
@@ -968,7 +968,7 @@ hoplites' belief, and the rule cannot tell them from Callias's hoplites.
 | rule | classical (390bc, 1415 inherit) | napoleonic (1863, 1879 inherit) | why |
 |---|---|---|---|
 | the drive (`drive_m`, with `CROWD_PRESS`) | **off** (no `drive_m` in the hoplite drill) | off (no key) | Agincourt: the English loss 0.26 -> 0.37 (band 0.01-0.15), the French carried through a line that gives way, no press; the ridge: fewer breaks in 900 s and more men hurt, against no band. It is the half of the press N2 designed, built and shown to work only where a front holds |
-| `CO_CLOSE_CHARGE` | off | **off** | napoleonic: with `CO_BREAK_CLOSING` and `CO_RANKS_FELT` it repairs N4's CR (Maida 3 -> 7 of 8, Little Round Top 5 of 9, the square 3 of 4) but gains no band over `CO_RANKS_FELT` alone (7 of 8, another band: the gap 44 m for the British K+W) and so gives no reason to switch `CO_BREAK_CLOSING` on there; classical: it reads the peltasts' formed support company as a charging body and breaks the mora sooner |
+| `CO_CLOSE_CHARGE` | off | **off** | napoleonic: with `CO_BREAK_CLOSING` and `CO_RANKS_FELT` it repairs N4's CR (Maida 3 -> 7 of 8, Little Round Top 5 of 9, the square 3 of 4) but gains no band over `CO_RANKS_FELT` alone (7 of 8, another band: the gap 44 m for the British K+W) and loses Quatre Bras's prisoners band (4 -> 3 of 4) and so gives no reason to switch `CO_BREAK_CLOSING` on there; classical: it reads the peltasts' formed support company as a charging body and breaks the mora sooner |
 | the sally (`[close_order.sally]`) | off (no table) | off | the mora breaks in 7 of 8 runs with it (0 of 4 without); the sally readings: no peltast caught (met), the chase 28 m (the drill's pursuit, not the breath), killed in the first sally 0-3 |
 
 No default changed; nothing changes for E17 (napoleonic as HEAD has it).
