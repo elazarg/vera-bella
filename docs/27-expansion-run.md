@@ -2257,6 +2257,30 @@ half hours.
 - **23:28, the queue's daemon was itself half a core of the server**: it read all 6,000
   kept job directories every 0.3 s; it now reads a finished one once (`tools/rbq`,
   restarted, no job running then): 1.5 % after.
+- **23:28, K7 done in 2 h 03** (`21afc32`, `71847c4`, `69436bb`, `b7ccdb7`, `df693f3`;
+  docs/36 §14; docs/11 §2.7, §7; ledger K13-K14; not landed for want of a build:
+  `refs/rb-agents/K7/held-platform`). **The man at an opening, behind `WALL_POSTURE`,
+  off in every pack**: a man given a place to defend at a wall takes the lowest posture
+  whose eye clears its top by 0.1 m (D; "breast height" 1.30-1.37 m in Mahan 1836 as a
+  check), or a loophole within 1 m whose sill and top hold a posture's eye, and stands
+  to fire only with a wall between him and his target; which posture fits is geometry.
+  **The drill shows it** (expectation written first: the first shot at 11 s and 167 m
+  where it was at 406 s and 31 m; 8 Germans out of action where none was hit), **and
+  no measured battle moves**: Hougoumont's wall, Rorke's Drift, Merville's breach and La
+  Haye Sainte are identical on and off, because their defenders are formed bodies and
+  the rule does not reach close order (a first version that made men stand in a trench
+  changed Merville and was confined to a wall). To come on only once a battle with men
+  in loose order at a wall is measured. Not behind the switch: on maps that state
+  loopholes a blocked sight line is tried again at the target's eye height (La Haye
+  Sainte's seed 1 moves by it). Built and tested: a waiting man is left out of the
+  replay (the viewer's JavaScript changed: to republish); cues met by a first shot
+  into a circle and by a breach; `via` repaired (legs changed on the line across the
+  incoming leg) and run in a drill (14.9 and 18.7 m from its two points; the file
+  behind still cuts the corner). **The waiting vehicle's cost found**: every man due
+  to perceive traces a sight line to each held hull 50 km off the map (43.5 s of 47.9
+  in the vehicle senses); the repair is written, never built, in the candidate ref.
+  **No agent is in flight.** T6's second pass (the tests of the final commit) waits
+  with every build and test on the user's word of 23:19.
 
 **The plan for the remaining hours** (the log below says what happened):
 
