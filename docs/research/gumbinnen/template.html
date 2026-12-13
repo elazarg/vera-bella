@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box}
 :root{--paper:#f7f5ef;--ink:#192e32;--dim:#536469;--line:#d7d6cd;--de:#176766;--ru:#ad5036;--gold:#ffd077}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 main{max-width:1210px;margin:auto;padding:0 3.5% 42px}
 header,.flex,.top,.controls,.rail,.nav,.phase,.legend{display:flex;align-items:center;gap:14px}
 header{border-bottom:1px solid var(--ink);padding:19px 0 14px;justify-content:space-between}
@@ -13,7 +13,7 @@ header strong{font:bold 14px system-ui;letter-spacing:.17em}header i{display:inl
 h1,h2,p{margin:0}h1,h2{font:normal clamp(37px,5.5vw,67px)/1.06 Georgia,serif;letter-spacing:-.045em}
 h2{font-size:29px;letter-spacing:-.025em}
 .top{margin:24px 0;justify-content:space-between;flex-wrap:wrap}
-p{color:var(--dim);font-size:14px}.top p{margin-top:8px}
+p{color:var(--dim);font-size:16px}.top p{margin-top:8px}
 select,button{background:transparent;border:1px solid #c1c5be;color:inherit;border-radius:4px;font:inherit;font-size:14px;padding:8px 11px;cursor:pointer}
 button:hover,select:hover{border-color:var(--de)}button[aria-pressed=true],#play{background:var(--ink);color:white;border-color:var(--ink)}
 select{display:block;margin-top:5px;width:100%;background:#fffdf7}
@@ -60,6 +60,17 @@ details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;f
 .focus{padding:16px 12px}#people{grid-template-columns:73px repeat(10,1fr)}#people label{font-size:12px}
 .dot{width:13px;height:13px}.legend{gap:8px;font-size:11px}#roster{grid-template-columns:1fr 56px 1fr;gap:13px 6px}
 .tiles{gap:2px}h2{font-size:25px}td,th{padding:6px 3px;font-size:12px}th{font-size:10px}table{white-space:normal}#roster b{font-size:15px}}
+.timing{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 0}
+.timing button{font-size:14px;padding:6px 10px}
+#compare{margin-top:8px;font-size:14px;color:var(--dim)}
+#people .slot{color:#acece0;font-size:13px}
+#different{font-size:14px;color:var(--gold)}#when{font-size:13px;color:#c4d8d5;margin:9px 0}
+#people{grid-template-columns:90px repeat(10,minmax(0,1fr))}
+#people label,.legend,.board p,label,#signal,#scope{font-size:14px}
+#story{min-height:0}
+@media(max-width:590px){#people{grid-template-columns:77px repeat(10,minmax(0,1fr))}#people label,.legend{font-size:12px}.timing{gap:5px}.timing button{font-size:13px}.timing .k{width:100%}}
+#denominator{font-size:14px;margin-top:10px}
+@media(max-width:590px){th:first-child,td:first-child{max-width:87px;overflow-wrap:anywhere}td,th{padding-inline:2px}}
 </style></head>
 <body><main>
 <header><strong><i></i>Real Bellum</strong><span>East Prussia &nbsp; / &nbsp; 20 Aug 1914</span></header>
@@ -70,38 +81,44 @@ details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;f
 <div class="controls"><output id="clock"></output><button id="play">▶ Play</button><button id="back" aria-label="Back five minutes">−5m</button>
 <input type="range" min="0" max="156" value="84" id="time" aria-label="Time of day">
 <button id="next" aria-label="Forward five minutes">+5m</button><button id="reset">04:00</button></div>
+<div class="timing" id="timing" role="group" aria-label="Decision timing">
+<span class="k">Decision timing</span><button id="frozen">Same instant</button><button id="live">Staggered</button><button id="find" title="Jump to the next interval where an earlier observation changed a decision">Next changed decision</button></div>
 <section class="grid">
 <div class="focus"><div class="k">Germany · Battalion 01 · Group 01</div><h2>Ten people, five minutes</h2>
-<div id="people"></div>
+<div id="people"></div><p id="when"></p><p id="different"></p>
 <div class="legend"><span><i class="dot"></i> Participating</span><span><i class="dot on"></i> Paused</span><span>✓ &nbsp;Information available</span></div>
 <p id="story"></p><p id="signal"></p></div>
 <div class="board"><div class="k">Both armies · Seed 01</div><h2>Participation by sector</h2><div id="roster"></div>
 <p id="context"></p>
 <p>Each block represents one battalion. Colour shows the fraction participating. Outlines mark sectors waiting to open. The layout is schematic.</p></div></section>
 <section class="evidence"><div><div class="k" id="seeds"></div><h2>Do pauses start together?</h2>
-<p>Of every 10,000 local pairs who could pause, how many more pause together than expected from random pairs in their battalion during those same five minutes?</p>
-<p id="effect"></p></div><div><table><thead><tr><th>Information</th><th>Paused<br>% of time</th><th>Agreement<br>extra pp</th><th>Joint starts<br>extra / 10k</th></tr></thead><tbody id="scores"></tbody></table></div></section>
+<p>The last two columns count extra joint starts per 10,000 eligible local pairs, compared with random pairs from the same battalion and time.</p>
+<p id="effect"></p><p id="compare"></p></div><div><table><thead><tr><th>Information</th><th>Time<br>paused</th><th>Agree<br>+ pp</th><th>Same<br>5 min</th><th>Same<br>1 min</th></tr></thead><tbody id="scores"></tbody></table><p id="denominator"></p></div></section>
 <details open><summary>What each person knows</summary>
 <p id="explain"></p>
 <p>Each person makes a separate decision every five minutes. They share sector conditions and have their own previous state. All variants reuse the same random draws. A pause is temporary. No one is removed and there is no instruction to pause as a group.</p></details>
 <details><summary>How to read the experiment</summary>
-<p>The rows above show cumulative channels. Memory and acknowledgement are alternative extensions of Reports. The first ten people in the first German battalion are shown in every replay. The table covers the full day and both sides. Paused time counts individual intervals in open sectors. Agreement compares matching states in local pairs with random pairs from the same battalion and time, in percentage points. Joint starts count only pairs who were both participating before the step.</p>
+<p>The staggered replay gives each person a fixed minute within each five-minute interval. Only earlier changes can reach a neighbour during that interval. The same-instant replay freezes neighbour states at the start. Reports and sector conditions update every five minutes under both clocks. Two starts in the same interval can be several minutes apart.</p><p>For the ten people shown, we replayed each decision using the exact same random draw, history and reports, while freezing the two neighbours at the beginning of that interval. A person listed in gold would have made a different decision under that single change. Switching the clock above reruns the entire history instead.</p>
+<p>Neighbour observation and reports build on the preceding rows. Memory and acknowledgement are alternative extensions of Reports. The first ten people in the first German battalion are shown in every replay. The table covers the full day and both sides. Paused time counts individual intervals in open sectors. Agreement compares matching states in local pairs with random pairs from the same battalion and time, in percentage points. Joint starts count only pairs who were both participating before the step.</p>
 <p>In each sector, the baseline chance of starting a pause is 18% times the opposite side’s share of participation. A pause has a 75% baseline chance of continuing. Neighbours contribute 25% of the decision probability, the latest report 12% and an older report up to 12%. Missing information leaves that weight on the baseline. All weights and timings are experimental assumptions.</p></details>
+<details><summary>What do real movement records tell us?</summary>
+<p>We tested the idea of copying nearby people separately on <a href="https://doi.org/10.1371/journal.pone.0121227">Bode and colleagues’ civilian movement study</a>. We held out both sessions of one cohort at a time and forecast who would start moving over the next half-second. Adding the two nearest people to a forecast based on time and room progress helped on average under group instructions. Under individual instructions the average error increased.</p>
+<p>Across both conditions, mean squared probability error fell from 0.16933 to 0.16840. Using the sixth and seventh nearest people gave 0.16769. With a half-second observation delay, the average advantage of nearby information nearly disappeared. The records cannot establish who was watching whom. No civilian estimate was applied to this replay.</p></details>
 <details><summary>Historical sources and limits</summary>
 <p>The <a href="https://www.dhm.de/lemo/kapitel/erster-weltkrieg/kriegsverlauf/gumbinnen-1914">German Historical Museum</a> describes the encounter in East Prussia.
 <a href="https://kreis-gumbinnen.de/wp-content/uploads/heimatbriefe/Gumbinner%20Heimatbrief%20124.pdf#page=55">Gumbinner Heimatbrief 124, p. 53</a> and <a href="https://militera.lib.ru/science/strokov_aa/app.html">A. A. Strokov, note 763</a> give 105 German and 86 Russian infantry battalions. The accounts share a source.</p>
 <p>Only those opening counts anchor the scale. Personnel totals, group structure, sector assignments and activity windows are assumptions. The smaller allocation leaves 22 German battalions outside the experiment. This model omits movement, casualties and command decisions. It cannot predict the outcome of the battle.</p></details>
 </main><script>
-const [results,traces]=__PAYLOAD__;
+const [results,traces,staggered,deltas]=__PAYLOAD__;
 const $=id=>document.getElementById(id),names={Private:'Private',Neighbours:'Neighbours',Reports:'Reports',Memory:'Private memory',Confirmed:'Acknowledged'};
 const explanations={
 Private:'Everyone uses their own current state and the common sector conditions. Nobody observes a neighbour or hears a report.',
-Neighbours:'Each person also sees two immediate neighbours in a ring of ten. Everyone sees the previous state. A change cannot spread through the whole ring in a single step.',
+Neighbours:'Each person also sees two immediate neighbours in a ring of ten. Who can see a new change depends on when they decide.',
 Reports:'As well as observing neighbours, people can hear a rotating speaker from the preceding group in the same company. Each listener has a 75% chance of hearing the speaker’s state after a five-minute delay.',
 Memory:'Listeners can use a report for one additional interval with an independent 75% chance, provided they heard it. This matches the average retention chance in the acknowledged condition.',
 Confirmed:'A listener uses an older report only if they heard it and saw the preceding neighbour acknowledge it. This gives them evidence that one other person heard it. It does not establish what the whole group knows.'};
 const list=Array.from({length:10},(_,i)=>i),fmt=n=>n.toLocaleString('en-US'),pad=n=>String(n).padStart(2,'0'),clock=m=>pad(Math.floor(m/60))+':'+pad(m%60);
-let mode='Confirmed',timer=null,trace,stats,size,frames;
+let live=!!staggered[800],mode='Confirmed',timer=null,trace,stats,size,frames;
 for(const [key,label] of Object.entries(names)){
  const b=document.createElement('button');b.textContent=label;b.id=key;b.onclick=()=>{mode=key;loadRun()};$('modes').append(b)
 }
@@ -109,17 +126,23 @@ const signed=x=>(x>0?'+':'')+x.toFixed(2);
 function loadRun(){
  size=+$('size').value;
  const alt=$('alt').value;
- stats=results[size][alt];trace=traces[[size,alt,mode].join('-')];
+ $('timing').style.display=staggered[800]?'flex':'none';
+ $('live').setAttribute('aria-pressed',live);
+ $('frozen').setAttribute('aria-pressed',!live);
+ stats=(live?staggered:results)[size][alt];trace=traces[(live?'live-':'')+[size,alt,mode].join('-')];
  frames=new DataView(Uint8Array.from(atob(trace.frames),c=>c.charCodeAt(0)).buffer);
+ $('compare').textContent=staggered[800]?names[mode]+' · Staggering decisions changes joint starts by '+signed(deltas[size][alt][mode].mean.joint_pp*100)+' per 10,000 compared with the same instant.':'';
  $('scope').textContent=fmt(191*size)+' people on roster · assumed strength';
  $('explain').textContent=explanations[mode];
- $('seeds').textContent='Full day · '+(stats.seeds===1?'1 seed · scale check':'16 paired seeds');
+ $('find').hidden=!live||!trace.changed.some(Boolean);
+ $('seeds').textContent=(live?'Staggered':'Same instant')+' · Full day · '+(stats.seeds===1?'1 seed · scale check':'16 paired seeds');
  $('scores').innerHTML=Object.entries(names).map(([key,label])=>{
    $(key).setAttribute('aria-pressed',key===mode);
-   const s=stats.means[key];return '<tr class="'+(key===mode?'sel':'')+'"><td>'+label+'</td><td>'+s.interrupted_pct.toFixed(2)+'%</td><td>'+signed(s.agreement_pp)+'</td><td>'+signed(s.joint_pp*100)+'</td></tr>'
+   const s=stats.means[key];return '<tr class="'+(key===mode?'sel':'')+'"><td>'+label+'</td><td>'+s.interrupted_pct.toFixed(2)+'%</td><td>'+signed(s.agreement_pp)+'</td><td>'+signed(s.joint_pp*100)+'</td><td>'+signed((s.minute_pp??s.joint_pp)*100)+'</td></tr>'
  }).join('');
+ $('denominator').textContent=live?'The one-minute column includes only pairs scheduled to decide in the same minute. The five-minute column also counts later responses.':'Everyone decides at the same instant, so the two timing measures coincide.';
  const effect=stats.paired['Confirmed minus Memory'];
- $('effect').textContent='Acknowledgement compared with private memory gives '+signed(effect.mean.joint_pp*100)+' joint starts per 10,000 pairs.'+(stats.seeds>1?' The difference was positive in '+effect.positive_joint+' of 16 runs.':' This size uses only seed 01.');
+ $('effect').textContent='Acknowledgement compared with private memory gives '+signed(effect.mean.joint_pp*100)+' joint starts per 10,000 pairs in five-minute windows.'+(stats.seeds>1?' The difference was positive in '+effect.positive_joint+' of 16 runs.':' This size uses only seed 01.');
  render()
 }
 function render(){
@@ -135,7 +158,12 @@ function render(){
      return '<span class="'+(yes?'mark':'off')+'" title="'+who+(yes?'Yes':'No')+'">'+(yes?'✓':'·')+'</span>'
    }).join('')
  }
- $('people').innerHTML='<label>Person</label>'+list.map(i=>'<span>'+pad(i+1)+'</span>').join('')+row('Before',before,true)+row('Heard now',heard,false)+row(mode==='Memory'?'Recalled':'Prior report',used,false)+row('After',after,true);
+ const minutes=live&&k>18?'<label>Minute</label>'+trace.slots.map(s=>'<span class="slot">+'+(s+1)+'</span>').join(''):'';
+ const seen=list.filter(i=>[ (i+9)%10,(i+1)%10 ].some(j=>live&&trace.slots[j]<trace.slots[i]&&bit(before^after,j)));
+ $('when').textContent=live&&k>18?'Minutes from '+clock(t-5)+'. '+(mode==='Private'?'Neighbour observation is off.':seen.length?'Earlier changes visible to '+seen.map(i=>pad(i+1)).join(', ')+'.':'No one saw an earlier change in this interval.'):live?'Each person has a fixed decision minute.':'Everyone decides from the opening snapshot.';
+ const changed=list.filter(i=>k&&bit(trace.changed[k-1],i));
+ $('different').textContent=live&&k>18&&mode!=='Private'?(changed.length?'Different decision with earlier changes visible · '+changed.map(i=>pad(i+1)).join(', '):'Earlier changes made no difference to decisions this step.'):'';
+ $('people').innerHTML='<label>Person</label>'+list.map(i=>'<span>'+pad(i+1)+'</span>').join('')+row('Before',before,true)+minutes+row('Heard now',heard,false)+row(mode==='Memory'?'Recalled':'Prior report',used,false)+row('After',after,true);
  const state=v=>v?'paused':'participating';
  $('story').textContent=!open?'This group enters the simulation at 05:30.':k===18?'The northern sector has just opened. First decisions appear at 05:35.':
  clock(t-5)+' – '+clock(t)+'  ·  '+count(after&~before)+' started a pause, '+count(before&~after)+' resumed and '+(10-count(before^after))+' stayed as they were.';
@@ -162,6 +190,14 @@ function render(){
 }
 function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ Play'}
 function seek(k){$('time').value=k;render();if(k>=156)stop()}
+$('live').onclick=()=>{live=true;loadRun()};$('frozen').onclick=()=>{live=false;loadRun()};
+$('find').onclick=()=>{
+ stop();
+ const current=+$('time').value;
+ const later=trace.changed.findIndex((mask,i)=>i>=current&&mask);
+ const i=later<0?trace.changed.findIndex(Boolean):later;
+ if(i>=0)seek(i+1)
+};
 $('time').oninput=render;$('size').onchange=$('alt').onchange=loadRun;
 $('play').onclick=()=>{if(timer)return stop();if(+$('time').value===156)seek(0);$('play').textContent='Ⅱ Pause';timer=setInterval(()=>seek(+$('time').value+1),800)};
 $('reset').onclick=()=>{stop();seek(0)};$('next').onclick=()=>{stop();seek(+$('time').value+1)};$('back').onclick=()=>{stop();seek(+$('time').value-1)};

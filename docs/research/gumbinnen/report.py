@@ -5,6 +5,7 @@ import json
 import struct
 from pathlib import Path
 from statistics import mean
+from verify_sample import check_decisions
 
 CHANNELS = ["Private", "Neighbours", "Reports", "Memory", "Confirmed"]
 METRICS = ["interrupted_pct", "agreement_pp", "joint_pp"]
@@ -43,7 +44,8 @@ def trace(r, size, split):
             assert used == 0
         last, status, mask = after, msg, heard
     raw = b"".join(struct.pack("<191H", *f) for f in frames)
-    return {"frames": base64.b64encode(raw).decode(), "sample": sample}
+    return {"frames": base64.b64encode(raw).decode(), "sample": sample,
+            "slots": r.get("slots"), "changed": check_decisions(r, size, split)}
 
 
 def scores(row):
@@ -53,12 +55,20 @@ def scores(row):
             100 * (row["joint_starts"] - row["expected_starts"]) / n]
 
 
+def minute_score(row):
+    n = row["minute_pairs"]
+    assert 0 < n <= row["eligible_pairs"]
+    assert 0 <= row["minute_starts"] <= min(n, row["joint_starts"])
+    assert 0 <= row["minute_expected"] <= n
+    return 100 * (row["minute_starts"] - row["minute_expected"]) / n
+
+
 def summary(values):
     return dict(zip(METRICS, (round(mean(v), 8) for v in zip(*values))))
 
 
-def analyse(data, size, count, earlier):
-    assert data["schema"] == 3 and data["size"] == size
+def analyse(data, size, count, earlier, live=False):
+    assert data["schema"] == (5 if live else 3) and data["size"] == size
     assert data["totals"] == [105, 86] and data["open"] == [330, 540, 630]
     assert (data["start"], data["step"], data["end"]) == (240, 5, 1020)
     assert data["split"] == [[35, 35, 35], [28, 29, 29]] and data["alt"] == [35, 24, 24]
@@ -89,9 +99,17 @@ def analyse(data, size, count, earlier):
                 assert bool(r["receipts"]) == (ch in CHANNELS[2:])
                 v.append(scores(r))
                 if seed == 1:
+                    if live:
+                        slots = r["slots"]
+                        assert slots == rows[False, "Private", 1]["slots"]
+                        assert len(slots) == 10 and all(x in range(5) for x in slots)
                     payload[f"{size}-{int(alt)}-{ch}"] = trace(r, size, split)
             values[ch] = v
             arm["means"][ch] = summary(v)
+            if live:
+                minute = [minute_score(rows[alt, ch, seed]) for seed in range(1, count+1)]
+                arm["means"][ch]["minute_pp"] = round(mean(minute), 8)
+                arm["means"][ch]["minute_range_pp"] = [round(f(minute), 8) for f in (min, max)]
         for a, b in [("Neighbours", "Private"), ("Reports", "Neighbours"),
                      ("Confirmed", "Reports"), ("Confirmed", "Memory"), ("Confirmed", "Private")]:
             diffs = [[x-y for x, y in zip(l, r)] for l, r in zip(values[a], values[b])]
@@ -103,6 +121,28 @@ def analyse(data, size, count, earlier):
     return result, payload
 
 
+def compare_clocks(baseline, staggered):
+    a, b = ({key(r): r for r in d["runs"]} for d in (baseline, staggered))
+    assert a.keys() == b.keys()
+    for k, original in a.items():
+        for field in ("person_steps", "receipts", "confirmations", "retained"):
+            assert original[field] == b[k][field]
+        if k[1] == "Private":
+            assert all(value == b[k][field] for field, value in original.items())
+    result = {}
+    for alt in (False, True):
+        paired = {}
+        for channel in CHANNELS:
+            delta = [[y-x for x, y in zip(scores(a[k]), scores(b[k]))]
+                     for k in sorted(a) if k[:2] == (alt, channel)]
+            paired[channel] = {
+                "mean": summary(delta),
+                "joint_range_pp": [round(f(d[-1] for d in delta), 8) for f in (min, max)],
+                "positive_joint": sum(x[-1] > 0 for x in delta)}
+        result[str(int(alt))] = paired
+    return result
+
+
 def main():
     if not __debug__:
         raise RuntimeError("Run without -O to check the traces")
@@ -110,20 +150,36 @@ def main():
     p.add_argument("folder", type=Path)
     p.add_argument("--compare", type=Path, help="Earlier four-condition runs at dba7019")
     p.add_argument("--html", type=Path)
+    p.add_argument("--staggered", type=Path, help="Include staggered runs and paired clock differences")
+    p.add_argument("--previous", type=Path, help="Earlier staggered runs at 389bab2")
     args = p.parse_args()
-    results, traces = {}, {}
+    if args.previous and not args.staggered:
+        p.error("--previous requires --staggered")
+    results, traces, live, delta = {}, {}, {}, {}
     for n in (600, 800, 1000):
         def read(folder):
             return json.loads((folder / f"{n}.json").read_text())
-        results[n], t = analyse(read(args.folder), n, 16 if n == 800 else 1,
-                                read(args.compare) if args.compare else None)
+        count = 16 if n == 800 else 1
+        base = read(args.folder)
+        results[n], t = analyse(base, n, count, read(args.compare) if args.compare else None)
         traces.update(t)
+        if args.staggered:
+            data = read(args.staggered)
+            live[n], t = analyse(data, n, count, None, True)
+            if args.previous:
+                previous = read(args.previous)
+                assert previous["schema"] == 4 and previous["size"] == n
+                for old, new in zip(previous["runs"], data["runs"], strict=True):
+                    assert all(new[field] == v for field, v in old.items())
+            delta[n] = compare_clocks(base, data)
+            traces.update({"live-"+k: v for k, v in t.items()})
     if args.html:
-        payload = json.dumps([results, traces], separators=(",", ":"))
+        payload = json.dumps([results, traces, live, delta], separators=(",", ":"))
         template = Path(__file__).with_name("template.html").read_text()
         assert template.count("__PAYLOAD__") == 1
         args.html.write_text(template.replace("__PAYLOAD__", payload))
-    print(json.dumps(results, indent=2))
+    report = {"staggered": live, "live_minus_frozen": delta} if live else results
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

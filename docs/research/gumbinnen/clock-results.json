@@ -1,0 +1,1170 @@
+{
+  "staggered": {
+    "600": {
+      "0": {
+        "seeds": 1,
+        "split": [
+          [
+            35,
+            35,
+            35
+          ],
+          [
+            28,
+            29,
+            29
+          ]
+        ],
+        "person_steps": 11898000,
+        "means": {
+          "Private": {
+            "interrupted_pct": 25.64646159,
+            "agreement_pp": 0.00443521,
+            "joint_pp": 0.00104317,
+            "minute_pp": -0.00037064,
+            "minute_range_pp": [
+              -0.00037064,
+              -0.00037064
+            ]
+          },
+          "Neighbours": {
+            "interrupted_pct": 25.51926374,
+            "agreement_pp": 2.78018609,
+            "joint_pp": 0.10234007,
+            "minute_pp": -0.09406914,
+            "minute_range_pp": [
+              -0.09406914,
+              -0.09406914
+            ]
+          },
+          "Reports": {
+            "interrupted_pct": 25.27918978,
+            "agreement_pp": 3.05829039,
+            "joint_pp": 0.26539605,
+            "minute_pp": 0.04155779,
+            "minute_range_pp": [
+              0.04155779,
+              0.04155779
+            ]
+          },
+          "Memory": {
+            "interrupted_pct": 25.00082367,
+            "agreement_pp": 3.81578244,
+            "joint_pp": 0.36124795,
+            "minute_pp": 0.12695498,
+            "minute_range_pp": [
+              0.12695498,
+              0.12695498
+            ]
+          },
+          "Confirmed": {
+            "interrupted_pct": 25.02160027,
+            "agreement_pp": 3.85805646,
+            "joint_pp": 0.36377673,
+            "minute_pp": 0.13175039,
+            "minute_range_pp": [
+              0.13175039,
+              0.13175039
+            ]
+          }
+        },
+        "paired": {
+          "Neighbours minus Private": {
+            "mean": {
+              "interrupted_pct": -0.12719785,
+              "agreement_pp": 2.77575088,
+              "joint_pp": 0.10129689
+            },
+            "joint_range_pp": [
+              0.10129689,
+              0.10129689
+            ],
+            "positive_joint": 1
+          },
+          "Reports minus Neighbours": {
+            "mean": {
+              "interrupted_pct": -0.24007396,
+              "agreement_pp": 0.27810429,
+              "joint_pp": 0.16305599
+            },
+            "joint_range_pp": [
+              0.16305599,
+              0.16305599
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Reports": {
+            "mean": {
+              "interrupted_pct": -0.25758951,
+              "agreement_pp": 0.79976608,
+              "joint_pp": 0.09838067
+            },
+            "joint_range_pp": [
+              0.09838067,
+              0.09838067
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Memory": {
+            "mean": {
+              "interrupted_pct": 0.0207766,
+              "agreement_pp": 0.04227402,
+              "joint_pp": 0.00252878
+            },
+            "joint_range_pp": [
+              0.00252878,
+              0.00252878
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Private": {
+            "mean": {
+              "interrupted_pct": -0.62486132,
+              "agreement_pp": 3.85362125,
+              "joint_pp": 0.36273355
+            },
+            "joint_range_pp": [
+              0.36273355,
+              0.36273355
+            ],
+            "positive_joint": 1
+          }
+        }
+      },
+      "1": {
+        "seeds": 1,
+        "split": [
+          [
+            35,
+            24,
+            24
+          ],
+          [
+            28,
+            29,
+            29
+          ]
+        ],
+        "person_steps": 10749600,
+        "means": {
+          "Private": {
+            "interrupted_pct": 25.63760512,
+            "agreement_pp": 0.01195896,
+            "joint_pp": 0.00153384,
+            "minute_pp": 0.00206446,
+            "minute_range_pp": [
+              0.00206446,
+              0.00206446
+            ]
+          },
+          "Neighbours": {
+            "interrupted_pct": 25.48601808,
+            "agreement_pp": 2.77687678,
+            "joint_pp": 0.10150425,
+            "minute_pp": -0.09498911,
+            "minute_range_pp": [
+              -0.09498911,
+              -0.09498911
+            ]
+          },
+          "Reports": {
+            "interrupted_pct": 25.26106088,
+            "agreement_pp": 3.06081088,
+            "joint_pp": 0.2671606,
+            "minute_pp": 0.04309788,
+            "minute_range_pp": [
+              0.04309788,
+              0.04309788
+            ]
+          },
+          "Memory": {
+            "interrupted_pct": 25.03649438,
+            "agreement_pp": 3.83819828,
+            "joint_pp": 0.36379927,
+            "minute_pp": 0.12914682,
+            "minute_range_pp": [
+              0.12914682,
+              0.12914682
+            ]
+          },
+          "Confirmed": {
+            "interrupted_pct": 25.06272792,
+            "agreement_pp": 3.87935485,
+            "joint_pp": 0.3654152,
+            "minute_pp": 0.12830719,
+            "minute_range_pp": [
+              0.12830719,
+              0.12830719
+            ]
+          }
+        },
+        "paired": {
+          "Neighbours minus Private": {
+            "mean": {
+              "interrupted_pct": -0.15158704,
+              "agreement_pp": 2.76491782,
+              "joint_pp": 0.09997041
+            },
+            "joint_range_pp": [
+              0.09997041,
+              0.09997041
+            ],
+            "positive_joint": 1
+          },
+          "Reports minus Neighbours": {
+            "mean": {
+              "interrupted_pct": -0.22495721,
+              "agreement_pp": 0.2839341,
+              "joint_pp": 0.16565635
+            },
+            "joint_range_pp": [
+              0.16565635,
+              0.16565635
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Reports": {
+            "mean": {
+              "interrupted_pct": -0.19833296,
+              "agreement_pp": 0.81854397,
+              "joint_pp": 0.09825459
+            },
+            "joint_range_pp": [
+              0.09825459,
+              0.09825459
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Memory": {
+            "mean": {
+              "interrupted_pct": 0.02623353,
+              "agreement_pp": 0.04115657,
+              "joint_pp": 0.00161593
+            },
+            "joint_range_pp": [
+              0.00161593,
+              0.00161593
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Private": {
+            "mean": {
+              "interrupted_pct": -0.5748772,
+              "agreement_pp": 3.86739589,
+              "joint_pp": 0.36388136
+            },
+            "joint_range_pp": [
+              0.36388136,
+              0.36388136
+            ],
+            "positive_joint": 1
+          }
+        }
+      }
+    },
+    "800": {
+      "0": {
+        "seeds": 16,
+        "split": [
+          [
+            35,
+            35,
+            35
+          ],
+          [
+            28,
+            29,
+            29
+          ]
+        ],
+        "person_steps": 15864000,
+        "means": {
+          "Private": {
+            "interrupted_pct": 25.6133041,
+            "agreement_pp": 0.00081808,
+            "joint_pp": 0.00016407,
+            "minute_pp": -0.00022734,
+            "minute_range_pp": [
+              -0.0042157,
+              0.00343504
+            ]
+          },
+          "Neighbours": {
+            "interrupted_pct": 25.4622317,
+            "agreement_pp": 2.77775165,
+            "joint_pp": 0.10547587,
+            "minute_pp": -0.09677407,
+            "minute_range_pp": [
+              -0.10414808,
+              -0.0918714
+            ]
+          },
+          "Reports": {
+            "interrupted_pct": 25.2677107,
+            "agreement_pp": 3.0851142,
+            "joint_pp": 0.27221592,
+            "minute_pp": 0.04372445,
+            "minute_range_pp": [
+              0.03661595,
+              0.05221313
+            ]
+          },
+          "Memory": {
+            "interrupted_pct": 25.04808017,
+            "agreement_pp": 3.85850744,
+            "joint_pp": 0.36724463,
+            "minute_pp": 0.1299392,
+            "minute_range_pp": [
+              0.12324649,
+              0.1389109
+            ]
+          },
+          "Confirmed": {
+            "interrupted_pct": 25.05159559,
+            "agreement_pp": 3.8969707,
+            "joint_pp": 0.37162764,
+            "minute_pp": 0.1355861,
+            "minute_range_pp": [
+              0.12789851,
+              0.14522676
+            ]
+          }
+        },
+        "paired": {
+          "Neighbours minus Private": {
+            "mean": {
+              "interrupted_pct": -0.1510724,
+              "agreement_pp": 2.77693357,
+              "joint_pp": 0.10531181
+            },
+            "joint_range_pp": [
+              0.10219174,
+              0.10894136
+            ],
+            "positive_joint": 16
+          },
+          "Reports minus Neighbours": {
+            "mean": {
+              "interrupted_pct": -0.19452101,
+              "agreement_pp": 0.30736254,
+              "joint_pp": 0.16674004
+            },
+            "joint_range_pp": [
+              0.16281441,
+              0.17214941
+            ],
+            "positive_joint": 16
+          },
+          "Confirmed minus Reports": {
+            "mean": {
+              "interrupted_pct": -0.2161151,
+              "agreement_pp": 0.8118565,
+              "joint_pp": 0.09941173
+            },
+            "joint_range_pp": [
+              0.09704948,
+              0.10216335
+            ],
+            "positive_joint": 16
+          },
+          "Confirmed minus Memory": {
+            "mean": {
+              "interrupted_pct": 0.00351543,
+              "agreement_pp": 0.03846326,
+              "joint_pp": 0.00438301
+            },
+            "joint_range_pp": [
+              0.00213594,
+              0.00664255
+            ],
+            "positive_joint": 16
+          },
+          "Confirmed minus Private": {
+            "mean": {
+              "interrupted_pct": -0.56170851,
+              "agreement_pp": 3.89615262,
+              "joint_pp": 0.37146357
+            },
+            "joint_range_pp": [
+              0.36552791,
+              0.37672181
+            ],
+            "positive_joint": 16
+          }
+        }
+      },
+      "1": {
+        "seeds": 16,
+        "split": [
+          [
+            35,
+            24,
+            24
+          ],
+          [
+            28,
+            29,
+            29
+          ]
+        ],
+        "person_steps": 14332800,
+        "means": {
+          "Private": {
+            "interrupted_pct": 25.61818608,
+            "agreement_pp": 0.00239854,
+            "joint_pp": 0.00017503,
+            "minute_pp": -0.00014353,
+            "minute_range_pp": [
+              -0.00555396,
+              0.0050303
+            ]
+          },
+          "Neighbours": {
+            "interrupted_pct": 25.46703802,
+            "agreement_pp": 2.7770171,
+            "joint_pp": 0.10514542,
+            "minute_pp": -0.09688282,
+            "minute_range_pp": [
+              -0.10707816,
+              -0.0879843
+            ]
+          },
+          "Reports": {
+            "interrupted_pct": 25.27715014,
+            "agreement_pp": 3.08713842,
+            "joint_pp": 0.27275235,
+            "minute_pp": 0.04457968,
+            "minute_range_pp": [
+              0.03704963,
+              0.04981175
+            ]
+          },
+          "Memory": {
+            "interrupted_pct": 25.06756051,
+            "agreement_pp": 3.86415185,
+            "joint_pp": 0.36781105,
+            "minute_pp": 0.13005587,
+            "minute_range_pp": [
+              0.12348063,
+              0.14240342
+            ]
+          },
+          "Confirmed": {
+            "interrupted_pct": 25.06671106,
+            "agreement_pp": 3.90073657,
+            "joint_pp": 0.37209846,
+            "minute_pp": 0.13621679,
+            "minute_range_pp": [
+              0.130716,
+              0.14993008
+            ]
+          }
+        },
+        "paired": {
+          "Neighbours minus Private": {
+            "mean": {
+              "interrupted_pct": -0.15114807,
+              "agreement_pp": 2.77461857,
+              "joint_pp": 0.10497039
+            },
+            "joint_range_pp": [
+              0.10046481,
+              0.10883679
+            ],
+            "positive_joint": 16
+          },
+          "Reports minus Neighbours": {
+            "mean": {
+              "interrupted_pct": -0.18988788,
+              "agreement_pp": 0.31012131,
+              "joint_pp": 0.16760693
+            },
+            "joint_range_pp": [
+              0.16461979,
+              0.17092959
+            ],
+            "positive_joint": 16
+          },
+          "Confirmed minus Reports": {
+            "mean": {
+              "interrupted_pct": -0.21043908,
+              "agreement_pp": 0.81359815,
+              "joint_pp": 0.09934612
+            },
+            "joint_range_pp": [
+              0.09742362,
+              0.10196172
+            ],
+            "positive_joint": 16
+          },
+          "Confirmed minus Memory": {
+            "mean": {
+              "interrupted_pct": -0.00084945,
+              "agreement_pp": 0.03658471,
+              "joint_pp": 0.00428741
+            },
+            "joint_range_pp": [
+              0.00243494,
+              0.00671085
+            ],
+            "positive_joint": 16
+          },
+          "Confirmed minus Private": {
+            "mean": {
+              "interrupted_pct": -0.55147503,
+              "agreement_pp": 3.89833803,
+              "joint_pp": 0.37192343
+            },
+            "joint_range_pp": [
+              0.36566327,
+              0.37658886
+            ],
+            "positive_joint": 16
+          }
+        }
+      }
+    },
+    "1000": {
+      "0": {
+        "seeds": 1,
+        "split": [
+          [
+            35,
+            35,
+            35
+          ],
+          [
+            28,
+            29,
+            29
+          ]
+        ],
+        "person_steps": 19830000,
+        "means": {
+          "Private": {
+            "interrupted_pct": 25.64248109,
+            "agreement_pp": -0.00288892,
+            "joint_pp": 0.00019943,
+            "minute_pp": -0.00083289,
+            "minute_range_pp": [
+              -0.00083289,
+              -0.00083289
+            ]
+          },
+          "Neighbours": {
+            "interrupted_pct": 25.48931417,
+            "agreement_pp": 2.78262194,
+            "joint_pp": 0.1048266,
+            "minute_pp": -0.09824136,
+            "minute_range_pp": [
+              -0.09824136,
+              -0.09824136
+            ]
+          },
+          "Reports": {
+            "interrupted_pct": 25.30220877,
+            "agreement_pp": 3.08553176,
+            "joint_pp": 0.26783499,
+            "minute_pp": 0.03643851,
+            "minute_range_pp": [
+              0.03643851,
+              0.03643851
+            ]
+          },
+          "Memory": {
+            "interrupted_pct": 25.05563792,
+            "agreement_pp": 3.85471781,
+            "joint_pp": 0.36051005,
+            "minute_pp": 0.12329994,
+            "minute_range_pp": [
+              0.12329994,
+              0.12329994
+            ]
+          },
+          "Confirmed": {
+            "interrupted_pct": 25.09297025,
+            "agreement_pp": 3.90127986,
+            "joint_pp": 0.36647372,
+            "minute_pp": 0.12846862,
+            "minute_range_pp": [
+              0.12846862,
+              0.12846862
+            ]
+          }
+        },
+        "paired": {
+          "Neighbours minus Private": {
+            "mean": {
+              "interrupted_pct": -0.15316692,
+              "agreement_pp": 2.78551086,
+              "joint_pp": 0.10462716
+            },
+            "joint_range_pp": [
+              0.10462716,
+              0.10462716
+            ],
+            "positive_joint": 1
+          },
+          "Reports minus Neighbours": {
+            "mean": {
+              "interrupted_pct": -0.1871054,
+              "agreement_pp": 0.30290983,
+              "joint_pp": 0.1630084
+            },
+            "joint_range_pp": [
+              0.1630084,
+              0.1630084
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Reports": {
+            "mean": {
+              "interrupted_pct": -0.20923853,
+              "agreement_pp": 0.81574809,
+              "joint_pp": 0.09863873
+            },
+            "joint_range_pp": [
+              0.09863873,
+              0.09863873
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Memory": {
+            "mean": {
+              "interrupted_pct": 0.03733232,
+              "agreement_pp": 0.04656204,
+              "joint_pp": 0.00596367
+            },
+            "joint_range_pp": [
+              0.00596367,
+              0.00596367
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Private": {
+            "mean": {
+              "interrupted_pct": -0.54951084,
+              "agreement_pp": 3.90416878,
+              "joint_pp": 0.36627429
+            },
+            "joint_range_pp": [
+              0.36627429,
+              0.36627429
+            ],
+            "positive_joint": 1
+          }
+        }
+      },
+      "1": {
+        "seeds": 1,
+        "split": [
+          [
+            35,
+            24,
+            24
+          ],
+          [
+            28,
+            29,
+            29
+          ]
+        ],
+        "person_steps": 17916000,
+        "means": {
+          "Private": {
+            "interrupted_pct": 25.63288122,
+            "agreement_pp": 0.00288388,
+            "joint_pp": 0.00112953,
+            "minute_pp": 0.00103447,
+            "minute_range_pp": [
+              0.00103447,
+              0.00103447
+            ]
+          },
+          "Neighbours": {
+            "interrupted_pct": 25.46967515,
+            "agreement_pp": 2.77630459,
+            "joint_pp": 0.10351225,
+            "minute_pp": -0.09880643,
+            "minute_range_pp": [
+              -0.09880643,
+              -0.09880643
+            ]
+          },
+          "Reports": {
+            "interrupted_pct": 25.28980241,
+            "agreement_pp": 3.08571876,
+            "joint_pp": 0.27016737,
+            "minute_pp": 0.03806574,
+            "minute_range_pp": [
+              0.03806574,
+              0.03806574
+            ]
+          },
+          "Memory": {
+            "interrupted_pct": 25.07198593,
+            "agreement_pp": 3.86135227,
+            "joint_pp": 0.36086628,
+            "minute_pp": 0.12404542,
+            "minute_range_pp": [
+              0.12404542,
+              0.12404542
+            ]
+          },
+          "Confirmed": {
+            "interrupted_pct": 25.11324514,
+            "agreement_pp": 3.90692217,
+            "joint_pp": 0.36713972,
+            "minute_pp": 0.12702786,
+            "minute_range_pp": [
+              0.12702786,
+              0.12702786
+            ]
+          }
+        },
+        "paired": {
+          "Neighbours minus Private": {
+            "mean": {
+              "interrupted_pct": -0.16320607,
+              "agreement_pp": 2.77342071,
+              "joint_pp": 0.10238272
+            },
+            "joint_range_pp": [
+              0.10238272,
+              0.10238272
+            ],
+            "positive_joint": 1
+          },
+          "Reports minus Neighbours": {
+            "mean": {
+              "interrupted_pct": -0.17987274,
+              "agreement_pp": 0.30941417,
+              "joint_pp": 0.16665513
+            },
+            "joint_range_pp": [
+              0.16665513,
+              0.16665513
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Reports": {
+            "mean": {
+              "interrupted_pct": -0.17655727,
+              "agreement_pp": 0.82120341,
+              "joint_pp": 0.09697235
+            },
+            "joint_range_pp": [
+              0.09697235,
+              0.09697235
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Memory": {
+            "mean": {
+              "interrupted_pct": 0.04125921,
+              "agreement_pp": 0.04556991,
+              "joint_pp": 0.00627345
+            },
+            "joint_range_pp": [
+              0.00627345,
+              0.00627345
+            ],
+            "positive_joint": 1
+          },
+          "Confirmed minus Private": {
+            "mean": {
+              "interrupted_pct": -0.51963608,
+              "agreement_pp": 3.90403829,
+              "joint_pp": 0.3660102
+            },
+            "joint_range_pp": [
+              0.3660102,
+              0.3660102
+            ],
+            "positive_joint": 1
+          }
+        }
+      }
+    }
+  },
+  "live_minus_frozen": {
+    "600": {
+      "0": {
+        "Private": {
+          "mean": {
+            "interrupted_pct": 0.0,
+            "agreement_pp": 0.0,
+            "joint_pp": 0.0
+          },
+          "joint_range_pp": [
+            0.0,
+            0.0
+          ],
+          "positive_joint": 0
+        },
+        "Neighbours": {
+          "mean": {
+            "interrupted_pct": 0.10818625,
+            "agreement_pp": 0.66539356,
+            "joint_pp": 0.20398074
+          },
+          "joint_range_pp": [
+            0.20398074,
+            0.20398074
+          ],
+          "positive_joint": 1
+        },
+        "Reports": {
+          "mean": {
+            "interrupted_pct": 0.08913263,
+            "agreement_pp": 0.72599419,
+            "joint_pp": 0.25369875
+          },
+          "joint_range_pp": [
+            0.25369875,
+            0.25369875
+          ],
+          "positive_joint": 1
+        },
+        "Memory": {
+          "mean": {
+            "interrupted_pct": 0.10041183,
+            "agreement_pp": 0.81095706,
+            "joint_pp": 0.26933841
+          },
+          "joint_range_pp": [
+            0.26933841,
+            0.26933841
+          ],
+          "positive_joint": 1
+        },
+        "Confirmed": {
+          "mean": {
+            "interrupted_pct": 0.09357875,
+            "agreement_pp": 0.82220587,
+            "joint_pp": 0.26865532
+          },
+          "joint_range_pp": [
+            0.26865532,
+            0.26865532
+          ],
+          "positive_joint": 1
+        }
+      },
+      "1": {
+        "Private": {
+          "mean": {
+            "interrupted_pct": 0.0,
+            "agreement_pp": 0.0,
+            "joint_pp": 0.0
+          },
+          "joint_range_pp": [
+            0.0,
+            0.0
+          ],
+          "positive_joint": 0
+        },
+        "Neighbours": {
+          "mean": {
+            "interrupted_pct": 0.08069137,
+            "agreement_pp": 0.65945327,
+            "joint_pp": 0.20333906
+          },
+          "joint_range_pp": [
+            0.20333906,
+            0.20333906
+          ],
+          "positive_joint": 1
+        },
+        "Reports": {
+          "mean": {
+            "interrupted_pct": 0.07118404,
+            "agreement_pp": 0.74070395,
+            "joint_pp": 0.25516014
+          },
+          "joint_range_pp": [
+            0.25516014,
+            0.25516014
+          ],
+          "positive_joint": 1
+        },
+        "Memory": {
+          "mean": {
+            "interrupted_pct": 0.1221999,
+            "agreement_pp": 0.81144392,
+            "joint_pp": 0.27029856
+          },
+          "joint_range_pp": [
+            0.27029856,
+            0.27029856
+          ],
+          "positive_joint": 1
+        },
+        "Confirmed": {
+          "mean": {
+            "interrupted_pct": 0.13602367,
+            "agreement_pp": 0.82658914,
+            "joint_pp": 0.27092397
+          },
+          "joint_range_pp": [
+            0.27092397,
+            0.27092397
+          ],
+          "positive_joint": 1
+        }
+      }
+    },
+    "800": {
+      "0": {
+        "Private": {
+          "mean": {
+            "interrupted_pct": 0.0,
+            "agreement_pp": 0.0,
+            "joint_pp": 0.0
+          },
+          "joint_range_pp": [
+            0.0,
+            0.0
+          ],
+          "positive_joint": 0
+        },
+        "Neighbours": {
+          "mean": {
+            "interrupted_pct": 0.09517303,
+            "agreement_pp": 0.66634174,
+            "joint_pp": 0.20469712
+          },
+          "joint_range_pp": [
+            0.20217774,
+            0.20636742
+          ],
+          "positive_joint": 16
+        },
+        "Reports": {
+          "mean": {
+            "interrupted_pct": 0.11205442,
+            "agreement_pp": 0.74619628,
+            "joint_pp": 0.25559803
+          },
+          "joint_range_pp": [
+            0.25316744,
+            0.25807036
+          ],
+          "positive_joint": 16
+        },
+        "Memory": {
+          "mean": {
+            "interrupted_pct": 0.11903406,
+            "agreement_pp": 0.81421558,
+            "joint_pp": 0.27262315
+          },
+          "joint_range_pp": [
+            0.27015723,
+            0.27557336
+          ],
+          "positive_joint": 16
+        },
+        "Confirmed": {
+          "mean": {
+            "interrupted_pct": 0.12391578,
+            "agreement_pp": 0.81827347,
+            "joint_pp": 0.27222875
+          },
+          "joint_range_pp": [
+            0.26973782,
+            0.27562103
+          ],
+          "positive_joint": 16
+        }
+      },
+      "1": {
+        "Private": {
+          "mean": {
+            "interrupted_pct": 0.0,
+            "agreement_pp": 0.0,
+            "joint_pp": 0.0
+          },
+          "joint_range_pp": [
+            0.0,
+            0.0
+          ],
+          "positive_joint": 0
+        },
+        "Neighbours": {
+          "mean": {
+            "interrupted_pct": 0.09431427,
+            "agreement_pp": 0.66611666,
+            "joint_pp": 0.20412285
+          },
+          "joint_range_pp": [
+            0.20187745,
+            0.20574378
+          ],
+          "positive_joint": 16
+        },
+        "Reports": {
+          "mean": {
+            "interrupted_pct": 0.10789457,
+            "agreement_pp": 0.74651472,
+            "joint_pp": 0.25593198
+          },
+          "joint_range_pp": [
+            0.25256534,
+            0.25739922
+          ],
+          "positive_joint": 16
+        },
+        "Memory": {
+          "mean": {
+            "interrupted_pct": 0.11921083,
+            "agreement_pp": 0.81611267,
+            "joint_pp": 0.27337046
+          },
+          "joint_range_pp": [
+            0.27039218,
+            0.27748253
+          ],
+          "positive_joint": 16
+        },
+        "Confirmed": {
+          "mean": {
+            "interrupted_pct": 0.11925095,
+            "agreement_pp": 0.81842659,
+            "joint_pp": 0.27266085
+          },
+          "joint_range_pp": [
+            0.26915157,
+            0.27544918
+          ],
+          "positive_joint": 16
+        }
+      }
+    },
+    "1000": {
+      "0": {
+        "Private": {
+          "mean": {
+            "interrupted_pct": 0.0,
+            "agreement_pp": 0.0,
+            "joint_pp": 0.0
+          },
+          "joint_range_pp": [
+            0.0,
+            0.0
+          ],
+          "positive_joint": 0
+        },
+        "Neighbours": {
+          "mean": {
+            "interrupted_pct": 0.09854261,
+            "agreement_pp": 0.66721612,
+            "joint_pp": 0.2055946
+          },
+          "joint_range_pp": [
+            0.2055946,
+            0.2055946
+          ],
+          "positive_joint": 1
+        },
+        "Reports": {
+          "mean": {
+            "interrupted_pct": 0.08566314,
+            "agreement_pp": 0.73748995,
+            "joint_pp": 0.25572419
+          },
+          "joint_range_pp": [
+            0.25572419,
+            0.25572419
+          ],
+          "positive_joint": 1
+        },
+        "Memory": {
+          "mean": {
+            "interrupted_pct": 0.1118709,
+            "agreement_pp": 0.81224036,
+            "joint_pp": 0.27105141
+          },
+          "joint_range_pp": [
+            0.27105141,
+            0.27105141
+          ],
+          "positive_joint": 1
+        },
+        "Confirmed": {
+          "mean": {
+            "interrupted_pct": 0.11305093,
+            "agreement_pp": 0.81973772,
+            "joint_pp": 0.2716667
+          },
+          "joint_range_pp": [
+            0.2716667,
+            0.2716667
+          ],
+          "positive_joint": 1
+        }
+      },
+      "1": {
+        "Private": {
+          "mean": {
+            "interrupted_pct": 0.0,
+            "agreement_pp": 0.0,
+            "joint_pp": 0.0
+          },
+          "joint_range_pp": [
+            0.0,
+            0.0
+          ],
+          "positive_joint": 0
+        },
+        "Neighbours": {
+          "mean": {
+            "interrupted_pct": 0.07782987,
+            "agreement_pp": 0.6622662,
+            "joint_pp": 0.204478
+          },
+          "joint_range_pp": [
+            0.204478,
+            0.204478
+          ],
+          "positive_joint": 1
+        },
+        "Reports": {
+          "mean": {
+            "interrupted_pct": 0.07134405,
+            "agreement_pp": 0.74512534,
+            "joint_pp": 0.25751664
+          },
+          "joint_range_pp": [
+            0.25751664,
+            0.25751664
+          ],
+          "positive_joint": 1
+        },
+        "Memory": {
+          "mean": {
+            "interrupted_pct": 0.12489953,
+            "agreement_pp": 0.82081199,
+            "joint_pp": 0.27163895
+          },
+          "joint_range_pp": [
+            0.27163895,
+            0.27163895
+          ],
+          "positive_joint": 1
+        },
+        "Confirmed": {
+          "mean": {
+            "interrupted_pct": 0.11779973,
+            "agreement_pp": 0.81666134,
+            "joint_pp": 0.27199135
+          },
+          "joint_range_pp": [
+            0.27199135,
+            0.27199135
+          ],
+          "positive_joint": 1
+        }
+      }
+    }
+  }
+}
