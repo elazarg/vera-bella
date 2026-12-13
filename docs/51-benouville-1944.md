@@ -249,6 +249,62 @@ arrival at a time; as first written they fought from t = 0); the wire round the 
 broken for 6 m where glider 91's nose lay ("nose in the wire", [FOW] p. 35). Nothing else: no band,
 number, order or rule. The second and third columns (§7) measure the fixed file.
 
+### 6.1 Restated with the reader's new keys (E18, 13 December): measured, NOT landed
+
+What K6's reader (docs/11 §2.6-§2.7, §7) lets the file say, from the record and not from a band:
+the canal as `[[map.water]]` 3.0 m deep (the OSM ring, 82 points, clipped to the window; D: no
+depth reached, any depth over 1.5 m refuses a man) with a `[[map.bridge]]` from `bridge_e` to
+`bridge_w`, 6 m wide (D), in place of the 3.2 m trough in `height` and the 13 "unclimbable wall in
+the bed" pieces; glider 92's and 93's loads (24 and 14 Pln, RE 92, RE 93) `arrive_s = 60` and `90`
+([WD]: "a minute after 25", "1/2 minute later") in place of a `halt` before their timed orders;
+17 Pln `arrive_s = 900` (the file's own 00:31, the early end of the record's ~00:30-01:00) in place
+of the halt at the edge, and 30 m further in (its column's tail stood up to ~30 m east of the map:
+check-pack's warning, 7 men); the three H39s `arrive_s = 3540, 3546, 3552` (the file's 01:15, the
+early end of [WD]'s "within an hour") in place of the halt with fire held. Lines: 149 removed, 39
+added (the file says less: the canal in 21 lines instead of 105 and a formula).
+
+Measured at 364e581 (staged packs; `validate --only`, one seed a job, seeds 1-4; jobs 7999-8002
+before, 8259-8262 after, 8690-8693 the variant below):
+
+| Band | Range | before | restated | restated, H39s held as before |
+|---|---|---|---|---|
+| bridge held at 02:30 | 0.7-1.0 | 0.00 | 0.00 | 0.00 |
+| s to the west end held | 300-900 | 1,809 (1 seed of 4) | none of 4 | none of 4 |
+| s to the first German shot | 10-120 | 3.2 | 8.4 | 8.4 |
+| British killed | 0-3 | 37.0 | 51.8 | 52.2 |
+| British killed + wounded | 3-12 | 48.5 | 76.8 | 72.8 |
+| the same per man | 0.03-0.11 | 0.45 | 0.72 | 0.68 |
+| leaders hit in 900 s | 2-4 | 0.25 | 0.50 | 0.50 |
+| prisoners | 1-15 | 3.0 ok | 2.5 ok | 2.25 ok |
+| vehicles knocked out | 0.7-1.5 | 0.00 | 0.00 | 0.00 |
+| German killed + wounded | 3-20 | 14.5 ok | 15.5 ok | 15.25 ok |
+| **met (of 12 readable)** | | **2** | **2** | **3** (24 Pln leaderless still reaches its objective, 2 runs) |
+
+**Seed 1 traced (replays to 1,800 s)**: no British man reaches the west bank in either file; the
+furthest gets to the middle of the deck (before at 1,795 s, restated at 1,223 s). This is the
+movement fault agent I8 traced on HEAD's file (2 and 3 Sections alternating "my half rushes" and
+"covering" every 4 s without moving, the objective across the canal): I10's. Nobody is ever in the
+water off the deck.
+
+**Cost**: the restated file costs 7 times as much (a seed of 8,040 s: 1,100-1,430 s of wall time
+against 164 s; 600 s of seed 1: 430-500 s against 18). Found by halves (600 s of seed 1 each):
+water and bridge alone 20 simulated s per wall s (before: 33); the men's arrivals alone with the
+H39s held as before 34; the H39s' `arrive_s` alone 1.3. **Platforms waiting to arrive make the
+run 25 times dearer** while they wait (rb-sim kernel `arrival`, rb-core `arrival`: K6's, now K7's
+area). Thinning the canal's ring to 22 points changes nothing (1.2 against 1.4).
+
+**Why not landed**: by the record's own measure the restated file is worse: the one seed of four
+that held the west end no longer does, and the British lose half as many men again (K+W 48.5 ->
+73-77), with or without the H39s' arrival. The ground is the record's (deep water, one bridge),
+so the fault is in how the men meet it, not in the file: suspects, for their owners, are the men
+crowding at the 6 m gap of the deck (docs/29 §9, K6's drill: 4 of 12 across by 1,500 s; K7) and
+I8's movement fault (I10), which keeps them on the east bank under the two MG 42 longer. The
+frozen file stays at HEAD; the restated one is kept for I10 and K7 at
+`~/.cache/rb-agents/E18/benouville-canal-bridge.restated.toml`. Land it when I10's repair is in and
+a rerun of these columns shows the crossing no worse than before; keep the H39s' halt until
+platforms waiting to arrive cost what men do. `tools/gen/1944-benouville/gen.py` still writes the
+trough.
+
 ## 7. Handed to the owners of the mechanisms (each with this scenario as a held-out test)
 
 - **O2 (senses)**: by moonlight (`light = "moon"`) a sentry standing on the bridge sees men lying by a

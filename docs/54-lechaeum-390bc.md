@@ -365,3 +365,53 @@ is run only for its last 600 m: it arrives on the cue 600 m short of the hill on
 ([1884, 2736]), "coming against them" (where it was when the mora first saw it is not recorded, D);
 then the break and 300 s of flight. `[[run_limit]]` 1,500 s. Under N4's rule the start distance sets
 only how long the javelins work before the line is close (the rule counts no enemy beyond 30 m).
+
+### 11.3 The first result (held out; 4 seeds, staged pack at c1f99b0, binary 364e581)
+
+`validate --only lechaeum-hill`, one seed a job (jobs 8631-8634, 1,210-1,320 s of wall time each on
+one cpu of the pool: about 21 CPU-minutes a seed); seed 1 traced (`run --log`, job 8322) and
+replayed (job 8646, 1 Hz).
+
+| # | Band | Range | Grade | Model (4 seeds) | |
+|---|---|---|---|---|---|
+| H1 | the mora breaks | 0.7-1.0 | A | 0.00 | miss |
+| H2 | killed in the final flight | 100-150 | D | 0 (no flight) | miss |
+| H3 | attackers killed per man | 0-0.02 | A/D | 0.00 | met (trivially: nobody reaches them) |
+| H4 | share of the dead killed by hand | 0-0.3 | D | 0.00 (137 killed in all, none by hand) | met (trivially: no contact) |
+
+**What happens (seed 1).** The chain throws from 1.5 s; the mora marches for the hill and loses
+about 35 killed and 30 more incapacitated a run to the javelins (137 killed in 4 runs; 4-5 javelins
+a hit). Under N4's rule the body does not break as a whole, but men of its near files do: 126
+"Shaken -> Broken" in the first 3 minutes, mostly the first lochos (the drive from friends fleeing
+round them, which N4's rule keeps), 29 % of the mora ever routed; they drift back south along the
+way they came. The cue is met at 283 s (216 men within 150 m of A). **Callias' line arrives and,
+within the same second, its leader orders the retreat** ("culminate: orders the retreat (enemy on
+his flank or rear)", the word `retire`, 32): 83 Lacedaemonians, most of them broken or shaken
+men who left the mora, are within 180 m of the line's centre and level with it (`flank_m` 180,
+`flank_n` 3). The line goes back 150 m (`retire_m`) and stands there to the end. Nothing can close
+with the mora, so by N4's rule it never breaks; the run ends at the time limit with the mora on and
+about the hill.
+
+**Each miss, its cause in one sentence, and the owner's area.**
+- H1, H2: the attacking body's culmination reads the enemy's broken men and stragglers within
+  180 m as an enemy on its flank and retires the moment it is on the field, so the threat the
+  record names as the cause of the break never comes on: N3/N5 (docs/41 culmination: the flank
+  test should count what can close, a formed or advancing enemy, as N4's rule already does for the
+  break; a routed or wounded man walking away is not a flank threat). Not a fault of the file: had
+  the line walked from C it would have met the same men between C and the hill.
+- (Seen, not a band) the near files of the mora still break singly under the javelins through the
+  contagion of friends fleeing round them, which N4's rule keeps: N3/N5.
+- The sallies (docs/54 §2.1): built by N5 (`[close_order.sally]`, off) and not recommended yet
+  (docs/41 §15.6 item 4); this slice runs without them, so it cannot show the mora answering the
+  javelins, the drift north by sallies (here a plain `move`), the dead of the returning sallies, or
+  the "fewer and fainter of heart" by which the record brings the mora to the hill. Lechaeum-mora's
+  bands #6-#9 stay unreadable; none of this slice's bands is a sally band, but H1 and H2 depend on
+  the mora reaching the hill in the state the sallies left it in.
+- Not sayable, so not tested: the boats off the hill, the cavalry, leaving the field by the sea
+  ("some of them plunged into the sea"): docs/11 §7.
+
+**What the kit did.** The cue and the arrival did what the record says (Callias is on the field
+from the moment the mora is on the hill, and not before: 0 of his men are perceived or decide
+before 283 s); the sea refusing men was never reached (nobody fled). The slice states 9 claims in
+130 lines, the ground copied from lechaeum-mora. **The scenario stays `wip`**: an Athenian line
+that retires from stragglers is not plausible behaviour.
