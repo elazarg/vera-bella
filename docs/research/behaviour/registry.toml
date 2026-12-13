@@ -1,0 +1,137 @@
+# A binding links a research question to existing declarations. It does not
+# turn the evidence about an endpoint into estimates of those constants.
+[sources]
+bode = "https://doi.org/10.1371/journal.pone.0121227"
+shils = "../../42-source-sheets.md#20-a-position-that-gives-itself-up"
+handover = "../../42-source-sheets.md#21-command-passing-on-in-action"
+halts = "../../42-source-sheets.md#6-when-attacks-stop"
+costa = "https://www.nber.org/papers/w8627"
+reflection = "https://users.econ.umn.edu/~holmes/class/2003f8601/papers/manksi_reflection.pdf"
+diary = "../duty/README.md"
+thyrea = "../thyrea/audit.json"
+nerve = "../../10-nerve.md"
+formation = "../../41-nerve.md"
+
+[studies.bode2015]
+fit = "results.json"
+context = "Bode 2015, 12 participants, two instruction and placement bundles"
+processes = ["start", "group_timing"]
+source = "bode"
+people_per_session = 12
+archive_sha256 = "cc46f7b887436ad91cc1ced83a7ee92d540da8c40bf8673ca2f920ea0d1d5fb8"
+
+[process.start]
+level = "person"
+exposure = "One instructed participant per session before first movement"
+endpoint = "Time to first measured movement"
+clock = "seconds from helper onset proxy"
+context = "Bode 2015, 12 participants, two instruction and placement bundles"
+evidence = ["bode"]
+use = "within-study prediction"
+study = "bode2015"
+limit = "No direct measure of intent, order receipt or distress"
+
+[process.group_timing]
+level = "group"
+exposure = "One session of 12, blocked with its paired session"
+endpoint = "Distribution of the cumulative count moving by time"
+clock = "seconds from helper onset proxy"
+context = "Bode 2015, 12 participants, two instruction and placement bundles"
+evidence = ["bode", "reflection"]
+use = "within-study prediction"
+study = "bode2015"
+limit = "Joint timing alone cannot distinguish peer influence from a shared cue"
+
+[process.distress]
+level = "person"
+exposure = "Person-time in each prior state before escalation or competing exit"
+endpoint = "First observable interruption and return to assigned activity"
+clock = "seconds since state entry"
+context = "Historical simulation"
+evidence = ["nerve"]
+use = "model diagnostic"
+bindings = ["PIN_ON", "PIN_OFF", "SHAKEN_ON", "SHAKEN_OFF", "PIN_FATIGUE_K", "FALLBACK_ON", "FALLBACK_OFF"]
+limit = "The internal state labels cannot validate their own thresholds"
+
+[process.recovery]
+level = "person"
+exposure = "Time following an observed interruption while follow-up is available"
+endpoint = "Resumption, repeated interruption, reassignment or end of observation"
+clock = "elapsed seconds, censor at last observation"
+context = "Historical simulation"
+evidence = ["nerve", "formation"]
+use = "model diagnostic"
+bindings = ["STRESS_QUIET_RATE", "STRESS_RELIEF_RATE", "STRESS_LEADER_RATE", "RALLY_SHAKEN_OFF", "ROUT_OFF"]
+limit = "Recovery requires follow-up beyond the first interruption"
+
+[process.peer]
+level = "person-in-group"
+exposure = "Member-time with known roster, earlier peer state and shared circumstances"
+endpoint = "Changes in individual participation conditional on prior group history"
+clock = "lagged seconds within episode"
+context = "Historical simulation"
+evidence = ["costa", "shils", "reflection", "nerve"]
+use = "structure only"
+bindings = ["ROUT_ON", "ROUT_DRIVE_MIN", "ROUT_K_FLIGHT", "ROUT_K_GREEN", "ROUT_K_LEADER", "CO_FLIGHT_RATE"]
+limit = "Long-term service records cannot set a short-term contagion coefficient"
+
+[process.communication]
+level = "message"
+exposure = "Each issue and intended recipient, including missing acknowledgements"
+endpoint = "Receipt, acknowledgement, adoption, first related action"
+clock = "elapsed time from issue and from receipt, recorded separately"
+context = "Historical simulation"
+evidence = ["handover", "thyrea"]
+use = "structure only"
+limit = "A timestamp for issue cannot supply either receipt or compliance"
+
+[process.authority]
+level = "group"
+exposure = "Group-time under the prior directive, including uneventful intervals"
+endpoint = "A new collective decision, cancellation, renewal or supersession"
+clock = "time since directive"
+context = "Historical simulation"
+evidence = ["halts", "formation", "thyrea"]
+use = "structure only"
+declarations = ["halt_share", "recoil_share", "rally_s", "max_pushes", "flank_n", "spent", "retire_m"]
+limit = "No common decision threshold is estimated from the cases. A final state is itself a model choice"
+
+[process.handover]
+level = "organization"
+exposure = "Vacancy episodes with known prior delegation and communication history"
+endpoint = "Vacancy learned, successor assumes responsibility, first renewed instruction"
+clock = "intervals from vacancy and from awareness"
+context = "Historical simulation"
+evidence = ["handover"]
+use = "structure only"
+limit = "A prescription for succession does not measure actual delay or non-occurrence"
+
+[process.participation]
+level = "person-in-group"
+exposure = "Individuals still participating, grouped by episode"
+endpoint = "Individual cessation, collective agreement, authorized cessation or unresolved loss of contact"
+clock = "time since last observed participation"
+context = "Historical simulation"
+evidence = ["shils", "thyrea"]
+use = "structure only"
+limit = "Interviews conditional on capture lack the population at risk. Shared decisions count once"
+
+[process.service_history]
+level = "organization"
+exposure = "Person-days on a known roster under observation"
+endpoint = "Recorded absence, return or loss to follow-up"
+clock = "calendar days"
+context = "Union Army service records"
+evidence = ["costa"]
+use = "structure only"
+limit = "Administrative absence differs from immediate individual withdrawal"
+
+[process.workload]
+level = "group"
+exposure = "Complete crew calendar with positive, negative and unresolved intervals"
+endpoint = "Any documented patient handling during the interval"
+clock = "calendar days"
+context = "December 1914 ambulance train"
+evidence = ["diary"]
+use = "observation only"
+limit = "Silence is missing. No inference about crew willingness or individual fatigue"

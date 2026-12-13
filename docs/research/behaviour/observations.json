@@ -1,0 +1,103 @@
+{
+  "historical_calendar": {
+    "counts": {
+      "unknown": 7,
+      "positive": 19,
+      "negative": 5
+    },
+    "possible_positive_days": [
+      19,
+      26
+    ]
+  },
+  "simulated_traces": [
+    {
+      "scenario": "thyrea",
+      "seconds": 240.0,
+      "sha256": "77865cf04803b40990c9f1ab19d45db53a6db61379c34fe049d33d4b18edcd7a",
+      "messages": 3,
+      "distinct_explicit_order_ids": 0,
+      "addressed_receipt_pairs": 892,
+      "distinct_recipients": 594,
+      "message_linked_adoption_pairs": 0,
+      "linked_receipt_adoption_pairs": 0
+    },
+    {
+      "scenario": "drill-casualty-transfer",
+      "seconds": 33.0,
+      "sha256": "0f33ec119e14f2db55123d069293357e6b302e95e9b097a847ae89c98eba604d",
+      "messages": 0,
+      "distinct_explicit_order_ids": 0,
+      "addressed_receipt_pairs": 0,
+      "distinct_recipients": 0,
+      "message_linked_adoption_pairs": 0,
+      "linked_receipt_adoption_pairs": 0
+    },
+    {
+      "scenario": "flers-d1-1916",
+      "seconds": 90.0,
+      "sha256": "57dfc6e291f9f3853f8e7e3dc50f15ad373d9133c4e5d70c98363b1ae4a5a9ff",
+      "messages": 45,
+      "distinct_explicit_order_ids": 6,
+      "addressed_receipt_pairs": 176,
+      "distinct_recipients": 63,
+      "message_linked_adoption_pairs": 46,
+      "linked_receipt_adoption_pairs": 46
+    },
+    {
+      "scenario": "flers-d1-notank-1916",
+      "seconds": 90.0,
+      "sha256": "32cbe94e793cca02a89a1bbefb29b8c33f18da8b7f0e0af92740dddbf02849b4",
+      "messages": 31,
+      "distinct_explicit_order_ids": 6,
+      "addressed_receipt_pairs": 100,
+      "distinct_recipients": 48,
+      "message_linked_adoption_pairs": 46,
+      "linked_receipt_adoption_pairs": 46
+    },
+    {
+      "scenario": "ridge-open",
+      "seconds": 90.0,
+      "sha256": "54ec796969f8848fca7a7a3d6df2e3d6f20b1f7687bd007d0e20c229d8e90c8d",
+      "messages": 0,
+      "distinct_explicit_order_ids": 0,
+      "addressed_receipt_pairs": 0,
+      "distinct_recipients": 0,
+      "message_linked_adoption_pairs": 0,
+      "linked_receipt_adoption_pairs": 0
+    },
+    {
+      "scenario": "ridge-outcrop",
+      "seconds": 90.0,
+      "sha256": "0a3a0a50b4218fbc6e8e6adfad94a0b2497f2cdf903e62adf3356172e6ef5591",
+      "messages": 0,
+      "distinct_explicit_order_ids": 0,
+      "addressed_receipt_pairs": 0,
+      "distinct_recipients": 0,
+      "message_linked_adoption_pairs": 0,
+      "linked_receipt_adoption_pairs": 0
+    },
+    {
+      "scenario": "vedette-marsh-creek-1863-hold",
+      "seconds": 90.0,
+      "sha256": "1f96cd7fb5d85e126b54bd3b73ce9a6feffda731c276e5d2cce91f2c91ed4916",
+      "messages": 0,
+      "distinct_explicit_order_ids": 0,
+      "addressed_receipt_pairs": 0,
+      "distinct_recipients": 0,
+      "message_linked_adoption_pairs": 0,
+      "linked_receipt_adoption_pairs": 0
+    },
+    {
+      "scenario": "vedette-marsh-creek-1863",
+      "seconds": 90.0,
+      "sha256": "492cf2fe9bdb2a64bd9b71858a57494ec4112bcd0043aa7a1a4ed3c8eb77003b",
+      "messages": 1,
+      "distinct_explicit_order_ids": 0,
+      "addressed_receipt_pairs": 0,
+      "distinct_recipients": 0,
+      "message_linked_adoption_pairs": 0,
+      "linked_receipt_adoption_pairs": 0
+    }
+  ]
+}

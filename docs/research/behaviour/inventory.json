@@ -1,0 +1,1419 @@
+{
+  "commit": "d1f24a01339262e023d9aca9f559cbcdd5039544",
+  "compiled_grades": {
+    "D": 1,
+    "T": 17
+  },
+  "compiled_slots": 207,
+  "direct_collective": {
+    "data/eras/classical/doctrine/hoplite.toml#hoplite": {
+      "flank_n": [
+        3.0,
+        "D",
+        "1"
+      ],
+      "halt_share": [
+        0.25,
+        "D",
+        "fraction"
+      ],
+      "max_pushes": [
+        3.0,
+        "D",
+        "1"
+      ],
+      "rally_s": [
+        300.0,
+        "D",
+        "s"
+      ],
+      "recoil_share": [
+        0.5,
+        "D",
+        "fraction"
+      ],
+      "retire_m": [
+        150.0,
+        "D",
+        "m"
+      ],
+      "spent": [
+        0.26,
+        "B",
+        "fraction"
+      ]
+    },
+    "data/eras/napoleonic/doctrine/british.toml#napoleonic": {
+      "flank_n": [
+        3.0,
+        "D",
+        "1"
+      ],
+      "halt_share": [
+        0.25,
+        "D",
+        "fraction"
+      ],
+      "max_pushes": [
+        3.0,
+        "D",
+        "1"
+      ],
+      "rally_s": [
+        300.0,
+        "D",
+        "s"
+      ],
+      "recoil_share": [
+        0.5,
+        "D",
+        "fraction"
+      ],
+      "retire_m": [
+        150.0,
+        "D",
+        "m"
+      ],
+      "spent": [
+        0.26,
+        "B",
+        "fraction"
+      ]
+    }
+  },
+  "fields": [
+    "value",
+    "grade",
+    "unit",
+    "origin (pack table only)"
+  ],
+  "pack_count": 12,
+  "packs": {
+    "1415": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.9,
+        "T",
+        "1",
+        "classical"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "1863": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.75,
+        "T",
+        "1",
+        "1863"
+      ],
+      "FALLBACK_ON": [
+        0.9,
+        "T",
+        "1",
+        "1863"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.9,
+        "T",
+        "1",
+        "napoleonic"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "1879": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.75,
+        "T",
+        "1",
+        "1863"
+      ],
+      "FALLBACK_ON": [
+        0.9,
+        "T",
+        "1",
+        "1863"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.9,
+        "T",
+        "1",
+        "napoleonic"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "1916": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.95,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "1940": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.95,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "1943-pacific": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.95,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "1944": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.95,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "1973": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.95,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "1982": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.95,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "1991": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.95,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "classical": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.9,
+        "T",
+        "1",
+        "classical"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    },
+    "napoleonic": {
+      "CO_FLIGHT_RATE": [
+        0.15,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "FALLBACK_OFF": [
+        0.68,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "FALLBACK_ON": [
+        0.8,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_FATIGUE_K": [
+        0.5,
+        "D",
+        "1",
+        "compiled"
+      ],
+      "PIN_OFF": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "PIN_ON": [
+        1.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "RALLY_SHAKEN_OFF": [
+        0.1,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_DRIVE_MIN": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_FLIGHT": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_GREEN": [
+        0.5,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_K_LEADER": [
+        0.25,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_OFF": [
+        0.3,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "ROUT_ON": [
+        0.9,
+        "T",
+        "1",
+        "napoleonic"
+      ],
+      "SHAKEN_OFF": [
+        0.45,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "SHAKEN_ON": [
+        0.6,
+        "T",
+        "1",
+        "compiled"
+      ],
+      "STRESS_LEADER_RATE": [
+        0.003,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_QUIET_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ],
+      "STRESS_RELIEF_RATE": [
+        0.002,
+        "T",
+        "1/s",
+        "compiled"
+      ]
+    }
+  },
+  "registered": 18,
+  "varying": [
+    "FALLBACK_OFF",
+    "FALLBACK_ON",
+    "ROUT_ON"
+  ]
+}

@@ -2,6 +2,11 @@
 
 ## New evidence
 
+* [Individual and collective behaviour](behaviour/README.md). A register of
+  11 processes separates observation from decision and recovery. A paired
+  study of 108 participants tests whether joint timing adds predictive
+  value after accounting for context. [Frozen protocol](behaviour/protocol.md).
+
 * [Context and transfer](context/README.md) and [interactive sample design](context/report.html).
   Nineteen families span six periods and eight theatres. No pair of periods
   shares two theatres. The movement audit uncovered a missing ground
