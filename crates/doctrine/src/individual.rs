@@ -312,6 +312,11 @@ pub struct Individual {
     pub(crate) noted: Vec<Order>,
     /// He has given his post the word to give itself up (`post_gives_up`).
     pub(crate) gave_post_word: bool,
+    /// Launcher against a work (`launcher_on_work`): the contact aimed at and since when, the
+    /// last time a work target was held, and whether he took the launcher up for it.
+    work_aim: Option<(ContactKey, Time)>,
+    work_held_at: Time,
+    took_launcher: bool,
     order_task: Option<Task>,
     /// Whistle codes heard, with time.
     pub(crate) codes: Vec<(u8, Time)>,
@@ -449,6 +454,9 @@ impl Individual {
             held: Vec::new(),
             noted: Vec::new(),
             gave_post_word: false,
+            work_aim: None,
+            work_held_at: f64::NEG_INFINITY,
+            took_launcher: false,
             order_task: None,
             codes: Vec::new(),
             seen: VecDeque::new(),
@@ -2710,6 +2718,81 @@ impl Individual {
     /// Winters' account; one witness, grade D) and others left the trench for the manor. No
     /// rate is set: the decision follows from the state; how often it comes about is an
     /// outcome, checked against the Brécourt band, not fitted to it.
+    /// Launchers against works (docs/31 §10.5; switch I6_LAUNCHER_WORKS, read by the caller). A man with a light
+    /// anti-armour or HE launcher (class AntiTank, fired from the shoulder: not a placed charge)
+    /// fires it at an enemy he sees firing from a field work (a trench or pit: an excavation on
+    /// the map) within the launcher's range against a point target (its `battle_zero_m`) and
+    /// beyond WORK_MIN_M, while his own position is under fire and no enemy armour is believed
+    /// about (the launcher is kept for vehicles when there are any). The manuals give the
+    /// rocket launcher and its successors works as a second role: FM 23-30 (1944), the 2.36-inch
+    /// rocket launcher's use against pillboxes, emplacements and buildings; the British 66 mm
+    /// and 84 mm against bunkers and sangars (grade C: the wording to be quoted from the page;
+    /// docs/31 §10.5). The round goes through the ordinary fire path, and its warhead bursts
+    /// where it ends (the kernel's `he_burst`): what that does to men behind the cover it
+    /// strikes is rb-effects', not this rule's. He takes the launcher up, aims for the
+    /// anti-tank aim time, fires one round, and puts it away again (back to his own weapon)
+    /// when it is spent or no such target has been held for WORK_LET_GO_S.
+    pub(crate) fn launcher_on_work(&mut self, obs: &Observation, sit: &Sit, aim_s: f64) -> Option<(Vec<Act>, &'static str)> {
+        const WORK_MIN_M: f64 = 15.0; // backblast and arming distance of the shoulder rockets (D)
+        const WORK_LET_GO_S: f64 = 20.0; // (D)
+        const PLACED_M: f64 = 5.0;
+        let me = obs.me;
+        let t = obs.t;
+        let in_hand = me.weapon == Some(WeaponClass::AntiTank) && me.weapon_range_m > PLACED_M;
+        let slung = me.second == Some(WeaponClass::AntiTank) && me.second_rounds > 0 && me.second_range_m > PLACED_M;
+        let free = me.busy == Busy::Free;
+        let rounds = if in_hand { me.loaded + me.spare } else if slung { me.second_rounds } else { 0 };
+        // put it away again: spent, or no target held for a while (only one he took up himself)
+        if in_hand && self.took_launcher && me.second.is_some_and(|c| c != WeaponClass::AntiTank) && (rounds == 0 || t - self.work_held_at > WORK_LET_GO_S) {
+            if !free {
+                return Some((vec![], "launcher: putting it away"));
+            }
+            self.took_launcher = false;
+            self.work_aim = None;
+            return Some((vec![Act::SwitchWeapon], "launcher: back to his own weapon"));
+        }
+        if rounds == 0 || !free || matches!(me.nerve, NerveState::Pinned | NerveState::FallingBack | NerveState::Broken) || !sit.fire_recent {
+            return None;
+        }
+        let armour = obs.belief.vehicles.iter().any(|v| v.side.is_some_and(|s| s != me.side) && !v.knocked_out && v.class.is_some_and(|k| k.armoured()) && t - v.last_seen < 60.0);
+        if armour {
+            return None;
+        }
+        let range = if in_hand { me.weapon_range_m } else { me.second_range_m };
+        let target = obs
+            .belief
+            .hostiles(me.side)
+            .filter(|c| !c.down && !c.heard_only && c.visible && t - c.last_fired <= 30.0)
+            .filter(|c| (WORK_MIN_M..=range).contains(&c.pos.dist(me.pos)) && in_cut(obs.map, c.pos))
+            .filter(|c| !self.friend_in_line(obs, c.pos))
+            .min_by(|a, b| a.pos.dist(me.pos).total_cmp(&b.pos.dist(me.pos)).then(a.key.0.cmp(&b.key.0)))
+            .map(|c| c.key)?;
+        self.work_held_at = t;
+        if !in_hand {
+            self.took_launcher = true;
+            self.work_aim = None;
+            return Some((vec![Act::SwitchWeapon], "launcher: taken up against the work"));
+        }
+        let mut acts = vec![];
+        if me.posture == Posture::Prone {
+            acts.push(Act::Posture(Posture::Kneeling));
+        }
+        let at = AimPoint::Contact(target);
+        match self.work_aim {
+            Some((k, since)) if k == target && me.aiming == Some(at) && t - since >= aim_s && me.loaded > 0 => {
+                acts.push(Act::Fire { at, rounds: 1 });
+                self.work_aim = None;
+                Some((acts, "launcher: fire at the work"))
+            }
+            Some((k, _)) if k == target && me.aiming == Some(at) => Some((acts, "launcher: aim at the work")),
+            _ => {
+                acts.push(Act::Aim(at));
+                self.work_aim = Some((target, t));
+                Some((acts, "launcher: aim at the work"))
+            }
+        }
+    }
+
     pub(crate) fn give_up(&mut self, obs: &Observation, sit: &Sit) -> bool {
         let me = obs.me;
         // His post's leader has given it up (`post_gives_up`): he follows the word unless he can

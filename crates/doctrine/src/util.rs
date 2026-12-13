@@ -25,23 +25,26 @@ switch!(I5_WITHDRAW, 1.0, "docs/31 §9.2: the company withdraws on N1's triggers
 switch!(I5_FLANK_SAFETY, 1.0, "docs/31 §9.3: an MG holds fire for friends within 3 deg out to 275 m beyond the target");
 switch!(I5_POST_GIVES_UP, 1.0, "docs/31 §9.4: a post gives itself up as a body on its leader's word");
 switch!(I5_ORDER_IN_FORCE, 1.0, "docs/31 §9.6: a timetabled or signalled order ranks from when it came into force");
+switch!(I6_LAUNCHER_WORKS, 0.0, "docs/31 §10.5: a light AT launcher fired at the field work holding his section (off until measured)");
 
 /// The overridable switches of rb-doctrine (to be re-exported for rb-sim's `apply_params`).
 pub fn tunables() -> Vec<&'static rb_core::data::Tunable> {
-    vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE]
+    vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS]
 }
 
 /// Is a switch on? For a measurement without a build, `RB_DOCTRINE_OFF=NAME,NAME` (read once
-/// per process) turns the named switches off; such runs are not to be cached (`--no-cache`, or
+/// per process) turns the named switches off, `RB_DOCTRINE_ON` on; such runs are not to be cached (`--no-cache`, or
 /// `--pack`, which rbq never caches).
 #[inline]
 pub(crate) fn on(s: &rb_core::data::Tunable) -> bool {
     static ENV: std::sync::Once = std::sync::Once::new();
     ENV.call_once(|| {
-        if let Ok(v) = std::env::var("RB_DOCTRINE_OFF") {
-            for t in tunables() {
-                if v.split(',').any(|n| n.trim() == t.name) {
-                    t.set(0.0);
+        for (var, to) in [("RB_DOCTRINE_OFF", 0.0), ("RB_DOCTRINE_ON", 1.0)] {
+            if let Ok(v) = std::env::var(var) {
+                for t in tunables() {
+                    if v.split(',').any(|n| n.trim() == t.name) {
+                        t.set(to);
+                    }
                 }
             }
         }

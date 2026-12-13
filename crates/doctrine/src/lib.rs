@@ -347,6 +347,11 @@ impl Controller for Soldier {
             self.log.note(obs.t, "close assault: giving up");
             return vec![Act::Surrender];
         }
+        // a light launcher at the work holding him (Individual::launcher_on_work, docs/31 §10.5)
+        if let Some((acts, why)) = util::on(&util::I6_LAUNCHER_WORKS).then(|| self.individual.launcher_on_work(obs, &sit, self.doc.anti_tank.at_aim_s)).flatten() {
+            self.log.note(obs.t, why);
+            return acts;
+        }
         let mut plan = util::Plan::default();
         self.individual.acknowledge(obs, &sit, &mut plan);
         let b = obs.billet;

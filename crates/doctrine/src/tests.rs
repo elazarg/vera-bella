@@ -1861,3 +1861,57 @@ fn post_leader_gives_the_post_up_and_his_men_follow_the_word() {
     let acts = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
     assert!(acts.contains(&Act::Surrender), "{acts:?}");
 }
+
+/// Launchers against works (docs/31 §10.5): a rifleman with a slung shoulder launcher, under
+/// fire from an enemy he sees firing out of a trench 120 m off, takes the launcher up, aims and
+/// fires it at him; not at a man in the open, not with enemy armour about, not within 15 m, and
+/// he puts the spent launcher away for his rifle.
+#[test]
+fn launcher_is_fired_at_the_work_holding_him() {
+    let fx = trench_fx();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut me = me_at(12, V2::new(500.0, 380.0), Some(WeaponClass::Rifle));
+    me.second = Some(WeaponClass::AntiTank);
+    me.second_rounds = 1;
+    me.second_range_m = 200.0;
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Assault { obj: V2::new(500.0, 500.0) }, Trigger::Now));
+    belief.contacts.push(enemy(7, V2::new(500.0, 500.0), 10.0, true, true));
+    belief.under_fire_at = Some(9.0);
+    let run = |ind: &mut Individual, me: &SelfView, belief: &Belief, t: f64| {
+        let obs = Observation { t, me, percepts: &[], inbox: &[], belief, billet: &billet, map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        ind.launcher_on_work(&obs, &sit, 2.0)
+    };
+    let mut ind = Individual::new(Billet::Rifleman, us());
+    let (acts, _) = run(&mut ind, &me, &belief, 10.0).expect("takes the launcher up");
+    assert_eq!(acts, vec![Act::SwitchWeapon]);
+    // launcher in hand: aim, then fire after the aim time
+    me.weapon = Some(WeaponClass::AntiTank);
+    me.second = Some(WeaponClass::Rifle);
+    me.loaded = 1;
+    me.spare = 0;
+    me.weapon_range_m = 200.0;
+    me.second_range_m = 300.0;
+    let (acts, _) = run(&mut ind, &me, &belief, 10.5).expect("aims");
+    assert!(acts.contains(&Act::Aim(AimPoint::Contact(ContactKey(7)))), "{acts:?}");
+    me.aiming = Some(AimPoint::Contact(ContactKey(7)));
+    let (acts, _) = run(&mut ind, &me, &belief, 13.0).expect("fires");
+    assert!(acts.contains(&Act::Fire { at: AimPoint::Contact(ContactKey(7)), rounds: 1 }), "{acts:?}");
+    // spent: the rifle back in hand
+    me.loaded = 0;
+    let (acts, _) = run(&mut ind, &me, &belief, 14.0).expect("puts it away");
+    assert_eq!(acts, vec![Act::SwitchWeapon]);
+    // an enemy in the open, or one within 15 m, is not a work target
+    let mut me2 = me_at(12, V2::new(500.0, 380.0), Some(WeaponClass::Rifle));
+    me2.second = Some(WeaponClass::AntiTank);
+    me2.second_rounds = 1;
+    me2.second_range_m = 200.0;
+    let mut open = belief.clone();
+    open.contacts = vec![enemy(8, V2::new(500.0, 450.0), 10.0, true, true)];
+    assert!(run(&mut Individual::new(Billet::Rifleman, us()), &me2, &open, 10.0).is_none());
+    let mut close = belief.clone();
+    me2.pos = V2::new(500.0, 490.0);
+    close.contacts = vec![enemy(9, V2::new(505.0, 500.0), 10.0, true, true)];
+    assert!(run(&mut Individual::new(Billet::Rifleman, us()), &me2, &close, 10.0).is_none());
+}
