@@ -1,0 +1,204 @@
+# drill-surprise-night (O3, docs/37 §10): the training-field drill of readiness and of knowing the
+# enemy by night. A Soviet rifle section of ten in the open: two sentries at their posts, standing,
+# 30 m in front of eight men lying asleep in a line (no shelter: the drill is of the alarm, not of
+# cover); a Finnish squad of eight, briefed, assaults it from 330 m by full moonlight over flat open
+# ground. Nothing here is a battle: the numbers are the 1940 pack's and the senses' (light "moon":
+# a standing man seen to ~150 m, LIGHT_MOON, docs/37 §8). The readiness keys are read only while
+# the READINESS switch is on; with it off every man is at his post at t = 0 (the old behaviour).
+# Bands: data/eras/1940/validation.toml (written before the first run; docs/42 §30).
+name = "drill-surprise-night"
+order = 900
+status = "wip"
+title = "Drill: a sentry and a sleeping section by night"
+subtitle = "Training field · full moon"
+section = "drill"
+group = "Surprise"
+summary = "Two sentries and eight men asleep behind them; a squad assaults from 330 m by moonlight (docs/37 §10)"
+light = "moon"
+wind = [0, 0]
+
+[gallery]
+limit_s = 900
+seeds = 1
+
+[map]
+size_m = [400, 700]
+cell_m = 4
+relief = "open_field"
+height = "0"
+
+[[force]]
+label = "Soviet section"
+side = "ussr"
+name = "Section"
+echelon = "squad"
+formation = "line"
+at = [200, 500]
+facing = "south"
+order = { task = "defend", facing = "south" }
+readiness = "asleep"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [189.5, 500.0]
+posture = "prone"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [192.5, 500.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [195.5, 500.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [198.5, 500.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [201.5, 500.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [204.5, 500.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [207.5, 500.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [210.5, 500.0]
+posture = "prone"
+
+[[force.subunit]]
+name = "Sentries"
+echelon = "team"
+formation = "line"
+at = [200, 470]
+facing = "south"
+order = { task = "defend", facing = "south" }
+readiness = "posts"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [197.0, 470.0]
+posture = "standing"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Mosin M1891/30"
+spare = 60
+at = [203.0, 470.0]
+posture = "standing"
+
+[[force]]
+label = "Finnish squad"
+side = "finland"
+name = "Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 5
+at = [200, 140]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [200, 500] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Suomi KP/31"
+spare = 160
+grenades = 2
+at = [182.5, 140.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "M/28-30 rifle"
+spare = 60
+grenades = 2
+at = [187.5, 140.0]
+
+[[force.man]]
+role = "AutoRifleman"
+weapon = "Lahti-Saloranta M/26"
+spare = 160
+grenades = 2
+at = [192.5, 140.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M/28-30 rifle"
+spare = 60
+grenades = 2
+at = [197.5, 140.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M/28-30 rifle"
+spare = 60
+grenades = 2
+at = [202.5, 140.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M/28-30 rifle"
+spare = 60
+grenades = 2
+at = [207.5, 140.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M/28-30 rifle"
+spare = 60
+grenades = 2
+at = [212.5, 140.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M/28-30 rifle"
+spare = 60
+grenades = 2
+at = [217.5, 140.0]
+
+[outcome]
+kind = "attack"
+attacker = "finland"
+objective = [200, 500]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.3 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

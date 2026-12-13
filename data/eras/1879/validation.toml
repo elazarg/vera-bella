@@ -132,3 +132,20 @@ grade = "A"
 # quote = "\"Each time as the attack was repulsed by us, the Zulus close to us seemed to vanish in the bush, those some little distance off keeping up a fire all the time. Then, as if moved by a single impulse, they rose up in the bush as thick as possible rushing madly up to the wall\" ... \"A brief interval and the attack would be again made, and repulsed in the same manner. Over and over again this happened\""
 # why = "repeated recoil into cover and renewed rushes, no rout of the attacking force in the slice; share of runs in which the attacker breaks"
 role = "held_out"
+
+# ---------------------------------------------------------------- drill-open-ground-1879 (O3, docs/37 §10)
+# Band written before the first run, from docs/42 §30 and docs/45 (the training field: not held out).
+[[band]]
+scenario = "drill-open-ground-1879"
+metric = "event_value"
+event = "shot"
+side = "defender"
+stat = "first"
+label = "range at which the section opens fire on a regiment coming at it over open ground, m"
+lo = 320
+hi = 550
+source = "Blunt, Firing Regulations for Small Arms (1889) par. 787 (a line of men known as a line, its direction of march seen, to 1,000 yd: A); the 1879 pack's first_volley_m 549 m; Chard 1880 as in docs/45 (\"between five and six hundred yards\")"
+grade = "C"
+quote = "Blunt 1889: \"At 1,000 yards a line of men simply resembles a broad belt\" and its direction of march is seen"
+why = "the body is seen and known for the enemy long before the doctrine's range; fire should open at the doctrine's first volley (549 m) or a little inside it, not at the 150 m of a uniform's detail; metres"
+role = "held_out"

@@ -129,3 +129,35 @@ grade = "C"
 quote = "About 2300 the advance guard reached a ridge about four hundred yards from the Raate road, where they could see the enemy grouped around numerous campfires. ... overran the sentries posted about sixty yards from the roadway (p. 25)"
 why = "Derived: the Finns were unseen at 366 m and the first resistance was the sentry line ~55 m from the road, so first defensive fire inside ~150 m (metres, at night, no moon under canopy)."
 role = "held_out"
+
+# ---------------------------------------------------------------- drill-surprise-night (O3, docs/37 §10)
+# Bands written before the first run, from docs/42 §30 (the training field: not held out, not a battle).
+[[band]]
+scenario = "drill-surprise-night"
+metric = "event_value"
+event = "shot"
+side = "defender"
+stat = "first"
+label = "range of the first shot by the section (sentries included), m"
+lo = 0
+hi = 150
+source = "docs/42 §1.3 (a standing man by full moon 100-200 m, D) and §30 (the challenge at about 30 yd, FM 26-5 1940 par. 27j, A)"
+grade = "D"
+quote = "FM 26-5 (1940): \"when within about 30 paces will challenge sharply, 'HALT! who is there?'\""
+why = "a sentry sees a man by moonlight no farther than ~150 m and, unsure, challenges at ~30 yd; metres"
+role = "held_out"
+
+[[band]]
+scenario = "drill-surprise-night"
+metric = "event_time"
+event = "shot"
+side = "defender"
+since = "start"
+label = "seconds to the section's first shot"
+lo = 120
+hi = 600
+source = "the squad's walk of 330 m (1.0-1.5 m/s by night: docs/37 §4) to the edge of the moonlit sight (~150 m)"
+grade = "D"
+quote = ""
+why = "nobody can see the squad at 330 m by moonlight; the first shot comes when it is within the sentries' sight; seconds"
+role = "held_out"

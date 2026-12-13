@@ -1,0 +1,69 @@
+# drill-open-ground-1879 (O3, docs/37 §10): the training-field drill of knowing the enemy by day. One
+# section of B Company (the 1879 pack's formed `b_coy_section`, veteran, defending, facing south) on
+# flat open ground; the iNdluyengwe (the pack's `indluyengwe`, 600) comes at it at the run from 800 m
+# by day. No wall, no bush, no dead ground: what sets the range at which the section opens fire is
+# its doctrine's first volley (first_volley_m 549 m, the 1879 pack) and whether the men know the
+# body coming at them for the enemy (IDENT_RANGE 150 m by detail; IDENT_BY_FRONT: from the
+# enemy's side, none of their own believed there). Band: data/eras/1879/validation.toml (written
+# before the first run; docs/42 §30, docs/45).
+name = "drill-open-ground-1879"
+order = 900
+status = "wip"
+title = "Drill: a rush over open ground by day"
+subtitle = "Training field · 1879 · a section against a regiment at the run"
+section = "drill"
+group = "Surprise"
+summary = "A section of the 24th on open ground; 600 Zulu at the run from 800 m: at what range does it open fire? (docs/37 §10)"
+wind = [0, 0]
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [1000, 1200]
+cell_m = 4
+relief = "open_field"
+height = "0"
+
+[points]
+line = [500.0, 1000.0]
+start = [500.0, 150.0]
+
+[[force]]
+label = "B Coy, section"
+formed = "b_coy_section"
+at = "line"
+facing = "south"
+quality = "veteran"
+order = { task = "defend" }
+
+[[force]]
+label = "iNdluyengwe"
+formed = "indluyengwe"
+per_row = 4
+at = "start"
+facing = { toward = "line" }
+quality = "trained"
+order = { task = "assault", obj = "line" }
+
+[outcome]
+kind = "attack"
+attacker = "zulu"
+objective = "line"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 12, at_least = 8 }
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
