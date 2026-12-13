@@ -82,3 +82,22 @@ fn scripted_outcomes_and_deadlines_have_priority() {
     for t in [1., 400., 900., 959.] { assert_eq!(check(&mut sim, &sc, t), None); }
     assert_eq!(check(&mut sim, &sc, 960.), Some(Outcome::Withdrew));
 }
+
+#[test]
+fn delayed_health_events_veto_only_within_the_remaining_horizon() {
+    use rb_core::body::{Mechanism, Region, Wound};
+    let (mut sim, sc) = fixture();
+    sim.w.persons[0].body.wounds.push(Wound {
+        region: Region::ArmL, mechanism: Mechanism::Blunt, ais: 4, bleed_ml_s: 1.,
+        haemostasis: 0., inflicted_at: 0., energy_j: 0., dressed: false,
+    });
+    let initial = sim.w.persons[0].body.blood_ml;
+    let events = sim.w.log.events.len();
+    assert_eq!(check(&mut sim, &sc, 0.), None);
+    assert_eq!(check(&mut sim, &sc, 300.), None);
+    assert_eq!(sim.w.persons[0].body.blood_ml, initial);
+    assert_eq!(sim.w.log.events.len(), events);
+    assert!(!sim.w.persons[0].body.dead);
+    sim.w.t = 600.;
+    assert_eq!(end(&mut sim, &sc, 610.), Some(Outcome::Inactive));
+}

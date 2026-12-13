@@ -111,7 +111,7 @@ pub fn end(sim: &mut Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome
     };
     let (o, label, run_on_s) = match declared {
         Some(end) => end,
-        None if inactivity::settled(sim, sc) => (Outcome::Inactive, "inactive_after_contact".to_owned(), 0.0),
+        None if inactivity::settled(sim, sc, limit) => (Outcome::Inactive, "inactive_after_contact".to_owned(), 0.0),
         None => return None,
     };
     sim.end_met = Some(stats::EndMet { t: sim.w.t, label, outcome: o, run_on_s });

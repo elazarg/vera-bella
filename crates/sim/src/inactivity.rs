@@ -15,7 +15,7 @@ pub(crate) struct Watch {
     people: Vec<(V2, Posture, u8, bool, bool, bool)>,
 }
 
-pub(crate) fn settled(sim: &mut Sim, sc: &Scenario) -> bool {
+pub(crate) fn settled(sim: &mut Sim, sc: &Scenario, limit: f64) -> bool {
     let w = &sim.w;
     let q = &mut sim.quiet;
     if q.interventions || !matches!(sc.kind, Kind::Attack | Kind::Meeting)
@@ -55,5 +55,37 @@ pub(crate) fn settled(sim: &mut Sim, sc: &Scenario) -> bool {
         changed |= matches!(p.busy, Busy::Treating { .. }) || p.carrying.is_some();
     }
     if changed { q.since = Some(w.t); }
-    q.since.is_some_and(|t| w.t - t >= QUIET_S)
+    if !q.since.is_some_and(|t| w.t - t >= QUIET_S) { return false }
+    if pending_health_change(sim, limit) {
+        // Continue the real simulation. Avoid forecasting again every second.
+        sim.quiet.since = Some(w.t);
+        return false
+    }
+    true
+}
+
+/// A motionless person may still deteriorate. Only at a proposed cutoff,
+/// advance the existing physiology model in isolation on a private snapshot.
+/// Match the kernel's tick alignment and keyed random streams. Never commit
+/// projected state or events, even when the forecast vetoes a stop.
+fn pending_health_change(sim: &Sim, limit: f64) -> bool {
+    let w = &sim.w;
+    if !w.persons.iter().any(|p| !p.body.dead && p.body.is_wounded()) { return false }
+    let period = sim.periods.physiology;
+    let dt = w.dt * period as f64;
+    if !limit.is_finite() || !dt.is_finite() || dt <= 0. { return true }
+    let mut future = w.clone();
+    future.log.events.clear();
+    future.tick = w.tick.next_multiple_of(period);
+    // w.t is the time of the next kernel step.
+    future.t = w.t + (future.tick - w.tick) as f64 * w.dt;
+    while future.t < limit {
+        sim.models.body.physiology(&mut future, dt);
+        if !future.log.events.is_empty() || future.persons.iter().zip(&w.persons).any(|(p, initial)|
+            p.body.consciousness != initial.body.consciousness || p.body.dead != initial.body.dead
+                || p.is_casualty() != initial.is_casualty()) { return true }
+        future.tick += period;
+        future.t = w.t + (future.tick - w.tick) as f64 * w.dt;
+    }
+    false
 }
