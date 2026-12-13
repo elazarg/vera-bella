@@ -1,0 +1,116 @@
+{
+  "file": "little-round-top-1863-real-s1.g8e1513bf2445.json",
+  "scenario": "little-round-top-1863-real",
+  "title": "Little Round Top",
+  "subtitle": "Gettysburg · 2 July 1863 · 20th Maine and Alabama regiments",
+  "section": "history",
+  "group": "American Civil War",
+  "biome": "summer",
+  "description": "464 people at half strength on reconstructed terrain. One experimental run.",
+  "kind": "historical vignette",
+  "variant": "",
+  "seed": 1,
+  "flags": [],
+  "outcome": "TimeLimit",
+  "duration_s": 4800.0,
+  "sides": [
+    {
+      "name": "Army of the Potomac",
+      "strength": 174,
+      "killed": 16,
+      "incapacitated": 21,
+      "wounded": 25,
+      "broken": 0
+    },
+    {
+      "name": "Army of Northern Virginia",
+      "strength": 290,
+      "killed": 108,
+      "incapacitated": 126,
+      "wounded": 74,
+      "broken": 7
+    }
+  ],
+  "bytes": 24499043,
+  "build": "8e1513bf2445",
+  "pack": {
+    "id": "1863",
+    "hash": "1a5a8c4711498ab1"
+  },
+  "options": {
+    "scenario": "little-round-top-1863-real",
+    "seed": 1,
+    "time_limit_s": 4800,
+    "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+    },
+    "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+    },
+    "no_bar": false,
+    "no_mg": false,
+    "quality": [
+      {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      },
+      {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      }
+    ],
+    "variants": [],
+    "no_whistles": false,
+    "lod": true,
+    "umpire": null,
+    "hz": 1,
+    "no_legacy": true,
+    "thin_s": 5
+  },
+  "status": "wip",
+  "opening": {
+    "time_s": 198,
+    "x": 267,
+    "y": 302,
+    "rot": -0.4,
+    "markers": false,
+    "speed": 1,
+    "zoom": 13,
+    "label": "On the slope",
+    "chapters": [
+      {
+        "time_s": 212,
+        "follow": 446,
+        "rot": 0.45,
+        "markers": false,
+        "speed": 1,
+        "zoom": 57,
+        "label": "Walk to crawl"
+      },
+      {
+        "time_s": 625,
+        "x": 251,
+        "y": 256,
+        "rot": -0.45,
+        "markers": true,
+        "speed": 4,
+        "zoom": 5.2,
+        "label": "Withdrawal"
+      }
+    ]
+  }
+}
