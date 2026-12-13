@@ -1395,6 +1395,22 @@ half hours.
   Round Top validates 131 minutes, the coordinator's fingerprint 68, I6's 45): the order
   favours short jobs, and a job lost to a sleeping worker starts again from nothing. Not
   changed; the queue is at 34.
+- **17:52, the supply table on the 1944 panel: not to be switched on as it is** (the
+  coordinator; 1944 and the Pacific pack, four runs, `ba36380` against C2's candidate
+  `40bec04`; docs/panel/supply-off-ba36380.json, supply-on-40bec04.json). Bands met 22 -> 20
+  of 33, held-out 8 of 13 unchanged, fitted 14 -> 12. The infantry fights barely move
+  (Lanzerath, Brécourt, hedgerow), which is what C2 saw on two battles. **The tank battles
+  move a great deal**: Singling's US mediums lost 2.25 -> 6.00 of 7 (0-2), US men
+  incapacitated 8.75 -> 21.25 (5-20: ok -> miss), German losses 76 -> 42; Kommerscheidt's
+  median range of US rounds through German armour 277 m -> 72 m (183-274); Omaha's platoon
+  loss 4.25 -> 6.5 (0-6: ok -> miss). The likely cause, to be confirmed in a trace: the
+  rule's thresholds are counts of rounds (economy from 30, hold from 5 and then only within
+  50 m), read for every weapon: a tank or anti-tank gun starts a fight near or under 30
+  rounds of a nature and a launcher under 5, so the crews fire at half rate from the first
+  shot and the launchers hold their fire to 50 m. The sources (IDR 1911 ¶551) speak of a
+  rifleman's pouches. The rule needs its thresholds as shares of a weapon's own first load,
+  or to be the rifleman's alone; it stays off, and this goes to the next agent on fire
+  control with the rate of fire by order.
 
 **The plan for the remaining hours** (the log below says what happened):
 
