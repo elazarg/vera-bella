@@ -795,3 +795,16 @@ What remains, in order:
 6. **The lamp seen.** An active-IR lamp in use is a signature to any IR or intensifier viewer at
    `lamp_seen_m`; nothing reads it yet.
 7. §8.11 (knowing the enemy as the enemy): not started by O2.
+
+### 9.7 The vehicle continuation rule: behind a switch, off (O2)
+
+26cd825 also made a vehicle in view stay in view only while a sight still finds it (smoke, fog,
+the night edge). Its fingerprint against its parent (job 6914, seed 1, 300 s, 14 scenarios):
+identical on drill-tank-range, lanzerath, flers-d1-1916 (dawn, with tanks: the night edge does not
+bite there), raid-1916, omaha-dog-white, jungle-patrol-night and maida-1806; different on the seven
+with clouds (la-fiere, brecourt, valley-of-tears, drill-tank-he, drill-tank-dust, kommerscheidt,
+singling). Not measured on bands when O2's time ended, so it now sits behind the switch
+`VEHICLE_LOST_IN_OBSCURANT` (rb-senses params), **off**: the continuation is the old one again
+(acquisition through smoke, O1's, and the night edge stay on). To switch it on: the panel of
+1944/1916/1973 with it at 1 against 0 on one commit (~55 CPU-minutes a side). The smoke drill's
+screen result (§9.4) was taken with it on; with it off the drill should be re-run.

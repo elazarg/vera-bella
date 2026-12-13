@@ -218,9 +218,10 @@ impl Sim {
                             None => one(mag, ""),
                             Some(v) => v.iter().filter(|x| rb_core::geom::angle_diff(bearing, x.0).abs() <= x.1).filter_map(|x| one(x.2, x.3)).fold(None, |a: Option<f64>, m| Some(a.map_or(m, |a| a.max(m)))),
                         };
-                        // A vehicle in view stays in view while the terrain lets it and the air
-                        // and smoke still let a sight find it (as a man is lost behind smoke).
-                        if prev.is_some_and(|v| v.visible) && tr > 0.1 && scale.is_some() { visible = true; } else {
+                        // A vehicle in view stays in view while the terrain lets it (and, with
+                        // VEHICLE_LOST_IN_OBSCURANT on, while a sight still finds it through the air,
+                        // smoke and the night edge, as a man is lost behind smoke).
+                        if prev.is_some_and(|v| v.visible) && tr > 0.1 && (scale.is_some() || rb_senses::params::VEHICLE_LOST_IN_OBSCURANT.v() == 0.0) { visible = true; } else {
                             // What shows of it (docs/24 §9): a vehicle whose hull middle is hidden
                             // (hull down behind a crest, a berm or a wall) is found as a smaller
                             // target: the range scales with the critical dimension, the root of

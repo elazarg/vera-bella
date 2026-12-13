@@ -827,6 +827,12 @@ pub static DUST_THERMAL_RATIO: Tunable = Tunable::new("DUST_THERMAL_RATIO", 0.5,
 /// (`optics::Obscurant` code: 0 haze, 1 fog, 2 dense fog, 3 rain, 4 snow, 5 dust, 6 smoke) and the
 /// sky-to-ground ratio (V&J 2004 Table 8.1: desert 1.4 clear, 7 overcast; forest 5 / 25; typical
 /// 3; B). Interim: a pack states them until the scenario's `[weather]` carries them (docs/37 §8.5).
+/// Switch (docs/37 §9.7): a vehicle in view stays in view only while a sight still finds it
+/// through the air, smoke and the night edge (as a man is lost behind smoke). Off: a vehicle once
+/// seen stays seen while the terrain lets it (the old continuation). Off until measured: it moves
+/// the seven sampled battles with clouds (la-fiere, brecourt, valley-of-tears, drill-tank-he,
+/// drill-tank-dust, kommerscheidt, singling; fingerprint job 6914).
+pub static VEHICLE_LOST_IN_OBSCURANT: Tunable = Tunable::new("VEHICLE_LOST_IN_OBSCURANT", 0.0, "1", Grade::T, "switch (docs/37 §9.7): off until a panel");
 pub static WEATHER_VIS_M: Tunable = Tunable::new("WEATHER_VIS_M", 0.0, "m", Grade::T, "interim: the scenario's visibility; 0 = clear air (docs/37 §8.5)");
 pub static WEATHER_OBSCURANT: Tunable = Tunable::new("WEATHER_OBSCURANT", 0.0, "1", Grade::T, "interim: optics::Obscurant code (docs/37 §8.5)");
 pub static WEATHER_SGR: Tunable = Tunable::new("WEATHER_SGR", 3.0, "1", Grade::B, "sky-to-ground ratio; V&J 2004 Table 8.1 'typical' 3");
@@ -910,6 +916,6 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &CO_CONTACT_HOLD, &CO_HOLD_M, &CO_HOLD_BEHIND_M, &CONTACT_SCREEN, &CAV_SQUARE_ORDER, &CAV_ORDER_R_M, &CAV_ORDER_N,
         &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
         &HEAR_MOVE, &HEAR_FOE_VOICE, &CANOPY_LIGHT,
-        &DUST_THERMAL_RATIO, &WEATHER_VIS_M, &WEATHER_OBSCURANT, &WEATHER_SGR,
+        &DUST_THERMAL_RATIO, &VEHICLE_LOST_IN_OBSCURANT, &WEATHER_VIS_M, &WEATHER_OBSCURANT, &WEATHER_SGR,
     ]
 }
