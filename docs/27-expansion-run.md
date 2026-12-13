@@ -1529,6 +1529,35 @@ half hours.
   openings (Rorke's Drift, La Haye Sainte and Ortona wait on it); `via`; the men off the
   map; K4's unchecked drill conversion. K5's lines for the harness went to T4. Nine agents
   in flight: E14, E15, E16, G5, I6, K6, O3, T4, U2.
+- **18:13, I6 done in 3 h 16** (`66c829f`, `a7e01e0`, `fe54bdf`, `afbb9af`; docs/31
+  §9-§10; ledger I28-I34; docs/panel/i6-off-a7e01e0.json, i6-on-a7e01e0.json). I5's rules
+  had never been measured; **each now has a switch and was measured alone** (and a named
+  rule can be switched without a rebuild: `RB_DOCTRINE_OFF`, `RB_DOCTRINE_ON`). The failing
+  test was broken by hearing coming on by default (the bare pair now wins 79-85 %); it
+  asserts what grenades still do. All of I5's rules off -> on, the 1944, 1916, 1973 and
+  Pacific panel: 28 -> 30 of 44 bands (held-out 9 -> 10). Singly: **the checked section
+  going on at a silenced position** moves Lanzerath's frontal losses on the real ground
+  3.00 -> 1.25 (0-1, held out): on. **A post giving itself up** is what lets the bocage
+  attack succeed (0.25 -> 0.75; 0.00 without it) but gives fewer prisoners where it should
+  give more (Brécourt 2.00 -> 0.75 against 3-12): on, its row queued. **An order in force**
+  keeps Brécourt's loss ratio on the real ground in its band: on. **The plan passing with
+  the command** helps Omaha (losses 6.25 -> 4.25, into 0-6) and makes Darwin Hill, held
+  out, worse (Argentine losses 22.5 -> 11, prisoners 9 -> 0.5, the gap while pinned out of
+  its band): **off, as incomplete**, so Omaha's band is expected to miss again. Three
+  sourced rules changed nothing in any run. Darwin Hill at four seeds: A Company's losses
+  36.8 against 12-24 with the rules on or off; **the main gap there is a company that
+  holds at about 43 minutes and nothing renews its attack** (designed, docs/31 §10.6, not
+  built). A launcher fired at a work: built, off, changes little. Of 7d9aa72 (the other
+  session's): right in general. Designs written, not built: a squad deploying on its
+  objective; who digs; the rate of fire by order (§10.9). Not done: lifting fire for one's
+  own assault, rear-arm crews in a surrender, the raid's withdrawal, Brécourt's support
+  position.
+- **Started 18:15: I7** fire control: the rate of fire by order (a sheet of the manuals'
+  rates first; a leader's fire order sets the rate and may hold fire to a range; behind a
+  switch), C2's supply rule repaired (its thresholds as shares of a weapon's own load, after
+  a trace confirms the coordinator's reading of the tank battles), ammunition levelled at a
+  reorganisation; the blank-fire drill and the defenders' rounds against the sheet; the
+  panel off and on. Nine agents in flight: E14, E15, E16, G5, I7, K6, O3, T4, U2.
 
 **The plan for the remaining hours** (the log below says what happened):
 
