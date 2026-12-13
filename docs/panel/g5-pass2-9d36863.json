@@ -1,0 +1,2130 @@
+{
+ "what": "G5 generalisation pass 2 (docs/57): §3 classical switches (cl-on/cl-off, agin-on/off), §4 hearing (h-*-on/off), §5 VEHICLE_LOST_IN_OBSCURANT (v0/v1); pack copies at 9d36863 with --pack, binary 9d36863 (build 8c201c1)",
+ "rev": "9d36863",
+ "jobs": {
+  "cl-on-ridge-open": {
+   "job": 7061,
+   "name": "g5-cl-on-ridge-open",
+   "args": [
+    "batch",
+    "--pack",
+    "$SCRATCH/st/cl-on/classical",
+    "--scenario",
+    "ridge-open",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": [
+    "TimeLimit              100.0%",
+    "duration (s)                       p10     240.0  median     240.0  p90     240.0",
+    "Hoplites (over the ridge) incapacitated p10       1.0  median       5.0  p90       6.0",
+    "Hoplites (on the plain) incapacitated p10       2.0  median       2.0  p90       4.0"
+   ]
+  },
+  "cl-on-ridge-outcrop": {
+   "job": 7062,
+   "name": "g5-cl-on-ridge-outcrop",
+   "args": [
+    "batch",
+    "--pack",
+    "$SCRATCH/st/cl-on/classical",
+    "--scenario",
+    "ridge-outcrop",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": [
+    "TimeLimit              100.0%",
+    "duration (s)                       p10     240.0  median     240.0  p90     240.0",
+    "Hoplites (over the ridge) incapacitated p10       1.0  median       5.0  p90       7.0",
+    "Hoplites (on the plain) incapacitated p10       1.0  median       3.0  p90       7.0"
+   ]
+  },
+  "cl-on-thyrea": {
+   "job": 7063,
+   "name": "g5-cl-on-thyrea",
+   "args": [
+    "batch",
+    "--pack",
+    "$SCRATCH/st/cl-on/classical",
+    "--scenario",
+    "thyrea",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": [
+    "TimeLimit              100.0%",
+    "duration (s)                       p10     240.0  median     240.0  p90     240.0",
+    "Hoplites (over the ridge) incapacitated p10      29.0  median      54.0  p90      56.0",
+    "Hoplites (on the plain) incapacitated p10      64.0  median      86.0  p90     100.0"
+   ]
+  },
+  "agin-on-classical-switches": {
+   "job": 7064,
+   "name": "g5-agin-on",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/1415-on/1415",
+    "--only",
+    "agincourt-centre",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "French vanguard fails to break the English centre",
+     "value": 0.0,
+     "band": [
+      0.9,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English centre holds after the first recoil",
+     "value": 0.0,
+     "band": [
+      0.9,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French first division collapses",
+     "value": 0.0,
+     "band": [
+      0.8,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "time from contact to the first division's collapse",
+     "value": null,
+     "band": [
+      1800.0,
+      10800.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English centre's recoil at the first clash",
+     "value": 0.0,
+     "band": [
+      1.5,
+      4.5
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "range at which the English archers opened on the French",
+     "value": null,
+     "band": [
+      180.0,
+      280.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "arrows shot per archer in the slice",
+     "value": 2.55,
+     "band": [
+      24.0,
+      100.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French killed+wounded share in the slice",
+     "value": 0.08,
+     "band": [
+      0.35,
+      0.85
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English killed+wounded share in the slice",
+     "value": 0.26,
+     "band": [
+      0.01,
+      0.15
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "ratio of French to English losses",
+     "value": 0.13,
+     "band": [
+      4.0,
+      100.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French taken prisoner in the slice",
+     "value": 0.01,
+     "band": [
+      0.03,
+      0.3
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "cl-off-ridge-open": {
+   "job": 7065,
+   "name": "g5-cl-off-ridge-open",
+   "args": [
+    "batch",
+    "--pack",
+    "$SCRATCH/st/cl-off/classical",
+    "--scenario",
+    "ridge-open",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": [
+    "AttackerBroken          25.0%",
+    "DefenderBroken          75.0%",
+    "duration (s)                       p10     202.0  median     208.0  p90     229.0",
+    "Hoplites (over the ridge) incapacitated p10       3.0  median      22.0  p90      47.0",
+    "Hoplites (on the plain) incapacitated p10      19.0  median      46.0  p90      47.0"
+   ]
+  },
+  "cl-off-ridge-outcrop": {
+   "job": 7066,
+   "name": "g5-cl-off-ridge-outcrop",
+   "args": [
+    "batch",
+    "--pack",
+    "$SCRATCH/st/cl-off/classical",
+    "--scenario",
+    "ridge-outcrop",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": [
+    "AttackerBroken          75.0%",
+    "DefenderBroken          25.0%",
+    "duration (s)                       p10     194.0  median     221.0  p90     231.0",
+    "Hoplites (over the ridge) incapacitated p10      12.0  median      45.0  p90      48.0",
+    "Hoplites (on the plain) incapacitated p10      13.0  median      28.0  p90      48.0"
+   ]
+  },
+  "cl-off-thyrea": {
+   "job": 7067,
+   "name": "g5-cl-off-thyrea",
+   "args": [
+    "batch",
+    "--pack",
+    "$SCRATCH/st/cl-off/classical",
+    "--scenario",
+    "thyrea",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": [
+    "TimeLimit              100.0%",
+    "duration (s)                       p10     240.0  median     240.0  p90     240.0",
+    "Hoplites (over the ridge) incapacitated p10      29.0  median     141.0  p90     159.0",
+    "Hoplites (on the plain) incapacitated p10      18.0  median     127.0  p90     131.0"
+   ]
+  },
+  "agin-off-classical-switches": {
+   "job": 7068,
+   "name": "g5-agin-off",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/1415-off/1415",
+    "--only",
+    "agincourt-centre",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "French vanguard fails to break the English centre",
+     "value": 0.0,
+     "band": [
+      0.9,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English centre holds after the first recoil",
+     "value": 0.0,
+     "band": [
+      0.9,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French first division collapses",
+     "value": 0.0,
+     "band": [
+      0.8,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "time from contact to the first division's collapse",
+     "value": null,
+     "band": [
+      1800.0,
+      10800.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English centre's recoil at the first clash",
+     "value": 0.0,
+     "band": [
+      1.5,
+      4.5
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "range at which the English archers opened on the French",
+     "value": null,
+     "band": [
+      180.0,
+      280.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "arrows shot per archer in the slice",
+     "value": 2.48,
+     "band": [
+      24.0,
+      100.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French killed+wounded share in the slice",
+     "value": 0.06,
+     "band": [
+      0.35,
+      0.85
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English killed+wounded share in the slice",
+     "value": 0.17,
+     "band": [
+      0.01,
+      0.15
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "ratio of French to English losses",
+     "value": 0.16,
+     "band": [
+      4.0,
+      100.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French taken prisoner in the slice",
+     "value": 0.02,
+     "band": [
+      0.03,
+      0.3
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-73e-on": {
+   "job": 7160,
+   "name": "g5-h-73e-on",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1991-on/1991",
+    "--only",
+    "eagle-troop-73-easting",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "73 Easting: US vehicles knocked out",
+     "value": 19.5,
+     "band": [
+      0.0,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "73 Easting: Iraqi armoured vehicles knocked out",
+     "value": 34.0,
+     "band": [
+      40.0,
+      61.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "73 Easting: the troop goes through the position",
+     "value": 0.0,
+     "band": [
+      0.75,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "73 Easting: range of Eagle's first round through Iraqi armour, m (mean)",
+     "value": 237.2,
+     "band": [
+      1000.0,
+      2000.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "73 Easting: Iraqi vehicle-gun rounds fired (T-72 125 mm and BMP-1 73 mm, mean)",
+     "value": 91.0,
+     "band": [
+      2.0,
+      15.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-hauk-on": {
+   "job": 7161,
+   "name": "g5-h-hauk-on",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1940-on/1940",
+    "--only",
+    "haukila-night-cut",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "Finnish night ski assault takes the road segment",
+     "value": 0.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Finnish losses light",
+     "value": 0.41,
+     "band": [
+      0.0,
+      0.1
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Time from step-off to the road segment held",
+     "value": 10800.0,
+     "band": [
+      3600.0,
+      10800.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "Rounds fired by the surprised Soviet field guns",
+     "value": 0.0,
+     "band": [
+      0.0,
+      3.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "Range at which fire is first opened on the attackers",
+     "value": null,
+     "band": [
+      0.0,
+      150.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Range at which fire is first opened on the attackers (first Soviet shot)",
+     "value": 4.38,
+     "band": [
+      0.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-benv-on": {
+   "job": 7162,
+   "name": "g5-h-benv-on",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1944-british-on/1944-british",
+    "--only",
+    "benouville-canal-bridge",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "canal bridge taken intact and held to the end of the slice (02:30)",
+     "value": 0.0,
+     "band": [
+      0.7,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "seconds from glider 91 at rest to the bridge's west end held and the east-bank posts cleared",
+     "value": null,
+     "band": [
+      300.0,
+      900.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "seconds from glider 91 at rest to the first German shot or flare",
+     "value": 2.5,
+     "band": [
+      10.0,
+      120.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "British killed by enemy fire at the canal bridge, 00:16-02:30 (mean per run)",
+     "value": 27.5,
+     "band": [
+      0.0,
+      3.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "British killed + wounded by enemy fire at the canal bridge and junction in the slice (mean per run)",
+     "value": 40.0,
+     "band": [
+      3.0,
+      12.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "British killed + wounded by enemy fire per man engaged (84 canal passengers + 28 of 17 Pln)",
+     "value": 0.37,
+     "band": [
+      0.03,
+      0.11
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "the canal garrison breaks (most flee or surrender) before the bridge is consolidated",
+     "value": 0.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Germans taken prisoner at the canal bridge in the slice",
+     "value": 3.0,
+     "band": [
+      1.0,
+      15.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "range of the first British round to knock out a German vehicle (the PIAT at the T-junction)",
+     "value": null,
+     "band": [
+      10.0,
+      50.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "German vehicles knocked out at the T-junction in the slice (mean per run)",
+     "value": 0.0,
+     "band": [
+      0.7,
+      1.5
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "British anti-tank rounds (PIAT bombs) fired before the first vehicle kill",
+     "value": 0.0,
+     "band": [
+      1.0,
+      2.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "German killed + wounded at the canal bridge and the junction in the slice (mean per run)",
+     "value": 18.5,
+     "band": [
+      3.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-agin-on": {
+   "job": 7163,
+   "name": "g5-h-agin-on",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1415-on/1415",
+    "--only",
+    "agincourt-centre",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "French vanguard fails to break the English centre",
+     "value": 0.0,
+     "band": [
+      0.9,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English centre holds after the first recoil",
+     "value": 0.0,
+     "band": [
+      0.9,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French first division collapses",
+     "value": 0.0,
+     "band": [
+      0.8,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "time from contact to the first division's collapse",
+     "value": null,
+     "band": [
+      1800.0,
+      10800.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English centre's recoil at the first clash",
+     "value": 0.0,
+     "band": [
+      1.5,
+      4.5
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "range at which the English archers opened on the French",
+     "value": null,
+     "band": [
+      180.0,
+      280.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "arrows shot per archer in the slice",
+     "value": 2.47,
+     "band": [
+      24.0,
+      100.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French killed+wounded share in the slice",
+     "value": 0.06,
+     "band": [
+      0.35,
+      0.85
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English killed+wounded share in the slice",
+     "value": 0.26,
+     "band": [
+      0.01,
+      0.15
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "ratio of French to English losses",
+     "value": 0.09,
+     "band": [
+      4.0,
+      100.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French taken prisoner in the slice",
+     "value": 0.01,
+     "band": [
+      0.03,
+      0.3
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-dved-on": {
+   "job": 7164,
+   "name": "g5-h-dved-on",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1863-on/1863",
+    "--only",
+    "drill-vedette",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": []
+  },
+  "h-mc-on": {
+   "job": 7165,
+   "name": "g5-h-mc-on",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1863-on/1863",
+    "--only",
+    "vedette-marsh-creek-1863",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": []
+  },
+  "h-73e-off": {
+   "job": 7166,
+   "name": "g5-h-73e-off",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1991-off/1991",
+    "--only",
+    "eagle-troop-73-easting",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "73 Easting: US vehicles knocked out",
+     "value": 18.0,
+     "band": [
+      0.0,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "73 Easting: Iraqi armoured vehicles knocked out",
+     "value": 34.5,
+     "band": [
+      40.0,
+      61.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "73 Easting: the troop goes through the position",
+     "value": 0.0,
+     "band": [
+      0.75,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "73 Easting: range of Eagle's first round through Iraqi armour, m (mean)",
+     "value": 250.87,
+     "band": [
+      1000.0,
+      2000.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "73 Easting: Iraqi vehicle-gun rounds fired (T-72 125 mm and BMP-1 73 mm, mean)",
+     "value": 80.0,
+     "band": [
+      2.0,
+      15.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-hauk-off": {
+   "job": 7167,
+   "name": "g5-h-hauk-off",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1940-off/1940",
+    "--only",
+    "haukila-night-cut",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "Finnish night ski assault takes the road segment",
+     "value": 0.5,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Finnish losses light",
+     "value": 0.33,
+     "band": [
+      0.0,
+      0.1
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Time from step-off to the road segment held",
+     "value": 6854.5,
+     "band": [
+      3600.0,
+      10800.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "Rounds fired by the surprised Soviet field guns",
+     "value": 0.0,
+     "band": [
+      0.0,
+      3.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "Range at which fire is first opened on the attackers",
+     "value": null,
+     "band": [
+      0.0,
+      150.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Range at which fire is first opened on the attackers (first Soviet shot)",
+     "value": 264.01,
+     "band": [
+      0.0,
+      150.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-benv-off": {
+   "job": 7168,
+   "name": "g5-h-benv-off",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1944-british-off/1944-british",
+    "--only",
+    "benouville-canal-bridge",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "canal bridge taken intact and held to the end of the slice (02:30)",
+     "value": 0.0,
+     "band": [
+      0.7,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "seconds from glider 91 at rest to the bridge's west end held and the east-bank posts cleared",
+     "value": null,
+     "band": [
+      300.0,
+      900.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "seconds from glider 91 at rest to the first German shot or flare",
+     "value": 2.5,
+     "band": [
+      10.0,
+      120.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "British killed by enemy fire at the canal bridge, 00:16-02:30 (mean per run)",
+     "value": 26.0,
+     "band": [
+      0.0,
+      3.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "British killed + wounded by enemy fire at the canal bridge and junction in the slice (mean per run)",
+     "value": 36.5,
+     "band": [
+      3.0,
+      12.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "British killed + wounded by enemy fire per man engaged (84 canal passengers + 28 of 17 Pln)",
+     "value": 0.34,
+     "band": [
+      0.03,
+      0.11
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "the canal garrison breaks (most flee or surrender) before the bridge is consolidated",
+     "value": 0.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "Germans taken prisoner at the canal bridge in the slice",
+     "value": 5.5,
+     "band": [
+      1.0,
+      15.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "range of the first British round to knock out a German vehicle (the PIAT at the T-junction)",
+     "value": 83.5,
+     "band": [
+      10.0,
+      50.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "German vehicles knocked out at the T-junction in the slice (mean per run)",
+     "value": 0.5,
+     "band": [
+      0.7,
+      1.5
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "British anti-tank rounds (PIAT bombs) fired before the first vehicle kill",
+     "value": 1.0,
+     "band": [
+      1.0,
+      2.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "German killed + wounded at the canal bridge and the junction in the slice (mean per run)",
+     "value": 17.0,
+     "band": [
+      3.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-agin-off": {
+   "job": 7169,
+   "name": "g5-h-agin-off",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1415-off/1415",
+    "--only",
+    "agincourt-centre",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "French vanguard fails to break the English centre",
+     "value": 0.0,
+     "band": [
+      0.9,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English centre holds after the first recoil",
+     "value": 0.0,
+     "band": [
+      0.9,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French first division collapses",
+     "value": 0.0,
+     "band": [
+      0.8,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "time from contact to the first division's collapse",
+     "value": null,
+     "band": [
+      1800.0,
+      10800.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English centre's recoil at the first clash",
+     "value": 0.0,
+     "band": [
+      1.5,
+      4.5
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "range at which the English archers opened on the French",
+     "value": null,
+     "band": [
+      180.0,
+      280.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "arrows shot per archer in the slice",
+     "value": 2.47,
+     "band": [
+      24.0,
+      100.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French killed+wounded share in the slice",
+     "value": 0.06,
+     "band": [
+      0.35,
+      0.85
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "English killed+wounded share in the slice",
+     "value": 0.26,
+     "band": [
+      0.01,
+      0.15
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "ratio of French to English losses",
+     "value": 0.09,
+     "band": [
+      4.0,
+      100.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    },
+    {
+     "label": "French taken prisoner in the slice",
+     "value": 0.01,
+     "band": [
+      0.03,
+      0.3
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "h-dved-off": {
+   "job": 7170,
+   "name": "g5-h-dved-off",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1863-off/1863",
+    "--only",
+    "drill-vedette",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": []
+  },
+  "h-mc-off": {
+   "job": 7171,
+   "name": "g5-h-mc-off",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/h-1863-off/1863",
+    "--only",
+    "vedette-marsh-creek-1863",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": []
+  },
+  "h-cl-off-ridge-open": {
+   "job": 7172,
+   "name": "g5-h-cl-off-ridge-open",
+   "args": [
+    "batch",
+    "--pack",
+    "$SCRATCH/st/h-classical-off/classical",
+    "--scenario",
+    "ridge-open",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": [
+    "TimeLimit              100.0%",
+    "duration (s)                       p10     240.0  median     240.0  p90     240.0",
+    "Hoplites (over the ridge) incapacitated p10       1.0  median       5.0  p90       6.0",
+    "Hoplites (on the plain) incapacitated p10       2.0  median       2.0  p90       4.0"
+   ]
+  },
+  "h-cl-off-ridge-outcrop": {
+   "job": 7173,
+   "name": "g5-h-cl-off-ridge-outcrop",
+   "args": [
+    "batch",
+    "--pack",
+    "$SCRATCH/st/h-classical-off/classical",
+    "--scenario",
+    "ridge-outcrop",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": [
+    "TimeLimit              100.0%",
+    "duration (s)                       p10     240.0  median     240.0  p90     240.0",
+    "Hoplites (over the ridge) incapacitated p10       1.0  median       5.0  p90       7.0",
+    "Hoplites (on the plain) incapacitated p10       1.0  median       3.0  p90       7.0"
+   ]
+  },
+  "h-cl-off-thyrea": {
+   "job": 7174,
+   "name": "g5-h-cl-off-thyrea",
+   "args": [
+    "batch",
+    "--pack",
+    "$SCRATCH/st/h-classical-off/classical",
+    "--scenario",
+    "thyrea",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": "1",
+   "bands": [],
+   "batch": [
+    "TimeLimit              100.0%",
+    "duration (s)                       p10     240.0  median     240.0  p90     240.0",
+    "Hoplites (over the ridge) incapacitated p10      13.0  median      48.0  p90      50.0",
+    "Hoplites (on the plain) incapacitated p10      61.0  median      85.0  p90     100.0"
+   ]
+  },
+  "v0-kommerscheidt": {
+   "job": 7137,
+   "name": "g5-v0-kommerscheidt",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-0/1944",
+    "--only",
+    "kommerscheidt",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "kommerscheidt: the village holds",
+     "value": 1.0,
+     "band": [
+      0.5,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "kommerscheidt: German tanks lost (of 5)",
+     "value": 1.75,
+     "band": [
+      1.0,
+      5.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "kommerscheidt: US tanks lost (of 3)",
+     "value": 2.0,
+     "band": [
+      0.0,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "kommerscheidt: median range of US rounds through German armour, m",
+     "value": 277.24,
+     "band": [
+      183.0,
+      274.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "v0-singling": {
+   "job": 7138,
+   "name": "g5-v0-singling",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-0/1944",
+    "--only",
+    "singling",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "singling: the village is not cleared",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.3
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: US mediums lost (of 7)",
+     "value": 2.25,
+     "band": [
+      0.0,
+      2.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: German AFVs lost (of 3)",
+     "value": 1.75,
+     "band": [
+      0.5,
+      2.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: share of vehicles lost to infantry AT",
+     "value": 0.19,
+     "band": [
+      0.0,
+      0.25
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: US men incapacitated",
+     "value": 8.75,
+     "band": [
+      5.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: Germans who gave themselves up",
+     "value": 11.0,
+     "band": [
+      5.0,
+      40.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: US crewmen hit per US tank lost",
+     "value": 2.11,
+     "band": [
+      1.5,
+      3.5
+     ],
+     "status": "ok",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "v0-la-fiere": {
+   "job": 7139,
+   "name": "g5-v0-la-fiere",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-0/1944",
+    "--only",
+    "la-fiere",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "la-fiere: the bridge holds",
+     "value": 1.0,
+     "band": [
+      0.5,
+      1.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "la-fiere: French tanks lost (of 3)",
+     "value": 2.75,
+     "band": [
+      1.5,
+      3.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "la-fiere: range of the first US round to strike a tank, m (mean)",
+     "value": 154.81,
+     "band": [
+      25.0,
+      60.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "v0-lanzerath": {
+   "job": 7140,
+   "name": "g5-v0-lanzerath",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-0/1944",
+    "--only",
+    "lanzerath",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "lanzerath: frontal assaults fail",
+     "value": 1.0,
+     "band": [
+      0.8,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "lanzerath: attacker/defender losses",
+     "value": 11.08,
+     "band": [
+      4.0,
+      100.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "lanzerath: US incapacitated in the frontal phase (mean)",
+     "value": 3.0,
+     "band": [
+      0.0,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "v0-brecourt": {
+   "job": 7141,
+   "name": "g5-v0-brecourt",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-0/1944",
+    "--only",
+    "brecourt",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "brecourt: attacker takes the position",
+     "value": 0.0,
+     "band": [
+      0.5,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "brecourt: US incapacitated (of 13)",
+     "value": 8.75,
+     "band": [
+      1.0,
+      5.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "brecourt: German incapacitated (of 53)",
+     "value": 3.0,
+     "band": [
+      15.0,
+      40.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "brecourt: defender/attacker losses",
+     "value": 0.34,
+     "band": [
+      2.0,
+      15.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "brecourt: Germans who gave themselves up (mean)",
+     "value": 0.25,
+     "band": [
+      3.0,
+      12.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "v0-valley": {
+   "job": 7142,
+   "name": "g5-v0-valley",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1973-0/1973",
+    "--only",
+    "valley-of-tears",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "Valley of Tears: Israeli defence holds",
+     "value": 1.0,
+     "band": [
+      0.75,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: Israeli tanks knocked out",
+     "value": 12.5,
+     "band": [
+      5.0,
+      15.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: Syrian tanks knocked out",
+     "value": 30.0,
+     "band": [
+      20.0,
+      45.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: Syrian tanks lost per Israeli tank lost",
+     "value": 2.4,
+     "band": [
+      2.0,
+      6.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: median Israeli gun perforation range (m)",
+     "value": 1306.96,
+     "band": [
+      300.0,
+      915.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: nearest Israeli gun perforation range (m)",
+     "value": 601.37,
+     "band": [
+      0.0,
+      46.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "v1-kommerscheidt": {
+   "job": 7143,
+   "name": "g5-v1-kommerscheidt",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-1/1944",
+    "--only",
+    "kommerscheidt",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "kommerscheidt: the village holds",
+     "value": 1.0,
+     "band": [
+      0.5,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "kommerscheidt: German tanks lost (of 5)",
+     "value": 2.5,
+     "band": [
+      1.0,
+      5.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "kommerscheidt: US tanks lost (of 3)",
+     "value": 2.0,
+     "band": [
+      0.0,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "kommerscheidt: median range of US rounds through German armour, m",
+     "value": 286.31,
+     "band": [
+      183.0,
+      274.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "v1-singling": {
+   "job": 7144,
+   "name": "g5-v1-singling",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-1/1944",
+    "--only",
+    "singling",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "singling: the village is not cleared",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.3
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: US mediums lost (of 7)",
+     "value": 3.5,
+     "band": [
+      0.0,
+      2.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: German AFVs lost (of 3)",
+     "value": 1.5,
+     "band": [
+      0.5,
+      2.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: share of vehicles lost to infantry AT",
+     "value": 0.15,
+     "band": [
+      0.0,
+      0.25
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: US men incapacitated",
+     "value": 13.25,
+     "band": [
+      5.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: Germans who gave themselves up",
+     "value": 13.0,
+     "band": [
+      5.0,
+      40.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "singling: US crewmen hit per US tank lost",
+     "value": 2.5,
+     "band": [
+      1.5,
+      3.5
+     ],
+     "status": "ok",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "v1-la-fiere": {
+   "job": 7145,
+   "name": "g5-v1-la-fiere",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-1/1944",
+    "--only",
+    "la-fiere",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "la-fiere: the bridge holds",
+     "value": 1.0,
+     "band": [
+      0.5,
+      1.0
+     ],
+     "status": "ok",
+     "role": "held-out"
+    },
+    {
+     "label": "la-fiere: French tanks lost (of 3)",
+     "value": 2.75,
+     "band": [
+      1.5,
+      3.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "la-fiere: range of the first US round to strike a tank, m (mean)",
+     "value": 112.74,
+     "band": [
+      25.0,
+      60.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "v1-lanzerath": {
+   "job": 7146,
+   "name": "g5-v1-lanzerath",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-1/1944",
+    "--only",
+    "lanzerath",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "lanzerath: frontal assaults fail",
+     "value": 1.0,
+     "band": [
+      0.8,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "lanzerath: attacker/defender losses",
+     "value": 11.08,
+     "band": [
+      4.0,
+      100.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "lanzerath: US incapacitated in the frontal phase (mean)",
+     "value": 3.0,
+     "band": [
+      0.0,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "v1-brecourt": {
+   "job": 7147,
+   "name": "g5-v1-brecourt",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1944-1/1944",
+    "--only",
+    "brecourt",
+    "--runs",
+    "4"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "brecourt: attacker takes the position",
+     "value": 0.0,
+     "band": [
+      0.5,
+      1.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "brecourt: US incapacitated (of 13)",
+     "value": 8.75,
+     "band": [
+      1.0,
+      5.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "brecourt: German incapacitated (of 53)",
+     "value": 3.0,
+     "band": [
+      15.0,
+      40.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "brecourt: defender/attacker losses",
+     "value": 0.34,
+     "band": [
+      2.0,
+      15.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "brecourt: Germans who gave themselves up (mean)",
+     "value": 0.25,
+     "band": [
+      3.0,
+      12.0
+     ],
+     "status": "MISS",
+     "role": "held-out"
+    }
+   ],
+   "batch": []
+  },
+  "v1-valley": {
+   "job": 7148,
+   "name": "g5-v1-valley",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/st/v-1973-1/1973",
+    "--only",
+    "valley-of-tears",
+    "--runs",
+    "2"
+   ],
+   "source": "9d36863 9d3686339208 (build 8c201c143e26)",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "Valley of Tears: Israeli defence holds",
+     "value": 1.0,
+     "band": [
+      0.75,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: Israeli tanks knocked out",
+     "value": 9.5,
+     "band": [
+      5.0,
+      15.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: Syrian tanks knocked out",
+     "value": 26.5,
+     "band": [
+      20.0,
+      45.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: Syrian tanks lost per Israeli tank lost",
+     "value": 2.79,
+     "band": [
+      2.0,
+      6.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: median Israeli gun perforation range (m)",
+     "value": 1363.65,
+     "band": [
+      300.0,
+      915.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "Valley of Tears: nearest Israeli gun perforation range (m)",
+     "value": 283.13,
+     "band": [
+      0.0,
+      46.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  }
+ }
+}

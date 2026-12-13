@@ -1,0 +1,1032 @@
+{
+ "what": "G5 docs/57 §2: Maida seeds 1-4 at e91d170 (hearing on; N3's per-seed jobs with a copy of the pack at e91d170) and at refs/rb-agents/O2/offh (5415c6e: the three hearing switches at 0); seed-2 logs to 300 s, one switch at a time",
+ "rev": "e91d170",
+ "jobs": {
+  "on-s1": {
+   "job": 6816,
+   "name": "N3-v1-base-maida-1806-1",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/packs/base/napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "1"
+   ],
+   "source": "bin $SCRATCH/bin/rb-b1",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 4.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.4,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 16.32,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.14,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.34,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 5.02,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "on-s2": {
+   "job": 6869,
+   "name": "N3-v1-base-maida-1806-2",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/packs/base/napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "2"
+   ],
+   "source": "bin $SCRATCH/bin/rb-b1",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.41,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 36.15,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.17,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.31,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 3.79,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "on-s3": {
+   "job": 6871,
+   "name": "N3-v1-base-maida-1806-3",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/packs/base/napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "3"
+   ],
+   "source": "bin $SCRATCH/bin/rb-b1",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 4.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.91,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 16.54,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.27,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.33,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 2.46,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "on-s4": {
+   "job": 6873,
+   "name": "N3-v1-base-maida-1806-4",
+   "args": [
+    "validate",
+    "--pack",
+    "$SCRATCH/packs/base/napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "4"
+   ],
+   "source": "bin $SCRATCH/bin/rb-b1",
+   "env_wip": "1",
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 5.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.59,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 66.88,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.15,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.3,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 3.95,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "on-s2-builtin": {
+   "job": 7042,
+   "name": "g5-mv-9d0-s2",
+   "args": [
+    "validate",
+    "--era",
+    "napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "2"
+   ],
+   "source": "e91d170 e91d17094a5f",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.41,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 36.15,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.17,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.31,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 3.79,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "off-s1": {
+   "job": 7181,
+   "name": "g5-mv-offh-s1",
+   "args": [
+    "validate",
+    "--era",
+    "napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "1"
+   ],
+   "source": "5415c6e 5415c6ed2b1e",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.4,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 17.89,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.12,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.31,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 5.33,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "off-s2": {
+   "job": 7045,
+   "name": "g5-mv-offh-s2",
+   "args": [
+    "validate",
+    "--era",
+    "napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "2"
+   ],
+   "source": "5415c6e 5415c6ed2b1e",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.41,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 13.32,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.13,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.29,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 4.72,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "off-s3": {
+   "job": 7182,
+   "name": "g5-mv-offh-s3",
+   "args": [
+    "validate",
+    "--era",
+    "napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "3"
+   ],
+   "source": "5415c6e 5415c6ed2b1e",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.92,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 31.66,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.07,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.32,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 9.07,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "off-s4": {
+   "job": 7183,
+   "name": "g5-mv-offh-s4",
+   "args": [
+    "validate",
+    "--era",
+    "napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "4"
+   ],
+   "source": "5415c6e 5415c6ed2b1e",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.57,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 17.04,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.1,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.34,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 6.95,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "log-on-s2": {
+   "job": 7032,
+   "name": "g5-maida-9d0",
+   "args": [
+    "run",
+    "--scenario",
+    "maida-1806",
+    "--seed",
+    "2",
+    "--limit",
+    "300",
+    "--log"
+   ],
+   "source": "e91d170 e91d17094a5f",
+   "env_wip": null,
+   "bands": [],
+   "batch": [
+    "AttackerBroken         100.0%",
+    "duration (s)                       p10     294.0  median     294.0  p90     294.0",
+    "British army incapacitated         p10      17.0  median      17.0  p90      17.0",
+    "Armée de Naples incapacitated      p10     303.0  median     303.0  p90     303.0",
+    "outcome: AttackerBroken after 294 s"
+   ]
+  },
+  "log-off-s2": {
+   "job": 7046,
+   "name": "g5-maida-offh",
+   "args": [
+    "run",
+    "--scenario",
+    "maida-1806",
+    "--seed",
+    "2",
+    "--limit",
+    "300",
+    "--log"
+   ],
+   "source": "5415c6e 5415c6ed2b1e",
+   "env_wip": null,
+   "bands": [],
+   "batch": [
+    "AttackerBroken         100.0%",
+    "duration (s)                       p10     263.0  median     263.0  p90     263.0",
+    "British army incapacitated         p10      23.0  median      23.0  p90      23.0",
+    "Armée de Naples incapacitated      p10     111.0  median     111.0  p90     111.0",
+    "outcome: AttackerBroken after 263 s"
+   ]
+  },
+  "log-HEAR_MOVE0-s2": {
+   "job": 7186,
+   "name": "g5-mlog-hm0",
+   "args": [
+    "run",
+    "--pack",
+    "$SCRATCH/st/m-hm0/napoleonic",
+    "--scenario",
+    "maida-1806",
+    "--seed",
+    "2",
+    "--limit",
+    "300",
+    "--log"
+   ],
+   "source": "e91d170 e91d17094a5f",
+   "env_wip": null,
+   "bands": [],
+   "batch": [
+    "AttackerBroken         100.0%",
+    "duration (s)                       p10     263.0  median     263.0  p90     263.0",
+    "British army incapacitated         p10      23.0  median      23.0  p90      23.0",
+    "Armée de Naples incapacitated      p10     111.0  median     111.0  p90     111.0",
+    "outcome: AttackerBroken after 263 s"
+   ]
+  },
+  "log-HEAR_FOE_VOICE0-s2": {
+   "job": 7187,
+   "name": "g5-mlog-hv0",
+   "args": [
+    "run",
+    "--pack",
+    "$SCRATCH/st/m-hv0/napoleonic",
+    "--scenario",
+    "maida-1806",
+    "--seed",
+    "2",
+    "--limit",
+    "300",
+    "--log"
+   ],
+   "source": "e91d170 e91d17094a5f",
+   "env_wip": null,
+   "bands": [],
+   "batch": [
+    "AttackerBroken         100.0%",
+    "duration (s)                       p10     293.0  median     293.0  p90     293.0",
+    "British army incapacitated         p10      18.0  median      18.0  p90      18.0",
+    "Armée de Naples incapacitated      p10     262.0  median     262.0  p90     262.0",
+    "outcome: AttackerBroken after 293 s"
+   ]
+  },
+  "log-CANOPY_LIGHT0-s2": {
+   "job": 7188,
+   "name": "g5-mlog-cl0",
+   "args": [
+    "run",
+    "--pack",
+    "$SCRATCH/st/m-cl0/napoleonic",
+    "--scenario",
+    "maida-1806",
+    "--seed",
+    "2",
+    "--limit",
+    "300",
+    "--log"
+   ],
+   "source": "e91d170 e91d17094a5f",
+   "env_wip": null,
+   "bands": [],
+   "batch": [
+    "AttackerBroken         100.0%",
+    "duration (s)                       p10     294.0  median     294.0  p90     294.0",
+    "British army incapacitated         p10      17.0  median      17.0  p90      17.0",
+    "Armée de Naples incapacitated      p10     303.0  median     303.0  p90     303.0",
+    "outcome: AttackerBroken after 294 s"
+   ]
+  }
+ }
+}
