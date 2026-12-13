@@ -1163,7 +1163,7 @@ doctrine's parent, the entry a `like` names, or a general default says the same 
 | 1879 | 1863 | 87 | 1039 | 1 | 4 | 0 |
 | 1904 | 1916 | 0 | 589 → 594 | 0 | 0 | 0 |
 | 1914 | 1916 | 0 | 589 → 594 | 0 | 0 | 0 |
-| 1916 | - | 340 → 335 | 11 | 3 | 41 | 27 |
+| 1916 | - | 340 → 335 | 11 | 3 | 41 → 42 (`filler_kg`: its source in a comment) | 27 |
 | 1917-palestine | 1916 | 110 → 19 | 745 → 794 | 0 | 15 → 0 | 53 → 0 |
 | 1940 | 1944 | 66 | 432 | 0 | 5 | 0 |
 | 1943-pacific | 1944 | 31 | 217 | 0 | 4 | 0 |
@@ -1175,7 +1175,7 @@ doctrine's parent, the entry a `like` names, or a general default says the same 
 | 390bc | classical | 73 → 57 | 517 → 533 | 16 → 0 | 4 | 6 |
 | classical | - | 139 → 128 | 0 → 3 | 0 → 1 | 51 → 42 | 44 → 32 |
 | napoleonic | - | 303 → 248 | 0 → 53 | 0 → 1 | 54 → 30 | 108 → 35 |
-| all | | 5142 → 4919 | 9699 → 9894 | 44 → 30 | 403 → 340 | 500 → 328 |
+| all | | 5142 → 4919 | 9699 → 9894 | 44 → 30 | 403 → 341 | 500 → 328 |
 
 1917-palestine states 19 numbers of its own (its builder's estimate was 25): the Waler's five, the
 cavalry drill's five, the hand bayonet's four, the first squadron's four and its mount's one (the
