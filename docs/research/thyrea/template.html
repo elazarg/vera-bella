@@ -76,10 +76,21 @@ header{font-size:9px}header b{gap:5px}header span{letter-spacing:.05em}
 aside{gap:14px;padding:8px 10px}.count{font-size:12px;gap:3px}.count span:before{width:12px}
 .name h2{font-size:21px}.name span{font-size:11px}.bar{margin:5px 0 8px}
 }
+.nerve{font-size:12px;border-top:1px solid var(--rule);padding-top:7px;margin-top:8px;color:#d3d9d0}
+.nerve strong{font-weight:600;color:var(--team)}
+#orders{background:#1d2924;display:flex;gap:18px;align-items:center;padding:11px 16px;border:1px solid #495748;border-bottom:0;border-radius:7px 7px 0 0;font-size:14px}
+#orders button{color:var(--gold);border-color:#a6895d}
+#orders p{flex:1}
+#orders em{color:var(--gold);font-style:normal}
+.layout{border-radius:0 0 8px 8px}
+aside{gap:10px;padding:12px 18px}.team{padding-bottom:10px}
+@media(max-width:920px){aside{padding:10px 12px;gap:14px}.team{padding:0}}
+@media(max-width:690px){#orders{font-size:12px;gap:10px;padding:9px}#orders p{min-height:52px}.nerve{font-size:11px}}
 </style>
 <main>
 <header><b><svg width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M1 2h24v20H1zM6 22V7h14v10h-9v-5h4"/></svg>Real Bellum</b><span>First run &nbsp; / &nbsp; Seed 01</span></header>
 <div class="title"><h1>Thyrea</h1><p>Argos and Sparta &nbsp;·&nbsp; The contest of the 600</p></div>
+<div id="orders"><button data-time="66">▶ Orders</button><p id="story"></p></div>
 <div class="layout">
 <section class="stage">
 <canvas id="map" aria-label="Replay of 600 individual positions. North is to the right."></canvas>
@@ -87,7 +98,7 @@ aside{gap:14px;padding:8px 10px}.count{font-size:12px;gap:3px}.count span:before
 </section>
 <aside><div class="label">Recorded status</div>
 <div class="team a"></div><div class="team b"></div>
-<small>Each mark represents one person. Surrenders are counted separately from the other people down.</small>
+<small>Morale counts cover only people still in play. Each mark is one person.</small>
 </aside>
 <nav aria-label="Replay controls">
 <div class="key"><strong>New surrenders per second</strong><span id="total"></span></div>
@@ -104,7 +115,8 @@ aside{gap:14px;padding:8px 10px}.count{font-size:12px;gap:3px}.count span:before
 <p>The field is flat, the starts are mirrored, and both groups use the same fifth-century Classical model as a proxy for Archaic Greece. Exact locations, organization and weather are assumptions. The simulation stops after four minutes without judging a winner.</p>
 <p>The first recorded second is 00:01. The viewer opens at 00:59, when an opposing pair first comes within two metres. Slow replay starts at 01:31 at quarter speed with the camera close to the center. Positions interpolate between one-second samples. Status changes follow the samples, with surrender events split out of the engine’s broader down category. The remaining category combines other incapacitation and death.</p>
 <p>Follow mode adjusts to the group. Close-up keeps the camera at the meeting point. Both can omit outliers. Full field shows the entire simulated area. Marks can overlap. The counts always include everyone. The ground texture is decorative.</p>
-<p>Frozen before the sole run at <code>90b9926ba68c</code>. No side bonuses or seed selection. This example tests model behavior, and provides no independent estimate of historical accuracy.</p>
+<p>The original run was frozen at <code>90b9926ba68c</code>. The replay exporter omitted brief explanations. A diagnostic repeat at <code>568dbf66ca8f</code> restored them. All frames, events, messages and orders matched the original. This viewer retains the first run.</p>
+<p>Both commanders reported a threat to the side or rear. The shared model treats that judgment as a final decision to withdraw. With the mirrored setup this produced an early withdrawal on both sides. The simulation diverges from the ancient narrative. The shared decision rule needs independent testing before this case can support a historical claim.</p>
 </details>
 </main>
 <script>
@@ -114,10 +126,10 @@ const $=id=>document.getElementById(id), canvas=$('map'),ctx=canvas.getContext('
 const people=600, colors=['#ffb461','#68dfd1'], groups=[...document.querySelectorAll('.team')];
 groups.forEach((el,i)=>{
   el.innerHTML='<div class="name"><h2>'+['Argos','Sparta'][i]+'</h2><span>300 total</span></div>'+
-    '<div class="bar"><i></i><i></i></div><div class="count"><span class="fit">Unhurt</span><b></b><span class="hurt">Wounded</span><b></b><span class="yield">Surrendered</span><b></b><span class="down">Down or dead</span><b></b></div>';
+    '<div class="bar"><i></i><i></i></div><div class="count"><span class="fit">Unhurt</span><b></b><span class="hurt">Wounded</span><b></b><span class="yield">Surrendered</span><b></b><span class="down">Down or dead</span><b></b></div><div class="nerve"></div>';
 });
 let time=record.first_within_2m_s, playing=false, last=0, w,h;
-const frames=[], peaks=[];
+const frames=[], peaks=[], morale=__MORALE__;
 for(let k=0;k<record.samples;k++){
   const counts=[[0,0,0,0],[0,0,0,0]],x=[],y=[],states=[];
   for(let i=0;i<people;i++){
@@ -208,9 +220,18 @@ function draw(){
   ctx.lineTo(16+scale*len,h-10);ctx.lineTo(16+scale*len,h-14);ctx.stroke();
   ctx.fillText('N ──▶',w-53,h-13);
   $('now').textContent=stamp(time);$('seek').value=time;$('seek').setAttribute('aria-valuetext',stamp(time));
-  $('phase').textContent=time<59?'Approach':time<77?'Contact':time<98?'Surrenders':time<240?'Dispersal':'Time limit';
+  $('phase').textContent=time<59?'Approach':time<68?'Contact':time<77?'Withdrawal':time<98?'Surrenders':time<240?'Dispersal':'Time limit';
+  $('story').innerHTML=time<68?
+    '<em>01:08 – 01:10</em> &nbsp; Both commanders order a withdrawal before anyone surrenders. Replay the orders at half speed.':
+    time<70?'<em>01:08 · Sparta</em> &nbsp; Withdrawal ordered. All 300 are still in play. Nobody has routed.':
+    time<76.5?'<em>01:10 · Argos</em> &nbsp; Withdrawal ordered. Of 294 still in play at the order, 293 are steady and one is shaken.':
+    time<97?'<em>01:16.5 · First surrender</em> &nbsp; Both withdrawal orders were already given. The largest increase follows at 01:35–01:37.':
+    '<em>01:37 · Both groups separate</em> &nbsp; 216 have surrendered. Most of the people moving away are still marked steady.';
   $('total').textContent=a.n+' of 600 surrendered';
   groups.forEach((el,i)=>{
+    const [steady,pinned,shaken,routed,falling]=morale[k][i];
+    el.querySelector('.nerve').innerHTML='<strong>'+steady+' steady</strong> · '+routed+' routed'+
+      (pinned?' · '+pinned+' pinned':'')+(shaken?' · '+shaken+' shaken':'')+(falling?' · '+falling+' falling back':'');
     el.querySelectorAll('b').forEach((e,j)=>e.textContent=a.counts[i][j]);
     el.querySelectorAll('i').forEach((e,j)=>e.style.width=a.counts[i][j]/3+'%');
   });
@@ -231,7 +252,7 @@ $('play').onclick=()=>setPlay(!playing);
 $('view').onchange=draw;
 $('seek').oninput=e=>{setPlay(false);time=Number(e.target.value);draw()};
 document.querySelectorAll('[data-time]').forEach(btn=>btn.onclick=()=>{
-  time=Number(btn.dataset.time);$('view').value=time===91?'center':'follow';$('speed').value=time===91?'.25':'1';draw();setPlay(time!==240);
+  time=Number(btn.dataset.time);$('view').value=time===91?'center':'follow';$('speed').value=time===91?'.25':time===66?'.5':'1';draw();setPlay(time!==240);
 });
 addEventListener('keydown',e=>{
   if(e.target.matches('input,button,select,summary,a'))return;

@@ -1,0 +1,106 @@
+{
+  "diagnostic_build": "568dbf66ca8f",
+  "diagnostic_sha256": "fa940b3b867a84f2f44de58b8e9d29c6cd4d02e1a8627219b6ec51ac37f3ea53",
+  "frames_verified": 240,
+  "side_names": [
+    "Argos",
+    "Sparta"
+  ],
+  "orders": [
+    {
+      "time_s": 68.0,
+      "side": 1,
+      "sender": 599,
+      "reason": "culminate: orders the retreat (enemy on his flank or rear)"
+    },
+    {
+      "time_s": 70.0,
+      "side": 0,
+      "sender": 299,
+      "reason": "culminate: orders the retreat (enemy on his flank or rear)"
+    }
+  ],
+  "first_surrender_s": 76.5,
+  "snapshots": {
+    "68": [
+      {
+        "side": 0,
+        "in_play": 296,
+        "steady": 295,
+        "pinned": 1,
+        "shaken": 0,
+        "routed": 0,
+        "falling_back": 0
+      },
+      {
+        "side": 1,
+        "in_play": 300,
+        "steady": 298,
+        "pinned": 2,
+        "shaken": 0,
+        "routed": 0,
+        "falling_back": 0
+      }
+    ],
+    "70": [
+      {
+        "side": 0,
+        "in_play": 294,
+        "steady": 293,
+        "pinned": 0,
+        "shaken": 1,
+        "routed": 0,
+        "falling_back": 0
+      },
+      {
+        "side": 1,
+        "in_play": 300,
+        "steady": 297,
+        "pinned": 3,
+        "shaken": 0,
+        "routed": 0,
+        "falling_back": 0
+      }
+    ],
+    "97": [
+      {
+        "side": 0,
+        "in_play": 160,
+        "steady": 152,
+        "pinned": 0,
+        "shaken": 2,
+        "routed": 6,
+        "falling_back": 0
+      },
+      {
+        "side": 1,
+        "in_play": 214,
+        "steady": 179,
+        "pinned": 0,
+        "shaken": 16,
+        "routed": 19,
+        "falling_back": 0
+      }
+    ],
+    "240": [
+      {
+        "side": 0,
+        "in_play": 159,
+        "steady": 154,
+        "pinned": 0,
+        "shaken": 0,
+        "routed": 5,
+        "falling_back": 0
+      },
+      {
+        "side": 1,
+        "in_play": 213,
+        "steady": 171,
+        "pinned": 0,
+        "shaken": 0,
+        "routed": 42,
+        "falling_back": 0
+      }
+    ]
+  }
+}
