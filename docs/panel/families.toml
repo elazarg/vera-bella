@@ -56,3 +56,6 @@ nafakh = { selection="purposeful", members=["1973/nafakh", "1973/nafah", "1973/n
 
 # Narrative demonstration, first simulation exposed.
 thyrea = { selection="purposeful", members=["classical/thyrea"] }
+
+# Exposed by historical aggregate research, outside the tactical scenario list.
+gumbinnen = { selection="purposeful", members=["1914/gumbinnen-1914"] }

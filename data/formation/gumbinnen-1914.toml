@@ -1,0 +1,17 @@
+# Counts at opening, Gumbinner Heimatbrief 124, printed p. 53.
+german = 105
+russian = 86
+# Authored scenario. North, centre, south. Totals only are historical.
+german_split = [35, 35, 35]
+russian_split = [28, 29, 29]
+# Alternative allocation leaves 22 German battalions outside represented contact.
+alternative_german = [35, 24, 24]
+# Minutes after midnight. Approximate activity windows, not unit arrival records.
+start = 240
+open = [330, 540, 630]
+end = 1020
+# Trial parameters for a five-minute transition, uncalibrated.
+company_count = 4
+pause_base_pct = 18
+recover_pct = 25
+shared_pct = 25
