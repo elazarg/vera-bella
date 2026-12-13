@@ -2092,7 +2092,7 @@ half hours.
   raid-1916's "back out" falls 0.70 -> 0.40 over 20 seeds with it, untraced. Asked of
   the attack's owner: a surprise attack that holds its fire until discovered (to I10's
   design). Seven agents in flight: E17, E18, H1, I9, I10, K7, T6.
-- **22:40, T6's first pass done in 1 h 06** (`b6f2187`, `d9c447d`: docs/38 §17).
+- **22:37, T6's first pass done in 1 h 03** (`b6f2187`, `d9c447d`: docs/38 §17).
   **HEAD is ready for the final run: no test fails** (394 passed at `1fa8890`, 395 at
   `2e64367` after I8's and I9's code; nothing needed repair), **all 19 packs load from
   the commit** (8 built in, 10 directory packs, 1815-kgl; four warnings of men placed
@@ -2110,7 +2110,7 @@ half hours.
   as the latest value of 18 bands. The working tree's hunks by owner are in its
   report; two orphans with no effect (a swap of two match arms in core/control.rs;
   O4's switch lines removed and added again in util.rs).
-- **22:45, two repairs by the coordinator.** The working tree's docs/28 had lost I8's
+- **22:38, two repairs by the coordinator.** The working tree's docs/28 had lost I8's
   committed rows I40-I44 (T6's warning: a commit of the whole file would have deleted
   them): put back in the working tree. **tools/rbq (`4347176`): a remote-eligible job
   blocked past the backfill time reserves the remote workers too**; the daemon takes it when
