@@ -361,7 +361,7 @@ lo = 0.0
 hi = 0.25
 source = "Oman, History of the Peninsular War IV (1911), Albuera appendix: the Buffs, caught in line by lancers, 179 missing of 755 (0.24); Colborne's three broken battalions 1,190 killed, wounded or captured of 1,568, 779 of them K+W (0.25 taken); the 69th at Quatre Bras none missing (Siborne 3rd ed. p. 555)"
 grade = "B"
-role = "held_out"
+role = "fitted"  # fitted (T5 2026-12-13, docs/38 §15.2 rule, §16): reads the horses' recovery_k 15, fit_on this scenario (7a8d8f3); was held_out
 
 [[band]]
 metric = "side_count"

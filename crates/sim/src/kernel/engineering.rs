@@ -576,7 +576,7 @@ impl Sim {
                 self.w.log.push(Event::Hit { t, shooter: by, victim: hit.victim, region: hit.region, energy_j: hit.energy_j, range_m: hit.range_m });
                 self.stimuli.push(Stimulus::Hit { shooter: by, victim: hit.victim, region: hit.region });
                 self.models.body.apply_hit(&mut self.w, &hit, rng);
-                if !was && self.w.person(hit.victim).is_casualty() { self.w.eng.summary.mine_casualties += 1; }
+                if !was && self.w.person(hit.victim).is_casualty() { self.w.eng.summary.mine_casualties += 1; let sd = self.w.person(hit.victim).side.0.min(1) as usize; self.w.eng.summary.mine_casualties_side[sd] += 1; }
             }
         }
         if let Some(s) = self.struck_at.get_mut(by.0 as usize) { *s = t; }
@@ -648,7 +648,7 @@ impl Sim {
                     self.w.log.push(Event::Hit { t, shooter: v, victim: v, region, energy_j: hit.energy_j, range_m: 0.0 });
                     self.stimuli.push(Stimulus::Hit { shooter: v, victim: v, region });
                     self.models.body.apply_wound(&mut self.w, &hit, ty.foot_ais.max(1), rng);
-                    if !was && self.w.person(v).is_casualty() { self.w.eng.summary.mine_casualties += 1; }
+                    if !was && self.w.person(v).is_casualty() { self.w.eng.summary.mine_casualties += 1; let sd = self.w.person(v).side.0.min(1) as usize; self.w.eng.summary.mine_casualties_side[sd] += 1; }
                     self.loose_dirty = true;
                 }
                 match ty.munition { Some(mu) => self.eng_burst(mi.pos, mu, by, rng), None => { self.w.log.push(Event::Detonation { t, at: mi.pos }); self.stimuli.push(Stimulus::Blast { at: mi.pos, db_1m: 170.0 }); } }

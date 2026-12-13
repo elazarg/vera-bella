@@ -497,6 +497,14 @@ points_at = "the drill's end rule: the run ends when the file's head reaches the
 # reason that the file's tail is still short of the wire when its head ends the run: the band
 # followed the model. Restored to the range set before any run; nothing was tuned to it: held out.)
 
+# 2026-12-13 (T5, docs/38 §16 row 14): the drill now fields an engineer lane party (an NCO and ten
+# engineers) in place of one engineer, so that it measures the band's quantity, a team's time; its
+# lane takes ~1,900 s, past the default 1,800 s of a drill's run. Bands unchanged.
+[[run_limit]]
+scenario = "drill-mine-lane"
+limit_s = 3600
+source = "the band's top (2,700 s) and the squad's passage through the lane after it"
+
 [[band]]
 scenario = "drill-mine-lane"
 metric = "first_lane_s"

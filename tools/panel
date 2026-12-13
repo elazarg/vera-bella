@@ -26,6 +26,15 @@ measured before and after on every battle with `panel diff`.
                                            cpus, longest first); --cut NAME=S runs that scenario to S s only (bands
                                            of later events read nothing: a cheaper, partial score). Each held-out score is also split by what the
                                            model had seen of the battle (docs/38 §15.2).
+  tools/panel report [FILE.json|REV ...] [--rev REV] [--role held_out|fitted|all] [--history] [--latest]
+                                           the score per battle beside the score per band (docs/38 §16.2): a row
+                                           per scenario (its outcome band first, bands met / read, the bands with
+                                           no value named as such), a line per pack, the three tiers with each
+                                           battle counted once; stored panels rescored to the bands at --rev
+                                           (default the working tree): a band whose reading changed since the
+                                           panel's revision is "re-read", neither met nor missed. --history: one
+                                           row per stored panel (default all of docs/panel); --latest: the
+                                           latest stored value of each band, one table.
 
 Roles (docs/38 §12): "bands met" is also split by each band's `role` in validation.toml:
 held-out (set blind from a source; nothing tuned against it), fitted (a parameter was chosen with
@@ -913,6 +922,280 @@ def cmd_heldout(argv):
     return collect(pending)
 
 
+# ---------------------------------------------------------------- report: the score per battle beside the score per band
+
+# Keys of a band that say what it is and how it is judged, not what it reads: a band whose other
+# keys differ between two revisions is read differently (a corrected metric, a key added).
+NOT_READING = {"label", "lo", "hi", "source", "grade", "quote", "why", "role", "points_at", "comment", "note", "pack"}
+# A band reads the run's outcome (its battle's main event, from the metric alone, no judgement):
+# shown first in a scenario's row; nothing is weighted by it.
+OUTCOME_METRICS = ("attacker_wins", "defender_holds", "outcome_share", "attacker_success")
+
+
+def reading(b):
+    return json.dumps({k: v for k, v in b.items() if k not in NOT_READING}, sort_keys=True, default=str)
+
+
+def families():
+    """scenario -> its battle (docs/panel/families.toml; else the scenario itself)."""
+    import tomllib
+    f = os.path.join(REPO, "docs/panel/families.toml")
+    of = {}
+    if os.path.exists(f):
+        for k, v in (tomllib.load(open(f, "rb")).get("family") or {}).items():
+            for m in v.get("members") or []:
+                of[m.split("/", 1)[-1]] = k
+    return of
+
+
+_FILES = {}
+
+
+def bands_at(rev):
+    """{(scenario, label): band dict} at `rev` (None: the working tree), cached."""
+    if rev not in _FILES:
+        _FILES[rev] = {(b.get("scenario"), b["label"]): b for _, b in bands_of(band_files(rev))}
+    return _FILES[rev]
+
+
+def _commit(x):
+    """The full hash of a revision named in a panel ("9d36863", "9d36863 9d3686339208 (build ...)"), or None."""
+    tok = str(x or "").split()[:1]
+    if not tok or not re.fullmatch(r"[0-9a-f]{7,40}", tok[0]):
+        return None
+    r = subprocess.run(["git", "-C", REPO, "rev-parse", "--verify", "-q", tok[0] + "^{commit}"], capture_output=True, text=True)
+    return r.stdout.strip() or None
+
+
+def load_panel(path):
+    """A stored panel as {"rev", "created", "scenarios": [...]}, or None. Besides the files `heldout`
+    writes, reads the job files the agents store by hand ({"what", "rev", "jobs": {key: {"args",
+    "source", "bands": [{label, value, band, status, role}]}}}, e.g. G5's g5-*.json): one row per job
+    with bands, named by its key; each row's revision is its job's source when that is a commit
+    (else the file's), so a re-read band is found per job."""
+    try:
+        P = json.load(open(path))
+    except (OSError, ValueError):
+        return None
+    if "scenarios" in P:
+        return P
+    if not isinstance(P.get("jobs"), dict):
+        return None
+    frev = _commit(P.get("rev"))
+    r = subprocess.run(["git", "-C", REPO, "log", "-1", "--format=%cI", "--", os.path.relpath(path, REPO)], capture_output=True, text=True)
+    out = {"rev": frev, "head": str(P.get("rev"))[:12], "with": [os.path.basename(path)], "runs": "per job",
+           "created": r.stdout.strip()[:16].replace("T", " ") or None, "scenarios": []}
+    for key, j in P["jobs"].items():
+        if not j.get("bands"):
+            continue
+        a = j.get("args") or []
+        sc = next((a[i + 1] for i, x in enumerate(a[:-1]) if x in ("--only", "--scenario")), None)
+        pk = next((os.path.basename(a[i + 1].rstrip("/")) for i, x in enumerate(a[:-1]) if x == "--pack"), "?")
+        runs = next((a[i + 1] for i, x in enumerate(a[:-1]) if x == "--runs"), None)
+        if not sc:
+            continue
+        if pk == "?":  # (the built-in pack: named by the pack whose bands the scenario has)
+            pk = next((pid for pid, bd in bands_of(band_files(None)) if bd.get("scenario") == sc), "?")
+        bands = [{"label": b["label"], "value": b.get("value")} for b in j["bands"]]
+        out["scenarios"].append({"pack": pk, "scenario": sc, "variant": key, "runs": runs, "rev": _commit(j.get("source")) or frev,
+                                 "summary": {}, "bands": bands})
+    return out
+
+
+def rescored(P, rev):
+    """The panel's scenario bands against the bands at `rev`: each band gets its role, range and
+    status there, and `state`: "met" / "missed" (a value, judged by the range at rev), "none" (no
+    value: the metric gave none, NaN), "reread" (the band's reading changed between the panel's
+    revision and rev: its stored value is of another measurement, so it is neither met nor
+    missed in this currency), "gone" (no band of that label at rev: left out)."""
+    now = bands_at(rev)
+    rows = []
+    for s in P["scenarios"]:
+        srev = s.get("rev", P.get("rev"))
+        then = bands_at(srev) if srev else None
+        out = []
+        for b in s["bands"]:
+            key = (s["scenario"], b["label"])
+            nb = now.get(key)
+            if nb is None:
+                continue
+            ob = then.get(key) if then is not None else None
+            lo, hi = float(nb["lo"]), float(nb["hi"])
+            v = b.get("value")
+            if ob is not None and reading(ob) != reading(nb):
+                st = "reread"
+            elif v is None:
+                st = "none"
+            else:
+                st = "met" if lo <= v <= hi else "missed"
+            out.append({"label": b["label"], "value": v, "lo": lo, "hi": hi, "role": nb.get("role"), "state": st,
+                        "outcome": nb.get("metric") in OUTCOME_METRICS})
+        rows.append({"pack": s["pack"], "scenario": s["scenario"], "variant": s.get("variant"), "runs": s.get("runs"), "no_result": s.get("summary") is None, "bands": out})
+    return rows
+
+
+def tally(bands):
+    """'met/read' and the bands with no value, over `bands`."""
+    met = sum(b["state"] == "met" for b in bands)
+    read = sum(b["state"] in ("met", "missed") for b in bands)
+    return met, read, sum(b["state"] == "none" for b in bands), sum(b["state"] == "reread" for b in bands)
+
+
+def fmt_tally(t, nv=True):
+    met, read, none, rr = t
+    s = f"{met}/{read}"
+    if nv and none:
+        s += f" +{none} no value"
+    if nv and rr:
+        s += f" +{rr} re-read"
+    return s
+
+
+def miss_width(b):
+    """How far a missed band's value is outside its range, in band widths (None if met or no value)."""
+    if b["state"] != "missed":
+        return None
+    w = max(b["hi"] - b["lo"], 1e-9)
+    return (b["lo"] - b["value"]) / w if b["value"] < b["lo"] else (b["value"] - b["hi"]) / w
+
+
+def report_one(P, rev, role, tiers, fam, rows=None):
+    rows = rows if rows is not None else rescored(P, rev)
+    src = P.get("rev") or f"HEAD {str(P.get('head'))[:12]} + {' '.join(P.get('with') or [])}"
+    print(f"\nscore per battle: {str(src)[:12]}  runs {P.get('runs')}  ({P.get('created')}); bands of {rev[:12] if rev else 'the working tree'}, role {role}")
+    print("  cells: bands met / bands read (with a value); 'no value': the metric gave none (never met or missed);")
+    print("  're-read': the band's reading changed since this panel's revision (its stored value is another measurement)")
+    print(f"  {'pack':<14} {'scenario':<28} {'tier':<7} {'runs':>4}  {'outcome band(s)':<26} {'met/read':<22} {'share':>5}")
+    sel = lambda bs: [b for b in bs if (b["role"] == role if role != "all" else True)]
+    by_pack, by_tier, battles = {}, {}, {}
+    for r in rows:
+        bs = sel(r["bands"])
+        if not bs:
+            continue
+        t = tally(bs)
+        tier = tiers.get(r["scenario"], "unseen")
+        outs = [b for b in bs if b["outcome"]]
+        oc = ", ".join(("met" if b["state"] == "met" else "MISS" if b["state"] == "missed" else b["state"]) + (f" {b['value']:.2f}" if b["value"] is not None else "") for b in outs) or "-"
+        far = [b for b in outs if (miss_width(b) or 0) > 1.0]
+        share = f"{t[0] / t[1]:.2f}" if t[1] else "  -"
+        flag = "  outcome missed by more than its width" if far else ""
+        if r["no_result"]:
+            flag += "  NO RESULT (the job failed)"
+        name = r["scenario"] + (f" [{r['variant']}]" if r.get("variant") else "")
+        print(f"  {r['pack']:<14} {name[:28]:<28} {tier:<7} {r['runs'] or '':>4}  {oc[:26]:<26} {fmt_tally(t):<22} {share:>5}{flag}")
+        by_pack.setdefault(r["pack"], []).extend(bs)
+        by_tier.setdefault(tier, []).extend(bs)
+        battles.setdefault((tier, fam.get(r["scenario"], r["scenario"])), []).extend(bs)
+    for p, bs in by_pack.items():
+        bt = [k for k in battles if any(fam.get(r["scenario"], r["scenario"]) == k[1] for r in rows if r["pack"] == p)]
+        print(f"  {p:<14} {'(pack)':<28} {'':<7} {'':>4}  {'':<26} {fmt_tally(tally(bs)):<22} {(lambda t: f'{t[0] / t[1]:.2f}' if t[1] else '  -')(tally(bs)):>5}  {len(bt)} battle(s)")
+    allb = [b for bs in by_pack.values() for b in bs]
+    print(f"  all: bands {fmt_tally(tally(allb))}")
+    names = dict(TIERS)
+    for key, name in TIERS:
+        bs = by_tier.get(key) or []
+        bat = {k: v for k, v in battles.items() if k[0] == key}
+        shares = [tally(v)[0] / tally(v)[1] for v in bat.values() if tally(v)[1]]
+        each = f"; each battle once (mean of its share met): {statistics.mean(shares):.2f} over {len(shares)} battle(s) with a value" if shares else ""
+        print(f"    {names[key]:<30} bands {fmt_tally(tally(bs))}{each}")
+    return rows
+
+
+def report_history(paths, rev, role, tiers, fam):
+    print(f"\nstored panels in one currency: bands of {rev[:12] if rev else 'the working tree'}, role {role}; cells met/read (+ no value, + re-read)")
+    print(f"  {'panel':<38} {'created':<17} " + " ".join(f"{n[:26]:<28}" for _, n in TIERS) + " each battle once, all tiers (battles)")
+    for p in paths:
+        P = load_panel(p)
+        if P is None:
+            continue
+        rows = rescored(P, rev)
+        sel = [(r, [b for b in r["bands"] if (b["role"] == role if role != "all" else True)]) for r in rows]
+        cells, shares = [], []
+        for key, _ in TIERS:
+            bs = [b for r, bs in sel if tiers.get(r["scenario"], "unseen") == key for b in bs]
+            cells.append(fmt_tally(tally(bs)) if bs else "-")
+        bat = {}
+        for r, bs in sel:
+            bat.setdefault(fam.get(r["scenario"], r["scenario"]), []).extend(bs)
+        shares = [tally(v)[0] / tally(v)[1] for v in bat.values() if tally(v)[1]]
+        each = f"{statistics.mean(shares):.2f} ({len(shares)})" if shares else "-"
+        print(f"  {os.path.basename(p)[:38]:<38} {str(P.get('created'))[:16]:<17} " + " ".join(f"{c:<28}" for c in cells) + f" {each}")
+
+
+def latest(paths, rev):
+    """One panel of the latest stored value of each band (by the panel's `created`), each band
+    with the revision it came from: the score as it stands before a new run."""
+    out = {"rev": None, "with": None, "runs": "mixed", "created": "latest of " + str(len(paths)) + " panels", "scenarios": []}
+    best = {}
+    for p in paths:
+        P = load_panel(p)
+        if P is None:
+            continue
+        for r in rescored(P, rev):
+            if r.get("variant"):
+                continue  # (a job file's rows: pack copies with switches set by hand, not the packs' model)
+            for b in r["bands"]:
+                k = (r["pack"], r["scenario"], b["label"])
+                if k not in best or str(P.get("created")) >= best[k][0]:
+                    best[k] = (str(P.get("created")), b)
+    scen = {}
+    for (pack, sc, _), (_, b) in best.items():
+        scen.setdefault((pack, sc), []).append(b)
+    return scen
+
+
+def cmd_report(argv):
+    """tools/panel report [FILE.json|REV ...] [--rev REV] [--role held_out|fitted|all] [--history] [--latest]"""
+    rev = argv[argv.index("--rev") + 1] if "--rev" in argv else None
+    role = argv[argv.index("--role") + 1] if "--role" in argv else "held_out"
+    args = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] not in ("--rev", "--role"))]
+    if rev:
+        r = subprocess.run(["git", "-C", REPO, "rev-parse", rev], capture_output=True, text=True)
+        if r.returncode:
+            die(f"no commit {rev}")
+        rev = r.stdout.strip()
+    paths = []
+    for a in args:
+        if os.path.exists(a):
+            paths.append(a)
+            continue
+        hits = sorted(glob.glob(os.path.join(REPO, "docs/panel", f"*{a[:7]}*.json")))
+        if not hits:
+            die(f"no stored panel for {a} (a file, or a revision with a docs/panel/*REV*.json)")
+        paths += hits
+    if not paths or "--history" in argv and not args:
+        paths = paths or sorted((p for p in glob.glob(os.path.join(REPO, "docs/panel", "*.json")) if load_panel(p)),
+                                key=lambda p: str(load_panel(p).get("created")))
+    tiers, fam = battle_tiers(rev), families()
+    if "--history" in argv:
+        report_history(paths, rev, role, tiers, fam)
+        return 0
+    if "--latest" in argv:
+        scen = latest(paths, rev)
+        # (a panel-shaped view: each band already rescored; printed through the same table)
+        P = {"rev": None, "head": "latest", "with": [f"{len(paths)} panels"], "runs": "", "created": "latest value of each band"}
+        rows = [{"pack": pack, "scenario": sc, "runs": None, "no_result": False, "bands": bs} for (pack, sc), bs in sorted(scen.items())]
+        report_one(P, rev, role, tiers, fam, rows)
+        seen = {(r["scenario"], b["label"]) for r in rows for b in r["bands"]}
+        never = {}
+        for path, d in band_files(rev):
+            for b in d.get("band") or []:
+                if isinstance(b, dict) and "label" in b and "lo" in b and b.get("scenario") and (b.get("role") == role or role == "all") \
+                        and (b["scenario"], b["label"]) not in seen:
+                    never.setdefault((path.split("/")[2], b["scenario"]), []).append(b["label"])
+        if never:
+            print(f"  {sum(len(v) for v in never.values())} {role} bands of the files have no stored value in any of these panels:")
+            for (pack, sc), ls in sorted(never.items()):
+                print(f"    {pack:<14} {sc:<30} {len(ls)}")
+        return 0
+    for p in paths:
+        P = load_panel(p)
+        if P is None:
+            die(f"{p}: not a stored panel")
+        report_one(P, rev, role, tiers, fam)
+    return 0
+
+
 def heldout_score(res):
     """The held-out score by pack, then the held-out misses by points_at (the same runs' fitted
     and unstated bands beside it)."""
@@ -959,6 +1242,8 @@ def main():
         return cmd_rescore(argv[1:])
     if argv and argv[0] == "heldout":
         return cmd_heldout(argv[1:])
+    if argv and argv[0] == "report":
+        return cmd_report(argv[1:])
     if argv and argv[0] == "collect":
         return collect(argv[1]) if len(argv) > 1 else die("panel collect FILE.pending")
     if argv and argv[0] == "show":

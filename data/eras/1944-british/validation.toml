@@ -126,6 +126,26 @@ role = "held_out"
 # quote = "WD: \"Lt Brotheridge was unfortunately shot while crossing the Br.\" ... \"Both the Pln. Cdr. and the Pln. Sgt. of 24 Pln. were wounded in the initial assault\"; Fowler: \"all three of the platoon commanders at Bénouville Bridge had been wounded\""
 # why = "Brotheridge, Wood, Sgt Leather, and Smith (wrist, by a stick grenade; his knee from the landing does not count) = 4; low end 2 for the uncertainty in timing; count"
 # role = "held_out"
+# 2026-12-13 (T5, docs/38 §16): readable since T4's `billet` selection (docs/38 §15.4): the band
+# below, T4's text. The attacker's only PlatoonLeader and PlatoonSergeant billets are those of 25,
+# 24 and 14 Pln (17 Pln fields two riflemen; D Coy HQ a commander; the sappers squad leaders), so no
+# `unit` is needed. A man is wounded once in the record (his first wound), so this counts men.
+# Range, source, grade, quote and role as the claim record.
+[[band]]
+scenario = "benouville-canal-bridge"
+metric = "event_count"
+event = "wounded"
+side = "attacker"
+billet = ["PlatoonLeader", "PlatoonSergeant"]
+before = 900
+label = "of the three canal platoon commanders and their three sergeants, those hit by fire in the first 900 s"
+lo = 2
+hi = 4
+source = "WD Appx A; Fowler p. 41"
+grade = "A"
+quote = "WD: \"Lt Brotheridge was unfortunately shot while crossing the Br.\" ... \"Both the Pln. Cdr. and the Pln. Sgt. of 24 Pln. were wounded in the initial assault\"; Fowler: \"all three of the platoon commanders at Bénouville Bridge had been wounded\""
+why = "Brotheridge, Wood, Sgt Leather, and Smith (wrist, by a stick grenade; his knee from the landing does not count) = 4; low end 2 for the uncertainty in timing; count"
+role = "held_out"
 
 # NOT READABLE: leaderless_section_continues, "share of runs in which a platoon whose officer falls in the assault still reaches its objective" (0.8-1.0, grade "A").
 # Needs a per-run conditional: runs in which a platoon's officer is a casualty before its objective is reached AND its men then reach it (an event_share whose condition is conditioned on another event of the same unit; and `role`) (T3).
@@ -142,6 +162,72 @@ role = "held_out"
 # quote = "WD: \"subsequent command falling on Cpl. Godbold\"; Fowler: \"Even when the platoon commanders and in some cases the sergeants became casualties, the close-knit and well-trained platoons continued to function\""
 # why = "25 Pln took the west end after Brotheridge fell; 24 Pln cleared the east bank under a corporal; tests I5 (order passes with the command)"
 # role = "held_out"
+# 2026-12-13 (T5, docs/38 §16): readable since T4's `given` on `event_share` (docs/38 §15.4): T4's
+# text, one band per canal platoon. Of the runs in which the platoon's officer becomes a casualty,
+# the share in which one of its men is within 25 m of the platoon's objective (its assault order's
+# `obj` in the scenario) after his fall; a fall after the objective was reached counts as reached
+# (close to the dossier's "falls in the assault"). No value where the officer never falls. One
+# claim read on three platoons: the per-battle report (tools/panel report) counts the battle once.
+# Range, source, grade, quote and role as the claim record.
+[[band]]
+scenario = "benouville-canal-bridge"
+metric = "event_share"
+event = "condition"
+side = "attacker"
+unit = "25 Pln"
+near = [563.4, 425.9]
+within_m = 25
+count_at_least = 1
+after = { event = "casualty", side = "attacker", unit = "25 Pln", billet = "PlatoonLeader" }
+given = { event = "casualty", side = "attacker", unit = "25 Pln", billet = "PlatoonLeader" }
+label = "25 Pln: share of runs in which, its officer fallen, the platoon still reaches its objective"
+lo = 0.8
+hi = 1.0
+source = "WD Appx A; Fowler p. 49"
+grade = "A"
+quote = "WD: \"subsequent command falling on Cpl. Godbold\"; Fowler: \"Even when the platoon commanders and in some cases the sergeants became casualties, the close-knit and well-trained platoons continued to function\""
+why = "25 Pln took the west end after Brotheridge fell; 24 Pln cleared the east bank under a corporal; tests I5 (order passes with the command)"
+role = "held_out"
+
+[[band]]
+scenario = "benouville-canal-bridge"
+metric = "event_share"
+event = "condition"
+side = "attacker"
+unit = "24 Pln"
+near = [669.2, 382.2]
+within_m = 25
+count_at_least = 1
+after = { event = "casualty", side = "attacker", unit = "24 Pln", billet = "PlatoonLeader" }
+given = { event = "casualty", side = "attacker", unit = "24 Pln", billet = "PlatoonLeader" }
+label = "24 Pln: share of runs in which, its officer fallen, the platoon still reaches its objective"
+lo = 0.8
+hi = 1.0
+source = "WD Appx A; Fowler p. 49"
+grade = "A"
+quote = "WD: \"subsequent command falling on Cpl. Godbold\"; Fowler: \"Even when the platoon commanders and in some cases the sergeants became casualties, the close-knit and well-trained platoons continued to function\""
+why = "25 Pln took the west end after Brotheridge fell; 24 Pln cleared the east bank under a corporal; tests I5 (order passes with the command)"
+role = "held_out"
+
+[[band]]
+scenario = "benouville-canal-bridge"
+metric = "event_share"
+event = "condition"
+side = "attacker"
+unit = "14 Pln"
+near = [575.7, 437.8]
+within_m = 25
+count_at_least = 1
+after = { event = "casualty", side = "attacker", unit = "14 Pln", billet = "PlatoonLeader" }
+given = { event = "casualty", side = "attacker", unit = "14 Pln", billet = "PlatoonLeader" }
+label = "14 Pln: share of runs in which, its officer fallen, the platoon still reaches its objective"
+lo = 0.8
+hi = 1.0
+source = "WD Appx A; Fowler p. 49"
+grade = "A"
+quote = "WD: \"subsequent command falling on Cpl. Godbold\"; Fowler: \"Even when the platoon commanders and in some cases the sergeants became casualties, the close-knit and well-trained platoons continued to function\""
+why = "25 Pln took the west end after Brotheridge fell; 24 Pln cleared the east bank under a corporal; tests I5 (order passes with the command)"
+role = "held_out"
 
 # defender_breaks reads the close-order line log (0 in open order, docs/38 §13.2): written as T2's
 # general side_broke (the outcome, or half the side routed or taken at some sample). The
@@ -224,6 +310,9 @@ role = "held_out"
 # PIAT bombs fired before the first German vehicle is knocked out (T2's event_count, rounds, of
 # anti-tank shots, window before that knock-out). Mean per run: a run with no kill counts all its
 # bombs (the dossier's "mean over runs with a kill" needs a per-run condition: to T3).
+# 2026-12-13 (T5, docs/38 §16): with `before` an event, a run with no kill has no window and counted
+# nothing (0 bombs, a miss below the band's 1), not all its bombs as said above; the dossier's "mean
+# over runs with a kill" is `missing = "drop"` (T4, docs/38 §15.4). Range, source, grade unchanged.
 [[band]]
 scenario = "benouville-canal-bridge"
 metric = "event_count"
@@ -232,6 +321,7 @@ class = "antitank"
 side = "attacker"
 weight = "rounds"
 before = { event = "knocked_out", side = "defender", target = false }
+missing = "drop"
 label = "British anti-tank rounds (PIAT bombs) fired before the first vehicle kill"
 lo = 1
 hi = 2
@@ -343,11 +433,43 @@ role = "held_out"
 # 0415, CO's report (plan 0430): "0400 - C.O. summoned 'O' Group and issued orders for the assault on the
 # Battery. 0415 - Assault commenced"; why: 15-30 min after the O group, widened to 10-40 min. Needs: the
 # n-th gap as an event (`event = "gap"`, `n = 2`). The first gap is reported in docs/56 as first_gap_s.
+# 2026-12-13 (T5, docs/38 §16): readable: a gap is a mark of the record (`event = "gap"`, `text` how it
+# was opened). t = 0 is the O group (04:00). Range, source, grade as the claim; not yet run.
+[[band]]
+scenario = "merville-battery-breach"
+metric = "event_time"
+event = "gap"
+text = "bangalore"
+n = 2
+since = "start"
+label = "seconds from the CO's O group (04:00) to both Bangalore gaps blown"
+lo = 600
+hi = 2400
+source = "9 Para Bn WD 0400, 0415; CO's report (plan 0430)"
+grade = "A"
+quote = "\"0400 - C.O. summoned 'O' Group and issued orders for the assault on the Battery. 0415 - Assault commenced\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
+why = "15-30 min after the O group, widened to 10-40 min; seconds, runs with both gaps"
+role = "held_out"
 
 # NOT READABLE (no count of gaps a run: `gap_opened` is the share of runs with at least one; T):
 # band "gaps opened in the inner wire, mean per run", 1.5-2.0, A, CO's report and By Air to Battle p. 85:
 # "Two gaps were blown by the Bangalore torpedoes in the wire"; why: 2 of 2 attempted. Needs: the replay's
 # `engineering.gaps` counted per run (by `how = "bangalore"`) as a metric.
+# 2026-12-13 (T5, docs/38 §16): readable as the gap marks blown by Bangalore, mean per run (the slice
+# has only the inner wire to gap). Range, source, grade as the claim; not yet run.
+[[band]]
+scenario = "merville-battery-breach"
+metric = "event_count"
+event = "gap"
+text = "bangalore"
+label = "gaps opened in the inner wire, mean per run"
+lo = 1.5
+hi = 2.0
+source = "CO's report; By Air to Battle p. 85"
+grade = "A"
+quote = "\"Two gaps were blown by the Bangalore torpedoes in the wire\""
+why = "2 of 2 attempted; gaps, mean per run"
+role = "held_out"
 
 # NOT READABLE (new_metric charges_per_breach): band "Bangalore sections (5 ft) fired to open one gap in
 # the inner wire", 3-10, B, CO's report (wire 15 ft thick, 20 lengths) and Ellis I p. 155 fn (5-ft
@@ -360,6 +482,28 @@ role = "held_out"
 # overcome (success signal)", 600-2400, A, [WD] 0415, CO's report 0445, Ellis p. 155: "The success signal
 # was fired at 0445 hrs"; why: gaps at 04:15-04:30, success 04:45. Needs: `since = { event = "gap" }`
 # and the end rule's time (`end_met_s`) as an event. docs/56 reports end_met_s - first_gap_s per run.
+# 2026-12-13 (T5, docs/38 §16): readable with the gap mark, the garrison overcome read as the
+# scenario's own overrun test on the defender ("no able German within 90 m" of the objective): not
+# `end_met`, which also holds when the time runs out. Runs where either never happens are left out.
+# Range, source, grade as the claim; not yet run.
+[[band]]
+scenario = "merville-battery-breach"
+metric = "event_time"
+event = "condition"
+side = "defender"
+near = [277.6, 631.0]   # the scenario's objective (its end rule's centre)
+within_m = 90
+state = "able"
+count_at_most = 0
+since = { event = "gap", text = "bangalore" }
+label = "seconds from the first gap blown to the garrison overcome (success signal)"
+lo = 600
+hi = 2400
+source = "9 Para Bn WD 0415; CO's report 0445; Ellis I p. 155"
+grade = "A"
+quote = "\"The success signal was fired at 0445 hrs\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
+why = "gaps at 04:15-04:30, success 04:45; seconds"
+role = "held_out"
 
 [[band]]
 scenario = "merville-battery-breach"
@@ -376,25 +520,33 @@ why = "70 of 150 from 02:50 to the finish include the shelled approach and the f
 role = "held_out"
 
 # share = true: of the 107 British on the map, not the record's ~150 (docs/56 §1).
-[[band]]
-scenario = "merville-battery-breach"
-metric = "side_count"
-side = "attacker"
-what = "incapacitated"
-share = true
-label = "British killed+wounded+missing, 04:00-05:00, share of about 150"
-lo = 0.2
-hi = 0.5
-source = "CO's report"
-grade = "A"
-quote = "\"The bn strength at the finish was 80.\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
-why = "150 to 80 (0.47) over 02:50-05:00, part of it before the slice; share of the men committed"
-role = "held_out"
+# 2026-12-13 (T5, docs/38 §16): now a comment. The record's share is of ~150; the metric's of the 107
+# the scenario fields, so the band read another quantity than its source states (a loss of 45 men is
+# 0.30 of 150 and 0.42 of 107). The record's quantity is read by the count band above (30-75); a
+# range re-derived for 107 now would be set after the first result (docs/56), so it is not written.
+# [[band]]
+# scenario = "merville-battery-breach"
+# metric = "side_count"
+# side = "attacker"
+# what = "incapacitated"
+# share = true
+# label = "British killed+wounded+missing, 04:00-05:00, share of about 150"
+# lo = 0.2
+# hi = 0.5
+# source = "CO's report"
+# grade = "A"
+# quote = "\"The bn strength at the finish was 80.\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
+# why = "150 to 80 (0.47) over 02:50-05:00, part of it before the slice; share of the men committed"
+# role = "held_out"
 
 # mine_casualties: men incapacitated by mines in the run (both sides; no German walks the fields).
+# 2026-12-13 (T5, docs/38 §16): `side = "attacker"` added (rb-harness: the men of that side hit by
+# mines). Without it the metric counted both sides, and Germans falling back through their own field
+# made it pass falsely (3.25-3.50 a run against British only 0.25-0.38, docs/56). Range unchanged.
 [[band]]
 scenario = "merville-battery-breach"
 metric = "mine_casualties"
+side = "attacker"
 label = "British hit by mines in the slice (count)"
 lo = 1
 hi = 10

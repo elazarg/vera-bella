@@ -2001,3 +2001,338 @@ that cannot move in this scenario, e.g. the breaks without a line log, §15.7 ab
 the band and gets no value. The next measures agent can make (a) mechanical: `tools/panel` printing
 each battle once (its share of bands met) and flagging a battle whose outcome or timing band misses
 by more than its own width.
+
+## 16. Readings corrected before the final run, the score per battle, the final run re-planned (agent T5, 2026-12-13)
+
+T4 left the corrections of §15.4-§15.7 as lines for the builders; the builders have finished, so
+they are applied here. Each is a correction of **how a band is read** (its metric or a reading key),
+never of its range, value, grade or role, with one exception said as such (the drill-mine-lane
+scenario, row 14). Each has a dated comment line in its pack file saying what the metric was and
+why it read wrongly. None was re-run here: the final panel reads them; a stored value of the old
+reading is of another measurement, and `tools/panel report` (§16.2) counts it as "re-read",
+neither met nor missed.
+
+### 16.1 The corrections
+
+Role "HO" held out, "F" fitted. "Stored value before": the latest value of the old reading in a
+stored panel or the builder's own runs (docs/44, /48, /51, /54, /55: not panel files). Every row:
+**not re-run: the final panel reads it.**
+
+| # | Pack: scenario: band (role) | Metric / reading before | After | Stored value before |
+|---|---|---|---|---|
+| 1 | 1415 agincourt-centre: "French first division collapses" (HO) | `attacker_breaks` (the line log, kept only where black powder is fired: none in 1415) | `side_broke`, attacker, share 0.5 | 0.00 (693c8c5): a miss by construction; no value since 8f29028 |
+| 2 | 1415 agincourt-centre: "range at which the English archers opened" (HO) | `first_volley_m` (volleys of the line log: an arrow is never in it) | `event_value`, shot, defender, `stat = "first"` (§13.3) | none (693c8c5) |
+| 3 | 1982 goose-green-darwin-hill: "A Coy goes to ground but does not break" (HO) | `attacker_breaks` | `side_broke`, attacker (A Coy and Tac 1: the scenario's whole attacker) | 0 in 8 runs (docs/44 §7: "vacuous"): met by construction |
+| 4 | 1917-palestine beersheba-charge #3: "the charging regiments do not break" (HO) | `attacker_breaks` | `side_broke`, attacker | 0.00 on 8 seeds (docs/55): met by construction |
+| 5 | 1917-palestine beersheba-charge #15: "horses of the 4th and 12th LHR killed" (HO) | a comment (no count form) | `horses_killed` (8f29028), the claim record's range 45-110, grade D (dossier A/D) | 163 on seed 1, by hand (docs/55) |
+| 6 | 1917-palestine beersheba-charge #16: "from the first riders at the main trench to its surrender" (HO) | condition `state = "able"`, `count_at_most = 0` in the trench strip | **unchanged**: the record says the reading is right and the NaN is the model's. One run (seed 1, 1,500 s, rbq 7386, binary 8e9e365, the strip's men by state from `share_at` bands in a scratch copy of the pack): the first rider enters the strip at 574 s; the strip holds 36 % of the garrison (~167 men), and of them at 700 / 900 / 1,200 / 1,500 s: surrendered 7 / 13 / 19 / 21 % of the side, able 28 / 20 / 13 / 10 % (steady 21 / 16 / 7 / 6, falling back 7 / 4 / 6 / 5), **pinned 0 at every sample**, routed 1-3 %. T4's cause (pinned men counted as able) is not what the run shows: ~46 men, steady or falling back, stay in the 800 m strip to the end, the part of it no rider reaches; so "no able defender left" never comes. Any threshold short of none would be a new judgement; the default state is `able` already (T4), so the line E15 added changes nothing and is left. A line for the scenario's owner: the strip is the 4th's whole front, the dossier's "there" (Gullett p. 398) is where the riders went in | NaN on 8 seeds (docs/55) |
+| 7 | 1940 haukila-night-cut: "Time from step-off to the road segment held" (HO) | `event_time` with `missing = "end"`: a run that never took the segment counted as 10,800 s, the band's own top | `missing = "drop"` (the time of the runs that take it; the share that take it is the band beside it) | 10,800 (docs/48 §6: "met only formally") |
+| 8 | 1940 haukila-night-cut: "Range at which fire is first opened on the attackers" (HO), the `first_volley_m` copy | `first_volley_m` (line log: no value in 1940) | a comment: the same claim is read by E11's `event_value` band beside it | none; the claim was counted twice |
+| 9 | 1944-british benouville-canal-bridge: `leaders_hit_early` (HO) | a comment (no billet in a selection) | `event_count`, wounded, attacker, `billet = ["PlatoonLeader", "PlatoonSergeant"]`, `before = 900` (T4's text; the attacker's only such billets are 25, 24 and 14 Pln's) | none |
+| 10 | 1944-british benouville-canal-bridge: "PIAT bombs fired before the first vehicle kill" (HO) | `before` an event: a run with no kill counted 0 bombs (not "all its bombs", as the file said) | `missing = "drop"`: the mean over runs with a kill, as the dossier says | 0.25 (docs/51 §7), 0.12 at c073a38 |
+| 11 | 1944-british benouville-canal-bridge: `leaderless_section_continues` (HO) | a comment (no per-run condition) | three bands, one per canal platoon: `event_share` of the platoon within 25 m of its assault objective after its officer's fall, `given` his fall (T4's text) | none |
+| 12 | 390bc lechaeum-mora #11: "share of the mora's dead killed after the break" (HO) | `event = "killed"` (dated by the death: men wounded in the fight who died after the break counted as killed in flight) | `event = "casualty"`, `per` casualty: the share of the mora's losses taken after the break (label kept: the panel keys on it) | 0.30, met by that artefact (docs/54 §7) |
+| 13 | napoleonic drill-cavalry-line: "battalion taken prisoner, share" | role HO | role F: reads the horses' `recovery_k` 15, `fit_on` this drill (3f6b821; §15.2's rule). A role, not a reading: the one row that changes the held-out count | met in the baselines (0.0 within 0-0.25) |
+| 14 | 1944 drill-mine-lane: "time to a swept lane through 40 m of marked field" (HO) | the drill fielded one engineer with a detector; the band (900-2,700 s) is a detector team's time (§15.4) | **the scenario, not the reading**: an engineer lane party of an NCO and ten engineers (FM 5-31 1943 para 43.12, as drill-mine-probe-path fields it) in place of the one engineer; `[[run_limit]]` 3,600 s (the band's top and the squad's passage; a drill's default is 1,800 s) | no lane by 3,600 s on 4 runs (rbq 7302, binary 8e9e365; X2: 20,811 s with a 25,000 s limit, docs/20 §14); **after: 1,887 s on 4 runs, inside 900-2,700** (rbq 7303, same binary; the squad through 0.75, men hurt by mines 0.25: both in their fitted bands) |
+| 15 | data/eras/1944/doctrine/us.toml `ap_range_m` 1,400 m | `fit_on = ["?"]` | `fit_on = ["singling-lite"]` (docs/14 §7, ce613fa). No band changes role (§15.2) | — |
+| 16 | 1944-british merville-battery-breach: "British hit by mines in the slice (count)" (HO) | `mine_casualties`, both sides: Germans falling back through their own field counted | `side = "attacker"` (new key: rb-core `EngSummary::mine_casualties_side`, a counter only) | 3.25-3.50 a run, met falsely; British only 0.25-0.38 (docs/56) |
+| 17 | 1944-british merville-battery-breach: "both Bangalore gaps blown" from the O group (HO) | a comment (no gap event) | `event_time`, `event = "gap"`, `text = "bangalore"`, `n = 2`, since the start (the gap is now a mark of the record) | none (docs/56 reports the first gap only) |
+| 18 | 1944-british merville-battery-breach: "gaps opened in the inner wire, mean per run" (HO) | a comment (no count of gaps) | `event_count`, `event = "gap"`, `text = "bangalore"` | none |
+| 19 | 1944-british merville-battery-breach: "first gap blown to the garrison overcome" (HO) | a comment | `event_time` of the defender's able men within 90 m of the objective at most 0 (the scenario's own overrun test), since the first Bangalore gap; not `end_met`, which also holds when the time runs out | none (docs/56: end_met_s - first_gap_s by hand) |
+| 20 | 1944-british merville-battery-breach: "British killed+wounded+missing, share of about 150" (HO) | `side_count` share of the 107 the scenario fields | **a comment**: the record's share is of ~150; the count band beside it (30-75) reads the record's quantity; a range re-derived for 107 would be set after the first result | the builder's first result (docs/56) |
+| 21 | the metrics `first_gap_s`, `first_lane_s`, `crossed_s` (every band on them: the 1944 wire and mine drills, merville-paths, Omaha) | a run without a gap, lane or crossing gave 0, and a scenario with none read 0 s: a time band with `lo` 0 met by the absence of what it times (the breaks trap again) | no value (NaN) where no run had one; the mean over the runs that had one, as before | drill-mine-lane before row 14: "0.00" |
+
+| 22 | docs/28 §8o: Lechaeum's ledger rows (E14) | IDs P1-P6, the same as U2's suppression rows P1-P10 (G5, docs/57 §7 row 7) | A1-A6 (no row used the letter A; `tools/ledger` counts single-letter IDs); docs/54 cites none of them | — |
+
+**Agincourt: 2 of 11 at 693c8c5, 0 of 11 at 9d36863** (G5's question: the measure's or the model's?).
+The two bands met at 693c8c5 were "English killed+wounded share in the slice" (`defender_kw_share`,
+0.11 in 0.01-0.15) and "French taken prisoner in the slice" (`attacker_prisoner_share`, 0.03, the
+band's bottom). Neither reading changed between the two revisions: the 1415 file has no band change
+from 693c8c5 to 9d36863 (`git diff 693c8c5 9d36863 -- data/eras/1415/validation.toml`: comments
+only), and both metrics read the run summary, which neither T4's trap nor any front's definition
+touches. At 9d36863 (G5's 4 runs, hearing and the classical switches on or off) they read 0.26 and
+0.01-0.02. **So the loss is the model's**: the English lose more (bb17af4's message: English lost
+0.66-0.69 of the centre in its own runs with BODY_UNDERFOOT and CO_CONTACT_HOLD on) and take fewer
+prisoners. The bands whose reading changed (rows 1-2: the collapse and the archers' range) were
+missed at both revisions and are "re-read" in `tools/panel report` of either panel; they cannot
+account for the loss. (Prisoners at 0.03 was met at the band's edge on 4 runs: one of the two was
+inside the noise.)
+
+Merville's two other comments stay comments: "Bangalore sections fired to open one gap" is 4 or 8 by
+construction (the scenario fixes four lengths a torpedo: docs/56 §1); "MGs outside the wire silenced
+before the gaps" can now be timed (`before = { event = "gap" }`) but "silenced" is not "all its
+men out" (`units_lost`): a count of MG teams not firing in a window is not built.
+
+**A band on a share whose denominator the scenario does not field** (row 20; the coordinator's
+question). Write the record's quantity as a **count** when the scenario fields fewer men than the
+record's denominator (the count of men hit is the same quantity on any map that holds the men who
+were hit); or, before any run, the share of those fielded with its range re-derived by the builder
+from the record and the cut (stated in `why`: "45 of ~150 is 0.30; the 107 on the map hold all the
+assault's losses, so 0.28-0.70 of 107"). Never after a result: a range re-derived then is a range
+that may follow the model (§14.1). A share band already run on the wrong denominator becomes a
+comment, as row 20.
+
+**`end_met` includes the time limit** (seen on the way; rb-sim `lib.rs::end`): the end rule
+"first met" is any rule, the time-up rule and the quiet run's `Inactive` included. A window
+`after = "end_met"` (§15.4's pursuit) in a run that ran out of time is empty, not missing, and
+counts 0. Read with a scenario whose time-up rule is not the break, or select the break itself as
+a condition (`after = { event = "condition", ... }`), as row 19 does.
+
+**Hougoumont** ("wood garrison driven out: defender breaks", fitted; not changed here: N4 is
+measuring the close-order nerve on the napoleonic battles tonight, and a fitted band's reading moved
+under that work would confuse its before and after). `defender_breaks` there is read from the line
+log (black powder: kept), but counts the garrison's men broken in the log, not men taken or fallen,
+and the whole defending side, not the wood's. The reading that says what the text says is the wood
+emptied of able defenders: `metric = "event_share"`, `event = "condition"`, `side = "defender"`,
+`area = [72, 300, 328, 612]` (the scenario's `wood`), `state = "able"`, `count_at_most = 0` (the
+share of runs in which at some sample no able defender is left in the wood: routed, taken, fallen or
+gone; the garden garrison stands outside it at y 644). For the band's owner after N4 (range
+unchanged).
+
+**The sweep for the same trap**, every validation file (built-in and directory packs): the metrics
+that read the line log (`attacker_breaks`, `defender_breaks`, `defender_break_s`,
+`volleys_before_break`, `first_volley_m`, `break_gap_m`) are now used only in
+packs that fire black powder (napoleonic, 1863, 1879), since rows 1-4 and 8 above moved off them
+(`melee_share` counts thrusts, which every era records); `attacker_kw_share` / `defender_kw_share` read the run's summary, not the log, and are
+sound in any era. 390bc #1 and Bénouville's garrison had been moved to `side_broke` by their
+builders. `missing = "end"` was used by one band (row 7). No band of the built-in packs was in
+the trap.
+
+### 16.2 The score per battle: `tools/panel report`
+
+T4's answer to "a band met while the battle's main event misses by orders of magnitude" (§15.7) made
+mechanical. `tools/panel report` reads stored panels only (no jobs), rescored to the bands of a
+revision (`--rev`, default the working tree), and prints:
+
+- **a row per scenario**: its tier (§15.2: `unseen` no fitted band on the battle, `seen` a fitted
+  band on it, `drill`), its **outcome band(s) first** (a band whose metric reads the run's outcome:
+  `attacker_wins`, `defender_holds`, `outcome_share`; chosen by the metric alone, no new judgement,
+  and nothing is weighted by it), then the bands **met / read** (read: with a value), the bands with
+  **no value** named as such (the metric gave none: never met or missed), and the bands **re-read**
+  (the band's reading keys differ between the panel's revision and `--rev`, as rows 1-12 of §16.1:
+  the stored value is of another measurement, so it is neither met nor missed in this currency);
+  a flag when an outcome band misses by more than its own width;
+- **a line per pack**, and per tier the bands and **each battle once** (the mean over battles of
+  their share of bands met; a battle is a family of docs/panel/families.toml, else the scenario):
+  §15.1's third point, so that Bénouville's or Goose Green's twelve bands on one battle weigh as
+  one battle beside Flers' four;
+- `--history`: one row per stored panel, all in the currency of `--rev`; `--latest`: the latest
+  stored value of each band in one table, and the bands of the files that have no stored value at
+  all; `--role fitted` or `all` for the other roles.
+
+```
+python3 tools/panel report docs/panel/heldout-FINAL.json --rev FINAL     # the final run, for the log
+python3 tools/panel report --history --rev FINAL                         # the stored panels in its currency
+python3 tools/panel report --latest --rev FINAL                          # the latest value of each band
+```
+
+The latest stored panels, in the currency of this pass's bands (no new run):
+
+```
+score per battle: HEAD latest   runs   (latest value of each band); bands of the working tree, role held_out
+  cells: bands met / bands read (with a value); 'no value': the metric gave none (never met or missed);
+  're-read': the band's reading changed since this panel's revision (its stored value is another measurement)
+  pack           scenario                     tier    runs  outcome band(s)            met/read               share
+  1415           agincourt-centre             unseen        MISS 0.00                  2/8 +1 no value +2 re-read  0.25  outcome missed by more than its width
+  1916           drill-wire-shelling-1916     drill         -                          1/2                     0.50
+  1916           flers-d1-1916                unseen        MISS 0.00                  3/4                     0.75
+  1944           brecourt                     seen          -                          0/1                     0.00
+  1944           drill-mine-blunder           drill         -                          1/1                     1.00
+  1944           drill-mine-lane              drill         -                          1/1                     1.00
+  1944           drill-wire-bangalore         drill         -                          1/1                     1.00
+  1944           drill-wire-cutters           drill         -                          1/2                     0.50
+  1944           kommerscheidt                seen          -                          0/1                     0.00
+  1944           la-fiere                     seen          -                          1/2                     0.50
+  1944           lanzerath                    seen          -                          0/1                     0.00
+  1944           omaha-dog-white              seen          -                          2/2                     1.00
+  1944-british   benouville-canal-bridge      unseen        MISS 0.00                  0/1                     0.00  outcome missed by more than its width
+  1415           (pack)                                                                2/8 +1 no value +2 re-read  0.25  1 battle(s)
+  1916           (pack)                                                                4/6                     0.67  2 battle(s)
+  1944           (pack)                                                                7/12                    0.58  9 battle(s)
+  1944-british   (pack)                                                                0/1                     0.00  1 battle(s)
+  all: bands 13/27 +1 no value +2 re-read
+    no fitted band on the battle   bands 5/13 +1 no value +2 re-read; each battle once (mean of its share met): 0.33 over 3 battle(s) with a value
+    a fitted band on the battle    bands 3/7; each battle once (mean of its share met): 0.30 over 5 battle(s) with a value
+    drill                          bands 5/7; each battle once (mean of its share met): 0.80 over 5 battle(s) with a value
+  88 held_out bands of the files have no stored value in any of these panels:
+    1879           drill-open-ground-1879         1
+    1879           rorke-first-assaults           7
+    1917-palestine beersheba-charge               16
+    1940           drill-surprise-night           2
+    1940           haukila-night-cut              5
+    1944           drill-supp-volume-105          4
+    1944           kommerscheidt-real             1
+    1944           lanzerath-real                 1
+    1944-british   benouville-canal-bridge        15
+    1944-british   merville-battery-breach        6
+    1944-british   merville-paths                 3
+    1982           goose-green-darwin-hill        12
+    1991           eagle-troop-73-easting         5
+    390bc          lechaeum-mora                  8
+    napoleonic     quatre-bras-1815               1
+    napoleonic     quatre-bras-1815-69th          1
+```
+
+```
+
+stored panels in one currency: bands of the working tree, role held_out; cells met/read (+ no value, + re-read)
+  panel                                  created           no fitted band on the batt   a fitted band on the battl   drill                        each battle once, all tiers (battles)
+  baseline-6ec2661.json                  2026-12-11 15:10  -                            3/3                          5/7                          0.86 (7)
+  baseline-c7f1270-audited.json          2026-12-11 16:01  -                            3/3                          5/7                          0.86 (7)
+  baseline-c7f1270.json                  2026-12-11 16:01  -                            3/3                          5/7                          0.86 (7)
+  napoleonic-b83a5ee-contact-rules.json  2026-12-11 19:01  -                            -                            -                            -
+  baseline-223d1aa-no-napoleonic.json    2026-12-11 19:34  -                            3/3                          5/7                          0.86 (7)
+  t1-heldout-94424fa.json                2026-12-11 21:26  -                            2/5                          -                            0.38 (4)
+  baseline-1df0920.json                  2026-12-11 22:11  -                            4/7                          5/7                          0.65 (10)
+  i4-checked-847f256.json                2026-12-11 23:24  -                            4/7                          5/7                          0.65 (10)
+  n1-final-ca868e6.json                  2026-12-12 00:00  -                            -                            -                            -
+  heldout-693c8c5-proof.json             2026-12-12 00:28  4/12 +1 no value +2 re-read  -                            1/2                          0.42 (3)
+  i6-on-a7e01e0.json                     2026-12-13 17:11  -                            4/7                          5/7                          0.65 (10)
+  heldout-0c7ffcf-proof.json             2026-12-13 17:29  3/5                          -                            1/2                          0.42 (3)
+  supply-off-ba36380.json                2026-12-13 17:50  -                            3/7                          4/5                          0.56 (9)
+  i6-off-a7e01e0.json                    2026-12-13 17:52  -                            3/7                          5/7                          0.55 (10)
+  supply-on-40bec04.json                 2026-12-13 17:52  -                            3/7                          4/5                          0.56 (9)
+```
+
+Read: of the held-out bands with a value, 5 of 13 are met on battles with no fitted band (Flers 3
+of 4, Agincourt 2 of 8, Bénouville 0 of 1); counted once a battle, 0.33. Agincourt's two corrected
+bands (rows 1-2) leave its old score: its 2 of 11 at 693c8c5 was 2 of 8 read, 1 with no value and 2
+re-read. 88 held-out bands have never had a value; the final run gives most of them their first.
+drill-mine-lane's stored 1,135 s is the drill before X2's rates and before its party (row 14): the
+final run's value replaces it.
+
+**Job files** (G5's `g5-pass2-9d36863.json`, `g5-maida-e91d170.json`: `{"what", "rev", "jobs"}`, written
+by hand) are read too, one row per job with bands, named `scenario [job]`; each row is rescored
+against the bands at its job's own source commit, so a re-read band is found per job. `--latest`
+leaves them out (pack copies with switches set by hand are not the packs' model); `--history` and a
+named file read them. `python3 tools/panel report docs/panel/g5-pass2-9d36863.json` (held out, the
+bands of the working tree after §16.1):
+
+```
+  pack           scenario                     tier    runs  outcome band(s)            met/read               share
+  1415           agincourt-centre [agin-on-cl unseen     4  MISS 0.00                  0/8 +1 no value +2 re-read  0.00  outcome missed by more than its width
+  1415           agincourt-centre [agin-off-c unseen     4  MISS 0.00                  0/8 +1 no value +2 re-read  0.00  outcome missed by more than its width
+  1991           eagle-troop-73-easting [h-73 unseen     2  MISS 0.00                  0/5                     0.00  outcome missed by more than its width
+  1940           haukila-night-cut [h-hauk-on unseen     2  MISS 0.00                  2/4 +1 re-read          0.50  outcome missed by more than its width
+  1944-british   benouville-canal-bridge [h-b unseen     2  MISS 0.00                  2/9 +2 no value +1 re-read  0.22  outcome missed by more than its width
+  1415           agincourt-centre [h-agin-on] unseen     2  MISS 0.00                  0/8 +1 no value +2 re-read  0.00  outcome missed by more than its width
+  1991           eagle-troop-73-easting [h-73 unseen     2  MISS 0.00                  0/5                     0.00  outcome missed by more than its width
+  1940           haukila-night-cut [h-hauk-of unseen     2  MISS 0.50                  1/4 +1 re-read          0.25
+  1944-british   benouville-canal-bridge [h-b unseen     2  MISS 0.00                  2/10 +1 no value +1 re-read  0.20  outcome missed by more than its width
+  1415           agincourt-centre [h-agin-off unseen     2  MISS 0.00                  0/8 +1 no value +2 re-read  0.00  outcome missed by more than its width
+  1944           kommerscheidt [v0-kommersche seen       4  -                          0/1                     0.00
+  1944           la-fiere [v0-la-fiere]       seen       4  -                          1/2                     0.50
+  1944           lanzerath [v0-lanzerath]     seen       4  -                          0/1                     0.00
+  1944           brecourt [v0-brecourt]       seen       4  -                          0/1                     0.00
+  1944           kommerscheidt [v1-kommersche seen       4  -                          0/1                     0.00
+  1944           la-fiere [v1-la-fiere]       seen       4  -                          1/2                     0.50
+  1944           lanzerath [v1-lanzerath]     seen       4  -                          0/1                     0.00
+  1944           brecourt [v1-brecourt]       seen       4  -                          0/1                     0.00
+  1982           goose-green-darwin-hill [h-g unseen     2  MISS 0.00                  0/10 +1 no value +1 re-read  0.00  outcome missed by more than its width
+  1982           goose-green-darwin-hill [h-g unseen     2  MISS 0.00                  0/10 +1 no value +1 re-read  0.00  outcome missed by more than its width
+  1415           (pack)                                                                0/32 +4 no value +8 re-read  0.00  1 battle(s)
+  1991           (pack)                                                                0/10                    0.00  1 battle(s)
+  1940           (pack)                                                                3/8 +2 re-read          0.38  1 battle(s)
+  1944-british   (pack)                                                                4/19 +3 no value +2 re-read  0.21  1 battle(s)
+  1944           (pack)                                                                2/10                    0.20  4 battle(s)
+  1982           (pack)                                                                0/20 +2 no value +2 re-read  0.00  1 battle(s)
+  all: bands 9/99 +9 no value +14 re-read
+    no fitted band on the battle   bands 7/89 +9 no value +14 re-read; each battle once (mean of its share met): 0.12 over 5 battle(s) with a value
+    a fitted band on the battle    bands 2/10; each battle once (mean of its share met): 0.12 over 4 battle(s) with a value
+    drill                          bands 0/0
+```
+
+### 16.3 The final run, re-planned at HEAD
+
+`python3 tools/panel heldout --plan --force --pool-cpus 16` at HEAD fb136d7 with this pass's
+validation files (`--with` them): 11 packs, 29 scenarios, **118 held-out bands** (76 at §15.3;
+new since: Beersheba 16, Lechaeum 8, Merville 9, Bénouville +4 of this pass, drill-supp-volume-105 4,
+the two surprise drills 3; less Haukila's duplicate and drill-cavalry-line, now fitted). The plan's
+costs are the median of each scenario's latest queue jobs (remote ones: wall x runs, an upper bound).
+
+| Pack | Scenarios | Held-out | CPU-min, 4 runs | 2 runs | Note |
+|---|---:|---:|---:|---:|---|
+| 1944 | 12 | 18 | 32.5 | 16.3 | drill-mine-lane with the party: 12 s of wall for 4 runs on the worker (rbq 7303), under a CPU-minute |
+| 1916 | 2 | 6 | 1.5 | 0.7 | |
+| napoleonic | 2 | 2 | 98.9 | 49.4 | the two Quatre Bras prisoner bands; drill-cavalry-line left (row 13) |
+| 1991 | 1 | 5 | 9.5 | 4.7 | |
+| 1415 | 1 | 11 | 7.3 | 3.6 | |
+| 1879 | 2 | 8 | 231.5 | 115.8 | Rorke's Drift, below |
+| 1917-palestine | 1 | 16 | 20.2 | 10.1 | one remote validate |
+| 1940 | 2 | 7 | 12.0 | 6.0 | drill-surprise-night unknown (60 s assumed) |
+| 1944-british | 3 | 25 | 25.6 | 12.8 | Bénouville 16, Merville 9 |
+| 1982 | 1 | 12 | 31.4 | 15.7 | |
+| 390bc | 1 | 8 | 16.2 | 8.1 | one remote validate |
+| **all** | **29** | **118** | **~487** | **~243** | wall on 16 cpus ~57 min: Rorke's Drift's job |
+
+**Rorke's Drift at full length (5,400 s), from the queue's records** (`~/.cache/rbq/jobs/*/job.json`,
+every job of the scenario; none has run past 1,500 s):
+
+| Job | Where | Run | Wall | CPU |
+|---|---|---|---:|---:|
+| 5220 | worker-2, 1 run | to 900 s | 650 s | (remote: none) |
+| 5284 | worker-2, 1 run | to 1,500 s | 1,183 s | |
+| 5282, 5283 | worker-2, 4 runs on 4 cpus | to 1,500 s | 1,329, 1,346 s | |
+| 5749 | worker-2, 4 runs (E9's snapshot) | to 1,500 s | 948 s | |
+| 5750 | **local**, 4 runs on 4 cpus | to 1,500 s | 702 s | **1,777 CPU-s: 444 a run** |
+
+The cost of a simulated second rises at contact: on one pool core 1.38 simulated s a wall s to 900 s
+(the approach), 1.13 from 900 to 1,500 s (the rush at the wall, hand to hand; docs/45 §4). The rest,
+3,900 s, is the same fight with the 400 of the push and what is left of the rush, so taken at the
+contact rate (an assumption: losses thin it, the push's arrival and the melee thicken it; ±30 %).
+Then a full run is ~4,630 s of a pool core, **3.9 times the 1,500 s run**:
+
+- **CPU**: 444 x 3.9 = **~1,740 CPU-s a run locally (29 CPU-min), ~116 CPU-min for 4 runs**; the
+  plan's 3,413 s a run (228 CPU-min) is the pool's wall scaled, an upper bound twice the CPU.
+- **Wall of the one job (4 runs on 4 cpus)**: locally 702 s x 3.9 = **~46 min**; on worker-2
+  1,330 s x 3.9 = **~87 min**; on the other worker not measured for this scenario. E9's own
+  estimate was 63 CPU-min a run on the pool (docs/45 §4, at the approach's rate).
+
+So the final run's wall is Rorke's Drift's job, 45-90 min depending on where the queue puts it;
+every other job is done within ~13 min (Quatre Bras the longest, ~14 min on the pool).
+
+**Recommendation: run Rorke's Drift at full length**, in the same command (the plan submits the
+longest job first). The integration window (02:30-05:10) holds even the slow case, 90 min, and the
+cut costs bands: `--cut rorke-first-assaults=1500` reads only 4 of its 7 bands as written (the
+outer line held 4,500-7,200 s and the hospital have no value or a partial one at 1,500 s; the two
+`side_broke` bands and "post held" read at 25 min, not 90; T4 §15.3); it saves ~85 CPU-min and
+~30-60 min of wall. Cut only if the pool is offline at 02:30 and the local cores are taken (the
+local wall at full length is ~46 min with 4 free cores). `--runs 2` saves CPU, not wall (the runs
+are parallel).
+
+```
+python3 tools/panel heldout --plan --rev FINAL --force --pool-cpus 16     # the costs, nothing run
+python3 tools/panel heldout --rev FINAL --runs 4 --force                  # the score (~490 CPU-min, ~45-90 min wall)
+python3 tools/panel report docs/panel/heldout-FINAL.json --rev FINAL       # per battle, for the log
+```
+
+### 16.4 What remains
+
+**Platforms in the record's track** (task 4, this pass). rb-sim `stats::record::Track` samples
+every platform's place and state (able / knocked out or destroyed) at the men's sample times
+(`pn`, `pxy`, `pst`; read only: the simulation is unchanged); a condition or `share_at` with
+`platform = true` (or type names) counts the side's platforms, range targets and guns left out, in
+`state` able, out or any. Test `validate::events::tests::platforms_in_the_track`. **A gap in wire
+is a mark** (`event = "gap"`, `text` how: "cutters", "bangalore", "shell", "tracks"; its width as
+the value, its place; no side or man, the engineers' log does not say who; a charge too short for
+the belt is not a gap): test `gaps_as_marks`. So Bénouville's
+`vehicle_attack_withdraws` is readable; its band is not written here, because the record's
+quantity ("the surviving vehicles withdraw without reaching the bridge after the first is knocked
+out") is the complement of what a condition finds ("a surviving vehicle reaches the bridge"), and
+writing it means `lo`/`hi` of 0-0.4 for the claim's 0.6-1.0, a step the band's owner should take
+with the claim record in view: `metric = "event_share"`, `event = "condition"`, `platform = true`,
+`side = "defender"`, `state = "able"`, `near = "bridge_c"`, `within_m = 100`, `count_at_least = 1`,
+`after` and `given` = `{ event = "knocked_out", side = "defender", target = false }`, range 0-0.4
+(the share of runs in which one comes on to the bridge after the first kill).
+
+What remains, in order:
+1. **The final run** (§16.3) by the coordinator, then `tools/panel report` on it for the log.
+2. **Lines for owners** (not applied here): Hougoumont's wood band (above; after N4); Lechaeum's end
+   rule `run_on_s` so that a flight exists to be measured (row 12; the scenario's owner, after N4,
+   who measures on Lechaeum tonight); Beersheba #16's strip (row 6); Bénouville's vehicles (above);
+   1863 `horse.union_troop.recovery_k` `fit_on = ["?"]` -> the napoleonic drills (T4 §15.6; D5 is
+   moving the horses' numbers to defaults tonight, so it is D5's).
+3. **A grade as two letters** (T4 §15.7): not built; the convention stays the weaker letter in
+   `grade`, the pair in a comment.
+4. T4's events for the kernel and the comms (`Event::Resupplied`, notes when a body rallies or an
+   attack stalls): their owners' (I7, I8, N4), as §15.4 says.

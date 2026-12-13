@@ -145,13 +145,21 @@ why = "Xenophon gives no clock; Konecny's reasoning gives midday to afternoon; 1
 role = "held_out"
 
 # 11
+# 2026-12-13 (T5, docs/38 §16; T4's text, §15.7): was `event = "killed"` with `per = { event =
+# "killed", ... }`. A `killed` mark is dated by the death, so a man wounded in the fight who dies
+# after the break counted as killed in flight (met at 0.30 by that artefact, E14). Read now by
+# `casualty` (dated when the man was first put out of the fight): the share of the mora's losses
+# taken after the break. A share of the dead dated by their wound needs a key not built. The
+# scenario's end rule has no `run_on_s` (the run ends when 90 % of the mora is unable), so the
+# flight is measured only as far as the run goes (a line for the scenario's owner, §16).
+# Range, source, grade, role unchanged.
 [[band]]
 scenario = "lechaeum-mora"
 metric = "event_count"
-event = "killed"
+event = "casualty"
 side = "defender"
 after = { event = "condition", side = "defender", state = "routed", share_at_least = 0.5 }
-per = { event = "killed", side = "defender" }
+per = { event = "casualty", side = "defender" }
 label = "share of the mora's dead killed after the break (flight and sea)"
 lo = 0.3
 hi = 0.7

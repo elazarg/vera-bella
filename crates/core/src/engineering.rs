@@ -384,6 +384,8 @@ pub struct EngSummary {
     /// (the man on it and those struck by its fragments); vehicles stopped by mines.
     pub mines_fired: u32,
     pub mine_casualties: u32,
+    /// The same by the side of the man hit (index: side 0, 1; T5, docs/38 §16).
+    pub mine_casualties_side: [u32; 2],
     pub vehicles_mined: u32,
     pub mines_found: u32,
     /// Men of the attacker (side 0 by default: `crossed_side`) past the far edge of the first

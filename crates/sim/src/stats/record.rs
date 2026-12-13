@@ -76,6 +76,10 @@ pub enum Kind {
     /// A message sent (`Event::MsgSent`): `who` the sender, `item` its summary (`Record::texts`:
     /// channel, addressee, content, e.g. a word of command's code).
     Said,
+    /// A gap opened in a wire belt (rb-core `EngLog::Gap`): `item` how (`Record::texts`: "cutters",
+    /// "bangalore", "shell", "tracks"), `v` its width, m, `at` its place; no man and no side (`who`
+    /// `NONE`, `side` `u8::MAX`): the engineers' log does not say who opened it.
+    Gap,
 }
 
 /// One event as the measures read it (see `Kind` for what each field holds).
@@ -111,7 +115,9 @@ pub struct PlatformInfo { pub ty: String, pub side: u8, pub unit: u32, pub targe
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RoundInfo { pub name: String, pub infantry: bool }
 
-/// Every man's place and state, sampled (`Tracker`): sample `k` of man `i` at `k * n + i`.
+/// Every man's place and state, sampled (`Tracker`): sample `k` of man `i` at `k * n + i`; and
+/// every platform's at the same times, sample `k` of platform `j` at `k * pn + j` (its index in
+/// `Record::platforms`: a vehicle's place, so that a band can say where the vehicles went).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Track {
     pub n: usize,
@@ -120,6 +126,11 @@ pub struct Track {
     pub xy: Vec<[u16; 2]>,
     /// State bits (`ST_*`).
     pub st: Vec<u8>,
+    /// Platforms: their number, places (as `xy`) and states (`ST_ABLE` while not knocked out,
+    /// `ST_CASUALTY` once knocked out or destroyed).
+    pub pn: usize,
+    pub pxy: Vec<[u16; 2]>,
+    pub pst: Vec<u8>,
 }
 
 pub const QUARTER_M: f64 = 0.25;
@@ -135,6 +146,9 @@ impl Track {
     pub fn samples(&self) -> usize { self.t.len() }
     pub fn pos(&self, k: usize, i: usize) -> V2 { let q = self.xy[k * self.n + i]; V2::new(q[0] as f64 * QUARTER_M, q[1] as f64 * QUARTER_M) }
     pub fn state(&self, k: usize, i: usize) -> u8 { self.st[k * self.n + i] }
+    /// Platform `j`'s place and state at sample `k`.
+    pub fn ppos(&self, k: usize, j: usize) -> V2 { let q = self.pxy[k * self.pn + j]; V2::new(q[0] as f64 * QUARTER_M, q[1] as f64 * QUARTER_M) }
+    pub fn pstate(&self, k: usize, j: usize) -> u8 { self.pst[k * self.pn + j] }
     /// The last sample at or before `t` (the first if `t` is before it); None without samples.
     pub fn at_or_before(&self, t: f64) -> Option<usize> {
         if self.t.is_empty() { return None }
@@ -164,7 +178,7 @@ impl Tracker {
     pub fn new(w: &World, limit_s: f64) -> Tracker {
         let n = w.persons.len();
         let every = (limit_s / MAX_SAMPLES).max(MIN_EVERY_S).max(limit_s * n as f64 / MAX_MAN_SAMPLES);
-        Tracker { every, next: w.t, track: Track { n, ..Default::default() } }
+        Tracker { every, next: w.t, track: Track { n, pn: w.platforms.len(), ..Default::default() } }
     }
     /// Take a sample if one is due.
     pub fn sample(&mut self, w: &World) {
@@ -183,6 +197,11 @@ impl Tracker {
             let posture = match p.posture { rb_core::person::Posture::Standing => 0, rb_core::person::Posture::Kneeling => 1, rb_core::person::Posture::Prone => 2 };
             let able = p.can_act() && !cas && !p.nerve.state.routed();
             tr.st.push(p.nerve.state.code() | if cas { ST_CASUALTY } else { 0 } | if p.out_of_action { ST_OUT } else { 0 } | posture << ST_POSTURE_SHIFT | if able { ST_ABLE } else { 0 });
+        }
+        for j in 0..tr.pn {
+            let Some(v) = w.platforms.get(j) else { tr.pxy.push([0, 0]); tr.pst.push(ST_CASUALTY); continue };
+            tr.pxy.push([q(v.pos.x), q(v.pos.y)]);
+            tr.pst.push(if v.knocked_out || v.destroyed { ST_CASUALTY } else { ST_ABLE });
         }
     }
     /// The track, with a last sample at the run's end.
@@ -390,6 +409,23 @@ pub fn record(w: &World, stats: &Stats) -> Record {
     for m in r.marks.iter_mut().filter(|m| m.kind == Kind::VehicleHit) {
         if ko_t.get(m.other as usize).copied().flatten().is_some_and(|t| t >= m.t) { m.flag |= 2; }
     }
+    // Gaps in wire, from the engineers' log, merged in time order (a stable sort: marks of the
+    // same time keep their order).
+    let mut gaps = false;
+    for e in &w.eng.log {
+        if let rb_core::engineering::EngLog::Gap { t, width_m, how, at, .. } = e {
+            if *width_m <= 0.0 { continue }  // (a charge too short for the belt: logged, no gap)
+            let ix = match r.texts.iter().position(|x| x == how) { Some(i) => i, None => { r.texts.push(how.to_string()); r.texts.len() - 1 } };
+            if ix >= u16::MAX as usize { continue }
+            let mut m = Mark::new(*t, Kind::Gap, u8::MAX, NONE);
+            m.item = ix as u16;
+            m.v = *width_m as f32;
+            m.at = [at.x as f32, at.y as f32];
+            r.marks.push(m);
+            gaps = true;
+        }
+    }
+    if gaps { r.marks.sort_by(|a, b| a.t.total_cmp(&b.t)); }
     r
 }
 

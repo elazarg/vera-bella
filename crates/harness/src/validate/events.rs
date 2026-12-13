@@ -7,6 +7,7 @@
 //! shaken, routed, falling_back, steady, detected, gun_shot, vehicle_hit, perforated,
 //! knocked_out, burst, boarded, dismounted, note (with `text`: any of these strings in a log
 //! note), said (a message sent; `text` against its summary, e.g. a word of command's code),
+//! gap (a gap opened in wire; `text` how: "cutters", "bangalore", "shell", "tracks"; no side or man),
 //! contact: the first shot, gun round or hit of either
 //! side), and optionally `side` (attacker, defender, any: the side that does it, or to whom it
 //! happens), `class` (weapon class of the shot or of the shooter's last shot: rifle, carbine,
@@ -33,6 +34,10 @@
 //! after `after` (default: contact) in which the side's front got no more than `advance_m`
 //! (25 m) nearer `to` (a point, or "enemy", the default); `stall = "first"` or "longest"
 //! (default); its end is the sample at which the front got nearer than that).
+//! A condition (and `share_at`) with `platform = true` (or platform type names) counts the side's
+//! platforms instead of its men (range targets and guns left out), in `state` "able" (not knocked
+//! out), "out" or "any": e.g. the vehicles that came within 100 m of a bridge after the first was
+//! knocked out (the record's track samples each platform's place, rb-sim `stats::record::Track`).
 //!
 //! The metrics:
 //! - `event_time` (selection, `n` or `which = "last"` or `share_of_side` (the time the distinct
@@ -365,7 +370,7 @@ struct Sel {
     before: Option<Box<TimeRef>>,
 }
 
-const EVENTS: &[&str] = &["shot", "hit", "wounded", "casualty", "killed", "surrendered", "pinned", "shaken", "routed", "falling_back", "steady", "detected", "gun_shot", "vehicle_hit", "perforated", "knocked_out", "burst", "boarded", "dismounted", "carried", "note", "said", "contact", "condition", "stall_start", "stall_end"];
+const EVENTS: &[&str] = &["shot", "hit", "wounded", "casualty", "killed", "surrendered", "pinned", "shaken", "routed", "falling_back", "steady", "detected", "gun_shot", "vehicle_hit", "perforated", "knocked_out", "burst", "boarded", "dismounted", "carried", "note", "said", "gap", "contact", "condition", "stall_start", "stall_end"];
 
 impl Sel {
     fn parse(t: &Table) -> Result<Sel, String> {
@@ -378,7 +383,7 @@ impl Sel {
             "detected" => (vec![Kind::Detected], vec![]), "gun_shot" => (vec![Kind::GunShot], vec![]),
             "vehicle_hit" | "perforated" => (vec![Kind::VehicleHit], vec![]), "knocked_out" => (vec![Kind::KnockedOut], vec![]),
             "burst" => (vec![Kind::Burst], vec![]), "boarded" => (vec![Kind::Boarded], vec![]), "dismounted" => (vec![Kind::Dismounted], vec![]), "carried" => (vec![Kind::Carried], vec![]),
-            "note" => (vec![Kind::Note], vec![]), "said" => (vec![Kind::Said], vec![]),
+            "note" => (vec![Kind::Note], vec![]), "said" => (vec![Kind::Said], vec![]), "gap" => (vec![Kind::Gap], vec![]),
             "contact" => (vec![Kind::Shot, Kind::GunShot, Kind::Hit], vec![]),
             e => return Err(format!("event {e:?} here must be one of {}", EVENTS[..23].join(", "))),
         };
@@ -408,7 +413,9 @@ impl Sel {
 
 /// Men in a state, in a place: the condition of a derived time and of `share_at`.
 #[derive(Clone, Debug)]
-struct Cond { side: SideSel, unit: Option<String>, state: String, place: Option<Place>, moved_m: Option<f64>, test: Option<(bool, bool, f64)>, after: Option<Box<TimeRef>>, before: Option<Box<TimeRef>> }
+struct Cond { side: SideSel, unit: Option<String>, state: String, place: Option<Place>, moved_m: Option<f64>, test: Option<(bool, bool, f64)>, after: Option<Box<TimeRef>>, before: Option<Box<TimeRef>>,
+    /// Count platforms, not men: None (men), Some(empty) (every platform), Some(type names).
+    platforms: Option<Vec<String>> }
 
 const STATES: &[&str] = &["able", "out", "present", "standing", "kneeling", "prone", "steady", "pinned", "shaken", "routed", "falling_back", "casualty", "surrendered", "any"];
 
@@ -421,8 +428,10 @@ impl Cond {
         for (k, least, share) in [("count_at_least", true, false), ("count_at_most", false, false), ("share_at_least", true, true), ("share_at_most", false, true)] {
             if let Some(x) = num(t, k) { test = Some((least, share, x)); }
         }
+        let platforms = match t.get("platform") { None => None, Some(v) => match v.as_bool() { Some(on) => on.then(Vec::new), None => Some(strings(t, "platform")?) } };
+        if platforms.is_some() && !["able", "out", "any"].contains(&state.as_str()) { return Err(format!("state {state:?}: a platform is able, out or any")) }
         Ok(Cond { side: side_of(t)?, unit: t.get("unit").and_then(Value::as_str).map(str::to_string), state, place: place(t)?, moved_m: num(t, "moved_m"), test,
-            after: t.get("after").map(TimeRef::parse).transpose()?.map(Box::new), before: t.get("before").map(TimeRef::parse).transpose()?.map(Box::new) })
+            after: t.get("after").map(TimeRef::parse).transpose()?.map(Box::new), before: t.get("before").map(TimeRef::parse).transpose()?.map(Box::new), platforms })
     }
 }
 
@@ -523,7 +532,7 @@ impl<'a> Env<'a> {
             if m.kind == Kind::Nerve && !s.nerve.contains(&m.item) { return false }
             if s.perforated && m.flag & 1 == 0 { return false }
             if !s.classes.is_empty() && !s.classes.contains(&m.class) { return false }
-            if !s.text.is_empty() && (!matches!(m.kind, Kind::Note | Kind::Said) || !rec.texts.get(m.item as usize).is_some_and(|x| s.text.iter().any(|w| x.contains(w.as_str()))) ) { return false }
+            if !s.text.is_empty() && (!matches!(m.kind, Kind::Note | Kind::Said | Kind::Gap) || !rec.texts.get(m.item as usize).is_some_and(|x| s.text.iter().any(|w| x.contains(w.as_str()))) ) { return false }
             if !s.causes.is_empty() && !s.causes.contains(&m.cause) { return false }
             if let Some(o) = s.own { if matches!(m.kind, Kind::Hit | Kind::Wounded | Kind::Casualty | Kind::Killed) && (m.flag & 1 == 1) != o { return false } }
             let vehicle = matches!(m.kind, Kind::GunShot | Kind::VehicleHit | Kind::KnockedOut);
@@ -598,6 +607,22 @@ impl<'a> Env<'a> {
         if k >= tr.samples() { return None }
         let units = c.unit.as_deref().map(|u| self.units(u));
         let (mut n, mut of) = (0, 0);
+        if let Some(types) = &c.platforms {
+            let rec = &self.r.rec;
+            for j in 0..tr.pn.min(rec.platforms.len()) {
+                let p = &rec.platforms[j];
+                if p.target || !self.side_ok(&c.side, p.side) || (!types.is_empty() && !types.contains(&p.ty)) { continue }
+                if let Some(us) = &units { if !us.iter().any(|&top| rec.under(p.unit, top)) { continue } }
+                of += 1;
+                let st = tr.pstate(k, j);
+                let ok = match c.state.as_str() { "able" => st & ST_ABLE != 0, "out" => st & ST_ABLE == 0, _ => true };
+                if !ok { continue }
+                if let Some(pl) = &c.place { if !self.inside(pl, tr.ppos(k, j)) { continue } }
+                if let Some(m) = c.moved_m { if tr.ppos(0, j).dist(tr.ppos(k, j)) <= m { continue } }
+                n += 1;
+            }
+            return Some((n, of));
+        }
         for i in 0..tr.n.min(self.r.rec.person_side.len()) {
             if !self.side_ok(&c.side, self.r.rec.person_side[i]) || !self.man_in(i, &units) { continue }
             of += 1;
@@ -938,5 +963,54 @@ mod tests {
         close("metric = \"share_at\"\nside = \"defender\"\nstate = \"out\"", 1.0);
         close("metric = \"units_lost\"\nside = \"defender\"\nat = 70", 1.0);
         close("metric = \"units_lost\"\nside = \"defender\"\nunder = \"Def\"\nshare = true\nat = 70", 0.5);
+    }
+
+    /// Platforms in the track (T5, docs/38 §16): two defender vehicles and a gun (left out). The
+    /// first drives from y 400 to 100 by 50 s and is knocked out at 60 s; the second comes to y
+    /// 300 by 40 s and goes back, to 900 by the end: "the vehicles withdrew" is readable.
+    #[test]
+    fn platforms_in_the_track() {
+        use rb_sim::stats::record::PlatformInfo;
+        let mut r = run();
+        let pl = |ty: &str, target: bool| PlatformInfo { ty: ty.into(), side: 1, unit: 2, target };
+        r.rec.platforms = vec![pl("Pz IV", false), pl("Pz IV", false), pl("gun", true)];
+        let tr = &mut r.rec.track;
+        tr.pn = 3;
+        let q = |x: f64| (x / QUARTER_M).round() as u16;
+        for k in 0..tr.t.len() {
+            let t = tr.t[k];
+            let ys = [400.0 - 6.0 * t.min(50.0), if t <= 40.0 { 400.0 - 2.5 * t } else { 300.0 + 10.0 * (t - 40.0) }, 120.0];
+            for (j, y) in ys.iter().enumerate() {
+                tr.pxy.push([q(100.0), q(*y)]);
+                tr.pst.push(if j == 0 && t >= 60.0 { ST_CASUALTY } else { ST_ABLE });
+            }
+        }
+        let on = |band: &str, want: f64| { let v = value_on(band, r.clone()); assert!((v - want).abs() < 1e-6, "{band}: {v} (want {want})"); };
+        // the first vehicle within 50 m of [100, 100]: sampled at 50 s (y 100); the gun at y 120 is not counted
+        on("metric = \"event_time\"\nevent = \"condition\"\nplatform = true\nside = \"defender\"\nnear = [100, 100]\nwithin_m = 50\ncount_at_least = 1", 50.0);
+        // knocked out by 60 s: 1 of the 2 vehicles
+        on("metric = \"share_at\"\nplatform = true\nside = \"defender\"\nstate = \"out\"\nat = 60", 0.5);
+        // at the end, the able vehicles gone back past y 450: 1 of 2 (by type name too)
+        on("metric = \"share_at\"\nplatform = \"Pz IV\"\nside = \"defender\"\nstate = \"able\"\narea = [0, 450, 1000, 2000]", 0.5);
+        // no attacker platform: the share of none is 0
+        on("metric = \"share_at\"\nplatform = true\nside = \"attacker\"\nstate = \"any\"", 0.0);
+    }
+
+    /// Gaps in wire as marks (T5, docs/38 §16; Merville's bands): two Bangalore gaps at 20 s and
+    /// 70 s and a cut one at 30 s: the count, by how, the second Bangalore gap's time.
+    #[test]
+    fn gaps_as_marks() {
+        let mut r = run();
+        r.rec.texts.extend(["bangalore".to_string(), "cut".to_string()]);
+        let (b, c) = ((r.rec.texts.len() - 2) as u16, (r.rec.texts.len() - 1) as u16);
+        for (t, it) in [(20.0, b), (30.0, c), (70.0, b)] {
+            r.rec.marks.push(Mark { t, kind: Kind::Gap, side: u8::MAX, flag: 0, cause: 255, class: 255, item: it, who: NONE, other: NONE, at: [f32::NAN; 2], v: f32::NAN });
+        }
+        r.rec.marks.sort_by(|a, b| a.t.total_cmp(&b.t));
+        let on = |band: &str, want: f64| { let v = value_on(band, r.clone()); assert!((v - want).abs() < 1e-6, "{band}: {v} (want {want})"); };
+        on("metric = \"event_count\"\nevent = \"gap\"", 3.0);
+        on("metric = \"event_count\"\nevent = \"gap\"\ntext = \"bangalore\"", 2.0);
+        on("metric = \"event_time\"\nevent = \"gap\"\ntext = \"bangalore\"\nn = 2", 70.0);
+        on("metric = \"event_time\"\nevent = \"gap\"\nsince = \"start\"", 20.0);
     }
 }

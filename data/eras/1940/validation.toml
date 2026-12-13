@@ -47,6 +47,10 @@ role = "held_out"
 # which is the step-off (t = 0 = 00:30; T2's sketch times it from the first contact, a few minutes
 # later: the record's quantity is from the step-off). A run in which it never happens counts as the
 # end (10,800 s). Range, source and quote unchanged.
+# 2026-12-13 (T5, docs/38 §16): was `missing = "end"`: a run that never took the segment counted as
+# 10,800 s, the band's own top, so a failed assault met the band (and since 5d568ca a quiet run that
+# ends early as Inactive missed it). The record's quantity is the time of the runs that take it:
+# `missing = "drop"` (the share of runs that take it is the band "takes the road segment" above).
 [[band]]
 scenario = "haukila-night-cut"
 metric = "event_time"
@@ -54,7 +58,7 @@ event = "condition"
 side = "attacker"
 area = [270, 600, 500, 720]
 share_at_least = 0.5
-missing = "end"
+missing = "drop"
 label = "Time from step-off to the road segment held"
 lo = 3600
 hi = 10800
@@ -85,17 +89,21 @@ role = "held_out"
 # open-order fight it may have no value. Copied unchanged as the record says; T2's general form is
 # metric = "event_value", event = "shot", side = "defender", stat = "first" (docs/38 §13.3), and
 # the seed-1 log is read by hand for it (docs/48 §6).
-[[band]]
-scenario = "haukila-night-cut"
-metric = "first_volley_m"
-label = "Range at which fire is first opened on the attackers"
-lo = 0
-hi = 150
-source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
-grade = "C"
-quote = "About 2300 the advance guard reached a ridge about four hundred yards from the Raate road, where they could see the enemy grouped around numerous campfires. ... overran the sentries posted about sixty yards from the roadway (p. 25)"
-why = "Derived: the Finns were unseen at 366 m and the first resistance was the sentry line ~55 m from the road, so first defensive fire inside ~150 m (metres, at night, no moon under canopy)."
-role = "held_out"
+# 2026-12-13 (T5, docs/38 §16): this copy is now a comment. `first_volley_m` reads the line log,
+# which holds only black-powder shots (rb-sim kernel/musket.rs `smoke_kg`): in 1940 it has no value
+# in any run. The same claim is read by the `event_value` band below (the first Soviet shot), so
+# the copy counted one claim twice, once without a value. Range, source, grade unchanged there.
+# [[band]]
+# scenario = "haukila-night-cut"
+# metric = "first_volley_m"
+# label = "Range at which fire is first opened on the attackers"
+# lo = 0
+# hi = 150
+# source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+# grade = "C"
+# quote = "About 2300 the advance guard reached a ridge about four hundred yards from the Raate road, where they could see the enemy grouped around numerous campfires. ... overran the sentries posted about sixty yards from the roadway (p. 25)"
+# why = "Derived: the Finns were unseen at 366 m and the first resistance was the sentry line ~55 m from the road, so first defensive fire inside ~150 m (metres, at night, no moon under canopy)."
+# role = "held_out"
 
 # new_metric. T2's form (docs/38 §13.4 #13): metric = "event_share", event = "condition",
 # side = "attacker", unit = "<reserve company>", moved_m = 100, share_at_least = 0.5. The reserve

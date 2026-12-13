@@ -178,7 +178,7 @@ flank_gain = { value = 0.7, unit = "1", grade = "D", source = "FM 7-10 and FM 10
 [doctrine.us.tank]
 mg_range_m = { value = 600.0, unit = "m", grade = "T", source = "infantry engaged by the vehicle's machine guns out to this range (docs/13 §4)" }
 he_range_m = { value = 1200.0, unit = "m", grade = "T", source = "infantry engaged with high explosive out to this range (docs/13 §4)" }
-ap_range_m = { value = 1400.0, unit = "m", grade = "T", source = "enemy armour engaged out to this range: US and German doctrine opened at 600-1000 m against tanks (docs/13 §2.4); fitted", fit_on = ["?"] }
+ap_range_m = { value = 1400.0, unit = "m", grade = "T", source = "enemy armour engaged out to this range: US and German doctrine opened at 600-1000 m against tanks (docs/13 §2.4); fitted on singling-lite (docs/14 §7 tuning table, a36b87f: 1,200 -> 1,000 -> 1,400 m, the ridge tank never fired)", fit_on = ["singling-lite"] }
 ap_min_p = { value = 0.0, unit = "1", grade = "T", source = "no judged first-round hit chance required: the opening range alone governs (the 1944 fit, unchanged; docs/24 §5)" }
 assault_bound_s = { value = 0.0, unit = "s", grade = "T", source = "a tank engaging armour halts for as long as it engages, in the assault too (the 1944 fit, unchanged)" }
 assault_halt_s = { value = 12.0, unit = "s", grade = "T", source = "not read while assault_bound_s is 0" }

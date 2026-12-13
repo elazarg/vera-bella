@@ -41,9 +41,16 @@ grade = "B"   # dossier A/B
 role = "held_out"
 
 # 3
+# 2026-12-13 (T5, docs/38 §16): was `metric = "attacker_breaks"`, which reads the line log of formed
+# bodies kept only where black powder is fired (none in 1917): 0 in every run, so met by
+# construction (E15's first result counted it met); no value since b7577e5. `side_broke` reads the
+# side breaking in any era (the outcome, or half its men routed or taken). Range, source, grade,
+# role unchanged.
 [[band]]
 scenario = "beersheba-charge"
-metric = "attacker_breaks"
+metric = "side_broke"
+side = "attacker"
+share = 0.5
 label = "the charging regiments do not break"
 lo = 0.0
 hi = 0.2
@@ -190,11 +197,30 @@ role = "held_out"
 # The run's summary counts horses killed (`stats.line.horses_killed`, the `horses_killed_share`
 # metric divides it by the attacker's strength): docs/55 reports the count by hand. Missing: a
 # count form of the metric (or a horse mark in the record).
+# 2026-12-13 (T5, docs/38 §16): readable since b7577e5 (`horses_killed`, rb-harness
+# validate/cavalry.rs: the attacker's horses killed by the defender's fire, mean per run). Written
+# as the dossier's band (docs/43 §11.9), range, source and grade as there; held out like the rest:
+# no number of the model was moved; the reading is first scored by the final panel.
+[[band]]
+scenario = "beersheba-charge"
+metric = "horses_killed"
+label = "horses of the 4th and 12th LHR killed"
+lo = 45
+hi = 110
+source = "12th LHR war diary 1 Nov 1917 1800 (12th: 44, A); 4th LHR: not reached (D)"
+grade = "D"   # dossier A/D
+quote = "12th diary: \"Confirmation of casualties. Officers killed nil, Officers wounded 4, O/R killed 20, O/R wounded 15, horses killed 44 wounded & evacuated 60\" (https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1013060/bundled/RCDIG1013060.pdf, PDF p. 8)"
+why = "12th 44 (A); the 4th unknown, taken as 0-65 (D; encyclopedia pages give about 70 for both, not verified); horses, mean per run"
+role = "held_out"
 
 # 16 (new_metric trench_fight_s): from the first rider in the main trench's strip to no able
 # defender left in it (the strip y 4780-4820, the main trench's 800 m on the 4th's front). After
 # the first result: `state = "able"` added (without it the count holds the fallen, and the time
 # never came: NaN on 8 seeds); range unchanged.
+# 2026-12-13 (T5, docs/38 §16 row 6): `state = "able"` is the default, so that line changed nothing;
+# the record of seed 1 to 1,500 s shows why the time never comes: no defender is pinned at any
+# sample, and ~46 men (steady or falling back) stay in the strip's part no rider reaches. The
+# reading says what the band says; the NaN is the model's. Reading unchanged.
 [[band]]
 scenario = "beersheba-charge"
 metric = "event_time"

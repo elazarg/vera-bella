@@ -46,9 +46,15 @@ quote = "'quod eos fere ad longitudinem lanceae retrocedere compulerunt ... et f
 why = "Pushed back about a lance's length, then regained the lost ground; share of runs"
 role = "held_out"
 
+# 2026-12-13 (T5, docs/38 §16): was `metric = "attacker_breaks"`, which reads the line log of formed
+# bodies the kernel keeps only where black powder is fired: none in 1415, so it read 0 in every run
+# (a miss by construction, c2addaf) and has no value since b7577e5. `side_broke` (the outcome, or
+# half the side routed or taken) reads the collapse in any era. Range, source, grade, role unchanged.
 [[band]]
 scenario = "agincourt-centre"
-metric = "attacker_breaks"
+metric = "side_broke"
+side = "attacker"
+share = 0.5
 label = "French first division collapses"
 lo = 0.8
 hi = 1.0
@@ -121,9 +127,16 @@ role = "held_out"
 # why = "The third rank barely able to strike; the deepest rank with any blows dealt, during contact"
 # role = "held_out"
 
+# 2026-12-13 (T5, docs/38 §16): was `metric = "first_volley_m"`, the range of the first volley in
+# the line log, which holds only black-powder shots (rb-sim kernel/musket.rs `smoke_kg`): an arrow
+# is never in it, so the band had no value (c2addaf: none). The opening range of a side in any era
+# is its first shot's range (docs/38 §13.3). Range, source, grade, role unchanged.
 [[band]]
 scenario = "agincourt-centre"
-metric = "first_volley_m"
+metric = "event_value"
+event = "shot"
+side = "defender"
+stat = "first"
 label = "range at which the English archers opened on the French"
 lo = 180
 hi = 280

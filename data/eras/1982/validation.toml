@@ -25,9 +25,15 @@ role = "held_out"
 # NOTE (E8): `attacker_breaks` reads the close-order line log (rb-sim linefight): in an
 # open-order fight it is 0 in every run whatever happens, so this band cannot fail here. A general
 # outcome-share metric (share of runs ending `attacker_broken`) would read it (docs/44 §6).
+# 2026-12-13 (T5, docs/38 §16): was `metric = "attacker_breaks"` (0 by construction, so met by
+# construction; no value since b7577e5). `side_broke` reads the British side (A Coy and Tac 1, the
+# scenario's whole attacker) breaking: the outcome, or half its men routed or taken at some sample.
+# Range, source, grade, role unchanged.
 [[band]]
 scenario = "goose-green-darwin-hill"
-metric = "attacker_breaks"
+metric = "side_broke"
+side = "attacker"
+share = 0.5
 label = "A Coy goes to ground but does not break"
 lo = 0.0
 hi = 0.2
