@@ -189,7 +189,11 @@ docs/42 is a rate of advance, not of search). Nothing was tuned.
 
 ## 6. Sub-slice B: the first result (held out)
 
-At 9d36863 (staged); the file of 3e4ae83 (the frozen af9684f with the one fix below). Cost: **about
+At 9d36863 (staged). Two columns: **A** the frozen file of af9684f (the first 8 seeds ran on it: the
+fix below did not reach the staged copy, `tools/stage-pack --out` refusing an existing directory;
+b1049fd's message names 3e4ae83 for them wrongly), **B** the fixed file of 3e4ae83 (8 seeds, jobs 7250-
+7258; the staged copy's bénouville file taken from 9d36863, the checkout's needing O3's `readiness`
+key, which 9d36863 cannot read). Cost: **about
 6 CPU-minutes a run of 3,600 s here** (9.7 simulated s a wall s for 237 men; 60 s cost 6 s); on the
 remote pool the 8-seed validate took 176 s of wall on 5 cpus.
 
@@ -219,22 +223,24 @@ remote pool the 8-seed validate took 176 s of wall on 5 cpus.
   paths' heads were placed 1.5 m beside the paths, inside strips they believed mined, and froze and
   probed from t = 0. Now on the paths' axes.
 
-### 6.2 Eight seeds (the file of 3e4ae83 at 9d36863; job 7098 for the metrics, jobs 7129-7136 for
-the replays read by `~/.cache/rb-agents/E16/parse_b.py`)
+### 6.2 Eight seeds (A: job 7098 and replays 7129-7136; B: job 7250 and replays 7251-7258; the
+replays read by `~/.cache/rb-agents/E16/parse_b.py`)
 
-| # | Band | Range | Grade | Model (8 seeds) | |
-|---|---|---|---|---|---|
-| 4 | battery overrun by 05:00 (`attacker_wins`) | 0.6-1.0 | A | 0.00 | MISS |
-| 5 | s from the O group to both gaps (replay) | 600-2,400 | A | 101-104 in the 6 runs with two gap places; the first gap 99.5-102.5 in all 8 | MISS |
-| 6 | gaps opened, mean a run (replay: distinct gap places) | 1.5-2.0 | A | 1.62 (2,1,1,1,2,2,2,2) | ok |
-| 7 | Bangalore sections fired a gap (replay) | 3-10 | A/B | 4-8 (6.0 median) | ok, **by construction** (four lengths a torpedo, §1) |
-| 8 | s from the first gap to success (replay) | 600-2,400 | A | no success in any run | MISS |
-| 9 | British incapacitated (`side_count`) | 30-75 | A | 61.4 | ok |
-| 10 | the same, share (`side_count`, share) | 0.2-0.5 | A | 0.57 of the 107 on the map (0.41 of the record's 150) | MISS |
-| 11 | British hit by mines (`mine_casualties`) | 1-10 | C | 3.25 by the metric, **but 0.25 British**: the metric counts both sides, and 2.9 a run are Germans falling back through their own field (replay: mines fired by side) | MISS (a false pass of the metric) |
-| 12 | Germans surrendering (`prisoners_taken`) | 15-45 | A/B | 7.1 (2-16) | MISS |
-| 13 | German killed, wounded or captured, share (`side_count` kwc) | 0.5-1.0 | D | 0.29 | MISS |
-| 14 | flank MGs (of 6) quiet before the gaps (replay: no able, unbroken gunner or assistant) | 3-6 | A | 0 in every run | MISS |
+| # | Band | Range | Grade | A: frozen file (8 seeds) | B: fixed file (8 seeds) | |
+|---|---|---|---|---|---|---|
+| 4 | battery overrun by 05:00 (`attacker_wins`) | 0.6-1.0 | A | 0.00 | 0.00 | MISS |
+| 5 | s from the O group to both gaps (replay) | 600-2,400 | A | 101-104 in the 6 runs with two gap places; the first gap 99.5-102.5 in all 8 | 101.5-104 in 5 runs; first 99.5-102.5 | MISS |
+| 6 | gaps opened, mean a run (replay: distinct gap places) | 1.5-2.0 | A | 1.62 (2,1,1,1,2,2,2,2) | 1.62 (2,2,1,1,2,2,2,1) | ok |
+| 7 | Bangalore sections fired a gap (replay) | 3-10 | A/B | 4-8 (6 median) | 4-8 (6) | ok, **by construction** (four lengths a torpedo, §1) |
+| 8 | s from the first gap to success (replay) | 600-2,400 | A | no success | no success | MISS |
+| 9 | British incapacitated (`side_count`) | 30-75 | A | 61.4 | 60.0 | ok |
+| 10 | the same, share (`side_count`, share) | 0.2-0.5 | A | 0.57 of the 107 on the map (0.41 of 150) | 0.56 (0.40 of 150) | MISS |
+| 11 | British hit by mines (`mine_casualties`) | 1-10 | C | 3.25 by the metric, **but 0.25 British** (replay: mines fired by side; the rest Germans falling back through their own field) | 3.50, **0.38 British** | MISS (a false pass of the metric) |
+| 12 | Germans surrendering (`prisoners_taken`) | 15-45 | A/B | 7.1 (2-16) | 8.3 | MISS |
+| 13 | German killed, wounded or captured, share (`side_count` kwc) | 0.5-1.0 | D | 0.29 | 0.34 | MISS |
+| 14 | flank MGs (of 6) quiet before the gaps (replay: no able, unbroken gunner or assistant) | 3-6 | A | 0 in every run | 0.25 (1, 1 in two runs) | MISS |
+
+The fix of the file moves nothing beyond the noise.
 
 **3 of 11 met** (one by construction). Each miss, its cause from the traces, and the general
 mechanism it points at:
@@ -286,7 +292,7 @@ Sub-slice B (8 seeds each, 9d36863, remote pool; files and bands in the scratch 
 
 | Variant | Overrun | British incap. | Prisoners | German kwc share | British by mines (metric, both sides) |
 |---|---|---|---|---|---|
-| as run (paths 1.2 m, breach at once) | 0.00 | 61.4 | 7.1 | 0.29 | 3.25 |
+| as run (paths 1.2 m, breach at once): the fixed file, B of §6.2 (frozen file: 61.4, 7.1, 0.29, 3.25) | 0.00 | 60.0 | 8.3 | 0.34 | 3.50 |
 | paths 3 m wide (not sourced: a test of the representation) | 0.00 | 58.5 | 13.5 | 0.49 | 2.25 |
 | the breaching and assault parties held to the plan's time (1,800 s, the gliders' landing, [OO] Appx B) | 0.00 | 58.1 | 5.4 | 0.21 | 1.12 |
 
@@ -326,10 +332,17 @@ attested (A), inferred (I), authored (Au).
 2. The rules handed on (§4, §6.2): orders' time and a hold on another unit's event (I6, K5), the
    assault in the dark and group surrender (I6), a man driven across a believed mark and a side kept
    off its own field (X2), night sight of still prone men (O2), engineer work under the fidelity
-   switch (LOD owner). Measure both sub-slices again when each is on.
+   switch (LOD owner). Measure both sub-slices again when each is on. O3's `readiness` (docs/37
+   §10, 522561b, off in every pack) landed after these runs: Merville's garrison is at its posts in
+   the record from 04:00 (B), and the flak post of A is a post: neither file would state another
+   state, so readiness should not move these results (to check when it is on).
 3. Measures (T): a gap event and a gap count; `mine_casualties` by side; the five commented bands.
 4. A lane in the start state (K5/X2), to replace the gaps between strips.
 5. The garrison's split (48 at the quarters, D) is the largest authored choice in B; a German record
    of 1./AR 1716 would fix it.
 6. Both scenarios stay `status = "wip"`: the paths are not made in the slice and the battery is never
-   overrun.
+   overrun. For the viewer: the pack draws from `look.toml` (E13's British and German looks; stone
+   walls now pale grey for the casemates); a replay of B, seed 1 (fixed file), was written and the
+   viewer built its scene (237 persons, in 60-61 s) twice, but the headless screenshot timed out
+   both times under the machine's load (as E13's did): not looked at. Each scenario's `look_for`
+   says what to watch.
