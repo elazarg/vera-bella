@@ -2294,3 +2294,102 @@ half hours.
 Not in the plan until the user decides: indirect fire called by an observer and Long Tan (F1),
 the armour gunnery work (A4, its candidate under `refs/rb-agents/A4/`), and Outpost Snipe 1942
 (guns against tanks, next to A4's subject).
+
+## 11. Where the run stood when its agents ended (13 December, 23:30 UTC), and the next plan
+
+### 11.1 How it ended
+
+Every agent had reported by 23:28: the user cleared the session's standing goal at 22:15, and
+at 23:19 asked that nothing run on this machine ("Remove work from the server - only run on
+the remote workers for now"), which holds every build and test; the agents then measured with the
+binaries they had and reported. Twenty-eight agents ran in the resumed stretch (14:57-23:28).
+What was planned for 02:30-05:10 (the final held-out run, the gallery measured and published
+again) had not been run when this was written: §11.3.
+
+### 11.2 What HEAD does that it did not on the morning of 13 December
+
+On by default, each measured (its entry in §10 says on what):
+
+| Rule or change | Where | Agent |
+|---|---|---|
+| a stated wall blocks movement (what a man climbs is decided by material and height) | every pack; Little Round Top excepted with its reason | K5 |
+| bodies underfoot, the hold in contact | classical (390bc and 1415 inherit) | N3 |
+| the close-order drive counts only what can close with the man | classical | N4 |
+| a man in the ranks perceives his body's falls whatever the din | napoleonic (1863, 1879, 1815-kgl inherit) | N4 |
+| a vehicle is lost from sight in smoke or dust | every pack | O4 (G5's measure) |
+| a lane is its party's and is taken up; a unit at a task stays at the man level | every pack | X3 |
+| one value in one place across packs (`like`, cartridges, general defaults) | the loader; 5,142 -> 4,919 stated numbers | D5 |
+| arrivals and cues, water that refuses, bridges, `via`, loopholes read by sight and fire | the scenario reader | K6, K7 |
+| readings of bands corrected (45), the score per battle, the final run's plan | tools/panel, docs/38 §15-§17 | T4, T5, T6 |
+
+Landed off, with what each needs before it can come on:
+
+| Switch | What it showed | Needs |
+|---|---|---|
+| `I8_DEPLOY` | the wire drill's band gained, nothing worse (4 seeds) | the whole panel at 8 seeds: the first candidate |
+| `I8_BOUND_ROUTE`, `I10_WALL_PLACE` | men go round a wall no man can climb | a map whose water refuses men; brecourt-real re-read |
+| `IDENT_CHALLENGE`, `IDENT_FRONT_NIGHT`, `READINESS_ROUSE` with `READINESS`, `IDENT_BY_LIGHT` | Bénouville 2 -> 5 of 12 with I8's rush and route | the panel with these alone; the attack that holds its fire |
+| `NIGHT_EDGE_POSTURE` | within 10 % of the measured table | the raid's lost band traced |
+| `SUPP_LAW` (+ `SUPP_HOLD_DRAW`, `SUPP_SHIELD`) | fits the trials; three fitted bands lost in battles | an attack that uses the seconds a defender is down |
+| `I7_FIRE_RATE`, `I9_OPEN_RANGE` | level on the panel; Flers loses a held-out band | message ids by sender, then eight seeds |
+| `I9_SIGHT` | Beersheba's first rifle fire into its band | the leader's correction from the fall of shot |
+| `WALL_POSTURE` | the drill; no formed body moves | a battle with loose-order men at a wall |
+| `I8_RENEW`, `I8_RUSH`, `I8_PLAN_HEARD` | Darwin Hill +1 band at seven more men; Singling's mediums | renewal from a new direction; the rush that carries |
+| `CAV_CONFORM`, `CAV_DISMOUNT`, `CAV_JUMP` | each loses or gains no band | `refs/h1/cand7` tested; the dismount word on contact |
+| the drive (`drive_m`), `CO_CLOSE_CHARGE`, the sally, `CO_HOLD_FIGHTING`, `CONTACT_SCREEN` | none supported | §11.4 items 3-4 |
+| `feeling`, `own_fields_known` | Merville unchanged | a sourced rate (none found) |
+
+The ledger (docs/28): 374 rows, 93 general, 144 sourced, 93 queued, 44 suspect: 137 of 374
+queued or suspect (95 of 310 at G5's pass of the afternoon, 77 of 205 before the run): the
+share rose because rules landed off are queued by rule, not because fitted numbers grew.
+
+No held-out score is quoted here: every stored value predates one of the day's changes (T6,
+docs/38 §17.5). The final run gives the first honest table.
+
+### 11.3 What waits on the user's word
+
+1. **The final held-out run, on the remote workers only** (docs/38 §17.3): 30 scenarios, 126
+   held-out bands, about 457 CPU-minutes at 4 runs (420-560), and the 1944 whole pack (about
+   35). It needs no build if it is run at `71847c4`, the newest commit with a binary: HEAD
+   differs from it by `I10_WALL_PLACE` (off) and a wip drill's file.
+2. **Every build and test** (they run on this machine only): the tests of the final commit
+   (the last whole run: 395 passed at `2e64367`; later code was tested by crate by its
+   authors); `refs/rb-agents/K7/held-platform` (a waiting vehicle costs 25 times; written,
+   never built); `refs/h1/cand7` (built, not tested).
+3. **The gallery measured again and the viewer published again**: the measuring pass is
+   Node on this machine (about 50 minutes of four cores); K7's change to the viewer's
+   JavaScript (a waiting man is not drawn) needs one browser check. The published gallery
+   is the one of 21:04 (`aa5c213`); La Haye Sainte and lechaeum-hill have no replay.
+4. As before: observer-called indirect fire and Long Tan (F1), the armour work (A4),
+   Outpost Snipe; Node on the remote workers; the films; replays at 4 Hz.
+
+### 11.4 The next plan, in order
+
+General mechanisms first; each names the held-out battle that tests it.
+
+1. **A rush that carries** (I10, docs/31 §14): a bound is 4 s, getting up takes 1.5 s times
+   agility, and a rush covers 3-5 m of its 18: every fire and movement in the model. A bound
+   as a distance to the next fire position. Test: Bénouville, Darwin Hill, Omaha; the panel.
+2. **Message ids by sender** (I9, docs/31 §13): one global counter makes any added order
+   reshuffle every later draw, so a rule that adds a message cannot be told from noise on
+   four seeds. Then eight seeds as the panel's rule for a band near its edge: Singling's
+   fitted band (0-2 mediums) reads 3.12 on 8 seeds and 3.83 on 24 with nothing switched on.
+3. **The arrow over the man in front; the hold's reach as the drill's own rank interval**
+   (N5, docs/41 §15): Agincourt's 0 of 11 since the archers' ranks went to 2.0 m.
+4. **The culmination's flank test counts only an enemy who can close** (E18, docs/54 §11):
+   lechaeum-hill, where Callias's line retires from routed men; then the sally's faults.
+5. **A defending open order for light infantry**, and the posture at a wall reaching loose
+   order (E17, K7): La Haye Sainte's orchard; then Ortona.
+6. **The assault's manner** (I10's design §14.6; O4; U3): by surprise, fire held until
+   discovered, the last rush in the seconds the defenders are down; then the suppression
+   law and the sentries' rules measured together: Bénouville, Haukila, Merville.
+7. **A route that weighs slow going; a file's places along its leader's track** (I10, K7):
+   the bridge drill; then E18's restated Bénouville can land.
+8. **The switch pass**: `I8_DEPLOY` on the whole panel at eight seeds; the sentries' set
+   alone; the light and front rules by day traced on Kommerscheidt and Singling.
+9. **The kit**: a gate that is shut and can be broken, roofs men climb, fire in a building,
+   a firing step inside, the sea as a way off the field; check-pack warnings for a body
+   without staff and for a screen built on the enemy; the held platform (item 2 of §11.3).
+10. **Mounted troops**: the dismount word on contact, the trumpet, a horse's `condition`.
+11. **Encounters**: Ortona 1943 (after item 5), Ostend 1602 (a pack of its own).
+
