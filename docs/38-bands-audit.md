@@ -1437,3 +1437,485 @@ pack: `tools/panel run --rev FINAL --only-pack 1944 --whole-packs` (~40 CPU-min 
 - The held-out bands of the -real copies (Lanzerath-real, Kommerscheidt-real) are held out only in
   the sense that the copy was frozen before its first run: their originals were fitted (§13.7);
   D3's report should say whether they read numbers fitted on the original.
+
+## 15. The held-out score: what it rests on, contamination removed, the final run, new measures (agent T4, 2026-12-13)
+
+T3's §14 made the held-out score one command; this section makes it honest against the fits the
+packs now name (`fit_on`, docs/06 §3.13-§3.14), ready for the final run on a 16-cpu pool, and
+adds the measures the builders asked for. §15.1 is the page for a reader who asks whether the
+simulation is getting more general; the rest is how it was obtained.
+
+### 15.1 Is the simulation getting more general?
+
+**The measure.** A band is a quantity from the historical record with a range. It is `fitted` if
+anything in the model was chosen with that band, or that battle, in view; `held_out` if it was
+written from the sources before any run of it and nothing was tuned to it. If the rules and
+numbers are general, held-out bands should be met about as often as fitted ones; the gap between
+the two rates is the overfit. Since this pass the score is split three ways by what the model had
+seen of the battle (`tools/panel` prints it, §15.2): held-out bands on a battle with **no fitted
+band** (the cleanest test), on a battle that **has fitted bands** (another quantity of a battle the
+model was tuned on), and **drills** (a mechanism in isolation, no historical battle).
+
+**The history, from stored panels only** (no new runs but §15.3's proof; each panel rescored to
+the ranges and roles at dfb2153). Cells: held-out met / held-out with a value.
+
+| Panel (date, runs) | No fitted band on the battle | A fitted band on the battle | Drills | Fitted bands, same panel |
+|---|---|---|---|---|
+| 6ec2661 baseline (12-11 15:10, 4) | — | 3 / 3 (1944) | 5 / 7 | 35 / 52 |
+| c7f1270 baseline, all packs (12-11, 4) | — | 3 / 3 | 5 / 7 | 36 / 52 |
+| 94424fa T1's held-out panel (12-11 21:26, 4) | — | 2 / 5 (1944) | — | 14 / 23 |
+| 847f256 I4's checked section (12-11 23:24, 4) | — | 4 / 7 (1944) | 5 / 7 | 18 / 29 |
+| ca868e6 N1 final (12-12 00:00, 4) | — | — (LRT-real: now fitted, §15.2) | — | 12 / 17 |
+| 693c8c5 T3's proof (12-12 00:28, 4) | 4 / 15 (Flers 2/4, Agincourt 2/11) | — | 1 / 2 | 6 / 12 |
+| 0c7ffcf T4's proof (12-13, 4; 1916 and Bénouville) | 3 / 5 (Flers 3/4; Bénouville 0/1, the job stopped after its first band) | — | 1 / 2 | — |
+
+T1's §12.4 runs of 73 Easting (no stored file) add 0 of 2 to the first column.
+
+**The score as it stands** (the latest stored value of every held-out band at dfb2153's roles): on battles with no fitted band **5 of 16** (Flers 3 of 4 at 0c7ffcf, Agincourt 2 of 11 at 693c8c5, Bénouville 0 of 1; with T1's 73 Easting, 5 of 18); on battles with
+fitted bands **4 of 7** (1944); drills **5 of 7**. Fitted bands in the same panels: about 2 in 3
+(847f256: 18 of 29; 693c8c5: 6 of 12). 46 of the 76 held-out bands at HEAD have no stored value
+(Rorke's Drift 7, Goose Green 12, Bénouville 11, Haukila 6, 73 Easting 5 (T1's
+2 not stored), Kommerscheidt-real and Lanzerath-real 1 each, the three Napoleonic prisoner bands);
+the final run (§15.3) scores all of them.
+
+**What each pack's score rests on** (held-out bands at 9316637; "run shares" are bands whose value
+is a share of runs, met or missed by 1 run in 4):
+
+| Pack | Held-out bands | Scenario(s) | No fitted band / fitted band on it / drill | Grades A, B / C, D, T | Run shares |
+|---|---:|---|---|---|---:|
+| 1944 | 14 | 5 battles, 4 drills | 0 / 9 / 5 | 3 / 11 | 2 |
+| 1916 | 6 | Flers, a wire drill | 4 / 0 / 2 | 0 / 6 | 1 |
+| napoleonic | 3 | Quatre Bras x2, a drill | 0 / 2 / 1 | 3 / 0 | 0 |
+| 1991 | 5 | 73 Easting | 5 / 0 / 0 | 5 / 0 | 1 |
+| 1415 | 11 | Agincourt (centre) | 11 / 0 / 0 | 4 / 7 | 3 |
+| 1879 | 7 | Rorke's Drift (first assaults) | 7 / 0 / 0 | 7 / 0 | 4 |
+| 1940 | 6 | Haukila (night cut) | 6 / 0 / 0 | 4 / 2 | 1 |
+| 1944-british | 12 | Bénouville (canal bridge) | 12 / 0 / 0 | 7 / 5 | 2 |
+| 1982 | 12 | Goose Green (Darwin Hill) | 12 / 0 / 0 | 3 / 9 | 2 |
+| 1863, 1973 | 0 | (all their bands are fitted since §15.2) | | | |
+| classical, 1943-pacific, 1811, 1904, 1914 | 0 | (§14.3; §15.3) | | | |
+| **all** | **76** | 9 packs, 13 battles, 6 drills | 57 / 11 / 8 | 36 / 40 | 16 |
+
+So the honest test of generality is 57 bands on seven battles of seven packs, each battle the
+only one of its pack, and until the final run 16 of them (18 with T1's) have ever had a value.
+
+**The three things that would most change one's confidence in it:**
+
+1. *A second battle per pack, held out, before any rule is built with it in view.* Every battle in
+   the first column is the only battle of its pack, and its builder or a later agent watched its
+   runs while building general rules (I5 on Goose Green, J1, N2 and N3 on Agincourt, E9's and E11's
+   counterfactual runs on Rorke's Drift and Haukila). No number was fitted on them, but "no fitted
+   band" is not "never in view"; tools/panel audit (docs/52) calls the same set "history without
+   recorded fit". A battle frozen and scored once before any rule is tried on it is the only
+   fully blind test; there is none yet.
+2. *The score's noise.* Four runs a scenario: a run-share band moves in steps of 0.25, and a mean
+   of four runs of a small action has a spread of the same order as many bands' widths. 16 of the
+   76 bands are run shares. A score difference of one or two bands between two revisions is within
+   noise; the history above is not yet a trend.
+3. *How many bands a single mechanism decides.* Agincourt's eleven bands miss together (the French
+   column is not stopped: nine misses, one mechanism, §14.7 close-order contact); Bénouville's and
+   Goose Green's twelve each are one battle. The score counts bands, but the evidence is closer to
+   the number of independent mechanisms tested: about 15 `points_at` groups in §14.7. Weighting
+   each battle (or each mechanism) once would change the score more than any fix of one band.
+
+### 15.2 Contamination: bands that read a number fitted on their own battle
+
+**The rule** (one rule, applied everywhere). A band is not held out when (a) the run reads a number
+fitted on its own scenario, or (b) its scenario is another ground or slice of the same battle
+(`-real`, `-crisis`, `-lite`; one family of docs/panel/families.toml) and either the same quantity
+is a fitted band on another ground of the battle, or the run reads a number fitted on another
+ground of it. Such a band becomes `role = "fitted"`, the fitted number named on its role line. No
+third role: the score must not count such a band, and `fitted` with a reason says so in the
+vocabulary every tool already reads. A number fitted on a **different** battle and carried (the
+Israeli `ap_min_p` in the 1982 and 1991 doctrines, the Confederate pace in the 1879 Zulu doctrine,
+the 1944 gunnery fitted on drill-tank-gunnery in the 1916 Mark I) leaves the band held out: that is
+the transfer the held-out score exists to test.
+
+Checked against `tools/pack-lint` (e) at c073a38 (binary fe54bdf, packs from `git archive HEAD`)
+and the tuning records it does not see (numbers without `fit_on`):
+
+| Band (scenario: label) | The fitted number it reads | Old role | New role |
+|---|---|---|---|
+| little-round-top-1863: Alabamians killed; killed and wounded; median range of hits (3) | `FALLBACK_ON` 0.9 (1863 pack.toml) and the Confederate `close_order.ordinary_m_s` 0.6, both `fit_on = ["little-round-top-1863"]` | held_out | fitted |
+| little-round-top-1863-real: the six copies (20th Maine breaks, K+W share; Alabamians K+W+C share, prisoners; rounds per man; the charge) | the same two, fitted against these very bands on the other ground (docs/25 §6) | held_out | fitted |
+| little-round-top-1863-real: T1's three (killed, K+W, median hit range) | the same two (same battle) | held_out | fitted |
+| valley-of-tears: nearest Israeli perforation | Israeli `ap_min_p` 0.65, `shelled_armour_m` 800, `shelled_quiet_s` 90; Syrian `shelled_armour_m`, `shelled_quiet_s`: `fit_on = ["valley-of-tears"]` (docs/24 §5-6) | held_out | fitted |
+| valley-of-tears-crisis: holds; Israeli KO; Syrian KO; exchange ratio; median range (5) | the same five, fitted against these quantities on the 12-min slice of the same fight | held_out | fitted |
+| valley-of-tears-crisis: 10th percentile of perforation ranges | the same five (same battle) | held_out | fitted |
+| singling: US crewmen hit per US tank lost | spall and filler fragments, burn rate and the bail-out drill, set on singling and singling-lite with this very quantity as the target ("~1 crew casualty per tank lost", "3-4 crewmen lost per tank": docs/14 §7 tuning table); the tank AP opening range 1,400 m (singling-lite, the same table) | held_out | fitted |
+| kommerscheidt-real: the village holds; German tanks lost; US tanks lost (3) | copies of kommerscheidt's fitted bands, against which that scenario was rewritten and its run lengthened (§13.7, §14.2) | held_out | fitted |
+
+23 bands (dfb2153). Left held out, with the reason: kommerscheidt and kommerscheidt-real's median
+range of US rounds through German armour (held out on both grounds; the 1,400 m opening range it
+reads was fitted on Singling, another battle); lanzerath and lanzerath-real's frontal-phase loss
+(held out on both grounds; no number has `fit_on` Lanzerath, though rules I18-I24 were built on
+lanzerath-real's seed 1: docs/31 §7.3, a rule and not a number; it is in the "fitted band on the
+battle" column of §15.1 in any case); Rorke's Drift's seven (the Zulu doctrine's pace is the
+Confederate one fitted on Little Round Top, carried through `parent`: transfer; ledger W12 says the
+pace itself is wrong for the Zulu, which is a model question, not contamination).
+
+**The unnamed fits (`fit_on = ["?"]`)**, read against their records:
+- `ap_range_m` 1,400 m of the 1944 US doctrine (taken by the German, the 1940 Finnish and Soviet,
+  and the 1944-british doctrines through `parent`): docs/14 §7's tuning table, "tank AP opening range
+  1,200 -> 1,000 -> 1,400 m, singling-lite: the ridge tank never fired" (ce613fa). Its `fit_on`
+  should read `["singling-lite"]` (the pack owner's line, below). Effect on bands: Singling's
+  held-out band is fitted already (above); Kommerscheidt's, Haukila's and Bénouville's read it as a
+  carried fit (transfer, held out).
+- 1863 `horse.union_troop.recovery_k` ("as the napoleonic horses, tuned there to ~3 min") and the
+  napoleonic horses' `recovery_k`: the working tree of `data/eras/napoleonic/cavalry.toml`
+  (uncommitted, not mine) names them `fit_on = ["drill-cavalry-line", "drill-cavalry-square"]`. When
+  that lands, drill-cavalry-line's held-out band "battalion taken prisoner, share" reads a number
+  fitted on its own scenario and becomes fitted (role line in §15.6). No 1863 scenario with horses
+  has a held-out band.
+
+**What it does to the score.** The stored panels rescored (`tools/panel rescore FILE --rev REV
+--drop-gone`), T3's currency (8fdf1fb) against this one (dfb2153); each cell held out met/total ·
+fitted met/total; all:
+
+| Panel | 8fdf1fb (T3) | dfb2153 (T4) |
+|---|---|---|
+| 6ec2661 baseline | 8/10 · 35/52; 43/62 | 8/10 · 35/52; 43/62 |
+| c7f1270 baseline | 8/10 · 36/52; 44/62 | 8/10 · 36/52; 44/62 |
+| 223d1aa no napoleonic | 8/10 · 18/27; 26/37 | 8/10 · 18/27; 26/37 |
+| b83a5ee napoleonic | 0/0 · 21/22; 21/22 | 0/0 · 21/22; 21/22 |
+| 94424fa T1's held-out panel | 3/7 · 13/21; 16/28 | 2/5 · 14/23; 16/28 |
+| 1df0920 baseline | 10/16 · 17/27; 27/43 | 9/14 · 18/29; 27/43 |
+| 847f256 I4 checked | 10/16 · 17/27; 27/43 | 9/14 · 18/29; 27/43 |
+| ca868e6 N1 final (LRT-real, Maida) | 4/9 · 8/8; 12/17 | 0/0 · 12/17; 12/17 |
+| 693c8c5 T3's proof | 7/24 · 4/5; 11/29 | 5/17 · 6/12; 11/29 |
+
+The latest stored value of each held-out band, at dfb2153's roles: **13 of 29** met before this pass's proof, 14 of 30 with it (Flers' new value replaces
+T3's; 14 of 32 with T1's two 73 Easting misses), against T3's "21 of 51" (§14.6). Within one panel the held-out
+rate barely moves (1df0920 0.63 -> 0.64, 693c8c5 0.29 -> 0.29, 94424fa 0.43 -> 0.40); what changes
+is its meaning: 1863 and 1973 had no held-out band that was not fitted on its own battle, so they
+drop out of the held-out score.
+
+`tools/panel` (9316637, 0c7ffcf): `heldout` and `rescore` print the three-way split of §15.1
+(`battle_tiers`: the family of docs/panel/families.toml, else the scenario; "a fitted band on the
+battle" when any member scenario has a `fitted` band at the revision). docs/panel/families.toml:
+Bénouville registered under its pack, 1944-british (the claims' `1944/` alias kept), so `tools/panel
+audit` no longer counts its 12 bands as unregistered.
+
+
+### 15.3 The final run, made ready
+
+**What it sees.** `tools/panel heldout --plan` at 9316637 finds every pack directory under
+data/eras (16) and runs the scenarios of the 9 with a held-out band: the built-in 1944, 1916,
+napoleonic and 1991, and by directory 1415, 1879, 1940, 1944-british (new today) and 1982; 22
+scenarios, 76 held-out bands. The other seven carry none:
+
+- **1863 and 1973**: none since §15.2 (every held-out band read a number fitted on its own
+  battle). The next held-out test of either is a second battle, written blind (1863 has the Marsh
+  Creek vedette scenarios with no band; T2 §13.4 says what their report band needs).
+- **classical, 1943-pacific**: §14.3 (no source gives a number these scenarios can read; the
+  Pacific band is fitted).
+- **1811 (Barrosa), 1904 (Nanshan), 1914 (Göritten)**: built by another session as "equal-duration
+  sector experiments, not complete reconstructions" for the inactivity rule's transfer
+  (docs/research/three-sectors/protocol.md; fb120af): a few companies of each battle, positions,
+  clocks and boundaries assumed, no parameter fitted. Decided: **no bands**. The record's numbers
+  are for whole brigades and divisions, which these slices do not hold, and all three have been run
+  and their recordings compared (results.json), so a band written now would not be blind to the
+  model's output. To make one of them a held-out test it would need its scope set from a source
+  first (which companies, which hour), bands written from that source, then one run.
+
+**Costs, re-learned** (every queue job since T3; `tools/panel heldout` now counts a `--limit` job
+run to the scenario's own length as a full run, and says whether each cost is from this machine,
+measured, or from the remote pool, where the wall times the runs in parallel is an upper bound of
+the CPU and is the wall the pool will see):
+
+| Scenario | s a run (plan) | from | Note |
+|---|---:|---|---|
+| rorke-first-assaults (5,400 s) | 3,413 | 5 remote `--limit 1500` jobs, scaled x3.6 | upper bound; the one local job of that kind measured 444 CPU-s a run at 1,500 s (1,599 scaled). No run has ever gone to 5,400 s: 27-81 min wall for the job |
+| goose-green-darwin-hill | 346 | 2 full validates (1 local: 271 CPU-s a run) | was 458 (T3, scaled `--limit` jobs) |
+| haukila-night-cut | 217 | one 8-run validate on the pool | upper bound; T3's 43 s was one `run` that ended early. A local full run is 43-90 CPU-s |
+| benouville-canal-bridge | 102 | one `run` on the pool | E13's first record; §15.3's proof below replaces it |
+| quatre-bras-1815, -69th | 720, 675 | remote validates | local ones measured 230 and 130 CPU-s a run |
+
+**The plan for a 16-cpu pool** (`--plan --pool-cpus 16`, at 9316637; each job is one scenario at 4
+cpus, so 4 at a time, longest first):
+
+```
+python3 tools/panel heldout --plan --rev FINAL --force --pool-cpus 16          # the costs, nothing run
+python3 tools/panel heldout --rev FINAL --runs 4 --force                       # the score
+```
+
+| Pack | Scenarios | Held-out | CPU-min, 4 runs | 2 runs |
+|---|---:|---:|---:|---:|
+| 1944 | 11 | 14 | 31.2 | 15.6 |
+| 1916 | 2 | 6 | 1.0 | 0.5 |
+| napoleonic | 3 | 3 | 105.9 | 53.0 |
+| 1991 | 1 | 5 | 13.2 | 6.6 |
+| 1415 | 1 | 11 | 8.3 | 4.2 |
+| 1879 | 1 | 7 | 227.5 | 113.8 |
+| 1940 | 1 | 6 | 14.4 | 7.2 |
+| 1944-british | 1 | 12 | 6.8 | 3.4 |
+| 1982 | 1 | 12 | 23.0 | 11.5 |
+| **all** | **22** | **76** | **~432** | **~216** |
+
+Wall on 16 cpus: **~57 min**, all of it Rorke's Drift's one job (its 4 runs in parallel, ~57 min,
+upper bound); every other job is done within ~13 min (the longest, Quatre Bras, ~12 min). The costs
+are upper bounds where they come from the pool; the true CPU is likely 60-70 % of them.
+
+The two cheaper variants, and what each leaves out:
+
+| Variant | Command (add to the line above) | CPU-min | Wall, 16 cpus | Leaves out |
+|---|---|---:|---:|---|
+| 2 runs | `--runs 2` | ~216 | ~57 min (Rorke's runs are parallel: no shorter) | half the seeds; the 16 run-share bands move in steps of 0.5 (a 0.7-1.0 band is then met only at 1.0, a 0-0.25 one only at 0); means of 2 runs. Saves CPU, not wall |
+| Rorke's Drift to its first assaults | `--cut rorke-first-assaults=1500` | ~267 | ~17 min | Rorke's bands of later events: "time the outer line was held before the order to retire" (4,500-7,200 s: no value), "hospital entered and abandoned" (no value or partial); "post held through the first assaults" and the two `side_broke` bands read at 25 min, not 90. Keeps its opening range and the first rush's check (4 of 7 fully read) |
+| without Rorke's Drift | `--packs 1944,1916,napoleonic,1991,1415,1940,1944-british,1982` | ~204 | ~13 min | all 7 of 1879's bands |
+
+Recommended: the full run if the pool has an hour; else `--cut rorke-first-assaults=1500` and say
+in the result that 3 of Rorke's 7 bands are partial. Besides, once, for the two pack-wide 1944 fire
+bands (§14.1; they are fitted, not part of the held-out score): `tools/panel run --rev FINAL
+--only-pack 1944 --whole-packs` (~40 CPU-min, T3).
+
+**The proof on HEAD** (`python3 tools/panel heldout --rev 0c7ffcf --packs 1916,1944-british --runs 4
+--out docs/panel/heldout-0c7ffcf-proof.json`; build dfb2153, the bands of dfb2153): 26.8 CPU-min
+(the pool's upper bound), 63.6 min wall, nearly all of it waiting in a full queue.
+
+| Scenario | Held-out met | Missed | CPU s a run, measured (plan) |
+|---|---|---|---|
+| drill-wire-shelling-1916 | 1 of 2 | lanes cut by 600 rounds of 18-pdr HE: 29 (0-1) | 28 (5) |
+| flers-d1-1916 | 3 of 4 (T3's proof: 2 of 4) | Hop Alley taken: 0.00 (0.5-1) | 49 (9) |
+| benouville-canal-bridge | 0 of 1 read (12 written) | the bridge taken and held: 0.00 (0.7-1); the job then stopped (exit 2): a band names the point `bridge_c`, which the scenario at 0c7ffcf did not have; E13 added it in 004bcd3 | 325 (102) |
+
+So the pipeline runs a directory pack end to end, and the first new pack showed what the plan
+cannot: a band whose place is not in its scenario stops the validate after the bands before it.
+Bénouville's 12 bands are first scored in the final run (E13's own runs, docs/51, are not a panel
+file). The pool's CPU (wall x 4) is 3-6 times the plan here: with a full pool the remote wall is
+not a CPU measure; the plan's Bénouville cost becomes ~22 CPU-min, and the full plan ~447 CPU-min
+(wall unchanged: Rorke's Drift).
+
+### 15.4 Measures added, events mapped, and band texts for the builders
+
+**Losses after the end rule was met: what a pursuit costs** (rb-harness `validate/events.rs`). Since
+K4 (3716a44) a scenario's end rule may carry `run_on_s` (the run goes on after the rule first held)
+and the record keeps when it first held (`rec.end_met_s`). Two keys make that a measure any band can
+use, no new metric name:
+- a time `"end_met"` (wherever a time is taken: `after`, `before`, `since`, `at`): when the end rule
+  was first met; none in a run where no rule held;
+- `missing = "drop"` on `event_count`: runs in which a time of the selection's window does not
+  exist are left out (default: they count nothing, as before; no existing band changes).
+
+The pursuit is then `event_count`, `event = "casualty"` (or `killed`, `surrendered`), `side`,
+`after = "end_met"`, `missing = "drop"`, with `per` for a share. Test
+`validate::events::tests::after_the_end_rule_and_messages` (a hand-made run: the end rule met at
+30 s, a casualty at 40 s: 1 after, 0 before, 0.5 per man; a run with no rule met counts 0, or is
+left out with `missing = "drop"`; the time from the end rule to the surrender, 65 s).
+
+Band text for a builder (docs/42 §23; the scenario must carry `run_on_s` on the end rule that
+marks the break, e.g. `run_on_s = 900`, about the reach of a formed line's pursuit, ~1.6 km at a
+quick step, Maida):
+
+```toml
+# Share of the beaten side's dead taken after the break (hoplites: (14-5)/14, Krentz 1985,
+# derived; du Picq; Thucydides on Solygea and Delium). For close-combat eras only.
+[[band]]
+scenario = "<a scenario whose end rule is the loser's break, with run_on_s>"
+metric = "event_count"
+event = "killed"
+side = "<the beaten side>"
+after = "end_met"
+missing = "drop"
+per = { event = "killed", side = "<the beaten side>" }
+label = "share of the beaten side's dead killed after the break"
+lo = 0.4
+hi = 0.8
+source = "docs/42 §23.1: Krentz, GRBS 26 (1985) 13-20 (winner 5 %, loser 14 % dead); the share after the break derived if fight losses were about even (D)"
+grade = "D"
+role = "held_out"
+
+# Musket era: the loser's surplus is prisoners, taken after the break (Livermore: missing 0.30-0.80
+# of a routed army's loss; the winner's 0.00-0.01).
+[[band]]
+scenario = "<as above>"
+metric = "event_count"
+event = "surrendered"
+side = "<the beaten side>"
+after = "end_met"
+missing = "drop"
+per = { event = "casualty", side = "<the beaten side>" }
+label = "the beaten side's men taken after the break, per man of his hit"
+lo = 0.4
+hi = 4.0
+source = "docs/42 §23.1: Livermore, Numbers and Losses (1901): missing 0.30-0.80 of the loss of a routed army (Bull Run 0.45, Richmond Ky 0.80, Gaines's Mill 0.41, Chattanooga CS 0.62, Cedar Creek CS 0.36), i.e. 0.4-4 taken per man hit"
+grade = "B"
+role = "held_out"
+```
+
+**A man's billet in a selection** (`billet = [...]`; rb-sim `stats::record` `Record::person_billet`,
+rb-harness `events.rs`; not `role`, which is the band's own key): the man the mark names (the doer
+of a shot, the one wounded, down, dead or taken) must hold one of the billets (`PlatoonLeader`,
+`PlatoonSergeant`, `SquadLeader`, ...: rb-core `Billet`). Test: the same test (the attackers'
+platoon leader is their casualty, with the band's `role = "held_out"` beside the selection; the
+defenders' leader gave himself up only after 90 s; the rifleman's shot). Band text for Bénouville's
+`leaders_hit_early` (E13, `1944-british`, from its comment; E13 to check that 17 Pln's leaders are
+not engaged in the first 900 s, else three bands with `unit` per platoon):
+
+```toml
+[[band]]
+scenario = "benouville-canal-bridge"
+metric = "event_count"
+event = "wounded"
+side = "attacker"
+billet = ["PlatoonLeader", "PlatoonSergeant"]
+before = 900
+label = "of the three canal platoon commanders and their three sergeants, those hit by fire in the first 900 s"
+lo = 2
+hi = 4
+source = "WD Appx A; Fowler p. 41"
+grade = "A"
+role = "held_out"
+```
+
+**Bénouville's PIAT bombs before the first kill** (E13's comment says "a run with no kill counts all
+its bombs"): with `before = { event = "knocked_out", ... }` a run with no kill has no window and
+counts **nothing** (0), not all its bombs; the dossier's "mean over runs with a kill" is exactly
+`missing = "drop"`. Band text: add `missing = "drop"` to the band as it stands.
+
+**Events of I5/I6 and N2/N3, mapped** (`git log -- crates/doctrine crates/sim/src/kernel` to
+9316637). None of them needs a new mark: each is a message or a word of command, and messages are
+always logged (`event = "said"`, `text` against the summary "channel -> addressee: content"):
+
+| Event | Read as | Owner, commit |
+|---|---|---|
+| a section checked, cannot advance | `event = "said"`, `text = "Report Unable"` | I4 (847f256) |
+| an attack stops / is renewed (company) | `said`, `text = "Order Rally"` (break-off), then `"Order Assault"` (renewal) | I5's rules, I6's switches (a7e01e0) |
+| a successor takes over | his first order: `said` with `unit` = the unit, `after` the leader's `casualty` | I5 (`I5_PLAN_PASSES`) |
+| a post gives itself up | `said`, `text = "Code"` of the pack's surrender word, then `surrendered` of the post's `unit` | I5 (docs/31 §9.4) |
+| a formed body halts to fire, recoils, retreats, comes on again | the words of command: `said`, `text = "Code <n>"` with the pack's codes (`words.halt`; `culminate.recoil`, `culminate.retire`; `words.forward` after a halt) | N1/N2 (regiment.rs, close_order/culminate.rs) |
+| ammunition called for / out | `said`, `text = "Report Ammo"`; resupply `note`, `text = "resupplied"` | C2 (ba36380) |
+
+Test: the same test reads a word of command (`said`, `text = "Code 5"`: 1 mark at 50 s) and an
+order that was not given (0). Two caveats: `text` matches a part of the summary, so `"Code 1"` also
+matches `"Code 10"` (write the codes of a pack so that none is a prefix of another, or select by
+`unit`); and what has no message has no mark: a body's rally (`culminate: comes on again` is a
+controller reason, logged only in verbose logs), the company commander's judgement that the attack
+has stalled before he orders anything, a successor who gives no order at once. For those, the
+owner's line (N3 for the close-order states, I6 for the stall): one `Event::Note` with a fixed text
+at the change of state, e.g. in `close_order/culminate.rs` where `self.reason` becomes "culminate:
+comes on again", push the same text as a note (`plan.note` as C2 does); `event = "note"`,
+`text = "comes on again"` then reads it with no code of mine.
+
+**Bands builders left as comments** (1415, 1879, 1940, 1982, 1944-british read only; §13.4):
+
+| Pack: band | Readable now? | Text for the builder / what is missing |
+|---|---|---|
+| 1944-british: `leaders_hit_early` | yes (this pass) | above (`billet = [...]`) |
+| 1944-british: PIAT bombs before the first kill | yes (this pass) | add `missing = "drop"` |
+| 1944-british: `leaderless_section_continues` | no | a per-run condition on a unit (its officer down before the objective, its men at it after): an `event_share` with two times of one unit; not general enough to build for one band |
+| 1944-british: `vehicle_attack_withdraws` | no | platforms' places in the track (the track samples men only); then `event = "condition"` over platforms |
+| 1415: `heap_max_height_m` | no | the model piles no bodies (N1/N3) |
+| 1415: `attacker_strikers_rank_max` | no (metres only) | the striker's rank on the blade hit (N3); T2's metres form changes the quantity |
+| 1982: `attacker_mortar_dry_share` | no, and should not be | the 81 mm are a timetable (E8's note): it would test the input |
+| §13.4 #22 Goose Green ammunition | yes since C2 (ba36380) | `said`, `text = "Report Ammo"` (if the pack gives `[doctrine.<id>.supply]`) |
+
+**X2's two requests (engineers, b8f1a0e).**
+- *A drill's run limit.* `validate::check` accepted a drill's band but refused its `[[run_limit]]`
+  (the drill is not in the scenario registry `check-pack` passes). The test of "known" now also
+  accepts a drill of the pack (`rb_sim::drills::registry()`, `d.pack == pack.id`), one rule for bands
+  and limits; for a directory pack the same test holds, since its drills carry its id. The 1944
+  `[[run_limit]] drill-mine-probe-path 10800` is uncommented (before, that drill ran to the default
+  1,800 s and missed with no lane).
+- *drill-mine-lane misses (20,811 s against 900-2,700).* Decided from the source: **the band stands,
+  and it is a team's time**. Its 18-36 min is "100-200 m2/h a detector team" over 60 m2; docs/42
+  §26.3 says doctrinal lane rates are for a party, and FM 5-34 Table 19 (detector with probing,
+  9.3-13.5 m2 a man-hour) gives 100-150 m2/h for a party of 11, the same quantity from an A source.
+  The drill fields one engineer, so it measures a quantity the band does not state; the miss is the
+  drill's layout, not the model's rate, and the range is not moved. The band's `source` now says
+  so (range, label, role unchanged). **For the scenario's owner (X2/X1, `drill-mine-lane.toml`):**
+  field a detector party, an NCO and up to ten engineers of one unit within 50 m of the lane
+  (`PARTY_UNIT_M`), as drill-mine-probe-path does; at the pack's 11 m2 a man-hour ten engineers
+  need ~33 min, inside the band. Until then the band's miss is a layout fault (this list), not
+  evidence on the model's rate; it still counts as a miss in the drill column of §15.1.
+- *drill-wire-cutters "crossed share" misses* (X2's observation, for the events list): the squad
+  halts in file on an objective 90 m past the wire and its file is ~110 m long, so the last four
+  men stand short of the line. A fault of the drill's layout (objective too close for a file) or of
+  a squad that does not deploy on reaching its objective; not of the measure, which counts men past
+  the line correctly. Owner: the drill's builder (objective at >= 150 m past the wire, or a
+  deployment on arrival: I-stream).
+
+**Ammunition in action (C2's request, ba36380, docs/53, docs/42 §25).** What is readable now, and
+the lines for the next agent who edits the kernel and comms (I do not own them):
+
+| Quantity (docs/42 §25) | Readable now as | Missing |
+|---|---|---|
+| the call for ammunition | `event = "said"`, `text = "Report Ammo"` | "low" and "out" are one text: comms' `content_summary` drops the fraction |
+| a hand-over of rounds | `event = "note"`, `text = "resupplied"` (notes are marks of the record; one note a hand-over, `who` the man who got them) | the rounds handed over (they are only in the note's text) |
+| time from the first call to the first hand-over | `metric = "event_time"`, `event = "note"`, `text = "resupplied"`, `since = { event = "said", text = "Report Ammo" }`, `missing = "drop"` | — |
+| rounds fired a man | `metric = "event_count"`, `event = "shot"`, `weight = "rounds"`, `side`, `per = "man"` | — |
+| a casualty carried | `event = "carried"` (new here: rb-sim `Kind::Carried` from `Event::CasualtyCarry` with `carrying`; `who` the man carried, `other` the carrier) | — |
+| men out of rounds at a time | — | a state, not an event: the "out" call below gives the first time each man is out (`distinct = true`, `before = T`) |
+
+The lines (smallest first):
+1. `crates/comms/src/lib.rs`, `content_summary`, before the generic `Content::Report(r)` arm:
+   `Content::Report(Report::Ammo { fraction }) => format!("Report Ammo {}", if *fraction <= 0.0 { "out" } else { "low" }),`
+   then `text = "Report Ammo out"` and `"Report Ammo low"` read the two calls (and `"Report Ammo"`
+   both). No record change.
+2. `crates/core/src/events.rs`: `Resupplied { t: Time, who: PersonId, from: PersonId, rounds: u32 },`;
+   in the kernel's `supply`, push it in place of (or beside) the two `Event::Note { text:
+   format!("resupplied: ...") }`; in `crates/sim/src/stats/record.rs` a `Kind::Resupplied` and
+   `Event::Resupplied { t, who, from, rounds } => { let mut m = Mark::new(*t, Kind::Resupplied, side(*who), who.0); m.other = from.0; m.item = (*rounds).min(u16::MAX as u32) as u16; r.marks.push(m); }`;
+   in `validate/events.rs` `"resupplied" => (vec![Kind::Resupplied], vec![])` (with the name in
+   `EVENTS`; `weight = "rounds"` already sums `m.item`); and in `export/replay.rs` an
+   event line beside `Dismounted`'s. Then "rounds handed over a man" is `event_count`,
+   `event = "resupplied"`, `weight = "rounds"`, `per = "man"`.
+
+### 15.5 The sweep: measurement code that changed what an unchanged band reads
+
+Method: every commit that touched the code a band's value comes from after the bands became data
+(568613f, 12-08 10:09): `crates/harness/src/validate*` (21 commits), `crates/sim/src/stats.rs` (13),
+`stats/record.rs` (3) and `linefight` measures (4), each diff read for a change to how an existing
+metric counts (new metrics and new optional keys are not cases). Nothing was repaired; each case is
+named so a reader of a band's history knows its value can move without the band.
+
+| # | Commit (date) | What changed in the measurement | Bands that read it | Effect on a stored value |
+|---|---|---|---|---|
+| 1 | bbc00d3 (12-08 14:04) | the gap between two formed bodies and the first-volley range measured from each body's front as its forward 10 % of able men (`FRONT_QUANTILE`, grade D), no longer the single most forward man; in the commit that made Maida pass its 8 bands, 1 h 46 min after they were written | Maida's break gap and first-volley range (fitted); every `first_volley_m` and `break_gap_m` since (Rorke's Drift's opening range, held out, was written after it) | not measured; the commit's own note: "gap convention grade D" |
+| 2 | 9969f99 (12-09 01:13) | `SideSummary::broken`: men in the permanent `Broken` state became men `routed()` at the end of the run (graded, recoverable nerve) | none (no metric reads `broken`; the gallery shows it) | none on a band |
+| 3 | 19e5479, f6941a4 (12-09, 12-11) | the per-class statistics' seventh class: grenade, then anti-tank and cannon lumped into it ("explosive/gun") | none (the pack-wide ORO bands read rifle and LMG classes; T2's `class` selection uses rb-core's own classes) | none on a band |
+| 4 | dd4fa10 (12-11 11:25) | `defender_kill_range_p50/p10/p90`: the quantile pooled over every run's perforations (was a per-call sort with a bug: §14.1 row 14) | Valley of Tears' median and 10th percentile (now fitted) | §14.1 row 14 (T3): the label and statistic changed with the fix |
+| 5 | 3716a44 (12-12 00:27) | `run_on_s`: a run may go on after its end rule; every count to the end of the run then includes the run-on | only drill-casualty-transfer and drill-team-patient-transfer carry it (4 s); no band | none today; any scenario that adds `run_on_s` changes every loss band it has (§15.4's metric is the way to read the pursuit apart) |
+| 6 | b6578a8 (12-13 11:46) | a ground encounter quiet for 5 min ends as `Inactive` (new outcome) instead of running to its limit | `outcome_share` with `time_limit` (none uses it); every band read "at the end" (`share_at` default, `missing = "end"`: Haukila's "time from step-off to the road segment held", 1940) where the scenario is eligible (ground attacks and meetings, no vehicles, no horses, no timed holds) | the run ends earlier; counts are protected by the physiology look-ahead, times "at the end" are not |
+| 7 | 82d54bf (12-07), 863847d (12-10) | outcome readings: `attacker_wins` counts DefenderBroken (before bands were data); `defender_holds` added (a new metric) | outcome bands of every pack | the rule as the bands were written; no change of an existing metric since |
+
+Read: two cases matter for a band's value (1, 6), one is a design to know (5), the rest touch no
+band. Seen on the way, a band that looks wrong (1940, E11's, read only here): Haukila's "time from
+step-off to the road segment held" counts a run that never takes the segment as the end of the run,
+10,800 s, which is the band's own top (3,600-10,800): a failed assault meets the band. Since b6578a8
+a quiet run may end earlier and then misses it. The band text that reads the record's quantity:
+`missing = "drop"` in place of `"end"` (the share of runs that take it is the band "Finnish night ski
+assault takes the road segment" beside it). Case 1 is the only one where the measurement changed in the same commit that made the bands
+pass; the bands it touched are fitted and were not held out, so the held-out score is not affected,
+but the Maida history before bbc00d3 is in another currency.
+
+### 15.6 What remains, and the lines needed from other owners
+
+- **The final run** (§15.3), by the coordinator; then the history of §15.1 gets its first row
+  with every pack. The first column of §15.1 is what to read.
+- **Lines for the pack owners** (not mine to edit):
+  - `data/eras/1944/doctrine/us.toml` `[doctrine.us.tank]` `ap_range_m`: `fit_on = ["?"]` ->
+    `fit_on = ["singling-lite"]` (docs/14 §7, ce613fa). No band changes role (§15.2).
+  - `data/eras/napoleonic/cavalry.toml` (N3): when the horses' `recovery_k` lands with
+    `fit_on = ["drill-cavalry-line", "drill-cavalry-square"]`, the band "drill-cavalry-line:
+    battalion taken prisoner, share" becomes
+    `role = "fitted"  # fitted (T4, docs/38 §15.2): reads the horses' recovery_k 15, fit_on this scenario`;
+    and `data/eras/1863/cavalry.toml` `recovery_k`'s `["?"]` becomes the same list (it is "as the
+    napoleonic horses").
+  - `data/eras/1940/validation.toml` (E11's): Haukila's "time from step-off to the road segment
+    held": `missing = "drop"` (§15.5).
+  - `data/eras/1944-british/validation.toml` (E13): the `leaders_hit_early` band (§15.4, `billet`);
+    `missing = "drop"` on "British anti-tank rounds (PIAT bombs) fired before the first vehicle kill".
+  - N3 (close order) and I6 (infantry): a fixed-text `Event::Note` where a body rallies and comes on
+    again (`culminate.rs`) and where a company commander judges the attack stalled before any
+    order; `event = "note"` then reads them (§15.4).
+- **Not built here**: a per-run condition on a unit (Bénouville's leaderless platoon), platforms'
+  places in the track (the withdrawing tanks), heaps of bodies and the striker's rank (Agincourt).
+- **A weighting by battle** (§15.1, third point): `tools/panel` could print the held-out score with
+  each battle counted once (the mean of its bands' met share); not done, since it changes no
+  decision until more than one battle per pack is held out.
+- **Engineers' drills** (§15.4): drill-mine-lane to field a detector party (X2/X1); drill-wire-cutters'
+  objective past the file's length, or a deployment on arrival.
+- **Ammunition** (§15.4): the "low"/"out" summary in comms and `Event::Resupplied` (C2's request).
+- **Bénouville** first scored by the panel in the final run (the proof stopped on `bridge_c`,
+  fixed by E13 in 004bcd3).

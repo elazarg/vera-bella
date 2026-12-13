@@ -1,0 +1,163 @@
+{
+ "rev": "0c7ffcf312fbca7cb484e5aa22b92df0b00cbc14",
+ "with": null,
+ "runs": 4,
+ "seed0": 1,
+ "limit": null,
+ "created": "2026-12-13 17:29:49",
+ "skipped": [],
+ "wall_s": 3813.384541749954,
+ "cpu_s": 1608.84,
+ "scenarios": [
+  {
+   "pack": "1916",
+   "scenario": "drill-wire-shelling-1916",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-wire-shelling-1916: lanes cut in 100 m of belt by 600 rounds of 18-pdr HE",
+     "value": 29.0,
+     "lo": 0.0,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Monash files, artillery notes, June 1916 (AWM rcdig0000613-5; unofficial): HE 'practically no effect' on wire; docs/42 \u00a74.1: 18-pdr HE before the No. 106 fuze 0-0.2 m2 a round, so 600 rounds clear at most ~120 m2, about one lane through a 10-yd belt (docs/38 \u00a711.4). 5-6 rounds a yard is the SHRAPNEL rate. ALTERNATIVE: fire shrapnel in the drill and band it from that rate",
+     "fin": "ratio"
+    },
+    {
+     "label": "drill-wire-shelling-1916: share of the section through the belt",
+     "value": 1.0,
+     "lo": 0.75,
+     "hi": 1.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "a drill without enemy: lanes are cut and found",
+     "fin": "ratio"
+    }
+   ],
+   "job": 6811,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 27.63,
+   "cpu_s": 110.52,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1916",
+   "scenario": "flers-d1-1916",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 13.5,
+    "defender_incap": 10.2,
+    "ratio": 1.3,
+    "hits_lt183m": 0.99,
+    "hits": 223,
+    "rounds_per_hit": 33.0
+   },
+   "bands": [
+    {
+     "label": "Hop Alley taken (share of runs)",
+     "value": 0.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "[Landships] after Pidgeon (1995): D1 cleared Hop Trench and Ale Alley with the KOYLI behind it; one action, so not 1.0",
+     "fin": "ratio"
+    },
+    {
+     "label": "German garrison hit, broken or taken, mean per run (of 31)",
+     "value": 10.25,
+     "lo": 5.0,
+     "hi": 31.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "[TM] the Germans 'take one look at the tank and run'; [Landships] 'fled and were shot down by its machine guns'; how many: not given (D for the numbers)",
+     "fin": "ratio"
+    },
+    {
+     "label": "KOYLI bombers hit or broken, mean per run (of 41)",
+     "value": 13.5,
+     "lo": 0.0,
+     "hi": 15.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "no figure found for this action; the pocket was taken behind the tank (D)",
+     "fin": "ratio"
+    },
+    {
+     "label": "D1 knocked out by the garrison (mean per run)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.25,
+     "ok": true,
+     "role": "held_out",
+     "source": "[WP-MkI] armour proof against ball; K bullet mid-1917; D1 was stopped by a shell after the action (TM: its own artillery), not by the pocket's rifles or MG (C)",
+     "fin": "ratio"
+    }
+   ],
+   "job": 6810,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 49.26,
+   "cpu_s": 197.04,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1944-british",
+   "scenario": "benouville-canal-bridge",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 52.0,
+    "defender_incap": 15.5,
+    "ratio": 3.4,
+    "hits_lt183m": 0.93,
+    "hits": 497,
+    "rounds_per_hit": 34.0
+   },
+   "bands": [
+    {
+     "label": "canal bridge taken intact and held to the end of the slice (02:30)",
+     "value": 0.0,
+     "lo": 0.7,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "War diary 2 Oxf Bucks, WO 171/1357, Appx A; war diary HQ 6 Airborne Div, WO 171/425, 0020; Ellis, Victory in the West I, p. 150",
+     "fin": "ratio"
+    }
+   ],
+   "job": 6809,
+   "state": "failed",
+   "exit": 2,
+   "cached": false,
+   "wall_s": 325.32,
+   "cpu_s": 1301.28,
+   "remote": "worker-2",
+   "note": ""
+  }
+ ],
+ "pack_wide": {},
+ "heldout": {
+  "packs": [
+   "1916",
+   "1944-british"
+  ],
+  "plan_cpu_s": 469.40000000000003
+ }
+}
