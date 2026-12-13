@@ -1913,8 +1913,10 @@ regiment at the walk never comes within 400 m (it is stopped short in every run,
 the two are not the same fight at different speeds.
 
 **Little Round Top on the real ground, 2 seeds:** identical off and on in every value (the
-1863 close-order controller does not take the individual's fire path). Haukila (1940, night, wip): 2 seeds off and on queued as 1-cpu jobs (rbq 8637-8640), not
-read at this writing.
+1863 close-order controller does not take the individual's fire path). Haukila (1940, night, wip, held out), 2 seeds, the sight on
+(rbq 8637, 8639 off; 8638, 8640 on): 2 of 5 bands met off and on; Finnish losses 0.41 -> 0.37
+(band 0-0.10, MISS); the first Soviet shot at 4.4 -> 2.5 m (band 0-150, ok); the road segment
+not taken in any run. No change beyond noise: at night the man fires where he knows an enemy.
 
 **The panel, 1944, 1916, 1973, 1943-pacific, 4 runs, all three rules on** (`docs/panel/i9-on-c2a4708.json`,
 started 21:39 UTC; the "before" is I8's all-off panel `i8-off-766b20b.json` of 20:49, the same
