@@ -15,6 +15,10 @@
 # crossed the line through the point across the leg ON (here the latitude of the point), far
 # short of the point at a turn. Changed after it (rb-sim scenario_data `via_legs`): the line
 # across the leg that came to the point.
+# After (b45d65d, seed 1): taken at 228 s; the leader passes 14.9 m from "west of the wood"
+# (met) and 18.7 m from "north-west corner" (missed by 3.7 m); men still inside the wood's edge
+# in 13 samples (of a denser export). Better, not met: the file's head turns when the leader
+# crosses the line, and the file behind him cuts the corner (wip).
 order = 351
 status = "wip"
 title = "Kit: round a wood by named points"

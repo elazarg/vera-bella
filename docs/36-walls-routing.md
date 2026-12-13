@@ -564,3 +564,37 @@ are what that task calls. A squad that ends a move at a wall and is then told to
 its places from `fighting_spot` (snapped behind the wall, with the wall's posture); a squad that
 only ends a move keeps the posture of the move's end (I8's halt), which neither rule changes.
 Both on: no conflict in the code; not measured together.
+
+**Measured (K7, 2026-12-13; the rule as landed at 71847c4, confined to a wall between the man and
+his mark; base = e0b09f4, off = 9e4c141 or later with the switch off).**
+
+- *Identity, switch off* (fingerprint state, seed 1, 300 s, against e0b09f4): hedgerow, la-fiere,
+  hougoumont-1815-wall, maida-1806 (builtin), rorke-first-assaults (staged 1879),
+  merville-battery-breach (staged 1944-british): 6 of 6 IDENTICAL (rbq 8335, 8336, 8338, 8340,
+  8315, 8316).
+- *drill-kit-loophole* (4 seeds, 600 s; expectation written in the file before the run): off
+  (rbq 8317): first US shot at 406 s median, at 31 m; no German hit; 0 Germans hit; defender held.
+  On (rbq 8730): first shot 11 s median at 167 m; the four stand at their holes from the start;
+  German incapacitated median 8 (killed 2), hits at 186 m median; the Germans broke in 2 of 4;
+  no American hit (German rounds into the brick). The expectation holds. Base (rbq 8319): as off
+  but one German SMG hit at 8.9 m (the sight correction: off differs from base only by it).
+- *Hougoumont-wall* (validate, seeds 1 and 2, the full run): off: bands 4 of 4 ok both seeds
+  (attacker K+W share 0.36, 0.35; ratio 11.9, 8.3). On, seed 1: identical to off (rbq 8739); seed
+  2: in the report. The defenders are formed close order on the raised garden, eye 2.6 m over a
+  2.3 m wall: the rule has nothing to change (close_order.rs is not touched).
+- *Rorke's Drift* (held out, bands not edited; batch, seeds 1 and 2, cut at 1,200 s): on
+  identical to off on both seeds (rbq 8344/8370, 8349/8382; AttackerBroken at 1,076 and 1,026 s,
+  Zulu incapacitated 100 and 112, garrison 1 and 0). Formed sections, standing behind 1.2 m bags.
+- *Merville breach* (held out; batch, seeds 1-4, cut at 900 s): on identical to off on all four
+  (rbq 8353-8362 against 8732-8738). At 21afc32, before the rule was confined to a wall, the
+  switch on changed all four (the standing fire given to men standing in a trench): repaired
+  in 71847c4.
+- *La Haye Sainte* (staged 1815-kgl at E17; validate, seeds 1 and 2): base, seed 1: orchard band
+  MISS (0.00), buildings ok, defender incap 159; off, seed 1: MISS, ok, 175 (the sight
+  correction through the loopholes); seed 2: base = off, both bands ok. On at 9e4c141: identical
+  to off on both seeds (the KGL are formed bodies). On at 71847c4: in the report.
+
+**Default**: off in every pack. No measured encounter moves with it on except the drill; the
+battles that have walls have formed bodies behind them, which the rule does not reach. It waits
+for a battle with loose-order men at a wall or loophole (Ortona, Bénouville's pillbox, a 1944
+house fight) to be measured before it is switched on.
