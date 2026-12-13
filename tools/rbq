@@ -527,6 +527,7 @@ class Daemon:
         self.idle_since = now()
         self.last_gc = 0
         self.blocked_since = {}
+        self.settled = set()  # names of job directories seen finished (tick)
         # Per worker: free slots, reachability and when it was last probed.
         self.pools = {h: {"free": list(range(c)), "ok": False, "probed": 0.0} for h, c, _ in REMOTES}
         if not any("wall" in v for v in self.mem.values()):
@@ -866,11 +867,15 @@ class Daemon:
 
     def tick(self):
         for name in os.listdir(JOBS):
-            if name.isdigit() and int(name) not in self.jobs:
+            if name.isdigit() and int(name) not in self.jobs and name not in self.settled:
                 j = load_job(name)
                 if j and j["state"] == "queued":
                     self.jobs[j["id"]] = j
                     self.log(f"job {j['id']} queued: {j['name']} [{j['source']['label']}]")
+                elif j and j["state"] in TERMINAL:
+                    # A finished job is not read again: with some thousands of job directories
+                    # kept for three days, reading each one every tick cost half a core.
+                    self.settled.add(name)
         for s in list(self.srcs.values()):
             if s.get("state") == "building":
                 self.reap_source(s)
