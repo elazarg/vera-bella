@@ -52,7 +52,8 @@ staff_names = { PlatoonLeader = "Polemarch" }
 # 1,000-1,500; Best "several thousand"; Burckhardt 3,000-4,000; all as cited by [KON] n. 52); [KON]
 # about 1,500, most of it engaged (D). 1,500 taken: 15 companies of 100 (the company size is an
 # estimate, D: no organisation of the mercenary corps is given), 14 of them the screen and one in
-# support (the schema's light companies, `light`; docs/07 §11.8). Javelins: "einen oder zwei
+# support (the schema's light companies, `light`; docs/07 §11.8): a chain of 2.1 km at 3 m a pair.
+# The scenario fields the part of it the mora meets in the slice (`peltasts_slice`, docs/54 §3). Javelins: "einen oder zwei
 # Wurfspeere" ([KON] pp. 100, 109, C/D); docs/42 §28.4 throws_carried 3 (2-5, JUNK p. 192, B, the
 # Roman velite): 3 taken, one in the hand and two spare. Re-use by picking them up again ([KON]
 # p. 100) is not expressible (docs/54 §2).
@@ -65,6 +66,25 @@ spare = 2
 light = 14
 staff = ["PlatoonLeader"]
 companies = ["support", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 100
+names = { PlatoonLeader = "Captain", Rifleman = "Peltast" }
+staff_names = { PlatoonLeader = "Iphicrates" }
+
+# The part of the chain the mora meets in the cut slice (docs/54 §3: cost): five of the fourteen
+# chain companies and the support, at the same density (100 men to 150 m of chain); the other nine
+# companies stand beyond the mora's ten minutes of march and are not fielded.
+[formed.peltasts_slice]
+army = "peltasts"
+name = "Iphicrates' peltasts"
+source = "as peltasts: five chain companies and the support of the fifteen (docs/54 §3)"
+weapon = "Peltast javelin"
+spare = 2
+light = 5
+staff = ["PlatoonLeader"]
+companies = ["support", "1", "2", "3", "4", "5"]
 officers = ["PlatoonLeader"]
 sergeants = 0
 drummers = 0

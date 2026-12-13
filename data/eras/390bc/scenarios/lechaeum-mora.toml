@@ -39,11 +39,11 @@ name = "lechaeum-mora"
 order = 10
 status = "wip"
 title = "Lechaeum: the mora under the javelins"
-subtitle = "Lechaeum · early summer 390 BC · 576 Lacedaemonian hoplites against 1,500 peltasts and 600 Athenian hoplites"
+subtitle = "Lechaeum · early summer 390 BC · 576 Lacedaemonian hoplites against the peltasts on their unshielded side (500 of a chain of 1,500)"
 section = "history"
 group = "390 BC"
 summary = "Iphicrates' javelin men on the unshielded side of a Spartan mora marching back to Lechaeum: missiles against a body that cannot reply"
-look_for = "the peltast chain halting at a javelin's cast from the mora's right side and throwing; whether the mora (on the march, no sally in the format) loses men from its right files; Callias' hoplites standing below the city"
+look_for = "the peltast chain halting at a javelin's cast from the mora's right side and throwing; whether the mora (on the march, no sally in the format) loses men from its right files; the chain falling back where the mora's head comes on it"
 wind = [0, 0]
 light = "day"
 # The sun: June at 37.92 N, local mean time at 22.86 E (UT + 1.52 h). The year 390 BC cannot be
@@ -103,29 +103,25 @@ at = [1317, 890]
 facing = { toward = [2990, 2040] }
 order = { task = "move", to = [2990, 2040], formation = "column" }
 
-# The peltasts: a chain on the mora's right (south-east) side at a javelin's cast from its path,
-# 2.1 km of it along the path, its support company 100 m behind: "Iphicrates with his peltasts
-# attacked the Lacedaemonian regiment" ([XEN] 4.5.14) "on their unprotected side" (4.5.13). Where
-# they came from (the city, south) is the record's; the chain's length and place are D. Its task: an
-# assault onto the mora's path (the chain halts at fire_m and throws; it never closes: doctrine
-# peltast).
+# The peltasts: a chain on the mora's right (south-east) side at a javelin's cast from its path
+# (front 40 m from the path's centre line), its support company 100 m behind: "Iphicrates with his
+# peltasts attacked the Lacedaemonian regiment" ([XEN] 4.5.14) "on their unprotected side" (4.5.13).
+# Where they came from (the city, south) is the record's; the chain's place is D. Cut (docs/54 §3):
+# the 750 m of chain the mora meets in its first ten minutes of march (from 100 m behind its head to
+# 650 m ahead), at the corps' density. Its task: an assault onto the mora's path (the chain halts at
+# fire_m and throws; it never closes: doctrine peltast).
 [[force]]
 label = "Iphicrates' peltasts"
-formed = "peltasts"
-per_row = 14
-at = [1973, 1171]
-facing = { toward = [1917, 1254] }
-order = { task = "assault", obj = [1861, 1336] }
+formed = "peltasts_slice"
+per_row = 1
+at = [1623, 930]
+facing = { toward = [1544, 1046] }
+order = { task = "assault", obj = [1544, 1046] }
 
-# Callias' hoplites "in line of battle not far from the city" ([XEN] 4.5.14) near C ([KON] pp. 91-93),
-# facing the plain. They advanced only at the end (4.5.17); no trigger of the format says "when the
-# mora is on the hill" (docs/54 §2): in this slice they stand.
-[[force]]
-label = "Athenian hoplites under Callias"
-formed = "callias"
-at = [1932, 667]
-facing = "north"
-order = { task = "defend" }
+# Callias' hoplites, "in line of battle not far from the city" ([XEN] 4.5.14) near C ([KON]
+# pp. 91-93, [1932, 667]), are not fielded in the cut slice (docs/54 §3): they stood until the end
+# (4.5.17), 500 m from the mora's path, and no trigger of the format says "when the mora is on the
+# hill" (docs/54 §2). 600 men standing cost a fifth of the run.
 
 [outcome]
 kind = "attack"
