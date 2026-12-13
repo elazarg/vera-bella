@@ -458,17 +458,18 @@ Drift says `walls_block = true` in its own file, which the flip leaves as it is.
 | drill-atgun-displace | batch 4 | identical | | the gun's route meets no wall it must climb |
 | approach | batch 4 | first shot 1762 s, range 601 m | 1769 s, 599 m | the position's wall is crossed by nobody before contact: noise |
 | agincourt-centre (1415, `--pack`) | validate 4 | 0 of 11 bands in (held-out, wip) | the same output to the digit | the slice's side walls (earth, 3 m, at x = 9 and 35 m) are never reached in these runs. Their comment says "walls nobody climbs", but an earth bank is climbable to 3.5 m (§1: 8.5 s here): to the 1415 builder, 3.6 m or more, or stone over 2.2 m, says what the file means |
-| little-round-top-1863-real | validate 4 | 5 of 9 bands in: Maine losses 0.33, rounds 31 a man, charge 0.75 of runs | 2 of 9: Maine losses 0.46 (band 0.18-0.42), rounds 26 (30-65), charge 0.25 (0.50-1.00); Alabamians hit 184 -> 200 | the ledge in front of the Maine line is short stone walls (0.8 m, 2.5 m long, ~1 m gaps) and the slope below is strewn with boulder walls: blocking, the regiment's charge (a formed body) meets them, and this pack passes an obstacle by files only with `close_order.pass_m`, off in 1863 (ledger C7: "turn on in napoleonic and 1863"). Not traced in my time: the cause is the geometry and the rule, read from the file and the ledger |
-| little-round-top-1863 | validate 4 | 4 of 9 bands in | LRT_ROW | the same ground |
+| little-round-top-1863-real | validate 4 | 5 of 9 bands in: Maine losses 0.33, rounds 31 a man, charge 0.75 of runs | 2 of 9: Maine losses 0.46 (band 0.18-0.42), rounds 26 (30-65), charge 0.25 (0.50-1.00); Alabamians hit 184 -> 200 | the ledge in front of the Maine line is short stone walls (0.8 m, 2.5 m long, ~1 m gaps) and the slope below is strewn with boulder walls: blocking, the regiment's charge (a formed body) meets them, and this pack passes an obstacle by files only with `close_order.pass_m`, off in 1863 (ledger C7: "turn on in napoleonic and 1863"). Not traced in my time; the twin (next row) charged more, not less, so this is a candidate cause, not a finding |
+| little-round-top-1863 | validate 4 | 4 of 9 bands in: Maine losses 0.33, charge 0.75 | 4 of 9, the same four: Maine losses 0.37, charge 1.00; Alabamians hit 185 -> 209, rounds 29 -> 27 a man | the same ground, and the opposite way for the charge: on 4 runs a charge share moves by 0.25 a run |
 
 A seed that looked like a stall (cqb-pair-supported seed 4, DefenderHeld at 1800 s in `batch`)
 was read in the log: both men of the pair were hit by 1:12 (one died at 2:15), the MG team
 untouched, so the attacker is not broken and the defender holds: the assault failed, nobody was
 stuck at the bank.
 
-**Little Round Top keeps `walls_block = false`** (both files, with its reason): three bands of
-the -real twin move out of range with the flip, and the cause is not the file's ground but a
-rule of formed bodies that is off in the 1863 pack (`close_order.pass_m`, N3's: passing an
-obstacle by files). Not tuned back: the exception is logged in the files and here, and goes
-when `pass_m` is measured on in 1863 (then the flip is measured again on these two). Every
-other scenario takes the default.
+**Little Round Top keeps `walls_block = false`** (both files, with the reason): the -real twin
+lost three bands in 4 runs with the flip, the other twin none (and charged in every run). That is
+not a verdict either way: the candidate cause is a rule of formed bodies that is off in the 1863
+pack (`close_order.pass_m`, N3's: passing an obstacle by files), the other is the noise of 4
+runs. Nothing tuned: the exception is logged in the files and here and goes when 24 runs of each
+twin with walls blocking (about 2 × 70 CPU-minutes) have been read, with a trace of the charge.
+Every other scenario takes the default.

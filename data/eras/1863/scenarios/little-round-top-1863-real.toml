@@ -52,12 +52,14 @@ seeds = 1
 [map]
 size_m = [520, 480]
 cell_m = 4
-# Walls block by default (docs/36 §10); not here yet: the ledge and boulders are short stone walls
-# with ~1 m gaps, and a formed body of this pack passes them only by files with close_order.pass_m,
-# which is off in 1863 (ledger C7). With blocking, the 20th Maine's charge through its own ledge
-# fell from 0.75 to 0.25 of runs (-real, 4 runs, K5, docs/36 §12). Remove when pass_m is on here.
+# Walls block by default (docs/36 §10); not here until measured to a verdict (K5, docs/36 §12):
+# with the ledge and boulders blocking, -real lost three bands in 4 runs (the Maine's charge 0.75
+# -> 0.25 of runs, its losses 0.33 -> 0.46, rounds 31 -> 26 a man) while this twin lost none and
+# charged in every run. Candidate cause: a formed body of this pack passes an obstacle by files
+# only with close_order.pass_m, off in 1863 (ledger C7); or the noise of 4 runs. Remove both
+# lines when 24 runs of each twin with walls blocking have been read.
 walls_block = false
-walls_block_reason = "formed bodies cannot yet pass the ledge and boulders by files (close_order.pass_m off in 1863, ledger C7)"
+walls_block_reason = "the flip is not yet measured to a verdict on this ground (docs/36 §12: -real lost three bands in 4 runs, the twin none)"
 # The ground: USGS bare earth (NED via the AWS tiles), 1 arc-second, cut at 10 m on the map's
 # frame (terrain file header). Grade C for the shape at 30 m; the ledges and boulders are below it.
 height_file = "terrain/little-round-top.toml"
