@@ -1713,6 +1713,44 @@ half hours.
   concrete), T5 (the mine metric by side; a metric that reads 0 when nothing happened),
   O3 (the prone man by night) and D5 (the cartridge stated five times). Nine agents in
   flight: D5, G5, I7, I8, K6, N4, O3, T5, X3.
+- **19:44, the user's word on two questions.** Yes to stopping the three headless
+  browsers left from 9 December (one process of theirs held 2.2 of the six cores): stopped
+  by process id at 19:45, none left. The napoleonic hearing panel: to wait until the
+  viewer is published with the recent gallery; the gallery was begun at once (the engine
+  built at `aa5c213`, then every pack's runs measured, the saved points remade, the
+  artifact republished).
+- **19:48, G5 done in 1 h 46** (`abc715f`, `9d0a535`, `ff84668`, `2f31df6`; docs/57;
+  docs/panel/g5-pass2-9d36863.json, g5-maida-e91d170.json; ledger §1 and M1-M2). Every
+  comparison on one binary and the packs as committed, one `[params]` line changed.
+  **Maida's fall from 8 of 8 to 5 of 8 is `509f682`, hearing on by default, and inside it
+  `HEAR_MOVE` alone** (with it off the run is byte-identical to hearing off: 8 of 8 on
+  seeds 1-4). The cause is not hearing but a constant fitted under the old rule:
+  `CO_DOWN_SHOCK` counts the falls a man perceives within 10 m; a flat 20 m hearing of
+  friends perceived all of them, and hearing by physics hears a man fall under heavy fire
+  within about 3 m: the volleys' shock shrank, the French break at 294 s where they broke
+  at 263 s, and the British close to the bayonet. **The classical pack after `bb17af4`**:
+  both ridges now end on their 240 s clock with nobody broken in 4 of 4 (a side broke in
+  4 of 4 at 194-231 s before); the clock fitted the old rule, and no source gives a
+  length ("long and stubbornly"); Agincourt 0 of 11 either way (it met 2 of 11 at
+  `693c8c5`: a third change, unexplained). **Hearing on the packs nobody had measured**
+  (2 seeds): 14 -> 11 of 54 bands, all of the loss Maida's; Haukila 2 -> 3 of 6 (the
+  first Soviet shot at 4.4 m where it was 264 m), Bénouville 3 -> 2 of 12, 73 Easting,
+  Agincourt and Darwin Hill unchanged; Little Round Top not run (96 CPU-minutes).
+  **`VEHICLE_LOST_IN_OBSCURANT`: on**, by 16 of 28 bands either way, two ranges moving
+  toward their bands (La Fière's first round 155 -> 113 m; the Valley's nearest
+  perforation 601 -> 283 m), Singling's mediums lost 2.25 -> 3.50 away. **The ledger,
+  counted from its rows**: queued and suspect 48 + 29 of 205 at `a4a10fd`, 50 + 31 of
+  240 when the run resumed, **54 + 41 of 310 now**: today added 11 queued and 10 suspect
+  and resolved 5. The list of the ten most likely overfits now begins with the Maida
+  close-order constants.
+- **Started 19:52: H1** mounted troops, from Beersheba: leading by sight and signal (a
+  shouted word does not carry along a squadron's line), what a gallop costs the horse,
+  dismounting (the Light Horse were mounted riflemen; nobody dismounts), a trench
+  against a horse; a sheet first; the cavalry drills and Quatre Bras as the fitted side,
+  Beersheba as the test. G5's findings went to N4 (what a man in the ranks knows of the
+  men falling round him; the ridges' clock; Agincourt's two lost bands), O3 (the vehicle
+  switch on) and T5 (ledger ids used twice). Nine agents in flight: D5, H1, I7, I8, K6,
+  N4, O3, T5, X3.
 
 **The plan for the remaining hours** (the log below says what happened):
 
