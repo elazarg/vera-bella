@@ -2144,6 +2144,26 @@ half hours.
   from one global counter make any added order reshuffle every later draw, so a rule
   that adds a message cannot be told from noise on four seeds: ids by sender. Five
   agents in flight: E17, E18, H1, I10, K7.
+- **23:15, E18 done in 1 h 50** (`c1f99b0`, `d451d41`, `fef9f49`; docs/51 §6.1; docs/54
+  §11). **Bénouville restated with the kit and NOT landed**: the canal as 3.0 m of
+  water with a 6 m bridge in place of the trough and 13 walls, the late loads, 17
+  Platoon and the three tanks as arrivals (149 lines removed, 39 added: the kit lets a
+  file say less). Four seeds before and after: 2 of 12 either way; the west end held in
+  1 seed of 4 before and in none after; British killed and wounded 48.5 -> 76.8. In the
+  traced seed no British man reaches the west bank in either file (the furthest to the
+  middle of the deck): the movement fault (I10), not the ground; HEAD keeps the frozen
+  file. **A waiting vehicle makes a run 25 times dearer while it waits** (simulated
+  seconds a wall second, first 600 s: frozen 33, water and bridge 20, men's arrivals
+  34, the tanks' arrivals 1.3): to K7. **lechaeum-hill, the new slice (held out, wip;
+  bands frozen before its first run): the mora's last 400 m to the hill and Callias's
+  600 hoplites arriving on a cue. 2 of 4, both met trivially: the mora does not break
+  (0 of 4; the record 0.7-1.0, A).** The cause: Callias's line orders the retreat the
+  second it arrives, because its culmination counts 83 Spartans within 180 m, most of
+  them men already broken away from the mora, as an enemy on its flank; it stands 150 m
+  off, nothing closes with the mora, and under N4's rule the mora stands. The flank
+  test should count only an enemy who can close, as the break now does (stream N). The
+  three slips of placing landed (la-fiere, drill-mine-lane, Goose Green): no band in
+  or out. Four agents in flight: E17, H1, I10, K7.
 
 **The plan for the remaining hours** (the log below says what happened):
 
