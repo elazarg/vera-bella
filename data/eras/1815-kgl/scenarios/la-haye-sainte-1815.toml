@@ -5,7 +5,7 @@
 # What and when: the dossier's slice is t0 = the first assault (~13:30) to the order to leave the
 # yard (~18:00-18:30), four assaults in about five hours. It is far too dear for this model (docs/58
 # §6: the cost measured on 60 s before any long run): the slice run here is CUT, said before any
-# long run (docs/58 §2), to the first assault only, its first GALLERY limit_s seconds: one brigade in two
+# long run (docs/58 §2), to the first assault only, its first 600 s: one brigade in two
 # columns, "one of which attacked the buildings, and the other threw itself in mass into the
 # orchard" ([BEA] p. 454), against the battalion as Baker posted it, "three companies in the
 # orchard, two in the buildings, and one in the garden" ([BEA] p. 453). Plausibility, not
@@ -77,7 +77,7 @@ wind = [2, 0]                # m/s, map frame: not recorded (a wet night, a clou
 sun = { lat = 50.678, lon = 4.412, date = "1815-06-18", time = "13:12", utc_offset_h = 0, north_deg = 0 }
 
 [gallery]
-limit_s = 900
+limit_s = 600
 seeds = 1
 
 [map]
@@ -251,13 +251,14 @@ facing = "west"
 order = { task = "defend" }
 
 # The first column, "threw itself in mass into the orchard" ([BEA] p. 454): a battalion in column of
-# divisions, its head 70 m short of the orchard hedge (behind the rise of [BEA] p. 454, D),
+# divisions, its head 138 m short of the orchard hedge (behind the rise of [BEA] p. 454, D; its voltigeurs
+# deployed 80 m ahead of it, the base's screen_m, so ~58 m short of the hedge),
 # straight on through the orchard to the barn.
 [[force]]
 label = "Quiot's brigade, orchard column (a battalion)"
 formed = "bauduin_battalion"
 per_row = 2
-at = [190, 108]
+at = [190, 40]
 facing = "north"
 order = { task = "assault", to_y = 398 }
 
@@ -267,11 +268,11 @@ order = { task = "assault", to_y = 398 }
 label = "Quiot's brigade, column on the buildings (a battalion)"
 formed = "bauduin_battalion"
 per_row = 2
-at = [250, 108]
+at = [250, 40]
 facing = "north"
 order = { task = "assault", to_y = 430 }
 
-# Ends: the French in the yard, or broken; at the slice's end the farm has held (docs/43 §16.9 band 2).
+# Ends: the French in the yard, or broken; at the slice's end (600 s) the farm has held (docs/43 §16.9 band 2).
 [outcome]
 kind = "attack"
 attacker = "french"
@@ -287,7 +288,7 @@ near = { side = "attacker", within_m = 18, at_least = 4 }
 
 [[outcome.end]]
 result = "defender_held"
-after_s = 900
+after_s = 600
 
 [[outcome.end]]
 result = "defender_held"

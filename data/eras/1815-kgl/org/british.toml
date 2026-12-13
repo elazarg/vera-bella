@@ -45,20 +45,23 @@ staff_names = { PlatoonLeader = "Major", PlatoonSergeant = "Adjutant" }
 
 # The two companies in the buildings: one at the barn's south wall, one in the western stables
 # (the buildings were held by "lieutenants George Graeme and Carey, and ensign Frank" at the end of
-# the first assault, [BEA] p. 455). Each its own body so that it can face its own wall.
+# the first assault, [BEA] p. 455). Each its own body so that it can face its own wall. A body of one
+# company: its captain as the body's staff (the model needs a leader above the company), his two
+# subalterns as the company's officers: 3 officers a company as in kgl_orchard.
 [formed.kgl_barn]
 army = "kgl"
 name = "2nd Light Bn KGL (barn)"
 source = "Beamish II pp. 453, 455; strength as kgl_orchard"
 weapon = "Baker rifle"
 spare = 60
-staff = []
+staff = ["PlatoonLeader"]
 companies = ["4th Coy"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+officers = ["PlatoonSergeant", "PlatoonSergeant"]
 sergeants = 4
 drummers = 1
 rank_and_file = 59
 names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Serjeant", Messenger = "Bugler", Rifleman = "Rifleman" }
+staff_names = { PlatoonLeader = "Captain" }
 
 [formed.kgl_stables]
 army = "kgl"
@@ -66,13 +69,14 @@ name = "2nd Light Bn KGL (stables)"
 source = "Beamish II pp. 453, 455; strength as kgl_orchard"
 weapon = "Baker rifle"
 spare = 60
-staff = []
+staff = ["PlatoonLeader"]
 companies = ["5th Coy"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+officers = ["PlatoonSergeant", "PlatoonSergeant"]
 sergeants = 4
 drummers = 1
 rank_and_file = 59
 names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Serjeant", Messenger = "Bugler", Rifleman = "Rifleman" }
+staff_names = { PlatoonLeader = "Captain" }
 
 [formed.kgl_garden]
 army = "kgl"
@@ -80,10 +84,11 @@ name = "2nd Light Bn KGL (garden)"
 source = "Beamish II p. 453; strength as kgl_orchard"
 weapon = "Baker rifle"
 spare = 60
-staff = []
+staff = ["PlatoonLeader"]
 companies = ["6th Coy"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+officers = ["PlatoonSergeant", "PlatoonSergeant"]
 sergeants = 4
 drummers = 1
 rank_and_file = 59
 names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Serjeant", Messenger = "Bugler", Rifleman = "Rifleman" }
+staff_names = { PlatoonLeader = "Captain" }
