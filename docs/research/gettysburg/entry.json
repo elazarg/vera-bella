@@ -86,10 +86,10 @@
     "time_s": 198,
     "x": 267,
     "y": 302,
-    "rot": -0.4,
+    "rot": 0.95,
     "markers": false,
     "speed": 1,
-    "zoom": 13,
+    "zoom": 9,
     "label": "On the slope",
     "chapters": [
       {

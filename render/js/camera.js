@@ -2,7 +2,7 @@
 import { BIO, M, TER, depthRange, tNow } from './state.js';
 import { sunAt } from './sun.js';
 import { TUNE } from './config.js';
-import { clamp } from './math.js';
+import { clamp, lerp } from './math.js';
 import { groundZ } from './scene.js';
 
 const cam = { tx: 0, ty: 0, tz: 0, zoom: 2, minZoom: 0.25, maxZoom: 60, rot: 0, yaw: 0, yawTarget: 0, yaw0: 0, W: 1, H: 1, follow: -1, followVeh: -1 };
@@ -22,6 +22,14 @@ function sunAngles() {
   const el = (Number.isFinite(s.el_deg) ? s.el_deg : Math.asin(clamp(s.dir[2], -1, 1)) * 180 / Math.PI);
   return [Math.atan2(s.dir[1], s.dir[0]), clamp(el, 5, 85) * Math.PI / 180];
 }
+// A follow point lies on the terrain, while the camera plane is at the
+// mean map elevation. Project the height difference along the current yaw.
+function centerGround(x, y, ease = 1) {
+  const f = (groundZ(x, y) - cam.tz) / Math.tan(TUNE.pitch);
+  cam.tx = lerp(cam.tx, x - Math.sin(cam.yaw) * f, ease);
+  cam.ty = lerp(cam.ty, y + Math.cos(cam.yaw) * f, ease);
+}
+
 function updateCamera() {
   const a = cam.yaw, sp = Math.sin(TUNE.pitch), cp = Math.cos(TUNE.pitch);
   camR = [Math.cos(a), Math.sin(a), 0]; camF = [-Math.sin(a), Math.cos(a), 0];
@@ -55,4 +63,4 @@ function unproject(px, py) { // CSS px → ground point (iterated against terrai
   return [x, y];
 }
 
-export { VP, cam, camF, camR, camU, project, replaySun, sunAngles, sunDir, sunOff, unproject, updateCamera };
+export { VP, cam, camF, camR, camU, centerGround, project, replaySun, sunAngles, sunDir, sunOff, unproject, updateCamera };

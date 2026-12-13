@@ -11,7 +11,7 @@ import { M, SCENE, Selection, TER, loadToken, set, tNow } from './state.js';
 import { clamp, fmtT, lerp } from './math.js';
 import { decode } from './decode.js';
 import { PS, personAt, sampleAt } from './query.js';
-import { cam } from './camera.js';
+import { cam, centerGround } from './camera.js';
 import { gl, glc } from './gl.js';
 import { BUILD_MS, buildScene, disposeScene, groundZ } from './scene.js';
 import { TUNE } from './config.js';
@@ -101,12 +101,11 @@ function configureOpening(opening, initial) {
       cam.follow = cue.follow;
       const [s0, s1, fr] = sampleAt(M, time);
       const person = personAt(M, cam.follow, s0, s1, fr, { ...PS });
-      cam.tx = person.x; cam.ty = person.y;
+      centerGround(person.x, person.y);
     } else if (time === 0) {
       cam.tx = start.x; cam.ty = start.y;
     } else if (Number.isFinite(cue.x) && Number.isFinite(cue.y)) {
-      const f = (groundZ(cue.x, cue.y) - cam.tz) / Math.tan(TUNE.pitch);
-      cam.tx = cue.x - Math.sin(cam.yaw) * f; cam.ty = cue.y + Math.cos(cam.yaw) * f;
+      centerGround(cue.x, cue.y);
     }
     const zoom = time === 0 && cam.follow < 0 ? start.zoom : cue.zoom;
     if (Number.isFinite(zoom)) cam.zoom = cam.zoomT = clamp(zoom, cam.minZoom, cam.maxZoom);
@@ -154,7 +153,7 @@ function applyParams() { // URL parameters for scripted views: moments (1: the l
   if (q.has('sel')) Selection.id = +q.get('sel');
   if (q.has('belief')) { BV.on = q.get('belief') === '1'; document.getElementById('bv')?.classList.toggle('on', BV.on); } // as he believes (js/beliefs.js)
   if (q.has('tab')) setInspectTab(q.get('tab') === 'trace' ? 'trace' : 'state');
-  if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = st.x; cam.ty = st.y; }
+  if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); centerGround(st.x, st.y); }
   if (q.has('veh')) { const k = +q.get('veh'), p = vehiclePos(k, tNow); if (p) { Selection.veh = k; if (!q.has('x')) { const f = (groundZ(p[0], p[1]) - cam.tz) / Math.tan(TUNE.pitch); cam.tx = p[0] - Math.sin(cam.yaw) * f; cam.ty = p[1] + Math.cos(cam.yaw) * f; } } }
   if (q.has('moments')) toggleMoments(q.get('moments') !== '0'); // the list of what happened (js/moments.js)
   if (q.has('moment') && M.moments?.[+q.get('moment')]) jumpTo(M.moments[+q.get('moment')]);

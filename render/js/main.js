@@ -23,9 +23,8 @@
 import { M, SCENE, playing, set, speed, tNow } from './state.js';
 import { SHM } from './shadow.js';
 import './quality.js'; // the Quality plate: fidelity settings from localStorage (before the first frame)
-import { lerp } from './math.js';
 import { PS, personAt, sampleAt } from './query.js';
-import { cam, unproject, updateCamera } from './camera.js';
+import { cam, centerGround, unproject, updateCamera } from './camera.js';
 import { render } from './frame.js';
 import { $, drawMinimap, drawOverlay, drawTimeline, updateHUD } from './ui.js';
 import { clampCam } from './input.js';
@@ -58,8 +57,8 @@ function frame(now) {
       cam.zoom = Math.abs(lz) < 0.002 ? cam.zoomT : cam.zoom * Math.exp(lz * Math.min(1, dt * 14));
       if (cam.anchor && cam.follow < 0 && !(cam.followVeh >= 0)) { updateCamera(); const [hx, hy] = unproject(cam.anchor[0], cam.anchor[1]); cam.tx += cam.anchor[2] - hx; cam.ty += cam.anchor[3] - hy; clampCam(); }
     }
-    if (cam.follow >= 0) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = lerp(cam.tx, st.x, Math.min(1, dt * 4)); cam.ty = lerp(cam.ty, st.y, Math.min(1, dt * 4)); }
-    if (cam.followVeh >= 0) { const p = vehiclePos(cam.followVeh, tNow); if (p) { cam.tx = lerp(cam.tx, p[0], Math.min(1, dt * 4)); cam.ty = lerp(cam.ty, p[1], Math.min(1, dt * 4)); } }
+    if (cam.follow >= 0) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); centerGround(st.x, st.y, Math.min(1, dt * 4)); }
+    if (cam.followVeh >= 0) { const p = vehiclePos(cam.followVeh, tNow); if (p) { centerGround(p[0], p[1], Math.min(1, dt * 4)); } }
     if (PERF && !perfDone && --perfWait < 0) { perfDone = true; perfRun(); }
     render(); drawOverlay(); drawTimeline(); drawMinimap(); updateHUD();
   }
