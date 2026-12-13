@@ -634,3 +634,20 @@ of the formed body (rule 2 or 4), so the opening is set by the bow's own range a
 loose, not by 150 m; Rorke's Drift likewise by the defenders' fire order (the Zulu came from the
 believed front); the 1944 battles unchanged (open order, no colours, keys absent). Measure: the
 three openings (J1's, E9's, E10's bands) before and after, with the panel of §8.9 for the rest.
+
+## 9. Agent O2 (2026-12-13): what O1 switched on, measured; the path through the air finished
+
+### 9.1 The scenario keys: answer to K4's task 2e (for K5)
+
+No new key is needed from the reader. What the senses read from a scenario:
+
+- `[weather] visibility_m`, `obscurant`, `sgr`: already in the reader (`crates/data/src/scenario.rs`
+  `WeatherDef`, copied to rb-core `world::Weather` by `scenario_data.rs`), exactly as §8.5 asked.
+  Since O2 they are read: `optics::Atmosphere::of_world(w)` (person look and vehicle look) takes
+  them, and falls back to the pack's interim `WEATHER_*` keys only when the scenario gives no
+  visibility. The interim pack keys can go once no pack sets them (none does).
+- `ambient_db` (top level of the scenario; with rain added by `kernel::weather::with_rain_noise`):
+  the ambient masker of hearing (§1). It stays where it is: a key of the place and hour, not of the
+  weather. A wind-noise term (the 1991 storm) would be `[weather] wind_db`; there is no sourced
+  level for it, so it is not asked for.
+- `light`, `light_change`, `[[flare]]`, `sun`: as they are.
