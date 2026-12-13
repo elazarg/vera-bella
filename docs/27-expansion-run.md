@@ -2065,6 +2065,33 @@ half hours.
   holds 160 one-core jobs of the agents already at work; and the user cleared the
   standing goal at 22:15. N5's two small general faults (the arrow over the man in
   front; the hold's reach) open the next plan.
+- **22:33, O4 done in 2 h 37** (`bec76b6`, `921d971`; docs/37 §11; docs/42 §30.3-§30.5;
+  ledger H21-H25). **Why surprise did not happen, the sentry's side: four rules behind
+  switches, all off, and `VEHICLE_LOST_IN_OBSCURANT` on by default** (G5's measure;
+  the seven scenarios with smoke, dust or the storm change fingerprint). **The sheet
+  found the numbers for men seen by night, grade A** (Japanese Infantry School tables,
+  full moon, one soldier: standing 115-190 m, kneeling 69-128, prone 41-79; Taylor
+  1960: identification at about 28 m with no moon, 85 m under a full one) and the
+  sentry's rule (FM 21-100: halt them and call your commander; no challenge needed if
+  certain; a sentry who hears a sound "waits for a repetition" a minute or two); no
+  time from alarm to a manned post anywhere. The rules: the challenge (a man at a post
+  before the fight does not fire at a figure of unknown side: he watches it, within 27
+  m calls once and fires 5 s later if it is still there); the front names the enemy by
+  night only once a man is in the fight; a cue a man at rest cannot place rouses him
+  and only its repetition is the alarm; the night's edge of sight scaled by the figure
+  shown (prone 0.45: within 10 % of the table). **Bénouville, 4 runs: the first German
+  shot 3.25 -> 24.6 s (band 10-120: met), 25 Platoon reaches its objective after losing
+  its officer 0 -> 1.00 (met), 2 -> 3 of 16**; British killed 37 -> 25 against 0-3; the
+  bridge held in no run. Merville's prodders are no longer shot at at 12,009 s. Haukila
+  and the surprise drill do not move: there the attacker fires first (the drill's
+  sentries hold their fire; the Finnish leader sees them standing at 130 m and the
+  squad opens). The panel with every surprise switch on: 27 -> 29 of 46 (held out 9 ->
+  10 of 18: La Fière's first round 113 -> 42 m and Omaha's platoon losses into their
+  bands), Kommerscheidt's range 277 -> 39 m and Singling's mediums 3.25 -> 5.25 moving
+  away, both from O3's light and front rules by day. Off: the posture edge too, because
+  raid-1916's "back out" falls 0.70 -> 0.40 over 20 seeds with it, untraced. Asked of
+  the attack's owner: a surprise attack that holds its fire until discovered (to I10's
+  design). Seven agents in flight: E17, E18, H1, I9, I10, K7, T6.
 
 **The plan for the remaining hours** (the log below says what happened):
 
