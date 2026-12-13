@@ -1,0 +1,153 @@
+# lechaeum-hill: Lechaeum, early summer 390 BC, the last phase: the mora's last stretch to the small
+# hill "about two stadia from the sea", the Athenian hoplites coming on, the break and the flight
+# (docs/54 §11; dossier docs/43 §8). A second slice of the action of lechaeum-mora (which covers the
+# first ten minutes of the attack on the march, docs/54 §3), built by E18 on 2026-12-13 with the
+# reader's arrivals and cues (docs/11 §2.7, K6) as a held-out test of the rule that a formed body's
+# urge to break counts only what can close with it (N4, docs/41 §14, on in the classical pack).
+#
+# The record ([XEN] 4.5.16-17, A for the sequence): "the Lacedaemonians themselves kept continually
+# becoming fewer and fainter of heart ... Therefore in desperation they gathered together on a small
+# hill, distant from the sea about two stadia ... Then the troops, being now desperate, because they
+# were suffering and being slain, while unable to inflict any harm themselves, and, besides this,
+# seeing the Athenian hoplites also coming against them, took to flight. And some of them plunged
+# into the sea". Callias "formed his hoplites in line of battle not far from the city" (4.5.14) and
+# advanced when the mora was on the hill (docs/43 §8.9, what a builder may read: "Callias forms on
+# the slope near C and advances when the mora is on the hill"). Plausibility, not re-enactment
+# (docs/12 §1): nothing here scripts the break, its time or the losses.
+#
+# Sources and grades as lechaeum-mora: [XEN] Xenophon, Hellenica 4.5.11-17 (A for the sequence, B for
+# its numbers); [KON] Konecny, Chiron 31 (2001) 79-128 (B; his times, distances and losses by phase D).
+# Held back to test: every band of this scenario in validation.toml (from docs/43 §8.6, §8.9).
+#
+# What is stated, each once, before any run (docs/54 §11 has the claim record):
+# - The start: the mora on its way to the hill, 400 m short of it on the line from D to A ([KON]
+#   p. 103: "die Mora ging während jedes Gegenangriffs einige hundert Meter nach Norden", D: one
+#   drift), marching for the hill (a `move`: "they gathered together on a small hill").
+# - The mora's strength on the hill: three of its four lochoi (432 hoplites and the polemarch; the
+#   format fields a formed body by whole companies, `companies`). Disputed/estimated: [KON] n. 112
+#   "Etwa 100 bis 150 Mann hatte die Mora bereits verloren" (D) and the wounded carried off by the
+#   shield-bearers ([XEN] 4.5.14) leave 450-500 or fewer of 576: one lochos less (432) is the
+#   nearest whole-company strength, D. This is a start state of the phase, not a band of it.
+# - The peltasts: the cut chain of lechaeum-mora (`peltasts_slice`, 600 men: five chain companies
+#   and the support, at the corps' density), on the mora's right (east, its unshielded side) along
+#   its way to the hill, at the same offset from the path (its front 40 m from the path's line), told
+#   to hold and throw (`defend`, doctrine peltast: it never closes). "Those who attacked them
+#   continually more numerous" (4.5.16): the whole corps (about 1,500, D) is cut for cost.
+# - Callias' hoplites (`callias`, 600, the pack's choice in [KON]'s 500-700) at C, "not far from the
+#   city" ([KON] pp. 91-93, ±500 m), in line of battle (one taxis, 75 files of 8), told to advance
+#   on the hill (`assault`) when the mora is on it. CUT FOR COST, decided on the 60 s measurement and
+#   before any longer run (docs/54 §11.2): the 2.7 km from C to the hill is 30-40 minutes of walking
+#   in which nothing acts but the javelins, and at 1,645 men a simulated second costs about one
+#   CPU-second; so the line is not run from C: it arrives (`arrive_on`) on the cue 600 m short of the
+#   hill on its line from C ([1884, 2736]), "coming against them". Where it was when the mora saw it
+#   is not recorded (D); the N4 rule counts no enemy who is not within 30 m, so the start distance
+#   sets only how long the javelins work before the line is close.
+# - The cue "mora on the hill": at least half of the 432 (216) within 150 m of A (the spur is about
+#   220 m across in the profile, docs/43 §8.3; "gathered together on a small hill": most of it, D).
+# - The sea: the shelf (1.0 m) and the gulf (2.5 m, refusing men since K6) of lechaeum-mora; the
+#   boats from Lechaeum off the hill, the cavalry ("some few made their escape with the horsemen"),
+#   the sallies, the shield-bearers and leaving the field are not sayable (docs/54 §2, docs/11 §7).
+# - The flight: the run goes on 300 s after the mora's break (`run_on_s`): the hill is two stades
+#   (310-370 m) from the sea ([XEN] 4.5.17), a minute or two of flight (D).
+name = "lechaeum-hill"
+order = 11
+status = "wip"
+title = "Lechaeum: the hill and the break"
+subtitle = "Lechaeum · early summer 390 BC · 432 Lacedaemonian hoplites on the hill, 600 peltasts, Callias' 600 hoplites coming on"
+section = "history"
+group = "390 BC"
+summary = "The last phase at Lechaeum: the worn mora gathers on a hill by the sea under the javelins; the Athenian hoplites come on from the city; the mora breaks and flees"
+look_for = "the mora reaching the hill with the peltast chain throwing from its right; Callias' line appearing 600 m south of the hill when the mora is on it and coming on; whether the mora breaks as the hoplites come on (the record), before (the javelins), or only when they close; where its men run (the sea lies 300 m north)"
+wind = [0, 0]
+light = "day"
+# The sun: as lechaeum-mora (a modern 15 June for the season; the hill "in the afternoon", [KON]
+# p. 103, D: 15:00 local mean time).
+sun = { lat = 37.92, lon = 22.86, date = "2000-06-15", time = "15:00", utc_offset_h = 1.52, north_deg = 0 }
+
+[weather]
+rain_mm_h = 0.0
+ground = "normal"
+
+[gallery]
+limit_s = 1500
+seeds = 1
+
+[map]
+size_m = [3000, 3800]
+cell_m = 5
+relief = "open_field"
+# The ground of lechaeum-mora, the same frame and formula (docs/54 §1). The SRTM profile along 22.861 E (docs/43 §8.3): 91 m at y 0 (between 110 m at 37.902 and 72 m at
+# 37.906), 72 m at y 222, 45 at 445 (the scarp), 30 at 890, 23 at 1223, 20 at 1600, 12 at 3000;
+# the spur A, 15 m at y 3336 (a bump of ~6 m, 220 m across, falling steeply north); 5 m at
+# 3450-3560, 0 at the shore (3670). East of 22.865 (x > 2195) the plain is below 8 m: a fall of
+# 0.006 m per m east of x 1900 north of y 1200, at most 8 m. Piecewise linear between the profile's
+# points (a convex fall, so the max of the segments' lines), D between them.
+height = "max(0, (min(92, max(max(max(72 - 0.121 * (y - 222), 45 - 0.0337 * (y - 445)), max(30 - 0.021 * (y - 890), 23 - 0.008 * (y - 1223))), 20 - 0.0057 * (y - 1600))) + 6 * exp(-((x - 1870) / 220)^2 - ((y - 3300) / 120)^2) - min(8, max(0, 0.006 * (x - 1900))) * min(1, max(0, (y - 1200) / 600))) * min(1, max(0, (3670 - y) / 290)))"
+
+# The sea north of the present shore (OSM coastline, docs/43 §8.3; the 390 BC shore was inland of it
+# by an unknown amount, D). Two depths: the beach shelf and beyond (D: no sounding reached).
+[[map.water]]
+label = "the Corinthian Gulf, shelf"
+polygon = [[0, 3670], [3000, 3670], [3000, 3730], [0, 3730]]
+depth_m = 1.0
+
+[[map.water]]
+label = "the Corinthian Gulf"
+polygon = [[0, 3730], [3000, 3730], [3000, 3800], [0, 3800]]
+depth_m = 2.5
+
+[points]
+objective = [1870, 3336]
+hill = [1870, 3336]
+point_d = [1317, 890]
+point_c = [1932, 667]
+start = [1782, 2946]
+
+[[cue]]
+name = "mora on the hill"
+near = { side = "sparta", at = [1870, 3336], within_m = 150, at_least = 216 }
+
+# The mora, 400 m short of the hill on the line from D, marching for it in column (the order of
+# march is not given: the four-lochos column of lechaeum-mora, one lochos less).
+[[force]]
+label = "The mora"
+formed = "mora"
+companies = 3
+per_row = 1
+at = [1782, 2946]
+facing = { toward = [1870, 3336] }
+order = { task = "move", to = [1870, 3336], formation = "column" }
+
+# The peltasts: the chain of lechaeum-mora on the mora's right along its way (the same offsets: the
+# body's centre 200 m along the path and 140.6 m to its right, facing the path).
+[[force]]
+label = "Iphicrates' peltasts"
+formed = "peltasts_slice"
+per_row = 1
+at = [1963, 3110]
+facing = { toward = [1826, 3141] }
+order = { task = "defend" }
+
+# Callias' hoplites, in line of battle, arriving on their way from C (600 m short of the hill) when the
+# mora is on the hill, and advancing on it.
+[[force]]
+label = "Callias' hoplites"
+formed = "callias"
+at = [1884, 2736]
+facing = { toward = [1870, 3336] }
+arrive_on = "mora on the hill"
+order = { task = "assault", obj = [1870, 3336] }
+
+[outcome]
+kind = "attack"
+attacker = "athens"
+objective = "objective"
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.1 }
+run_on_s = 300
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -315,3 +315,53 @@ minutes of javelins is not plausible behaviour (§6), and the sallies are missin
 6. I6/N3: a keep-out that sees a column crossing its front, and a thrower who stands (§2.2-§2.3).
 7. Real elevation for the window (tools/dem-crop) in place of the profile formula; Bertosa 2014 for
    the pelta and the javelin; the aspis's stop energy by trial (still D).
+
+## 11. The last phase as its own slice: `lechaeum-hill` (E18, 13 December)
+
+Built with the reader's arrivals and cues (docs/11 §2.7, K6) as the real test of N4's rule (docs/41
+§14: a formed body's urge to break counts only what can close with it; on in the classical pack).
+On lechaeum-mora the rule left the mora standing under the javelins, and the break band missed
+because the 600 s slice has no Athenian hoplites, whom the record names as the cause ("seeing the
+Athenian hoplites also coming against them", XEN 4.5.17). This slice has them. lechaeum-mora and its
+bands are not changed.
+
+### 11.1 The claim record: frozen before the first run
+
+Committed (scenario and bands together) before any run longer than 60 s; the commit message says so.
+What is stated, each once, with why (the file's header has the quotations):
+
+| Claim | Source | Status | Sets |
+|---|---|---|---|
+| the mora "gathered together on a small hill, distant from the sea about two stadia" | XEN 4.5.17 | A | a `move` to A [1870, 3336] |
+| it came there by drifts of a few hundred metres a sally | KON p. 103 | D | the start: 400 m short of A on the line D-A |
+| the mora on the hill: 100-150 dead before it and the wounded carried off | KON n. 112; XEN 4.5.14 | D (disputed) | 3 of 4 lochoi (432): the nearest whole-company strength to 450-500 or fewer |
+| the peltasts on its unshielded side, more and more of them | XEN 4.5.13-16 | A | lechaeum-mora's cut chain (600), at its offsets, along the way to the hill (the corps of ~1,500 cut for cost) |
+| Callias formed "not far from the city", near C | XEN 4.5.14; KON pp. 91-93 | A / D (±500 m) | `callias` (600) in line; his march from C cut (§11.2) |
+| he advanced when the mora was on the hill | docs/43 §8.9 (builder's reading of 4.5.17) | inferred | `arrive_on = "mora on the hill"` 600 m short of A on his line from C, `assault` on A |
+| "on the hill": most of the mora there | XEN 4.5.17 | D | cue: 216 of the 432 within 150 m of A (the spur ~220 m across) |
+| the flight to the sea, two stades | XEN 4.5.17 | A (distance) / D (time) | `run_on_s = 300` after the break |
+| the sea | OSM; K6 | B / D | lechaeum-mora's shelf (1.0 m) and gulf (2.5 m, refusing men) |
+
+Not sayable, so not in the slice: the boats off the hill, the cavalry ("some few
+made their escape with the horsemen"), the sallies (N5's area, not built), the shield-bearers,
+leaving the field by the sea (docs/11 §7).
+
+**Bands** (validation.toml, `role = "held_out"`, from docs/43 §8.6 and §8.9 for this phase, ranges,
+sources and grades as stated there): H1 the mora breaks 0.7-1.0 (A, XEN 4.5.17); H2 killed in the
+final flight 100-150 (D, KON p. 107); H3 attackers killed per man 0-0.02 (A qualitative, D upper
+end, XEN 4.5.17); H4 share of the mora's dead killed hand to hand 0-0.3 (D; "they break the mora
+without, it seems, contact", docs/43 §8.7). Not bands: the cause of the break (read from the trace:
+when the mora breaks against when Callias' line is within 30 m), "into the sea" (no exit), the
+sallies, the survivors (a whole-action figure).
+
+### 11.2 The cost, and the cut (decided before any run longer than 60 s)
+
+60 s of the slice (seed 1, 364e581, jobs 8106 and 8107: the second with Callias fielded from 1 s):
+1,645 men, 0.8-1.1 simulated s per wall s on one cpu of the pool, 0.5-0.8 GB. Callias' 2.7 km from
+C at a walk is 30-40 minutes in which nothing acts but the javelins: as first written (3,000 s) a
+seed would cost about 50 CPU-minutes, four seeds 200, over the hour this slice can have. Cut by the
+record's own phases: the drift to the hill (400 m, ~350 s) is run; the Athenian line's walk from C
+is run only for its last 600 m: it arrives on the cue 600 m short of the hill on its line from C
+([1884, 2736]), "coming against them" (where it was when the mora first saw it is not recorded, D);
+then the break and 300 s of flight. `[[run_limit]]` 1,500 s. Under N4's rule the start distance sets
+only how long the javelins work before the line is close (the rule counts no enemy beyond 30 m).

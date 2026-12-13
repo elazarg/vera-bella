@@ -185,3 +185,85 @@ grade = "D"
 quote = "Konecny p. 93: \"Im Laufe des Geschehens zog sich die Mora kämpfend quer durch die Ebene auf den Hügel an der Küste (Punkt A) zurück\"; n. 97: \"die knapp 2 km bis zum Hügel\""
 why = "from Konecny's start D (about 37.912, 22.855) to the hill A (about 37.934, 22.861) about 2.4 km, with the start uncertain by 500 m; metres. Read as the median man's distance from D (where the mora starts) at the break"
 role = "held_out"
+
+# ------------------------------------------------------------------------------ lechaeum-hill
+# The bands of the last phase (the hill, the Athenian hoplites coming on, the break, the flight), frozen
+# by E18 on 2026-12-13 before the first full run of the scenario (no run longer than 60 s made), from
+# the dossier's quantities for that phase (docs/43 §8.6, §8.9) exactly as stated there: range, source,
+# grade; every band role = "held_out". The whole action's bands (killed 200-300, the killed share, the
+# time to the break, the distance from D) are lechaeum-mora's and are not repeated: this slice starts
+# on the way to the hill with the mora already worn (docs/54 §11).
+#
+# Not bands (what the record names but gives no quantity for, or that cannot be read): the cause of the
+# break ("seeing the Athenian hoplites also coming against them", XEN 4.5.17, A: read from the trace,
+# not scored: the mora's break against the time Callias' line is within 30 m); "some of them plunged
+# into the sea" (no exit, docs/11 §7); the sallies (no construct, docs/54 §2); the survivors (about 350
+# alive, KON p. 107, D: a whole-action figure).
+
+[[run_limit]]
+scenario = "lechaeum-hill"
+limit_s = 1500
+source = "cost (docs/54 §11.2, decided on a 60 s measurement before any longer run): 400 m of march to the hill (~350 s), Callias' last 600 m (~500 s), the break and 300 s of flight; his first 2.1 km from C are not run"
+
+# H1 (lechaeum-mora #1)
+[[band]]
+scenario = "lechaeum-hill"
+metric = "side_broke"
+side = "defender"
+label = "the mora breaks (on the hill, the Athenian hoplites coming on)"
+lo = 0.7
+hi = 1.0
+source = "Xenophon, Hellenica 4.5.17 (tr. Brownson 1918, Perseus)"
+grade = "A"
+quote = "\"Then the troops, being now desperate, because they were suffering and being slain, while unable to inflict any harm themselves, and, besides this, seeing the Athenian hoplites also coming against them, took to flight.\" https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0206%3Abook%3D4%3Achapter%3D5%3Asection%3D17"
+why = "it broke in the one historical run; share of runs"
+role = "held_out"
+
+# H2 (docs/43 §8.6 "Losses in the final flight")
+[[band]]
+scenario = "lechaeum-hill"
+metric = "event_count"
+event = "killed"
+side = "defender"
+after = { event = "condition", side = "defender", state = "routed", share_at_least = 0.5 }
+label = "Lacedaemonians killed in the final flight (after the break; mean per run)"
+lo = 100
+hi = 150
+source = "Konecny 2001 p. 107; Xenophon, Hellenica 4.5.17"
+grade = "D"
+quote = "Konecny p. 107: \"Diese letzte Phase des Gefechts kostete weiteren 100 bis 150 Mann das Leben\"; Xenophon: \"some of them plunged into the sea ... in all the battles and in the flight about two hundred and fifty of them were killed\" (https://publications.dainst.org/journals/chiron/article/download/935/5319)"
+why = "Konecny's estimate of the flight's dead (D), the dossier's range unwidened; a `killed` mark is dated by the death, so a man hit before the break who dies after it counts here (T5, docs/38 §16: the artefact is small when the run goes on only 300 s after the break)"
+role = "held_out"
+
+# H3 (lechaeum-mora #4)
+[[band]]
+scenario = "lechaeum-hill"
+metric = "side_count"
+side = "attacker"
+what = "killed"
+share = true
+label = "attackers (peltasts and Athenian hoplites) killed per man"
+lo = 0.0
+hi = 0.02
+source = "Xenophon, Hellenica 4.5.17"
+grade = "A"
+quote = "4.5.17: \"because they were suffering and being slain, while unable to inflict any harm themselves\""
+why = "no attacker loss is recorded and Xenophon says the mora could do no harm; qualitative source, so the upper end is an estimate (D)"
+role = "held_out"
+
+# H4 (lechaeum-mora #5; docs/43 §8.7: "They break the mora without, it seems, contact")
+[[band]]
+scenario = "lechaeum-hill"
+metric = "event_count"
+event = "killed"
+side = "defender"
+cause = ["blade", "blunt"]
+per = { event = "killed", side = "defender" }
+label = "share of the mora's dead killed hand to hand"
+lo = 0.0
+hi = 0.3
+source = "Xenophon, Hellenica 4.5.13-17; Konecny 2001 pp. 100, 106, 111"
+grade = "D"
+quote = "4.5.17: \"seeing the Athenian hoplites also coming against them, took to flight\"; dossier docs/43 §8.7: \"They break the mora without, it seems, contact\""
+why = "the dead fall to javelins, some finished off at close quarters, some drowned; no clash of bodies is recorded; share of the killed"
+role = "held_out"
