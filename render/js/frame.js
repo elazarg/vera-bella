@@ -15,7 +15,7 @@ import { buildHorses, drawHorseMesh, rideAt } from './horses.js';
 import { lightFrame, rainFrame } from './weather.js';
 import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 import { beliefView } from './beliefs.js';
-import { careAt, carePoses, stepBack, teamPoses } from './care.js';
+import { careAt, carePoses, stagedLitters, stepBack, teamPoses } from './care.js';
 import { beginLitters, drawLitters, pushLitter, uploadLitters } from './litter.js';
 
 const FX_SORT = [];
@@ -73,7 +73,7 @@ function buildFrame() {
       return x >= -100 && x <= cam.W + 100 && y >= -100 && y <= cam.H + 140;
     };
     const paired = new Set();
-    for (const [patient, rows] of care.teams) {
+    for (const [patient, rows] of stagedLitters(M, t, care)) {
       for (const r of rows) paired.add(r.carrier);
       const bodies = rows.map(r => personAt(M, r.carrier, s0, s1, fr, { ...PS }));
       if (!bodies.some(visible)) continue;
@@ -96,7 +96,7 @@ function buildFrame() {
     const P = M.persons[i]; personAt(M, i, s0, s1, fr, st);
     if (care?.released.size) step(i, st);
     const attached = care?.attached.get(i);
-    if (attached) {
+    if (attached || passengers?.has(i)) {
       const p = passengers.get(i);
       if (p) {
         const tint = (i === Selection.id ? 1.25 : i === Selection.hover ? 1.12 : 1) * 0.9;

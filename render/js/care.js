@@ -1,6 +1,7 @@
 // Replay-only handoff and pose composition. World positions come from the person tracks.
 import { clamp, lerp } from './math.js';
 import { PS, personAt, sampleAt } from './query.js';
+import { alignedLitter, litterPoses } from './litter-pose.js';
 import { pose } from './sprites.js';
 
 const REACH_S = 0.6, LIFT_S = 1.15, LOWER_S = 1.0;
@@ -152,7 +153,30 @@ function carePoses(M, r, c, t, scale, floor) {
   return { carrier, face, patient, x, y, z: pz, f };
 }
 
+// During a stationary exercise the patient stays on the bed even when
+// the handles are free. Keep actual attachment times separate from display.
+function stagedLitters(M, t, care) {
+  const groups = new Map();
+  for (const r of M.care) {
+    if (!groups.has(r.patient)) groups.set(r.patient, []);
+    groups.get(r.patient).push(r);
+  }
+  const display = new Map(care.teams);
+  for (const [id, rows] of groups) {
+    if (rows.length !== 2 || !rows.every(r => r.litter === true) || care.attached.has(id)) continue;
+    if (rows.some(r => care.carriers.has(r.carrier) && care.carriers.get(r.carrier) !== r)) continue;
+    const time = rows[0].pickup_s;
+    const aligned = at => alignedLitter(rows, bodyAt(M, rows[0].carrier, at),
+      bodyAt(M, rows[1].carrier, at), bodyAt(M, id, at));
+    if (aligned(time) && aligned(t)) display.set(id, rows);
+  }
+  return display;
+}
+
 function teamPoses(M, rows, bodies, t, scale, floor) {
+  if (alignedLitter(rows, ...bodies, bodyAt(M, rows[0].patient, t))) {
+    return litterPoses(rows, bodies, t, scale, floor);
+  }
   const [first, second] = rows;
   const [a, b] = bodies;
   const start = second.pickup_s;
@@ -224,4 +248,4 @@ function teamPoses(M, rows, bodies, t, scale, floor) {
   return { patient, bearers, litter: canvas };
 }
 
-export { careAt, carePoses, decodeCare, stepBack, teamPoses };
+export { careAt, carePoses, decodeCare, stagedLitters, stepBack, teamPoses };

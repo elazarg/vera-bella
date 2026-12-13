@@ -300,7 +300,7 @@ function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, ex
     const q = ((phase % 1) + 1) % 1 * cyc, i0 = Math.floor(q) % cyc, i1 = (i0 + 1) % cyc, fr = q - Math.floor(q);
     const A = jointsOf(W, base, i0), B = jointsOf(W, base, i1); Jt = TMP; for (let j = 0; j < NJ * 3; j++) Jt[j] = A[j] + (B[j] - A[j]) * fr; mask = A.mask;
   } else { const A = jointsOf(W, anim, 0); Jt = A; mask = A.mask; }
-  if (FIG.slots[slot].crew) mask &= ~(1 << G_PACK);
+  if (FIG.slots[slot].crew || posed?.onLitter) mask &= ~(1 << G_PACK);
   mask |= extraMask;
   if (!(FIG.slots[slot].W.bay > 0)) mask &= ~(1 << G_BAY);
   if (W.kind === 3) mask &= ~((1 << G_WPN) | (1 << G_BIPOD) | (1 << G_BAY));

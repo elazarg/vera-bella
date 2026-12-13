@@ -95,3 +95,59 @@ beginLitters();
 drawLitters({ u: {} });
 assert.equal(drawn, 0);
 console.log('Team carry: half-open intervals, one patient, two bearers, flag-gated finite mesh, and setdown verified.');
+
+// Load the actual replay decoder. Only unrelated display subsystems are stubs.
+Object.assign(mocks, {
+  './state.js': { TER: null },
+  './messages.js': { decodeCouriers() {} }, './engineering.js': { decodeEngineering() {} },
+  './horses.js': { decodeHorses() {} }, './beliefs.js': { decodeBeliefs() {} },
+  './moments.js': { decodeMoments() {} },
+});
+const decoder = resolve('./decode.js');
+await decoder.link(resolve); await decoder.evaluate();
+const { stagedLitters } = care.namespace;
+const distance = (a, b) => Math.hypot(...a.map((v, j) => v - b[j]));
+const fixture = new URL('../docs/research/team-transfer.json', import.meta.url);
+for (const src of process.argv.length > 2 ? process.argv.slice(2) : [fixture]) {
+  const d = decoder.namespace.decode(JSON.parse(readFileSync(src, 'utf8')));
+  const [{ pickup_s: start, release_s: end, patient }] = d.care;
+  assert(Number.isFinite(end));
+  const sample = (i, t) => personAt(d, i, ...sampleAt(d, t), { ...PS });
+  let maxGripError = 0, maxTrackError = 0, maxBoneError = 0, previous;
+  for (let n = 0; n <= d.duration * 30; n++) {
+    const t = n / 30;
+    const now = careAt(d.care, t);
+    const rows = stagedLitters(d, t, now).get(patient);
+    assert(rows && rows.length === 2);
+    assert.equal(now.attached.size, +(t >= start && t < end));
+    const bodies = rows.map(r => sample(r.carrier, t));
+    const q = teamPoses(d, rows, bodies, t, 1, floor);
+    const bed = q.litter, person = sample(patient, t);
+    assert(bed.rigid);
+    assert(Math.abs(bed.x - person.x) < 1e-5 && Math.abs(bed.y - person.y) < 1e-5);
+    assert.equal(bed.z, q.patient.z);
+    if (t <= start || t >= end) assert(Math.abs(bed.z - 0.17) < 1e-7);
+    if (previous) assert(Math.abs(previous.z - bed.z) < 0.04);
+    previous = bed;
+    for (const [j, b] of q.bearers.entries()) {
+      assert(Math.cos(b.face - bed.f) > 0.999);
+      maxTrackError = Math.max(maxTrackError, Math.hypot(b.x - bodies[j].x, b.y - bodies[j].y));
+      const p = b.carrier;
+      for (const [side, sign] of [['L', 1], ['R', -1]]) {
+        const hand = p['h' + side];
+        if (t >= start && t <= end) {
+          maxGripError = Math.max(maxGripError, distance(hand, [0, sign*0.29, bed.z]));
+        }
+        for (const [i, k, len] of [['sh','el',0.315], ['el','h',0.325], ['hip','knee',0.46], ['knee','foot',0.445]]) {
+          maxBoneError = Math.max(maxBoneError, Math.abs(distance(p[i+side], p[k+side]) - len));
+        }
+        assert(p['foot'+side][2] >= 0.06);
+      }
+    }
+  }
+  assert(maxGripError < 1e-6 && maxTrackError < 1e-5 && maxBoneError < 1e-6,
+    JSON.stringify({maxGripError,maxTrackError,maxBoneError}));
+  beginLitters(); pushLitter(previous); uploadLitters(); drawLitters({ u: {} });
+  assert(vertices.length === drawn * 13 && drawn > 400 && vertices.every(Number.isFinite));
+  console.log('Verified rigid transfer at 30 Hz', { start, end, maxGripError, maxTrackError, maxBoneError });
+}

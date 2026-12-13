@@ -493,6 +493,8 @@ An optional `care` array records `{carrier, patient, pickup_s, release_s}` for e
 
 An interval may also carry `litter: true`. When two active carriers of the same patient both designate a litter, the viewer draws one shared litter. Missing or false flags retain manual transport. The flag affects presentation only.
 
+A centred litter with two simultaneous grips and releases and a recorded 2.2 m span supports a rigid translation in the viewer. The patient and both bearers share one axis. When exactly this pair is recorded and the three positions remain aligned, the viewer also draws the resting bed on the ground before pickup and after setdown. This extra display time does not extend the recorded attachment intervals. Staggered joins, manual handoffs and older off-centre records use the original poses. See the [practice transfer](../docs/research/support.md).
+
 
 ## Moments (V5)
 
