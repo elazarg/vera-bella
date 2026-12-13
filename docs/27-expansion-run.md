@@ -2204,6 +2204,28 @@ half hours.
   check-pack and panics at the build; a skirmish screen is built 80 m ahead of its
   column unseen by check-pack. Cost about 20 one-core minutes a seed. No replay made
   (held by the server's rest). Three agents in flight: H1, I10, K7.
+- **23:26, H1 done in 3 h 34** (`c622e76`, `364e581`, `e0b09f4`, `b8d11c0` reverted by
+  `3581ba9`, `258c894`; docs/22 §10; ledger H26-H30; candidate `refs/h1/cand7`, built,
+  its tests not run before the server's rest, so not on main). **Mounted troops: three
+  rules behind switches, all off, none supported.** The sheet: a trooper conforms to
+  his guide's gait and direction (Cavalry Drill Regulations 1916 par. 323), the trot
+  to 250 yd and the charge at 80 or 50 yd, one man in four holds the horses, fire in
+  3-4 s of dismounting (Parker 1916), a jump schooled to 8 ft broad and 3 ft high; not
+  sourced: a trumpet's range, a rate of falls, a horse's fording depth. **The cost of
+  pace needs no correction**: the Waler at 6.7 m/s under 135 kg runs at 0.63 of its
+  aerobic limit, below critical power, in agreement with the physiology's own
+  sources; Beersheba's speed is the pack's gallop. The rules: leading by sight
+  (`CAV_CONFORM`: the line drill's "ridden down" 0.54 -> 0.03 as landed, repaired in
+  the candidate to 0.53; Quatre Bras's held-out prisoners 0.01 -> 0.14 and 0.33: lost
+  either way, cause not found); dismounted action (`CAV_DISMOUNT` with a table in the
+  pack: the word at a stated range, No. 3 of each four holds and leads the horses
+  back, the rest fight under the foot doctrine and mount again; at Beersheba on a
+  stated copy the garrison's break is lost, 1.00 -> 0.25: the riders get off 20 m
+  short instead of riding over first); the jump (`CAV_JUMP`: a cut up to 2.4 m broad
+  under a 0.9 m parapet at the canter or faster, a fall at 0.01, D: no band gained,
+  Light Horse killed 55 -> 66). Beersheba off, 8 seeds: 5 of 16. Deep water refuses a
+  horse as it does a man (read in the code, not run). About 400 CPU-minutes against
+  200 allowed, most of it lost to the queue's stall. Two agents in flight: I10, K7.
 
 **The plan for the remaining hours** (the log below says what happened):
 
