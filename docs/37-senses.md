@@ -706,10 +706,12 @@ Drills (wip, `RB_WIP=1`; seed 1, `run --log`), each against its clear twin on th
   the 300 m one, at 20:41 (the tank's contrast edge for the eye at SGR 3 is ~310 m, §9.2; the
   300 m target sits on it, so it is found late; no other target is found in 30 minutes). As the
   law says: a magnified sight resolves more but cannot pass the contrast edge.
-- `1944/drill-sight-smoke` (three HC clouds between the firing line and the targets). First
-  run identical to the clear twin: the default wind (3 m/s from the west) had carried the clouds
-  off the range before the section reached its firing line; the drill now has light air along
-  the range (`wind = [0, 0.5]`).
+- `1944/drill-sight-smoke`. First design (three HC clouds, the default wind) identical to the
+  clear twin to the half-second: the lines to the targets passed between and beside the drifting
+  clouds, whose edges only thin the contrast. Now a screen (16 HC clouds every 80 m across the
+  range, 180 m in front of the firing line, light air along it): the five targets behind the
+  screen are not engaged in 30 minutes; the one off to the right, outside the screen (750 m
+  abeam), is knocked out at 2:38 (landed binary 8ac7b4a, seed 1). Clear twin: all six by 5:21.
 - `1944/drill-tank-dust` (existing): the section's own dust between it and the targets.
 - `1973/drill-sight-night-ir` (dark night, 600 m: a T-62 with its IR gunner's sight against a
   Centurion without; a control pair of Centurions). First run: the *control* pair engaged each
@@ -756,3 +758,40 @@ hearing stays on by default, as O1 left it, now measured on the three packs with
 request), and the packs not built into the binary (1415, 1811, 1879, 1904, 1914, 1940, 1982)
 are measured only by the held-out score (`tools/panel heldout`). The raid's "back out" share at
 the band's edge (1.00 -> 0.50 in 4 runs) is the one move to watch.
+
+### 9.6 73 Easting with the storm read from the scenario; what remains (O2)
+
+The storm is now the scenario's own `[weather]` (visibility 500 m, dust, SGR 1.4; §9.2), not a
+scratch pack. 4 runs each, `validate --only eagle-troop-73-easting` (jobs 6640, 6641; the clear
+case is the same build with the scenario as it was):
+
+| case | US vehicles lost (0-1) | Iraqi armour lost (40-61) | through (0.75-1) | first round through armour, m (1,000-2,000) | Iraqi vehicle-gun rounds (2-15) |
+|---|---|---|---|---|---|
+| clear (as frozen) | 20.50 | 32.50 | 0 | 3,025 | 363 |
+| storm (now in the scenario) | 19.75 | 34.75 | 0 | 315 | 87 |
+
+Both rows equal O1's scratch-pack runs (§8.6) to the hundredth: the scenario keys reproduce the
+interim pack keys exactly, and the person look reading a crewman's sights (§9.2) moves nothing
+here. Every band still misses: the berms (2.2 m, the T-72 hidden whole) and the crews all aboard
+are the scenario's layout, not the senses (§8.6); the senses give the eye ~300 m and the thermal
+sight its range in the storm, as the sources say.
+
+What remains, in order:
+
+1. **A crew shares what one of them sees.** A vehicle perceives and decides by its commander
+   (rb-sim `platform.rs` `crew_rep`); the gunner's sight (the T-62's IR, the M1A1's TIS) feeds
+   only the gunner's belief, and nothing tells the commander (drill-sight-night-ir). The general
+   rule: a crewman's sighting is reported on the intercom to the commander within a few seconds
+   (as a man calls a target to his leader). Owner: the platform/crew model (P2's successor or
+   A-stream); it moves every vehicle battle by day too, so it needs its own panel.
+2. **The night edge keeps no memory.** A vehicle found by its flash is lost again 10 s after it
+   stops firing if it is beyond the edge; crews at night lay on the last flash. The track should
+   decay, not vanish (the person law's tracks have the same shape: `TRACK_TAU_S`).
+3. **The napoleonic, 1863 and classical panels** for the hearing switches (§9.5; a request).
+4. **The commander's IR channel** (TKN-1 / OU-3, `ir-tkn1-ou3`, 350 m) on the 1973 T-55 and T-62:
+   the pack's cupola port is 2.5x, the TKN-1's day channel 5x; a data question for the pack.
+5. **Thermal through smoke for men**: the person look drops a pair at SMOKE_OPAQUE whatever the
+   sight; a thermal sight should see through fog oil and HC (the vehicle look already does).
+6. **The lamp seen.** An active-IR lamp in use is a signature to any IR or intensifier viewer at
+   `lamp_seen_m`; nothing reads it yet.
+7. §8.11 (knowing the enemy as the enemy): not started by O2.
