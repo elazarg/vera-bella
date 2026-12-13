@@ -1504,6 +1504,31 @@ half hours.
   napoleonic panel, which is with the user); the vehicle switch O2 left off; the ledger's
   count of queued and suspect rows then and now. It edits no code or data. Nine agents in
   flight: E14, E15, E16, G5, I6, K5, O3, T4, U2.
+- **18:11, K5 done in 3 h 14** (`4dbe46c`, `8c201c1`; docs/36 §10-§12; docs/11 §7; ledger
+  K1). **Walls block movement by default.** K4's flip was in the checkout unmeasured; K5
+  measured it and landed it. The brief's list of eleven scenarios was stale (they all said
+  `walls_block = true` already): the flip really changes sixteen, and the 23 files that only
+  lose a line, with Maida and Hougoumont, are identical. Omaha: 5 of 5 bands before and
+  after (men climb the sea wall). The five close-quarters beds move by 6-12 points of 48
+  runs (the pair climbs a 1 m bank in 3 s where it walked through it): the pair's losses
+  come inside their expectation, the supported team meets its own, the supported pair
+  misses before and after. Agincourt identical. **One exception, with its reason in the
+  file: Little Round Top**: on the real ground 5 of 9 -> 2 of 9 bands with walls blocking
+  (the Maine's charge 0.75 -> 0.25 of runs), on the other ground the same 4 of 9; four runs,
+  no trace, so no verdict: the candidate cause is that a formed body cannot pass the ledges
+  by files (`close_order.pass_m` is off in 1863). K4's reader work (3716a44: buildings with
+  openings, loopholes and roofs; water with depth, banks and fords; a trench's width;
+  `[weather]`; `run_on_s`; four drills from Rust to data) is identical on the 17 scenarios
+  that could be measured. Not built: sight and fire through loopholes (the reader carries
+  them, the senses and the ballistics do not read them: the lines are in docs/36 §10);
+  arrivals at a time; `via`; digging in (designed). `check-pack` now warns of men placed
+  off the map: ten files.
+- **Started 18:13: K6** the map reader from the builders' lists: an arrival at a time or an
+  event (four encounters worked around it; Bénouville's tanks sat on the map an hour
+  early); water that refuses a man, a bridge, the sea as an exit; sight and fire through
+  openings (Rorke's Drift, La Haye Sainte and Ortona wait on it); `via`; the men off the
+  map; K4's unchecked drill conversion. K5's lines for the harness went to T4. Nine agents
+  in flight: E14, E15, E16, G5, I6, K6, O3, T4, U2.
 
 **The plan for the remaining hours** (the log below says what happened):
 
