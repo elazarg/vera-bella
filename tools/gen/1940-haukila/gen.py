@@ -220,6 +220,11 @@ w(f"at = {p(on_road(-120, 0))}")
 w('facing = "west"')
 w('posture = "standing"')
 w('order = { task = "defend", facing = "west" }')
+w('''# Readiness (docs/37 §10; O3): awake at rest round the fires ("they could see the enemy grouped
+# around numerous campfires", [CHEW81] p. 25, B, at 23:00; nobody was expecting an attack: the
+# assault "overran the sentries ... and reached the road with little opposition", p. 25); the
+# sentries at their posts (below). Read only while the READINESS switch is on.
+readiness = "rest"''')
 w("")
 
 
@@ -282,6 +287,8 @@ w('formation = "line"')
 w(f"at = {p(on_road(-120, -SENTRY))}")
 w('facing = "south"')
 w('order = { task = "defend", facing = "south" }')
+w('# The sentries "posted about sixty yards from the roadway" ([CHEW81] p. 25, B): at their posts.')
+w('readiness = "posts"')
 w("")
 for s in (-190, -120, -50):
     for d in (-1.5, 1.5):

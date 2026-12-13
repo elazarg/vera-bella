@@ -344,6 +344,9 @@ uthulwana = [20.7, 955.7]
 # The garrison on the barricades at 16:30: nine sections of B Coy 2/24th and the details (90 of
 # ~104 fit men; docs/43 §1.4), the front rank 0.8 m behind the wall, two ranks. Their spread
 # along the walls is an estimate (no source gives it): three on the south wall, six on the north.
+# Readiness (docs/37 §10; O3): at their posts. Warned at about 15:15 ([C79]: 'two men came riding
+# from Zululand at a gallop'), the post barricaded 15:15-16:20 ([C79]), the men at the walls when the
+# Zulu came over the rise. The default, stated: read only while the READINESS switch is on.
 [[force]]
 label = "B Coy, south 1"
 formed = "b_coy_section"
@@ -351,6 +354,7 @@ at = [461.6, 689.4]
 facing = -93.0
 quality = "veteran"
 order = { task = "defend" }
+readiness = "posts"
 
 [[force]]
 label = "B Coy, south 2"
@@ -359,6 +363,7 @@ at = [469.6, 689.0]
 facing = -93.0
 quality = "veteran"
 order = { task = "defend" }
+readiness = "posts"
 
 [[force]]
 label = "B Coy, south 3"
@@ -367,6 +372,7 @@ at = [477.6, 688.5]
 facing = -93.0
 quality = "veteran"
 order = { task = "defend" }
+readiness = "posts"
 
 [[force]]
 label = "B Coy, hospital front W"
@@ -375,6 +381,7 @@ at = [440.7, 710.5]
 facing = 87.0
 quality = "veteran"
 order = { task = "defend" }
+readiness = "posts"
 
 [[force]]
 label = "B Coy, hospital front E"
@@ -383,6 +390,7 @@ at = [451.7, 709.9]
 facing = 87.0
 quality = "veteran"
 order = { task = "defend" }
+readiness = "posts"
 
 [[force]]
 label = "B Coy, ledge 1"
@@ -391,6 +399,7 @@ at = [477.2, 719.6]
 facing = 87.0
 quality = "veteran"
 order = { task = "defend" }
+readiness = "posts"
 
 [[force]]
 label = "B Coy, ledge 2"
@@ -399,6 +408,7 @@ at = [491.2, 718.9]
 facing = 87.0
 quality = "veteran"
 order = { task = "defend" }
+readiness = "posts"
 
 [[force]]
 label = "B Coy, ledge 3"
@@ -407,6 +417,7 @@ at = [505.2, 718.1]
 facing = 87.0
 quality = "veteran"
 order = { task = "defend" }
+readiness = "posts"
 
 [[force]]
 label = "B Coy, ledge 4"
@@ -415,6 +426,7 @@ at = [517.2, 717.5]
 facing = 87.0
 quality = "veteran"
 order = { task = "defend" }
+readiness = "posts"
 
 # The iNdluyengwe, 600 ([C79] '500 or 600'), round the Shiyane from the south at 16:30, at a run
 # against the south wall ([C79]); twelve amaviyo, four abreast.

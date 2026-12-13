@@ -206,6 +206,11 @@ echelon = "platoon"
 at = {fmt(at(BE, 20, 6))}
 facing = "west"
 quality = "green"
+# Readiness (docs/37 §10; O3): "Except for the two sentries on each bridge, his troops were either
+# asleep in their bunkers, or dozing" ([FOW] p. 13, C; docs/43 §10): the garrison asleep (dozing read
+# as asleep: no share of either is given); the two sentries at their posts (below). Read only while
+# the READINESS switch is on.
+readiness = "asleep"
 
 [[force.orders]]
 task = "defend"
@@ -216,6 +221,8 @@ name = "Sentries"
 echelon = "squad"
 at = "bridge_c"
 facing = "east"
+# "the two sentries on each bridge" ([FOW] p. 13, C): awake, at their posts.
+readiness = "posts"
 
 {subman("Rifleman", "Kar 98k", 60, at(BC, 14, 1), 2, "standing")}
 {subman("Rifleman", "Kar 98k", 60, at(BC, -12, -1), 2, "standing")}

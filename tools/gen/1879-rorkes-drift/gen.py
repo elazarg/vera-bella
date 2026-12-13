@@ -136,6 +136,9 @@ w("")
 w("# The garrison on the barricades at 16:30: nine sections of B Coy 2/24th and the details (90 of")
 w("# ~104 fit men; docs/43 §1.4), the front rank 0.8 m behind the wall, two ranks. Their spread")
 w("# along the walls is an estimate (no source gives it): three on the south wall, six on the north.")
+w("# Readiness (docs/37 §10; O3): at their posts. Warned at about 15:15 ([C79]: 'two men came riding")
+w("# from Zululand at a gallop'), the post barricaded 15:15-16:20 ([C79]), the men at the walls when the")
+w("# Zulu came over the rise. The default, stated: read only while the READINESS switch is on.")
 secs = [("south 1", 16, -6.8, 180), ("south 2", 24, -6.8, 180), ("south 3", 32, -6.8, 180),
         ("hospital front W", -6, 13.2, 0), ("hospital front E", 5, 13.2, 0), ("ledge 1", 30, 24.2, 0),
         ("ledge 2", 44, 24.2, 0), ("ledge 3", 58, 24.2, 0), ("ledge 4", 70, 24.2, 0)]
@@ -149,6 +152,7 @@ for i, (lab, u, v, b) in enumerate(secs):
     w(f"facing = {bearing_to_angle(b + AXIS - 90)}")
     w('quality = "veteran"')
     w('order = { task = "defend" }')
+    w('readiness = "posts"')
     w("")
 
 # ---------------------------------------------------------------- the Zulu
