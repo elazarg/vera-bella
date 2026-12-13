@@ -33,7 +33,7 @@ fn main(args: &[String]) {
     ))
     .unwrap_or_else(|e| die(&e.to_string()));
     d.staggered = staggered;
-    let version = if staggered { 4 } else { 3 };
+    let version = if staggered { 5 } else { 3 };
     let mut json=format!("{{\"schema\":{version},\"size\":{size},\"totals\":{:?},\"split\":{:?},\"alt\":{:?},\"start\":{},\"end\":{},\"open\":{:?},\"step\":{STEP},\"runs\":[",d.totals,d.split,d.alternative,d.start,d.end,d.open);
     for seed in 1..=runs {
         for alternative in [false, true] {
@@ -48,6 +48,14 @@ fn main(args: &[String]) {
                     r.eligible_pairs, r.joint_starts, r.expected_starts, r.retained
                 )
                 .unwrap();
+                if staggered {
+                    write!(
+                        json,
+                        r#","minute_pairs":{},"minute_starts":{},"minute_expected":{}"#,
+                        r.minute_pairs, r.minute_starts, r.minute_expected
+                    )
+                    .unwrap();
+                }
                 if seed == 1 {
                     if staggered {
                         write!(json, r#","slots":{:?}"#, r.slots).unwrap();

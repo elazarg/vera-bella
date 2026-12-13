@@ -57,6 +57,9 @@ pub struct Run {
     pub eligible_pairs: u64,
     pub joint_starts: u64,
     pub expected_starts: f64,
+    pub minute_pairs: u64,
+    pub minute_starts: u64,
+    pub minute_expected: f64,
     pub retained: u64,
 }
 
@@ -155,6 +158,8 @@ impl Battalion {
         let mut memory = Rng::stream(seed, &[self.stream, t as u64, 1]);
         let size = self.state.len();
         let available = size - self.interrupted;
+        // Each stratum holds people at risk, starts and eligible local pairs.
+        let mut minutes = [[0usize; 3]; STEP];
         let mut starts = 0;
         let mut eligible = 0;
         let company = size / d.companies;
@@ -194,6 +199,7 @@ impl Battalion {
             let mut at_risk = 0usize;
             let mut new = 0usize;
             let schedule = &self.schedules[g];
+            let mut local_counts = [[0usize; 2]; STEP];
             let mut draws = [0.; GROUP];
             for (i, u) in draws.iter_mut().enumerate() {
                 // Independent private decision and delivery draws. All conditions
@@ -218,8 +224,19 @@ impl Battalion {
                 );
                 next[i] = (u < p) as u8;
                 interrupted += next[i] as usize;
-                at_risk += (1 - row[i]) as usize;
-                new += ((1 - row[i]) * next[i]) as usize;
+                let eligible_i = (1 - row[i]) as usize;
+                let start_i = eligible_i * next[i] as usize;
+                at_risk += eligible_i;
+                new += start_i;
+                let bucket = &mut local_counts[schedule.slot[i] as usize];
+                bucket[0] += eligible_i;
+                bucket[1] += start_i;
+            }
+            for (m, [a, s]) in minutes.iter_mut().zip(local_counts) {
+                m[0] += a;
+                m[1] += s;
+                m[2] += a * a.saturating_sub(1);
+                out.minute_starts += (s * s.saturating_sub(1)) as u64;
             }
             if trace && g == 0 {
                 out.slots = schedule.slot;
@@ -251,6 +268,13 @@ impl Battalion {
         if available > 1 {
             out.expected_starts += eligible as f64 * (starts * starts.saturating_sub(1)) as f64
                 / (available * (available - 1)) as f64;
+        }
+        for [a, s, pairs] in minutes {
+            out.minute_pairs += pairs as u64;
+            if a > 1 {
+                out.minute_expected +=
+                    pairs as f64 * (s * s.saturating_sub(1)) as f64 / (a * (a - 1)) as f64;
+            }
         }
         self.interrupted = count;
         out.interruptions += count as u64;
@@ -458,6 +482,14 @@ mod tests {
         d.staggered = true;
         let mut b = d.run(2, 80, Confirmed, false).unwrap();
         assert_ne!(b.slots, a.slots);
+        assert_eq!(a.minute_pairs, a.eligible_pairs);
+        assert_eq!(a.minute_starts, a.joint_starts);
+        assert_eq!(a.minute_expected, a.expected_starts);
+        assert!(b.minute_starts > 0 && b.minute_starts < b.joint_starts);
+        assert!(b.minute_pairs < b.eligible_pairs);
+        b.minute_pairs = a.minute_pairs;
+        b.minute_starts = a.minute_starts;
+        b.minute_expected = a.minute_expected;
         b.slots = a.slots;
         assert_eq!(a, b);
     }
