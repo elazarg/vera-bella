@@ -31,6 +31,11 @@ sides = ["british", "french"]
 BODY_SPACE = { value = 1.0, unit = "1", grade = "T", source = "switch on: men occupy ground (docs/29 §9.2)" }
 MELEE_REACH = { value = 1.0, unit = "1", grade = "T", source = "switch on: the thrust reaches as far as the weapon does, past one friend (docs/29 §9.3)" }
 CONTACT_FEAR = { value = 1.0, unit = "1", grade = "T", source = "switch on: the fear of an enemy close weighed against the friends beside him, felt by both sides (docs/29 §9.1)" }
+# Bodies in contact, second part (docs/41 §10-§12, agents N2 and N3; ledger N27-N31): none is on
+# here. Measured off (docs/41 §11-§12): the hold of a man in contact (Maida: a sustained melee in 2
+# of 2 seeds), the fallen as ground (Maida's British losses up, no band gained), horse against a
+# closed square (the drill's square breaks in 1 run of 4 for 4 of 4, but Quatre Bras loses two
+# bands: a colour and prisoners taken while the 42nd forms); the press and the screen unmeasured.
 # A formed body breaks as a whole at a lower stress than open-order men rout: the threshold the
 # Maida bands were tuned with before docs/10 (BROKEN_ON 0.9; break at 10-35 m after 2-4 volleys,
 # docs/07 §7 N1). Close order always supplies the drive (ROUT_K_CLOSE).

@@ -32,7 +32,7 @@ charge_m_s = { value = 8.0, unit = "m/s", grade = "D", source = "the last 50-80 
 vo2max = { value = 110.0, unit = "ml/kg/min", grade = "D", source = "below the Thoroughbred's 160-180 (Mukai 2023) and the fit warmblood's ~140: a campaign remount on short forage, estimate" }
 w_prime_kj = { value = 120.0, unit = "kJ", grade = "D", source = "anaerobic capacity scaled from the man's (~0.3 kJ per kg of muscle-bearing mass), estimate: a horse charging at 8 m/s is blown after ~500 m" }
 cp_fraction = { value = 0.7, unit = "1", grade = "D", source = "critical power ~70 % of VO2max as in man (docs/19); horses' lactate threshold (VLa4) near 9.5 m/s in fit warmbloods (Léguillette 2020) lies above, estimate" }
-recovery_k = { value = 15.0, unit = "1", grade = "T", source = "a horse blown by a charge needs minutes to recover its wind (heart rate back toward rest in 5-10 min after a gallop); the man's Skiba recovery (tau = W'/(CP-P)) gives seconds at a horse's power, so it is slowed this many times; tuned to ~3 min" }
+recovery_k = { value = 15.0, unit = "1", grade = "T", source = "a horse blown by a charge needs minutes to recover its wind (heart rate back toward rest in 5-10 min after a gallop); the man's Skiba recovery (tau = W'/(CP-P)) gives seconds at a horse's power, so it is slowed this many times; tuned to ~3 min", fit_on = ["drill-cavalry-line", "drill-cavalry-square"] }
 cost_a = { value = 0.65, unit = "W/kg", grade = "B", source = "standing metabolic rate 1.94 ml O2/kg/min (Minetti 1999)" }
 cost_b = { value = 2.0, unit = "J/kg/m", grade = "C", source = "cost of transport ~1.5-2.2 J/kg/m at the walk, trot and gallop (Minetti 1999), with load" }
 cost_c = { value = 0.12, unit = "J s/kg/m2", grade = "D", source = "the cost rising toward ~4 J/kg/m at racing speed (Hoyt & Taylor 1981), estimate" }
@@ -52,7 +52,7 @@ charge_m_s = { value = 8.3, unit = "m/s", grade = "D", source = "lighter horse a
 vo2max = { value = 115.0, unit = "ml/kg/min", grade = "D", source = "as the heavy horse, a little higher for the lighter, finer breeds, estimate" }
 w_prime_kj = { value = 100.0, unit = "kJ", grade = "D", source = "as the heavy horse, scaled to mass" }
 cp_fraction = { value = 0.7, unit = "1", grade = "D", source = "as the heavy horse" }
-recovery_k = { value = 15.0, unit = "1", grade = "T", source = "as the heavy horse" }
+recovery_k = { value = 15.0, unit = "1", grade = "T", source = "as the heavy horse", fit_on = ["drill-cavalry-line", "drill-cavalry-square"] }
 cost_a = { value = 0.65, unit = "W/kg", grade = "B", source = "Minetti 1999" }
 cost_b = { value = 2.0, unit = "J/kg/m", grade = "C", source = "Minetti 1999" }
 cost_c = { value = 0.12, unit = "J s/kg/m2", grade = "D", source = "as the heavy horse" }
@@ -232,7 +232,11 @@ grade = "D"
 role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rules of docs/22 §5-§8 kept or dropped by before/after tables of these bands (docs/22 ll. 223-348)
 
 [[band]]
-metric = "defender_breaks"
+# (metric: the general reading side_broke since N2, docs/41 §13: defender_breaks read only the
+# close-order line log and missed the square's rout in runs whose outcome was DefenderBroken,
+# docs/41 §3; range unchanged)
+metric = "side_broke"
+side = "defender"
 scenario = "drill-cavalry-square"
 label = "drill-cavalry-square: the square breaks (share of runs)"
 lo = 0.0
