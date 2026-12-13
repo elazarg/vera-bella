@@ -1811,6 +1811,34 @@ half hours.
   order; the opening range from what can be seen, the weapon and the order, with the
   1916 night raid as its first test; Beersheba, Flers and the panel off and on. Nine
   agents in flight: D5, H1, I8, I9, K6, N4, O3, U3, X3.
+- **20:51, O3 done in 2 h 52** (`f691106`, `d009762`, `522561b`, `bd1da13`, `94a1c1e`,
+  `63e908e`; docs/37 §10; docs/42 §30; ledger H17-H20). **Surprise is built behind three
+  switches, all off**, identical with them off (16 of 16): a man's readiness (at his
+  post, at rest, asleep, turning out), stated per force in the scenario with "at his
+  post" the default; what wakes him (a shot, rounds at him, a blast, a comrade; a sleeper
+  only by a shout or a runner, or footsteps within 1.8 m); the turn-out drawn per man
+  (10-60 s from rest, 30-180 s from sleep); a man's detail read at the light on him; a
+  figure inside the enemy's cone, where none of one's own is believed to be, taken for
+  the enemy. The sheet: one sentry to four men, 95 % awake within 32 s of an alarm,
+  clear-headed in about three minutes, the challenge at about 30 paces; no military time
+  from alarm to post was found, nor a table of still men seen by night. **Measured, it
+  moves almost nothing in the encounters it was built for.** Bénouville (4 runs): the
+  first German shot at 3.25 s either way (10-120), the bridge held in no run; prisoners
+  3.0 -> 0.75 leaves its band. Haukila (4 runs, 3,600 s): the road not taken either way.
+  The causes, said exactly: **the sentries are at their posts by the record and fire at
+  once at what they detect** (the record's challenged, or took the gliders for a crashed
+  bomber); **the attacker's own support by fire opens at 3 s and is the alarm**. The
+  Zulu-war training drill: the opening range 149 -> 549 m (320-550: miss -> met), the
+  identification cap gone and the doctrine's hold the limit; Rorke's Drift (2 seeds,
+  900 s): the opening range 349 -> 298 m leaves its band, the Zulu recoil 0 -> 1.00
+  leaves its band: not separated from noise. Nothing switched on. Not done: the panel
+  with the switches on; the vehicle switch (no build left).
+- **Started 20:53: O4** why surprise still does not happen, on the sentry's side: the
+  challenge (an unknown contact is not a target until known), a cue that is not yet an
+  alarm, still and prone men by night from a sourced table, the vehicle switch on;
+  Bénouville, Haukila and the Merville paths in three columns; the panel. The attacker's
+  side (an attack by surprise holds its fire) went to I8. Nine agents in flight: D5, H1,
+  I8, I9, K6, N4, O4, U3, X3.
 
 **The plan for the remaining hours** (the log below says what happened):
 
