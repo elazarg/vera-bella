@@ -1990,6 +1990,39 @@ half hours.
   band added today read once, the final run's plan rewritten with tonight's costs and
   pools, the working tree's hunks by owner. A second pass at about 00:45. Nine agents
   in flight: E17, E18, H1, I8, I9, K7, N5, O4, T6.
+- **21:53, I8 done in 3 h 32** (`5694c1d`; docs/31 §12; docs/42 §32; ledger I40-I44;
+  docs/panel/i8-off-766b20b.json, i8-on-e3aa2c9.json). **Five rules for carrying an
+  attack through, all off; none is switched on, because neither the panel nor the
+  held-out battles support any.** The sheet: a platoon that is held waits "for the
+  first change in the situation" and the company commits its reserve on a flank (FM
+  7-10, FM 7-20, A); no source gives a waiting time, a number of attempts or a charge
+  range. The rules: the attack renewed after a hold once the front has been quiet 120 s
+  (D), the immediate assault inside 91 m (the night attack's 100 yd, C), the squad that
+  deploys into line at the end of its move, I5's plan passing repaired, a bound whose
+  straight line cannot be walked. **Three traces**: (a) Darwin Hill worse with the plan
+  rule was a defect (an Argentine messenger who takes over inherits the defence's plan
+  and with it the attack's hold), repaired; (b) at Brécourt the post rule never fires
+  (the logs are identical line for line: the attack breaks before anyone enters a
+  post), and the "2.00 -> 0.75" of docs/31 §10.4 was the column with every rule off;
+  (c) **at Bénouville the sections rush in place for ten minutes**: half-squads
+  alternate "my half rushes" and "covering" every 4 s within 10 m, nerve steady, their
+  objective across the canal: a fault of movement that no decision reaches (to I10).
+  Measured, 4 seeds: Darwin Hill 1 -> 2 of 12 with the renewal at the cost of seven more
+  of A Company (36.8 -> 43.5 against 12-24), the hill never taken; Bénouville 2 of 12
+  either way (British K+W 48.5 against 3-12, the bridge at 1,809 s against 300-900),
+  with O3's readiness on 2 -> 1 of 15 (the sentries still fire at 3 s); Merville 2 of 6
+  either way; drill-wire-cutters' share through the wire 0.71 -> 0.98 (met) with the
+  deploying squad. The panel with the three repairs on: 30 of 52 either way (held out
+  8 -> 9 of 18): the wire drill gained, Singling's mediums lost (2.00 -> 2.25, the band
+  I7's switch also moved). No rule of I8's reads the suppression hold: U3's column was
+  not run, and the law stays off. Not built: an assault order that says how it is made
+  (at once and silent until discovered), orders that take time, renewal from a new
+  direction.
+- **Started 21:58: I10** the rush that does not move (Bénouville's sections; K6's
+  bridge drill, taken from K7), which of I8's three repairs moved Singling and what
+  each one's default should be, Bénouville with the repair on HEAD's file and on
+  E18's, the design of the assault order made by surprise that reads the time a
+  defender is down. Nine agents in flight: E17, E18, H1, I9, I10, K7, N5, O4, T6.
 
 **The plan for the remaining hours** (the log below says what happened):
 
