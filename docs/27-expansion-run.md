@@ -1780,6 +1780,37 @@ half hours.
   him down; a trial drill for passing rounds; Kommerscheidt traced; the battles off
   against on, with I8's rules that read the hold if they have landed. Nine agents in
   flight: D5, H1, I7, I8, K6, N4, O3, U3, X3.
+- **20:47, I7 done in 2 h 33** (`a200fd0`, `aa5c213`, `8138e98`, `d074524`; docs/31
+  §11; docs/42 §31; ledger I35-I39; docs/panel/i7-off-438994c.json, i7-on-17808d1.json).
+  **The rate of fire set by order is built, off by default** (`I7_FIRE_RATE`): the squad
+  leader orders slow or rapid from what he believes (rapid while his own men rush, while
+  the element he supports closes, or against an enemy inside a stated range; at most two
+  minutes; slow otherwise), the men who hear it keep to it until a new order or close
+  quarters, and under a rate fire ceases when the enemy disappears. The rates are the
+  manuals' (rifle 5 and 25 a minute; automatic rifle and light machine gun 40 and 120;
+  medium machine gun 60 and 150); no army's own ordered rate was found for the Germans.
+  Identical with the switch off (12 of 12, twice). Defenders' rounds in the first half
+  hour: the hedgerow's Germans 134 -> 105 a man (22 -> 15 of 34 out), Lanzerath's
+  Americans 136 -> 121 (13 -> 3 of 22 out): toward the sheet, not at it. The blank-fire
+  drill: empty in 219 s -> 1,077 s against one to three hours: the hours would have to
+  come from targets going to ground, which the drill does not have. The panel (1944,
+  1916, 1973, Pacific; 4 runs): 30 -> 31 of 52, held-out 8 of 18 either way; Brécourt's
+  US losses 9.5 -> 5.0 and Omaha's platoon 6.5 -> 3.5 come into their bands; **Singling's
+  US mediums lost 2.00 -> 5.25 leaves its band** by a path not traced: so nothing is on.
+  **The coordinator's reading of the supply panel (17:52) was wrong**: tank and gun
+  crews never fired at half rate; what the table touched was the launcher men, whose
+  load is under the 30-round threshold, so each called for ammunition at his first step
+  and went for casualties' rounds after one rocket. The repair is general: the rule runs
+  only for small arms carried by the man, and its thresholds are shares of his first
+  load; with it the tank battles are as without the table (Singling 2.00 and 2.00).
+  Doctrine switches can now be set in a pack's `[params]`. Designed, not built: the sight
+  set by the fire order; the opening range from light, weapon and order.
+- **Started 20:50: I9** the sight and the opening of fire at range (Beersheba's two
+  findings, on I7's fire order and docs/42 §29's sourced keys): Singling traced first,
+  since it decides the rate rule's default; the sight kept between shots and set by
+  order; the opening range from what can be seen, the weapon and the order, with the
+  1916 night raid as its first test; Beersheba, Flers and the panel off and on. Nine
+  agents in flight: D5, H1, I8, I9, K6, N4, O3, U3, X3.
 
 **The plan for the remaining hours** (the log below says what happened):
 
