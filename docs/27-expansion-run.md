@@ -1622,6 +1622,31 @@ half hours.
   on every pack is the test. U2's findings went to I8 (the assault reads who is held down)
   and I7 (the rate a base of fire must keep: 0.7 rounds per metre of front per minute to
   hold half the men). Nine agents in flight: D5, E14, E16, G5, I7, I8, K6, O3, T4.
+- **18:42, E14 done in 1 h 26** (`60e6ba5`, `5b35b89`, `6b29d81`, `6455747`, `b42ce3f`;
+  docs/54; ledger P1-P6 in §8o). **Lechaeum 390 BC, held out: 4 of 8 readable bands** on 8
+  seeds (four more, the sallies, cannot be read: there is no sally), and only one of the
+  four means anything. **The javelin behaves as the record has it**: the hits fall on the
+  unshielded right (right arm 30 against left 9; put the chain on the shielded left and
+  they move to the left), and before the break the mora loses about 150 killed an hour
+  against the record's 50-250. **The mora breaks 157 s after the first javelin with 6.6
+  killed**, where the record has hours and 200-300: 86 % of the men go from steady to
+  broken in 54-152 s from friends falling and missiles arriving; nothing weighs that the
+  enemy cannot close or that the wounds are light. With no javelins nothing happens (the
+  contact rules invent no fight). The slice was cut for cost before any long run (at the
+  full 2,699 men a second of battle takes four of the clock): 600 s, the 750 m of chain
+  the mora meets, Callias not fielded. Of the pack's 124 stated numbers 52 are classical
+  protection tables restated only to add `armies`; 72 are new and sourced. The format
+  could not say: a sally by part of a body, a keep-out in any direction, a javelin picked
+  up again, a load per army, an arrival on an event, a year before Christ, the sea as an
+  exit.
+- **Started 18:44: N4** when a formed body breaks: every held-out encounter with a formed
+  body breaks it far too soon (Lechaeum 157 s; Agincourt's English in every run; the ridge
+  before today's hold), on nerve constants tuned on Maida alone (three of the ledger's ten
+  most likely overfits). Traces of the nerve's terms across Maida, Lechaeum and Agincourt
+  first; a sheet of what the record gives on bodies standing under missiles they cannot
+  answer; one rule behind a switch; every encounter off and on. Lechaeum's schema finding
+  went to D5, its notes on two metrics to T4. Nine agents in flight: D5, E16, G5, I7, I8,
+  K6, N4, O3, T4.
 
 **The plan for the remaining hours** (the log below says what happened):
 
