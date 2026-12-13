@@ -5,7 +5,7 @@ use rb_sim::formation_day::{Day, STEP};
 use std::fmt::Write;
 pub const CMD:Command=Command{
     name:"formation-day",group:Group::Sim,run:main,
-    help:"  rb formation-day [--size N] [--runs N] [--out NEW.json]  Gumbinnen, eight paired variants\n",
+    help:"  rb formation-day [--size N] [--runs N] [--out NEW.json]  Gumbinnen, ten paired variants\n",
 };
 
 fn main(args: &[String]) {
@@ -27,7 +27,7 @@ fn main(args: &[String]) {
         "../../../../data/formation/gumbinnen-1914.toml"
     ))
     .unwrap_or_else(|e| die(&e.to_string()));
-    let mut json=format!("{{\"schema\":2,\"size\":{size},\"totals\":{:?},\"split\":{:?},\"alt\":{:?},\"start\":{},\"end\":{},\"open\":{:?},\"step\":{STEP},\"runs\":[",d.totals,d.split,d.alternative,d.start,d.end,d.open);
+    let mut json=format!("{{\"schema\":3,\"size\":{size},\"totals\":{:?},\"split\":{:?},\"alt\":{:?},\"start\":{},\"end\":{},\"open\":{:?},\"step\":{STEP},\"runs\":[",d.totals,d.split,d.alternative,d.start,d.end,d.open);
     for seed in 1..=runs {
         for alternative in [false, true] {
             for ch in rb_sim::formation_day::Channel::ALL {
@@ -35,6 +35,12 @@ fn main(args: &[String]) {
                     .run(seed, size, ch, alternative)
                     .unwrap_or_else(|e| die(&e.to_string()));
                 write!(json,"{{\"seed\":{seed},\"channel\":\"{ch:?}\",\"alternative\":{alternative},\"person_steps\":{},\"interruptions\":{},\"receipts\":{},\"confirmations\":{},\"excess\":{}",r.person_steps,r.interruptions,r.receipts,r.confirmations,r.excess).unwrap();
+                write!(
+                    json,
+                    r#","eligible_pairs":{},"joint_starts":{},"expected_starts":{},"retained":{}"#,
+                    r.eligible_pairs, r.joint_starts, r.expected_starts, r.retained
+                )
+                .unwrap();
                 if seed == 1 {
                     write!(json, ",\"frames\":{:?},\"sample\":{:?}", r.frames, r.sample).unwrap();
                 }

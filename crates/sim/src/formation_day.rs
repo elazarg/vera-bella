@@ -28,13 +28,15 @@ pub enum Channel {
     Private,
     Neighbours,
     Reports,
+    Memory,
     Confirmed,
 }
 impl Channel {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Private,
         Self::Neighbours,
         Self::Reports,
+        Self::Memory,
         Self::Confirmed,
     ];
 }
@@ -43,13 +45,17 @@ impl Channel {
 pub struct Run {
     pub frames: Vec<Vec<usize>>,
     /// First group's previous participant mask, reported state, current
-    /// recipients, older reported state, confirmed recipients, and new mask.
+    /// recipients, older reported state, older report users, and new mask.
     pub sample: Vec<[i32; 6]>,
     pub person_steps: u64,
     pub interruptions: u64,
     pub receipts: u64,
     pub confirmations: u64,
     pub excess: f64,
+    pub eligible_pairs: u64,
+    pub joint_starts: u64,
+    pub expected_starts: f64,
+    pub retained: u64,
 }
 
 #[derive(Default, Copy, Clone)]
@@ -115,7 +121,12 @@ impl Battalion {
         trace: bool,
     ) -> f64 {
         let mut rng = Rng::stream(seed, &[self.stream, t as u64]);
+        // Independent retention stream keeps all other draws paired.
+        let mut memory = Rng::stream(seed, &[self.stream, t as u64, 1]);
         let size = self.state.len();
+        let available = size - self.interrupted;
+        let mut starts = 0;
+        let mut eligible = 0;
         let company = size / d.companies;
         let mut count = 0;
         let mut pairs = 0;
@@ -136,12 +147,22 @@ impl Battalion {
                 recipients: 0,
             };
             let [inbox, old] = self.mail[g];
-            let ack = if ch == Channel::Confirmed {
+            let retained = if ch == Channel::Memory {
+                let mut keep = 0;
+                for i in 0..GROUP {
+                    if memory.f64() < d.delivery {
+                        keep |= 1 << i;
+                    }
+                }
+                old.recipients & keep
+            } else if ch == Channel::Confirmed {
                 old.acknowledged()
             } else {
                 0
             };
             let mut interrupted = 0;
+            let mut at_risk = 0usize;
+            let mut new = 0usize;
             for i in 0..GROUP {
                 // Independent private decision and delivery draws. All conditions
                 // consume exactly the same stream even when a channel is disabled.
@@ -158,10 +179,12 @@ impl Battalion {
                     prior,
                     local,
                     (inbox.recipients & (1 << i) != 0).then_some(inbox.state),
-                    (ack & (1 << i) != 0).then_some(old.state),
+                    (retained & (1 << i) != 0).then_some(old.state),
                 );
                 next[i] = (u < p) as u8;
                 interrupted += next[i] as usize;
+                at_risk += (1 - row[i]) as usize;
+                new += ((1 - row[i]) * next[i]) as usize;
             }
             if trace && g == 0 {
                 out.sample.push([
@@ -169,17 +192,30 @@ impl Battalion {
                     inbox.value(),
                     inbox.recipients as i32,
                     old.value(),
-                    ack as i32,
+                    retained as i32,
                     mask(next),
                 ]);
             }
             out.receipts += inbox.recipients.count_ones() as u64;
-            out.confirmations += ack.count_ones() as u64;
+            out.retained += retained.count_ones() as u64;
+            if ch == Channel::Confirmed {
+                out.confirmations += retained.count_ones() as u64;
+            }
+            eligible += at_risk * at_risk.saturating_sub(1);
+            starts += new;
+            out.joint_starts += (new * new.saturating_sub(1)) as u64;
             self.mail[g] = [sent, inbox];
             count += interrupted;
             pairs += interrupted * (GROUP - interrupted);
         }
         std::mem::swap(&mut self.state, &mut self.next);
+        // Compare the observed ordered pairs of new interruptions with
+        // random pairing among those who could have started one.
+        out.eligible_pairs += eligible as u64;
+        if available > 1 {
+            out.expected_starts += eligible as f64 * (starts * starts.saturating_sub(1)) as f64
+                / (available * (available - 1)) as f64;
+        }
         self.interrupted = count;
         out.interruptions += count as u64;
         out.person_steps += size as u64;
@@ -409,6 +445,28 @@ mod tests {
             .acknowledged(),
             1
         );
+    }
+    #[test]
+    fn universal_delivery_makes_memory_and_ack_equivalent() {
+        let mut d = Day::parse(DATA).unwrap();
+        d.delivery = 1.;
+        let mut a = d.run(4, 80, Confirmed, false).unwrap();
+        assert!(a.confirmations > 0);
+        assert!(a.joint_starts > 0 && a.joint_starts < a.eligible_pairs);
+        a.confirmations = 0;
+        assert_eq!(a, d.run(4, 80, Memory, false).unwrap());
+    }
+    #[test]
+    fn all_start_together_means_no_excess_over_the_baseline() {
+        let mut d = Day::parse(DATA).unwrap();
+        d.interrupt = 2.;
+        d.totals = [1, 1];
+        d.split = [[1, 0, 0]; 2];
+        d.end = d.open[0] + STEP;
+        let a = d.run(1, 80, Private, false).unwrap();
+        assert_eq!(a.eligible_pairs, 2 * 80 * 9);
+        assert_eq!(a.joint_starts, a.eligible_pairs);
+        assert_eq!(a.expected_starts, a.eligible_pairs as f64);
     }
     #[test]
     fn conservation_and_no_exposure() {
