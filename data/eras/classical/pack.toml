@@ -25,6 +25,7 @@ version = 1
 sides = ["ridge", "plain"]
 
 [params]
+CO_BREAK_CLOSING = { value = 1.0, unit = "1", grade = "T", source = "switch on: a man in the ranks breaks only on a threat that can close with him (Xenophon Hell. 4.5.16-17; Thucydides 4.34-36; docs/42 §33; measured docs/41 §14.3: Lechaeum, the ridge, Agincourt); 390bc and 1415 inherit" }
 # Cover by Young's law (docs/40): no wall here is crossed by a round (ridge-outcrop and ridge-open
 # identical with it on, seed 1, full length).
 COVER_PEN = { value = 1.0, unit = "1", grade = "T", source = "switch on: cover by Young's penetration law with FM 5-15 (1944) Table XXIII media (rb-effects cover, docs/40); measured in docs/40 §7" }

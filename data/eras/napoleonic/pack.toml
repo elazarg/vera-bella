@@ -26,6 +26,7 @@ sides = ["british", "french"]
 # named keep their compiled-in (1944) value.
 
 [params]
+CO_RANKS_FELT = { value = 1.0, unit = "1", grade = "T", source = "switch on: a man in the ranks perceives the falls of his side's formed bodies within CO_SHOCK_R_M by touch and the gaps (Mercer 1870 I p. 312), the condition CO_DOWN_SHOCK was fitted under (docs/57 §2; measured docs/41 §14.3: Maida 5 -> 7 of 8, Quatre Bras, the square drill, Little Round Top unchanged); 1863 and 1879 inherit" }
 # The contact between bodies (docs/29 §9, M1; ledger N19, C9, C10): on here after the panel (docs/29 §9.7:
 # 21 of 22 bands against 19 of 22 at baseline-95c86b1, none lost). The 1863 pack inherits them (base).
 BODY_SPACE = { value = 1.0, unit = "1", grade = "T", source = "switch on: men occupy ground (docs/29 §9.2)" }

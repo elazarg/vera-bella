@@ -319,9 +319,10 @@ being rushed, still felt after the fronts had stopped against each other, was wh
 waiting body first in every run: the third rule now weighs it by the enemies seen *coming on*,
 not by all the enemies close.
 
-Against the bands the sources give (wide; docs/27 §1.5): the fight lasts a minute and a half to
-two minutes, not seconds (attested: "minutes", the long pushing of Delium, Thucydides 4.96;
-Xenophon's Coronea); who breaks follows who loses more, not the order. Still wrong or
+Against the bands the sources give (wide; docs/27 §1.5): the fight lasts minutes, long and
+stubbornly (Thuc. 5.73.4), not seconds; no source gives a figure (the long pushing of Delium,
+Thucydides 4.96; Xenophon's Coronea; the "minute and a half to two minutes" once written here
+was the old rule's contact-to-break time, not a source's: docs/57 §3); who breaks follows who loses more, not the order. Still wrong or
 unmeasured: losses in the fight are 12-29 % of a body (Krentz 1985 gives ~5 % killed for the
 winner and ~14 % for the loser over whole battles, most of the loser's in the pursuit: our runs
 end at the break, so the pursuit is not measured, and our "wounds" include light ones); the

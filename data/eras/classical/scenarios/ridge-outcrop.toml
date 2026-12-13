@@ -19,7 +19,7 @@ summary = "Authored: a body of 96 hoplites, 12 files of 8, walks over a low ridg
 wind = [2, 0]
 
 [gallery]
-limit_s = 240
+limit_s = 900          # was 240: the break with the classical rules comes at 391-567 s (docs/41 §11; docs/57 §3)
 seeds = 1
 
 [map]
@@ -70,7 +70,7 @@ able_below = { side = "defender", share = 0.4 }
 
 [[outcome.end]]
 result = "time_limit"
-after_s = 240
+after_s = 900          # was 240; a cap, not a band: no source gives the length of a contact (Thuc. 5.73.4 "long and stubbornly"; docs/57 §3)
 
 [[outcome.end]]
 result = "time_limit"

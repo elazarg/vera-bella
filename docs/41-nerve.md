@@ -617,3 +617,179 @@ the rank behind within `CO_HOLD_BEHIND_M` 1.5 m, or the enemy within 2.5 m in th
 unchecked. And Maida meets 5 of 8 at `e91d170` with every rule here off (seed 2 a melee; the
 British losses 0.18): something landed after `a4a10fd` (8 of 8) moved it; a bisect on seed 2
 (fingerprint first) is a request to the coordinator.
+
+## 14. When a formed body breaks (agent N4, 13 December)
+
+The held-out encounters with a formed body all break it far too soon: Lechaeum's mora 157 s
+after the first javelin with 6.6 killed (the record: hours, docs/54 §6), Agincourt's English in
+every run (docs/46, §11), the ridge before the hold (§11). The close-order nerve was tuned on one
+battle (Maida: `ROUT_ON` 0.9, `CO_DOWN_SHOCK`, `CO_PIN_K`; ledger §1 rows 4 and 8).
+
+### 14.1 The trace: which term carries a man from Steady to Broken
+
+A scratch binary (`b42ce3f` + an `RB_NERVE_TRACE` hook in `integrate::update_nerve`, never
+committed) adds up, for each man in the ranks, each term's share of his stress (times his
+resilience and the step) from the start, and prints the sums when his state changes. Seed 1 of
+each, staged packs at HEAD; the men who break first are the first tenth of the side's breakers
+(script `~/.cache/rb-agents/N4/nt.py`; who fell near them checked against the replay with
+`passed.py`). Percentages are of the summed rise; "fall" is what took stress off over the same
+time.
+
+| term (code) | Maida 1806, French column (fitted) | Lechaeum 390 BC, the mora (held out) | Agincourt 1415, the English (held out) |
+|---|---|---|---|
+| under what | volleys at 30-80 m, then the charge | javelins from a chain at 34-49 m that never closes | the French column at the line, blows |
+| first breakers: when, how many | 190-216 s (57 men), from the first volley ~170 s | 54-101 s (50 men), from the first javelin 1.5 s | 309-331 s (6 men), from contact ~300 s |
+| stress summed to the break | 1.07 | 1.15 | 1.61 |
+| friends seen to fall within 10 m, impulse `CO_DOWN_SHOCK` 0.03 each | **57 %** (23.6 men each) | **37 %** (16.4 men each) | 11 % (7.2) |
+| friends down, the appraisal (`STRESS_SEVERITY_RATE` x `SEV_W_DOWN`) | 6 % | 14 % | 19 % |
+| missiles passing (suppression, `STRESS_SUPP_RATE`) | 22 % | 19 % | 11 % |
+| his own wound (`STRESS_HIT`, `STRESS_WOUND_RATE`) | 9 % | 11 % | 16 % |
+| friends round him fleeing (`CO_FLIGHT_RATE`) | 4 % | 10 % | 0 % |
+| the enemy close: assault evidence and `CONTACT_FEAR` (`STRESS_ASSAULTED_RATE`, `STRESS_ENEMY_CLOSE_RATE`, `SEV_W_ASSAULT`) | 0 % | 0 % | **40 %** |
+| flank, friends falling back, leader | 1 % | 8 % | 2 % |
+| what took stress off (leader near, quiet, relief, winning) | -0.92 | -0.25 | -1.22 |
+| the drive at the rout gate (≥ 0.6 needed) | 1.21, of which `ROUT_K_CLOSE` 1.0 | 1.40, of which `ROUT_K_CLOSE` 1.0 | 1.71, of which `ROUT_K_CLOSE` 1.0 |
+| all the side's breakers: contagion `CO_FLIGHT_RATE` | 29 % | 48 % | 1 % |
+| rate of friends falling within 10 m of a first breaker | ~0.65 a second (23.6 in ~36 s) | ~0.17 a second (16.4 in ~94 s) | ~0.3 a second (7.2 in ~20 s) |
+
+**What it shows.** (1) The term that carries the first men of a column to the break is the same
+at Maida and at Lechaeum: friends seen to fall round him (`CO_DOWN_SHOCK` and the friends-down
+appraisal: 63 % and 51 %), then the missiles passing (22 %, 19 %). At Maida 24 friends fall within
+10 m of a man in 36 s of volleys; at Lechaeum 16 fall within 10 m of a man on the javelin side in
+94 s (the hits are on the near files: 16 of the mora's 33 down within 10 m of each of them, checked
+in the replay: real falls, not counted twice). The stress is a sum of the dose: nothing in it
+weighs the rate, and under a steady shower nothing takes it off (relief needs 30 s with nothing
+arriving: -0.25 at Lechaeum against -0.92 at Maida). So a body takes the dose that broke the
+French column in two and a half minutes whatever brings it. (2) **At the rout gate nothing is
+asked of a man in the ranks but the stress**: `ROUT_K_CLOSE` 1.0 is above `ROUT_DRIVE_MIN` 0.6 by
+itself, so in close order the drive (contagion, the leader down, a flank threat, greenness) that an
+open-order man needs is always there. A man past `ROUT_ON` breaks; the rest follow by contagion
+(48 % of what broke the other men of the mora). (3) Agincourt is another thing: the English break
+on the enemy at their faces (assault evidence and contact fear 40 %, friends falling 30 %) a few
+seconds after the column reaches them, as N2 found (docs/46): the close fight's balance, not the
+missile nerve.
+
+**The one cause across the packs**: a formed body breaks on a dose of stress alone, with no
+trigger asked of it, and the dose's scale was set on Maida's volleys at 30 m. The record (docs/42
+§33) says the dose alone does not break a formed body: bodies bore 20-65 % losses over 1.5-8 h
+under missiles they could not answer, and the breaks named came on a threat that can close
+(Xenophon 4.5.17: "seeing the Athenian hoplites also coming against them"; Thucydides 4.36:
+"attacked in front and behind").
+
+**From the other side (G5, docs/57 §2).** At Maida the same term is now too weak: until `509f682`
+a flat 20 m friend-hearing let a man perceive every fall within `CO_SHOCK_R_M` (10 m); hearing by
+physics (`HEAR_MOVE`, on since) hears a fall in a volley's din only within about 3 m, so the
+column takes less shock, breaks later (294 s against 263 s), the British close to the bayonet and
+Maida meets 5 of 8 at HEAD. In the trace above (HEAD, hearing on) the French first breakers still
+perceive 23.6 of the 25.6 falls within 10 m of them (the men who break first are those who see
+most); the mean man of the column perceives fewer. `CO_DOWN_SHOCK` 0.03 was fitted with every
+fall within 10 m perceived.
+
+### 14.2 Three rules, each a `[params]` switch, off in the compiled-in calibration
+
+1. **A formed body breaks on a threat that can close (`CO_BREAK_CLOSING`).** At the rout gate the
+   close-order drive `ROUT_K_CLOSE` counts times what the man believes can close with him now:
+   1 for an enemy on foot up within `CLOSE_ASSAULT_M` (30 m; seen in the last 10 s or placed by
+   his fire) or horsemen he fears; else the larger of the evidence of being rushed and the share
+   of the friends round him (`CO_SHOCK_R_M`) seen fleeing. An enemy on his flank who stands off is
+   a missile threat, not one that closes (`ROUT_K_FLANK` still adds its 0.3, as before: alone it
+   is not enough). Under missiles from men who stand off he grows shaken and stays in his rank;
+   the stress, the shaken state and everything it does are unchanged. Rb-senses
+   `close_nerve::closing`, called from `integrate::update_nerve`. Sources (docs/42 §33): Xenophon
+   *Hell.* 4.5.16-17 (the mora "fewer and fainter of heart" for hours; it fled "seeing the
+   Athenian hoplites also coming against them"), Thucydides 4.34-36 (Sphacteria: given ground
+   under missiles, broken when "attacked in front and behind"), Plutarch *Crassus* 24-27 (the
+   legions stood a day under arrows), the Waterloo squares under guns and skirmishers (the 27th
+   lost two-thirds and did not break: Siborne, Kincaid). Grade A for the rule as the texts state
+   it; no new number (the distances are those of the close assault and of horse).
+2. **The hold in contact only while he fights (`CO_HOLD_FIGHTING`, `CO_FIGHT_S` 4 s, D).** N3's
+   first item (§13 (6)): `CO_CONTACT_HOLD` holds a man only if he has struck or fired, or a blow
+   or a round has come at him (hit or near miss), within `CO_FIGHT_S` (two thrusts and their
+   recovery, `bayonet_interval_s` 2 s). A body that gives way as the bayonets come runs before
+   they meet (du Picq); one locked in the fight cannot turn. `integrate::update_nerve` reads the
+   man's own `last_struck_t` and `last_shot_t` (no shared field needed).
+3. **The ranks felt (`CO_RANKS_FELT`).** A man in the ranks of a formed body perceives the men of
+   his side's formed bodies within `CO_SHOCK_R_M` round him (presence and a fall) whatever the
+   sight line and the din: by touch, the gap that opens beside him, the voices of his files
+   (Mercer: "the shot every moment making great gaps in their squares, which the officers and
+   sergeants were actively employed in filling up"). G5's proposal (docs/57), the condition
+   `CO_DOWN_SHOCK` was fitted under, now stated as what a man in the ranks knows rather than as a
+   flat hearing range. Hearing stays on for everything else. Rb-senses `lib::friend_look`
+   (`in_ranks_together`). Grade D for the 10 m (as `CO_SHOCK_R_M`).
+
+With every switch off the binary is the one before (fingerprint, §14.3).
+
+### 14.3 Measured (N4, 13 December)
+
+One binary (`cf56387`: `b42ce3f` + the three rules; the code landed as `9a70316`), each switch on
+in a copy of HEAD's packs (`--pack`, `RB_WIP=1`), one job a seed. **Identity**: `rb fingerprint
+--vs` the trace binary (state, seed 1, limit 300): maida-1806, quatre-bras-1815,
+drill-cavalry-square, ridge-open, ridge-outcrop, little-round-top-1863 **IDENTICAL 6 of 6**. The
+"off" column is HEAD as it stands (Maida 5 of 8 since `509f682`, G5's finding, docs/57 §2).
+C = `CO_BREAK_CLOSING`, F = `CO_HOLD_FIGHTING` (with `CO_CONTACT_HOLD` on in napoleonic; it is
+already on in classical), R = `CO_RANKS_FELT`. Bands met on the mean of the seeds.
+
+| encounter (seeds) | role | off | C | R | F | CF | CR | RF | CFR |
+|---|---|---|---|---|---|---|---|---|---|
+| lechaeum-mora (8; 4 for CFR, 2 CR) | held out | 4 of 8 readable (E14: broken 8 of 8 at 157 s) | 2 of 8: **broken in 1 of 8** (314 s); killed 16.8 in 600 s | | | | 2 of 6 (no break) | | 2 of 6 (no break) |
+| agincourt-centre (4; 2 CFR) | held out | 0 of 11 (G5, docs/57 §3) | 0 of 9 (English K+W 0.26, as off) | | | | | | 0 of 9 |
+| ridge-open, ridge-outcrop (4 each, clock 900 s) | (no bands) | broken 401-566 / 414-631 s; first ten breakers 0.8-2.1 m behind the front; loser's loss at the break 0.23-0.39 | **identical to off** in 8 of 8 | | | | | | broken 344-468 / 340-559 s; first breakers 0-0.9 m (the front rank) |
+| maida-1806 (4) | fitted | 5 of 8 (melee 0.25, British K+W 0.18, ratio 3.8) | 6 of 8 (gap 31 m, melee 0.25, British 0.19) | **7 of 8** (no melee in 4 of 4, gap 25 m, ratio 5.3; British 0.21: seed 3 0.48) | 6 of 8 (melee 0.25, as off) | 7 of 8 (melee 0.50) | 3 of 8 | 6 of 8 (melee in seed 1) | 2 of 8 |
+| quatre-bras-1815 (2) | fitted | 4 of 4 | | 4 of 4 | | | 3 of 4 (prisoners 0.04) | | 3 of 4 |
+| drill-cavalry-square (4) | fitted | 3 of 4 (the square breaks 4 of 4) | 3 of 4 (**breaks 2 of 4**) | 3 of 4 (4 of 4) | | | 3 of 4 (2 of 4) | | |
+| little-round-top-1863-real (2) | held out | 5 of 9 (Alabamians lost 0.63, prisoners 0.02) | 4 of 9 (lost 0.71) | 5 of 9 (lost 0.77; prisoners 0.05, met) | | | 5 of 9 | | 5 of 9 |
+| rorke-first-assaults (1) | held out | 2 of 6 (the garrison holds and does not break; the Zulu rout 1.00) | | 2 of 6, every value as off | | | | | |
+
+**Lechaeum** with C: the mora stands its 600 s under the javelins in 7 of 8 runs and loses about
+17 killed (100 an hour, inside the record's 50-250 an hour) and grows shaken; in the eighth it
+breaks at 314 s. Its "break" band (0.7-1.0) now misses: the slice ends at 600 s and does not field
+Callias's hoplites, whose approach the record makes the cause (Xenophon 4.5.17); before, the band
+was met in 157 s for the wrong cause (docs/54 §7). The time to the break and the distance are no
+longer readable in a 600 s slice: a longer slice with the Athenian hoplites (docs/54 §3) is the
+test. **Agincourt** is unmoved: its English break with the French at their faces (§14.1 (3)), a
+closing threat by any reading. **The ridge** is identical with C (contact gives the trigger in
+every run), and with the 900 s clock every run breaks a side (401-631 s; docs/57 §3's change, made
+here). **Maida**: C alone 6 of 8, R alone 7 of 8 (G5's cause repaired: the column breaks again at
+the volleys, no melee in 4 of 4), C with R 3 of 8: with every fall felt and the break waiting for
+a closing threat, the column stands its shock until the British are within 30 m or charging, and
+breaks at 3.6-70 m with melee. So the two rules answer the same question from two sides and do not
+add: C says a dose of shock alone does not break a body; R restores the dose `CO_DOWN_SHOCK` was
+fitted on.
+
+### 14.4 What is on, where, and why
+
+| rule | classical (390bc, 1415 inherit) | napoleonic (1863, 1879 inherit) | why |
+|---|---|---|---|
+| CO_BREAK_CLOSING | **on** | off | classical: the held-out Lechaeum moves the way the record does (no break under javelins alone in 7 of 8), the ridge is identical, Agincourt unmoved. Napoleonic: Maida 5 -> 6 and the square 4 -> 2 breaks of 4, but Little Round Top 5 -> 4 (the Alabamians stand longer under fire and lose more: their attack ends by breaking in the model, by an order in the record, docs/41 §1.3), and with R Maida falls to 3 of 8 |
+| CO_RANKS_FELT | off (not measured alone) | **on** | Maida 5 -> 7 of 8, Quatre Bras, the square and Little Round Top lose no band (prisoners at Little Round Top now met): no measured napoleonic band lost |
+| CO_HOLD_FIGHTING | off | off | napoleonic: the hold becomes possible (melee 0.25 as off, not N3's 1.00) but gains no band over R alone (RF 6 of 8, a melee in seed 1); classical: it frees the front rank between blows and the first breakers return to it (0-0.9 m), against du Picq |
+
+**The Maida-tuned constants.** None is replaced. `CO_DOWN_SHOCK` 0.03 stays as fitted: R makes the
+condition it was fitted under true again (every fall within 10 m perceived), which is why Maida
+recovers. `ROUT_ON` 0.9 and `CO_PIN_K` 3 are untouched. What C shows about them: in the classical
+pack the break no longer rests on the stress dose alone, so `ROUT_ON` there decides who is shaken
+and stays, not who runs; in the napoleonic pack the column at Maida breaks on the dose at 30-70 m
+before any closing threat (gap 36 m with C off), and with C and R together it no longer does: the
+fitted column's break *is* a dose break, which the record allows for a column under volleys at
+close range (Oman's 1er Léger broke "under the third volley") and which C, stated for missiles
+from men who stand off, does not separate from a volley at 30 m. **The refinement this points
+to**: a threat that can close is an enemy body within its charge's distance (a formed line at
+30-80 m with bayonets fixed can close; peltasts who run from hoplites cannot), not a fixed 30 m;
+that needs the enemy's ability to close (his order, his formation, the ground) in the man's
+belief: not built.
+
+### 14.5 Left, in order
+
+1. **A closing threat as the enemy's ability to close** (above): a formed enemy body facing him
+   within its charge distance counts; skirmishers or missile men who give ground do not. Then C
+   for the napoleonic pack, measured with R.
+2. **Lechaeum's longer slice** with Callias's hoplites (E14's cut, docs/54 §3): the test of C is
+   whether the mora breaks when they come on.
+3. **The sally** (docs/54 §2 item 1; N3's list): not designed today.
+4. **A light wound that keeps its rank** (docs/42 §33.2 (b)): the record stresses lingering wounds
+   but gives no share; not built. Steadiness per army: no source grades it (§33.2 (d)).
+5. **F for the classical pack**: the window `CO_FIGHT_S` frees the front rank between blows; the
+   refinement is to hold a man while the man facing him is still up and within reach, whatever the
+   last blow.
+6. Little Round Top's Alabamians (0.63-0.77 lost against 0.2-0.5): their attack ends by breaking,
+   not by the colonel's order (docs/41 §1.3's culmination does not fire): the stream's oldest miss.
