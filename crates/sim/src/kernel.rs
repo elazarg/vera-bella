@@ -20,6 +20,7 @@ mod platform_senses;
 pub mod weather;
 pub mod atgun;
 mod care;
+mod supply;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
 use rb_core::belief::{ContactKey, FriendStatus};
@@ -936,6 +937,8 @@ impl Sim {
             Act::Say { channel, to, content } => self.say(who, channel, to, content),
             Act::Interrupt => self.interrupt(who),
             Act::Carry(patient) => self.carry(who, patient),
+            Act::TakeRounds { from, n, s } => self.take_rounds(who, from, n, s),
+            Act::GiveRounds { to, n, s } => self.give_rounds(who, to, n, s),
             Act::Treat(patient) => {
                 if !self.free(who) { return self.refuse(who, "busy") }
                 let pp = self.w.person(patient);

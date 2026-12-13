@@ -1,0 +1,210 @@
+# drill-ammo-hold: "hold with what you carry" (docs/42 §25.5; docs/53 §4). Training field with
+# blank fire: a US rifle squad in the defend fires at will on a German squad kneeling in the open
+# 300 m to its front (nothing is resolved: no man is hit on either side). 100 m behind the squad
+# stands the platoon's ammunition point: a man with the platoon's reserve and two carriers.
+# The squad spends its load, calls for ammunition, and the carriers bring it forward (FSPB 1914
+# §33: "troops in action should never have to go back to fetch ammunition"; IDR 1911 ¶552;
+# FM 7-10 1949 ¶357: hand carry from the company ammunition supply point). Read: rounds a man
+# an hour; time to the squad's mean count under 5 rounds; time from the first call to the first
+# hand-over; men of the squad who go back for ammunition (0). Bands: docs/53 §4, written before
+# the first run. Format: docs/11-scenario-authoring.md.
+order = 399
+status = "wip"
+title = "Hold with what you carry"
+subtitle = "Training field · blank fire · ammunition point 100 m back"
+section = "drill"
+group = "Ammunition and casualties"
+summary = "Training field: a US rifle squad fires at will for an hour at targets 300 m off; carriers bring rounds from the platoon's ammunition point"
+blank_fire = true
+
+[gallery]
+limit_s = 3600
+seeds = 1
+
+[map]
+size_m = [300, 700]
+cell_m = 4
+relief = "open_field"
+height = "0.002 * y"
+
+[points]
+ammunition_point = [150, 200]
+
+[[force]]
+label = "US rifle squad"
+side = "us"
+name = "Rifle squad"
+echelon = "squad"
+formation = "line"
+interval_m = 5
+at = [150, 300]
+facing = "north"
+order = { task = "defend", facing = "north", fire_at_will = true }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+at = [150, 298]
+posture = "prone"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+at = [125, 300]
+posture = "prone"
+
+[[force.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+at = [140, 300]
+posture = "prone"
+
+[[force.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [135, 300]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [145, 300]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [155, 300]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [160, 300]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [165, 300]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [170, 300]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [175, 300]
+posture = "prone"
+
+# The platoon's ammunition point: the guide holds the reserve (a unit reserve about equal to the
+# men's load, docs/42 §25.1: 10 men x ~100 rounds, grade B), two carriers beside him with
+# nothing yet (they fill up there first).
+[[force]]
+label = "Ammunition point"
+side = "us"
+name = "Platoon HQ"
+echelon = "platoon"
+formation = "line"
+interval_m = 2
+at = [150, 200]
+facing = "north"
+order = { task = "defend", facing = "north", fire_at_will = false }
+
+[[force.man]]
+role = "Guide"
+weapon = "M1 rifle"
+spare = 1000
+at = [150, 200]
+posture = "kneeling"
+
+[[force.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 0
+at = [148, 200]
+posture = "kneeling"
+
+[[force.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 0
+at = [152, 200]
+posture = "kneeling"
+
+# The targets: a German squad kneeling in the open, 300 m off (blank fire: never hit).
+[[force]]
+label = "Targets"
+side = "german"
+name = "Gruppe"
+echelon = "squad"
+formation = "line"
+interval_m = 5
+at = [150, 600]
+facing = "south"
+order = { task = "defend", facing = "south", fire_at_will = false }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Kar 98k"
+spare = 0
+at = [150, 600]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 0
+at = [130, 600]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 0
+at = [140, 600]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 0
+at = [160, 600]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 0
+at = [170, 600]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 0
+at = [120, 600]
+posture = "kneeling"
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [150, 300]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

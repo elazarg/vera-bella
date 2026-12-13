@@ -39,6 +39,7 @@ mod messenger;
 mod pack;
 mod platoon;
 mod squad;
+pub mod supply;
 mod tank;
 mod util;
 #[cfg(test)]
@@ -126,6 +127,10 @@ pub struct DoctrineParams {
     /// Infantry with tanks and against them (`[doctrine.<id>.coop]`, rb-doctrine `coop`);
     /// absent: the 1944 figures.
     pub coop: coop::CoopDoctrine,
+    /// Ammunition in the firing line (`[doctrine.<id>.supply]`, rb-doctrine `supply`, docs/53):
+    /// rounds taken from casualties and comrades, carriers, the call, fire economy. None: a man
+    /// fires until his own rounds are gone, as before.
+    pub supply: Option<supply::SupplyDoctrine>,
 }
 
 /// Where the platoon leader places himself while the platoon moves.
@@ -267,6 +272,8 @@ pub struct Soldier {
     pub coop: coop::Coop,
     /// Commander above platoon holding a plan for his sub-units (docs/16; idle without one).
     pub command: company::Commander,
+    /// Ammunition (docs/53; idle without `[doctrine.<id>.supply]`).
+    pub supply: supply::Supply,
     log: util::ReasonLog,
 }
 
@@ -286,6 +293,7 @@ impl Soldier {
             gun: Default::default(),
             eng: Default::default(),
             coop: Default::default(),
+            supply: Default::default(),
             log: util::ReasonLog::default(),
         }
     }
@@ -371,6 +379,7 @@ impl Controller for Soldier {
         }
         self.individual.casualty(obs, &sit, &mut plan);
         self.individual.personal(obs, &sit, &mut plan);
+        let take = self.doc.supply.as_ref().and_then(|d| self.supply.step(obs, &sit, &mut plan, d));
         self.individual.reflex(obs, &sit, &mut plan);
         if tanks_about { self.coop.react(obs, &sit, &mut plan, &self.doc); }
         self.individual.weapon(obs, &sit, &mut plan);
@@ -379,11 +388,15 @@ impl Controller for Soldier {
             self.coop.cover_fire(obs, &sit, &mut plan, interval, &self.doc);
             self.gun.guard(obs, &sit, &mut plan, interval, &self.doc);
         }
+        if let (Some(d), Some(c)) = (self.doc.supply.as_ref(), obs.me.weapon) {
+            self.supply.fire_control(obs, &mut plan, self.doc.fire_interval_s(c, false), d);
+        }
         self.individual.grenade_caution(obs, &mut plan);
         self.individual.incoming(obs, &mut plan);
         let why = plan.why.map_or("idle", |w| w.0);
         self.log.note(obs.t, why);
         let mut acts = self.individual.finish(obs, &sit, plan);
+        acts.extend(take);
         if eng_on { self.eng.filter(obs, &mut acts); }
         acts
     }

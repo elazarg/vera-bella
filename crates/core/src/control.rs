@@ -263,6 +263,13 @@ pub enum Act {
     Treat(PersonId),
     /// Lift a nearby casualty (Some), or put down the casualty currently carried (None).
     Carry(Option<PersonId>),
+    /// Take up to `n` rounds for the weapon in hand from the man `from` within reach (a casualty:
+    /// all he has of that round; an able comrade or carrier: spare rounds, no more than levels
+    /// the two), busy `s` seconds (rb-sim kernel `supply`, docs/53 §2).
+    TakeRounds { from: PersonId, n: u32, s: f64 },
+    /// Hand up to `n` of his spare rounds to the man `to` within reach, for the weapon in that
+    /// man's hand (a carrier's issue), busy `s` seconds (rb-sim kernel `supply`).
+    GiveRounds { to: PersonId, n: u32, s: f64 },
     /// Give up: weapon down, hands up. The man is out of the fight from then on, a prisoner of
     /// the enemy who is on him (`Person::out_of_action`; the kernel logs `Event::Surrendered`).
     /// Chosen by the controller like any act (P2): see rb-doctrine `Individual::give_up`.
@@ -311,7 +318,7 @@ impl Act {
             Act::Watch(_) => "watch", Act::Aim(_) => "aim", Act::Fire { .. } => "fire", Act::Reload => "reload",
             Act::ClearStoppage => "clear stoppage", Act::ThrowGrenade { .. } => "grenade", Act::ThrowSmoke { .. } => "smoke",
             Act::Say { .. } => "say", Act::Interrupt => "interrupt", Act::Treat(_) => "treat", Act::Surrender => "surrender",
-            Act::Carry(_) => "carry",
+            Act::Carry(_) => "carry", Act::TakeRounds { .. } => "take rounds", Act::GiveRounds { .. } => "give rounds",
             Act::March { .. } => "march", Act::Strike { .. } => "strike",
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
             Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",
