@@ -125,6 +125,18 @@ pub enum Command {
     Halt,
     /// "Forward!" (arm swung forward): resume the movement in the formation in force.
     Forward,
+    /// The rate element of a fire order ("slow fire", "rapid fire"; docs/42 §31, docs/31 §11):
+    /// the men who hear it keep to it until a new rate is ordered, or until the enemy is at close
+    /// quarters, where every man fires at will.
+    FireRate(FireRate),
+}
+
+/// The named rates of fire of the manuals (docs/42 §31): the deliberate or slow rate that a
+/// fight is carried on at, and the rapid rate for moments (to cover a rush, to meet an assault).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FireRate {
+    Slow,
+    Rapid,
 }
 
 #[derive(Clone, Debug, PartialEq)]

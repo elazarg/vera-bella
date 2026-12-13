@@ -4,7 +4,7 @@
 use std::collections::VecDeque;
 
 use rb_core::belief::FriendStatus;
-use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task};
+use rb_core::c2::{Addressee, Channel, Command, Content, FireRate, Order, Report, Task};
 use rb_core::control::{Act, Observation};
 use rb_core::org::Formation;
 use rb_core::person::{NerveState, Pace, Posture};
@@ -84,6 +84,10 @@ const TAKEN_PAUSE_S: f64 = 30.0;
 /// Error radius a leader gives a contact report he can place by bearing only ("fire from over
 /// there"), m: three quarters of the 200 m at which the point is put (grade D).
 const UNPLACED_REPORT_ERR_M: f64 = 150.0;
+/// A leader changes the rate he has ordered at most this often, s (grade T: one short command
+/// heard and acted on before the next; it keeps a flickering contact from making him shout
+/// "slow", "rapid" every step).
+const RATE_HOLD_S: f64 = 15.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -184,6 +188,16 @@ pub struct SquadLeaderDrill {
     own_seq: u32,
     urgent_relay: bool,
     hits_seen: (u32, Time),
+    /// The fire order's rate he last gave, and when (docs/31 §11, `I7_FIRE_RATE`); a man of his
+    /// has called for ammunition (he conserves).
+    rate_given: Option<(FireRate, Time)>,
+    ammo_called: bool,
+    /// Rapid fire has been kept up for `rapid_s` in this need (slow until it passes).
+    rapid_spent: bool,
+    /// The word to redistribute ammunition is to be given (on reaching Consolidate, when his
+    /// army has a `[doctrine.<id>.supply]` table), and how many he has given.
+    redistribute_due: bool,
+    redistributed: u32,
 }
 
 impl SquadLeaderDrill {
@@ -239,6 +253,11 @@ impl SquadLeaderDrill {
             own_seq: 0,
             urgent_relay: false,
             hits_seen: (0, f64::NEG_INFINITY),
+            rate_given: None,
+            ammo_called: false,
+            rapid_spent: false,
+            redistribute_due: false,
+            redistributed: 0,
         }
     }
 
@@ -263,8 +282,57 @@ impl SquadLeaderDrill {
     pub fn phase(&self) -> Phase { self.phase }
 
     fn set_phase(&mut self, p: Phase, t: Time) {
+        // On the objective the leader reorganises his men: "redistribute ammunition" (FM 7-10
+        // 1949 ¶48, A for the practice; docs/53 §6 item 4). Given only where the army has the
+        // ammunition rules (`[doctrine.<id>.supply]`), which alone read it.
+        if p == Phase::Consolidate && self.phase != Phase::Consolidate && self.doc.supply.is_some() {
+            self.redistribute_due = true;
+        }
         self.phase = p;
         self.since = t;
+    }
+
+    /// The fire order's rate (docs/31 §11; docs/42 §31): decided from what he believes, given
+    /// by voice when it changes (`Command::FireRate`), kept by himself. Rapid while his men rush
+    /// forward under his order (fire and movement: the half that is down covers the half that
+    /// moves), while the element his squad supports by fire is closing on its target (friends
+    /// he sees, not his own, nearer the target than the base's stand-off), or to meet an enemy he
+    /// believes within `rapid_m`; slow in any other fire fight. Having heard a man of his call
+    /// for ammunition, he orders rapid fire only to meet an enemy within `rapid_m`. Nothing
+    /// before the squad's first fire (holding fire to a range is the opening range's).
+    fn fire_order(&mut self, obs: &Observation, sit: &Sit, ind: &mut Individual, task: Option<&Task>) {
+        if !on(&I7_FIRE_RATE) { return }
+        let me = obs.me;
+        let t = obs.t;
+        let members = &obs.billet.unit_members;
+        for r in obs.inbox {
+            if let Content::Report(Report::Ammo { .. }) = r.understood {
+                if r.msg.sender_side == me.side && r.msg.sender != me.id && members.contains(&r.msg.sender) { self.ammo_called = true; }
+            }
+        }
+        let fighting = sit.fire_recent || self.opened_fire || ind.fire_rate.is_some() || sit.target.as_ref().is_some_and(|tg| tg.visible);
+        let in_fight = matches!(self.phase, Phase::Contact | Phase::Bounding | Phase::Checked | Phase::Holding | Phase::Consolidate | Phase::Clearing);
+        if !fighting || !in_fight || members.len() < 2 { return }
+        let fo = &self.doc.fire_order;
+        let assault_near = sit.hostile_near_m <= fo.rapid_m;
+        let rushing = self.phase == Phase::Bounding;
+        let covering = match task {
+            Some(Task::SupportByFire { pos, target }) => {
+                let stand_off = pos.dist(*target).min(self.doc.support_standoff_m);
+                sit.saw_friends.iter().any(|(w, p)| !members.contains(w) && p.dist(*target) < stand_off && p.dist(*target) < me.pos.dist(*target))
+            }
+            _ => false,
+        };
+        let need = assault_near || (!self.ammo_called && (rushing || covering));
+        // rapid for `rapid_s` at most (FM 7-10, 1944: the final protective line at the rapid rate
+        // for two minutes, then 60 a minute), then slow until the need has passed
+        if !need { self.rapid_spent = false; }
+        if need && self.rate_given.is_some_and(|(r, at)| r == FireRate::Rapid && t - at >= fo.rapid_s) { self.rapid_spent = true; }
+        let want = if need && !self.rapid_spent { FireRate::Rapid } else { FireRate::Slow };
+        if self.rate_given.is_some_and(|(r, at)| r == want || t - at < RATE_HOLD_S) { return }
+        self.rate_given = Some((want, t));
+        ind.fire_rate = Some((want, t));
+        self.shout(Command::FireRate(want));
     }
 
     fn report(&mut self, r: Report, t: Time) {
@@ -368,6 +436,7 @@ impl SquadLeaderDrill {
 
         self.bookkeeping(obs, sit);
         self.react_to_contact(obs, sit);
+        self.fire_order(obs, sit, ind, task.as_ref());
 
         match order {
             None => {
@@ -438,6 +507,12 @@ impl SquadLeaderDrill {
             } else if let Some(c) = self.shouts.pop_front() {
                 plan.say(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::Unit(obs.billet.unit), content: Content::Command(c) });
                 plan.note(41, "shouting a drill command to the squad");
+            } else if self.redistribute_due && obs.billet.unit_members.len() > 1 {
+                self.redistribute_due = false;
+                self.redistributed += 1;
+                let word = Order { id: ((me.id.0 as u64) << 32) | (1 << 28) | self.redistributed as u64, issuer: me.id, to: obs.billet.unit, task: Task::Word { word: crate::individual::REDISTRIBUTE_WORD }, trigger: rb_core::c2::Trigger::Now, fire_at_will: true, issued_at: t };
+                plan.say(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::Unit(obs.billet.unit), content: Content::Order(word) });
+                plan.note(40, "reorganising: redistribute ammunition");
             } else {
                 self.pending.retain(|(r, at)| !matches!(r, Report::Contact { .. }) || t - at <= 120.0);
                 if let (Some(sup), false) = (obs.billet.superior, self.pending.is_empty()) {

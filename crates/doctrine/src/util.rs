@@ -26,10 +26,11 @@ switch!(I5_FLANK_SAFETY, 1.0, "docs/31 §9.3: an MG holds fire for friends withi
 switch!(I5_POST_GIVES_UP, 1.0, "docs/31 §9.4: a post gives itself up as a body on its leader's word");
 switch!(I5_ORDER_IN_FORCE, 1.0, "docs/31 §9.6: a timetabled or signalled order ranks from when it came into force");
 switch!(I6_LAUNCHER_WORKS, 0.0, "docs/31 §10.5: a light AT launcher fired at the field work holding his section (off until measured)");
+switch!(I7_FIRE_RATE, 0.0, "docs/31 §11: the leader's fire order sets the rate (slow, rapid) his men keep to, outside close quarters (off until measured)");
 
 /// The overridable switches of rb-doctrine (to be re-exported for rb-sim's `apply_params`).
 pub fn tunables() -> Vec<&'static rb_core::data::Tunable> {
-    vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS]
+    vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE]
 }
 
 /// Is a switch on? For a measurement without a build, `RB_DOCTRINE_OFF=NAME,NAME` (read once

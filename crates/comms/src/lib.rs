@@ -900,6 +900,8 @@ fn confuse_command(c: Command, rng: &mut Rng) -> Command {
         Command::Formation(f) => Command::Formation(match f { Formation::Column | Formation::File => Formation::Wedge, Formation::Wedge => Formation::Line, _ => Formation::Wedge }),
         Command::Halt => Command::Forward,
         Command::Forward => Command::Halt,
+        // "slow" and "rapid" misheard for each other
+        Command::FireRate(r) => Command::FireRate(match r { rb_core::c2::FireRate::Slow => rb_core::c2::FireRate::Rapid, rb_core::c2::FireRate::Rapid => rb_core::c2::FireRate::Slow }),
         // Left/right confusion: the bearing is mirrored to the other side by a quarter turn.
         Command::Enemy { bearing } => Command::Enemy { bearing: bearing + if rng.chance(0.5) { 1.0 } else { -1.0 } * std::f64::consts::FRAC_PI_2 },
     }

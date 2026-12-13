@@ -33,6 +33,7 @@ pub mod company;
 mod coop;
 pub mod demolition;
 pub mod engineer;
+pub mod fire_order;
 mod ground;
 mod individual;
 mod messenger;
@@ -50,6 +51,8 @@ pub use individual::Individual;
 pub use messenger::MessengerDuty;
 pub use platoon::PlatoonLeaderPlan;
 pub use squad::SquadLeaderDrill;
+/// The overridable switches of rb-doctrine, for rb-sim's `apply_params` (a pack's `[params]`).
+pub use util::tunables;
 
 /// A doctrine's parameters (docs/06 §3.5): the drills are Rust, the numbers each army gives
 /// them are data, read from an era pack's `[doctrine.<id>]` table by [`DoctrineParams::from_pack`]
@@ -131,6 +134,9 @@ pub struct DoctrineParams {
     /// rounds taken from casualties and comrades, carriers, the call, fire economy. None: a man
     /// fires until his own rounds are gone, as before.
     pub supply: Option<supply::SupplyDoctrine>,
+    /// The named rates of a fire order (`[doctrine.<id>.fire_order]`, rb-doctrine `fire_order`,
+    /// docs/31 §11); absent: the general defaults. Read only with `I7_FIRE_RATE` on.
+    pub fire_order: fire_order::FireOrderDoctrine,
 }
 
 /// Where the platoon leader places himself while the platoon moves.
@@ -379,7 +385,8 @@ impl Controller for Soldier {
         }
         self.individual.casualty(obs, &sit, &mut plan);
         self.individual.personal(obs, &sit, &mut plan);
-        let take = self.doc.supply.as_ref().and_then(|d| self.supply.step(obs, &sit, &mut plan, d));
+        let reorganising = self.individual.reorganising(obs);
+        let take = self.doc.supply.as_ref().and_then(|d| self.supply.step(obs, &sit, &mut plan, d, reorganising));
         self.individual.reflex(obs, &sit, &mut plan);
         if tanks_about { self.coop.react(obs, &sit, &mut plan, &self.doc); }
         self.individual.weapon(obs, &sit, &mut plan);

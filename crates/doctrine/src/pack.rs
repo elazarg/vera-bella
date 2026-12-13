@@ -76,7 +76,7 @@ impl DoctrineParams {
     pub fn from_pack(pack: &'static Pack, id: &str) -> Result<DoctrineParams> {
         let t: &'static Table = pack.doctrine(id)?;
         let ctx = format!("doctrine.{id}");
-        read::only(t, &["name", "scouts_lead", "scout_team", "support_standoff_m", "squad_frontage_m", "base_displace_m", "react_range_m", "leader_place", "gunner_slot", "prone_throw_m", "standing_throw_m", "entry_throw_m", "open_range_m", "max_range_m", "fire_interval_s", "burst", "signal_latency_s", "interval_kept", "signals", "incoming_react_s", "incoming_stress_k", "incoming_escape_m", "incoming_danger_m", "close_order", "regiment", "company", "cavalry", "tank", "anti_tank", "gun_drill", "coop", "supply"], &ctx)?;
+        read::only(t, &["name", "scouts_lead", "scout_team", "support_standoff_m", "squad_frontage_m", "base_displace_m", "react_range_m", "leader_place", "gunner_slot", "prone_throw_m", "standing_throw_m", "entry_throw_m", "open_range_m", "max_range_m", "fire_interval_s", "burst", "signal_latency_s", "interval_kept", "signals", "incoming_react_s", "incoming_stress_k", "incoming_escape_m", "incoming_danger_m", "close_order", "regiment", "company", "cavalry", "tank", "anti_tank", "gun_drill", "coop", "supply", "fire_order"], &ctx)?;
         let none = |_: &str| None;
         let scalar = |k: &str| read::param(t, k, None, &none, &ctx).map(|p| p.value);
         let lp = read::table(t, "leader_place", &ctx)?;
@@ -136,6 +136,7 @@ impl DoctrineParams {
             gun_drill: if t.get("gun_drill").is_some() { crate::atgun::GunDrillDoctrine::from_table(read::table(t, "gun_drill", &ctx)?, &format!("{ctx}.gun_drill"))? } else { Default::default() },
             coop: if t.get("coop").is_some() { crate::coop::CoopDoctrine::from_table(read::table(t, "coop", &ctx)?, &format!("{ctx}.coop"))? } else { Default::default() },
             supply: if t.get("supply").is_some() { Some(crate::supply::SupplyDoctrine::from_table(read::table(t, "supply", &ctx)?, &format!("{ctx}.supply"))?) } else { None },
+            fire_order: if t.get("fire_order").is_some() { crate::fire_order::FireOrderDoctrine::from_table(read::table(t, "fire_order", &ctx)?, &format!("{ctx}.fire_order"))? } else { Default::default() },
             anti_tank: if t.get("anti_tank").is_some() { crate::tank::AntiTankDoctrine::from_table(read::table(t, "anti_tank", &ctx)?, &format!("{ctx}.anti_tank"))? } else { Default::default() },
         })
     }

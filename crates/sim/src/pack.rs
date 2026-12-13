@@ -100,9 +100,11 @@ fn apply_params(pack: &'static Pack) -> Result<(), rb_data::Error> {
     all.extend(rb_effects::cover::tunables());
     all.extend(rb_effects::missile::tunables());
     all.extend(rb_effects::suppress::tunables());
+    // the doctrine's named rules (rb-doctrine util: I5_*, I6_*, I7_*; 1 on, 0 off)
+    all.extend(rb_doctrine::tunables());
     let given = params(pack)?;
     for (name, p) in &given {
-        let t = all.iter().find(|t| t.name == *name).ok_or_else(|| rb_data::Error(format!("params.{name}: no such overridable parameter (rb-senses params::tunables, rb-effects cover::tunables, missile::tunables, suppress::tunables)")))?;
+        let t = all.iter().find(|t| t.name == *name).ok_or_else(|| rb_data::Error(format!("params.{name}: no such overridable parameter (rb-senses params::tunables, rb-effects cover::tunables, missile::tunables, suppress::tunables, rb-doctrine tunables)")))?;
         if p.unit != t.default.unit { return Err(rb_data::Error(format!("params.{name}: unit {:?}, the parameter's is {:?}", p.unit, t.default.unit))) }
     }
     for t in &all {

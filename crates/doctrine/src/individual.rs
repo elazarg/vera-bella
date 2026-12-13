@@ -148,6 +148,11 @@ const FRIEND_LINE_RADIAL_PER_M: f64 = 0.25;
 /// SAFETY_FRESH_S (the assault is where he last saw it going in; grade D for the age).
 /// The word a post's leader gives when he gives the post up (`post_gives_up`).
 pub(crate) const POST_SURRENDER_WORD: &str = "surrender";
+/// The word a leader gives his men when he reorganises them on an objective: redistribute
+/// ammunition (FM 7-10 1949 ¶48, A for the practice; docs/53 §6 item 4). Read by rb-doctrine
+/// `supply` (levelling at any count while it stands); without a `[doctrine.<id>.supply]` table it
+/// changes nothing a man does.
+pub(crate) const REDISTRIBUTE_WORD: &str = "redistribute ammunition";
 /// An enemy this close to the post (to him or a man of his he sees up) is on it: hand-grenade
 /// range (docs/42 §20: "the enemy at grenade range or firing into the pits"; the 1944 pack's
 /// standing throw is 30-35 m; grade C for the trigger, D for the number).
@@ -324,6 +329,11 @@ pub struct Individual {
     pub(crate) mode: Mode,
     /// Explicit fire control from commands (OpenFire / CeaseFire).
     fire_perm: Option<bool>,
+    /// The rate of the last fire order heard (`Command::FireRate`, docs/31 §11) and when; it
+    /// stands until a new rate is ordered (read only with `I7_FIRE_RATE` on).
+    pub(crate) fire_rate: Option<(rb_core::c2::FireRate, Time)>,
+    /// Rounds of his last trigger pull (an ordered rate counts rounds, not pulls).
+    last_rounds: u32,
     /// Supporting fire shifted off the objective.
     shifted: bool,
     enemy_bearing: Option<(f64, Time)>,
@@ -462,6 +472,8 @@ impl Individual {
             seen: VecDeque::new(),
             mode: Mode::Follow { hurry_until: -1.0 },
             fire_perm: None,
+            fire_rate: None,
+            last_rounds: 1,
             shifted: false,
             enemy_bearing: None,
             order_id: None,
@@ -943,6 +955,7 @@ impl Individual {
                 self.shifted = false;
             }
             Command::CeaseFire => self.fire_perm = Some(false),
+            Command::FireRate(r) => self.fire_rate = Some((r, t)),
             Command::ShiftFire => {
                 if !self.shifted {
                     self.shifted_at = t;
@@ -2484,7 +2497,12 @@ impl Individual {
             plan.note(35, "lull: topping up the magazine");
             return;
         }
-        if perm {
+        // Under a fire order (docs/31 §11) fire ceases when the enemy disappears: no area fire at
+        // where he was believed, unless the order is to fire on a place (support by fire,
+        // suppress): IDR 1911 ¶254 "a cessation of fire when the enemy disappears", ¶419
+        // "suspending fire when there is nothing to shoot at" (A).
+        let ceased = on(&I7_FIRE_RATE) && self.fire_rate.is_some() && support_point.is_none();
+        if perm && !ceased {
             if let Some(p) = self.area_target(obs, sit) {
                 let line = if p.dist(me.pos) <= max_r { self.line_of_fire(obs, p) } else { None };
                 if line.is_some() && !self.friend_in_line(obs, p) {
@@ -3073,7 +3091,7 @@ impl Individual {
         let dug = in_cut(obs.map, me.pos);
         let parapet = if dug { !Self::fire_from(obs, Posture::Kneeling, pos) } else { self.fight_posture == Some(Posture::Kneeling) || self.fire_up == Some(Posture::Kneeling) };
         let up = if dug { Posture::Standing } else { Posture::Kneeling };
-        let next_in = self.doc.fire_interval_s(class, !aimed) - (t - self.last_shot);
+        let next_in = self.fire_gap(class, !aimed, dist) - (t - self.last_shot);
         if parapet && next_in <= 1.0 {
             plan.set_posture(65, up);
         }
@@ -3112,6 +3130,7 @@ impl Individual {
         let rounds = self.doc.burst(class, &mut rng).min(me.loaded).max(1);
         plan.weapon.push(Act::Fire { at, rounds });
         self.last_shot = t;
+        self.last_rounds = rounds;
         if !aimed {
             self.traverse_k = self.traverse_k.wrapping_add(1);
         }
@@ -3123,6 +3142,26 @@ impl Individual {
                 (false, _) => "suppressive area fire",
             },
         );
+    }
+
+    /// The least time between trigger pulls at a target `dist` off: the doctrine's interval, or
+    /// under the fire order he heard (docs/31 §11, `I7_FIRE_RATE`) no faster than its rate for his
+    /// weapon, except within `fire_at_will_m`, where he fires at will.
+    fn fire_gap(&self, class: WeaponClass, area: bool, dist: f64) -> f64 {
+        let own = self.doc.fire_interval_s(class, area);
+        match self.fire_rate {
+            Some((r, _)) if on(&I7_FIRE_RATE) && dist > self.doc.fire_order.fire_at_will_m => self.doc.fire_order.interval(class, r, self.last_rounds, own),
+            _ => own,
+        }
+    }
+
+    /// Is his unit reorganising: has its leader given the word to redistribute ammunition
+    /// (`REDISTRIBUTE_WORD`, docs/53 §6 item 4, docs/31 §11.3) since its last order of a task?
+    pub(crate) fn reorganising(&self, obs: &Observation) -> bool {
+        let unit = obs.billet.unit;
+        let known = || obs.belief.orders.iter().chain(self.held.iter());
+        let word = known().filter(|o| o.to == unit && o.task == Task::Word { word: REDISTRIBUTE_WORD }).map(|o| o.issued_at).fold(f64::NEG_INFINITY, f64::max);
+        word > f64::NEG_INFINITY && !known().any(|o| o.to == unit && !matches!(o.task, Task::Word { .. } | Task::Signal { .. }) && o.issued_at > word)
     }
 
     fn friend_in_line(&self, obs: &Observation, p: V2) -> bool {

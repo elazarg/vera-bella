@@ -10,6 +10,7 @@ use crate::individual::Sit;
 use crate::util::Plan;
 use rb_core::c2::{Addressee, Channel, Content, Report};
 use rb_core::control::{Act, AimPoint, Observation};
+use rb_core::data::WeaponClass;
 use rb_core::org::{Billet, Echelon};
 use rb_core::person::{Busy, NerveState, Pace};
 use rb_core::{PersonId, Time, V2};
@@ -31,19 +32,23 @@ pub struct SupplyDoctrine {
     /// or less (grade D; the reorganisation's "redistribute ammunition", FM 7-10 1949 ¶48, A for the
     /// rule).
     pub level_below: f64,
-    /// Rounds at which fire is economised: only at enemies seen, `economy_interval_k` times the
-    /// interval (IDR 1911 ¶551: 30 rounds held "to be expended only when ordered by an officer", A
-    /// for the US 1911 figure; D elsewhere). 0: never.
-    pub economy_rounds: f64,
+    /// Share of his first load at which fire is economised: only at enemies seen,
+    /// `economy_interval_k` times the interval (IDR 1911 ¶551: 30 rounds of the belt's 100 held
+    /// "to be expended only when ordered by an officer", A for the US 1911 rule; the share D
+    /// elsewhere). A share, not a count: the sources speak of a rifleman's pouches, and a count
+    /// read for every weapon put a launcher or a pistol under economy from its first round
+    /// (docs/31 §11.4). 0: never.
+    pub economy_below: f64,
     pub economy_interval_k: f64,
-    /// Rounds at which the last are held for the final crisis: fire only at an enemy within
-    /// `hold_range_m` (docs/42 §25.4 rule 6; Trepp, OR 27/1 p. 517: "not more than about 5 rounds
-    /// per man" when he checked, A for one case; the range, grade D: the assault's distance). 0: never.
-    pub hold_rounds: f64,
+    /// Share of his first load at which the last are held for the final crisis: fire only at an
+    /// enemy within `hold_range_m` (docs/42 §25.4 rule 6; Trepp, OR 27/1 p. 517: "not more than
+    /// about 5 rounds per man" of the 60 carried, A for one case; the range, grade D: the
+    /// assault's distance). 0: never.
+    pub hold_below: f64,
     pub hold_range_m: f64,
-    /// He calls for ammunition (`Report::Ammo`, by voice to his unit) at this many rounds or fewer,
-    /// and again at none (grade D: the economy point). 0: no call.
-    pub call_rounds: f64,
+    /// He calls for ammunition (`Report::Ammo`, by voice to his unit) at this share of his first
+    /// load or less, and again at none (grade D: the economy point). 0: no call.
+    pub call_below: f64,
     /// Roles that carry ammunition forward, when the man is of a headquarters above the squads
     /// (FSPB 1914 §33: "troops in action should never have to
     /// go back to fetch ammunition. It is the business of the troops in rear to send it forward",
@@ -68,12 +73,12 @@ pub struct SupplyDoctrine {
 
 impl Default for SupplyDoctrine {
     fn default() -> Self {
-        SupplyDoctrine { take_s: 30.0, gather_m: 15.0, refill_below: 0.5, level_below: 0.25, economy_rounds: 30.0, economy_interval_k: 2.0,
-            hold_rounds: 5.0, hold_range_m: 50.0, call_rounds: 30.0, carrier_roles: vec![], carrier_returns: 1.0, carrier_refill_below: 48.0, carrier_issue_rounds: 48.0, carrier_load_rounds: 1000.0, carrier_reach_m: 300.0 }
+        SupplyDoctrine { take_s: 30.0, gather_m: 15.0, refill_below: 0.5, level_below: 0.25, economy_below: 0.3, economy_interval_k: 2.0,
+            hold_below: 0.08, hold_range_m: 50.0, call_below: 0.3, carrier_roles: vec![], carrier_returns: 1.0, carrier_refill_below: 48.0, carrier_issue_rounds: 48.0, carrier_load_rounds: 1000.0, carrier_reach_m: 300.0 }
     }
 }
 
-const NUMS: [&str; 14] = ["take_s", "gather_m", "refill_below", "level_below", "economy_rounds", "economy_interval_k", "hold_rounds", "hold_range_m", "call_rounds", "carrier_returns", "carrier_refill_below", "carrier_issue_rounds", "carrier_load_rounds", "carrier_reach_m"];
+const NUMS: [&str; 14] = ["take_s", "gather_m", "refill_below", "level_below", "economy_below", "economy_interval_k", "hold_below", "hold_range_m", "call_below", "carrier_returns", "carrier_refill_below", "carrier_issue_rounds", "carrier_load_rounds", "carrier_reach_m"];
 
 impl SupplyDoctrine {
     pub fn from_table(t: &'static Table, ctx: &str) -> Result<SupplyDoctrine> {
@@ -84,8 +89,8 @@ impl SupplyDoctrine {
         let mut d = SupplyDoctrine::default();
         let mut num = |k: &str, v: &mut f64| -> Result<()> { if t.get(k).is_some() { *v = read::param(t, k, None, &none, ctx)?.value; } Ok(()) };
         num("take_s", &mut d.take_s)?; num("gather_m", &mut d.gather_m)?; num("refill_below", &mut d.refill_below)?; num("level_below", &mut d.level_below)?;
-        num("economy_rounds", &mut d.economy_rounds)?; num("economy_interval_k", &mut d.economy_interval_k)?; num("hold_rounds", &mut d.hold_rounds)?;
-        num("hold_range_m", &mut d.hold_range_m)?; num("call_rounds", &mut d.call_rounds)?; num("carrier_returns", &mut d.carrier_returns)?;
+        num("economy_below", &mut d.economy_below)?; num("economy_interval_k", &mut d.economy_interval_k)?; num("hold_below", &mut d.hold_below)?;
+        num("hold_range_m", &mut d.hold_range_m)?; num("call_below", &mut d.call_below)?; num("carrier_returns", &mut d.carrier_returns)?;
         num("carrier_refill_below", &mut d.carrier_refill_below)?; num("carrier_reach_m", &mut d.carrier_reach_m)?;
         num("carrier_issue_rounds", &mut d.carrier_issue_rounds)?; num("carrier_load_rounds", &mut d.carrier_load_rounds)?;
         if t.get("carrier_roles").is_some() {
@@ -134,6 +139,12 @@ const STAND_BY_S: f64 = 40.0;
 
 fn rounds(obs: &Observation) -> u32 { obs.me.loaded + obs.me.spare }
 
+/// The rule is a rifleman's (docs/42 §25: the sources speak of the rounds a man carries in his
+/// pouches): small arms carried by the man (rifle, carbine, sub-machine gun, light and medium
+/// machine gun, pistol), not a launcher, a grenade or a gun, whose loads of a few rounds are not
+/// a rifleman's pouch (docs/31 §11.4: a launcher man called for ammunition at his first step).
+pub fn small_arm(c: WeaponClass) -> bool { !matches!(c, WeaponClass::Grenade | WeaponClass::AntiTank | WeaponClass::Cannon) }
+
 impl Supply {
     fn tried_recently(&self, who: PersonId, t: Time) -> bool { self.tried.iter().any(|x| x.0 == who && t - x.1 < RETRY_S) }
     fn mark(&mut self, who: PersonId, t: Time) {
@@ -142,12 +153,16 @@ impl Supply {
 
     /// The layer's step, after the drills and before the reflexes: carriers' work, the call, and
     /// taking rounds. Returns an `Act::TakeRounds` to append after the step's other acts (it makes
-    /// him busy), with `plan.hold_fire` set so that no shot competes with it.
-    pub(crate) fn step(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, d: &SupplyDoctrine) -> Option<Act> {
+    /// him busy), with `plan.hold_fire` set so that no shot competes with it. `reorganising`: his
+    /// leader has given the word to redistribute ammunition (rb-doctrine `individual`
+    /// `REDISTRIBUTE_WORD`): he levels with a comrade at any count while it stands.
+    pub(crate) fn step(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, d: &SupplyDoctrine, reorganising: bool) -> Option<Act> {
         let me = obs.me;
         let t = obs.t;
         self.why = "";
-        me.weapon?;
+        let carrier = d.carrier_roles.contains(&obs.billet.role) && !matches!(obs.billet.echelon, Echelon::Squad | Echelon::Team);
+        let class = me.weapon?;
+        if !small_arm(class) && !carrier { return None }
         let have = rounds(obs);
         let start = *self.start.get_or_insert(have);
         // refusals of last step: that donor had nothing for me
@@ -158,20 +173,20 @@ impl Supply {
         // a carrier: of a carrier role and of a headquarters above the squads (the men "sent
         // forward with ammunition" come from the rear, IDR 1911 ¶552; a squad's own ammunition
         // bearer serves his gun as before)
-        let carrier = d.carrier_roles.contains(&obs.billet.role) && !matches!(obs.billet.echelon, Echelon::Squad | Echelon::Team);
         if carrier {
             if let Some(a) = self.carry_forward(obs, sit, plan, d) { return Some(a) }
         }
         // the call for ammunition: once when low, again when out
-        if d.call_rounds > 0.0 && !carrier {
-            let level = if have == 0 { 2 } else if (have as f64) <= d.call_rounds { 1 } else { 0 };
+        if d.call_below > 0.0 && !carrier {
+            let level = if have == 0 { 2 } else if (have as f64) <= d.call_below * start as f64 { 1 } else { 0 };
             if level > self.called && crate::util::can_say(obs) {
                 let call = Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::Unit(obs.billet.unit), content: Content::Report(Report::Ammo { fraction: have as f64 / start.max(1) as f64 }) };
                 if plan.say(call) { self.called = level; plan.note(30, "calls for ammunition"); }
             }
             if level < self.called { self.called = level; }
         }
-        if start == 0 || (have as f64) > d.refill_below * start as f64 { return None }
+        let level_below = if reorganising { 1.0 } else { d.level_below };
+        if start == 0 || (have as f64) > d.refill_below.max(level_below) * start as f64 || have >= start { return None }
         let want = start.saturating_sub(have).max(1);
         // a man within reach first: a casualty, a carrier or a comrade (the kernel gives what he can)
         let reach = REACH_M;
@@ -184,13 +199,13 @@ impl Supply {
                 return Some(self.take(w, want, t, plan, d, "takes a casualty's rounds"));
             }
             // a comrade within reach, to level, in a lull (carriers hand theirs over: `carry_forward`)
-            let level = (have as f64) <= d.level_below * start as f64 && lull;
+            let level = (have as f64) <= level_below * start as f64 && (lull || reorganising) && have < start;
             if let Some(&(w, _)) = able.iter().filter(|_| level).min_by(|a, b| a.1.dist(me.pos).total_cmp(&b.1.dist(me.pos)).then(a.0.cmp(&b.0))) {
                 return Some(self.take(w, want, t, plan, d, "takes rounds from a comrade"));
             }
         }
         // go to a casualty's rounds within `gather_m`, when the fire allows (a crawl if it is about)
-        if !sit.under_fire {
+        if !sit.under_fire && (have as f64) <= d.refill_below * start as f64 {
             if let Some(&(_, p)) = down.iter().filter(|x| x.1.dist(me.pos) <= d.gather_m).min_by(|a, b| a.1.dist(me.pos).total_cmp(&b.1.dist(me.pos)).then(a.0.cmp(&b.0))) {
                 let pace = if sit.fire_recent { Pace::Crawl } else { Pace::Walk };
                 plan.go(p, pace, 50, "goes for a casualty's rounds");
@@ -279,10 +294,12 @@ impl Supply {
 
     /// After the weapon layer: fire economy as the rounds run low (see `SupplyDoctrine`).
     pub(crate) fn fire_control(&mut self, obs: &Observation, plan: &mut Plan, interval_s: f64, d: &SupplyDoctrine) {
+        if !obs.me.weapon.is_some_and(small_arm) { return }
         let have = rounds(obs) as f64;
         let t = obs.t;
-        let econ = d.economy_rounds > 0.0 && have <= d.economy_rounds;
-        let hold = d.hold_rounds > 0.0 && have <= d.hold_rounds;
+        let Some(start) = self.start.map(|s| s as f64).filter(|s| *s > 0.0) else { return };
+        let econ = d.economy_below > 0.0 && have <= d.economy_below * start;
+        let hold = d.hold_below > 0.0 && have <= d.hold_below * start;
         if !econ && !hold { return }
         let me = obs.me;
         let range = |a: &AimPoint| match a {
@@ -317,12 +334,12 @@ mod tests {
     #[test]
     fn reads_the_keys_and_keeps_the_defaults() {
         let t = table(r#"
-            hold_rounds = { value = 5.0, unit = "rounds", grade = "A", source = "test" }
+            hold_below = { value = 0.08, unit = "fraction", grade = "A", source = "test" }
             carrier_roles = ["AmmoBearer"]
         "#);
         let d = SupplyDoctrine::from_table(t, "t").unwrap();
         assert_eq!(d.carrier_roles, vec![Billet::AmmoBearer]);
-        assert_eq!(d.hold_rounds, 5.0);
+        assert_eq!(d.hold_below, 0.08);
         assert_eq!(d.take_s, SupplyDoctrine::default().take_s);
     }
 
