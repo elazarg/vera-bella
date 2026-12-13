@@ -583,27 +583,31 @@ impl Rider {
         let me = obs.me.id;
         if roles.first().is_none_or(|x| x.0 == me) { return }
         if self.places.len() != roles.len() { let r: Vec<Billet> = roles.iter().map(|x| x.1).collect(); self.places = d.places(&r); }
-        let seen = |who: PersonId| obs.belief.friends.iter().find(|f| f.who == who && obs.t - f.at <= 1.0 && f.status != FriendStatus::Down).map(|f| f.pos);
+        // (where he was seen and when: a mark is as old as the last sight of him)
+        let seen = |who: PersonId| obs.belief.friends.iter().find(|f| f.who == who && obs.t - f.at <= 1.0 && f.status != FriendStatus::Down).map(|f| (f.pos, f.at));
         let trooper = matches!(role, Billet::Rifleman | Billet::Messenger);
         let guide = seen(roles[0].0).map(|p| (0usize, p)).or_else(|| if !trooper { None } else {
             roles.iter().enumerate().skip(1).filter(|(_, x)| x.0 != me && !matches!(x.1, Billet::Rifleman | Billet::Messenger))
-                .filter_map(|(k, x)| seen(x.0).map(|p| (k, p))).min_by(|a, b| a.1.dist(obs.me.pos).total_cmp(&b.1.dist(obs.me.pos)))
+                .filter_map(|(k, x)| seen(x.0).map(|p| (k, p))).min_by(|a, b| a.1 .0.dist(obs.me.pos).total_cmp(&b.1 .0.dist(obs.me.pos)))
         });
-        let Some((k, gp)) = guide else { self.conf = None; return };
+        let Some((k, (gp, at))) = guide else { self.conf = None; return };
         let fwd = V2::from_angle(self.facing);
         let sg = (gp - self.anchor0).dot(fwd) - self.places[k].x;
         match self.conf {
             Some((k0, t0, p0)) if k0 == k => {
-                let dtt = obs.t - t0;
-                if dtt < 0.3 { return }
-                let r = ((gp - p0).dot(fwd) / dtt).clamp(0.0, m.charge_m_s);
-                self.conf_v = 0.5 * self.conf_v + 0.5 * r;
-                self.conf = Some((k, obs.t, gp));
+                // A fresh sight of him at least 0.3 s after the last read: his pace between them.
+                let dtt = at - t0;
+                if dtt >= 0.3 {
+                    let r = ((gp - p0).dot(fwd) / dtt).clamp(0.0, m.charge_m_s);
+                    self.conf_v = 0.5 * self.conf_v + 0.5 * r;
+                    self.conf = Some((k, at, gp));
+                }
             }
-            _ => { self.conf = Some((k, obs.t, gp)); return }
+            _ => { self.conf = Some((k, at, gp)); return }
         }
         let v = if self.conf_v < 0.3 { 0.0 } else { self.conf_v };
-        self.s = sg;
+        // where he is now: where he was seen, carried on at his pace
+        self.s = sg + v * (obs.t - at).max(0.0);
         if v > 0.0 { if let Some(g) = self.goal { if self.s > g - 1.0 { self.goal = Some(self.s + 2.0 * v + 1.0); } } }
         if self.assault && matches!(self.phase, Phase::Formed) && v > 0.5 * (m.gallop_m_s + m.charge_m_s) {
             self.on_word(d.words.charge, d, obs);
