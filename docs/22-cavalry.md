@@ -405,3 +405,164 @@ Known gaps:
   rider as to a man).
 - The coarse (Element) tier moves a mounted unit at its horses' gait and books the horses by the
   same law; charges and refusals happen only at the fine tier (a unit near the enemy is refined).
+
+## 10. Mounted troops beyond the charge (agent H1, 13 December 2026)
+
+From Beersheba 1917 (docs/55, held out): a squadron's shouted word does not reach a 490 m line; the
+gallop of 3.5 km costs the horse nothing; nobody dismounts; a trench is no obstacle to a horse.
+
+### 10.0 Source sheet
+
+Read in full text (archive.org, Gutenberg) by a read-only helper; grades as docs/42. Abbreviations:
+CDR16 = US Cavalry Drill Regulations 1916 (archive.org `cavalrydrillreg00deptgoog`); YMRT12 =
+Yeomanry and Mounted Rifle Training 1912 (`yeomountedrifletraining1912`); IR1799 = Instructions and
+Regulations for the Formations and Movements of the Cavalry (`instructionsand00conggoog`); Cooke =
+Cavalry Tactics vol. II, 1861 (`cavalrytacticso00deptgoog`); AM23 = Animal Management 1923
+(`animal-management-1923`); MI1888 = Further Training and Employment of Mounted Infantry (1888);
+Parker16 = The Mounted Rifleman, 1st Cavalry Brigade 1916 (`mountedrifleman00parkgoog`); Notes1910 =
+Notes on the Training ... of Cavalry for War (1910); Rimington = Our Cavalry (1912, Gutenberg 53349).
+
+**(i) How a mounted body is led.**
+
+| what | the source says | where | grade |
+|---|---|---|---|
+| conforming to the leader | the commander "is followed at a specified distance by the base, which conforms to his gait and direction ... Elements of the same kind as the base regulate upon the latter conforming to its gait and direction" | CDR16 par. 323, p. 118 | A |
+| word, signal, sight | training goes from oral commands, to commands with signals, to "signals alone"; some movements are made "by conforming to the movements of the leader without ... either oral commands or signals"; a command at the head of a column is "heard by only the leading troopers", as "noise, dust, etc." make it hard to understand "except by those near him"; the aim "a minimum of either oral commands or signals" | CDR16 pars. 347-349, pp. 124-125 | A |
+| the directing body | "The body on which the direction, pace, and alignment ... of the several parts of a formation depend"; "pace and direction are taken from the directing troop leader of the directing squadron" (the centre or right-centre troop) | YMRT12 p. 3 and the regimental drill | A |
+| 1861 | "the chief of its leading platoon regulates the gait" of the squadron of direction | Cooke vol. II | A |
+| 1799 | paces "cannot be regulated by length of step and numbers ... as those of the infantry"; the slowest horse "must be attended to"; each change of pace "by its separate word of command" | IR1799 s. 11, pp. 29-30 | A |
+| trumpet, 1799 | signals for March, Trot, Gallop, Charge, Halt, Rally are given where the chief commander is, as "warnings to commanding officers"; only Charge and Rally need be repeated along a line | IR1799 pp. 39-40 | A |
+| bugle, 1916 | calls Charge, Forward, Gallop, Halt, Rally, Prepare to dismount / mount; "changes of gait are all upon the same note"; on a bugle command "the chiefs of subdivisions give the proper commands orally or by signal"; no calls below the regiment unless independent | CDR16 pars. 992-996, pp. 390-397 | A |
+| field calls, 1912 | Walk, Trot, Gallop, Halt, Rally, Mount, Dismount, Retire ...; calls "advertise the intentions of the commander to the enemy. Signals should be employed therefore instead" | YMRT12 ch. I | A |
+| signals | of the arm, hand, headdress or sword, "except when darkness, fog, dust ... render such signals invisible" | CDR16 par. 990; YMRT12 ch. I | A |
+| on service | trumpet calls "are uncertain and dangerous. Calls may not be heard, or may be misunderstood" | Notes1910 pp. 81-82 | B |
+
+**(ii) Paces and what a horse holds.**
+
+| what | value | where | grade |
+|---|---|---|---|
+| walk / trot / canter / gallop, 1912 | 4 mph (117 yd/min, 1.8 m/s) / 8 mph (235 yd, 3.6 m/s) / ~9 mph (4.0 m/s) / 15 mph (440 yd, 6.7 m/s); "Trotting at a rate faster than 8 miles an hour should seldom be permitted"; smaller horses "must modify their paces accordingly" | YMRT12 s. 43, pp. 46-47 | A |
+| 1916 | walk 4 mph; trot 8; manoeuvring gallop 12 mph (5.4 m/s); extended gallop 16 mph (7.2 m/s); "must not be used unnecessarily over long distances, particularly ... when the saddle is packed" | CDR16 pars. 225-236, pp. 84-85 | A |
+| the charge | the brisk trot to 250 yd, then the gallop, "Charge!" at 80 yd; "never ... bring up the horses blown to the charge" (IR1799 s. 12, p. 32); the charge at 50-60 yd (Cooke par. 562); at about 50 yd (CDR16 par. 563); full speed trained over 60-75 yd (CDR16 par. 297) | as given | A |
+| rate of march | 5-6 mph including halts; picked single horsemen 40-50 miles at 12-14 mph "but such a pace cannot be expected from any body of horsemen"; after 10-15 min of trot and canter a walk | AM23 pp. 141-142; CDR16 pars. 979-987 | A |
+| load | "A rifleman in marching order rides at least 17 stone" (108 kg) | YMRT12 s. 42.3, p. 45 | A |
+| water | 5-15 gallons a day, 8 on average; hot weather and hard work nearly double it; horses that went 55-70 h without water (anecdote); no loss of work stated | AM23 pp. 134-135, 143 | A / B |
+| endurance | 160 km rides at a mean 4.2 m/s, 61 % finishing, body mass loss 5.7 ± 2.6 % (Schott et al. 2007, Equine Vet J Suppl 36: 37-42, abstract) | | A- |
+| above VO2max | Thoroughbreds (VO2max 135 ml/kg/min) at 105, 115 and 125 % of VO2max last 165, 98 and 57 s (Eaton et al. 1995, J Appl Physiol 78: 1564, abstract) | | A- |
+
+**(iii) Dismounted action.**
+
+| what | value | where | grade |
+|---|---|---|---|
+| the holders, 1912 | normal method: "all except the Nos. 3 dismount ... hand them to the No. 3" (one in four); others: one in two, linked, coupled; led horses "under cover", "as close to the firing line as circumstances will permit", not where unaimed fire falls; no yardage | YMRT12 ss. 108, 149-150, pp. 112-114, 170-172 | A |
+| 1916 | "a single horse holder to each four" (No. 3); the led horses to "the best cover available in the immediate vicinity", farther only by the leader's order | CDR16 pars. 421-431, 728 | A |
+| time | fire under 3 s, general fire under 10 s, "the horses off the ground in twelve seconds"; "four seconds from the command to the first shot" | Parker16 pp. 43, 47, 79 | B |
+| a brigade | "will not be in action under five minutes at least" | Rimington ch. XII | B/C |
+| 1888 | three-quarters of the rank and file in the firing line | MI1888 p. 12 | A/B |
+| Xenophon | no dismounted fighting described; the danger "if the enemy come to close quarters when the whole force is dismounted" (resting) | Hipparchicus (Dakyns, Gutenberg 1172) | A (translation) |
+
+**(iv) Jumping.** CDR16 par. 288: obstacles limited to 8 ft broad and 3 ft high in training (A);
+YMRT12 ss. 55-56: progressive, "V-shaped ditches", no sizes (A); Xenophon, On Horsemanship ch. 8:
+"smaller and then at larger trenches" (A). Beersheba (AWM, diaries quoted, C): "some of the chaps
+jumped clear over the trenches in places, some fell into them"; "three or four horses came down".
+
+**Could not be sourced**: how far a trumpet or bugle carries (no figure in any regulation read;
+only that calls "may not be heard"); British Cavalry Training 1912/1915 itself (not online; its
+paces through YMRT12); any "the gallop is not to be kept up beyond N yards"; a British timed
+dismount; how far the led horses stand back (every source: under cover, as close as may be); the
+Boer practice; an Australian Light Horse manual; the French Ordonnance of 1829; Cooke vol. I; a
+curve of a horse's work against its dehydration; a share of refusals or falls at jumps.
+
+### 10.1 Leading by sight (`CAV_CONFORM`, rb-doctrine `cavalry::Rider::conform`, off)
+
+Every regulation of §10.0 says the same: the squadron leader leads, the men conform to his gait and
+direction and to the directing troop; the word (and the trumpet, which "warns" the officers and is
+then repeated by them orally or by signal) is for what sight cannot say. Before this rule a trooper
+moved his reckoning of the frame only on a word he heard (`on_word`), and in the open order of a
+490 m line most did not hear it. The rule: a man in the saddle who sees his guide (seen in the last
+second, not down) sets his reckoning of the frame by where the guide is in it (the guide's place by
+roll order, `Drill::places`) and its pace by how fast the guide goes along the front (a two-point
+estimate, halved each half second); a guide going faster than half-way from the gallop to the
+charge is the charge, which the man then takes as if he had heard it. The guide is the squadron's
+leader; a trooper who does not see him takes the nearest troop officer or sergeant he sees, and an
+officer conforms only to the leader (so the directing troop is the chain trooper -> troop leader ->
+squadron leader). Only before contact and not in the rally, as the incline (§4). The leader
+conforms to no one. No number is added: the pace is read, not set. Words are still given and heard
+and still act; sight wins when both speak.
+
+The trumpet is not built: no figure for how far a trumpet carries was found (§10.0), and a call is a
+new channel of rb-comms (a tone like the whistle's, at a level and with a code that is a call, not
+a count of blasts: today's whistle miscounts by one blast, which would turn a trot into a gallop).
+Design: `Channel::Trumpet`, the call's level a comms parameter (D until a source), detection as the
+whistle's, the call's meaning from the drill's words; the trumpeter (Messenger by the leader)
+sounds what the leader orders, and the 1912 note that calls advertise the commander's intention to
+the enemy follows from eavesdropping as it stands.
+
+### 10.2 The cost of pace: no correction
+
+The model's Waler (450 kg, VO2max 115 ml/kg/min, CP 0.7 of it, D) carrying 135 kg (rider, his
+kit, the 45 kg on the horse; YMRT12's "at least 17 stone" is 108 kg of rider and kit) spends
+0.63 of its VO2max at the 1912 gallop of 15 mph (6.7 m/s): below critical power, so it is held
+without W' (Bink's law gives ~1 h). The sources do not contradict this for a fit horse: endurance
+horses hold 4.2 m/s for 160 km (Schott 2007); a horse above VO2max lasts 1-3 min (Eaton 1995), and
+the model's charge (8.3 m/s, above CP) blows the horse in ~500 m, as before. What the sources do say
+is that bodies of horse did not gallop far: the gallop "must not be used unnecessarily over long
+distances" (CDR16), trotting faster than 8 mph "should seldom be permitted" (YMRT12), a walk after
+10-15 min of trot and canter, 5-6 mph including halts on the march (AM23). That is the drill's choice
+of pace, not the horse's limit: at Beersheba the pack's `gallop_m = 3500` (E15's reading of
+Gullett's "almost at once ... a gallop", D) is what puts the brigade at the works in ten minutes,
+against Grant's "moved at the trot" and the record's ~3 m/s mean. **No number of the horse is
+corrected and no switch is added**: the physiology is consistent with its sources; the pack's pace
+is a reading for its builder (docs/55 §2), not for this rule. The horses' state that day (30 h
+without water) is not built: AM23 gives the water a horse needs (8 gallons a day, nearly double in
+heat and work) and horses that went 55-70 h without it, but no loss of work, and no peer-reviewed
+curve of performance against dehydration was found. Design, queued: a `condition` key on a mounted
+body (`fit` by default, identity) whose values scale VO2max and W' (`unwatered_30h`: numbers D,
+queued, until a source).
+
+### 10.3 Dismounting (`CAV_DISMOUNT`, `[doctrine.<id>.cavalry.dismount]`, off)
+
+One construct for mounted riflemen of any army (the Light Horse, dragoons, an 1863 regiment, a
+commando): the drill's table says when its leader gives the word and how the horses are held; the
+fight on foot is the army's foot doctrine (the same `Soldier` an army without close order fields).
+
+- **The leader's word** (`word`) when the enemy he believes nearest in front, or the objective, is
+  within `at_m` (in the charge: the enemy only). Every man hearing it halts the frame.
+- **Getting off** (rb-core `Act::Dismount`, the vehicle act: a man leaves what carries him; rb-sim
+  kernel `cavalry::horse_act`): only at the halt or a walk (`DISMOUNT_MAX_M_S` 1.5 m/s, D); busy
+  `DISMOUNT_S` 4 s (Parker 1916: the first shot in 3-4 s, general fire in 10 s, C). His horse stays
+  where it is (`Horse::left`), alive, standing.
+- **The holders**: in each section of `hold_every` troopers by roll order, the one at `holder`
+  stays in the saddle (one in four, the No. 3: YMRT12 s. 108; CDR16 pars. 421-431, A), takes the
+  horses of the others within `HOLD_REACH_M` (4 m, D) as they come free (`Act::Horse(Hold)`, at most
+  `HOLD_MAX` = 3 besides his own, A), and leads them `led_back_m` back from where he stood, no faster
+  than the trot (`LED_MAX`, D), and holds them there facing the front. A led horse is at its
+  holder's side at his pace; if he falls it stands where it is.
+- **On foot**: a man whose horse is alive and up and who got off by choice (`MountView::dismounted`)
+  is fought by the army's foot doctrine (rb-doctrine `Soldier`, its own orders and belief), not by
+  the cavalry drill's "unhorsed: makes for his own side".
+- **Mounting again**: on `mount_word` a man on foot goes to his horse (`MountView::horse_at`) and
+  gets on (`Act::Horse(Mount)`, within 2 m, busy `MOUNT_S` 5 s, D); the holder lets it go. Built
+  as the act and the man's answer to the word; who gives the word (a leader on foot under the foot
+  doctrine, or a scenario order) is not built.
+
+Not built: linked and coupled horses (YMRT12's third and fourth methods), the holders bringing the
+horses up to the line (YMRT12's whistle "bring up the led horses"), the led horses as a target and
+their stampede, horses standing loose with reins down (the Boer practice, not sourced). What the
+other packs would need: **1863** has `union_cavalry` with a drill: a `dismount` table from Cooke
+(1862, one in four; vol. I not read) and its foot doctrine is the open-order soldier it already has.
+**390bc** has no horse at all (D5 is making the species' numbers a default); Xenophon describes no
+dismounted fighting by cavalry (§10.0), so his javelin horsemen want the drill and a javelin from the
+saddle, not this table.
+
+### 10.4 A trench or a wall against a horse: not built
+
+Agent K6 was given this at 18:27 as a small addition; nothing of it had landed by 20:30 (K6's
+uncommitted work is water and arrivals). Not built here, to avoid building it twice. The sources
+(§10.0 iv): a troop horse is schooled to 8 ft broad and 3 ft high (CDR16 par. 288); at Beersheba
+"some of the chaps jumped clear over the trenches in places, some fell into them"; no share of
+falls or refusals was found. Design for whoever builds it: the kernel's `horse_speed` reads the
+map's trench strips and walls ahead within its stopping distance: a cut no wider than the jump
+(`jump_broad_m`, 2.4 m) and a wall or parapet no higher than `jump_high_m` (0.9 m) is jumped at the
+canter or faster (a fall drawn by `fall_p`, D, queued; `horse_falls` exists), wider or higher it
+refuses as at a front of men; at the walk it refuses either.

@@ -9,16 +9,26 @@
 //! not one; whether men stand is their nerve (rb-senses `cavalry_fear`); what a horse can still
 //! do is its wind (physique). The officer acts on what he sees (P3): the enemy in front, his own
 //! horse's wind, his men refusing round him.
+use crate::util::on;
 use crate::DoctrineParams;
-use rb_core::belief::Contact;
+use rb_core::belief::{Contact, FriendStatus};
 use rb_core::c2::{Addressee, Channel, Content, Task};
-use rb_core::control::{Act, AimPoint, Observation};
-use rb_core::mount::Gait;
+use rb_core::control::{Act, AimPoint, Controller, Observation};
+use rb_core::mount::{Gait, HorseAct};
 use rb_core::org::Billet;
 use rb_core::person::{Busy, NerveState, Pace, Posture};
 use rb_core::ports::{Display, Percept};
 use rb_core::rng::{tag, Rng};
-use rb_core::{Time, V2};
+use rb_core::{PersonId, Time, V2};
+use std::sync::Arc;
+
+/// Switches for the mounted rules of docs/22 §10 (agent H1): 1 on, 0 off, each off until measured.
+pub static CAV_CONFORM: rb_core::data::Tunable = rb_core::data::Tunable::new("CAV_CONFORM", 0.0, "1", rb_core::data::Grade::T,
+    "docs/22 §10.1: a horseman conforms his pace and line to the guide he sees (his squadron leader, else the nearest troop officer or sergeant), the word of command only for what sight cannot say (off until measured)");
+pub static CAV_DISMOUNT: rb_core::data::Tunable = rb_core::data::Tunable::new("CAV_DISMOUNT", 0.0, "1", rb_core::data::Grade::T,
+    "docs/22 §10.3: mounted riflemen dismount on their leader's word (`[doctrine.<id>.cavalry.dismount]`), one in four holds the horses and leads them back, the rest fight on foot under the army's foot doctrine (off until measured)");
+/// The switches of this module (rb-doctrine `tunables`).
+pub fn tunables() -> Vec<&'static rb_core::data::Tunable> { vec![&CAV_CONFORM, &CAV_DISMOUNT] }
 
 /// The cavalry drill of a doctrine (`[doctrine.<id>.cavalry]`; every field a pack Param).
 #[derive(Clone, Debug, PartialEq)]
@@ -62,6 +72,40 @@ pub struct Drill {
     /// a place, watching, counting and sending its reports back by a mounted orderly. None: no
     /// such duty in this doctrine (the posts of other packs stand as squadrons).
     pub vedette: Option<Vedette>,
+    /// Dismounted action (`[doctrine.<id>.cavalry.dismount]`, docs/22 §10.3): mounted riflemen,
+    /// dragoons, a commando, horse archers who get off to fight. None: this army's horsemen fight
+    /// in the saddle. Read only with `CAV_DISMOUNT` on.
+    pub dismount: Option<Dismount>,
+}
+
+/// Dismounted action of a mounted body (docs/22 §10.3, docs/22 §10.0): the leader gives the word
+/// `word` when the enemy he believes nearest in front (or his objective) is within `at_m`; every
+/// man gets off, but in each section of `hold_every` troopers (by roll order) the one at place
+/// `holder` (0-based) stays in the saddle, takes the others' horses and leads them `led_back_m`
+/// back from where they got off; the others fight on foot under the army's foot doctrine. On
+/// `mount_word` the men go back to their horses and get on.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Dismount {
+    pub at_m: f64,
+    pub hold_every: u32,
+    pub holder: u32,
+    pub led_back_m: f64,
+    pub word: u8,
+    pub mount_word: u8,
+}
+
+impl Dismount {
+    fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<Dismount> {
+        use rb_data::{read, Error};
+        read::only(t, &["at_m", "hold_every", "holder", "led_back_m", "word", "mount_word"], ctx)?;
+        let none = |_: &str| None;
+        let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
+        let w = |k: &str| -> rb_data::Result<u8> { u8::try_from(read::int(t, k, ctx)?).map_err(|_| Error(format!("{ctx}.{k}: too large"))) };
+        let d = Dismount { at_m: f("at_m")?, hold_every: f("hold_every")? as u32, holder: f("holder")? as u32, led_back_m: f("led_back_m")?, word: w("word")?, mount_word: w("mount_word")? };
+        if d.hold_every == 0 || d.holder >= d.hold_every { return Err(Error(format!("{ctx}: hold_every at least 1 and holder below it"))) }
+        if d.at_m < 0.0 || d.led_back_m < 0.0 { return Err(Error(format!("{ctx}: at_m and led_back_m not negative"))) }
+        Ok(d)
+    }
 }
 
 /// The outpost duty of a small mounted post (docs/30): what its corporal watches for, when he
@@ -112,7 +156,7 @@ impl Drill {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<Drill> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "officer_ahead_m", "trot_m", "gallop_m", "charge_m", "through_m", "rally_m", "rally_s", "recharge_fatigue", "max_charges",
-            "pursue_m", "melee_s", "pistol_m", "guide_cone_rad", "guide_gap_m", "incline_rad", "charge_incline_rad", "words", "vedette"], ctx)?;
+            "pursue_m", "melee_s", "pistol_m", "guide_cone_rad", "guide_gap_m", "incline_rad", "charge_incline_rad", "words", "vedette", "dismount"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let wt = read::table(t, "words", ctx)?;
@@ -126,7 +170,12 @@ impl Drill {
             guide_cone_rad: f("guide_cone_rad")?, guide_gap_m: f("guide_gap_m")?, incline_rad: f("incline_rad")?, charge_incline_rad: f("charge_incline_rad")?,
             words: Words { walk: w("walk")?, trot: w("trot")?, gallop: w("gallop")?, charge: w("charge")?, halt: w("halt")?, rally: w("rally")? },
             vedette: if t.get("vedette").is_some() { Some(Vedette::from_table(read::table(t, "vedette", ctx)?, &format!("{ctx}.vedette"))?) } else { None },
+            dismount: if t.get("dismount").is_some() { Some(Dismount::from_table(read::table(t, "dismount", ctx)?, &format!("{ctx}.dismount"))?) } else { None },
         };
+        if let Some(dm) = &d.dismount {
+            let ws = d.words;
+            if [ws.walk, ws.trot, ws.gallop, ws.charge, ws.halt, ws.rally].iter().any(|c| *c == dm.word || *c == dm.mount_word) || dm.word == dm.mount_word { return Err(Error(format!("{ctx}.dismount: word and mount_word must differ from the drill's words and from each other"))) }
+        }
         if !(d.charge_m < d.gallop_m && d.gallop_m < d.trot_m) { return Err(Error(format!("{ctx}: expected charge_m < gallop_m < trot_m"))) }
         if d.file_m <= 0.0 || d.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
         if !(0.0..1.4).contains(&d.incline_rad) || !(0.0..1.4).contains(&d.charge_incline_rad) || !(0.0..1.57).contains(&d.guide_cone_rad) { return Err(Error(format!("{ctx}: guide_cone_rad, incline_rad and charge_incline_rad must be angles in [0, 1.4) rad"))) }
@@ -196,7 +245,27 @@ pub struct Rider {
     pub reason: &'static str,
     /// The post's watch (a vedette post's leader, docs/30); None otherwise.
     watch: Option<Box<Watch>>,
+    /// Conforming by sight (`CAV_CONFORM`): the frame's places (by roll order), the guide last
+    /// seen (his place's index, when, where) and the pace read from him, m/s.
+    places: Vec<V2>,
+    conf: Option<(usize, Time, V2)>,
+    conf_v: f64,
+    /// Dismounted action (`CAV_DISMOUNT`): when the word to dismount came, the holder's last
+    /// try to take the horses, where he leads them, a word to mount heard, and the man on foot.
+    dis: Option<Time>,
+    hold_try: Time,
+    relayed: bool,
+    back_to: Option<V2>,
+    remount: bool,
+    foot: Foot,
 }
+
+/// The open-order soldier a dismounted man becomes (the army's foot doctrine); not cloned with
+/// the rider's drill state (a clone starts on foot afresh).
+#[derive(Default)]
+struct Foot(Option<Box<crate::Soldier>>);
+impl Clone for Foot { fn clone(&self) -> Foot { Foot(None) } }
+impl std::fmt::Debug for Foot { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "Foot({})", self.0.is_some()) } }
 
 /// A man counted by a post's leader: first seen where and when, last seen where and when.
 #[derive(Clone, Debug)]
@@ -237,7 +306,8 @@ impl Rider {
             Some(Task::Defend { pos, facing }) => (pos, facing, Some(0.0)),
             _ => (p - off.rotate(obs.me.facing), obs.me.facing, Some(0.0)),
         };
-        Rider { anchor0, facing, s: 0.0, speed: 0.0, goal, phase: Phase::Formed, pending: vec![], gait: Gait::Halt, assault, charges: 0, last_t: obs.t, pistol_aimed: None, rng_ctr: 0, reason: "", watch: None }
+        Rider { anchor0, facing, s: 0.0, speed: 0.0, goal, phase: Phase::Formed, pending: vec![], gait: Gait::Halt, assault, charges: 0, last_t: obs.t, pistol_aimed: None, rng_ctr: 0, reason: "", watch: None,
+            places: vec![], conf: None, conf_v: 0.0, dis: None, hold_try: -1e9, relayed: false, back_to: None, remount: false, foot: Foot(None) }
     }
 
     fn draw(&mut self, obs: &Observation) -> f64 {
@@ -265,6 +335,15 @@ impl Rider {
     /// Act on a word: the frame takes the gait, halts, or goes back to rally.
     fn on_word(&mut self, w: u8, d: &Drill, obs: &Observation) {
         let ws = d.words;
+        if d.dismount.as_ref().is_some_and(|dm| dm.word == w) && on(&CAV_DISMOUNT) {
+            // Halt: every man gets off where the line stands (`dismounting`).
+            self.dis.get_or_insert(obs.t);
+            self.speed = 0.0;
+            self.goal = Some(self.s);
+            self.gait = Gait::Halt;
+            self.phase = Phase::Formed;
+            return;
+        }
         if w == ws.walk || w == ws.trot || w == ws.gallop {
             let g = if w == ws.walk { Gait::Walk } else if w == ws.trot { Gait::Trot } else { Gait::Gallop };
             self.gait = g;
@@ -305,6 +384,15 @@ impl Rider {
         let near = Self::front(obs, a, self.facing).map(|x| x.1).fold(f64::INFINITY, f64::min);
         let ws = d.words;
         let word = |w: u8, why: &'static str, this: &mut Self, acts: &mut Vec<Act>| { acts.push(Self::say(w, obs)); this.on_word(w, d, obs); this.reason = why; };
+        // Mounted riflemen (docs/22 §10.3): dismount within `at_m` of the enemy in front (or of
+        // the objective when he sees none), before contact or in the charge.
+        if let Some(dm) = d.dismount.as_ref().filter(|_| on(&CAV_DISMOUNT)) {
+            let to_goal = self.goal.map_or(f64::INFINITY, |g| g - self.s);
+            let reach = if matches!(self.phase, Phase::Charge { .. }) { near } else { near.min(to_goal) };
+            if self.dis.is_none() && self.assault && m.mounted && reach <= dm.at_m && !matches!(self.phase, Phase::Rally { .. }) {
+                return word(dm.word, "dismount!", self, acts);
+            }
+        }
         match self.phase {
             Phase::Formed => {
                 // Only an advancing squadron (a goal ahead) takes up the pace.
@@ -359,10 +447,15 @@ impl Rider {
     }
 
     /// One step of a man on a horse (or of a horseman whose horse is down).
-    pub fn step(&mut self, doc: &DoctrineParams, role: Billet, off: V2, obs: &Observation) -> Vec<Act> {
+    pub fn step(&mut self, doc: &Arc<DoctrineParams>, role: Billet, off: V2, obs: &Observation) -> Vec<Act> {
         let me = obs.me;
         let Some(d) = doc.cavalry.as_ref() else { return vec![] };
         let Some(m) = me.mount else { return vec![] };
+        // Got off to fight on foot: the army's foot doctrine, until the word to mount.
+        if let Some(dm) = d.dismount.as_ref().filter(|_| on(&CAV_DISMOUNT)) {
+            if m.dismounted { return self.on_foot(dm, doc, role, obs) }
+            if m.mounted && self.remount { self.remount = false; self.dis = None; self.back_to = None; self.relayed = false; self.foot = Foot(None); }
+        }
         let mut acts = vec![];
         self.reason = "";
         let dt = (obs.t - self.last_t).max(0.0);
@@ -378,6 +471,8 @@ impl Rider {
         }
         let due: Vec<u8> = { let t = obs.t; let (dd, keep): (Vec<_>, Vec<_>) = self.pending.iter().partition(|x| x.1 <= t); self.pending = keep; dd.into_iter().map(|x| x.0).collect() };
         for w in due { self.on_word(w, d, obs); }
+        // The pace and the line read from the guide he sees (docs/22 §10.1).
+        if on(&CAV_CONFORM) && m.mounted && self.dis.is_none() { self.conform(d, role, obs, dt); }
         // The frame advances at the ordered gait to its goal.
         if self.speed > 0.0 {
             self.s += self.speed * dt;
@@ -408,6 +503,8 @@ impl Rider {
         if let Some(v) = d.vedette.as_ref().filter(|_| !self.assault && obs.billet.subordinates.is_empty()) {
             self.outpost(v, obs, &mut acts);
         }
+        // The word to dismount given: off the horses, the holders take them back (docs/22 §10.3).
+        if let Some(dm) = d.dismount.as_ref().filter(|_| on(&CAV_DISMOUNT) && self.dis.is_some()) { return self.dismounting(dm, role, obs) }
         let leads = obs.billet.is_leader && matches!(role, Billet::PlatoonLeader | Billet::PlatoonSergeant);
         self.incline(d, obs, dt);
         if leads { self.command(d, obs, &mut acts); }
@@ -467,6 +564,111 @@ impl Rider {
         }
         if gap <= 0.5 && rb_core::geom::angle_diff(me.facing, self.facing).abs() > 0.2 { acts.push(Act::Face(self.facing)); }
         if self.reason.is_empty() { self.reason = if self.speed > 0.0 { "rides in his place" } else { "stands in his place" }; }
+        acts
+    }
+
+    /// Conforming (docs/22 §10.1, `CAV_CONFORM`): mounted troops keep their pace and line by the
+    /// leader in front of them, not by the word alone (the regulations of docs/22 §10.0: the squadron
+    /// leader leads, the men conform to him and to the directing troop; the trumpet and the word
+    /// for what sight cannot say). A man who sees his guide (the squadron's leader; a trooper not
+    /// seeing him, the nearest of his troop officers and sergeants he sees) sets his reckoning of
+    /// the frame by where the guide is in it, and its pace by how fast the guide goes; a guide
+    /// going faster than half-way from the gallop to the charge is the charge, and the man takes it
+    /// as if he had heard it. Before contact only, as the incline; the leader conforms to no one.
+    fn conform(&mut self, d: &Drill, role: Billet, obs: &Observation, dt: f64) {
+        let Some(m) = obs.me.mount else { return };
+        if dt <= 0.0 { return }
+        match self.phase { Phase::Formed | Phase::Charge { contact: None, .. } => {}, _ => { self.conf = None; return } }
+        let roles = &obs.billet.member_roles;
+        let me = obs.me.id;
+        if roles.first().is_none_or(|x| x.0 == me) { return }
+        if self.places.len() != roles.len() { let r: Vec<Billet> = roles.iter().map(|x| x.1).collect(); self.places = d.places(&r); }
+        let seen = |who: PersonId| obs.belief.friends.iter().find(|f| f.who == who && obs.t - f.at <= 1.0 && f.status != FriendStatus::Down).map(|f| f.pos);
+        let trooper = matches!(role, Billet::Rifleman | Billet::Messenger);
+        let guide = seen(roles[0].0).map(|p| (0usize, p)).or_else(|| if !trooper { None } else {
+            roles.iter().enumerate().skip(1).filter(|(_, x)| x.0 != me && !matches!(x.1, Billet::Rifleman | Billet::Messenger))
+                .filter_map(|(k, x)| seen(x.0).map(|p| (k, p))).min_by(|a, b| a.1.dist(obs.me.pos).total_cmp(&b.1.dist(obs.me.pos)))
+        });
+        let Some((k, gp)) = guide else { self.conf = None; return };
+        let fwd = V2::from_angle(self.facing);
+        let sg = (gp - self.anchor0).dot(fwd) - self.places[k].x;
+        match self.conf {
+            Some((k0, t0, p0)) if k0 == k => {
+                let dtt = obs.t - t0;
+                if dtt < 0.3 { return }
+                let r = ((gp - p0).dot(fwd) / dtt).clamp(0.0, m.charge_m_s);
+                self.conf_v = 0.5 * self.conf_v + 0.5 * r;
+                self.conf = Some((k, obs.t, gp));
+            }
+            _ => { self.conf = Some((k, obs.t, gp)); return }
+        }
+        let v = if self.conf_v < 0.3 { 0.0 } else { self.conf_v };
+        self.s = sg;
+        if v > 0.0 { if let Some(g) = self.goal { if self.s > g - 1.0 { self.goal = Some(self.s + 2.0 * v + 1.0); } } }
+        if self.assault && matches!(self.phase, Phase::Formed) && v > 0.5 * (m.gallop_m_s + m.charge_m_s) {
+            self.on_word(d.words.charge, d, obs);
+        }
+        self.speed = v;
+        self.gait = if v <= 0.0 { Gait::Halt } else if v < 0.5 * (m.walk_m_s + m.trot_m_s) { Gait::Walk } else if v < 0.5 * (m.trot_m_s + m.gallop_m_s) { Gait::Trot } else { Gait::Gallop };
+        if self.reason.is_empty() { self.reason = "conforms to his guide"; }
+    }
+
+    /// After the word to dismount (docs/22 §10.3): a man pulls up and gets off; the holder of each
+    /// section (by roll order) stays in the saddle, takes the horses of the others as they get off
+    /// (for up to 30 s), then leads them `led_back_m` back from where he stood and holds them there.
+    fn dismounting(&mut self, dm: &Dismount, role: Billet, obs: &Observation) -> Vec<Act> {
+        let me = obs.me;
+        let Some(m) = me.mount else { return vec![] };
+        // The troop officers and sergeants pass the word on to their men (CDR16 par. 995: on a
+        // call the chiefs of subdivisions give the command orally or by signal).
+        if !self.relayed && !obs.billet.is_leader && !matches!(role, Billet::Rifleman | Billet::Messenger) && m.mounted && me.speaking_until.is_none_or(|u| u <= obs.t) {
+            self.relayed = true;
+            return vec![Self::say(dm.word, obs)];
+        }
+        let roles = &obs.billet.member_roles;
+        let troopers: Vec<PersonId> = roles.iter().filter(|x| x.1 == Billet::Rifleman).map(|x| x.0).collect();
+        let k = if role == Billet::Rifleman { troopers.iter().position(|p| *p == me.id) } else { None };
+        let holder = k.filter(|k| *k as u32 % dm.hold_every == dm.holder);
+        let Some(k) = holder else {
+            if !m.mounted { return vec![] }
+            if m.speed > 1.0 || me.moving_to.is_some() { self.reason = "dismount: pulls up"; return vec![Act::Stop] }
+            if !matches!(me.busy, Busy::Free) { return vec![] }
+            self.reason = "dismounts";
+            return vec![Act::Dismount];
+        };
+        let at = self.dis.unwrap_or(obs.t);
+        let g = k / dm.hold_every as usize;
+        let mates: Vec<PersonId> = troopers.iter().enumerate().filter(|(j, p)| j / dm.hold_every as usize == g && **p != me.id).map(|x| *x.1).collect();
+        if obs.t - at < 30.0 && (m.leading as usize) < mates.len() {
+            self.reason = "horse-holder: takes the horses";
+            if obs.t - self.hold_try >= 1.0 { self.hold_try = obs.t; let mut v = vec![Act::Stop]; v.extend(mates.iter().map(|p| Act::Horse(HorseAct::Hold(*p)))); return v }
+            return if me.moving_to.is_some() { vec![Act::Stop] } else { vec![] };
+        }
+        let back = *self.back_to.get_or_insert(me.pos - V2::from_angle(self.facing) * dm.led_back_m);
+        if me.pos.dist(back) > 3.0 { self.reason = "horse-holder: leads the horses back"; return vec![Act::March { to: back, speed: m.trot_m_s }] }
+        self.reason = "horse-holder: holds the led horses";
+        if me.moving_to.is_some() { vec![Act::Stop] } else if angle_off(me.facing, self.facing) > 0.3 { vec![Act::Face(self.facing)] } else { vec![] }
+    }
+
+    /// A man got off to fight on foot (docs/22 §10.3): the army's foot doctrine fights him; on the
+    /// word to mount he goes back to his horse and gets on.
+    fn on_foot(&mut self, dm: &Dismount, doc: &Arc<DoctrineParams>, role: Billet, obs: &Observation) -> Vec<Act> {
+        let me = obs.me;
+        let Some(m) = me.mount else { return vec![] };
+        for r in obs.inbox {
+            if matches!(r.understood, Content::Code(c) if c == dm.mount_word) && r.msg.sender_side == me.side && r.msg.sender != me.id { self.remount = true; }
+        }
+        if self.remount && me.nerve != NerveState::Broken {
+            if me.pos.dist(m.horse_at) <= 1.8 {
+                self.reason = "mounts";
+                return if matches!(me.busy, Busy::Free) { vec![Act::Horse(HorseAct::Mount)] } else { vec![] };
+            }
+            self.reason = "back to his horse";
+            return vec![Act::Move { to: m.horse_at, pace: Pace::Rush }];
+        }
+        let soldier = self.foot.0.get_or_insert_with(|| Box::new(crate::Soldier::new(role, doc.clone())));
+        let acts = soldier.step(obs);
+        self.reason = "fights on foot";
         acts
     }
 
@@ -645,6 +847,9 @@ impl Rider {
 
     /// Unit formation state for the replay.
     pub fn state(&self) -> &'static str {
+        if self.dis.is_some() { return "dismounted" }
         match self.phase { Phase::Charge { .. } => "charge", Phase::Rally { .. } => "rally", Phase::Formed => match self.gait { Gait::Halt => "halted", Gait::Walk => "walk", Gait::Trot => "trot", _ => "gallop" } }
     }
 }
+
+fn angle_off(a: f64, b: f64) -> f64 { rb_core::geom::angle_diff(a, b).abs() }

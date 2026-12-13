@@ -13,7 +13,8 @@ use super::Sim;
 use rb_core::body::{Mechanism, Region};
 use rb_core::data::{Grade, Param};
 use rb_core::events::Event;
-use rb_core::mount::{Gait, Horse, HorseStrike, MountView};
+use rb_core::control::Act;
+use rb_core::mount::{Gait, Horse, HorseAct, HorseStrike, MountView};
 use rb_core::person::{Pace, Posture};
 use rb_core::ports::{Hit, Stimulus};
 use rb_core::rng::{tag, Rng};
@@ -60,6 +61,17 @@ pub const BODY_FAIL_P: Param = p(0.25, "1", Grade::D, "barrel and quarters: down
 pub const LEG_LAME_P: Param = p(0.6, "1", Grade::D, "a ball low in the body or legs lames; estimate");
 pub const LEG_FALL_P: Param = p(0.5, "1", Grade::D, "a horse lamed at the canter or gallop falls; estimate");
 
+/// Dismounted action (docs/22 §10, docs/22 §10.0): a man gets off his horse only at the halt or a
+/// walk, and getting off or on takes him DISMOUNT_S / MOUNT_S; a horse-holder takes a dismounted
+/// man's horse within HOLD_REACH_M, at most HOLD_MAX besides his own, and leading them he goes no
+/// faster than LED_MAX (a share of the trot).
+pub const DISMOUNT_MAX_M_S: Param = p(1.5, "m/s", Grade::D, "a man gets off a horse at the halt or a slow walk (estimate; the drills dismount from the halt)");
+pub const DISMOUNT_S: Param = p(4.0, "s", Grade::C, "US 1st Cavalry Brigade standard 1914-16: fire opened under 3 s and general fire under 10 s after the command to dismount, the horses off the ground in 12 s (Parker, The Mounted Rifleman 1916, pp. 43, 47, 79, B); a trained man's own part a few seconds, docs/22 §10.0");
+pub const MOUNT_S: Param = p(5.0, "s", Grade::D, "to sling the rifle and get up into the saddle (estimate)");
+pub const HOLD_REACH_M: Param = p(4.0, "m", Grade::D, "a holder takes the reins of a horse beside his own (a file's interval and a horse's length; estimate)");
+pub const HOLD_MAX: Param = p(3.0, "horses", Grade::A, "one man in four holds the horses: 'all except the Nos. 3 dismount ... hand them to the No. 3' (Yeomanry and Mounted Rifle Training 1912 s. 108, pp. 112-114); US: 'a single horse holder to each four' (Cavalry Drill Regulations 1916 pars. 421-431); docs/22 §10.0");
+pub const LED_MAX: Param = p(1.0, "1", Grade::D, "a holder leading three horses goes no faster than the trot (estimate)");
+
 /// Metabolic rate of a horse going at `v` with its load, W: (horse + load) (a + b v + c v²).
 /// The gait a horse takes for a man's pace (walk; quick: trot; rush: gallop), m/s: the speed
 /// a rider asks of it, before its own limits (`Horse::max_speed`). One law for both fidelity
@@ -90,6 +102,8 @@ pub fn mount_view(w: &World, id: PersonId) -> Option<MountView> {
         walk_m_s: h.ty.walk_m_s, trot_m_s: h.ty.trot_m_s, gallop_m_s: h.ty.gallop_m_s, charge_m_s: h.ty.charge_m_s,
         reach_m: b.map_or(0.0, |b| b.strike.reach_m.v()), lance: b.is_some_and(|b| b.lance),
         trapped: w.t < r.trapped_until, refusing: w.t - h.refused_at < 3.0,
+        dismounted: !r.mounted && h.left && h.alive && !h.down, leading: h.leading,
+        horse_at: if r.mounted && !h.down { w.persons[id.0 as usize].pos } else { h.pos },
     })
 }
 
@@ -111,7 +125,8 @@ impl Sim {
             None => pace_speed(h, pace),
         };
         let going = self.w.terrain.foot_going(pos).clamp(0.3, 1.0);
-        let cap = h.max_speed() * slope_f * going;
+        let mut cap = h.max_speed() * slope_f * going;
+        if h.leading > 0 { cap = cap.min(LED_MAX.v() * h.ty.trot_m_s); }
         let prev = h.speed;
         // The rider sits over the middle of the horse (the target box is centred on him): its
         // chest is half its length ahead of him.
@@ -240,6 +255,65 @@ impl Sim {
         self.w.log.push(Event::Note { t: self.w.t, who: Some(victim), text: format!("horse: colour of {name} taken") });
     }
 
+    /// Acts with horses (docs/22 §10): `Act::Dismount` in the saddle (not aboard a vehicle) and
+    /// `Act::Horse`. Returns true if the act was handled here.
+    pub(super) fn horse_act(&mut self, who: PersonId, act: &Act) -> bool {
+        let i = who.0 as usize;
+        let t = self.w.t;
+        match *act {
+            Act::Dismount => {
+                if self.w.aboard.get(i).copied().flatten().is_some() { return false }
+                let Some(r) = self.w.mounted(who) else { return false };
+                if r.horse.speed > DISMOUNT_MAX_M_S.v() { self.refuse(who, "horse not at the halt"); return true }
+                if !self.free(who) { self.refuse(who, "busy"); return true }
+                let pos = self.w.persons[i].pos;
+                let r = self.w.riders[i].as_mut().expect("rider");
+                r.mounted = false;
+                r.horse.left = true;
+                r.horse.speed = 0.0;
+                r.horse.pos = pos;
+                let pm = self.w.person_mut(who);
+                pm.busy = rb_core::person::Busy::ChangingPosture { until: t + DISMOUNT_S.v() };
+                pm.move_to = None; pm.vel = V2::ZERO; pm.posture = Posture::Standing;
+                self.loose_dirty = true;
+                self.w.log.push(Event::Note { t, who: Some(who), text: "horse: dismounts to fight on foot".into() });
+                true
+            }
+            Act::Horse(HorseAct::Hold(of)) => {
+                let j = of.0 as usize;
+                let Some(me) = self.w.mounted(who) else { self.refuse(who, "not in the saddle"); return true };
+                if me.horse.leading as f64 >= HOLD_MAX.v() { self.refuse(who, "holds as many as he can"); return true }
+                let at = self.w.persons[i].pos;
+                let ok = self.w.riders.get(j).and_then(|r| r.as_ref()).is_some_and(|r| !r.mounted && r.horse.left && r.horse.alive && !r.horse.down && r.horse.led_by.is_none() && r.horse.pos.dist_le(at, HOLD_REACH_M.v()));
+                if !ok || j == i { self.refuse(who, "no horse to hold within reach"); return true }
+                self.w.riders[j].as_mut().expect("rider").horse.led_by = Some(who);
+                self.w.riders[i].as_mut().expect("rider").horse.leading += 1;
+                true
+            }
+            Act::Horse(HorseAct::Mount) => {
+                let Some(r) = self.w.rider(who) else { self.refuse(who, "no horse"); return true };
+                let (h, holder) = (&r.horse, r.horse.led_by);
+                let at_hand = !r.mounted && h.alive && !h.down && h.pos.dist_le(self.w.persons[i].pos, 2.0);
+                if !at_hand { self.refuse(who, "his horse not at hand"); return true }
+                if !self.free(who) { self.refuse(who, "busy"); return true }
+                let r = self.w.riders[i].as_mut().expect("rider");
+                r.mounted = true;
+                r.horse.left = false;
+                r.horse.led_by = None;
+                if let Some(hd) = holder { if let Some(hr) = self.w.riders[hd.0 as usize].as_mut() { hr.horse.leading = hr.horse.leading.saturating_sub(1); } }
+                let hpos = self.w.riders[i].as_ref().expect("rider").horse.pos;
+                let pm = self.w.person_mut(who);
+                pm.pos = hpos;
+                pm.busy = rb_core::person::Busy::ChangingPosture { until: t + MOUNT_S.v() };
+                pm.move_to = None; pm.vel = V2::ZERO; pm.posture = Posture::Standing;
+                self.loose_dirty = true;
+                self.w.log.push(Event::Note { t, who: Some(who), text: "horse: mounts".into() });
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Once a tick: each horse under its rider takes his place and speed; its energy, W' and
     /// endurance are booked; a rider who is down falls off; a horse whose wounds bring it down
     /// falls now.
@@ -259,7 +333,17 @@ impl Sim {
                     r.horse.speed = v;
                     if v > 0.1 { r.horse.heading = p.vel.angle(); }
                     if p.is_casualty() || !p.can_act() { r.mounted = false; r.horse.speed = 0.0; off.push(i); }
-                } else if !r.horse.down { r.horse.speed = 0.0; }
+                } else if !r.horse.down {
+                    // Led by a holder in the saddle: at his side, at his pace; else it stands.
+                    match r.horse.led_by.map(|h| &persons[h.0 as usize]) {
+                        Some(hp) if hp.can_act() && !hp.is_casualty() => {
+                            r.horse.pos = hp.pos - V2::from_angle(hp.facing).perp() * 1.0;
+                            r.horse.speed = hp.vel.len();
+                            if r.horse.speed > 0.1 { r.horse.heading = hp.vel.angle(); }
+                        }
+                        _ => { r.horse.speed = 0.0; }
+                    }
+                }
                 let v = r.horse.speed;
                 book_horse(&mut r.horse, v, dt);
                 if r.horse.alive && !r.horse.down && r.horse.fails_at.is_some_and(|f| t >= f) { falls.push((i, true)); }

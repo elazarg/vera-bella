@@ -104,6 +104,12 @@ pub struct Horse {
     pub refused_at: Time,
     /// Where it is: under its rider, or where it fell or was left, m.
     pub pos: crate::V2,
+    /// Its rider got off it by choice to fight on foot (docs/22 §10, `Act::Dismount`): it stands,
+    /// or is led by `led_by`, a horse-holder in the saddle (`Act::HoldHorse`). The holder's own
+    /// horse counts the horses he leads in `leading`.
+    pub left: bool,
+    pub led_by: Option<crate::PersonId>,
+    pub leading: u8,
 }
 
 impl Horse {
@@ -111,7 +117,7 @@ impl Horse {
         let mut physio = Physio::new(ty.mass_kg);
         physio.vo2max = ty.vo2max;
         physio.w_prime_kj = ty.w_prime_kj;
-        Horse { ty, physio, load_kg, alive: true, down: false, lame: false, blown: false, fails_at: None, wounds: 0, speed: 0.0, heading: 0.0, refused_at: -1e9, pos: crate::V2::ZERO }
+        Horse { ty, physio, load_kg, alive: true, down: false, lame: false, blown: false, fails_at: None, wounds: 0, speed: 0.0, heading: 0.0, refused_at: -1e9, pos: crate::V2::ZERO, left: false, led_by: None, leading: 0 }
     }
     pub fn gait(&self) -> Gait { Gait::of(self.speed, &self.ty) }
     pub fn state(&self) -> HorseState {
@@ -126,6 +132,17 @@ impl Horse {
         let e = ((self.physio.endurance - 0.5) / 0.5).clamp(0.0, 1.0);
         top * (1.0 - 0.4 * self.physio.fatigue) * (1.0 - 0.4 * e)
     }
+}
+
+/// What a mounted rifleman does with horses (docs/22 §10; `Act::Horse`). Getting off his own horse
+/// to fight on foot is `Act::Dismount` (the vehicle act: a man leaves what carries him).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HorseAct {
+    /// A horse-holder in the saddle takes the horse of the dismounted man `PersonId` (within
+    /// reach of it) to lead with his own.
+    Hold(crate::PersonId),
+    /// Get back on his own horse (within reach of it; a holder lets it go).
+    Mount,
 }
 
 /// A mounted man: his horse, whether he is on it, his blade, and how he came off it.
@@ -162,6 +179,12 @@ pub struct MountView {
     pub trapped: bool,
     /// The horse refused to go on into a line of men within the last 3 s.
     pub refusing: bool,
+    /// He got off to fight on foot and his horse is alive and up (standing or led): not unhorsed.
+    pub dismounted: bool,
+    /// Horses he leads as a horse-holder (docs/22 §10).
+    pub leading: u8,
+    /// Where his own horse is (under him, standing, led or fallen), m.
+    pub horse_at: crate::V2,
 }
 
 /// How far the saddle lifts a mounted man's body above where it would stand, m: his seat is

@@ -283,8 +283,11 @@ pub enum Act {
     Strike { at: ContactKey },
     /// Climb into a vehicle's seat (within reach of it).
     Board { platform: crate::platform::PlatformId, slot: u8 },
-    /// Get out of the vehicle he is in (busy for his slot's exit time).
+    /// Get out of the vehicle he is in (busy for his slot's exit time); in the saddle of a horse
+    /// at the halt or walk, get off it to fight on foot (rb-sim kernel `cavalry`, docs/22 §10).
     Dismount,
+    /// A horse-holder takes a dismounted man's horse; a man gets back on his own (docs/22 §10).
+    Horse(crate::mount::HorseAct),
     /// Open (true) or close his hatch.
     Hatch(bool),
     /// Drive the vehicle he is in to `to` at up to `speed` m/s (0: the cross-country speed);
@@ -319,7 +322,7 @@ impl Act {
             Act::ClearStoppage => "clear stoppage", Act::ThrowGrenade { .. } => "grenade", Act::ThrowSmoke { .. } => "smoke",
             Act::Say { .. } => "say", Act::Interrupt => "interrupt", Act::Treat(_) => "treat", Act::Surrender => "surrender",
             Act::Carry(_) => "carry", Act::TakeRounds { .. } => "take rounds", Act::GiveRounds { .. } => "give rounds",
-            Act::March { .. } => "march", Act::Strike { .. } => "strike",
+            Act::March { .. } => "march", Act::Strike { .. } => "strike", Act::Horse(_) => "horse",
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
             Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",
             Act::Ranks(_) => "ranks", Act::Emplace(_) => "emplace", Act::Square(_) => "square", Act::Engineer(_) => "engineer",

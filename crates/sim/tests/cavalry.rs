@@ -128,3 +128,53 @@ fn a_mounted_man_is_a_higher_target_and_sees_farther() {
     assert!(rb_core::mount::horse_top_m(&t) > 1.6);
     let _ = PersonId(0);
 }
+
+/// A scripted man: at each listed time (s) the acts given, nothing in between.
+struct Script(Vec<(f64, Vec<Act>)>);
+impl Controller for Script {
+    fn kind(&self) -> &'static str { "script" }
+    fn reason(&self) -> &str { "script" }
+    fn step(&mut self, obs: &Observation) -> Vec<Act> {
+        match self.0.first() { Some((t, _)) if obs.t >= *t => self.0.remove(0).1, _ => vec![] }
+    }
+}
+
+/// Dismounted action (docs/22 §10.3): a man at the halt gets off his horse; a holder in the
+/// saddle beside him takes it and leads it away at his side; the man walks to it and gets on.
+#[test]
+fn a_dismounted_mans_horse_is_held_led_and_mounted_again() {
+    use rb_core::mount::HorseAct;
+    let terrain = Terrain::flat(200.0, 200.0, 4.0);
+    let mut w = empty_world(1, terrain, rb_sim::pack::catalogue());
+    let q = Quality::TRAINED;
+    let (a, b);
+    {
+        let mut bb = Builder::new(&mut w);
+        let u = bb.unit("Section", Side(0), Echelon::Squad, None, Default::default(), q);
+        a = bb.person(u, Billet::Rifleman, "M1 rifle", 88, 0, V2::new(100.0, 100.0), 0.0, q);
+        b = bb.person(u, Billet::Rifleman, "M1 rifle", 88, 0, V2::new(100.0, 102.0), 0.0, q);
+    }
+    w.riders.resize(w.persons.len(), None);
+    for id in [a, b] {
+        let mut horse = Horse::new(heavy(), 130.0);
+        horse.pos = w.persons[id.0 as usize].pos;
+        w.riders[id.0 as usize] = Some(Rider { horse, mounted: true, blade: None, trapped_until: -1e9, fell_at: None });
+    }
+    let ctrls = rb_sim::default_controllers(&w);
+    let mut sim = Sim::new(w, rb_sim::default_models(), ctrls);
+    sim.policy.enabled = false;
+    sim.seat(a, Box::new(Script(vec![(1.0, vec![Act::Dismount]), (40.0, vec![Act::Move { to: V2::new(80.0, 102.0), pace: rb_core::person::Pace::Quick }]), (60.0, vec![Act::Horse(HorseAct::Mount)])])));
+    sim.seat(b, Box::new(Script(vec![(6.0, vec![Act::Horse(HorseAct::Hold(a))]), (15.0, vec![Act::March { to: V2::new(80.0, 102.0), speed: 3.0 }])])));
+    while sim.w.t < 14.0 { sim.step(); }
+    let ra = sim.w.rider(a).unwrap();
+    assert!(!ra.mounted && ra.horse.left && ra.horse.led_by == Some(b), "dismounted and his horse held: mounted {} left {} led_by {:?}; refused {:?}", ra.mounted, ra.horse.left, ra.horse.led_by, sim.stats.refused_by);
+    assert_eq!(sim.w.rider(b).unwrap().horse.leading, 1);
+    assert!(sim.w.mounted(a).is_none() && sim.w.mounted(b).is_some());
+    while sim.w.t < 39.0 { sim.step(); }
+    let (ha, pb) = (sim.w.rider(a).unwrap().horse.pos, sim.w.persons[b.0 as usize].pos);
+    assert!(ha.dist(pb) < 2.0 && pb.x < 85.0, "the led horse goes with its holder: horse {ha:?}, holder {pb:?}");
+    while sim.w.t < 70.0 { sim.step(); }
+    let ra = sim.w.rider(a).unwrap();
+    assert!(ra.mounted && !ra.horse.left && ra.horse.led_by.is_none(), "back in the saddle");
+    assert_eq!(sim.w.rider(b).unwrap().horse.leading, 0);
+}

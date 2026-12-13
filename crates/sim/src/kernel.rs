@@ -822,6 +822,8 @@ impl Sim {
     }
 
     fn apply_inner(&mut self, who: PersonId, act: Act) {
+        // A man with a horse getting off it, holding horses, getting on again (docs/22 §10).
+        if !self.w.riders.is_empty() && self.horse_act(who, &act) { return }
         if !self.w.platforms.is_empty() {
             if !self.w.person(who).can_act() { return self.refuse(who, "cannot act") }
             if self.platform_act(who, &act) { return }
@@ -967,6 +969,7 @@ impl Sim {
             Act::March { to, speed } => self.march(who, to, speed),
             Act::Strike { at } => self.strike(who, at),
             Act::Board { .. } | Act::Dismount | Act::Hatch(_) | Act::Drive { .. } | Act::Traverse(_) | Act::FireMount { .. } | Act::Emplace(_) => self.refuse(who, "no vehicle"),
+            Act::Horse(_) => self.refuse(who, "no horse"),
             Act::Ranks(fall_in) => { self.w.person_mut(who).nerve.out_of_ranks = !fall_in; }
             Act::Square(on) => {
                 let p = self.w.person_mut(who);
