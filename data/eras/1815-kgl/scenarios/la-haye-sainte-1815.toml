@@ -1,0 +1,294 @@
+# la-haye-sainte-1815: the farm of La Haye Sainte, Waterloo, 18 June 1815: the 2nd Light Battalion
+# KGL (Major G. Baring) against the first French assault of d'Erlon's corps (docs/58; dossier
+# docs/43 §16).
+#
+# What and when: the dossier's slice is t0 = the first assault (~13:30) to the order to leave the
+# yard (~18:00-18:30), four assaults in about five hours. It is far too dear for this model (docs/58
+# §6: the cost measured on 60 s before any long run): the slice run here is CUT, said before any
+# long run (docs/58 §2), to the first assault only, its first GALLERY limit_s seconds: one brigade in two
+# columns, "one of which attacked the buildings, and the other threw itself in mass into the
+# orchard" ([BEA] p. 454), against the battalion as Baker posted it, "three companies in the
+# orchard, two in the buildings, and one in the garden" ([BEA] p. 453). Plausibility, not
+# re-enactment (docs/12 §1): no scripted result; the record's outcome of the first assault: the
+# orchard lost, the KGL fall back on the barn, the buildings held ([BEA] pp. 454-455).
+#
+# Sources (docs/43 §16.2): [BEA] Beamish II (1837) App. XXI (Baring, A in translation) and
+# narrative (B); [SIB] Siborne 1848 pp. 206-208 (the farm; B, he lived there six months); [WL]
+# Waterloo Letters No. 179 (Graeme 1842, D); [SCH] Schwertfeger 1907 (B); [OSM] OpenStreetMap ways
+# 105616615 (the farm), 105616622 (the road wall), read by B5's sub-agent. Held back to test: every
+# band of the pack's validation.toml (docs/43 §16.9, all held out).
+#
+# Ground: flat (height 0, grade D). The farm "lies in a hollow; a small rise in front of the
+# orchard hid the enemy's approach" ([BEA] p. 454), but no 1815 elevation exists and today's ground
+# is not 1815's: the earth of the Butte du Lion (1823-26) was cut from the ridge around the
+# crossroads, 300-600 m from the farm, and the chaussée (N5) has been widened and cut. SRTM (30 m)
+# would carry those changes and the modern roofs; it was not fetched (docs/58 §1). Frame: x east, y
+# north, flat-earth from 50.6741 N, 4.4090 E (x = (lon - 4.4090) x 70,550 m, y = (lat - 50.6741) x
+# 111,200 m); the dossier's points (docs/43 §16.3) put the farm's quadrangle at x 181-230, y 400-465
+# (OSM way 105616615: 64 x 50 m), the orchard (1815, estimated) at x 155-226, y 178-400 ("about 240
+# yards long and 80 wide", [SIB] p. 207), the kitchen-garden at y 465-511, the chaussée at x ~237.
+#
+# The farm as the format can say it ([SIB] pp. 207-208): north, the dwelling-house and stables;
+# west, stables and cow-houses; south, "principally a large barn"; east, a brick wall along the
+# chaussée. Openings: the large gate on the road (closed: a timber leaf, no door, as the format has
+# no gate that can be shut and broken); the doorway by the house onto the road (a door); the gate
+# at the south end of the western stables (closed, timber); the barn's west door, "broken up ... for
+# fire-wood" the evening before ([SIB] p. 208; [BEA] p. 453: "broken and burned by the troops"): an
+# open doorway 3 m wide (D) with nothing in it; the passage through the house from the yard to the
+# garden ([SIB] p. 208): a door in each face of the house. Loopholes: disputed (docs/43 §16.7 item
+# 6): Beamish p. 353 "some loop-holes were made in the wall, and a scaffolding placed behind",
+# Siborne p. 208 "Loop-holes were pierced through the walls"; Graeme ([WL] p. 407, 1842, D): "We had
+# no loopholes excepting three great apertures ... We had no scaffolding". Taken: Siborne and
+# Beamish (B, nearer the event) for the barn's south face and the western range's west face, one
+# loophole every 3 m (spacing D) of the format's default shape (sill 1.3, 0.3 x 0.2 m, docs/36 §10,
+# D); no scaffolding (no firing step: the format has none inside a building); the east road wall
+# 2.5 m (D) without loopholes (the dossier gives none on it). No windows on the outer faces (an
+# open window is a way in: the format's default rule gives one every 4 m); the yard faces keep the
+# rule's windows. Roofs tile (D; the format's default): they stop sight from above; nobody can climb
+# onto them (docs/58 §4).
+#
+# Abstracted (each D unless said): the cut slice (above); two French battalions of the base's 1808
+# establishment (~600 each, `bauduin_battalion`) for the brigade, whose strength is not reached (a
+# brigade of four battalions would be ~2,400, D): the record's density at the walls (a column a
+# face) kept, the depth halved; the French skirmishers come from the battalions' own light
+# companies; left out: the Lüneburg battalion and the cuirassiers that broke it and swept the
+# garden (they came late in the assault), the Household Cavalry's counter-charge, Corporal Wiese's
+# few men at the abatis (the abatis is drawn), the 1/95th in the sandpit and the 1st Light's two
+# companies to the right of the farm, every gun of both sides; the battalion's pioneers (sent to
+# Hougoumont) and tools (lost with the mule): absent as in the record ([BEA] p. 453).
+#
+# What to look for in the viewer: the three orchard companies at the south hedge open fire on the
+# French skirmish screen, then the columns; whether they hold or fall back on the barn (the record:
+# back on the barn); the barn's west doorway (no gate) and whether the French get in by it; the
+# men at the loopholes of the barn's south face (do they stand at the holes and fire?).
+#
+# Claims table and claim record: docs/58-la-haye-sainte-1815.md, frozen before the first run on
+# 2026-12-13.
+name = "la-haye-sainte-1815"
+order = 124
+status = "wip"
+title = "La Haye Sainte: the first assault"
+subtitle = "18 June 1815 · Waterloo · the 2nd Light Battalion KGL in the farm and its orchard"
+section = "history"
+summary = "La Haye Sainte, 18 Jun 1815 (docs/58, docs/43 §16): two French columns against the KGL's orchard and walled farm; Baker rifles counted round by round; a cut slice of the first assault"
+wind = [2, 0]                # m/s, map frame: not recorded (a wet night, a cloudy day); as Hougoumont, D
+# 13:30 local mean time at 4.41 E is 13:12 UTC (17.6 min of longitude); Siborne's "about half-past
+# one" (p. 248) taken as local time.
+sun = { lat = 50.678, lon = 4.412, date = "1815-06-18", time = "13:12", utc_offset_h = 0, north_deg = 0 }
+
+[gallery]
+limit_s = 900
+seeds = 1
+
+[map]
+size_m = [330, 560]
+cell_m = 4
+hedge = "trimmed"
+height = "0"
+
+[points]
+yard = [206, 432]
+orchard = [190, 290]
+barn_door = [181, 406]
+road_gate = [230, 418]
+
+# The orchard: apple trees, 1815 extent estimated from [SIB] p. 207 (D for the trees' height and
+# density: as Hougoumont's orchard).
+[[map.vegetation]]
+label = "orchard"
+where = "155 <= x && x < 226 && 178 <= y && y < 400"
+height_m = 5
+extinction = 0.05
+kind = "orchard"
+
+# The orchard's hedge ("with a hedge", [SIB] p. 207), south, west and along the road side.
+[[map.wall]]
+from = [155, 178]
+to = [226, 178]
+height_m = 2.0
+thickness_m = 1.0
+material = "hedge"
+
+[[map.wall]]
+from = [155, 178]
+to = [155, 400]
+height_m = 2.0
+thickness_m = 1.0
+material = "hedge"
+
+[[map.wall]]
+from = [226, 178]
+to = [226, 400]
+height_m = 2.0
+thickness_m = 1.0
+material = "hedge"
+
+# The barn (the south range): 49 x 12 m (D from the OSM outline), brick (D), 6 m to the eaves (D).
+# The west door broken up the evening before: an open doorway of 3 m (D). A door into the yard.
+[[map.building]]
+label = "barn (south range)"
+outline = [[181, 400], [230, 400], [230, 412], [181, 412]]
+height_m = 6
+thickness_m = 0.7
+material = "brick"
+roof = "tile"
+doors = [[181, 406], [206, 412]]
+openings = { door_w_m = 3.0, window_w_m = 0 }
+loopholes = [[184, 400], [187, 400], [190, 400], [193, 400], [196, 400], [199, 400], [202, 400], [205, 400], [208, 400], [211, 400], [214, 400], [217, 400], [220, 400], [223, 400], [226, 400]]
+
+# The western stables and cow-houses: 10 x 49 m (D), brick, 5 m (D); the gate at their south end
+# (between them and the barn) closed: no door there. A door into the yard.
+[[map.building]]
+label = "western stables and cow-houses"
+outline = [[181, 412], [191, 412], [191, 452], [181, 452]]
+height_m = 5
+thickness_m = 0.7
+material = "brick"
+roof = "tile"
+doors = [[191, 432]]
+openings = { window_w_m = 0 }
+loopholes = [[181, 415], [181, 418], [181, 421], [181, 424], [181, 427], [181, 430], [181, 433], [181, 436], [181, 439], [181, 442], [181, 445], [181, 448]]
+
+# The dwelling-house and stables (the north range): 49 x 13 m (D), brick, 7 m (D). The passage
+# through the house from the yard to the kitchen-garden ([SIB] p. 208): a door each side; the
+# doorway by the house onto the road ([SIB] p. 208): a door in the east face.
+[[map.building]]
+label = "dwelling-house and stables (north range)"
+outline = [[181, 452], [230, 452], [230, 465], [181, 465]]
+height_m = 7
+thickness_m = 0.7
+material = "brick"
+roof = "tile"
+doors = [[206, 452], [206, 465], [230, 458]]
+
+# The east wall along the chaussée, brick, 2.5 m (D: "a brick wall", [SIB] p. 207, no height), from
+# the barn to the house; the large gate in it (x 230, y 416-420), closed: drawn as a timber leaf of
+# the same height (the format cannot shut or break a gate).
+[[map.wall]]
+from = [230, 412]
+to = [230, 416]
+height_m = 2.5
+thickness_m = 0.5
+material = "brick"
+
+[[map.wall]]
+from = [230, 416]
+to = [230, 420]
+height_m = 2.5
+thickness_m = 0.15
+material = "timber"
+
+[[map.wall]]
+from = [230, 420]
+to = [230, 452]
+height_m = 2.5
+thickness_m = 0.5
+material = "brick"
+
+# The kitchen-garden north of the house: walled on the road side (OSM way 105616622 runs on to
+# y ~512), hedged elsewhere ([SIB] p. 207).
+[[map.wall]]
+from = [230, 465]
+to = [230, 511]
+height_m = 2.0
+thickness_m = 0.4
+material = "brick"
+
+[[map.wall]]
+from = [181, 465]
+to = [181, 511]
+height_m = 2.0
+thickness_m = 1.0
+material = "hedge"
+
+[[map.wall]]
+from = [181, 511]
+to = [230, 511]
+height_m = 2.0
+thickness_m = 1.0
+material = "hedge"
+
+# The abatis across the chaussée "in prolongation of the south wall" ([SIB] p. 208; made by the
+# 95th, [KIN] pp. 332-333): felled trees, ~1.5 m (D), across the road from the barn's corner.
+[[map.wall]]
+from = [230, 400]
+to = [244, 400]
+height_m = 1.5
+thickness_m = 2.0
+material = "timber"
+
+# Three companies at the orchard's south hedge, in line two deep, facing the French approach.
+[[force]]
+label = "2nd Light KGL, orchard (3 coys)"
+formed = "kgl_orchard"
+at = [190, 181]
+facing = "south"
+order = { task = "defend" }
+
+# One company at the barn's south wall, its front rank at the loopholes (the wall's inner face at
+# y 400.35; the rank 0.6 m inside it).
+[[force]]
+label = "2nd Light KGL, barn (1 coy)"
+formed = "kgl_barn"
+at = [205, 401]
+facing = "south"
+order = { task = "defend" }
+
+# One company in the western stables, facing west at its loopholes.
+[[force]]
+label = "2nd Light KGL, stables (1 coy)"
+formed = "kgl_stables"
+at = [182, 432]
+facing = "west"
+order = { task = "defend" }
+
+# One company in the kitchen-garden behind its west hedge.
+[[force]]
+label = "2nd Light KGL, garden (1 coy)"
+formed = "kgl_garden"
+at = [184, 488]
+facing = "west"
+order = { task = "defend" }
+
+# The first column, "threw itself in mass into the orchard" ([BEA] p. 454): a battalion in column of
+# divisions, its head 70 m short of the orchard hedge (behind the rise of [BEA] p. 454, D),
+# straight on through the orchard to the barn.
+[[force]]
+label = "Quiot's brigade, orchard column (a battalion)"
+formed = "bauduin_battalion"
+per_row = 2
+at = [190, 108]
+facing = "north"
+order = { task = "assault", to_y = 398 }
+
+# The second column, which "attacked the buildings" ([BEA] p. 454): up the chaussée's west side
+# past the orchard to the farm's road wall and the barn.
+[[force]]
+label = "Quiot's brigade, column on the buildings (a battalion)"
+formed = "bauduin_battalion"
+per_row = 2
+at = [250, 108]
+facing = "north"
+order = { task = "assault", to_y = 430 }
+
+# Ends: the French in the yard, or broken; at the slice's end the farm has held (docs/43 §16.9 band 2).
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = "yard"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 18, at_least = 4 }
+
+[[outcome.end]]
+result = "defender_held"
+after_s = 900
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true

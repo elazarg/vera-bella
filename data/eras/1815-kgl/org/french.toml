@@ -1,0 +1,9 @@
+# Army record of side 1 (`french`). The formed bodies are the base's: `bauduin_battalion` (six
+# companies of ~100, the 1808 establishment, strength an estimate) stands for each battalion of the
+# first assault's brigade (Quiot's 54e and 55e Ligne per Charras 1857 p. 277, or "the left brigade
+# of Donzelot's division" per Siborne 1848 p. 255: disputed, docs/43 §16.7 item 10). Their
+# strengths are not reached (docs/43 §16.4).
+
+[army.french]
+name = "Armée du Nord, 1er corps (d'Erlon)"
+doctrine = "french"

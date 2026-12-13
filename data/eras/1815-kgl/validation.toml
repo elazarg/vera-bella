@@ -1,0 +1,90 @@
+# Validation bands of the 1815-kgl pack (docs/03 §4), read by `rb validate --pack DIR`: the 14
+# bands of docs/43 §16.9 (docs/panel/claims-next.toml, "La Haye Sainte"), every one held out,
+# written before the first full-length run (docs/58 §4, the claim record). Range, source and grade
+# as the dossier proposes them, never narrowed or moved to the model.
+#
+# The run is a CUT slice (docs/58 §2): the first assault only, 900 s from t0. Two bands are read
+# in it (1 and 2, the first assault's); the other twelve need the four assaults and the five hours
+# of the dossier's slice, or a metric that does not exist: each stays as a comment saying what is
+# missing. t0 = the run's start = the first French assault (~13:30).
+
+# Band 1. Read in the cut slice as: the share of runs in which no able KGL man is left in the
+# orchard (its rectangle, x 155-226, y 178-400) before the slice's end. The dossier's window is the
+# whole first assault (to ~t0 + 1 h); the cut slice's 900 s is shorter: a miss low may be the clock.
+[[band]]
+scenario = "la-haye-sainte-1815"
+metric = "event_share"
+event = "condition"
+side = "defender"
+area = [155, 178, 226, 400]
+state = "able"
+count_at_most = 0
+after = 30
+before = 900
+label = "orchard abandoned by the KGL during the first assault"
+lo = 0.7
+hi = 1.0
+source = "Beamish II (1837) App. XXI pp. 454-455 (Baring, tr. from HMJ 1831): \"we retired upon the barn\" p. 454; \"the orchard I did not again occupy\" p. 455"
+grade = "A"
+role = "held_out"
+
+# Band 2. Read as the scenario's outcome: the defender holds when no 4 French are within 18 m of the
+# yard's centre at the slice's end (900 s, not the end of the first assault, ~t0 + 1 h).
+[[band]]
+scenario = "la-haye-sainte-1815"
+metric = "defender_holds"
+label = "buildings still held by the KGL at the end of the first assault"
+lo = 0.6
+hi = 1.0
+source = "Beamish II p. 455 (Baring): \"the farm-house itself was still defended by lieutenants George Groeme and Carey, and ensign Frank\"; Siborne 1848 p. 256"
+grade = "A"
+role = "held_out"
+
+# Band 3 (not read: the cut slice holds one assault). event_count, French assaults on the farm
+# before it falls, 3-5, A, Beamish II App. XXI pp. 454-459. Missing besides the slice: an assault as
+# an event (a French advance to the walls separated by a withdrawal); the French doctrine has no
+# renewal of an assault after a repulse (docs/58 §7).
+
+# Band 4 (not read: the slice). event_time, t0 to the KGL order to leave the yard, 12600-19800 s, B,
+# Siborne 1848 pp. 248, 304; Schwertfeger 1907 I p. 620. Missing: an order to leave a post as an
+# event (the closest is I5/I6's `post_gives_up`, docs/53 §5 item 6).
+
+# Band 5 (not read: the slice; new metric). ammo_fraction_left, rifle rounds left over issued at the
+# end of the second assault, 0.30-0.50, A, Beamish II App. XXI p. 456; HMJ 1831 p. 78. Missing: a
+# metric reading the men's WeaponState (loaded + spare) at a time (docs/38 §13.3 has none).
+
+# Band 6 (not read: the slice; new metric). defender_rounds_left_per_man, mean rifle rounds a man
+# after the third assault, 2-6, A, Beamish II App. XXI p. 458; HMJ 1831 p. 80. Missing: as band 5.
+
+# Band 7 (not read; new metric). resupply_requests, requests for ammunition sent to the rear,
+# 4-6, A, Beamish II App. XXI pp. 456-459. Missing: a request carried to the rear by a runner (docs/53
+# §2 "not built"); the model's call (`Report::Ammo`) is shouted to the man's own unit only.
+
+# Band 8 (not read; new metric). barn_fires, fires set in the barn and put out, 1-3, A, Beamish II
+# App. XXI pp. 457, 459; Siborne 1848 pp. 293-294, 306. Missing: fire in a building (the format's
+# `RoofKind::burns` is data only, docs/36 §10), water carried to put it out.
+
+# Band 9 (not read: the second assault is outside the slice). event_count, French killed within ~5 m
+# of the west barn opening in the second assault, 10-30, A, Beamish II App. XXI p. 455. Readable at
+# full length with event = "casualty", side = "attacker", near = "barn_door", within_m = 5 and a
+# window on the second assault (which needs band 3's assault event).
+
+# Band 10 (not read: the farm is not entered in the record's first assault). event_share, runs in
+# which the first lasting French entry is by the west side or over the roofs, not the road gate,
+# 0.5-1.0, B, Siborne 1848 pp. xxii-xxiii, 306-307; Waterloo Letters No. 179 p. 407. Missing besides
+# the slice: men on roofs (the format's roofs cannot be climbed), a gate broken by an axe.
+
+# Band 11 (not read: the slice). side_count, 2nd Light NCOs and men killed+wounded+missing by the end
+# of the slice, share of 386, 0.25-0.50, B, Schwertfeger 1907 I pp. 630-631 (OCR row to be checked on
+# the page image). The cut slice's losses are a part of the day's: reported in docs/58 §5, no band.
+
+# Band 12 (not read; needs band 6's metric). event_time, from the garrison's mean falling to 4 rounds
+# or fewer a man to the order to leave, 900-5400 s, B, Beamish II App. XXI pp. 458-459.
+
+# Band 13 (not read; new metric). fire_rate_ratio, KGL shots a minute in the last assault over those
+# in the third, 0.1-0.6, C, Beamish II App. XXI p. 459. Readable at full length as two event_count
+# bands on event = "shot", side = "defender" with windows; the ratio itself is not a metric.
+
+# Band 14 (not read: the slice). share_at, 2nd Light NCOs and men still under Baring's command at the
+# end of the slice, share of 386, 0.08-0.40, C, Beamish II pp. 354-355, 462. Missing: "under command"
+# as a state (the nearest: able and not routed).

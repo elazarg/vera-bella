@@ -1,0 +1,8 @@
+# Doctrine of `french`: the napoleonic pack's `french` doctrine (parent), key by key with its grades
+# and sources. Nothing is stated for d'Erlon's corps: no source reached gives its drill apart from
+# the Règlement of 1791 that the parent reads (docs/43 §16.2: every French primary account is "not
+# reached").
+
+[doctrine.french]
+parent = "napoleonic:french"
+name = "French 1791 (Règlement), d'Erlon's corps 1815"

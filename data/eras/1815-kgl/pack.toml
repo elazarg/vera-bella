@@ -1,0 +1,42 @@
+# Era pack 1815-kgl: the 2nd Light Battalion of the King's German Legion at La Haye Sainte,
+# Waterloo, 18 June 1815, against the French of d'Erlon's corps (docs/58; the dossier docs/43 §16,
+# the ranking note §17). Built by agent E17 on 2026-12-13 as a held-out test of the general rules
+# made elsewhere: ammunition carried by the man (docs/53), walled buildings with doors, loopholes
+# and roofs (docs/11 §2.6, docs/36 §10 and §13), and formed bodies against a defended obstacle
+# (docs/41). Nothing here is fitted to this pack's scenario.
+#
+# Stands on the napoleonic pack (docs/06 §3.10): every weapon (the Baker rifle included), role,
+# load, physique, model parameter and doctrine key not stated in this pack's files is the
+# napoleonic pack's entry, with its grade and source. What this pack states (docs/58 §3, the count):
+#   - org/british.toml: the army `kgl` (side 0, beside `british`) and three formed bodies of the
+#     2nd Light Battalion KGL, by its posting of the morning (orchard, buildings, garden);
+#   - doctrine/british.toml: the doctrine `kgl` (the British drill, parent napoleonic:british) with
+#     the supply table on (`[doctrine.kgl.supply]`, docs/53 §2): the man's rounds counted, taken
+#     from casualties and levelled in lulls, no carriers and no reserve in the farm (the one cart of
+#     rifle rounds for both light battalions was in a ditch on the Brussels road: Siborne 1848
+#     p. 305 n.; Beamish II p. 363);
+#   - the French: nothing of their own (the napoleonic pack's French drill and its 1808 battalion,
+#     `bauduin_battalion`, stand for Quiot's line battalions: their strengths are not reached).
+#
+# Grades (docs/01 §14): A engineering or an eyewitness text read, B trials, regulations and
+# scholarly work read, C a source as cited or a model, D estimate, T tuned (none here).
+#
+# Sources (docs/43 §16.2, read by B5's sub-agent "lhs" and re-found by B5): [HMJ] Baring 1831,
+# Hannoversches militairisches Journal 2. Heft pp. 69-88; [BEA] Beamish, History of the King's
+# German Legion II (1837), pp. 352-370, App. XXI pp. 453-462 (Baring in translation); [SIB]
+# Siborne, History of the War in France and Belgium in 1815, 3rd ed. 1848; [WL] Waterloo Letters
+# 1891; [SCH] Schwertfeger, Geschichte der KGL I (1907); [HAR] Recollections of Rifleman Harris.
+
+id = "1815-kgl"
+title = "The King's German Legion and the French at La Haye Sainte, 1815"
+version = 1
+base = "napoleonic"
+
+# The army of each scenario side, by side index (armies are the pack's own: org/). Side 0 is the
+# Anglo-allied army (the KGL fight in it as `kgl`, as the Nassauers of the base do as `nassau`).
+sides = ["british", "french"]
+
+# The base's Nassau bodies belong to an army this pack does not field (the Nassauers of La Haye
+# Sainte came in the third assault, outside the slice: docs/58 §2).
+[drop]
+formed = ["nassau_centre", "nassau_left", "nassau_right"]

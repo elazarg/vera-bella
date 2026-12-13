@@ -1,0 +1,27 @@
+# Doctrines of side 0. `british`: the napoleonic pack's (Dundas 1798), nothing stated. `kgl`: the
+# same drill (the KGL served under the British regulations; the light battalions two deep as the
+# British light infantry, parent's line_ranks 2), with one table of its own: ammunition.
+
+[doctrine.british]
+parent = "napoleonic:british"
+name = "British 1792 (Dundas), 1815"
+
+[doctrine.kgl]
+parent = "napoleonic:british"
+name = "King's German Legion 1815 (Dundas)"
+
+# Ammunition as a general rule (docs/53 §2, rb-doctrine `supply`; repaired in 224b81b: thresholds as
+# shares of the man's first load). The table's presence switches the rule on for this army; every
+# key is the general default of rb-doctrine `SupplyDoctrine` with its grade (D) and source (docs/53
+# §2): rounds taken from a casualty within reach (refill_below 0.5), levelling with a comrade in a
+# lull (level_below 0.25), the call for ammunition (call_below 0.3), economy (economy_below 0.3,
+# interval x2) and the last rounds held (hold_below 0.08, within 50 m). Only the same round passes
+# (rb-sim `same_round`): the Baker rifle's ball (22.7 g) is not the Nassauers' or the French
+# muskets' (23.4 and 31.2 g are other rounds), as the record says of the rifle and the ordinary
+# cartridge ([BEA] p. 458 n.; [SCH] p. 63). Why on here: the record is a stock that runs out
+# (docs/43 §16.1); the practice of taking a fallen man's rounds is attested from 1863 at the latest
+# (docs/53 §5 item 3: for 1815 grade D). No carriers (`carrier_roles` empty, the default) and no
+# reserve holder: no rifle ammunition reached the farm ([BEA] p. 363 "no rifle ammunition was to be
+# had; the cart which should have brought it, was upset"; [SIB] pp. 305-306 n.), an input of the
+# dossier (docs/43 §16.9), not a result.
+[doctrine.kgl.supply]

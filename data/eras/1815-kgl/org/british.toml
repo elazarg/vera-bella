@@ -1,0 +1,89 @@
+# Armies of side 0: the British (the base's bodies: kempt_light, garden_garrison, ...) and the
+# King's German Legion, with the 2nd Light Battalion KGL at La Haye Sainte, 18 June 1815.
+
+[army.british]
+name = "Anglo-allied army"
+doctrine = "british"
+
+[army.kgl]
+name = "King's German Legion"
+doctrine = "kgl"
+side = "british"
+
+# The 2nd Light Battalion KGL (Major G. Baring), six companies, posted by Baring in the morning:
+# "I posted three companies in the orchard, two in the buildings, and one in the garden" ([BEA]
+# p. 453, A). Strength: "amounting, inclusive of serjeants, to three hundred and seventy-six men"
+# ([BEA] p. 352); "did not number four hundred men" ([BEA] p. 453); 386 NCOs and men by the medal
+# rolls ([SCH] p. 630, B: taken); ~19 officers ([BEA] p. 463). A company here: 3 officers (captain
+# and two subalterns), 4 sergeants, 1 bugler and 59 riflemen = 64 NCOs and men a company, 384 in
+# six (the split by company an estimate, D: no KGL light-company establishment of 1815 reached);
+# Baring and his adjutant as the staff of the orchard body.
+#
+# Arms: the Baker rifle (the base's weapon, napoleonic weapons.toml): "rifles, which could not make
+# use of the ordinary infantry ammunition" ([BEA] p. 458 n.; [SCH] p. 63, the light battalions'
+# arms). That every man of the 2nd Light carried a rifle is the reading of [SCH] p. 63 (some KGL
+# light companies had muskets in other years: not settled for 1815, D).
+#
+# Rounds a man at the start (`spare`, beside the one loaded): not found for 1815 (docs/43 §16.4):
+# 60 an infantryman in the KGL's Rügen order of 1807 ([SCH] p. 85, an analogue), 80 in a 95th
+# rifleman's pouch in 1808 ([HAR] p. 27, D). 60 taken, grade D; the dossier's range 40-80 is to be
+# run at both ends (docs/58 §5).
+[formed.kgl_orchard]
+army = "kgl"
+name = "2nd Light Bn KGL (orchard)"
+source = "Beamish II (1837) pp. 352, 453 (posting, strength); Schwertfeger 1907 I p. 630 (386 NCOs and men); the split by company an estimate"
+weapon = "Baker rifle"
+spare = 60
+staff = ["PlatoonLeader", "PlatoonSergeant"]
+companies = ["1st Coy", "2nd Coy", "3rd Coy"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 59
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Serjeant", Messenger = "Bugler", Rifleman = "Rifleman" }
+staff_names = { PlatoonLeader = "Major", PlatoonSergeant = "Adjutant" }
+
+# The two companies in the buildings: one at the barn's south wall, one in the western stables
+# (the buildings were held by "lieutenants George Graeme and Carey, and ensign Frank" at the end of
+# the first assault, [BEA] p. 455). Each its own body so that it can face its own wall.
+[formed.kgl_barn]
+army = "kgl"
+name = "2nd Light Bn KGL (barn)"
+source = "Beamish II pp. 453, 455; strength as kgl_orchard"
+weapon = "Baker rifle"
+spare = 60
+staff = []
+companies = ["4th Coy"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 59
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Serjeant", Messenger = "Bugler", Rifleman = "Rifleman" }
+
+[formed.kgl_stables]
+army = "kgl"
+name = "2nd Light Bn KGL (stables)"
+source = "Beamish II pp. 453, 455; strength as kgl_orchard"
+weapon = "Baker rifle"
+spare = 60
+staff = []
+companies = ["5th Coy"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 59
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Serjeant", Messenger = "Bugler", Rifleman = "Rifleman" }
+
+[formed.kgl_garden]
+army = "kgl"
+name = "2nd Light Bn KGL (garden)"
+source = "Beamish II p. 453; strength as kgl_orchard"
+weapon = "Baker rifle"
+spare = 60
+staff = []
+companies = ["6th Coy"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 59
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Serjeant", Messenger = "Bugler", Rifleman = "Rifleman" }
