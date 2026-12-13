@@ -1,0 +1,519 @@
+[
+  {
+    "title": "Stallupönen",
+    "subtitle": "Göritten · East Prussia · 1914-08-17",
+    "section": "history",
+    "group": "First World War",
+    "biome": "summer",
+    "description": "An encounter outside Göritten on rolling farmland. Both samples use the same 1916 platoon proxy.",
+    "kind": "historical vignette",
+    "variant": "",
+    "flags": [],
+    "status": "wip",
+    "opening": {
+      "time_s": 260,
+      "x": 495,
+      "y": 605,
+      "zoom": 6.0,
+      "rot": 0.51,
+      "markers": true,
+      "speed": 2,
+      "label": "Both sides",
+      "chapters": [
+        {
+          "time_s": 220,
+          "follow": 41,
+          "rot": -0.3,
+          "markers": false,
+          "speed": 1,
+          "zoom": 22,
+          "label": "Russia"
+        },
+        {
+          "time_s": 356,
+          "x": 597,
+          "y": 575,
+          "rot": -0.46,
+          "markers": true,
+          "speed": 4,
+          "zoom": 1.63,
+          "label": "Overview"
+        },
+        {
+          "time_s": 1150,
+          "follow": 139,
+          "rot": 1.45,
+          "markers": false,
+          "speed": 1,
+          "zoom": 25,
+          "label": "Germany"
+        }
+      ]
+    },
+    "era_info": {
+      "label": "1914",
+      "year": 1914,
+      "long": "First World War"
+    },
+    "file": "goeritten-1914-s1.g5519d8b1d105.json",
+    "scenario": "goeritten-1914",
+    "duration_s": 1800.0,
+    "outcome": "TimeLimit",
+    "sides": [
+      {
+        "name": "Russia",
+        "strength": 84,
+        "killed": 13,
+        "incapacitated": 36,
+        "wounded": 36,
+        "broken": 2
+      },
+      {
+        "name": "Germany",
+        "strength": 84,
+        "killed": 20,
+        "incapacitated": 30,
+        "wounded": 23,
+        "broken": 13
+      }
+    ],
+    "seed": 1,
+    "bytes": 8293534,
+    "build": "b6578a811f38+with-95ebcc33a104",
+    "pack": {
+      "id": "1914",
+      "hash": "17990e6d90448944"
+    },
+    "options": {
+      "scenario": "goeritten-1914",
+      "seed": 1,
+      "time_limit_s": 1800,
+      "us_quality": {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      },
+      "ger_quality": {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      },
+      "no_bar": false,
+      "no_mg": false,
+      "quality": [
+        {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        }
+      ],
+      "variants": [],
+      "no_whistles": false,
+      "lod": true,
+      "umpire": null,
+      "hz": 1,
+      "no_legacy": true,
+      "thin_s": 5
+    }
+  },
+  {
+    "title": "Nanshan",
+    "subtitle": "Jinzhou · Liaodong Peninsula · 1904-05-26",
+    "section": "history",
+    "group": "Russo-Japanese War",
+    "biome": "summer",
+    "description": "A short ascent on the western part of the Nanshan ridge. Matched 1916 platoon proxies, without the full defensive works.",
+    "kind": "historical vignette",
+    "variant": "",
+    "flags": [],
+    "status": "wip",
+    "opening": {
+      "time_s": 630,
+      "x": 495,
+      "y": 605,
+      "zoom": 6.0,
+      "rot": 0.51,
+      "markers": true,
+      "speed": 2,
+      "label": "Both sides",
+      "chapters": [
+        {
+          "time_s": 402,
+          "follow": 13,
+          "rot": -0.3,
+          "markers": true,
+          "speed": 1,
+          "zoom": 22,
+          "label": "Japan"
+        },
+        {
+          "time_s": 760,
+          "x": 583,
+          "y": 690,
+          "rot": -0.46,
+          "markers": true,
+          "speed": 4,
+          "zoom": 2.55,
+          "label": "Overview"
+        },
+        {
+          "time_s": 955,
+          "follow": 69,
+          "rot": 1.45,
+          "markers": false,
+          "speed": 1,
+          "zoom": 25,
+          "label": "Russia"
+        }
+      ]
+    },
+    "era_info": {
+      "label": "1904",
+      "year": 1904,
+      "long": "Russo-Japanese War"
+    },
+    "file": "nanshan-1904-s1.g00241c5b610a.json",
+    "scenario": "nanshan-1904",
+    "duration_s": 1800.0,
+    "outcome": "TimeLimit",
+    "sides": [
+      {
+        "name": "Japan",
+        "strength": 56,
+        "killed": 16,
+        "incapacitated": 29,
+        "wounded": 17,
+        "broken": 0
+      },
+      {
+        "name": "Russia",
+        "strength": 56,
+        "killed": 5,
+        "incapacitated": 18,
+        "wounded": 6,
+        "broken": 0
+      }
+    ],
+    "seed": 1,
+    "bytes": 4639322,
+    "build": "b6578a811f38+with-95ebcc33a104",
+    "pack": {
+      "id": "1904",
+      "hash": "3f72e369ad4b11c8"
+    },
+    "options": {
+      "scenario": "nanshan-1904",
+      "seed": 1,
+      "time_limit_s": 1800,
+      "us_quality": {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      },
+      "ger_quality": {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      },
+      "no_bar": false,
+      "no_mg": false,
+      "quality": [
+        {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        }
+      ],
+      "variants": [],
+      "no_whistles": false,
+      "lod": true,
+      "umpire": null,
+      "hz": 1,
+      "no_legacy": true,
+      "thin_s": 5
+    }
+  },
+  {
+    "title": "Barrosa",
+    "subtitle": "La Loma del Puerco · Cádiz · 1811-03-05",
+    "section": "history",
+    "group": "Peninsular War",
+    "biome": "summer",
+    "description": "A British ascent toward the French on the hill. Two companies each using period formations. The wider allied battle is outside this scene.",
+    "kind": "historical vignette",
+    "variant": "",
+    "flags": [],
+    "status": "wip",
+    "opening": {
+      "time_s": 218,
+      "x": 550,
+      "y": 804,
+      "zoom": 5.65,
+      "rot": 0.5,
+      "speed": 1,
+      "markers": false,
+      "label": "On the hill",
+      "chapters": [
+        {
+          "time_s": 229,
+          "x": 550,
+          "y": 750,
+          "zoom": 27,
+          "rot": -0.42,
+          "speed": 1,
+          "markers": false,
+          "label": "British"
+        },
+        {
+          "time_s": 267,
+          "x": 550,
+          "y": 856,
+          "zoom": 26,
+          "rot": 1.6,
+          "speed": 1,
+          "markers": false,
+          "label": "French"
+        },
+        {
+          "time_s": 1480,
+          "x": 550,
+          "y": 821,
+          "zoom": 3.3,
+          "rot": 0.5,
+          "speed": 4,
+          "markers": true,
+          "label": "Later"
+        }
+      ]
+    },
+    "era_info": {
+      "label": "1811",
+      "year": 1811,
+      "long": "Peninsular War"
+    },
+    "file": "barrosa-1811-s1.gb78284994da1.json",
+    "scenario": "barrosa-1811",
+    "duration_s": 1800.0,
+    "outcome": "TimeLimit",
+    "sides": [
+      {
+        "name": "British Army",
+        "strength": 199,
+        "killed": 3,
+        "incapacitated": 11,
+        "wounded": 14,
+        "broken": 0
+      },
+      {
+        "name": "French Army",
+        "strength": 202,
+        "killed": 23,
+        "incapacitated": 46,
+        "wounded": 86,
+        "broken": 6
+      }
+    ],
+    "seed": 1,
+    "bytes": 78457583,
+    "build": "b6578a811f38+with-95ebcc33a104",
+    "pack": {
+      "id": "1811",
+      "hash": "a56f1a799a13ae21"
+    },
+    "options": {
+      "scenario": "barrosa-1811",
+      "seed": 1,
+      "time_limit_s": 1800,
+      "us_quality": {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      },
+      "ger_quality": {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      },
+      "no_bar": false,
+      "no_mg": false,
+      "quality": [
+        {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        }
+      ],
+      "variants": [],
+      "no_whistles": false,
+      "lod": true,
+      "umpire": null,
+      "hz": 1,
+      "no_legacy": true,
+      "thin_s": 5
+    }
+  },
+  {
+    "file": "little-round-top-1863-real-s1.g9d4936731b0f.json",
+    "scenario": "little-round-top-1863-real",
+    "title": "Little Round Top",
+    "subtitle": "Gettysburg · 2 July 1863 · 20th Maine and Alabama regiments",
+    "section": "history",
+    "group": "American Civil War",
+    "biome": "summer",
+    "description": "Half strength on reconstructed terrain. The final health change follows the last movement. A five-minute quiet period ends the simulation with no winner.",
+    "kind": "historical vignette",
+    "variant": "",
+    "seed": 1,
+    "flags": [],
+    "outcome": "Inactive",
+    "duration_s": 4325.0,
+    "sides": [
+      {
+        "name": "Army of the Potomac",
+        "strength": 174,
+        "killed": 16,
+        "incapacitated": 21,
+        "wounded": 25,
+        "broken": 0
+      },
+      {
+        "name": "Army of Northern Virginia",
+        "strength": 290,
+        "killed": 108,
+        "incapacitated": 126,
+        "wounded": 74,
+        "broken": 7
+      }
+    ],
+    "bytes": 24437373,
+    "build": "b6578a811f38+with-95ebcc33a104",
+    "pack": {
+      "id": "1863",
+      "hash": "1a5a8c4711498ab1"
+    },
+    "options": {
+      "scenario": "little-round-top-1863-real",
+      "seed": 1,
+      "time_limit_s": 4800,
+      "us_quality": {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      },
+      "ger_quality": {
+        "name": "trained",
+        "hold_mrad": 0.8,
+        "training_months": 8,
+        "proficiency": 0.6,
+        "cohesion": 0.6
+      },
+      "no_bar": false,
+      "no_mg": false,
+      "quality": [
+        {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        }
+      ],
+      "variants": [],
+      "no_whistles": false,
+      "lod": true,
+      "umpire": null,
+      "hz": 1,
+      "no_legacy": true,
+      "thin_s": 5
+    },
+    "status": "wip",
+    "opening": {
+      "time_s": 198,
+      "x": 267,
+      "y": 302,
+      "rot": 0.95,
+      "markers": false,
+      "speed": 1,
+      "zoom": 9,
+      "label": "On the slope",
+      "chapters": [
+        {
+          "time_s": 212,
+          "follow": 446,
+          "rot": 0.45,
+          "markers": false,
+          "speed": 1,
+          "zoom": 57,
+          "label": "Walk to crawl"
+        },
+        {
+          "time_s": 625,
+          "x": 251,
+          "y": 256,
+          "rot": -0.45,
+          "markers": true,
+          "speed": 4,
+          "zoom": 5.2,
+          "label": "Withdrawal"
+        },
+        {
+          "time_s": 4018,
+          "follow": 364,
+          "rot": 0.13,
+          "zoom": 17,
+          "markers": true,
+          "speed": 1,
+          "label": "Last change"
+        }
+      ]
+    }
+  }
+]
