@@ -1,0 +1,10 @@
+# Army record of side 0 (`australia`): the 4th Australian Light Horse Brigade's two charging
+# regiments. Its bodies are the mounted squadrons of cavalry.toml; it has no organisation table
+# of its own (none is used). Grenades: the 1916 British Mills No. 5 and No. 27 (none carried in
+# the charge: the squadrons carry no grenades).
+
+[army.australia]
+name = "4th Australian Light Horse Brigade"
+doctrine = "australia"
+grenade = "Mills No. 5"
+smoke = "No. 27 WP"

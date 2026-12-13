@@ -1,0 +1,36 @@
+# Era pack 1917-palestine: the Australian Light Horse and the Ottoman army in southern Palestine,
+# October 1917, at the scale of a brigade's mounted charge on a trench line (docs/55, agent E15;
+# dossier docs/43 §11).
+#
+# Stands on the 1916 pack (docs/06 §3.10): every weapon, role, load, physique, default, model
+# parameter and doctrine key not stated in this pack's files is the 1916 pack's entry, with its
+# grade and source (the SMLE Mk III, the Gewehr 98 standing for the Ottoman Mauser, the MG 08, the
+# Hotchkiss, the 18-pdr HE, the 1916 British and German doctrines). What this pack states:
+#   cavalry.toml   the Waler, the bayonet held in the hand, the Light Horse squadron as a mounted
+#                  body, and the close-order and cavalry tables a mounted body needs (the 1916 pack
+#                  has no horse: every horse number here is restated, counted in docs/55 §3);
+#   org/, doctrine/  the two armies, the Ottoman trench platoon;
+#   look.toml      what the viewer draws.
+# Sources (docs/43 §11.2 gives them with links; grades as docs/01 §14):
+#   [GRANT-2] Brig.-Gen. W. Grant, "Report on Operations (Attack on Beer Sheba) by 4th A.L.H.
+#     Brigade", AWM4 10/4/10, PDF pp. 45-47 (A): three lines of a squadron, files at 4 yd, 500 yd
+#     between squadrons, bayonets in the hand, the trot then the gallop.
+#   [12-R] Lt-Col D. Cameron, report of the 12th LHR, AWM4 10/17/9 App. XIV (A, pencil, partly read).
+#   [GUL] Gullett, Official History vol. VII (1923) ch. XXIII (B).
+#   [FALLS] Falls, Military Operations Egypt & Palestine vol. II pt I (1930) ch. III and Note (B).
+#   [SCHV] Schießvorschrift für die Infanterie (1909), as read in docs/42 §29 (A).
+#   [CT1912] Cavalry Training 1912 (War Office): NOT read here; numbers given "after CT1912" are
+#     from memory, grade D, and say so.
+
+id = "1917-palestine"
+title = "Australian Light Horse and Ottoman infantry, southern Palestine 1917 (mounted charge on trenches)"
+version = 1
+base = "1916"
+
+# The army of each scenario side, by side index (armies are the pack's own: org/).
+sides = ["australia", "ottoman"]
+
+# The base's organisation tables of armies this pack does not field (an army is never
+# inherited): the 1916 raid party and German trench Zug. The Ottoman platoon is org/ottoman.toml.
+[drop]
+unit = ["raid_party", "trench_platoon"]

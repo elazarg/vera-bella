@@ -1,0 +1,53 @@
+# Army record of side 1 (`ottoman`) and the garrison's platoon.
+#
+# Who held the works charged: battalions of the 2nd Regiment (24th Division) south-east of the
+# town (FALLS Note pp. 61-62, B); a battalion at Tel el Saba "300 strong or a little more" (FALLS
+# p. 55 n.). No Ottoman organisation table was reached (docs/43 §11.2). The platoon is the 1916
+# German trench Zug restated for this army (an army is never inherited; docs/55 §3 counts it):
+# officer, sergeant, two runners and three sections of eight with Mausers (the Gewehr 98 stands
+# for the 7.65 mm M1903 and the 7.92 mm rifles: docs/43 §11.4, D). Grenades: none (none is
+# reported at Beersheba; D).
+
+[army.ottoman]
+name = "Ottoman 2nd Infantry Regiment (24th Division)"
+doctrine = "ottoman"
+grenade = "Stielhandgranate 15"
+smoke = "Rauchhandgranate"
+
+[unit.ottoman_platoon]
+army = "ottoman"
+name = "Takım"
+echelon = "platoon"
+source = "the 1916 German trench Zug (data/eras/1916/org/german.toml, D) restated for the Ottoman army; strength 28, estimate"
+
+[unit.ottoman_platoon.hq]
+behind_m = 0.0
+first_m = -6.0
+step_m = 4.0
+jitter_m = 0.0
+grenades = 0
+members = [
+    { role = "PlatoonLeader", weapon = "Gewehr 98", spare = 100 },
+    { role = "PlatoonSergeant", weapon = "Gewehr 98", spare = 100 },
+    { role = "Messenger", weapon = "Gewehr 98", spare = 100 },
+    { role = "Messenger", weapon = "Gewehr 98", spare = 100 },
+]
+
+[unit.ottoman_platoon.squads]
+names = ["1. Manga", "2. Manga", "3. Manga"]
+echelon = "squad"
+spacing_m = 30.0
+formation = "line"
+place_interval_m = 4.0
+jitter_m = 0.0
+grenades = 0
+members = [
+    { role = "SquadLeader", weapon = "Gewehr 98", spare = 100 },
+    { role = "AsstSquadLeader", weapon = "Gewehr 98", spare = 100 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 100 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 100 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 100 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 100 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 100 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 100 },
+]

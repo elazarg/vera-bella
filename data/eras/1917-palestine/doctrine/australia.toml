@@ -1,0 +1,9 @@
+# Doctrine of `australia`: the Australian Light Horse, 1917. The open-order keys are the 1916
+# pack's `british` doctrine (parent), key by key with its grades and sources: a trooper on foot
+# would fight as the 1916 British infantryman (the Light Horse trained to the British infantry and
+# cavalry manuals). The mounted drill and the close-order table a mounted body needs are in
+# cavalry.toml (`[doctrine.australia.cavalry]`, `[doctrine.australia.close_order]`).
+
+[doctrine.australia]
+parent = "1916:british"
+name = "Australian Light Horse 1917"

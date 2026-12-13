@@ -1,0 +1,28 @@
+# Doctrine of `ottoman`: the Ottoman infantry of 1917, trained on the German pattern (German
+# military missions from 1913; the 7.65/7.92 mm Mauser and German drill: FALLS's Note, memory;
+# no Ottoman manual was reached, docs/43 §11.2). Every key is the 1916 pack's `german` doctrine
+# (parent), with its grades and sources, but the rifle's ranges.
+#
+# The 1916 German ranges are a night trench raid's (rifle opened at 100 m, "night fire was held
+# to close range"). A garrison in a day defence fires farther: [SCHV] §132 gives the man's own
+# (individual) fire "bis 400 m"; beyond it the Zugführer orders collective fire and the sight
+# (§§147-148, docs/42 §29.1, A). The doctrine has one opening range per weapon class and no
+# leader's collective fire beyond it: the rifle opens at the individual-fire limit, and its
+# longest range is the sight's last graduation. (The MG 08 keeps the 1916 values: no source on
+# its opening range in defence was read.) Read in docs/42 §29, not from Beersheba's record.
+
+[doctrine.ottoman]
+parent = "1916:german"
+name = "Ottoman infantry 1917 (German pattern)"
+
+[doctrine.ottoman.open_range_m]
+unit = "m"
+grade = "C"
+source = "[SCHV] 1909 §132: individual fire 'bis 400 m' (docs/42 §29.1, A); in attack and defence alike; the use for an Ottoman garrison in 1917 is C"
+rifle = [400.0, 400.0]
+
+[doctrine.ottoman.max_range_m]
+unit = "m"
+grade = "C"
+source = "[SCHV] 1909 §23: the Gew 98 sight graduated to 2,000 m; collective fire at the longest ranges on the leader's order (docs/42 §29); the use for an Ottoman garrison in 1917 is C"
+rifle = 2000.0

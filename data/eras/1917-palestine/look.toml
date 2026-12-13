@@ -1,0 +1,36 @@
+# What the viewer draws for this pack (render/SCHEMA.md "meta.look"): presentation only; no rule
+# of the simulation reads it. Colours named (render/catalogue/colours.json); "plausible" means not
+# checked against a source.
+
+[look.era]
+label = "1917"
+long = "Sinai and Palestine"
+year = 1917
+powder = "smokeless"
+biome = "desert"
+long_m = 1.13
+bayonet_m = 0.43
+carry = "shoulder"
+source = "SMLE Mk III 1.13 m overall and its 1907 bayonet (17 in blade): plausible; the dry Negev plain in October"
+
+[look.army.australia]
+jacket = "khaki"
+trousers = "khaki_drill"
+lower = "brown"
+boots = "brown"
+helmet = "khaki"
+helm = "pith"
+kit = "brown"
+pack = "none"
+source = "plausible: khaki tunic or shirt, breeches and leather leggings, the bandolier; the slouch hat with emu plumes has no shape in the viewer's list: the nearest brimmed hat (pith) stands for it"
+
+[look.army.ottoman]
+jacket = "khaki_drill"
+trousers = "khaki_drill"
+lower = "sand"
+boots = "brown"
+helmet = "khaki_drill"
+helm = "cap"
+kit = "brown"
+pack = "brown"
+source = "plausible: the Ottoman khaki-drab uniform and the kabalak cloth headdress (drawn as a cap)"

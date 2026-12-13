@@ -1,0 +1,471 @@
+# beersheba-charge: Beersheba, 31 October 1917, 16:30-17:45 (UTC+2): the charge of the 4th and 12th
+# Australian Light Horse Regiments (4th Light Horse Brigade, Brig.-Gen. W. Grant) on the Ottoman
+# trenches south-east of the town, from the move-off to the first riders in the town. Built by
+# agent E15 from the dossier docs/43 §11 as a held-out test (docs/55). Written by
+# tools/gen/1917-beersheba/gen.py: edit that, not this file.
+#
+# Sources: Grant's two reports and the brigade diary (AWM4 10/4/10, A); the 12th LHR diary and
+# Cameron's report (AWM4 10/17/9, A); the 4th LHR diary (AWM4 10/9/34, A); Gullett, Official
+# History vol. VII ch. XXIII and Map 15 (B); Falls vol. II pt I ch. III and Note (B); sun and moon
+# computed for the place and day (docs/43 §11.3).
+#
+# Placed once, before any run (docs/55 §2): the map's +y is the line of the charge (true bearing
+# 306 deg, the deployment ridge to the mosque); the leading squadrons' front at y = 1000, the main
+# trench 3.8 km on (the record's 2.7-5 km, the middle), the forward trench 60 m before it on the
+# 4th's front, a redoubt on the 12th's front with a 340 m gap to its right, a reserve trench 250 m
+# behind, the Wadi es Saba 800 m behind the main trench, the mosque 2.4 km behind it. The trench
+# line is fixed to about +-1 km in the record; nothing here is finer than that.
+#
+# Not modelled (docs/55 §6): the riders' dismounting at the trenches and the led horses; horses
+# jumping a trench; a rifle sight that stays set; dust raised by horses; the Ottoman guns (their
+# shrapnel "trifling", "all went over the heads") and their limbering to escape (the 9 guns
+# taken); the Ottoman 16:00 order to retire; the 11th LHR following; the German aircraft's bombs.
+
+name = "beersheba-charge"
+order = 1917
+status = "wip"
+title = "The Light Horse at Beersheba"
+subtitle = "31 October 1917 · 4th and 12th Light Horse charge the trenches at dusk"
+section = "battle"
+biome = "desert"
+summary = "Beersheba, 31 Oct 1917, 16:30-17:45: six squadrons of the 4th and 12th Australian Light Horse ride 3.8 km at the trot and gallop into the setting sun onto the Ottoman trenches south-east of the town, bayonets in hand, and on into the town"
+look_for = "the six lines at 4 m between files and 270-460 m between squadrons; the trot, then the gallop at 3.5 km; where the riders are hit (before or inside 800 m of the trenches); the horses at the main trench (jump, refuse or ride through the gap by the redoubt); whether any rider reaches the wadi and the town by 17:45 as the light goes"
+wind = [2, 0]
+
+sun = { lat = 31.222, lon = 34.825, date = "1917-10-31", time = "16:30", utc_offset_h = 2, north_deg = 54 }
+light = "day"
+# Sunset 16:54 (t = 1440 s), end of civil twilight 17:19 (2940 s), end of nautical twilight 17:48
+# (4680 s); moonrise 17:41 (97 %, low in the east-north-east, behind the riders). Log-linear from
+# day at sunset to 0.07 at 17:48 (rb-senses LIGHT_ANCHORS: ~3 lux at the end of civil twilight is
+# ~0.3, ~0.01 lux at the end of nautical twilight ~0.06, the low full moon adding a little).
+[light_change]
+to = 0.07
+from_s = 1440
+to_s = 4680
+
+# Dry October plain: dust (rb-sim raises dust behind vehicles only: the gallop's dust,
+# 'swallowed up in their own dust' (GUL p. 402), is not raised; docs/55 §6, for O2).
+[weather]
+ground = "dusty"
+
+[gallery]
+limit_s = 4500
+seeds = 1
+
+[points]
+mosque = [2000, 7200]          # the riders' aim point (OSM 'The Large Mosque')
+town = [2000, 6000]        # the old town's south-eastern edge, north of the wadi
+works = [2100, 4800]          # the main trench line
+wadi = [2000, 5600]           # the Wadi es Saba
+hill1180 = [450, 3900]      # the MG redoubt on the left flank
+
+[map]
+size_m = [3200, 7500]
+cell_m = 8
+relief = "open_field"
+walls_block = true
+# The plain falls 1 in 84 to the north-west (SRTM: ~320 m at the deployment, 270-280 m at the
+# trench line, 261 m in the wadi at the viaduct); the Wadi es Saba a cut 4 m deep and ~45 m wide;
+# three rain-cut tracks 0.7 m deep down the slope (GUL p. 395: 'broken occasionally by tracks cut
+# by heavy rains', D). Real elevation (docs/34) is not used: the city of Be'er Sheva covers the
+# ground and SRTM shows its built surface (docs/43 §11.3), so the slope is set from SRTM's values
+# at the three points and the rest is plain.
+height = "320.0 - 0.01184 * (y - 1000) - 4.0 * exp(-((y - 5600) / 18) ^ 2) - 0.7 * exp(-((x - 1250) / 4) ^ 2) - 0.7 * exp(-((x - 2050) / 4) ^ 2) - 0.7 * exp(-((x - 2900) / 4) ^ 2)"
+
+# A shallow, unfinished forward trench facing east, 'held by only a few riflemen' (GUL p. 397) on the 4th's front; depth D
+[[map.trench]]
+label = "forward trench"
+trace = [[2150, 4740], [2550, 4740]]
+width_m = 1.0
+depth_m = 0.8
+
+# The main line, 'a trench in places ten feet deep and four feet wide' (GUL p. 397), no wire (GUL p. 395)
+[[map.trench]]
+label = "main trench"
+trace = [[2000, 4800], [2800, 4800]]
+width_m = 1.2
+depth_m = 3.0
+
+# The redoubt on the 12th's front; the line is not continuous: the gap of ~340 m to its right is where the 12th's following squadrons rode through (GUL p. 398); depth D
+[[map.trench]]
+label = "redoubt"
+trace = [[1540, 4770], [1660, 4770], [1660, 4830], [1540, 4830], [1540, 4770]]
+width_m = 1.2
+depth_m = 2.0
+
+# the line west of the redoubt (D)
+[[map.trench]]
+label = "west trench"
+trace = [[1100, 4800], [1540, 4800]]
+width_m = 1.2
+depth_m = 2.0
+
+# a reserve trench further back (GUL pp. 397-398; place D)
+[[map.trench]]
+label = "reserve trench"
+trace = [[1700, 5050], [2700, 5050]]
+width_m = 1.2
+depth_m = 2.0
+
+[[map.mg_pit]]
+label = "Hill 1180 MG pit"
+at = [450, 3900]
+
+# ---------------------------------------------------------------- the Light Horse
+# Each regiment in three lines of a squadron (GRANT-2); the 4th's lines 500 yd apart (GRANT-2:
+# '500 yards distance between Squadrons'), the 12th's 300 yd (12-R: 'B. Sqdn ... 300 yards in rear of
+# A. Sqdn'). The order: attack direct on Beersheba, through the works to the town (GRANT-2).
+[[force]]
+label = "4th LHR A Sqn"
+formed = "lhr4_a"
+at = [2350, 1000]
+facing = "north"
+order = { task = "assault", to_y = 4800 }
+
+[[force]]
+label = "4th LHR B Sqn"
+formed = "lhr4_b"
+at = [2350, 543]
+facing = "north"
+order = { task = "assault", to_y = 4800 }
+
+[[force]]
+label = "4th LHR C Sqn"
+formed = "lhr4_c"
+at = [2350, 86]
+facing = "north"
+order = { task = "assault", to_y = 4800 }
+
+[[force]]
+label = "12th LHR A Sqn"
+formed = "lhr12_a"
+at = [1650, 1000]
+facing = "north"
+order = { task = "assault", to_y = 4800 }
+
+[[force]]
+label = "12th LHR B Sqn"
+formed = "lhr12_b"
+at = [1650, 726]
+facing = "north"
+order = { task = "assault", to_y = 4800 }
+
+[[force]]
+label = "12th LHR C Sqn"
+formed = "lhr12_c"
+at = [1650, 452]
+facing = "north"
+order = { task = "assault", to_y = 4800 }
+
+# ---------------------------------------------------------------- the garrison
+# Battalions of the 2nd Regiment south-east of the town (FALLS Note pp. 61-62): 16 platoons of 28
+# and five MG 08 crews, 463 men (the dossier's 300-800, D: docs/55 §2). Every man in his trench,
+# standing at the parapet (the garrison had seen the brigade deploy), under the order to hold. The
+# 16:00 order to retire (FALLS p. 62) is not given: the trenches were held when the charge came.
+[[force]]
+label = "Forward trench platoon"
+unit = "ottoman_platoon"
+at = [2350, 4740]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "forward trench"
+place = [[2160, 4740], [2174.1, 4740], [2188.1, 4740], [2202.2, 4740], [2216.3, 4740], [2230.4, 4740], [2244.4, 4740], [2258.5, 4740], [2272.6, 4740], [2286.7, 4740], [2300.7, 4740], [2314.8, 4740], [2328.9, 4740], [2343, 4740], [2357, 4740], [2371.1, 4740], [2385.2, 4740], [2399.3, 4740], [2413.3, 4740], [2427.4, 4740], [2441.5, 4740], [2455.6, 4740], [2469.6, 4740], [2483.7, 4740], [2497.8, 4740], [2511.9, 4740], [2525.9, 4740], [2540, 4740]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Main trench, 1. platoon"
+unit = "ottoman_platoon"
+at = [2070.9, 4800]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "main trench"
+place = [[2010, 4800], [2014.5, 4800], [2019, 4800], [2023.5, 4800], [2028, 4800], [2032.5, 4800], [2037.1, 4800], [2041.6, 4800], [2046.1, 4800], [2050.6, 4800], [2055.1, 4800], [2059.6, 4800], [2064.1, 4800], [2068.6, 4800], [2073.1, 4800], [2077.6, 4800], [2082.1, 4800], [2086.6, 4800], [2091.2, 4800], [2095.7, 4800], [2100.2, 4800], [2104.7, 4800], [2109.2, 4800], [2113.7, 4800], [2118.2, 4800], [2122.7, 4800], [2127.2, 4800], [2131.7, 4800]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Main trench, 2. platoon"
+unit = "ottoman_platoon"
+at = [2203.9, 4800]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "main trench"
+place = [[2136.2, 4800], [2140.8, 4800], [2145.3, 4800], [2149.8, 4800], [2154.3, 4800], [2158.8, 4800], [2163.3, 4800], [2167.8, 4800], [2172.3, 4800], [2176.8, 4800], [2181.3, 4800], [2185.8, 4800], [2190.3, 4800], [2194.9, 4800], [2199.4, 4800], [2203.9, 4800], [2208.4, 4800], [2212.9, 4800], [2217.4, 4800], [2221.9, 4800], [2226.4, 4800], [2230.9, 4800], [2235.4, 4800], [2239.9, 4800], [2244.5, 4800], [2249, 4800], [2253.5, 4800], [2258, 4800], [2262.5, 4800], [2267, 4800], [2271.5, 4800]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 1500
+at = [2203.9, 4800]
+squad = 2
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 100
+at = [2203.9, 4800]
+squad = 2
+[[force.man]]
+role = "MgAmmo"
+weapon = "Gewehr 98"
+spare = 100
+at = [2203.9, 4800]
+squad = 2
+
+[[force]]
+label = "Main trench, 3. platoon"
+unit = "ottoman_platoon"
+at = [2336.9, 4800]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "main trench"
+place = [[2276, 4800], [2280.5, 4800], [2285, 4800], [2289.5, 4800], [2294, 4800], [2298.6, 4800], [2303.1, 4800], [2307.6, 4800], [2312.1, 4800], [2316.6, 4800], [2321.1, 4800], [2325.6, 4800], [2330.1, 4800], [2334.6, 4800], [2339.1, 4800], [2343.6, 4800], [2348.2, 4800], [2352.7, 4800], [2357.2, 4800], [2361.7, 4800], [2366.2, 4800], [2370.7, 4800], [2375.2, 4800], [2379.7, 4800], [2384.2, 4800], [2388.7, 4800], [2393.2, 4800], [2397.7, 4800]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Main trench, 4. platoon"
+unit = "ottoman_platoon"
+at = [2463.1, 4800]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "main trench"
+place = [[2402.3, 4800], [2406.8, 4800], [2411.3, 4800], [2415.8, 4800], [2420.3, 4800], [2424.8, 4800], [2429.3, 4800], [2433.8, 4800], [2438.3, 4800], [2442.8, 4800], [2447.3, 4800], [2451.8, 4800], [2456.4, 4800], [2460.9, 4800], [2465.4, 4800], [2469.9, 4800], [2474.4, 4800], [2478.9, 4800], [2483.4, 4800], [2487.9, 4800], [2492.4, 4800], [2496.9, 4800], [2501.4, 4800], [2506, 4800], [2510.5, 4800], [2515, 4800], [2519.5, 4800], [2524, 4800]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Main trench, 5. platoon"
+unit = "ottoman_platoon"
+at = [2596.1, 4800]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "main trench"
+place = [[2528.5, 4800], [2533, 4800], [2537.5, 4800], [2542, 4800], [2546.5, 4800], [2551, 4800], [2555.5, 4800], [2560.1, 4800], [2564.6, 4800], [2569.1, 4800], [2573.6, 4800], [2578.1, 4800], [2582.6, 4800], [2587.1, 4800], [2591.6, 4800], [2596.1, 4800], [2600.6, 4800], [2605.1, 4800], [2609.7, 4800], [2614.2, 4800], [2618.7, 4800], [2623.2, 4800], [2627.7, 4800], [2632.2, 4800], [2636.7, 4800], [2641.2, 4800], [2645.7, 4800], [2650.2, 4800], [2654.7, 4800], [2659.2, 4800], [2663.8, 4800]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 1500
+at = [2596.1, 4800]
+squad = 2
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 100
+at = [2596.1, 4800]
+squad = 2
+[[force.man]]
+role = "MgAmmo"
+weapon = "Gewehr 98"
+spare = 100
+at = [2596.1, 4800]
+squad = 2
+
+[[force]]
+label = "Main trench, 6. platoon"
+unit = "ottoman_platoon"
+at = [2729.1, 4800]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "main trench"
+place = [[2668.3, 4800], [2672.8, 4800], [2677.3, 4800], [2681.8, 4800], [2686.3, 4800], [2690.8, 4800], [2695.3, 4800], [2699.8, 4800], [2704.3, 4800], [2708.8, 4800], [2713.4, 4800], [2717.9, 4800], [2722.4, 4800], [2726.9, 4800], [2731.4, 4800], [2735.9, 4800], [2740.4, 4800], [2744.9, 4800], [2749.4, 4800], [2753.9, 4800], [2758.4, 4800], [2762.9, 4800], [2767.5, 4800], [2772, 4800], [2776.5, 4800], [2781, 4800], [2785.5, 4800], [2790, 4800]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Redoubt, 1. platoon"
+unit = "ottoman_platoon"
+at = [1601.9, 4770.1]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "redoubt"
+place = [[1540, 4770], [1544.1, 4770], [1548.3, 4770], [1552.4, 4770], [1556.6, 4770], [1560.7, 4770], [1564.8, 4770], [1569, 4770], [1573.1, 4770], [1577.2, 4770], [1581.4, 4770], [1585.5, 4770], [1589.7, 4770], [1593.8, 4770], [1597.9, 4770], [1602.1, 4770], [1606.2, 4770], [1610.3, 4770], [1614.5, 4770], [1618.6, 4770], [1622.8, 4770], [1626.9, 4770], [1631, 4770], [1635.2, 4770], [1639.3, 4770], [1643.4, 4770], [1647.6, 4770], [1651.7, 4770], [1655.9, 4770], [1660, 4770], [1660, 4774.1]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 1500
+at = [1601.9, 4770.1]
+squad = 2
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 100
+at = [1601.9, 4770.1]
+squad = 2
+[[force.man]]
+role = "MgAmmo"
+weapon = "Gewehr 98"
+spare = 100
+at = [1601.9, 4770.1]
+squad = 2
+
+[[force]]
+label = "Redoubt, 2. platoon"
+unit = "ottoman_platoon"
+at = [1643.4, 4817.5]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "redoubt"
+place = [[1660, 4778.3], [1660, 4782.4], [1660, 4786.6], [1660, 4790.7], [1660, 4794.8], [1660, 4799], [1660, 4803.1], [1660, 4807.2], [1660, 4811.4], [1660, 4815.5], [1660, 4819.7], [1660, 4823.8], [1660, 4827.9], [1657.9, 4830], [1653.8, 4830], [1649.7, 4830], [1645.5, 4830], [1641.4, 4830], [1637.2, 4830], [1633.1, 4830], [1629, 4830], [1624.8, 4830], [1620.7, 4830], [1616.6, 4830], [1612.4, 4830], [1608.3, 4830], [1604.1, 4830], [1600, 4830]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Redoubt, 3. platoon"
+unit = "ottoman_platoon"
+at = [1554.5, 4815.5]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "redoubt"
+place = [[1595.9, 4830], [1591.7, 4830], [1587.6, 4830], [1583.4, 4830], [1579.3, 4830], [1575.2, 4830], [1571, 4830], [1566.9, 4830], [1562.8, 4830], [1558.6, 4830], [1554.5, 4830], [1550.3, 4830], [1546.2, 4830], [1542.1, 4830], [1540, 4827.9], [1540, 4823.8], [1540, 4819.7], [1540, 4815.5], [1540, 4811.4], [1540, 4807.2], [1540, 4803.1], [1540, 4799], [1540, 4794.8], [1540, 4790.7], [1540, 4786.6], [1540, 4782.4], [1540, 4778.3], [1540, 4774.1]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "West trench, 1. platoon"
+unit = "ottoman_platoon"
+at = [1213.1, 4800]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "west trench"
+place = [[1110, 4800], [1117.6, 4800], [1125.3, 4800], [1132.9, 4800], [1140.5, 4800], [1148.2, 4800], [1155.8, 4800], [1163.5, 4800], [1171.1, 4800], [1178.7, 4800], [1186.4, 4800], [1194, 4800], [1201.6, 4800], [1209.3, 4800], [1216.9, 4800], [1224.5, 4800], [1232.2, 4800], [1239.8, 4800], [1247.5, 4800], [1255.1, 4800], [1262.7, 4800], [1270.4, 4800], [1278, 4800], [1285.6, 4800], [1293.3, 4800], [1300.9, 4800], [1308.5, 4800], [1316.2, 4800]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "West trench, 2. platoon"
+unit = "ottoman_platoon"
+at = [1426.9, 4800]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "west trench"
+place = [[1323.8, 4800], [1331.5, 4800], [1339.1, 4800], [1346.7, 4800], [1354.4, 4800], [1362, 4800], [1369.6, 4800], [1377.3, 4800], [1384.9, 4800], [1392.5, 4800], [1400.2, 4800], [1407.8, 4800], [1415.5, 4800], [1423.1, 4800], [1430.7, 4800], [1438.4, 4800], [1446, 4800], [1453.6, 4800], [1461.3, 4800], [1468.9, 4800], [1476.5, 4800], [1484.2, 4800], [1491.8, 4800], [1499.5, 4800], [1507.1, 4800], [1514.7, 4800], [1522.4, 4800], [1530, 4800]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Reserve trench, 1. platoon"
+unit = "ottoman_platoon"
+at = [1829.2, 5050]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "reserve trench"
+place = [[1710, 5050], [1718.8, 5050], [1727.7, 5050], [1736.5, 5050], [1745.3, 5050], [1754.1, 5050], [1763, 5050], [1771.8, 5050], [1780.6, 5050], [1789.5, 5050], [1798.3, 5050], [1807.1, 5050], [1815.9, 5050], [1824.8, 5050], [1833.6, 5050], [1842.4, 5050], [1851.3, 5050], [1860.1, 5050], [1868.9, 5050], [1877.7, 5050], [1886.6, 5050], [1895.4, 5050], [1904.2, 5050], [1913.1, 5050], [1921.9, 5050], [1930.7, 5050], [1939.5, 5050], [1948.4, 5050]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Reserve trench, 2. platoon"
+unit = "ottoman_platoon"
+at = [2076.4, 5050]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "reserve trench"
+place = [[1957.2, 5050], [1966, 5050], [1974.9, 5050], [1983.7, 5050], [1992.5, 5050], [2001.4, 5050], [2010.2, 5050], [2019, 5050], [2027.8, 5050], [2036.7, 5050], [2045.5, 5050], [2054.3, 5050], [2063.2, 5050], [2072, 5050], [2080.8, 5050], [2089.6, 5050], [2098.5, 5050], [2107.3, 5050], [2116.1, 5050], [2125, 5050], [2133.8, 5050], [2142.6, 5050], [2151.4, 5050], [2160.3, 5050], [2169.1, 5050], [2177.9, 5050], [2186.8, 5050], [2195.6, 5050]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Reserve trench, 3. platoon"
+unit = "ottoman_platoon"
+at = [2323.6, 5050]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "reserve trench"
+place = [[2204.4, 5050], [2213.2, 5050], [2222.1, 5050], [2230.9, 5050], [2239.7, 5050], [2248.6, 5050], [2257.4, 5050], [2266.2, 5050], [2275, 5050], [2283.9, 5050], [2292.7, 5050], [2301.5, 5050], [2310.4, 5050], [2319.2, 5050], [2328, 5050], [2336.8, 5050], [2345.7, 5050], [2354.5, 5050], [2363.3, 5050], [2372.2, 5050], [2381, 5050], [2389.8, 5050], [2398.6, 5050], [2407.5, 5050], [2416.3, 5050], [2425.1, 5050], [2434, 5050], [2442.8, 5050]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+[[force]]
+label = "Reserve trench, 4. platoon"
+unit = "ottoman_platoon"
+at = [2570.8, 5050]
+facing = "south"
+briefed = true
+order = { task = "defend" }
+place_on_trench = "reserve trench"
+place = [[2451.6, 5050], [2460.5, 5050], [2469.3, 5050], [2478.1, 5050], [2486.9, 5050], [2495.8, 5050], [2504.6, 5050], [2513.4, 5050], [2522.3, 5050], [2531.1, 5050], [2539.9, 5050], [2548.7, 5050], [2557.6, 5050], [2566.4, 5050], [2575.2, 5050], [2584.1, 5050], [2592.9, 5050], [2601.7, 5050], [2610.5, 5050], [2619.4, 5050], [2628.2, 5050], [2637, 5050], [2645.9, 5050], [2654.7, 5050], [2663.5, 5050], [2672.3, 5050], [2681.2, 5050], [2690, 5050]]
+place_postures = ["standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing", "standing"]
+
+# The machine guns on Hill 1180, on the 12th's left (GUL p. 395; GRANT-1): two MG 08 and their crews
+# in a pit (strength not known: D).
+[[force]]
+label = "Hill 1180 redoubt"
+side = "ottoman"
+name = "Hill 1180 MG section"
+echelon = "squad"
+at = [450, 3900]
+facing = { toward = [1650, 3000] }
+posture = "standing"
+briefed = true
+order = { task = "defend" }
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 100
+at = [442.5, 3900]
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 1500
+at = [445.5, 3900]
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 100
+at = [448.5, 3900]
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 1500
+at = [451.5, 3900]
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 100
+at = [454.5, 3900]
+[[force.man]]
+role = "MgAmmo"
+weapon = "Gewehr 98"
+spare = 100
+at = [457.5, 3900]
+
+# The batteries silence the Hill 1180 guns 'with the first few shells' (GRANT-1) once they open on the
+# 12th's left 'after going nearly two miles' (GUL p. 395): a battery's fire on the pit from t = 540 s
+# (the leading line ~3 km out). The RHA's 13-pdr is not in the pack: the 18-pdr HE stands for it (D).
+[[fire]]
+label = "RHA on Hill 1180"
+by = "12th LHR A Sqn"
+munition = "18-pdr HE"
+from = [430, 3900]
+to = [470, 3900]
+start_s = 540
+end_s = 720
+rounds_per_min = 8
+sd_along_m = 25
+sd_across_m = 25
+
+[outcome]
+kind = "attack"
+attacker = "australia"
+objective = "mosque"
+run_on_s = 600
+
+# In the town: riders north of the wadi (within 1.5 km of the mosque: y > ~5.7 km on the line of
+# the charge). The run goes on 10 minutes after, for the trench fight and the prisoners.
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 1500, at_least = 4 }
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true
