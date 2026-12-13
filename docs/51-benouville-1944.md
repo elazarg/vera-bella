@@ -194,3 +194,49 @@ What the orders do, and what a viewer sees that is wrong, in plain words:
 Totals at 1,800 s: British 6 killed, 11 incapacitated, 15 wounded alive; German 3 killed, 10
 incapacitated, 4 gave themselves up. 52.6 s of wall a run of 1,800 s (34 simulated s a second).
 
+### 5.2 Eight seeds, the frozen file (at af8d7d1; job 6815, 17.5 min on 2 cpus of the remote pool)
+
+The file as frozen in af8d7d1 plus the `name` line the validator needed to find `bridge_c` (the event
+metrics read a scenario's [points] by its `name` key, not its file name: a harness gap, for T). Cost:
+**about 4.4 CPU-minutes a run of 8,040 s** (35 CPU-min for the eight; 34 simulated s a wall s on
+the local fast build).
+
+| Band | Range | Grade | Model (8 seeds) | |
+|---|---|---|---|---|
+| bridge taken intact and held to 02:30 (share) | 0.7-1.0 | A | 0.00 | MISS |
+| s to the west end held and east posts cleared | 300-900 | A | 2,292 (runs where it happened) | MISS |
+| s to the first German shot | 10-120 | D | 4.7 | MISS |
+| British killed by fire (mean) | 0-3 | A | 41.1 | MISS |
+| British killed + wounded (mean) | 3-12 | A | 55.8 | MISS |
+| the same per man | 0.03-0.11 | A | 0.52 | MISS |
+| garrison breaks (share) | 0.6-1.0 | B | 0.00 | MISS |
+| Germans taken prisoner (mean) | 1-15 | D | 2.75 | ok |
+| range of the first vehicle kill (m) | 10-50 | D | 82.7 | MISS |
+| German vehicles knocked out (mean) | 0.7-1.5 | A | 0.12 | MISS |
+| PIAT bombs before the first kill | 1-2 | D | 0.25 | MISS |
+| German killed + wounded (mean) | 3-20 | D | 13.6 | ok |
+
+**2 of 12 met.** The British lose half their men over two hours and never hold the west end; the
+garrison never breaks. Each miss, its cause from the trace (§5.1) and the general mechanism it
+points at:
+
+- *First shot 4.7 s* and everything after it: the sentries see 25 Pln at 60-70 m at once and the
+  whole garrison is alert from t = 0. **Hearing and seeing by night, and a defender's alert state**
+  (a man asleep under cover who must wake, hear, and take a noise for the enemy): O2 (senses), I6
+  (posts manned with a delay: docs/42 §3 for infantry).
+- *Bridge not taken; time 2,292 s; British losses x5-x10*: at the first shot every section goes to
+  ground and the platoons' assault becomes the inherited 1944 deliberate attack: a section sent to a
+  support-by-fire position 220 m away, the others "waiting for the signal". **An assault's support
+  and the hasty assault**: when the objective is within a rush (here 40-110 m), the enemy surprised
+  and the men briefed for a rush, a platoon assaults at once with fire from where it stands, and a
+  stalled assault renews (I6; docs/31 §9 "a stalled attack renewing"). **Suppression by fire that
+  misses** decides how long they stay down (U2).
+- *Losses*: also the vehicles' MG from 500 m at 81 s (a fault of the file, §6) and the open
+  east bank under the two MG 42 for two hours; the British kill rate of the garrison is not low
+  (13.6 German incapacitated) but the garrison never breaks: **group surrender and a garrison
+  running off** (I6/N: "the men ran off into the night" while the NCOs fought) has nothing to start
+  it when the attackers do not close.
+- *Vehicle bands (0.12 knocked out, 82.7 m, 0.25 bombs)*: by 01:15 17 Pln is mostly down or
+  fighting at the bridge, so the PIAT is rarely at the junction; when it fires, it is at 80 m, not
+  30. Downstream of the bridge fight; not a finding about the PIAT itself.
+
