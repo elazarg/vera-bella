@@ -240,3 +240,36 @@ points at:
   fighting at the bridge, so the PIAT is rarely at the junction; when it fires, it is at 80 m, not
   30. Downstream of the bridge fight; not a finding about the PIAT itself.
 
+
+## 6. What changed after the first result
+
+Two faults of the file, found in the trace (§5.1), fixed in 004bcd3 (the generator and the file):
+the three H39s wait halted with `fire_at_will = false` until their move at 3,540 s (the format has no
+arrival at a time; as first written they fought from t = 0); the wire round the east-bank post is
+broken for 6 m where glider 91's nose lay ("nose in the wire", [FOW] p. 35). Nothing else: no band,
+number, order or rule. The second and third columns (§7) measure the fixed file.
+
+## 7. Handed to the owners of the mechanisms (each with this scenario as a held-out test)
+
+- **O2 (senses)**: by moonlight (`light = "moon"`) a sentry standing on the bridge sees men lying by a
+  glider at 60-70 m and hits one with his first shot at 2.5 s; the record has the landing heard and
+  taken for falling wreckage. Wanted: the noise of a crash heard but not taken for the enemy (a prior
+  by alert state), and the sight of still, prone men at 50-70 m at 0.01-0.1 lux.
+- **I6 (command passing on, surrender, an assault's support)**: (a) the hasty assault: a briefed
+  platoon whose objective is within a rush assaults from where it stands instead of sending a base of
+  fire to a support position 220 m off and waiting for its signal; (b) a stalled assault renewing;
+  (c) when the platoon officer falls the sergeant's reasons read "company commander: watching the
+  attack / reorganising at the rally point" (the platoon taken for a company? to check); (d) a
+  prisoner among his captors is hit by his own side's rifle at 4 m (who can be shot); (e) a garrison
+  that runs off as a body while its NCOs fight.
+- **U2 (suppression)**: how long men told to "get down" at the first shot stay down when the fire
+  misses: here 25 Pln stays down 50 m from its objective for 30 minutes and more.
+- **K5 (ground)**: water that refuses a man except at a bridge or ford (the canal is a 3 m wall in a
+  trough here); a concrete MG bunker with an embrasure and a door (an MG pit here); an arrival at a
+  time and place (vehicles at 01:15, 17 Pln from the river bridge, gliders landing over 90 s).
+- **T (measures)**: the event metrics find a scenario's [points] by its `name` key only
+  (crates/harness/src/validate/events.rs `scenario_points`); a file without `name` fails with "no
+  point". The three commented bands of validation.toml need a role in the selection, a per-run
+  condition and platform positions in a condition.
+- **D4 (one value per thing)**: §3: the German army record restated, the US platoon dropped, the .303
+  cartridge stated for the third and fourth time.
