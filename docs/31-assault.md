@@ -1752,3 +1752,192 @@ What remains:
 - **Ammunition levelled at a reorganisation** (I7, docs/31 §11.3): passing the word down from the
   platoon's Consolidate and the company's Reorganise is not three lines beside the renewal (it
   needs the word's addressees and the platoon's phase hook). Left.
+
+## 13. Round nine (agent I9): the sight kept set, the opening range by light and order; Singling's tanks
+
+Sources: docs/42 §29 (sights and ranging: SCHV 1909 §§23, 132, 147-152; MR 1909 ¶¶161, 281-283,
+305, 314, 325; FM 23-5 1940 §§82, 157; AMRL; GLEAVES 1909; GRANT-2, LANDOR, TIGER, STNAZ,
+STEEVENS) and §31 (fire control: IDR 1911 ¶¶249, 323, 404; FM 7-10 1942-1949).
+
+### 13.1 Singling's tanks under the rate of fire (I7's open question)
+
+Traced at seed 1 with `I7_FIRE_RATE` off and on (I7's rbq 7773, 7774). In five sentences:
+
+1. The first difference is not a shot but a message: the German squad leaders' `FireRate(Slow)`
+   shouts at 0:24 and 1:08 take ids from the one message counter, so every later message is
+   renumbered and every later reception drawn anew (76 rate orders in the run).
+2. The first difference of behaviour follows from that draw: the US platoon leader's "Forward"
+   reaches the 2nd Squad at 1:25 instead of 1:34; it goes forward instead of halting, and the
+   tanks breach the hedges earlier.
+3. The mediums added to the losses fall to the German armour and to the close-range launchers
+   (Hauptman to the Panther on the ridge at 1,208 m, Farese to a Panzerfaust at 56 m, Hayward to
+   the Panzerschreck at 22 m), not to riflemen kept slow: the share lost to infantry AT is 0.19
+   off and on.
+4. The band misses with the rule off as well: US mediums lost 3.12 off and 4.62 on over 8 seeds
+   (rbq 7815, 7816; band 0-2), 3.83 off over 24 (rbq 7853); I7's 2.00 on 4 seeds was a lucky draw.
+5. The band's battle is the larger part (the off model misses it on 24 seeds), but the rule
+   adds about 1.5 mediums lost on the same 8 seeds, more than seed noise, by a path seed 1 shows
+   only as chaos; the trace also showed two faults of the rule, repaired (commit 2e64367, read
+   only with the switch on), which do not close the gap.
+
+The two faults: (a) a slow rate ordered in the fire fight stayed in force through the assault
+and the clearing, which are not `in_fight`, and its ceasing blocked area fire there: a man with
+`assault_fire` now fires at will and does not cease (FM 7-10 1944 ¶149, "fire control must be
+released to the individual skirmishers"; IDR 1911 ¶255); (b) the 1st Squad's leader called rapid
+and slow by turns every 15 to 17 s from 8:53 to 12:06, because the spent rapid rate was renewed
+the moment the need lapsed: it is now renewed only after `rapid_s` (120 s, I38) without the need
+(FM 7-10 1944's "for two minutes"). With the repairs, I7's rule alone, seeds 1-8 (rbq 8409-8429, 1 cpu each): US mediums lost 4.75
+(off 3.12, unrepaired 4.62), US men incapacitated 16.25 (off 10.9), share lost to infantry AT
+0.17. The repairs are right by the sources and change nothing that the band reads; the rate stays
+off. What remains is the cause of the 1.5 mediums, to be traced over the seeds that differ most.
+
+### 13.2 The sight is a state (`I9_SIGHT`, off by default)
+
+One mechanism for any rifle or machine gun of any army, docs/42 §29.4 as written:
+
+1. **The setting is kept.** rb-core `WeaponState::sight_m`: the range his sight is set to. Set
+   by the man (`Act::Sight`), read by rb-effects `ballistics` in place of the fresh judgment of
+   each shot (the path of that setting, whatever the range now: a sight left high passes over a
+   closing target by the trajectory alone, §29.4 item 4). With none set (the switch off, or a man
+   who has not fired) every shot is sighted as before.
+2. **Who sets it.** Beyond the doctrine's `individual_fire_max_m` fire is collective: the squad
+   leader judges the range of the enemy he sees (log-sd `LEADER_RANGE_LOGSD` 0.15, MR 1909 ¶305,
+   GLEAVES; B), sets it on the graduation (`SIGHT_STEP_M` 50 m, SCHV §23) and orders it by voice
+   (`Command::Sight(m)`, IDR 1911 ¶249 "announces the sight setting"; SCHV §§147-148); he orders
+   a new one when the range he judges is `SIGHT_REORDER_M` 100 m from the one in force (SCHV §150's
+   step; D as the trigger), at most every 15 s. When the enemy is inside the individual range he
+   orders the battle sight once (GLEAVES: "Chief of Platoon orders 'Battle Sight'"); against
+   horsemen he orders nothing new inside `no_reset_mounted_m` (SCHV §152: 700 m, MR 1909 ¶161:
+   700 yd, A). Never while his order holds the squad's fire. A man opening fire sets the setting
+   ordered, or his own: his battle sight (his weapon's zero) when he judges the range (log-sd
+   0.30, AMRL) within his own range, else the range he judges.
+3. **Set again only by an order carried out or by the man.** A setting ordered is carried out
+   `SIGHT_RESET_DELAY_S` 10 s after it is heard with `SIGHT_RESET_P` 0.8 (GLEAVES: "many men ...
+   failed to lower their sights as instructed"), 0.1 against a fast closer (the nearest enemy he sees
+   closing faster than `FAST_CLOSER_MPS` 4 m/s, judged over 2 s or more: GRANT-2, LANDOR, TIGER,
+   STNAZ); with no order a man re-sets to his own
+   judgment with `SIGHT_SELF_RESET_P` 0.05 every 30 s (STEEVENS's static defence as the upper
+   case), falling in the same ratio against a fast closer. Nothing returns it to the battle sight
+   by itself (the old automatic return inside 350 m is not used for a kept sight).
+4. **On the mark.** rb-sim `Stats::shot_sight` and the Shot mark's `other` carry the setting; a
+   band selects shots by it (`sight_min_m`, `sight_max_m`, rb-harness `validate::events`).
+   Beersheba's band #10 ("share of defender rifle shots at targets within 400 m fired with the
+   sight set at 700 m or more") is readable now; its text stays a comment in the held-out file
+   (not edited here) and was read with a staged copy of the band written as the comment says.
+
+Not built: the fall of shot seen (dust, water) as the leader's correction (SCHV §150's ±200 m on
+no effect): the leader corrects by his judgment of the range only; "when in doubt the shorter
+sight" (SCHV §148); per-cartridge path tables (the model's own trajectory is used).
+
+### 13.3 The opening range by light, weapon and order (`I9_OPEN_RANGE`, off by default)
+
+A doctrine may say for which condition its `open_range_m` was stated: `[doctrine.<id>.fire_order]
+open_range_for = "night"` (default "any": the table is a hold in every light, as the FM 7-10
+defence held to 500 yd is). The 1916 pack's British table says in its own words "opening ranges
+by weapon at night ... night fire was held to close range", and the German one inherits it; both
+now say `open_range_for = "night"`. With the switch on, for such a doctrine:
+
+- the rifle and carbine open on the man's own initiative at `individual_fire_max_m` (1916 British
+  549 m, MR 1909 ¶314; German 400 m, SCHV §132; A), and beyond it, to the weapon's `max_range_m`,
+  only when his leader has ordered a collective setting beyond it (§13.2: the order that names a
+  range opens the collective fire);
+- a machine gun, fired on its commander's order, opens as soon as it can reach (its `max_range_m`):
+  IDR 1911 ¶¶323, 404, "fire is opened as soon as it is possible to break up the enemy's
+  formation ... modified to suit the ammunition supply" (A for the principle; C for the MG);
+- at night nothing changes by rule: only a contact the man knows for an enemy is a target, and
+  the senses give how far that is in this light (no second model of seeing).
+
+A doctrine that states no `individual_fire_max_m`, or whose table is a hold in every light (every
+1944, 1973, 1943-pacific doctrine), is unchanged.
+
+### 13.4 Identity
+
+With both switches off (and `I7_FIRE_RATE` off) the fingerprint state is identical to the base
+binary's (d6f55c9) on 12 of 12 scenarios at seed 1, 300 s: 1944 7 of 7, 1916 2 of 2, 1973 1 of
+1, 1943-pacific 2 of 2 (rbq 7892-7895). The repair commit (2e64367): 1944 7 of 7, 1916 2 of 2
+(rbq 8204, 8205). The `r_est` draw in ballistics is kept whether or not a setting is read, so
+the random stream does not move with `I9_SIGHT`.
+
+### 13.5 Measurements (both rules on against off, H1's switches off throughout)
+
+**raid-1916, 8 seeds (the opening range's first test: a night raid must not move).** Party back
+out 0.75 / 0.75 (band 0.50-1.00); prisoners 5.5 / 6.0; raiders lost share 0.49 / 0.46 (band
+0-0.25, MISS both); hits within 183 m 1.00 / 0.99 (rbq 7896, 7897). Within noise: at night the
+men open where they know an enemy, as before. (The panel's 4 runs with all three rules: 0.43 ->
+0.24, MISS -> ok, against I8's off panel; read as noise until more seeds say otherwise.)
+
+**Flers D1, 4 runs, held out (rbq 7940, 7941).** Hop Alley taken 0 / 0 (MISS both); German
+garrison hit, broken or taken 9.75 / 10.0 (ok); KOYLI bombers hit 14.5 / 18.5 (band 0-15, **ok ->
+MISS**); D1 knocked out 0 / 0. The garrison opening by day at the individual range hits more of
+the attackers crossing to it: the direction the rule predicts, and a held-out band lost.
+
+**Beersheba, 8 seeds, held out (rbq 7900 off, 7901 on; pack, scenario and bands not edited;
+band #10 read from a staged copy written as the file's comment says).**
+
+| band | off | on | band range |
+|---|---|---|---|
+| #4 Light Horse killed | 55.5 | 60.1 | 26-40 MISS / MISS |
+| #5 killed + wounded | 141.0 | 144.0 | 52-85 MISS / MISS |
+| #6 per rider | 0.27 | 0.29 | 0.06-0.17 MISS / MISS |
+| killed / (killed + wounded) | 0.46 | 0.48 | 0.38-0.60 ok / ok |
+| #8 approach hits within 800 m, share | 0.97 | 0.93 | 0-0.35 MISS / MISS |
+| #10 shots within 400 m with the sight at 700 m or more (staged) | 0.00 | 0.13 | 0.50-1.00 MISS / MISS |
+| #11 range of the first rifle fire, m | 384 | 1,149 | 800-2,000 **MISS -> ok** |
+| riders passing the works mounted | 0.23 | 0.14 | 0.30-0.70 MISS / MISS |
+| killed within 50 m of the trenches | 0.73 | 0.68 | 0.60-1.00 ok / ok |
+
+The opening range moves the first fire into the band (the leader's collective setting opens fire
+at ~1,100 m), and the sight is now readable and sometimes left high (0.13 of the shots within
+400 m), but the losses do not fall: most shots within 400 m are still fired at a setting near
+the range (a man who opens late sets his own battle sight; an order carried out at 0.8), so the
+riders are still hit inside 800 m (0.93), and the opening at 1,100 m adds hits far out without
+taking any away close in.
+
+With the repair of the fast closer (2e64367: the nearest enemy's closing, not the aimed man's),
+seeds 1-4, 1 cpu each (rbq 8376, 8385, 8394, 8402): sight at 700 m or more 0.26 (band
+0.50-1.00, MISS), first rifle fire 1,138 m (ok), approach hits within 800 m 0.91, Light Horse
+killed 64.8 and killed and wounded 146.5 (MISS), riders passing mounted 0.16. More sights are left high; the
+losses do not move.
+
+**At the walk against at the gallop** (variants generated by the committed gen.py, 2 seeds each;
+rbq 7903 off, 7904 on): the regiment at the gallop, Light Horse killed and wounded 87.5 off,
+70.5 on; at the walk 15.5 off, 12.0 on (the walk fails in both: 0 of 2 reach the works).
+Approach hits within 800 m: gallop 0.97 -> 0.90, walk 0.94 -> 0.60; sight at 700 m or more
+within 400 m: gallop 0.00 -> 0.13, walk 0.00 -> 0.28. In this candidate the walk kept sights
+high more often than the gallop, the opposite of the sources: a man judged the closing speed of
+the rider he aimed at, and every change of target reset it. Repaired in 2e64367 (the nearest
+enemy's closing speed: a line of riders is one fast closer).
+After it (rbq 8203, 8559, 8560): the gallop 77.0 killed and wounded, sights high 0.21; the walk
+15.0, sights high 0.63 of a few shots. The pair does not answer whether speed saves men here: the
+regiment at the walk never comes within 400 m (it is stopped short in every run, off and on), so
+the two are not the same fight at different speeds.
+
+**Little Round Top on the real ground, 2 seeds:** identical off and on in every value (the
+1863 close-order controller does not take the individual's fire path). Haukila (1940, night, wip): 2 seeds off and on queued as 1-cpu jobs (rbq 8637-8640), not
+read at this writing.
+
+**The panel, 1944, 1916, 1973, 1943-pacific, 4 runs, all three rules on** (`docs/panel/i9-on-c2a4708.json`,
+started 21:39 UTC; the "before" is I8's all-off panel `i8-off-766b20b.json` of 20:49, the same
+code with the switches off, and I7's `i7-on-17808d1.json`). Bands that changed status against
+the off panel: Singling US mediums lost 2.00 -> 4.75 (ok -> MISS); raid-1916 raiders lost 0.43 ->
+0.24 (MISS -> ok); drill-mine-lane two bands MISS -> ok (the swept lane: not touched by fire, a
+change in HEAD since 766b20b, not these rules). Against I7's on panel: Brécourt US incapacitated
+5.00 -> 6.75 (ok -> MISS), Omaha Dog White platoon incapacitated 3.50 -> 7.50 (ok -> MISS). Valley
+of Tears was run apart, seeds 1-2 in 1-cpu jobs (rbq 8373, 8381): 4 of 6 both, as off (the two
+perforation-range bands miss as before; armour only, no rule of this round reads it). The panel
+without it (and without drill-supp-trial-pass, new since the off panel): 26 of 46 met off, 28 of
+46 on; drill-mine-lane's two gains are not these rules', so the rules' own count is even
+(Singling's mediums lost, raid-1916's raiders' losses gained).
+
+### 13.6 What is on, and what remains
+
+Nothing is switched on. `I9_OPEN_RANGE` meets Beersheba's first fire (#11, held out) but loses
+Flers' KOYLI band (held out) and moves no loss band at Beersheba; `I9_SIGHT` makes band #10
+readable and moves it 0.00 -> 0.13 of a 0.50 band; I7's rate, repaired, still loses Singling's
+mediums band (by the chaos of renumbered messages more than by the rate). Rows I45-I50 queued.
+
+Remaining: the leader's correction from the fall of shot (docs/42 §29's SCHV §150, ±200 m on no
+effect) is not built: it needs the strike seen, which the senses do not give yet; the message
+ids from one global counter make any extra order a chaos amplifier (a per-sender stream would
+keep the draws of others' messages); the rate a base of fire keeps to hold its target down
+(docs/50 §5) and a German MG's ordered rates were not reached.
