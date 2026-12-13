@@ -1411,6 +1411,36 @@ half hours.
   rifleman's pouches. The rule needs its thresholds as shares of a weapon's own first load,
   or to be the rifleman's alone; it stays off, and this goes to the next agent on fire
   control with the rate of fire by order.
+- **17:54, E13 done in 2 h 57** (`af8d7d1`, `b72cd47`, `68fcf69`, `004bcd3`, `2315fdc`,
+  `3d9d519`; docs/51; pack `1944-british`; ledger B1-B9). **Bénouville, held out: 2 of 12
+  bands on the frozen file, 3 of 12 at `c073a38`, and the bridge is held in none of 8 runs.**
+  E12's file had never loaded (two keys); the bands were frozen in `af8d7d1` before any run.
+  The pack states 11 entries and 119 numbers and takes 147 entries and 3,331 numbers from
+  1944. What the general rules do on a night coup de main, from a traced seed: **the garrison
+  is alert from the first second** (a sentry hits a man at 68 m by moonlight at 2.5 s; the
+  first German shot comes at 4.7 s against 10-120; in the record the crash was taken for
+  falling wreckage); **nobody rushes the bridge** (at the first shot every section goes to
+  ground, and the inherited US drill makes a deliberate attack of it: a section sent 220 m
+  to a support position, the rest waiting for a signal; a platoon lies 50 m from the bridge
+  for half an hour); so the British lose 52 of 107 against 3-12, the garrison never breaks,
+  and the anti-tank bands fail downstream of the bridge fight. Two faults of the file were
+  corrected after the first result was recorded (the waiting tanks fired from 500 m an hour
+  early; a gap in the wire where the record has the glider's nose) and changed no band's
+  status. 29ca99c (D4's calibres) is the only change of behaviour between its second and
+  third columns and moved nothing but one chance value. Mechanisms it names: a defender's
+  state of alert (asleep, the time to wake and man a post; a noise not taken for the enemy)
+  and night sight of still men (O, I): **the same gap Haukila named**; a hasty assault when
+  the objective is within a rush and the men are briefed for it (I); how long men stay down
+  under fire that misses (U). The map could not say: water that refuses a man except at a
+  bridge, a bunker with an embrasure and a door, an arrival at a time and place. **A hazard
+  it found**: a `--pack DIR` run takes DIR's base packs from the directories beside it in
+  the checkout, with whatever is uncommitted there; E13 staged each commit's 1944 beside a
+  copy of its pack. E14 and E15 are told; the queue should do the staging.
+- **Started 17:57: E16** the Merville Battery, 6 June 1944 (docs/43 §14), in the British
+  pack: paths made by hand through a minefield under a clock (the held-out test of X2's
+  rates: three bands, run first and alone), then the Bangalore breach and the assault on
+  the casemates (eleven bands, run once as the rules stand). E13's notes for the measures
+  went to T4. Nine agents in flight: E14, E15, E16, I6, K5, N3, O2, T4, U2.
 
 **The plan for the remaining hours** (the log below says what happened):
 
