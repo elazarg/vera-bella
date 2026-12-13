@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 72 |
-| sourced | 87 |
-| queued | 45 |
-| suspect | 31 |
-| **total** | **235** |
+| general | 73 |
+| sourced | 88 |
+| queued | 50 |
+| suspect | 34 |
+| **total** | **245** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 76 of 235.)
+Queued and suspect together: 84 of 245.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -538,6 +538,16 @@ side_count x2, hit_range_q); `valley-of-tears-crisis`, 6 bands (defender_holds, 
 vehicles_lost, vehicle_exchange_ratio, defender_kill_range_p50 and p10). Fits with `["?"]` (the
 source says fitted or tuned, not on what): 1944 `us.tank.ap_range_m` (and the German, 1940
 Finnish and Soviet doctrines that take it), 1863 `horse.union_troop.recovery_k`.
+
+### 8l. Fits named, fits that stay with their value; what a pack on a base states (D4, 2026-12-13; docs/06 §3.14)
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| W11 | `fit_on` written: 1973 `israel.tank.ap_min_p` 0.65 | unchanged | D | "fitted to the kill-range and exchange bands (docs/24 §5-6)" (row T1) | valley-of-tears (`fit_on`); taken by the 1982 `argentina`, `uk` and 1991 `us` doctrines through `parent = "1973:israel"` | 1973, 1982, 1991 | suspect (fitted on valley-of-tears: its held-out band and the six of valley-of-tears-crisis are not held out from it) |
+| W12 | `fit_on` written: 1863 `confederate.close_order.ordinary_m_s` 0.6 m/s | unchanged | T | "as the men could make it up the rocky slope ... (0.6 m/s measured, run 2026-12-11)" (docs/25 §5) | little-round-top-1863; carried to the 1879 `zulu` doctrine (`parent = "1863:confederate"`), which states no pace of its own | 1863, 1879 | suspect (a pace measured on one slope of the model, carried to Zulu infantry on other ground) |
+| W13 | `fit_on` written: napoleonic `british`, `french` `close_order.cover_losses` 0.1 (and `nassau` by parent) | unchanged | T | "estimate, tried on hougoumont-1815-wall only (docs/07 §11.8)" | hougoumont-1815-wall (fitted bands only) | napoleonic | suspect |
+| W14 | `fit_on` written: 1879 `Trade musket` `dispersion_mrad` 8.5 | unchanged | T | "the napoleonic pack's Brown Bess, fitted to Scharnhorst's wall trials" | trial: Scharnhorst 1813 wall and panel | 1879 | sourced (a trial, not a battle) |
+| W15 | rb-data `unfit_restated`: a child doctrine's record stated with a value and no `fit_on` does not carry its parent's `fit_on` | provenance only | - | docs/06 §3.14 | before: the Syrian and 1991 Iraqi `ap_min_p` (their own 0.55) and the 1863 `confederate_march` pace (its own 1.07) reported the parent's fit | all packs | general (no value a run reads changes) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 

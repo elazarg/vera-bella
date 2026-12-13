@@ -869,6 +869,160 @@ Two seconds for the eight packs. The findings are the ledger's: docs/28 §8e.
   (`ROUT_ON` "tuned to the Maida bands ... carried unchanged") that (c) lists as carried fits.
 - **napoleonic, 1944**: roots; nothing to stand on.
 
+### 3.13 One thing, one value; fits that say what they were fitted on (as built, 2026-12-11, D3)
+
+D2's lint (§3.12) found the same thing stated differently in packs that do not stand on one
+another, restatements of a base, fits carried from battle to battle with only a phrase in a
+source text to say so, and the weak numbers. This pass settles the first three and lists the
+fourth.
+
+**Provenance keys: `fit_on` and `note`.** Any table may carry them beside `source`; no reader of
+values sees them (`rb_data::read::only` allows them, `read::PROVENANCE`), so adding one never
+changes a run (only the pack hash):
+
+- `fit_on = ["scenario", ...]` beside a number fitted on those scenarios (`["?"]`: the source
+  says fitted or tuned without naming on what; `"trial: ..."`: a trial or a range table, not a
+  scenario). It travels with its record through inheritance and doctrine `parent`s like the
+  source text; the loader refuses any other form (`inherit::check_fits`); `rb check-pack DIR
+  --origins` prints a `fit_on` line per fitted number of the resolved pack (`inherit::fits`).
+  Write it whenever a number is moved to meet a band (docs/27 §2: the ledger row says the same).
+- `note = "..."` on an entry: a line for the reader. `tools/pack-lint` skips a twin whose note
+  says it is "not the same" thing as the other pack's entry of that name (a 1916 AmmoBearer
+  carries Lewis pans, a 1944 one BAR magazines).
+
+**The lint's rules** (twins, §3.12 (a)): equipment names compare without case, spaces and
+punctuation ("M2 HB" = "M2HB"); a `[defaults.<list>]` record without a value is the unit, grade
+and source a pack gives the numbers of its own entries, a statement about its own list and not
+a number: not a twin (143 of D2's pairs were these); two defaults of one value that differ only
+in grade are not a different number; a twin marked "not the same" is counted apart. (b) keeps a
+header restated over the base with its own source text (1863's percussion stoppage and smoke
+headers: the provenance of 1863's own weapons). (d) adds the table of what each pack states
+against what it takes, by class, and the weak numbers ranked by the bands of the packs that read
+them; (e) the fitted numbers: per scenario, those of its pack chain fitted on it; per band marked
+`role = "held_out"`, those fitted on its scenario or on another ground of the same battle
+(`-real`, `-crisis`, `-lite` ...): then the band is not held out.
+
+**What keeps one value one** (the mechanism chosen). Three, all of them already in the loader:
+a base (§3.10) for packs that share an army or a period (the 1973 and 1916 role and load
+tables are 1944's: the 1973 recipe of §3.10, A2/A4); the general defaults (§3.11) for a key
+stated alike wherever its table exists (four more grenade keys here); and the lint, which fails
+to stay quiet when an entry of one name drifts between unrelated packs. Not chosen: a `[take]`
+of single entries from a pack that is not one's base (`take.from."1944".weapon = ["M1919A4"]`).
+The loader does not allow it (`take` names entries of the base chain only), and it would add a
+second inheritance path (a second pack hash in the key, the type-id order across two packs) for
+what the lint shows is one real case (the M1919A4 of 1944 and 1973, gone when 1973 stands on
+1944): the M1919A4 is made one by stating it alike, and the lint watches it.
+
+**Reconciled** (pairs of D2's 194 differing pairs; with the builders' 1415, 1879, 1940 and 1982
+packs, 199 at the start of this pass):
+
+| Class | Pairs | Made one | Marked different | Left (a real difference, sourced) | Unreconciled |
+|---|---:|---:|---:|---:|---:|
+| weapons (with M2 HB / M2HB) | 2 | 1 (M1919A4: barrel heating in 1973, calibre in 1944) | 1 (M2 HB: M33 ball of 1991, 105/100-round belts, mount) | 0 | 0 |
+| `[defaults.weapon]` fields | 133 | 0 | 123 provenance headers (a pack's statement about its own list) | 10 (battle zero, muzzle velocity, report, stoppage, calibre defaults of different arms) | 0 |
+| grenade defaults | 4 | 2 (smoke standing throw 30 m, FM 23-30; now a general default) | 2 (frag mass headers) | 0 | 0 |
+| tools | 1 | 0 | 1 (Bangalore torpedo: 1916 ammonal pipe, 1944 M1A1) | 0 | 1 (its gap_m 3.0 "as the 1944 M1A1", which says 3.5) |
+| loads | 19 | 0 | 0 | 19 (equipment_kg: the kit described differs: armour 1415, light order 1863 and 1916 raiders, 1944 fighting load, napoleonic knapsack, hoplite panoply; `selection.exempt` lists crews where a pack has vehicles) | 0 |
+| load roles | 8 | 0 | 8 (Lewis pans, MG 08 belts) | 0 | 0 |
+| roles | 6 | 0 | 6 (SquadLeader's rank on the close-order scale) | 0 | 0 |
+| physique | 23 | 0 | 0 | 23 (populations, sourced) | 0 |
+| doctrine | 4 | 0 | 0 | 4 (owners: 1916 against 1944 German, 1916 British against napoleonic, 1944 and 1943-pacific US against 1991) | 0 |
+
+**Dead restatements** (§3.12 (b)): seven of the nine go (1863 `[defaults.weapon]` cyclic_rpm,
+min_interval_s, report_db, tracer_ratio and the three bayonet fields; the 1863 bayonet evidence
+moved into the napoleonic source); `rounds_per_stoppage` and `smoke_kg` stay as the 1863 weapons'
+own provenance.
+
+**The 1916 pack on 1944** (§3.12's recipe): not done. It would remove the 15 role tables (about
+45 lines) and a few identical defaults, and add `[take]` lists for every named list the 1916 pack
+fields in its order (weapon, throwable, munition, tool, wire, platform, round, mine, shell_cut,
+unit, about 15 lines) and `drop` of the 1944 US doctrine; the German doctrine gains nothing: the
+1916 German table already stands on the 1916 British one (`parent = "british"`, 10 keys of its
+own), and on `1944:german` it would need its 19 differing keys and a `drop` of five tables
+instead. Net about 30 lines of 1,200, against tying every 1916 run to every edit of 1944's role
+and default tables. The role tables, the only real gain, are better served by a general role
+kind (one table every pack takes unless it states its own), which is a loader change worth a
+pass of its own.
+
+### 3.14 Fits that stay with their value; what a pack on a base states (as built, 2026-12-13, D4)
+
+D3's pass (§3.13) ended mid-way; this one lands its last reconciliation and goes on.
+
+**The reconciliation of §3.13, landed** (ledger F4, W1, W2): the smoke grenade's standing throw
+is a general default (30 m, FM 23-30; the 1916 pack's 25 m estimate goes); the 1944 small arms
+state the calibre of their cartridge (7.62 to 12.7 mm) instead of the pack's 8 mm for all; the
+1973 M1919A4 heats as the 1944 one. A behaviour change (29ca99c):
+`rb fingerprint` (15 scenarios of the eight built-in packs x 3 seeds, 300 s, RB_WIP=1) against
+its parent: at D3's parent 57949f5, 9 of 45 runs differ (lanzerath s1, brecourt s1-3, singling
+s1, raid-1916 s1-3, flers-d1-1916 s1); rebased on e91d170 (rbq 6304), 9 of 45 again, not quite
+the same runs (lanzerath s3, brecourt s1-3, singling s1-2, raid-1916 s1-3; flers-d1-1916
+identical: the commit message of 29ca99c says "the same", read this line instead). Unmoved:
+hedgerow, cqb-pair-grenade, drill-wire-bangalore, valley-of-tears (the 1973 M1919A4 does not
+fire long enough in 300 s to heat), eagle-troop-73-easting, jungle-patrol-night, maida-1806,
+drill-musketry-rain, little-round-top-1863, ridge-open. Panel (D3, 4 runs, 1944, 1916, 1973;
+b31bd8c against the change at 13a26b6, the commits between them docs and J1's missile code):
+bands met 28 -> 30 of 45 (held out 9 -> 9 of 15): Singling US men incapacitated 20.5 -> 17.0
+(into [5, 20]), Kommerscheidt German tanks lost back into [1, 5]; no band left its range; the
+raid's raiders lost 0.50 -> 0.45 (band [0, 0.25], still out), Brécourt Germans incapacitated
+6.75 -> 8.25 (band [15, 40], still out). Four runs a scenario: within noise but for the sign.
+
+**A fit stays with its value** (rb-data `lib.rs` `unfit_restated`). A doctrine on a parent
+merges key by key, and so a record the child states again with a value and a source of its own
+(`ap_min_p = { value = 0.55, ..., source = "Soviet gunnery ..." }`) kept the parent's `fit_on`:
+the Syrian, the 1991 Iraqi and the 1863 `confederate_march` tables reported the parent's fit for a
+number that is theirs. Now a child record with a `value` and no `fit_on` drops the parent's; a
+record the child does not write keeps it (a fit travels when it is taken: the 1982 and 1991
+doctrines on `1973:israel` read the Valley fit). Test: `inherit::fits_travel_with_their_entry`.
+
+**More fits named** (the grade-T numbers whose source says on what): the Israeli `ap_min_p` 0.65
+("fitted to the kill-range and exchange bands", docs/24 §5-6, ledger T1) on `valley-of-tears`;
+the Confederate `close_order.ordinary_m_s` 0.6 (the pace measured up the model's slope) on
+`little-round-top-1863`, which the 1879 Zulu doctrine takes through `parent = "1863:confederate"`;
+the napoleonic `close_order.cover_losses` 0.1 ("tried on hougoumont-1815-wall only") on that
+scenario; the 1879 trade musket's dispersion (the Brown Bess's) on Scharnhorst's trials. The
+other grade-T numbers without `fit_on` are switches (`params.* "switch on"`), off-values of the
+1944 tank tables ("not read while ..."), or a horse's `recovery_k` (napoleonic cavalry.toml:
+`["?"]`, as 1863's; left for the file's owner).
+
+**`tools/pack-lint` (f)**: for every pack on a base, the numbers it states (keys with a numeric
+value; rosters apart), how many its base, its doctrine's parent or a general default already
+says with the same value (restated), how many have no source text (own, entry or the pack's
+`[defaults.<list>]` header), and how many a pack it does not stand on states alike (a doctrine,
+defaults, params, role or load key: one value in two places). The measure of "each new
+encounter becomes simpler":
+
+| Pack | Base | Numbers stated | of which restated | of which unsourced | of which alike in an unrelated pack |
+|---|---|---:|---:|---:|---:|
+| 1415 | classical | 67 | 0 | 2 | 0 |
+| 1811 | napoleonic | 0 | 0 | 0 | 0 |
+| 1879 | 1863 | 87 | 1 | 4 | 0 |
+| 1904 | 1916 | 0 | 0 | 0 | 0 |
+| 1914 | 1916 | 0 | 0 | 0 | 0 |
+| 1940 | 1944 | 66 | 0 | 5 | 0 |
+| 1944-british | 1944 | 70 | 0 | 4 | 0 |
+| 1982 | 1973 | 52 | 0 | 3 | 0 |
+| *older packs on a base:* | | | | | |
+| 1863 | napoleonic | 210 | 5 | 54 | 16 |
+| 1943-pacific | 1944 | 31 | 0 | 4 | 0 |
+| 1991 | 1973 | 498 | 3 | 3 | 4 |
+
+The packs built this week state only what is theirs: no number of theirs restates the base, and
+none is stated alike by a pack they do not stand on. What is left unsourced is one key: a
+weapon's `capacity` (rounds in the magazine, belt or tube), stated bare in every new pack (no
+pack's `[defaults.weapon]` carries a provenance header for it); and two doctrine keys (1879
+`britain.max_range_m.rifle` 1280, 1943-pacific `japanese.fire_interval_s.rifle`) and the
+1943-pacific Type 97's `mass_kg`. 1811, 1904 and 1914 state no number: their armies field the
+base's kit and doctrine whole (1904 Japan and Russia, 1914 Russia and Germany with the 1916
+German doctrine, the Gewehr 98 and the Stielhandgranate 15; docs/research/three-sectors says
+this is deliberate). The restated ones: 1879 `britain.close_order.volley_wait_s` 20 s (the 1863
+Union value, stated again with a better source, C against D: kept); 1991 `iraq.tank.shelled_back_m`,
+`us.tank.call_armour`, `us.tank.deploy_m` (the 1973 parents' values: the armour owner's);
+1863 `confederate.close_order.charge_pace_m` (its parent `union`'s) and the four `physique.trained.vo2max`
+figures (napoleonic's, but a physique entry is replaced whole: not removable alone). The 16 of
+1863 alike elsewhere are the close-order words of command (1-9) and seven `close_order` keys the
+1863 `union` table and the classical `hoplite` state alike: candidates for a general default of
+the close-order table (N3's).
+
 ## 4. Migration plan
 
 Each step must leave `rb batch --scenario all --runs 8` identical (apart from the build hash, timing and thread ids) and all tests passing, unless the step says otherwise. Steps 0–6 are pure refactors; 7–9 change interfaces with 1944 weights equal to today's; 10–12 add mechanisms.
