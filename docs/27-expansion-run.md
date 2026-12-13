@@ -2179,6 +2179,31 @@ half hours.
   (Node, on this machine: the published gallery stays at `aa5c213`). Seen on the
   machine then: two Lean processes of another project of the user's, twelve hours old,
   holding a third of the memory, with 3.8 GB in swap an hour before.
+- **23:25, E17 done in 2 h 23** (`583ff4b`, `e76003b`, `6adee65`, `767a941`, `d5dc4ef`,
+  `6c32766`, `ba745bb`; docs/58; ledger §8r E17-E21). **La Haye Sainte, held out, the
+  first assault as a 360 s slice (the dossier's five hours would cost about 16
+  CPU-hours a seed: 1,608 men at 2-3 CPU-seconds a simulated second); bands frozen
+  before any full run.** **The pack states 16 numbers and takes 849 from the napoleonic
+  one** (an army and doctrine of its own, four bodies by Baring's posting, the Baker
+  rifle already in the base; nothing of the French stated). Ammunition as a rule is
+  on for the KGL (60 rounds a man, D, an analogue; no resupply, the record's input):
+  in 360 s it cannot act (a man fires at most 8 of his 61 rounds). **Two bands of 14
+  read: the orchard abandoned during the first assault 0.25 (1 of 4; the record
+  0.7-1.0, A): missed; the buildings held 8 of 8: met trivially (no Frenchman nears
+  them in 360 s).** The cause from the trace: the French skirmish chains halt 58 m
+  from the hedge and hit the three orchard companies 255 times for 23 hits back; the
+  riflemen stand two deep in close order behind the hedge, fire 1.2 rounds a man under
+  volley control and 25,000 "friend in the line of fire" refusals a run, and are shot
+  or taken where they stand instead of falling back on the barn: a light battalion
+  has no defending open order in the drill it takes from the base (the next plan).
+  The loopholes are stated as the record gives them and nobody at a wall fires or is
+  hit in the slice: ready for K7's switch on a longer one. What the farm needed and no
+  file can say: a gate that is shut and can be broken, roofs men climb, fire in a
+  building, a firing step inside, a request for ammunition carried back, rounds left
+  a man as a metric. Two faults found: a one-company body with no staff passes
+  check-pack and panics at the build; a skirmish screen is built 80 m ahead of its
+  column unseen by check-pack. Cost about 20 one-core minutes a seed. No replay made
+  (held by the server's rest). Three agents in flight: H1, I10, K7.
 
 **The plan for the remaining hours** (the log below says what happened):
 
