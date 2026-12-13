@@ -71,7 +71,9 @@ the first suspect:
   differ); `HEAR_FOE_VOICE` = 0 alone leaves the melee (job 7187: French line breaks at 293 s,
   165 Frenchmen give themselves up by 300 s); `CANOPY_LIGHT` = 0 alone gives a run byte-identical to
   `e91d170` as committed (job 7188).
-- `509f682` itself against its parent `78f111a` (seed 2): queued (job 7184), see §9 item 4.
+- `509f682` itself, seed 2 (job 7184): **4 of 8**, the melee (1.00), gap at the break 0 m, British
+  K+W 0.17; its parent `78f111a`, seed 2 (job 7384):
+  **8 of 8** (no melee, gap 32 m, British K+W 0.05, ratio 9.4). The commit is the step.
 - The panel that last gave 8 of 8 was the coordinator's at `ca868e6` (docs/panel/n1-final-ca868e6.json,
   00:00 on 12 December). Between it and `e91d170` lie 47 commits of code or data (J1's missile
   physics, T2's measures, the walls reader, the infantry rules, the other session's care, march
@@ -325,5 +327,4 @@ In order:
    nor hearing brings the two back: a third change of 12-13 December moved a held-out battle; a bisection
    (seed 1-4, `validate --pack` staged at each commit: 5.2 CPU-minutes a seed) is cheap once the
    builds are free.
-4. The commit-level check of §2 (`509f682` against `78f111a`, seed 2): queued as job 7184 behind
-   the builds of other agents.
+4. Done: `509f682` 4 of 8 and `78f111a` 8 of 8 on seed 2 (§2).

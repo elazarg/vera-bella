@@ -1027,6 +1027,206 @@
     "Armée de Naples incapacitated      p10     303.0  median     303.0  p90     303.0",
     "outcome: AttackerBroken after 294 s"
    ]
+  },
+  "509f682-s2": {
+   "job": 7184,
+   "name": "g5-mv-5f03-s2",
+   "args": [
+    "validate",
+    "--era",
+    "napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "2"
+   ],
+   "source": "509f682 509f68268138",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.37,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 0.0,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.17,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "MISS",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.33,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 4.0,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
+  },
+  "78f111a-s2": {
+   "job": 7384,
+   "name": "g5-mv-ef89-s2",
+   "args": [
+    "validate",
+    "--era",
+    "napoleonic",
+    "--only",
+    "maida-1806",
+    "--runs",
+    "1",
+    "--seed0",
+    "2"
+   ],
+   "source": "78f111a 78f111accbe4",
+   "env_wip": null,
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "band": [
+      0.6,
+      1.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "band": [
+      0.0,
+      0.2
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.0,
+     "band": [
+      2.0,
+      4.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.38,
+     "band": [
+      90.0,
+      150.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 32.39,
+     "band": [
+      10.0,
+      35.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.05,
+     "band": [
+      0.03,
+      0.15
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.25,
+     "band": [
+      0.15,
+      0.35
+     ],
+     "status": "ok",
+     "role": "fitted"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 9.38,
+     "band": [
+      4.0,
+      20.0
+     ],
+     "status": "ok",
+     "role": "fitted"
+    }
+   ],
+   "batch": []
   }
  }
 }
