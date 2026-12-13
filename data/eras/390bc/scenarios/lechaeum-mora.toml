@@ -1,0 +1,141 @@
+# lechaeum-mora: Lechaeum, early summer 390 BC: Iphicrates' peltasts against a Lacedaemonian mora of
+# about 600 hoplites on its march back to Lechaeum, on the coastal plain west of the harbour
+# (docs/54-lechaeum-390bc.md; dossier docs/43 §8).
+#
+# What and when: from the first javelins, at about midday by Konecny's estimate ([KON] p. 97, D), the
+# mora on the road near his point D, 500 m before Corinth's north-west corner, marching for
+# Lechaeum; the peltasts come out on its unshielded side ([XEN] 4.5.13-14, A); Callias' hoplites
+# formed "not far from the city" (4.5.14). The record's outcome: sallies by the youngest year-classes
+# that catch no one, the mora worn down "again and again", drifting to a hill two stades from the
+# sea, breaking when the Athenian hoplites come on, about 250 dead (4.5.14-17). Plausibility, not
+# re-enactment (docs/12 §1): nothing here scripts a sally, the drift, the break or the losses.
+#
+# Sources (grades): [XEN] Xenophon, Hellenica 4.5.11-17 (A for the sequence, B for its numbers);
+# [KON] Konecny, Chiron 31 (2001) 79-128 (B; his times, distances and losses by phase D); the
+# javelin docs/42 §28 (B/D). Held back to test the result: every band of validation.toml
+# (docs/panel/claims-next.toml, written blind by B4's sub-agent).
+#
+# Ground: authored from the dossier's SRTM 30 m profile along 22.861 E (docs/43 §8.3, retrieved
+# 2026-12-11, B ±5-10 m) as a formula, not a real-elevation file (cost of the hour: the profile is
+# all the slice's relief, a plain falling about 1:100 to the north between the scarp under Corinth
+# and the shore terrace; D for the formula between the profile's points). Frame: x east, y north,
+# [0, 0] at 37.904 N, 22.840 E (87.8 m per 0.001 deg of longitude, 111.2 m per 0.001 deg of latitude).
+# Points: D (37.912, 22.855) = [1317, 890]; the hill A at the church of Ag. Gerasimos (37.934,
+# 22.8613) = [1870, 3336]; C (37.910, 22.862) = [1932, 667]; the present shore at 37.937 = y 3670
+# (the 390 BC shore lay inland of it by tens of metres, unknown: D). Lechaeum's inner harbour
+# (37.932, 22.892) = [4566, 3114] lies outside the window: the mora's way to it leaves the window at
+# [2990, 2040]. Land cover: farmland, the grain destroyed and the fruit trees cut (Hell. 4.4.19-4.5.1,
+# 4.5.10): open ground, no vegetation stated.
+#
+# Abstracted (each D unless said): the shield-bearers who carried the wounded off (not fielded: a
+# carrying party sent with the wounded to a place off the map is not sayable, docs/54 §2); the
+# Spartan cavalry (arrives after the second sally: no horse in the classical pack, no arrival at a
+# time for a mounted body; docs/54 §2); the boats from Lechaeum (no boats); the mora's sallies (no
+# construct; docs/54 §2). The slice is cut in time (docs/54 §3): the run covers the first part of
+# the attack on the march, `[gallery] limit_s`, not the hours to the hill.
+#
+# Claims table and claim record: docs/54-lechaeum-390bc.md, frozen before the first run on 2026-12-13.
+name = "lechaeum-mora"
+order = 10
+status = "wip"
+title = "Lechaeum: the mora under the javelins"
+subtitle = "Lechaeum · early summer 390 BC · 576 Lacedaemonian hoplites against 1,500 peltasts and 600 Athenian hoplites"
+section = "history"
+group = "390 BC"
+summary = "Iphicrates' javelin men on the unshielded side of a Spartan mora marching back to Lechaeum: missiles against a body that cannot reply"
+look_for = "the peltast chain halting at a javelin's cast from the mora's right side and throwing; whether the mora (on the march, no sally in the format) loses men from its right files; Callias' hoplites standing below the city"
+wind = [0, 0]
+light = "day"
+# The sun: June at 37.92 N, local mean time at 22.86 E (UT + 1.52 h). The year 390 BC cannot be
+# written (sun.date wants four digits, docs/54 §2): a modern 15 June gives the season's declination
+# (+23.3 deg), the same within a degree; the Julian date of the battle is unknown (Konecny p. 95:
+# June, D). Konecny's "midday" (p. 97, D).
+sun = { lat = 37.92, lon = 22.86, date = "2000-06-15", time = "12:00", utc_offset_h = 1.52, north_deg = 0 }
+
+[weather]
+rain_mm_h = 0.0
+ground = "normal"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [3000, 3800]
+cell_m = 5
+relief = "open_field"
+# The SRTM profile along 22.861 E (docs/43 §8.3): 91 m at y 0 (between 110 m at 37.902 and 72 m at
+# 37.906), 72 m at y 222, 45 at 445 (the scarp), 30 at 890, 23 at 1223, 20 at 1600, 12 at 3000;
+# the spur A, 15 m at y 3336 (a bump of ~6 m, 220 m across, falling steeply north); 5 m at
+# 3450-3560, 0 at the shore (3670). East of 22.865 (x > 2195) the plain is below 8 m: a fall of
+# 0.006 m per m east of x 1900 north of y 1200, at most 8 m. Piecewise linear between the profile's
+# points (a convex fall, so the max of the segments' lines), D between them.
+height = "max(0, (min(92, max(max(max(72 - 0.121 * (y - 222), 45 - 0.0337 * (y - 445)), max(30 - 0.021 * (y - 890), 23 - 0.008 * (y - 1223))), 20 - 0.0057 * (y - 1600))) + 6 * exp(-((x - 1870) / 220)^2 - ((y - 3300) / 120)^2) - min(8, max(0, 0.006 * (x - 1900))) * min(1, max(0, (y - 1200) / 600))) * min(1, max(0, (3670 - y) / 290)))"
+
+# The sea north of the present shore (OSM coastline, docs/43 §8.3; the 390 BC shore was inland of it
+# by an unknown amount, D). Two depths: the beach shelf and beyond (D: no sounding reached).
+[[map.water]]
+label = "the Corinthian Gulf, shelf"
+polygon = [[0, 3670], [3000, 3670], [3000, 3730], [0, 3730]]
+depth_m = 1.0
+
+[[map.water]]
+label = "the Corinthian Gulf"
+polygon = [[0, 3730], [3000, 3730], [3000, 3800], [0, 3800]]
+depth_m = 2.5
+
+[points]
+objective = [1870, 3336]
+hill = [1870, 3336]
+point_d = [1317, 890]
+point_c = [1932, 667]
+lechaeum_way = [2990, 2040]
+
+# The mora on the road near D, marching for Lechaeum ([XEN] 4.5.12: "set out to return to
+# Lechaeum"): four lochoi one behind another (a column of the drill's eight ranks, D: the order of
+# march is not given). The objective it marches for is where its way leaves the window toward the
+# harbour.
+[[force]]
+label = "The mora"
+formed = "mora"
+per_row = 1
+at = [1317, 890]
+facing = { toward = [2990, 2040] }
+order = { task = "move", to = [2990, 2040], formation = "column" }
+
+# The peltasts: a chain on the mora's right (south-east) side at a javelin's cast from its path,
+# 2.1 km of it along the path, its support company 100 m behind: "Iphicrates with his peltasts
+# attacked the Lacedaemonian regiment" ([XEN] 4.5.14) "on their unprotected side" (4.5.13). Where
+# they came from (the city, south) is the record's; the chain's length and place are D. Its task: an
+# assault onto the mora's path (the chain halts at fire_m and throws; it never closes: doctrine
+# peltast).
+[[force]]
+label = "Iphicrates' peltasts"
+formed = "peltasts"
+per_row = 14
+at = [1973, 1171]
+facing = { toward = [1917, 1254] }
+order = { task = "assault", obj = [1861, 1336] }
+
+# Callias' hoplites "in line of battle not far from the city" ([XEN] 4.5.14) near C ([KON] pp. 91-93),
+# facing the plain. They advanced only at the end (4.5.17); no trigger of the format says "when the
+# mora is on the hill" (docs/54 §2): in this slice they stand.
+[[force]]
+label = "Athenian hoplites under Callias"
+formed = "callias"
+at = [1932, 667]
+facing = "north"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "athens"
+objective = "objective"
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.1 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

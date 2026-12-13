@@ -1,0 +1,93 @@
+# Era pack 390bc: Iphicrates' peltasts (javelin men of the mercenary corps at Corinth) and the
+# Athenian hoplites under Callias against a Lacedaemonian mora of about 600 hoplites, on the
+# coastal plain west of Lechaeum, early summer 390 BC (docs/54-lechaeum-390bc.md; the dossier
+# docs/43 §8; the javelin's sheet docs/42 §28). Built by agent E14 on 2026-12-13 as a held-out
+# test of the rules made elsewhere: the arced missile of docs/49 (J1, built on the English bow),
+# protection per body with the aspis's arc (M1, docs/29 §9.4), the skirmish drill of the
+# Napoleonic light companies (docs/07 §11.8) and the nerve and culmination of formed bodies
+# (N1-N3, docs/41). Nothing here is fitted to this pack's scenario.
+#
+# Stands on the classical pack (docs/06 §3.10): every role, physique, model parameter (the
+# contact switches, ROUT_ON, PIN_FINE, BODY_UNDERFOOT, CO_CONTACT_HOLD) and doctrine key not stated
+# in this pack's files is the classical pack's, with its grade and source. Why classical: the
+# hoplite, his drill, his arms and armour are there; what is new is the javelin, the peltast and
+# his doctrine (a skirmish screen of the classical drill), and the armour of 390 (no corslet).
+#
+# Files: weapons.toml (the peltast javelin), org/ (the armies and formed bodies of the slice),
+# doctrine/ (the mora, the Athenian hoplites and the peltasts: children of classical:hoplite with
+# only their sourced differences), validation.toml (the bands of docs/panel/claims-next.toml,
+# held out), look.toml, scenarios/lechaeum-mora.toml.
+#
+# Grades (docs/01 §14): A engineering or a contemporary text read, B trials and scholarly work
+# read, C a source as cited or a model, D estimate, T tuned (none here).
+#
+# Key sources: [XEN] Xenophon, Hellenica 4.5.11-17 (tr. Brownson 1918, Perseus; A for the
+# sequence); [KON] A. Konecny, Chiron 31 (2001) 79-128 (B; his times, losses by phase and
+# distances D); [KLEJ] Klejnowski, Res Militaris 2015 (B); [MILKS] Milks et al., Sci. Rep. 9 (2019)
+# 820 (B); [JUNK] Junkelmann, Die Legionen des Augustus (1986) (B); [SEO] Seo et al., Sci. Rep. 13
+# (2023) 391 (B). Quotations: docs/42 §28 and docs/43 §8.
+
+id = "390bc"
+title = "Spartans and Athenians, 390 BC"
+version = 1
+base = "classical"
+
+# Side 0 the Lacedaemonian mora (the "defender" of the claims), side 1 the Athenians and their
+# mercenary peltasts (the "attacker").
+sides = ["sparta", "athens"]
+
+# The base's formed bodies belong to armies this pack does not field. The corslet: "Thorakes und
+# andere Körperpanzer ... zählten allerdings schon seit einigen Jahrzehnten nicht mehr zur
+# Standardausrüstung" ([KON] p. 109, B, docs/43 §8.4): the classical table's 0.6 coverage is the
+# fifth century's; for 390 it is left out (some may still have worn one: not expressible as a
+# share without a number, D).
+[drop]
+formed = ["hoplites_plain", "hoplites_ridge", "thyrea_argos", "thyrea_sparta"]
+protection = ["corslet"]
+
+# What a hoplite wears in 390: the classical tables restated only to name their wearers (`armies`,
+# docs/49 §5): without it the peltasts would carry the aspis and the bronze helmet. Every number is
+# the classical pack's, with its grade and source (unchanged).
+[protection.aspis]
+armies = ["sparta", "athens"]
+regions = ["thorax", "abdomen", "pelvis", "arm_l"]
+coverage = { value = 0.85, unit = "1", grade = "D", source = "classical pack (unchanged): the aspis, ~0.9 m across, covers him from chin to knee and his left arm from the front (Schwartz 2009, memory; estimate)" }
+arc_deg = { value = 75.0, unit = "deg", grade = "D", source = "classical pack (unchanged): held before the left side and the front; from his right, past 75 deg, it does not cover. At Lechaeum the javelins came 'on their unprotected side' (τὰ γυμνά, [XEN] 4.5.13, A for the event)" }
+stop_blade_j = { value = 300.0, unit = "J", grade = "D", source = "classical pack (unchanged): 2 cm of wood faced with ~0.5 mm bronze" }
+stop_missile_j = { value = 300.0, unit = "J", grade = "D", source = "classical pack (unchanged); docs/42 §28.4 keeps it: 'stop_energy_j, aspis, leaf head 300 J (150-500), D (no trial)'. The light javelin carries 50-85 J (docs/42 §28.1): an aspis met is not pierced. The trial that would source it: a leaf-headed javelin at 17-22 m/s against a bronze-faced poplar aspis (Bertosa 2014, not reached)" }
+
+[protection.aspis_lower]
+armies = ["sparta", "athens"]
+regions = ["leg_l", "leg_r"]
+coverage = { value = 0.35, unit = "1", grade = "D", source = "classical pack (unchanged)" }
+arc_deg = { value = 75.0, unit = "deg", grade = "D", source = "classical pack (unchanged)" }
+stop_blade_j = { value = 300.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
+stop_missile_j = { value = 300.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
+
+[protection.helmet]
+armies = ["sparta", "athens"]
+regions = ["head"]
+coverage = { value = 0.8, unit = "1", grade = "D", source = "classical pack (unchanged). The Spartans of 390 wore the pilos ([KON] p. 109, B), open at the face: a lower coverage would follow, but no number was reached (D, kept)" }
+arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "classical pack (unchanged)" }
+stop_blade_j = { value = 80.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
+stop_missile_j = { value = 60.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
+
+[protection.greaves]
+armies = ["sparta", "athens"]
+regions = ["leg_l", "leg_r"]
+coverage = { value = 0.4, unit = "1", grade = "D", source = "classical pack (unchanged)" }
+arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "classical pack (unchanged)" }
+stop_blade_j = { value = 60.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
+stop_missile_j = { value = 50.0, unit = "J", grade = "D", source = "classical pack (unchanged)" }
+
+# The peltast's shield: the pelta, of wicker, "mostly no helmet" ([KON] pp. 93-94, docs/43 §8.4,
+# B for the kit). No trial or measure of a pelta reached (Bertosa 2014 not reached): every number
+# an estimate. It only matters against a blow in the hand (the mora throws nothing).
+[protection.pelta]
+armies = ["peltasts"]
+mass_kg = { value = 2.0, unit = "kg", grade = "D", source = "a wicker shield covered with hide, ~0.6 m: estimate (no surviving pelta weighed; Bertosa 2014 not reached)" }
+regions = ["thorax", "abdomen", "arm_l"]
+coverage = { value = 0.6, unit = "1", grade = "D", source = "smaller than the aspis (~0.6 m against ~0.9 m): estimate" }
+arc_deg = { value = 75.0, unit = "deg", grade = "D", source = "held on the left arm as the aspis (estimate)" }
+stop_blade_j = { value = 60.0, unit = "J", grade = "D", source = "wicker and hide: a spear thrust of ~100 J (weapons.toml, classical) passes; estimate" }
+stop_missile_j = { value = 60.0, unit = "J", grade = "D", source = "as stop_blade_j; estimate" }

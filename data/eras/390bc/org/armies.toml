@@ -1,0 +1,91 @@
+# The armies and formed bodies of the 390bc pack (rb-data `formed`, docs/29 §3): the mora, the
+# peltasts and the Athenian hoplites of Lechaeum (docs/43 §8.4). Each body is a battalion of the
+# formed-body schema: a staff (the schema needs one), companies, each an officer at the right of its
+# front rank and its rank and file. Strengths: Xenophon gives the mora's only ("about six hundred",
+# 4.5.12, A); the peltasts and Callias' hoplites are the values chosen inside the ranges the dossier
+# states, before any run (docs/43 §8.9 "choose a value inside the stated range ... and state it").
+
+[army.sparta]
+name = "Lacedaemon: the mora of the Amyclaeans' escort"
+doctrine = "sparta"
+grenade = ""
+smoke = ""
+
+[army.athens]
+name = "Athens: the hoplites under Callias son of Hipponicus"
+doctrine = "athens"
+grenade = ""
+smoke = ""
+
+# The peltasts fight on the Athenian side with a drill of their own (an ally army: rb-data
+# `org::allies`), as the 1415 archers beside the men-at-arms.
+[army.peltasts]
+name = "The mercenary corps at Corinth: Iphicrates' peltasts"
+doctrine = "peltast"
+side = "athens"
+grenade = ""
+smoke = ""
+
+# The mora: "the hoplites, who were about six hundred in number" ([XEN] 4.5.12, A); Sekunda "between
+# 500 and 600 men (with nominal 576 rank and files plus some officers)" (BMCR 2017.02.18 as cited, B);
+# 576 taken. Four lochoi of 144, each under its lochagos, the polemarch over them (Xenophon,
+# Lak. Pol. 11.4: a mora of a polemarch, 4 lochagoi, 8 pentekosteres, 16 enomotarchs; memory, D: the
+# pentekosteres and enomotarchs are hoplites of the ranks in this schema). The shield-bearers
+# (hypaspistai, about one a man, [KON] p. 95) are not fielded: they carried the wounded to Lechaeum
+# ([XEN] 4.5.14) and are outside the fight (docs/54 §2: what the format cannot say).
+[formed.mora]
+army = "sparta"
+name = "The mora (Lacedaemonian hoplites)"
+source = "XEN 4.5.12 (about 600, A); Sekunda 2014 as cited by BMCR (576 nominal, B); 4 lochoi (Xen. Lak. Pol. 11.4, memory, D)"
+weapon = "Dory and aspis"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["first lochos", "second lochos", "third lochos", "fourth lochos"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 144
+names = { PlatoonLeader = "Lochagos", Rifleman = "Hoplite" }
+staff_names = { PlatoonLeader = "Polemarch" }
+
+# Iphicrates' peltasts: "many peltasts" ([XEN] 4.5.12, A); estimates 1,000-4,000 (Sage 1,200; Parke
+# 1,000-1,500; Best "several thousand"; Burckhardt 3,000-4,000; all as cited by [KON] n. 52); [KON]
+# about 1,500, most of it engaged (D). 1,500 taken: 15 companies of 100 (the company size is an
+# estimate, D: no organisation of the mercenary corps is given), 14 of them the screen and one in
+# support (the schema's light companies, `light`; docs/07 §11.8). Javelins: "einen oder zwei
+# Wurfspeere" ([KON] pp. 100, 109, C/D); docs/42 §28.4 throws_carried 3 (2-5, JUNK p. 192, B, the
+# Roman velite): 3 taken, one in the hand and two spare. Re-use by picking them up again ([KON]
+# p. 100) is not expressible (docs/54 §2).
+[formed.peltasts]
+army = "peltasts"
+name = "Iphicrates' peltasts"
+source = "XEN 4.5.12-15 ('many peltasts', A); KON n. 52 (about 1,500, D); javelins KON pp. 100, 109 (C/D) and docs/42 §28.4 (B)"
+weapon = "Peltast javelin"
+spare = 2
+light = 14
+staff = ["PlatoonLeader"]
+companies = ["support", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 100
+names = { PlatoonLeader = "Captain", Rifleman = "Peltast" }
+staff_names = { PlatoonLeader = "Iphicrates" }
+
+# Callias' hoplites: "Callias formed his hoplites in line of battle not far from the city" ([XEN]
+# 4.5.14, A); number not given; [KON] guesses 500-700 (one taxis of about 1,000 at mobilisation,
+# the younger classes only, D). 600 taken: 75 files of 8 (the classical depth).
+[formed.callias]
+army = "athens"
+name = "Athenian hoplites under Callias"
+source = "XEN 4.5.13-14, 4.5.17 (A, no number); KON pp. 94-95 (500-700, D): 600 taken"
+weapon = "Dory and aspis"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["taxis"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 600
+names = { PlatoonLeader = "Taxiarch", Rifleman = "Hoplite" }
+staff_names = { PlatoonLeader = "Callias" }

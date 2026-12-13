@@ -1,0 +1,34 @@
+# Arms of the 390bc pack. The hoplites of both sides carry the classical pack's "Dory and aspis"
+# (inherited, with its grades and sources). New here: the peltast's light javelin (akontion), in the
+# catalogue's missile schema as J1 stated the 1415 arrow (docs/49): a projectile of mass and launch
+# speed flown with a constant drag coefficient on its frontal area (`drag = "form"`), aimed by
+# elevation for the range the thrower judges (`aim = "elevation"`), one in the hand at a time, the
+# others carried (`spare` in org/). Every number from docs/42 §28 (the sheet's middle values).
+
+[[weapon]]
+name = "Peltast javelin"
+class = "rifle"
+capacity = 1
+automatic = false
+bipod = false
+bullet_kg = { value = 0.35, unit = "kg", grade = "D", source = "docs/42 §28.1/§28.4 javelin.mass_kg 0.35 (0.25-0.5): a 77 g head (16 velite heads of the Šmihel hoard, Horvat 2002 as cited by KLEJ, B) on a shaft of 'about two cubits' and 'a finger's breadth' (Polybius 6.22, A); KLEJ's replica 495 g with a 210 g head (B). Derived, D" }
+muzzle_v = { value = 22.0, unit = "m/s", grade = "D", source = "docs/42 §28.1: launch speed implied by KLEJ's measured ranges, 17 m/s by hand and 22 m/s with the throwing loop (31.7 m and 49.2 m standing, one practised thrower, B; the speeds derived D); the loop adds ~26 % (Murray et al. 2010 as cited by KLEJ). Iphicrates' men were drilled ([NEP] Iph. 2.1, C): the loop and a practised thrower taken" }
+drag = "form"
+drag_cd = { value = 1.3, unit = "1", grade = "B", source = "SEO Fig. 10a: 1.3 at 0 deg incidence on the frontal area at the greatest diameter (a modern javelin, 25 m/s); ~4.5 tumbling (docs/42 §28.1). At these speeds drag costs 2-7 % of range (docs/42 §28.3 item 2)" }
+calibre_mm = { value = 18.0, unit = "mm", grade = "D", source = "docs/42 §28.4 javelin.calibre_mm 18 (15-22): 'a finger's breadth' (Polybius 6.22, A; mm D)" }
+aim = "elevation"
+bc_g1 = { value = 0.0, unit = "lb/in2", grade = "A", source = "not used with drag = form (docs/49)" }
+dispersion_mrad = { value = 50.0, unit = "mrad", grade = "D", source = "MILKS Table 2 (B): trained throwers hit a man-sized mark (~0.5 x 1.7 m) with 25 % of aimed throws at 10 and 15 m, 17 % at 20 m. A round-normal spread of sd 0.6 m at 12.5 m gives 25 %, and 1.0 m at 20 m 12 %: ~50 mrad (derived here, D). The range error of aiming by elevation is the model's own (docs/49 §3)" }
+cyclic_rpm = { value = 0.0, unit = "rounds/min", grade = "A", source = "not automatic" }
+min_interval_s = { value = 0.0, unit = "s", grade = "A", source = "one javelin in the hand at a time: the reload is the interval" }
+reload_s = { value = 3.5, unit = "s", grade = "D", source = "docs/42 §28.4 throw_interval_s 3.5 (3-4): 'daß ein Mann in dieser Weise alle drei bis vier Sekunden ein Pilum abschleudern kann' (JUNK p. 190, B, the pilum with the next handed forward); a peltast draws his next javelin from his shield hand (D)" }
+mass_kg = { value = 3.0, unit = "kg", grade = "D", source = "three javelins (~1 kg) and a sword or knife (~1 kg) and the belt: estimate; the pelta is a protection item with its own mass" }
+report_db = { value = 40.0, unit = "dB SPL @1m", grade = "D", source = "the thrower's grunt and the shaft's swish: estimate (nothing measured); a javelin in flight is seen, not heard far" }
+battle_zero_m = { value = 0.0, unit = "m", grade = "A", source = "not used with aim = elevation" }
+tracer_ratio = { value = 0.0, unit = "fraction", grade = "A", source = "none" }
+rounds_per_stoppage = { value = 1e9, unit = "rounds", grade = "D", source = "a loop that slips: not expressible as a stoppage (KLEJ: a wrongly bound loop 'swings and falls side-first', a failed throw, not a stoppage)" }
+cartridge_kg = { value = 0.35, unit = "kg", grade = "D", source = "the javelin, as bullet_kg" }
+bayonet_reach_m = { value = 1.2, unit = "m", grade = "D", source = "a javelin held as a short spear, or the sword (KON pp. 93-94: 'sword or dagger', B for the kit): estimate, as the 1415 archer's side arm" }
+bayonet_interval_s = { value = 2.0, unit = "s", grade = "D", source = "a blow and its recovery, as the classical thrust; estimate" }
+bayonet_p_wound = { value = 0.08, unit = "1", grade = "D", source = "the bayonet's figure, as the classical pack carried it (docs/29 §4)" }
+bayonet_energy_j = { value = 100.0, unit = "J", grade = "D", source = "as the classical thrust (~100 J, docs/06 §2.3); estimate" }

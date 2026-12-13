@@ -1,0 +1,87 @@
+# Doctrines of the 390bc pack: children of the classical hoplite drill (parent) with only what a
+# source gives for 390 (docs/06 §3.12). What the parent says that no source here contradicts (the
+# pace, the intervals of two cubits, the depth of eight, the culmination table) stays the parent's.
+
+# The mora. Nothing stated: no source reached gives a Spartan drill of 390 that differs from the
+# parent's in a number the format reads. What the record says of its conduct is not a key the format
+# has: the sally of "the first ten year-classes" and "the first fifteen" ([XEN] 4.5.14-16; a part of
+# a formed body sent out and recalled), the wounded sent off with the shield-bearers ([XEN] 4.5.14),
+# the gathering on the hill ([XEN] 4.5.17). docs/54 §2 lists each with its owner.
+[doctrine.sparta]
+parent = "classical:hoplite"
+name = "Lacedaemonian mora, 390 BC"
+
+# Callias' hoplites. Nothing stated (as the mora).
+[doctrine.athens]
+parent = "classical:hoplite"
+name = "Athenian hoplites, 390 BC"
+
+# Iphicrates' peltasts: javelin men in open order who will not be met. Iphicrates "had given orders
+# to the peltasts to retire before the hoplites got near them" and, when the pursuers turned back,
+# "the troops of Iphicrates turned about, and not only did those in front again hurl javelins ... but
+# also others on the flank, running along to reach their unprotected side" ([XEN] 4.5.15, A); "they
+# with their peltasts, the nimblest of all troops, could easily escape the hoplites" (4.5.13, A).
+# The nearest construct the format has is the skirmish drill of the Napoleonic light company
+# (docs/07 §11.8, rb-doctrine close_order::skirmish): a chain of pairs that halts and throws when
+# an enemy is within reach, falls back a bound when he comes on, and goes forward again after a
+# quiet spell. Its supports are never committed (the peltasts never close). What it cannot say:
+# running along to the flank (the chain's frame moves only along its own axis), and the turn the
+# moment the pursuers turn (it goes forward after a quiet spell): docs/54 §2.
+[doctrine.peltast]
+parent = "classical:hoplite"
+name = "Iphicrates' peltasts, 390 BC"
+
+[doctrine.peltast.open_range_m]
+unit = "m"
+grade = "D"
+source = "the javelin thrown with the loop: KLEJ's mean greatest range standing 49.2 m, B (docs/42 §28.1); thrown at men within 40 m, where it still carries most of its ~85 J (estimate); the other classes carry nothing"
+rifle = [40.0, 40.0]
+carbine = [0.0, 0.0]
+smg = [0.0, 0.0]
+lmg = [0.0, 0.0]
+gpmg = [0.0, 0.0]
+pistol = [0.0, 0.0]
+grenade = [0.0, 0.0]
+
+[doctrine.peltast.max_range_m]
+unit = "m"
+grade = "B"
+source = "KLEJ: 49.2 m mean greatest range standing with the loop, 53.8 m with a run (docs/42 §28.1, one practised thrower): 50 m"
+rifle = 50.0
+carbine = 0.0
+smg = 0.0
+lmg = 0.0
+gpmg = 0.0
+pistol = 0.0
+grenade = 0.0
+
+[doctrine.peltast.fire_interval_s]
+unit = "s"
+grade = "D"
+source = "docs/42 §28.4 throw_interval_s 3.5 (3-4; JUNK p. 190, B, the pilum); a man throwing at will, a few seconds more to pick his mark (estimate)"
+rifle = [3.5, 6.0]
+carbine = [0.0, 0.0]
+smg = [0.0, 0.0]
+lmg = [0.0, 0.0]
+gpmg = [0.0, 0.0]
+pistol = [0.0, 0.0]
+grenade = [0.0, 0.0]
+
+[doctrine.peltast.close_order]
+fire_control = "at_will"
+fire_at_will_m = { value = 40.0, unit = "m", grade = "D", source = "as open_range_m: within the loop's greatest range of ~49 m (KLEJ, B), 40 m (estimate). 'at the distance of a javelin's cast' (ἐξ ἀκοντίου βολῆς, [XEN] 4.5.15, A, qualitative)" }
+quick_m_s = { value = 2.5, unit = "m/s", grade = "D", source = "the chain's pace falling back: 'the nimblest of all troops' ([XEN] 4.5.13, A, qualitative); an unarmoured man's run, no faster than the hoplite's charge (classical charge_m_s 2.5) is taken, so the drill alone, not speed, keeps them clear (estimate)" }
+reform_quiet_s = { value = 10.0, unit = "s", grade = "D", source = "'when the Lacedaemonians were retiring from the pursuit ... the troops of Iphicrates turned about' ([XEN] 4.5.15, A): at once; the drill goes forward after a quiet spell, a few seconds taken (estimate)" }
+
+[doctrine.peltast.close_order.skirmish]
+screen_m = { value = 100.0, unit = "m", grade = "D", source = "the chain ahead of its support company: estimate (no peltast formation is given; Iphicrates 'attacked the Lacedaemonian regiment' with his peltasts, [XEN] 4.5.14)" }
+interval_m = { value = 3.0, unit = "m", grade = "D", source = "interval between files of two: the Napoleonic estimate (french.toml); a thrower's run-up and the swing of the arm need ~2-3 m (the pilum's 3 m between ranks, JUNK p. 189, B, docs/42 §28.4 throw_rank_m): 3 m (estimate)" }
+fire_m = { value = 40.0, unit = "m", grade = "D", source = "the chain halts where it can throw: fire_at_will_m (estimate)" }
+retire_m = { value = 25.0, unit = "m", grade = "D", source = "'Iphicrates had given orders to the peltasts to retire before the hoplites got near them' ([XEN] 4.5.15, A for the order): more than a spear's reach (2.2 m) and some seconds of the hoplite's run (2.5 m/s) before him: 25 m (estimate)" }
+bound_m = { value = 50.0, unit = "m", grade = "D", source = "one bound back, beyond a javelin's cast of where the pursuer was: estimate. The sally's length is held out ([KON] p. 101) and not read" }
+close = 13
+commit_s = { value = 1.0e9, unit = "s", grade = "A", source = "never: the peltasts were not to be met ([XEN] 4.5.13, 4.5.15); the support company is not sent in to close" }
+commit = 14
+clear_s = { value = 30.0, unit = "s", grade = "D", source = "not used (no commitment): the Napoleonic value" }
+rally = 15
+flank_m = { value = 10.0, unit = "m", grade = "D", source = "not used (no commitment): the Napoleonic value" }
