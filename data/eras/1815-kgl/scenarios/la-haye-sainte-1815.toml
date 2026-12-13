@@ -5,7 +5,7 @@
 # What and when: the dossier's slice is t0 = the first assault (~13:30) to the order to leave the
 # yard (~18:00-18:30), four assaults in about five hours. It is far too dear for this model (docs/58
 # §6: the cost measured on 60 s before any long run): the slice run here is CUT, said before any
-# long run (docs/58 §2), to the first assault only, its first 600 s: one brigade in two
+# long run (docs/58 §2), to the first assault only, its first 360 s (cut from 900 to 600 to 360 s for cost: 2.3 CPU-s a simulated s): one brigade in two
 # columns, "one of which attacked the buildings, and the other threw itself in mass into the
 # orchard" ([BEA] p. 454), against the battalion as Baker posted it, "three companies in the
 # orchard, two in the buildings, and one in the garden" ([BEA] p. 453). Plausibility, not
@@ -77,7 +77,7 @@ wind = [2, 0]                # m/s, map frame: not recorded (a wet night, a clou
 sun = { lat = 50.678, lon = 4.412, date = "1815-06-18", time = "13:12", utc_offset_h = 0, north_deg = 0 }
 
 [gallery]
-limit_s = 600
+limit_s = 360
 seeds = 1
 
 [map]
@@ -272,7 +272,7 @@ at = [250, 40]
 facing = "north"
 order = { task = "assault", to_y = 430 }
 
-# Ends: the French in the yard, or broken; at the slice's end (600 s) the farm has held (docs/43 §16.9 band 2).
+# Ends: the French in the yard, or broken; at the slice's end (360 s) the farm has held (docs/43 §16.9 band 2).
 [outcome]
 kind = "attack"
 attacker = "french"
@@ -288,7 +288,7 @@ near = { side = "attacker", within_m = 18, at_least = 4 }
 
 [[outcome.end]]
 result = "defender_held"
-after_s = 600
+after_s = 360
 
 [[outcome.end]]
 result = "defender_held"

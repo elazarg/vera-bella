@@ -3,7 +3,7 @@
 # written before the first full-length run (docs/58 §4, the claim record). Range, source and grade
 # as the dossier proposes them, never narrowed or moved to the model.
 #
-# The run is a CUT slice (docs/58 §2): the first assault only, 600 s from t0. Two bands are read
+# The run is a CUT slice (docs/58 §2): the first assault only, 360 s from t0. Two bands are read
 # in it (1 and 2, the first assault's); the other twelve need the four assaults and the five hours
 # of the dossier's slice, or a metric that does not exist: each stays as a comment saying what is
 # missing. t0 = the run's start = the first French assault (~13:30).
@@ -20,7 +20,7 @@ area = [155, 178, 226, 400]
 state = "able"
 count_at_most = 0
 after = 30
-before = 600
+before = 360
 label = "orchard abandoned by the KGL during the first assault"
 lo = 0.7
 hi = 1.0
@@ -29,7 +29,7 @@ grade = "A"
 role = "held_out"
 
 # Band 2. Read as the scenario's outcome: the defender holds when no 4 French are within 18 m of the
-# yard's centre at the slice's end (600 s, not the end of the first assault, ~t0 + 1 h).
+# yard's centre at the slice's end (360 s, not the end of the first assault, ~t0 + 1 h).
 [[band]]
 scenario = "la-haye-sainte-1815"
 metric = "defender_holds"
