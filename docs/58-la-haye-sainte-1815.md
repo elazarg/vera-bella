@@ -39,8 +39,8 @@ door in each face. Loopholes: §3 (disputed).
 The dossier's slice is four assaults over about five hours (t0 ~13:30 to the order to leave the
 yard ~18:00-18:30), ~400 KGL against a French brigade at a time, with three reinforcements and
 two barn fires. The napoleonic battles are the dearest in the model (Hougoumont's 300 s take
-297 s on one core). The cost of 60 s of the first assault was measured first (§6): COST60.
-Cut, said here before any long run: **the first assault only, its first 900 s**: the orchard
+297 s on one core). The cost of 60 s of the first assault was measured first (§6): 140 s of one core for 60 simulated s with 1,608 men (0.43 simulated s per s; seed 1, a4d2dbd, on a loaded machine), so the whole dossier slice (18,000 s) would take ~12 CPU-hours a seed.
+Cut, said here before any long run: **the first assault only, its first 360 s** (900 s first, cut to 600 s after the cost measure and to 360 s when the queue could serve only one-core jobs, so that a seed fits ~14 minutes of one core; all before any long run): the orchard
 companies at the south hedge, the buildings' two companies at the loopholes, the garden's
 company; two French battalions of the base's 1808 establishment (~600 each) as the brigade's
 two columns, "one of which attacked the buildings, and the other threw itself in mass into the
@@ -50,9 +50,9 @@ Left out: the Lüneburgers and the cuirassiers who broke them and swept the gard
 assault), the Household Cavalry, Wiese's men at the abatis, the 95th in the sandpit, guns.
 
 What the cut costs: two of the fourteen bands can be read (1 and 2, both of the first
-assault), and both are read at 900 s rather than at the assault's end (~t0 + 1 h). The test of
-ammunition as the record's constraint needs the five hours; in 900 s a Baker rifle at its
-45 s loading cycle can fire at most 20 of its 61 rounds.
+assault), and both are read at 360 s rather than at the assault's end (~t0 + 1 h). The test of
+ammunition as the record's constraint needs the five hours; in 360 s a Baker rifle at its
+45 s loading cycle can fire at most 8 of its 61 rounds.
 
 ## 3. The forces, and what was stated against what was taken
 
@@ -94,10 +94,61 @@ musket rounds by `same_round` (bullet mass differs).
 
 ## 4. The bands and the claim record (frozen before the first run)
 
+**Frozen** in 583ff4b (the slice cut to 600 s and the French start moved back in e76003b, to 360 s in 6adee65; ranges unchanged) before any run longer than the 60 s cost measure (which ended before the
+French reached the hedge and was read for cost only): the scenario as committed there, the
+pack, and the bands of `data/eras/1815-kgl/validation.toml`: all fourteen of docs/43 §16.9 with
+their ranges, sources and grades unchanged, role `held_out`. Read in the cut slice:
+
+| # | Band | Metric as written | lo-hi | Grade |
+|---|---|---|---|---|
+| 1 | orchard abandoned by the KGL during the first assault | `event_share`, `event = "condition"`, defender, `state = "able"`, area = the orchard (x 155-226, y 178-400), `count_at_most = 0`, after 30 s, before 360 s | 0.7-1.0 | A |
+| 2 | buildings still held at the end of the first assault | `defender_holds` (outcome at 360 s: no 4 French within 18 m of the yard's centre) | 0.6-1.0 | A |
+
+Not read (comments in the file, each with what is missing): 3 (assaults: the slice; no assault
+event; no renewal of an assault by the French doctrine), 4 (time of the order to leave: the
+slice; no such event), 5, 6, 12 (rounds left: no metric reads a man's `WeaponState`), 7
+(requests: no request carried to the rear), 8 (barn fires: no fire), 9 (dead at the barn door
+in the second assault: the slice), 10 (entry by roofs or gate: roofs cannot be climbed, gates
+cannot be broken), 11 and 14 (the day's losses and the men left under command: the slice), 13
+(fire-rate ratio: the slice; a ratio of two counts is not a metric).
+
+**The claims table** (docs/18 §4): construction = the ground (§1), the posting and strengths
+(§3), the rifle and the musket as the base has them, rounds at the start (D) and no resupply
+(inputs the dossier allows: §16.9 "what a builder may read"); test = the 14 bands, of which 2
+are readable in the cut slice.
+
 ## 5. The runs
 
 ## 6. Cost
 
 ## 7. Findings by owner
+
+Of the file, fixed before the first full run (e76003b): the French voltigeur screen is built
+`screen_m` (80 m) ahead of its column at the start, so a column placed 70 m short of the
+orchard hedge put its screen on top of the KGL line (melee at 0.2-0.9 m within the first 60 s);
+the columns were moved back 68 m. A body of one company with `staff = []` panics at build
+(rb-sim `scenario_formed.rs:26` "unit has a leader") while check-pack passes it: the captain is
+now the body's staff.
+
+Of the rules and the format (what the farm needed that HEAD could not give):
+- **Loopholes and the man at them** (K6 landed sight and fire through a loophole at a4d2dbd;
+  the man's posture is K7's, behind a switch): see §5 for what the garrison did at its walls.
+  The file states the loopholes as Siborne and Beamish give them, the default shape, no
+  lowered sills, no raised ground, no firing step: ready for K7's switch as it stands.
+- **The barn's missing door**: said as an open 3 m doorway (a door in the outline). What cannot
+  be said: a door or gate that is shut and barricaded but can be broken (the road gate the
+  French plaque has broken with an axe), so the shut gates are walls of timber.
+- **Roofs**: they stop sight from above; nobody can climb them or fire from them (the record's
+  last assault: the French "mount the roofs and walls"). Fire in a building (`burns` is data
+  only), water carried from the pond: absent.
+- **Firing steps inside a building or behind a yard wall**: the format has `fire_step` on a
+  trench only; Beamish's "scaffolding placed behind" the loopholed wall cannot be said (Graeme
+  denies it; not needed for the cut slice).
+- **Ammunition**: the rule is on, and nothing reads it back: no metric gives rounds left a man
+  at a time (bands 5, 6, 12), no request is carried to the rear (band 7), no event marks an
+  order to leave a post (band 4). docs/38 §13.3 owners (stream T) and C2/I6 (docs/53 §6).
+- **Assaults as events** (band 3): a French column repulsed does not come again in the base's
+  French doctrine; the record's four assaults are four fresh columns, which a file could bring
+  on by `arrive_s`/`on_cue` (K6) but which the dossier times only by Baring's intervals.
 
 ## 8. What the next builder of this era inherits; what remains
