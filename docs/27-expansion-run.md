@@ -2341,15 +2341,13 @@ The ledger (docs/28): 374 rows, 93 general, 144 sourced, 93 queued, 44 suspect: 
 queued or suspect (95 of 310 at G5's pass of the afternoon, 77 of 205 before the run): the
 share rose because rules landed off are queued by rule, not because fitted numbers grew.
 
-No held-out score is quoted here: every stored value predates one of the day's changes (T6,
-docs/38 §17.5). The final run gives the first honest table.
+No held-out score was stored for most of these bands before the final run (§11.5): 94 of the
+126 had never been measured into a panel file.
 
 ### 11.3 What waits on the user's word
 
-1. **The final held-out run, on the remote workers only** (docs/38 §17.3): 30 scenarios, 126
-   held-out bands, about 457 CPU-minutes at 4 runs (420-560), and the 1944 whole pack (about
-   35). It needs no build if it is run at `71847c4`, the newest commit with a binary: HEAD
-   differs from it by `I10_WALL_PLACE` (off) and a wip drill's file.
+1. **The final held-out run, on the remote workers only**: run at the user's word of 23:34, at
+   `71847c4` (§11.5).
 2. **Every build and test** (they run on this machine only): the tests of the final commit
    (the last whole run: 395 passed at `2e64367`; later code was tested by crate by its
    authors); `refs/rb-agents/K7/held-platform` (a waiting vehicle costs 25 times; written,
@@ -2390,4 +2388,62 @@ General mechanisms first; each names the held-out battle that tests it.
    without staff and for a screen built on the enemy; the held platform (item 2 of §11.3).
 10. **Mounted troops**: the dismount word on contact, the trumpet, a horse's `condition`.
 11. **Encounters**: Ortona 1943 (after item 5), Ostend 1602 (a pack of its own).
+
+### 11.5 The final held-out run (13 December 23:35 - 14 December 00:05 UTC)
+
+Run at `71847c4`, the newest commit with a binary (HEAD differs from it by `I10_WALL_PLACE`,
+off, and a wip drill's file), every job on remote workers (local work remained disabled):
+`tools/panel heldout --rev 71847c4 --runs 4 --force` and the 1944 whole pack beside it.
+30 scenarios, 4 runs each, seeds 1-4, wip scenarios included; 30 jobs done, none failed;
+29.9 minutes of wall, 571 CPU-minutes (the plan said 484). Stored:
+`docs/panel/heldout-71847c4.json`, `docs/panel/whole-1944-71847c4.json`; the tables:
+`tools/panel report docs/panel/heldout-71847c4.json --rev 71847c4`.
+
+**36 of 126 held-out bands met** (113 read a value, 13 gave none: an event that never
+happened in any run). On the same scenarios 18 of 25 fitted bands are met.
+
+| By what the model had seen of the battle | Bands met / read | Each battle once (mean share met) |
+|---|---|---|
+| no fitted band on the battle (12 battles) | 26 / 88 (+13 no value) | 0.34 |
+| a fitted band on the battle (6 battles) | 3 / 11 | 0.25 |
+| drills (8) | 7 / 14 | 0.62 |
+
+| Pack | Scenario | Outcome band | Held-out met / read |
+|---|---|---|---|
+| 1916 | flers-d1-1916 | missed (Hop Alley taken in 0 of 4) | 2 / 4 |
+| 1991 | eagle-troop-73-easting | missed | 0 / 5 |
+| 1415 | agincourt-centre | missed | 0 / 10 (+1) |
+| 1815-kgl | la-haye-sainte-1815 | met (buildings held 4 of 4) | 1 / 2 |
+| 1879 | rorke-first-assaults | met (post held 4 of 4) | 3 / 6 (+1) |
+| 1917-palestine | beersheba-charge | met | 5 / 15 (+1) |
+| 1940 | haukila-night-cut | missed | 2 / 4 (+1) |
+| 1944-british | benouville-canal-bridge | missed | 2 / 12 (+4) |
+| 1944-british | merville-battery-breach | missed | 3 / 7 (+1) |
+| 1944-british | merville-paths | - | 1 / 2 (+1) |
+| 1982 | goose-green-darwin-hill | missed | 3 / 11 (+1) |
+| 390bc | lechaeum-hill | - (the mora breaks in 0 of 4) | 2 / 4 |
+| 390bc | lechaeum-mora | - | 2 / 6 (+2) |
+| 1944 | brecourt, kommerscheidt, -real, lanzerath, -real | - | 0 / 1 each |
+| 1944 | la-fiere; omaha-dog-white | - | 1 / 2; 2 / 2 |
+| napoleonic | quatre-bras-1815, -69th | - | 0 / 1 each (prisoners 0.06, 0.07 for 0-0.01) |
+| drills | mine-blunder, mine-lane, wire-bangalore, wire-shelling-1916 | | all met (1, 1, 1, 2) |
+| drills | wire-cutters; surprise-night; open-ground-1879; supp-volume-105 | | 1 / 2; 1 / 2; 0 / 1; 0 / 4 (the law is off) |
+
+The 1944 whole pack: 32 of 58 bands (held-out 7 of 16, fitted 25 of 42).
+
+**Against what was stored before**: 32 of the 126 bands had an earlier value in a panel file;
+29 keep their status, **3 are lost and none gained**: Flers's KOYLI bombers hit (13.5 ->
+17.0 for 0-15), Agincourt's English losses (0.11 -> 0.26 for 0.005-0.15) and French
+prisoners (0.03 -> 0.01 for 0.03-0.3): Agincourt is the lost reach of the hold N5 traced
+(§11.4 item 3); Flers's is not traced. 73 Easting's 0 of 5 is as O2 measured it in the
+afternoon (17 US vehicles lost for 0-1: the berms and the crews aboard, the armour work set
+aside), not a change of the evening.
+
+**What the table says**: a third of the held-out bands, and the whole-battle outcome in 3 of
+the 10 battles that state one. The misses are not spread evenly: the attack that does not
+carry (Bénouville, Darwin Hill, Haukila, Flers, Merville: British and Finnish losses three to
+ten times their bands, objectives not taken) is items 1 and 6 of §11.4, the formed body in
+contact (Agincourt, lechaeum-hill, Rorke's rushes that rout where they recoiled) items 3-4;
+71 of the 90 misses name no mechanism in `points_at` yet: naming them is the first job of
+the next audit. This table is the base line the next rule is measured against.
 
