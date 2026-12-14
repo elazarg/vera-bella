@@ -15,6 +15,9 @@ use rb_sim::scenario::{empty_world, Builder, Quality};
 use rb_sim::Sim;
 use std::f64::consts::FRAC_PI_2;
 
+// Both tests change the same process-wide parameter for the duration of two runs.
+static SWITCH: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Rushes to `to` in even 4 s phases, waits in the odd ones (the two halves of a squad).
 struct Rush(V2);
 impl Controller for Rush {
@@ -59,6 +62,7 @@ fn arrived(m: Material, h: f64, th: f64, limit_s: f64) -> usize {
 
 #[test]
 fn a_half_squad_rushes_round_by_the_gap_to_a_point_beyond_a_line_it_cannot_cross() {
+    let _guard = SWITCH.lock().unwrap();
     let sw = &rb_doctrine::I10_WALL_PLACE;
     // (material, height, thickness, a wall nobody crosses?)
     let cases = [(Material::Stone, 3.0, 1.0, true), (Material::Water, 0.0, 0.3, true), (Material::Hedge, 1.8, 1.5, false)];
@@ -114,6 +118,7 @@ fn canal_file(limit_s: f64) -> usize {
 
 #[test]
 fn the_file_crosses_by_the_bridge() {
+    let _guard = SWITCH.lock().unwrap();
     let sw = &rb_doctrine::I10_WALL_PLACE;
     sw.set(0.0);
     let off = canal_file(120.0);
