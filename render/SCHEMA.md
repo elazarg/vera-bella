@@ -71,6 +71,9 @@ counter-clockwise.
 * `options` lists every effective option of the run, defaults included:
   `{scenario, seed, time_limit_s, us_quality, ger_quality, no_bar, no_mg, no_whistles, lod,
   umpire, hz, no_legacy, thin_s}` (`thin_s` added with `--thin`; absent in older files means 0).
+  If either doctrine override is set to a nonempty list, `doctrine_off` and `doctrine_on`
+  record the raw `RB_DOCTRINE_OFF` and `RB_DOCTRINE_ON` strings in application order.
+  Older files did not record these settings.
   `lod` (here and in `meta.lod`) is the fidelity policy in effect, not the flag: a
   training-field drill always runs without the Element tier. `umpire` is the scheduled
   interventions of the exercise umpire, `null` for none, else `{rate_s, calls:[{at, role,

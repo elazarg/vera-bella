@@ -894,6 +894,18 @@ Nothing in a run reads the record: `rb fingerprint-one` empties `rec` and `shot_
 digesting the summary and cuts them (as `vehicles`, `eng`, `lived_s` before them), so old and
 new binaries compare: the proof is in §13.6.
 
+**Delayed arrivals.** A waiting person or platform counts toward roster size. Before
+entry it contributes to none of the sampled states, including `any` and `out`. It
+cannot set the front or turn a whole unit into a loss. `moved_m` uses the entry
+location as the origin. A person's interpolated position is unavailable before
+the actual cue time and starts at the entry location at that time. State conditions
+still resolve at the track's sampling interval.
+
+During validation each worker measures the track and marks before dropping them.
+The pooled report retains their contributions in seed order. See docs/08 §7 for the
+per-seed records and missing observations. For `event_count`, `missing = "drop"`
+also applies to peak windows.
+
 ### 13.2 The metrics (`crates/harness/src/validate/events.rs`)
 
 A *selection* is the band's own keys or an inline table under `since`, `after`, `before`, `at`,

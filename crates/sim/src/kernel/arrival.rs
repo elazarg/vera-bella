@@ -6,9 +6,9 @@ use rb_core::arrival::HOLD_OFFSET_M;
 use rb_core::V2;
 
 impl Sim {
-    pub(crate) fn arrivals(&mut self) {
-        let t = self.w.t;
-        let mut met = false;
+    /// Remember unread events before a tick or before a streaming host frees the log.
+    /// Cue timing and the presence of people on the field change only in `arrivals`.
+    pub(crate) fn latch_arrival_events(&mut self) {
         // Conditions read from the event log (`fired_on`, `breached`, K7): the events since the
         // last tick, each latched once seen.
         let n = self.w.log.events.len();
@@ -27,6 +27,12 @@ impl Sim {
             }
             self.w.arrivals.cues = cues;
         }
+    }
+
+    pub(crate) fn arrivals(&mut self) {
+        let t = self.w.t;
+        let mut met = false;
+        self.latch_arrival_events();
         for k in 0..self.w.arrivals.cues.len() {
             if self.w.arrivals.cues[k].met_at.is_some() { continue }
             let q = &self.w.arrivals.cues[k];

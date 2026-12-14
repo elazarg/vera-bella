@@ -127,6 +127,10 @@ pub struct Track {
     pub xy: Vec<[u16; 2]>,
     /// State bits (`ST_*`).
     pub st: Vec<u8>,
+    /// Entry time by person, empty for a run without delayed people. A person
+    /// who never entered has +infinity. Earlier samples hold their entry point
+    /// as the displacement origin, with state ST_WAITING.
+    pub entry_s: Vec<f64>,
     /// Platforms: their number, places (as `xy`) and states (`ST_ABLE` while not knocked out,
     /// `ST_CASUALTY` once knocked out or destroyed).
     pub pn: usize,
@@ -142,6 +146,13 @@ pub const ST_CASUALTY: u8 = 8;
 pub const ST_OUT: u8 = 16;
 pub const ST_POSTURE_SHIFT: u8 = 5;
 pub const ST_ABLE: u8 = 128;
+/// Off the field, neither active nor lost. The nerve codes use only 0..=4.
+pub const ST_WAITING: u8 = 7;
+
+fn quarter_m(pos: V2) -> [u16; 2] {
+    let q = |x: f64| (x / QUARTER_M).round().clamp(0.0, u16::MAX as f64) as u16;
+    [q(pos.x), q(pos.y)]
+}
 
 impl Track {
     pub fn samples(&self) -> usize { self.t.len() }
@@ -159,8 +170,13 @@ impl Track {
     pub fn pos_at(&self, i: usize, t: f64) -> Option<V2> {
         if i >= self.n { return None }
         let k = self.at_or_before(t)?;
-        if k + 1 >= self.samples() || t <= self.t[k] { return Some(self.pos(k, i)) }
-        let f = ((t - self.t[k]) / (self.t[k + 1] - self.t[k])).clamp(0.0, 1.0);
+        let entry = self.entry_s.get(i).copied().unwrap_or(f64::NEG_INFINITY);
+        if t < entry { return None }
+        // An entry can fall between two track samples. Only the fraction
+        // of the interval after entry represents movement on the map.
+        let start = self.t[k].max(entry);
+        if k + 1 >= self.samples() || t <= start { return Some(self.pos(k, i)) }
+        let f = ((t - start) / (self.t[k + 1] - start)).clamp(0.0, 1.0);
         Some(self.pos(k, i).lerp(self.pos(k + 1, i), f))
     }
 }
@@ -190,10 +206,9 @@ impl Tracker {
     fn push(&mut self, w: &World) {
         let tr = &mut self.track;
         tr.t.push(w.t);
-        let q = |x: f64| (x / QUARTER_M).round().clamp(0.0, u16::MAX as f64) as u16;
         for i in 0..tr.n {
             let Some(p) = w.persons.get(i) else { tr.xy.push([0, 0]); tr.st.push(ST_CASUALTY); continue };
-            tr.xy.push([q(p.pos.x), q(p.pos.y)]);
+            tr.xy.push(quarter_m(p.pos));
             let cas = p.is_casualty();
             let posture = match p.posture { rb_core::person::Posture::Standing => 0, rb_core::person::Posture::Kneeling => 1, rb_core::person::Posture::Prone => 2 };
             let able = p.can_act() && !cas && !p.nerve.state.routed();
@@ -201,13 +216,36 @@ impl Tracker {
         }
         for j in 0..tr.pn {
             let Some(v) = w.platforms.get(j) else { tr.pxy.push([0, 0]); tr.pst.push(ST_CASUALTY); continue };
-            tr.pxy.push([q(v.pos.x), q(v.pos.y)]);
+            tr.pxy.push(quarter_m(v.pos));
             tr.pst.push(if v.knocked_out || v.destroyed { ST_CASUALTY } else { ST_ABLE });
         }
     }
     /// The track, with a last sample at the run's end.
     pub fn finish(mut self, w: &World) -> Track {
         if self.track.t.last() != Some(&w.t) { self.push(w); }
+        // The waiting coordinates in World are an implementation detail. Use
+        // the actual cue time and entry place, including on the boundary tick.
+        let tr = &mut self.track;
+        for a in &w.arrivals.list {
+            let entry = a.arrived_at.unwrap_or(f64::INFINITY);
+            let until = tr.t.partition_point(|&t| t <= entry);
+            let mark = |i: usize, n: usize, at: V2, xy: &mut [[u16; 2]], state: &mut [u8]| {
+                let origin = quarter_m(at);
+                for k in 0..until {
+                    xy[k * n + i] = origin;
+                    if tr.t[k] < entry { state[k * n + i] = ST_WAITING; }
+                }
+            };
+            for &(id, at) in &a.persons {
+                let i = id.0 as usize;
+                if tr.entry_s.is_empty() { tr.entry_s.resize(tr.n, f64::NEG_INFINITY); }
+                tr.entry_s[i] = entry;
+                mark(i, tr.n, at, &mut tr.xy, &mut tr.st);
+            }
+            for &(id, at) in &a.platforms {
+                mark(id.0 as usize, tr.pn, at, &mut tr.pxy, &mut tr.pst);
+            }
+        }
         self.track
     }
 }
@@ -474,6 +512,40 @@ mod tests {
         assert_eq!((r.marks[6].item, r.marks[6].v), (3, 0.0));
         assert_eq!(r.person_side.len(), w.persons.len());
         assert_eq!(r.person_billet, w.persons.iter().map(|p| p.billet as u8).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn staged_track_uses_entry_time_and_origin() {
+        let sc = crate::scenario::find("drill-kit-arrival").unwrap();
+        let mut w = (sc.build)(&Default::default(), &(sc.terrain)());
+        let (id, at) = w.arrivals.list[0].persons[0];
+        let i = id.0 as usize;
+        for entry in [None, Some(2.0), Some(2.5)] {
+            w.arrivals.list[0].arrived_at = entry;
+            w.t = 0.;
+            w.person_mut(id).pos = V2::new(50_000., 50_000.);
+            let mut tk = Tracker::new(&w, 100.);
+            tk.sample(&w);
+            w.t = 2.;
+            tk.sample(&w);
+            w.t = 4.;
+            if entry.is_some() { w.person_mut(id).pos = at + V2::new(3., 0.); }
+            let tr = tk.finish(&w);
+            assert_eq!(tr.state(0, i), ST_WAITING);
+            assert_eq!(tr.pos_at(i, 1.99), None);
+            assert!(tr.pos(0, i).dist(at) < 0.2);
+            if let Some(t) = entry {
+                assert_eq!(tr.state(1, i) == ST_WAITING, t > 2.);
+                assert_eq!(tr.pos_at(i, t - 0.01), None);
+                let origin = tr.pos_at(i, t).unwrap();
+                assert!(origin.dist(at) < 0.2);
+                let mid = tr.pos_at(i, (t + 4.) / 2.).unwrap();
+                assert!((mid.x - origin.x - 1.5).abs() < 1e-9);
+            } else {
+                assert_eq!(tr.state(2, i), ST_WAITING);
+                assert_eq!(tr.pos_at(i, 4.), None);
+            }
+        }
     }
 
     /// The track samples at its interval, interpolates between samples and keeps the last.

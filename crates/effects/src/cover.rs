@@ -7,8 +7,10 @@
 //! The law (Young 1997, *Penetration Equations*, SAND97-2426, metric form): a projectile of mass
 //! m (kg), presented area A (m^2) and nose factor N striking at V (m/s) reaches a depth
 //!
-//!     D = 1.8e-5 S N K(m) (m/A)^0.7 (V - 30.5)                  V >= 61 m/s
-//!     D = 8.0e-4 S N K(m) (m/A)^0.7 ln(1 + 2.15e-4 V^2)         V <  61 m/s
+//! ```text
+//! D = 1.8e-5 S N K(m) (m/A)^0.7 (V - 30.5)                  V >= 61 m/s
+//! D = 8.0e-4 S N K(m) (m/A)^0.7 ln(1 + 2.15e-4 V^2)         V <  61 m/s
+//! ```
 //!
 //! in a material of penetrability S (`Medium::s`). K(m) is Young's small-mass factor for
 //! concrete and rock, 0.46 m^0.15 below 182 kg, used here for every material (see

@@ -37,10 +37,11 @@ pub(crate) fn settled(sim: &mut Sim, sc: &Scenario, limit: f64) -> bool {
     changed |= fresh.iter().any(|e| matches!(e,
         Event::Shot { .. } | Event::Hit { .. } | Event::Wounded { .. } |
         Event::Incapacitated { .. } | Event::Died { .. } | Event::Grenade { .. } |
-        Event::Detonation { .. } | Event::Smoke { .. } | Event::OrderAccepted { .. } |
+        Event::Detonation { .. } | Event::Smoke { .. } | Event::OrderAdopted { .. } |
         Event::Succession { .. } | Event::Surrendered { .. } | Event::CasualtyCarry { .. } |
         Event::WallDamaged { .. }));
-    changed |= !w.thrown.is_empty() || !w.smoke.is_empty() || w.fires.iter().any(|f| f.end >= w.t)
+    // Timed arrivals and cued orders are not in the units' order lists until issued.
+    changed |= w.arrivals.pending() || !w.thrown.is_empty() || !w.smoke.is_empty() || w.fires.iter().any(|f| f.end >= w.t)
         || w.light.change.is_some_and(|c| c.to_s >= w.t)
         || w.light.flares.iter().any(|f| f.until >= w.t)
         || w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, Trigger::AtTime(t) if t >= w.t)));
@@ -97,7 +98,10 @@ impl Sim {
     pub fn discard_displayed_events(&mut self) {
         assert!(self.w.platforms.is_empty() && self.w.riders.is_empty());
         assert!(crate::experiment::Experiment::end_check_due(self));
+        // The final tick can append events after the arrivals pass has run.
+        if !self.w.arrivals.is_empty() { self.latch_arrival_events(); }
         self.w.log.events.clear();
+        self.w.arrivals.log_seen = 0;
         self.quiet.cursor = 0;
     }
 }

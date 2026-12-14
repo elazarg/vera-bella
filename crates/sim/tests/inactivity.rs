@@ -101,3 +101,45 @@ fn delayed_health_events_veto_only_within_the_remaining_horizon() {
     sim.w.t = 600.;
     assert_eq!(end(&mut sim, &sc, 610.), Some(Outcome::Inactive));
 }
+
+#[test]
+fn pending_arrivals_and_orders_protect_quiet_periods() {
+    use rb_core::arrival::{Arrival, Cue, CueState, CuedOrder};
+    let (mut sim, sc) = fixture();
+    let who = sim.w.persons[0].id;
+    let unit = sim.w.persons[0].unit;
+    sim.w.arrivals.cues.push(CueState { label: "later".into(), when: vec![Cue::After(1300.)],
+        seen: vec![], met_at: None });
+    sim.w.arrivals.list.push(Arrival { label: "group".into(), cue: 0, persons: vec![],
+        platforms: vec![], arrived_at: None });
+    for t in [800., 1101.] { assert_eq!(check(&mut sim, &sc, t), None); }
+    sim.w.arrivals.list[0].arrived_at = Some(1300.);
+    rb_sim::scenario::give_order(&mut sim.w, unit, rb_core::c2::Task::Halt, false);
+    let order = sim.w.unit_mut(unit).orders.pop().unwrap();
+    sim.w.arrivals.orders.push(CuedOrder { cue: 0, order, holders: vec![who], given_at: None });
+    assert_eq!(check(&mut sim, &sc, 1500.), None);
+    sim.w.arrivals.orders[0].given_at = Some(1501.);
+    sim.w.log.push(Event::OrderAdopted { t: 1799., who, order: 1, msg: rb_core::MsgId(1), task: "halt".into() });
+    assert_eq!(check(&mut sim, &sc, 1800.), None);
+    assert_eq!(check(&mut sim, &sc, 2100.), Some(Outcome::Inactive));
+}
+
+#[test]
+fn streaming_preserves_unread_events_until_the_next_tick() {
+    use rb_core::arrival::{Cue, CueState};
+    for streaming in [false, true] {
+        let (mut sim, _) = fixture();
+        let at = V2::new(1., 1.);
+        sim.w.arrivals.cues.push(CueState { label: "pending".into(),
+            when: vec![Cue::Breached { at, within_m: 1. }], seen: vec![], met_at: None });
+        // As in the browser host, release the displayed log between consecutive ticks.
+        sim.w.log.push(Event::WallDamaged { t: 0., at, state: 2, open_m: 1. });
+        if streaming {
+            sim.discard_displayed_events();
+            assert!(sim.w.log.events.is_empty());
+        }
+        assert_eq!(sim.w.arrivals.cues[0].met_at, None);
+        sim.step();
+        assert_eq!(sim.w.arrivals.cues[0].met_at, Some(0.));
+    }
+}

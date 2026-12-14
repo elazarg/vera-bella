@@ -69,7 +69,7 @@ function placeOf(m) {
   if (m.who >= 0) { personAt(M, m.who, s0, s1, fr, st); return [st.x, st.y]; }
   if (m.unit !== undefined) {
     let sx = 0, sy = 0, n = 0;
-    for (const i of M.units[m.unit]?.members || []) { personAt(M, i, s0, s1, fr, st); if (st.status >= 2) continue; sx += st.x; sy += st.y; n++; }
+    for (const i of M.units[m.unit]?.members || []) { personAt(M, i, s0, s1, fr, st); if (st.status >= 2 || !Number.isFinite(st.x) || !Number.isFinite(st.y)) continue; sx += st.x; sy += st.y; n++; }
     if (n) return [sx / n, sy / n];
   }
   if (m.veh >= 0) return vehiclePos(m.veh, m.t);
@@ -79,7 +79,7 @@ function placeOf(m) {
 // Go to a moment: the clock a few seconds before it (paused), the view on its place, the man selected.
 function jumpTo(m) {
   set({ tNow: Math.max(0, m.t - 3), playing: false });
-  const p = placeOf(m); if (p) { cam.follow = -1; cam.followVeh = -1; cam.tx = p[0]; cam.ty = p[1]; }
+  const p = placeOf(m); if (p && Number.isFinite(p[0]) && Number.isFinite(p[1])) { cam.follow = -1; cam.followVeh = -1; cam.tx = p[0]; cam.ty = p[1]; }
   if (m.who >= 0) { Selection.id = m.who; Selection.veh = -1; } else if (m.veh >= 0) { Selection.veh = m.veh; Selection.id = -1; }
   const b = document.getElementById('play'); if (b) b.textContent = '▶ Play';
 }

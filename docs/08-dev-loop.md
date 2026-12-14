@@ -115,8 +115,8 @@ How it works:
     A lost job is requeued. After two losses it runs locally when enabled.
     A heartbeat every 20 seconds lets a disconnected worker stop the job
     after 90 seconds of silence.
-  - **A pack directory and the packs it stands on:** `rb --pack DIR` looks for DIR's base packs
-    in the directories beside DIR first (docs/06 §3.10), here and on a worker. Beside a pack in
+  - **A pack directory and the packs it stands on:** `rb --pack DIR` looks for bases and cross-pack
+    references (`like` and `cartridge`) in the directories beside DIR first (docs/06 §3.10), here and on a worker. Beside a pack in
     the checkout lie the built-in packs as the working tree has them, other people's uncommitted
     edits included, whatever `--rev` says. For a measured run of a pack that is a directory:
     `--pack "$(tools/stage-pack data/eras/NAME [--rev REV])"`: a copy of NAME as it lies in the
@@ -131,10 +131,13 @@ How it works:
     `rbq status` display includes worker names and CPU allocations.
 - **Result cache.** Deterministic commands (run, batch, validate, cqb, drill, lodcheck, ab,
   trace, facing, fingerprint-one; not with `--out`) are looked up in `~/.cache/rb-runs` under the
-  same key as `rb memo` (versioned "rb-cache-key v2": the binary's bytes, the kind, the
-  effective `RB_WIP` setting and the arguments, one implementation each in `tools/rbq` and
+  same key as `rb memo` (versioned "rb-cache-key v3" with the binary's bytes, the kind, the
+  effective `RB_WIP` setting, the raw `RB_DOCTRINE_OFF` and `RB_DOCTRINE_ON` lists and the arguments, one implementation each in `tools/rbq` and
   `harness/devtools.rs` checked against `tools/cache-key-fixture.tsv`; a run with `--pack DIR`
-  is never cached, since the directory can change while it runs) and stored there after success: an identical job returns at once, without a slot.
+  is never cached, since the directory can change while it runs) and stored there after success.
+  Identical jobs return at once, without a slot. The queue also passes `--no-cache` to
+  `fingerprint`, `xab`, `memo` and `validate-quick` for uncached or exclusive jobs and for
+  doctrine overrides, since older binaries omit these overrides from their internal keys.
 - **Tests** (`rbq test`): `tools/refbin.sh --test` syncs the clean copy and runs `tools/test.sh`
   on it under the reference lock (the tests read data files from the copy), with the whole budget.
 
@@ -290,6 +293,37 @@ of each scenario kept one or two cores busy while the rest waited, ten times ove
 (a run depends only on its scenario, seed and options; checked on `--runs 4` and `--runs 24`).
 The gain is the idle cores: with few runs per scenario (`--runs 4`: 296 s → 142 s) or a quiet
 machine; with 24 runs at load 20 other jobs already fill them (307 s against 313 s).
+
+### Following a result back to the runs
+
+With `--stats` the existing `#stat` lines remain the source for pooled values. Two extra
+JSON lines carry version 1 records. `tools/panel` preserves them on collection and also
+accepts older reports without them.
+
+* Each scenario summary is followed by `#experiment-json`. Its `options` are the effective
+  batch options, including the pack's run limit or the explicit override and the resolved
+  fidelity policy. `seeds` records the ticks, elapsed simulation time, outcome, end rule
+  and the first time that rule held. Compare those last two times to see any run-on.
+  The pack ID, pack hash and build ID identify the inputs as far as the binary knows them.
+  A dirty or unknown build still needs the source snapshot for reproduction.
+* Each band evaluated by `validate/events.rs` with runs has `#evidence-json` after its
+  `#stat`. The zero-based `band` indexes the pack's validation bands. Each seed names
+  its scenario, since pack-wide counts include the same seed in several scenarios.
+  For a mean or ratio, sum the numerators and denominators separately before dividing.
+  A seed with a zero denominator can contribute to the numerator. Quantile rows give
+  observation counts and individual quantiles. Pool using the samples in `#stat`.
+* `observed` includes a measured zero. A missing time can be `event_absent`,
+  `missing_reference` or `used_end` when the band substitutes the end of the run.
+  A conditional share can be `ineligible`. Counts distinguish `missing_window` from
+  `zero_denominator`. Other undefined measurements report `no_observation`.
+  The audit checks the pooled mean against the contributions and summarizes these
+  statuses. Older panels retain their original precision and have no seed breakdown.
+
+Workers measure events before releasing the track and marks of each run. The pool keeps
+summaries, per-band statistics and requested evidence in scenario and seed order. Peak
+track storage scales with active workers. Summary storage and exact quantile samples
+still grow with run count. Summing event values by seed can change the last bits of a
+floating-point mean compared with the previous flat sum.
 
 ## 8. Build profiles and float identity
 

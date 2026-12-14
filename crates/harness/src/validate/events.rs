@@ -85,7 +85,7 @@ use super::{Ctx, Fin, Metric, Scope, Stat};
 use rb_core::V2;
 use rb_data::bands::Band;
 use rb_data::{Table, Value};
-use rb_sim::stats::record::{Kind, Mark, Record, Track, CAUSES, CLASSES, NONE, ST_ABLE, ST_CASUALTY, ST_NERVE, ST_OUT, ST_POSTURE_SHIFT};
+use rb_sim::stats::record::{Kind, Mark, Record, Track, CAUSES, CLASSES, NONE, ST_ABLE, ST_CASUALTY, ST_NERVE, ST_OUT, ST_POSTURE_SHIFT, ST_WAITING};
 use rb_sim::stats::RunSummary;
 
 pub const METRICS: &[Metric] = &[
@@ -193,14 +193,17 @@ fn event_count(c: &Ctx, b: &Band) -> Stat {
     let sel = Sel::parse(b.args).unwrap_or_else(|e| super::fail(e));
     let distinct = flag(b.args, "distinct");
     let rounds = b.args.get("weight").and_then(Value::as_str) == Some("rounds");
-    if let Some(w) = num(b.args, "peak_window_s") {
-        return mean(c.runs.iter().map(|r| { let e = Env::new(c, b, r); peak(&e.select(&sel), w) }).collect())
-    }
+    let window = num(b.args, "peak_window_s");
     let drop = b.args.get("missing").and_then(Value::as_str) == Some("drop");
     let (mut num, mut den) = (0.0, 0.0);
     for r in c.runs {
         let e = Env::new(c, b, r);
         if drop && [&sel.after, &sel.before].into_iter().flatten().any(|t| e.time(t).is_none()) { continue }
+        if let Some(w) = window {
+            num += peak(&e.select(&sel), w);
+            den += 1.0;
+            continue
+        }
         num += count(&e.select(&sel), distinct, rounds);
         den += match b.args.get("per") {
             Some(Value::Table(t)) => { let s2 = Sel::parse(t).unwrap_or_else(|e| super::fail(e)); count(&e.select(&s2), flag(t, "distinct"), t.get("weight").and_then(Value::as_str) == Some("rounds")) }
@@ -209,6 +212,40 @@ fn event_count(c: &Ctx, b: &Band) -> Stat {
         };
     }
     Stat::new(Fin::Mean, vec![num, den])
+}
+
+/// One seed of a track-based band. Ratios carry both counts even when the
+/// individual ratio is undefined. Quantile samples stay in the pooled #stat.
+pub(super) fn evidence(c: &Ctx, b: &Band, scenario: &str, r: &RunSummary, st: &Stat) -> String {
+    use crate::export::json_str;
+    let value = st.value();
+    let status = match b.metric {
+        "event_time" => {
+            let (ts, since, _) = time_spec(b.args, true).expect("checked time");
+            let e = Env::new(c, b, r);
+            if since.is_some_and(|s| e.time(&s).is_none()) { "missing_reference" }
+            else if e.time(&ts).is_some() { "observed" }
+            else if value.is_finite() { "used_end" }
+            else { "event_absent" }
+        }
+        "event_share" if !value.is_finite() => "ineligible",
+        "event_count" if !value.is_finite() => {
+            let sel = Sel::parse(b.args).expect("checked selection");
+            let e = Env::new(c, b, r);
+            if b.args.get("missing").is_some() && [&sel.after, &sel.before].into_iter().flatten().any(|t| e.time(t).is_none()) {
+                "missing_window"
+            } else { "zero_denominator" }
+        }
+        _ if !value.is_finite() => "no_observation",
+        _ => "observed",
+    };
+    let counts = match st.fin {
+        Fin::Mean => format!("\"numerator\":{},\"denominator\":{}", st.sums[0], st.sums[1]),
+        Fin::Quantile => format!("\"observations\":{}", st.sums.len()),
+        _ => unreachable!("event metric"),
+    };
+    let value = if value.is_finite() { value.to_string() } else { "null".into() };
+    format!("{{\"scenario\":{},\"seed\":{},\"value\":{value},\"status\":\"{status}\",{counts}}}", json_str(scenario), r.seed)
 }
 
 /// A pack-wide band's selection: no side (each scenario has its own attacker) and no point by
@@ -627,6 +664,7 @@ impl<'a> Env<'a> {
                 if let Some(us) = &units { if !us.iter().any(|&top| rec.under(p.unit, top)) { continue } }
                 of += 1;
                 let st = tr.pstate(k, j);
+                if st == ST_WAITING { continue }
                 let ok = match c.state.as_str() { "able" => st & ST_ABLE != 0, "out" => st & ST_ABLE == 0, _ => true };
                 if !ok { continue }
                 if let Some(pl) = &c.place { if !self.inside(pl, tr.ppos(k, j)) { continue } }
@@ -639,6 +677,7 @@ impl<'a> Env<'a> {
             if !self.side_ok(&c.side, self.r.rec.person_side[i]) || !self.man_in(i, &units) { continue }
             of += 1;
             let st = tr.state(k, i);
+            if st == ST_WAITING { continue }
             let ok = match c.state.as_str() {
                 "able" => st & ST_ABLE != 0, "out" => st & ST_ABLE == 0, "present" => st & (ST_CASUALTY | ST_OUT) == 0, "any" => true,
                 "standing" => st & ST_ABLE != 0 && (st >> ST_POSTURE_SHIFT) & 3 == 0, "kneeling" => st & ST_ABLE != 0 && (st >> ST_POSTURE_SHIFT) & 3 == 1, "prone" => st & ST_ABLE != 0 && (st >> ST_POSTURE_SHIFT) & 3 == 2,
@@ -737,7 +776,11 @@ impl<'a> Env<'a> {
             let men: Vec<usize> = (0..rec.person_unit.len()).filter(|&i| rec.person_unit[i] == u && rec.person_side[i] as usize == s).collect();
             if men.is_empty() { continue }
             of += 1;
-            if men.iter().all(|&i| i >= rec.track.n || rec.track.state(k, i) & ST_ABLE == 0) { lost += 1; }
+            // A unit still due to arrive is part of the roster and has not been lost.
+            if men.iter().all(|&i| i >= rec.track.n || {
+                let st = rec.track.state(k, i);
+                st != ST_WAITING && st & ST_ABLE == 0
+            }) { lost += 1; }
         }
         (lost, of)
     }
@@ -907,7 +950,8 @@ mod tests {
         unmet.rec.end_met_s = None;
         let band = "metric = \"event_count\"\nevent = \"casualty\"\nside = \"attacker\"\nafter = \"end_met\"";
         assert_eq!(value_on(band, unmet.clone()), 0.0);
-        assert!(value_on(&format!("{band}\nmissing = \"drop\""), unmet).is_nan());
+        assert!(value_on(&format!("{band}\nmissing = \"drop\""), unmet.clone()).is_nan());
+        assert!(value_on(&format!("{band}\npeak_window_s = 5\nmissing = \"drop\""), unmet).is_nan());
         close("metric = \"event_count\"\nevent = \"said\"\ntext = \"Code 5\"\nside = \"defender\"", 1.0);
         close("metric = \"event_time\"\nevent = \"said\"\ntext = \"Code 5\"", 50.0);
         close("metric = \"event_count\"\nevent = \"said\"\ntext = \"Order Assault\"", 0.0);
@@ -960,6 +1004,20 @@ mod tests {
     }
 
     #[test]
+    fn waiting_members_are_in_the_roster_but_neither_present_nor_lost() {
+        let mut r = run();
+        r.rec.track.st[2..4].fill(ST_WAITING);
+        for state in ["able", "any", "present", "out"] {
+            let b = format!("metric = \"share_at\"\nside = \"defender\"\nat = 0\nstate = \"{state}\"");
+            assert_eq!(value_on(&b, r.clone()), 0.0, "{state}");
+        }
+        assert_eq!(value_on("metric = \"units_lost\"\nside = \"defender\"\nat = 0", r.clone()), 0.);
+        assert!(value_on("metric = \"distance_m\"\nside = \"attacker\"\nat = 0", r.clone()).is_nan());
+        r.rec.track.st[2] = ST_ABLE;
+        assert_eq!(value_on("metric = \"share_at\"\nside = \"defender\"\nat = 0", r), 0.5);
+    }
+
+    #[test]
     fn places_and_states() {
         close("metric = \"distance_m\"\nside = \"attacker\"\nfront_q = 0.0", 20.0);
         close("metric = \"distance_m\"\nside = \"attacker\"\nto = [100, 200]\nfront_q = 0.0\nat = 50", 100.0);
@@ -1006,6 +1064,11 @@ mod tests {
         on("metric = \"share_at\"\nplatform = \"Pz IV\"\nside = \"defender\"\nstate = \"able\"\narea = [0, 450, 1000, 2000]", 0.5);
         // no attacker platform: the share of none is 0
         on("metric = \"share_at\"\nplatform = true\nside = \"attacker\"\nstate = \"any\"", 0.0);
+        r.rec.track.pst[0] = ST_WAITING;
+        for (state, want) in [("any", 0.5), ("able", 0.5), ("out", 0.0)] {
+            let band = format!("metric = \"share_at\"\nplatform = true\nside = \"defender\"\nstate = \"{state}\"\nat = 0");
+            assert_eq!(value_on(&band, r.clone()), want);
+        }
     }
 
     /// Gaps in wire as marks (T5, docs/38 §16; Merville's bands): two Bangalore gaps at 20 s and

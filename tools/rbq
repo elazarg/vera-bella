@@ -232,30 +232,29 @@ def cache_path(job, fnv):
     # would be stored under the key of edit B. Such runs are never cached (`rb memo` agrees).
     if any(a == "--pack" or a.startswith("--pack=") for a in args):
         return None
-    wip = job.get("env", {}).get("RB_WIP") == "1"
-    return os.path.join(RUN_CACHE, fnv, cache_key("memo", wip, args))
+    env = job.get("env", {})
+    return os.path.join(RUN_CACHE, fnv, cache_key("memo", env.get("RB_WIP") == "1", args,
+                        env.get("RB_DOCTRINE_OFF", ""), env.get("RB_DOCTRINE_ON", "")))
 
 
 # The key of a cached result, shared with `rb` (crates/harness/src/devtools.rs `cache_key`; both
-# are checked against tools/cache-key-fixture.tsv). v2 adds the effective work-in-progress
-# policy (`RB_WIP=1`: `rb_sim::scenario::with_wip`), which changes the rosters of `all`,
-# validate and batch; the version tag keeps v1 entries, made under either policy, from matching.
-CACHE_KEY_VERSION = b"rb-cache-key v2\0"
+# are checked against tools/cache-key-fixture.tsv). v3 distinguishes doctrine overrides.
+CACHE_KEY_VERSION = b"rb-cache-key v3\0"
 
 
-def cache_key(kind, wip, args):
+def cache_key(kind, wip, args, off="", on=""):
     h = Fnv()
     h.bytes(CACHE_KEY_VERSION)
     h.bytes(kind.encode())
     h.bytes(b"\0wip=1\0" if wip else b"\0wip=0\0")
-    for a in args:
+    for a in [off, on, *args]:
         h.bytes(a.encode())
         h.bytes(b"\0")
     return h.hex()
 
 
 def keycheck(path=None):
-    """`rbq _keycheck [FILE]`: every line of the fixture (key, kind, wip, args..., tab-separated)
+    """`rbq _keycheck [FILE]`: every line of the fixture (key, kind, wip, off, on, args..., tab-separated)
     gives its key here; exit 1 on the first that does not."""
     path = path or os.path.join(REPO, "tools", "cache-key-fixture.tsv")
     n = 0
@@ -264,8 +263,10 @@ def keycheck(path=None):
             line = line.rstrip("\n")
             if not line or line.startswith("#"):
                 continue
-            key, kind, wip, *args = line.split("\t")
-            got = cache_key(kind, wip == "1", args)
+            key, kind, wip, off, on, *args = line.split("\t")
+            if not args or args.pop() != "END":
+                raise ValueError("expected END after fixture arguments")
+            got = cache_key(kind, wip == "1", args, off, on)
             if got != key:
                 print(f"rbq: cache key {got} != fixture {key} for {kind} wip={wip} {args}", file=sys.stderr)
                 return 1
@@ -415,13 +416,24 @@ def default_cpus(kind, args):
     return min(4, CPU_BUDGET) if args and args[0] in PARALLEL else 1
 
 
+def run_args(opts, args):
+    """Forward queue cache bypass to commands with a second, in-process cache."""
+    args = keep_vs(args)
+    if args and args[0] in ("fingerprint", "xab", "memo", "validate-quick"):
+        # Older comparison binaries also lack the doctrine fields in their inner keys.
+        if opts.get("no_cache") or opts.get("exclusive") or any(
+                os.environ.get(key) for key in ("RB_DOCTRINE_OFF", "RB_DOCTRINE_ON")):
+            args.insert(1, "--no-cache")
+    return args
+
+
 def submit(kind, opts, args):
     os.makedirs(JOBS, exist_ok=True)
     src = make_source(opts)
     if kind == "test" and src["type"] == "bin":
         die("rbq test needs a commit or --with files, not --bin")
     if kind == "rb":
-        args = keep_vs(args)
+        args = run_args(opts, args)
     jid = next_id()
     cpus = opts.get("cpus") or default_cpus(kind, args)
     job = {
@@ -1224,24 +1236,75 @@ def unshipped(args, cwd):
     return out
 
 
+def pack_dependencies(directory):
+    """Mirror rb-data's root table inputs and inherit::like_packs, including cartridges."""
+    import tomllib
+    excluded = {"id", "title", "version", "base", "take", "drop", "sides",
+                "army", "band", "run_limit", "oro_ph"}
+    def references(value):
+        if isinstance(value, list):
+            for entry in value:
+                yield from references(entry)
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                if key in ("like", "cartridge") and isinstance(item, str) and ":" in item:
+                    yield item.split(":", 1)[0]
+                else:
+                    yield from references(item)
+
+    def fail(error):
+        raise error
+
+    names, pack_id = set(), None
+    for path, dirs, files in os.walk(directory, onerror=fail):
+        dirs[:] = [d for d in dirs if d != "drafts" and
+                   (path != directory or d not in ("scenarios", "terrain"))]
+        for file in files:
+            if not file.endswith(".toml"):
+                continue
+            source = os.path.join(path, file)
+            if os.path.islink(source):
+                raise ValueError(f"cannot archive linked input {source}")
+            with open(source, "rb") as stream:
+                table = tomllib.load(stream)
+            if isinstance(table.get("id"), str):
+                pack_id = table["id"]
+            if isinstance(table.get("base"), str):
+                names.add(table["base"])
+            for key, value in table.items():
+                if key not in excluded:
+                    names.update(references(value))
+    names.discard(pack_id)
+    return sorted(names)
+
+
 def pack_tar(p):
-    """A tar of the pack directory p and of the packs it stands on that are directories beside it
-    (`base = "<id>"`: rb-data looks for a sibling directory of that name first, docs/06 §3.10);
-    None if it is too large to send. Regular files and directories only."""
-    dirs, cur = [], p
-    while cur and cur not in dirs and os.path.isfile(os.path.join(cur, "pack.toml")):
+    """Ship each local dependency once. Missing siblings resolve in the binary as on the host."""
+    dirs, pending = [], [os.path.normpath(p)]
+    while pending:
+        cur = pending.pop()
+        if cur in dirs or not os.path.isfile(os.path.join(cur, "pack.toml")):
+            continue
+        if os.path.islink(cur):
+            raise ValueError(f"cannot archive linked pack {cur}")
         dirs.append(cur)
-        with open(os.path.join(cur, "pack.toml"), errors="replace") as f:
-            m = re.search(r'^base\s*=\s*"([A-Za-z0-9._-]+)"', f.read(), re.M)
-        cur = os.path.join(os.path.dirname(cur), m.group(1)) if m else None
+        for name in pack_dependencies(cur):
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", name) or name in (".", ".."):
+                raise ValueError(f"unsupported dependency name {name!r}")
+            pending.append(os.path.join(os.path.dirname(cur), name))
     size = sum(os.path.getsize(os.path.join(dp, f)) for d in dirs for dp, _, fs in os.walk(d) for f in fs
                if os.path.isfile(os.path.join(dp, f)))
     if size > SHIP_PACK_MAX:
         return None
+    def regular(ti):
+        if (ti.issym() or ti.islnk()) and ti.name.endswith(".toml"):
+            raise ValueError(f"cannot archive linked input {ti.name}")
+        return ti if ti.isdir() or ti.isfile() else None
+
     buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w") as t:
+    with tarfile.open(fileobj=buf, mode="w", dereference=False) as t:
         for d in dirs:
-            t.add(d, arcname=os.path.basename(d), filter=lambda ti: ti if ti.isdir() or ti.isfile() else None)
+            t.add(d, arcname=os.path.basename(d), filter=regular)
     return buf.getvalue()
 
 
@@ -1266,7 +1329,11 @@ def ship_args(host, args, cwd, rpack):
             with open(p, "rb") as f:
                 r = subprocess.run([*SSH, host, cmd], stdin=f)
         else:
-            data = pack_tar(p)
+            try:
+                data = pack_tar(p)
+            except (ValueError, OSError, ImportError) as error:
+                print(f"rbq: cannot resolve dependencies of {p}: {error}", file=sys.stderr)
+                sys.exit(REMOTE_LOST)
             if data is None:
                 print(f"rbq: {p} is over {SHIP_PACK_MAX >> 20} MB: not sent to a worker", file=sys.stderr)
                 sys.exit(REMOTE_LOST)

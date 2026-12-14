@@ -6,7 +6,9 @@
 //! Each event a man perceives (a round or the rounds of one trigger pull passing or striking
 //! near him; a shell or grenade bursting) at radial miss distance d puts him down with
 //!
-//!     p = clamp(ln(R0 / d) / k, 0, 1) x (factors)
+//! ```text
+//! p = clamp(ln(R0 / d) / k, 0, 1) x (factors)
+//! ```
 //!
 //! the form the US field trials of 1975-78 fitted to the share of men in foxholes who took cover
 //! after one event (CDEC, reported at the Fort Sill symposium 1979: BRYSON Table I, ALLEN's A and

@@ -95,6 +95,23 @@ pub enum Outcome { AttackerTookObjective, DefenderHeld, AttackerBroken, Defender
     /// No material progress after contact. No winner is inferred.
     Inactive }
 
+impl Outcome {
+    /// Both taking the objective and breaking the defence count as attacker success.
+    pub fn attacker_won(self) -> bool {
+        matches!(self, Self::AttackerTookObjective | Self::DefenderBroken)
+    }
+}
+
+#[test]
+fn attacker_success_by_outcome() {
+    use Outcome::*;
+    for (outcome, won) in [(AttackerTookObjective, true), (DefenderBroken, true),
+        (DefenderHeld, false), (AttackerBroken, false), (TimeLimit, false),
+        (Withdrew, false), (Inactive, false)] {
+        assert_eq!(outcome.attacker_won(), won, "{outcome:?}");
+    }
+}
+
 /// End-of-run summary for one side.
 #[derive(Clone, Debug, Default)]
 pub struct SideSummary {

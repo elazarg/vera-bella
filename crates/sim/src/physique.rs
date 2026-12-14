@@ -152,6 +152,12 @@ pub fn book_work(ph: &mut Physio, kj: f64, over_s: f64) {
     ph.fatigue = (ph.fatigue + anaerobic / ph.w_prime_kj).min(1.0);
 }
 
+/// Speed multiplier shared by individual walkers and columns. Grade is rise/run.
+/// The existing Tobler adaptation is normalised on level ground and capped at 1.
+pub(crate) fn slope_factor(grade: f64) -> f64 {
+    ((-3.5 * (grade + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0)
+}
+
 /// The load slowing factor: 1 up to `LOAD_FREE_FRACTION` of body mass, then `LOAD_SLOW` per unit.
 pub fn load_factor(p: &Person) -> f64 {
     (1.0 - LOAD_SLOW.v() * (p.kit.carried_kg / p.physio.mass_kg - LOAD_FREE_FRACTION.v()).max(0.0)).clamp(0.5, 1.0)

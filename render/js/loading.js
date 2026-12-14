@@ -11,7 +11,7 @@ import { BV } from './beliefs.js';
 import { M, SCENE, Selection, TER, loadToken, set, tNow } from './state.js';
 import { clamp, fmtT, lerp } from './math.js';
 import { decode } from './decode.js';
-import { PS, personAt, sampleAt } from './query.js';
+import { PS, openingCenter, personAt, sampleAt } from './query.js';
 import { cam, centerGround } from './camera.js';
 import { gl, glc } from './gl.js';
 import { BUILD_MS, buildScene, disposeScene, groundZ } from './scene.js';
@@ -45,9 +45,7 @@ async function loadJSON(obj, initial, token, opening) {
   set({ M: next });
   // initial camera: attackers advance up-screen; frame the attackers and the objective (the
   // opening yaw before the scene is built: the tree impostors are lit for it, vegetation.js)
-  const [s0] = sampleAt(M, 0); const att = M.meta.attacker ?? 0; let ax = 0, ay = 0, n = 0;
-  for (let i = 0; i < M.np; i++) if (M.persons[i].side === att) { ax += M.X[s0 * M.np + i]; ay += M.Y[s0 * M.np + i]; n++; }
-  ax /= Math.max(1, n); ay /= Math.max(1, n);
+  const [s0] = sampleAt(M, 0), [ax, ay] = openingCenter(M);
   const obj2 = M.meta.objective || [M.ter.w / 2, M.ter.h / 2];
   const dir = Math.atan2(obj2[1] - ay, obj2[0] - ax);
   cam.yaw0 = dir - Math.PI / 2 + Math.PI / 4; cam.yaw = cam.yawTarget = cam.yaw0;

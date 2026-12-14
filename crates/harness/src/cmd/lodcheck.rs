@@ -8,7 +8,7 @@
 //! it, so half the coarse runs missing their arrival could read as no difference.
 use super::{Command, Group};
 use crate::{opts::{scenarios, sim_opts, Opts}, runner::batch};
-use rb_sim::stats::{Outcome, RunSummary};
+use rb_sim::stats::RunSummary;
 use std::collections::BTreeMap;
 
 /// Seeds where an optional event happened in one run of the pair and not in the other, and the
@@ -77,7 +77,7 @@ fn check(ra: &[RunSummary], rb: &[RunSummary], exercise: bool) -> (Vec<String>, 
         ("German incapacitated", Metric::Always(|r| r.sides[1].incapacitated as f64)),
         ("US rounds fired", Metric::Always(|r| r.sides[0].rounds as f64)),
         ("German rounds fired", Metric::Always(|r| r.sides[1].rounds as f64)),
-        ("attacker success", Metric::Always(|r| (r.outcome == Outcome::AttackerTookObjective) as u8 as f64)),
+        ("attacker success", Metric::Always(|r| r.outcome.attacker_won() as u8 as f64)),
     ];
     // Vehicles (docs/14 §5: a coarse vehicle's commander perceives and decides for its crew):
     // compared only where there are any.

@@ -486,15 +486,13 @@ fn station_tolerance(sim: &Sim, u: UnitId) -> (f64, f64) {
 /// in round 4: the duty cycle without lag (no drift) put the column 5–10 m ahead, hurrying only
 /// beyond 3 intervals (the doctrine's quick-time rule taken literally) put it 12 m behind.
 /// Measured again in round 5 (docs/05 §12.4, 6 seeds, 1300 s): followers 1.1 m ahead of the
-/// fine ones with the seeded lag; follower fatigue +0.03 and energy within 0.1 %. Returns his
-/// speed for this step.
+/// fine ones with the seeded lag; follower fatigue +0.03 and energy within 0.1 %.
 #[allow(clippy::too_many_arguments)]
-fn keep_station(w: &rb_core::World, p: &rb_core::person::Person, lag: &mut f64, pace: Pace, v: f64, terr: f64, tol: f64, dt: f64) -> f64 {
-    if v == 0.0 && *lag <= tol { return 0.0 }
+fn keep_station(w: &rb_core::World, p: &rb_core::person::Person, lag: &mut f64, pace: Pace, v: f64, terr: f64, tol: f64, dt: f64) {
+    if v == 0.0 && *lag <= tol { return }
     let s = own_speed(w, p, if *lag > tol { Pace::Quick } else { pace }) * terr;
     let s = s.min(v + *lag / dt); // he stops at his place, not beyond it
     *lag = (*lag + (v - s) * dt).max(0.0);
-    s
 }
 
 /// Would this move start the element after a halt of `rest_s` or more? Then the unit is
@@ -558,10 +556,16 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
         let from = el.pos;
         let mut step = V2::ZERO;
         let mut turned = false;
-        let mut terr = 1.0;
-        let leader = sim.w.unit_leader(u);
-        // Cached element speed is for dry, level ground. Apply the live
-        // foot factor once per step, including when a follower catches up.
+        // The route belongs to its original head. If that place is vacant,
+        // resume individual movement instead of snapping a successor into it.
+        let Some(lead) = sim.w.unit_leader(u).filter(|&m| sim.w.person(m).pos.dist_le(from, 1e-6)) else {
+            refine(sim, u, "leader");
+            continue
+        };
+        // Load, fatigue and mobility can change between steering decisions.
+        let pace = march_pace(sim.lod.pace[ui]);
+        el.speed = own_speed(&sim.w, sim.w.person(lead), pace);
+        // Apply the current foot factor once, including during catch-up.
         // Riders use the horse speed law at both levels of detail.
         let foot = crate::kernel::weather::foot_f(&sim.w.weather);
         let ground = |m| {
@@ -574,12 +578,11 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
                 // factor (up and down hill) and vegetation, so a coarse march takes as long as a
                 // fine one.
                 let slope = sim.w.terrain.slope(el.pos, to);
-                let slope_f = ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0);
-                let veg = veg_factor(&sim.w.terrain, el.pos);
-                terr = slope_f * veg;
-                let lead = leader.or_else(|| sim.w.unit(u).members.first().copied());
-                let v = (el.speed * terr * lead.map_or(foot, ground)).min(dist / dt);
-                el.heading = to.angle(); step = V2::from_angle(el.heading) * (v * dt); el.pos = el.pos + step;
+                let terr = physique::slope_factor(slope) * veg_factor(&sim.w.terrain, el.pos);
+                let v = (el.speed * terr * ground(lead)).min(dist / dt);
+                el.heading = to.angle();
+                el.pos = sim.w.terrain.clamp(from + V2::from_angle(el.heading) * (v * dt));
+                step = el.pos - from;
                 // A turn of the route: the leader turns here and the men behind him will turn
                 // where he did (`column_place`); a sharper turn than a right angle is a transient.
                 let d = angle_diff(el.heading, sim.lod.frame[ui]);
@@ -596,10 +599,9 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
         let mut track = std::mem::take(&mut sim.lod.track[ui]);
         let gone = sim.lod.gone[ui] + v * dt;
         if turned { track.push((from, sim.lod.gone[ui])); }
-        let pace = march_pace(sim.lod.pace[ui]);
         let (tol, far) = station_tolerance(sim, u);
         let corner_r = sim.lod.corner_r[ui];
-        // Each man's new lag (station keeping), speed along the route and new position.
+        // Proposed lag, speed, position and heading. Only commit after checking the route.
         let mut moves: Vec<(rb_core::PersonId, f64, f64, V2, f64)> = Vec::with_capacity(members.len());
         let mut rear = 0.0f64;
         let legs = track_legs(&track, el.pos, el.heading);
@@ -608,21 +610,32 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
             let mi = m.0 as usize;
             let p = sim.w.person(m);
             if !carried(p) { continue }
-            let terr = terr * ground(m);
             let mut lag = sim.lod.lag[mi];
-            let s = if leader == Some(m) { v } else { keep_station(&sim.w, p, &mut lag, pace, v, terr, tol, dt) };
+            if lead == m {
+                moves.push((m, lag, v, el.pos, el.heading));
+                continue
+            }
+            // The head can be over a crest or around a bend while the tail is still
+            // climbing. The legs already include the head's step, so add it back.
+            let start = sim.lod.place[mi].0 + lag + v * dt;
+            let dir = place_on_legs(&legs, hdir, el.heading, start, corner_r).2;
+            let terrain = &sim.w.terrain;
+            let terr = physique::slope_factor(terrain.slope(p.pos, dir))
+                * veg_factor(terrain, p.pos) * ground(m);
+            keep_station(&sim.w, p, &mut lag, pace, v, terr, tol, dt);
             let behind = sim.lod.place[mi].0 + lag;
             rear = rear.max(behind);
-            let (to, phi) = if leader == Some(m) { (el.pos, el.heading) } else {
-                let (at, phi, dir) = place_on_legs(&legs, hdir, el.heading, behind, corner_r);
-                (at + dir.perp() * sim.lod.place[mi].1, phi)
-            };
+            let (at, phi, dir) = place_on_legs(&legs, hdir, el.heading, behind, corner_r);
+            let to = at + dir.perp() * sim.lod.place[mi].1;
             // A man ahead of the leader (a scout) whose place swings with a turn goes there at
             // most at the quick time.
             let to = sim.w.terrain.clamp(chase(p.pos, to, own_speed(&sim.w, p, Pace::Quick) * terr * dt));
-            moves.push((m, lag, s, to, phi));
+            // Use the actual displacement for velocity and work. Ignore roundoff at rest.
+            let distance = p.pos.dist(to);
+            let speed = if distance < 1e-9 { 0.0 } else { distance / dt };
+            moves.push((m, lag, speed, to, phi));
         }
-        if v > 0.0 && moves.iter().any(|&(m, _, _, to, _)| transition(sim, sim.w.person(m).pos, to)) {
+        if moves.iter().any(|&(m, _, s, to, _)| s > 0.0 && transition(sim, sim.w.person(m).pos, to)) {
             sim.lod.track[ui] = track;
             refine(sim, u, "terrain");
             continue
@@ -640,16 +653,15 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
         sim.lod.track[ui] = track;
         sim.lod.gone[ui] = gone;
         if turned { sim.lod.frame[ui] = el.heading; }
-        let grade = sim.w.terrain.slope(el.pos, V2::from_angle(el.heading)).max(0.0) * 100.0;
         let n = moves.len();
         let riding: Vec<rb_core::PersonId> = if sim.w.riders.is_empty() { vec![] } else { moves.iter().map(|x| x.0).filter(|&m| sim.w.mounted(m).is_some()).collect() };
         for (m, lag, s, to, phi) in moves {
             sim.lod.lag[m.0 as usize] = lag;
+            let from = sim.w.person(m).pos;
+            let d = to - from;
+            let grade = if s > 0.0 { sim.w.terrain.slope(from, d) * 100.0 } else { 0.0 };
             let p = sim.w.person_mut(m);
-            let d = to - p.pos;
             p.pos = to;
-            // His speed is his station-keeping speed along the route (the distance he covers
-            // where the column bends is the same, shortened a little on the rounded corner).
             p.vel = d.norm() * s;
             if s > 0.1 { p.facing = phi; if p.posture != Posture::Standing { p.posture = Posture::Standing; } }
             // Energy, fatigue and endurance by the kernel's law (`book_energy`, `physique::book`),

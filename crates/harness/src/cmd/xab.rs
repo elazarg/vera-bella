@@ -30,6 +30,18 @@ fn metrics(out: &str) -> BTreeMap<String, f64> {
     m
 }
 
+/// Older single-run reports suppress whole groups when the count is zero.
+/// Require evidence of the same side and leave unavailable ranges and ratios missing.
+fn value(m: &BTreeMap<String, f64>, name: &str) -> f64 {
+    if let Some(&x) = m.get(name) { return x }
+    if name.starts_with("outcome ") { return 0.0 }
+    let army = [" gave themselves up", " shells landed", " gun rounds fired",
+                " vehicle MG bursts", " gun hits on vehicles"]
+        .iter().find_map(|suffix| name.strip_suffix(*suffix))
+        .or_else(|| name.strip_prefix("men struck by ")?.strip_suffix(" shells"));
+    if army.is_some_and(|side| m.contains_key(&format!("{side} killed"))) { 0.0 } else { f64::NAN }
+}
+
 fn main(args: &[String]) {
     let args = &args[1..];
     if args.iter().any(|a| a == "-h" || a == "--help") || args.is_empty() { println!("{XAB_USAGE}"); return }
@@ -60,9 +72,7 @@ fn main(args: &[String]) {
         names.sort(); names.dedup();
         let mut rows = vec![];
         for nm in names {
-            // An outcome missing from a run's report is 0 for that run; a metric with no value is skipped.
-            let get = |m: &BTreeMap<String, f64>| m.get(nm).copied().unwrap_or(if nm.starts_with("outcome ") { 0.0 } else { f64::NAN });
-            let v: Vec<(f64, f64)> = pairs.iter().map(|(a, b)| (get(a), get(b))).filter(|(a, b)| a.is_finite() && b.is_finite()).collect();
+            let v: Vec<(f64, f64)> = pairs.iter().map(|(a, b)| (value(a, nm), value(b, nm))).filter(|(a, b)| a.is_finite() && b.is_finite()).collect();
             if v.is_empty() { continue }
             let n = v.len() as f64;
             let (ma, mb) = (v.iter().map(|x| x.0).sum::<f64>() / n, v.iter().map(|x| x.1).sum::<f64>() / n);
@@ -111,6 +121,20 @@ fn pairs_of(sc: &str, jobs: &[(usize, String, u64)], res: &[Result<String, Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zero_counts_keep_their_pairs() {
+        let counts = |n| {
+            let mut text = "  A killed p10 0 median 0 p90 0\n".to_string();
+            if n > 0 { text.push_str(&format!("  A gave themselves up p10 {n} median {n} p90 {n}\n")); }
+            metrics(&text)
+        };
+        let name = "A gave themselves up";
+        let diffs = [(0, 2), (1, 1)].map(|(a, b)| value(&counts(b), name) - value(&counts(a), name));
+        assert_eq!(diffs, [2.0, 0.0]);
+        assert!(value(&counts(0), "A gun hit range (m)").is_nan());
+        assert!(value(&counts(0), "B gave themselves up").is_nan());
+    }
 
     /// The review's cases (938cc52, finding 4): a failed seed among successful ones is counted
     /// (requested 3, completed 2, failed 1), not dropped; equal runs are paired and identical.

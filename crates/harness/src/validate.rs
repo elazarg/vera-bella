@@ -100,15 +100,22 @@ impl Stat {
 
     /// The stat of the runs of both (same metric and constants).
     pub fn pool(&self, o: &Stat) -> Result<Stat, String> {
+        let mut result = self.clone();
+        result.merge(o)?;
+        Ok(result)
+    }
+
+    // Accumulate in place so pooling many seeds never recopies the quantile prefix.
+    fn merge(&mut self, o: &Stat) -> Result<(), String> {
         if self.fin != o.fin || self.consts != o.consts || (self.fin != Fin::Quantile && self.sums.len() != o.sums.len()) {
             return Err(format!("stats of different metrics: {self:?} and {o:?}"));
         }
-        let sums = if self.fin == Fin::Quantile {
-            self.sums.iter().chain(&o.sums).copied().collect()
+        if self.fin == Fin::Quantile {
+            self.sums.extend_from_slice(&o.sums);
         } else {
-            self.sums.iter().zip(&o.sums).map(|(a, b)| a + b).collect()
-        };
-        Ok(Stat { fin: self.fin, sums, consts: self.consts.clone() })
+            for (a, b) in self.sums.iter_mut().zip(&o.sums) { *a += b; }
+        }
+        Ok(())
     }
 
     /// One line, full precision: `FIN SUMS CONSTS` (comma-separated, `-` when empty).
@@ -234,6 +241,51 @@ fn prepare(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenario]
     match errs.into_iter().next() { Some(e) => Err(e), None => Ok((bands, oro)) }
 }
 
+/// The event module alone consumes tracks and marks. Reduce them before
+/// releasing each worker's run, then pool in registry and seed order. A zero
+/// denominator in a seed can still come with a nonzero numerator.
+#[derive(Default)]
+struct Measurements {
+    pooled: Option<Stat>,
+    evidence: Vec<String>,
+}
+
+impl Measurements {
+    fn add(&mut self, stat: Stat, evidence: Option<String>) {
+        match &mut self.pooled {
+            Some(total) => total.merge(&stat).expect("one metric per band"),
+            None => self.pooled = Some(stat),
+        }
+        if let Some(row) = evidence { self.evidence.push(row); }
+    }
+
+    fn report(&self, i: usize, b: &Band, ctx: &Ctx, stats: bool) {
+        // Ordinary summary metrics and zero-run listings still use the full context.
+        let Some(st) = &self.pooled else {
+            return band(b, &(find_for(b).expect("metric checked").value)(ctx, b), stats)
+        };
+        band(b, st, stats);
+        if stats {
+            use crate::export::json_str;
+            println!("#evidence-json {{\"version\":1,\"band\":{i},\"metric\":{},\"label\":{},\"seeds\":[{}]}}",
+                json_str(b.metric), json_str(b.label), self.evidence.join(","));
+        }
+    }
+}
+
+fn report_experiment(o: &crate::Opts, sc: &rb_sim::scenario::Scenario, runs: &[RunSummary]) {
+    use crate::export::{json_str, options_json};
+    let pack = rb_sim::pack::current().pack;
+    let options = options_json(o, &crate::opts::experiment(o, sc, o.seed0), true);
+    let rows: Vec<_> = runs.iter().map(|r| {
+        let met = r.rec.end_met_s.map_or_else(|| "null".into(), |x| x.to_string());
+        format!("{{\"seed\":{},\"ticks\":{},\"duration_s\":{},\"outcome\":\"{:?}\",\"end_rule\":{},\"end_met_s\":{met}}}",
+            r.seed, r.ticks, r.duration_s, r.outcome, json_str(&r.rec.end_rule))
+    }).collect();
+    println!("#experiment-json {{\"version\":1,\"build\":{},\"pack\":{},\"pack_hash\":\"{}\",\"options\":{options},\"seeds\":[{}]}}",
+        json_str(crate::BUILD_ID), json_str(&pack.id), pack.hash_hex(), rows.join(","));
+}
+
 pub fn run(a: &crate::opts::Opts) {
     let pack = rb_sim::pack::current().pack;
     // The pack's own scenarios: each pack's bands are checked over its scenarios, in its own
@@ -261,9 +313,43 @@ pub fn run(a: &crate::opts::Opts) {
 
     // Run lengths: the pack's `[[run_limit]]` per scenario, unless `--limit` was given.
     let limits = rb_data::bands::run_limits(pack).unwrap_or_else(|e| fail(e.to_string()));
-    let user_limit = a.cfg.time_limit_s != rb_sim::scenario::ScenarioConfig::default().time_limit_s;
-    let limit = |sc: &rb_sim::scenario::Scenario| if user_limit { None } else { limits.iter().find(|l| l.0 == sc.name).map(|l| l.1) };
-    let all: Vec<(&'static str, Vec<RunSummary>)> = registry.iter().map(|sc| sc.name).zip(crate::pool::batch_many(a, &registry, &limit)).collect();
+    let opts: Vec<_> = registry.iter().map(|sc| {
+        let mut o = a.clone();
+        o.scenario = sc.name.into();
+        if let Some(limit) = pack_limit(a, &limits, sc.name) { o.cfg.time_limit_s = limit; }
+        o
+    }).collect();
+    let plans: Vec<Vec<_>> = registry.iter().map(|sc| {
+        let include_pack = only.is_none() && !drill_names.contains(&sc.name);
+        bands.iter().enumerate().filter_map(|(i, b)| {
+            if !b.scenario.map_or(include_pack, |name| name == sc.name) { return None }
+            let m = find_for(b).expect("metric checked");
+            events::METRICS.iter().any(|e| e.name == m.name && e.scope == m.scope).then_some((i, m))
+        }).collect()
+    }).collect();
+    let batches = crate::pool::batch_many(&registry, &opts, |s, mut r| {
+        let sc = &registry[s];
+        let observations: Vec<_> = plans[s].iter().map(|&(i, m)| {
+            let b = &bands[i];
+            let attacker = if m.scope == Scope::All { rb_core::Side(0) } else { sc.attacker };
+            let c = Ctx { runs: &[&r], attacker, oro: &oro, shown: &RefCell::new(vec![]) };
+            let st = (m.value)(&c, b);
+            let row = stats.then(|| events::evidence(&c, b, sc.name, &r, &st));
+            (i, st, row)
+        }).collect();
+        r.rec = rb_sim::stats::record::Record {
+            end_rule: r.rec.end_rule, end_met_s: r.rec.end_met_s, ..Default::default()
+        };
+        (r, observations)
+    });
+    let mut measurements: Vec<_> = bands.iter().map(|_| Measurements::default()).collect();
+    let all: Vec<(&'static str, Vec<RunSummary>)> = registry.iter().zip(batches).map(|(sc, batch)| {
+        let runs = batch.into_iter().map(|(r, observations)| {
+            for (i, st, row) in observations { measurements[i].add(st, row); }
+            r
+        }).collect();
+        (sc.name, runs)
+    }).collect();
     let every: Vec<&RunSummary> = all.iter().filter(|x| !drill_names.contains(&x.0)).flat_map(|x| x.1.iter()).collect();
     match &only {
         None => println!("== validation over {} scenarios × {} runs", all.len(), a.runs),
@@ -272,9 +358,8 @@ pub fn run(a: &crate::opts::Opts) {
 
     let shown = RefCell::new(vec![]);
     let ctx = Ctx { runs: &every, attacker: rb_core::Side(0), oro: &oro, shown: &shown };
-    for b in bands.iter().filter(|b| b.scenario.is_none() && only.is_none()) {
-        let m = find_for(b).expect("metric checked");
-        band(b, &(m.value)(&ctx, b), stats);
+    for (i, b) in bands.iter().enumerate().filter(|(_, b)| b.scenario.is_none() && only.is_none()) {
+        measurements[i].report(i, b, &ctx, stats);
     }
     // The men behind the agent bands, and those in neither (bullet and fragment wounds both).
     let count = |f: &dyn Fn(&RunSummary) -> u32| -> f64 { every.iter().map(|r| f(r) as f64).sum() };
@@ -287,8 +372,7 @@ pub fn run(a: &crate::opts::Opts) {
     println!("  killed / men hit, fragment wounds only            {:4.2}   ({} of {} men)", gk / gh.max(1.0), gk, gh);
     println!("  killed / men hit, bullet and fragment wounds      {:4.2}   ({} of {} men)", (fk - gk) / (fh - gh).max(1.0), fk - gk, fh - gh);
 
-    for (name, rs) in &all {
-        let sc = rb_sim::scenario::find(name).unwrap();
+    for ((name, rs), (sc, o)) in all.iter().zip(registry.iter().zip(&opts)) {
         let runs: Vec<&RunSummary> = rs.iter().collect();
         let c = Ctx { runs: &runs, attacker: sc.attacker, oro: &oro, shown: &shown };
         let (att_win, att_loss, def_loss) = (battle::attacker_wins(&c), battle::incapacitated(&c, c.att()), battle::incapacitated(&c, c.def()));
@@ -296,16 +380,41 @@ pub fn run(a: &crate::opts::Opts) {
         let near = hr.iter().filter(|&&x| x < 183.0).count() as f64 / hr.len().max(1) as f64;
         let rph = rs.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum::<f64>() / rs.iter().map(sa_hits).sum::<f64>().max(1.0);
         println!("  {:<14} attacker success {:5.1}%  attacker incap {:5.1}  defender incap {:5.1}  ratio {:5.1}   hits<183m {:4.2} ({} hits)  rounds/hit {:5.0}", name, 100.0 * att_win, att_loss, def_loss, att_loss / def_loss.max(0.1), near, hr.len(), rph);
-        for b in bands.iter().filter(|b| b.scenario == Some(name)) {
-            let m = find_for(b).expect("metric checked");
-            band(b, &(m.value)(&c, b), stats);
+        if stats { report_experiment(o, sc, rs); }
+        for (i, b) in bands.iter().enumerate().filter(|(_, b)| b.scenario == Some(name)) {
+            measurements[i].report(i, b, &c, stats);
         }
     }
+}
+
+/// Only an omitted CLI limit allows a validation pack to replace the configured value.
+fn pack_limit(a: &crate::Opts, limits: &[(&str, f64)], name: &str) -> Option<f64> {
+    if a.explicit_limit { return None }
+    limits.iter().find(|l| l.0 == name).map(|l| l.1)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_seed_without_a_denominator_still_contributes_to_the_pooled_count() {
+        let mut m = Measurements::default();
+        m.add(Stat::new(Fin::Mean, vec![2., 0.]), None);
+        m.add(Stat::new(Fin::Mean, vec![1., 4.]), None);
+        assert_eq!(m.pooled.unwrap().value(), 0.75);
+    }
+
+    #[test]
+    fn explicit_limit_overrides_validation_even_at_default() {
+        let limits = rb_data::bands::run_limits(rb_data::builtin("1973").unwrap()).unwrap();
+        for limit in [None, Some(1799), Some(1800), Some(1801)] {
+            let args = limit.map_or_else(Vec::new, |l| vec!["--limit".into(), l.to_string()]);
+            let a = crate::opts::parse(&args).0;
+            let seconds = pack_limit(&a, &limits, "valley-of-tears").unwrap_or(a.cfg.time_limit_s);
+            assert_eq!(seconds, limit.unwrap_or(720) as f64);
+        }
+    }
 
     /// The 1944 pack's files, with `validation.toml` replaced.
     fn pack_with_validation(validation: &str) -> &'static rb_data::Pack {

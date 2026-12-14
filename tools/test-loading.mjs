@@ -25,9 +25,13 @@ const port = +opt('--port', 8780);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'render');
 let [fileA, fileB] = args;
 if (!fileA) {
-  const man = JSON.parse(readFileSync(join(root, 'gallery', 'index.json'), 'utf8'));
-  const e = man.entries.filter(x => x.file).sort((x, y) => x.bytes - y.bytes);
-  [fileB, fileA] = [e[0].file, e[1].file].map(f => 'gallery/' + f);
+  const manifest = join(root, 'gallery', 'index.json');
+  const entries = existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')).entries : [];
+  const recordings = entries.filter(x => x.file?.endsWith('.json') && existsSync(join(root, 'gallery', x.file)))
+    .sort((x, y) => x.bytes - y.bytes).map(x => 'gallery/' + x.file);
+  // The slow and fast endpoints are independent even with just one checked-in fixture.
+  fileB = recordings[0] || '../docs/research/team-transfer.json';
+  fileA = recordings[1] || fileB;
 }
 const raw = readFileSync(join(root, fileB)), gzip = gzipSync(raw);
 const transports = new Map([
@@ -63,7 +67,7 @@ const server = createServer(async (req, res) => {
   const f = p === '/fast/B.json' ? fileB : (p === '/' ? 'index.html' : p);
   try { const body = await readFile(join(root, f)); res.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream' }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
-}).listen(port);
+}).listen(port, '127.0.0.1');
 
 const pw = join(homedir(), '.cache', 'ms-playwright');
 const shellDir = existsSync(pw) && readdirSync(pw).filter(d => d.startsWith('chromium_headless_shell')).sort().pop();
@@ -130,7 +134,11 @@ const script = `(async () => {
   const rb = await L.openReplay('fast/B.json', { history: 'push' });
   const ra = await pa;
   await new Promise(r => setTimeout(r, 5000)); // past the end of A's 5-s schedule, had it not been aborted
-  const result = { looks, moments, ra, rb, hist, before: seen.slice(0, mark), after: seen.slice(mark), status: el.textContent, shown: el.style.display, url: location.search };
+  const { cam, centerGround } = await import('./js/camera.js');
+  const before = [cam.tx, cam.ty];
+  centerGround(NaN, NaN, 0.5);
+  const rewind = cam.tx === before[0] && cam.ty === before[1];
+  const result = { looks, moments, rewind, ra, rb, hist, before: seen.slice(0, mark), after: seen.slice(mark), status: el.textContent, shown: el.style.display, url: location.search };
   // Build each scene and verify its decoded state. Defer drawing frames between these opens to
   // leave the software GPU free for scene builds, then restore drawing to check playback.
   const raf = window.requestAnimationFrame;
@@ -162,6 +170,7 @@ const r = await send('Runtime.evaluate', { expression: script, awaitPromise: tru
 if (!r.result || r.result.type !== 'string') { console.error('evaluate failed:', JSON.stringify(r).slice(0, 500)); done(1); }
 const res = JSON.parse(r.result.value);
 const checks = [
+  ['following a participant before arrival preserves the camera', res.rewind],
   ['pack looks resolve army, weapon, platform and neutral defaults', res.looks],
   ['moment labels and list use the new replay even when the count is unchanged', res.moments],
   ['B shown (openReplay(B) true)', res.rb === true],

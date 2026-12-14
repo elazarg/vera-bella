@@ -94,7 +94,7 @@ pub struct ExRun {
 
 impl ExRun {
     /// Attacker won: every defender down, surrendered or broken.
-    pub fn attacker_won(&self) -> bool { matches!(self.outcome, Outcome::DefenderBroken | Outcome::AttackerTookObjective) }
+    pub fn attacker_won(&self) -> bool { self.outcome.attacker_won() }
     /// Side that first saw the enemy (0 US, 1 German), None if a tie or nobody.
     pub fn first(v: &[Option<f64>; 2]) -> Option<usize> {
         match (v[0], v[1]) {

@@ -46,7 +46,7 @@ fn jobs(a: &Opts, runs_per: usize, hz: Option<u32>, thin: f64, generation: &Gene
 
 /// The gallery's runs of `scs`, in their order; `file` names a run's replay from its stem.
 fn jobs_of(a: &Opts, scs: &[Scenario], runs_per: usize, hz: Option<u32>, thin: f64, file: &dyn Fn(&str) -> String) -> Vec<Job> {
-    let user_limit = (a.cfg.time_limit_s != ScenarioConfig::default().time_limit_s).then_some(a.cfg.time_limit_s);
+    let user_limit = a.explicit_limit.then_some(a.cfg.time_limit_s);
     let mut v = vec![];
     let mut add = |sc: &Scenario, seed: u64, umpire: Option<f64>| {
         let mut o = a.clone();
@@ -450,5 +450,17 @@ mod tests {
         assert!(std::fs::read_dir(&dir).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".tmp")));
         assert!(is_tag("g1765400000-1234") && !is_tag("s1") && !is_tag("g-1") && Generation::tag_of("bocage-s1.json").is_none());
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[test]
+fn explicit_limit_overrides_gallery_even_at_default() {
+    let mut sc = rb_sim::scenario::find("hedgerow").unwrap();
+    sc.gallery_limit_s = 720.0;
+    for limit in [None, Some(1799), Some(1800), Some(1801)] {
+        let args = limit.map_or_else(Vec::new, |l| vec!["--limit".into(), l.to_string()]);
+        let a = crate::opts::parse(&args).0;
+        let jobs = jobs_of(&a, &[sc.clone()], 1, None, 0.0, &str::to_string);
+        assert_eq!(jobs[0].opts.cfg.time_limit_s, limit.unwrap_or(720) as f64);
     }
 }

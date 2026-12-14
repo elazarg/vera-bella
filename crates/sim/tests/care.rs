@@ -218,3 +218,16 @@ fn misaligned_handles_cannot_teleport_the_patient() {
     assert_eq!(sim.w.person(PersonId(2)).pos, initial);
     assert_eq!(sim.w.person(PersonId(1)).pos, initial + V2::new(0., 1.4));
 }
+
+#[test]
+fn deadline_before_pickup_ends_even_a_guarded_transfer() {
+    let (mut exercise, mut sim) = care_exercise("drill-team-patient-transfer");
+    // Exercise the runtime guard independently of pack validation.
+    for rule in std::sync::Arc::make_mut(exercise.sc.ends.as_mut().unwrap()) {
+        rule.result = "attacker_took_objective";
+    }
+    exercise.cfg.time_limit_s = 1.0;
+    let end = (0..20).find_map(|_| exercise.advance(&mut sim));
+    assert_eq!(end, Some(Outcome::TimeLimit));
+    assert_eq!(sim.w.t, 1.0);
+}

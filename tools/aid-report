@@ -27,6 +27,48 @@ def run(revision, path):
     return json.loads(output)
 
 
+def release_samples(replay, ids, end):
+    """Decode absolute first records and decimetre deltas of unthinned frames2."""
+    frames = replay.get("frames2")
+    if not frames:
+        # Older exports must witness the exact instant in a legacy frame.
+        frame = next((f for f in replay.get("frames", []) if f["t"] == end), None)
+        if frame is None or max(ids) >= len(frame["p"]):
+            raise ValueError("no release frame")
+        return None, [{i: frame["p"][i][:2] for i in ids}]
+    meta = replay["meta"]
+    if meta.get("track_err_m") or not 0 < meta.get("hz", 0) <= 10:
+        raise ValueError("expected regularly sampled transfer tracks")
+    positions, start, previous = {}, None, None
+    for frame in frames:
+        t, records = frame["t"], frame["p"]
+        if len(records) % 6 or (previous and t <= previous[0]):
+            raise ValueError("invalid transfer track")
+        for k in range(0, len(records), 6):
+            i, dx, dy = records[k:k+3]
+            if i in ids:
+                x, y = positions.get(i, (0, 0))
+                positions[i] = (x + dx, y + dy)
+        if positions.keys() != ids:
+            raise ValueError("incomplete transfer track")
+        sample = {i: (x / 10, y / 10) for i, (x, y) in positions.items()}
+        if start is None:
+            start = sample
+        if t == end:
+            return start, [sample]
+        if t > end:
+            # The exporter rounds a sample up to the next simulation tick.
+            period = 1 / meta["hz"]
+            tick = meta.get("dt", 0.1)
+            if not previous or not 0 < tick <= 1 or t - previous[0] > math.ceil(period / tick) * tick + 1e-6:
+                break
+            if sample != previous[1]:
+                raise ValueError("team still moving across release")
+            return start, [previous[1], sample]
+        previous = t, sample
+    raise ValueError("no samples bracketing release")
+
+
 def handover_time(replay):
     """Accept one completed, witnessed, two-person setdown from a training replay."""
     if replay["schema_version"] != 3 or replay["outcome"] != "AttackerTookObjective":
@@ -42,11 +84,22 @@ def handover_time(replay):
     if (len(ids) != 3 or not all(type(i) is int and i >= 0 for i in ids)
             or end is None or not 0 <= care[0]["pickup_s"] < end <= replay["duration"]):
         raise ValueError("missing or invalid joint release")
-    frame = next((f for f in replay["frames"] if f["t"] == end), None)
-    # The fixture records a frame at release. Decline an ambiguous setdown.
-    if frame is None or max(ids) >= len(frame["p"]) or any(
-            not math.dist(frame["p"][i][:2], replay["meta"]["objective"]) <= 1 for i in ids):
-        raise ValueError("no release frame within one metre of the aid post")
+    start, samples = release_samples(replay, ids, end)
+    a, b = (c["carrier"] for c in care)
+    objective = replay["meta"]["objective"]
+    for sample in samples:
+        midpoint = tuple((x + y) / 2 for x, y in zip(sample[a], sample[b]))
+        if not (math.dist(sample[patient], objective) <= 1 and math.dist(sample[patient], midpoint) <= 0.15):
+            raise ValueError("patient not between the bearers at the aid post")
+        if start is None:
+            if any(not math.dist(sample[i], objective) <= 1 for i in ids):
+                raise ValueError("legacy team outside the aid post")
+        else:
+            # Compare the signed station offsets, allowing for 0.1 m quantisation.
+            offset = tuple(x - y for x, y in zip(start[a], start[b]))
+            final = tuple(x - y for x, y in zip(sample[a], sample[b]))
+            if not (math.hypot(*offset) > 0 and math.dist(offset, final) <= 0.3):
+                raise ValueError("bearers left their litter stations")
     return math.ceil(end)
 
 

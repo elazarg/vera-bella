@@ -1,15 +1,18 @@
-# The result cache key (tools/rbq `cache_key`, crates/harness/src/devtools.rs `cache_key`), v2.
-# key<TAB>kind<TAB>wip (0|1)<TAB>args... Checked by `rbq _keycheck` and the rb-harness test
+# The result cache key (tools/rbq `cache_key`, crates/harness/src/devtools.rs `cache_key`), v3.
+# key<TAB>kind<TAB>wip<TAB>off<TAB>on<TAB>args...<TAB>END. Checked by rbq _keycheck and the test
 # devtools::tests::cache_key_fixture (which also runs the former). Regenerate only with a new version.
-523188660119c21fac525b4614f1e985	memo	0	validate	--runs	24
-9a00a6324cd86838af663436e049cddc	memo	1	validate	--runs	24
-35a8331e044c021e6dde708097470f08	memo	0	batch	--scenario	all	--runs	4
-1931ab2a40ba5827f7137c9ad7e4eb45	memo	1	batch	--scenario	all	--runs	4
-9a07518961cd34e111705cc77dbe2f85	memo	0	validate	--runs	6	--seed0	7	--stats	--limit	60
-0fde2a802b7845a8469301c480d3fc19	run	0	run	--quiet	--scenario	hedgerow	--seed	1
-587ff259b44cb4175dbaf2c3c41bac8a	run	1	run	--quiet	--scenario	hedgerow	--seed	1
-78fec80d74f8adc9c9b980f60f89dc71	fingerprint-state	0	fingerprint-one	--scenario	bocage	--seed	3	--limit	300
-bcc09933e8c4fe5ed26d5a9621f221ce	fingerprint-text	1	run	--scenario	bocage	--seed	3	--log
-7c0d337fb6e47b78e83fa56002fd483e	memo	0	run	--variant	a "b" c\d	--scenario	maida-lite é
-11e2eaf68d0e96d947aa3cbfdfd74e8e	memo	0
-6a829ef1aae25410f4f8feb75bf9e95e	memo	1	
+26573831e6493962bcd3cf6d6832375b	memo	0			validate	--runs	24	END
+f2771ff8b4ac62911ba74e5d2fcc4207	memo	0	I5_WITHDRAW		validate	--runs	24	END
+c75e3abaddaf72f57955a3a65f0ca2bf	memo	0		I10_WALL_PLACE	validate	--runs	24	END
+bf512c04cdf166d2c23f72f39033dfaa	memo	0	I5_WITHDRAW	I10_WALL_PLACE	validate	--runs	24	END
+07ea6c201b58e291020fd5f8cd2d7a53	memo	1			validate	--runs	24	END
+9e293059a30517e94c3e4379e1ced1ba	memo	0			batch	--scenario	all	--runs	4	END
+a940dee7dfd48220fdde600b9a044e31	memo	1			batch	--scenario	all	--runs	4	END
+f76fcc67b16cc248b4e3ee32f19ca000	memo	0			validate	--runs	6	--seed0	7	--stats	--limit	60	END
+3676cf9f3a5274235af23646ff87f7c8	run	0			run	--quiet	--scenario	hedgerow	--seed	1	END
+16bfe888add2df6c28accdc80e6a0893	run	1			run	--quiet	--scenario	hedgerow	--seed	1	END
+f33d6b02167c71ea6229ad242892c7c7	fingerprint-state	0			fingerprint-one	--scenario	bocage	--seed	3	--limit	300	END
+3c1a6de6d06fadef1ae54b073ccd8b8e	fingerprint-text	1			run	--scenario	bocage	--seed	3	--log	END
+dc8da629c17f944162c291287c057020	memo	0			run	--variant	a "b" c\d	--scenario	maida-lite é	END
+89c1a0da478af5825e6210242a0243bb	memo	0			END
+aba8b8120e6e96499d310f97f42b8e06	memo	1				END

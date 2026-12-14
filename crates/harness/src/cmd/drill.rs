@@ -1,7 +1,7 @@
 //! `rb drill`: the training-field measures.
 use super::{Command, Group};
 use crate::{build, opts::{sim_opts, Opts}, pool};
-use rb_sim::scenario::{Quality, ScenarioConfig};
+use rb_sim::scenario::Quality;
 
 pub const CMD: Command = Command { name: "drill", group: Group::Sim, run: main, help:
 "  rb drill  [--runs N] [--scenario NAME|all]        training field: measures of order (spacing, shape, cohesion,
@@ -37,7 +37,7 @@ fn drill_cmd(a: &Opts, chosen: bool) {
         for (ln, q) in levels {
             let mut cfg = a.cfg.clone();
             cfg.quality[(side.0 as usize).min(cfg.quality.len() - 1)] = q;
-            if cfg.time_limit_s == ScenarioConfig::default().time_limit_s && !a.combat { cfg.time_limit_s = 1200.0; }
+            if !a.explicit_limit && !a.combat { cfg.time_limit_s = 1200.0; }
             let threads = pool::threads();
             let next = std::sync::atomic::AtomicUsize::new(0);
             let res = std::sync::Mutex::new(Vec::new());

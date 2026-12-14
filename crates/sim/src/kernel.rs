@@ -1453,8 +1453,7 @@ impl Sim {
             let slope = self.w.terrain.slope(p.pos, dir);
             // Vegetation: the cell's going (rb-core terrain `Going`, the law of before where none is given).
             let veg = self.w.terrain.foot_going(p.pos) * weather::foot_f(&self.w.weather);
-            // Tobler-style slope factor normalised to 1 on the flat (grade D adaptation for foot troops).
-            let slope_f = ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0);
+            let slope_f = physique::slope_factor(slope);
             // In the saddle: the horse's gait, wind and refusals (docs/22, kernel `cavalry`).
             if !self.w.riders.is_empty() && self.w.mounted(PersonId(i as u32)).is_some() {
                 let v = self.horse_speed(i, dest, dir, dist, slope_f, dt);

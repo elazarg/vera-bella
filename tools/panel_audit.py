@@ -119,6 +119,21 @@ def measure(b, saved, runs):
     require(all(b.get(k) == saved.get(k) for k in ("source", "role")), f"{b['label']}: changed metadata")
     value = saved["value"]
     info = dict(value=value, runs=runs, precision="full" if full else "rounded")
+    if "evidence" in saved:
+        evidence = saved["evidence"]
+        seeds = evidence["seeds"]
+        require(evidence["version"] == 1 and evidence["metric"] == b["metric"]
+                and evidence["label"].strip() == b["label"] and len(seeds) == runs
+                and len({r["seed"] for r in seeds}) == runs
+                and all(r["scenario"] == b["scenario"] for r in seeds),
+                f"{b['label']}: mismatched seed evidence")
+        if saved["fin"] == "mean":
+            n = sum(r["denominator"] for r in seeds)
+            total = sum(r["numerator"] for r in seeds)
+            require(n == saved["mean_n"] and ((n == 0 and value is None) or
+                    (n > 0 and value is not None and math.isclose(total / n, value, rel_tol=1e-12, abs_tol=1e-12))),
+                    f"{b['label']}: seed contributions disagree with the pooled result")
+        info["seed_statuses"] = dict(Counter(r["status"] for r in seeds))
     if b["metric"] == "event_time":
         n = saved.get("mean_n")
         require(n is None or (0 <= n <= runs and (value is None) == (n == 0)),
@@ -248,7 +263,10 @@ def report(rows):
         if "missing_time" in r:
             n = r.get("contributing_runs")
             count = f"{n}/{r['runs']}" if n is not None else "unknown"
-            print(f"  {r['case']} event_time: missing={r['missing_time']}, contributing runs {count}, {r['status']}")
+            detail = f", {r['seed_statuses']}" if "seed_statuses" in r else ""
+            print(f"  {r['case']} event_time: missing={r['missing_time']}, contributing runs {count}, {r['status']}{detail}")
+        elif r["status"] == "undefined" and "seed_statuses" in r:
+            print(f"  {r['case']} {r['label']}  {r['seed_statuses']}")
     fitted, checks = stats["fitted"]["complete"], stats["held_out"]["complete"]
     shared = sorted(fitted.keys() & checks.keys())
     gap = statistics.mean(fitted[k] - checks[k] for k in shared) if shared else None

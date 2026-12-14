@@ -164,6 +164,20 @@ stops 60 m short. The same on level and rolling ground.
 0.019, endurance 0.122 / 0.122. Every switch conserves energy, fatigue, endurance and load
 exactly (`fidelity::invariants`, asserted).
 
+**Local ground in a column.** At every element step the leader's speed reflects current
+load, fatigue, endurance and mobility. Each follower samples the grade and vegetation
+underfoot along the local route, even when the leader has rounded a bend or crested a hill.
+Velocity and metabolic work use the distance actually covered, including a shorter path
+around a corner. A change of leader away from the head resumes individual movement.
+The slope law and fatigue parameters are unchanged.
+
+In the split-grade test in `crates/sim/tests/foot_weather.rs` the leader is on level
+ground and a follower is climbing a 10% grade. In one second the follower now walks
+1.032 m (formerly 1.464 m) and pays the uphill energy cost. In a separate test the
+leader's fatigue changes to 0.8 between orders. The next step covers 0.964 m
+(formerly 1.418 m). These are checks of consistency with the individual speed law.
+They do not establish its empirical accuracy.
+
 **Validation crops** (8 runs each, reference a943725 → this model; `rb validate --only`):
 
 | | before | after |

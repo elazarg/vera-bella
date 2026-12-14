@@ -38,3 +38,19 @@ function groundMoving(st) {
   return st.status < 3 && ((st.posture === 2 && st.pace === 1)
     || st.speed > (st.status >= 2 ? 0.25 : 0.35));
 }
+
+// An absent participant's coordinates are NaN until the first sample on the field.
+// Prefer the attackers, then everyone visible, then the objective or map centre.
+export function openingCenter(M) {
+  const [s] = sampleAt(M, 0), attacker = M.meta.attacker ?? 0;
+  let ax = 0, ay = 0, na = 0, x = 0, y = 0, n = 0;
+  for (let i = 0; i < M.np; i++) {
+    const k = s * M.np + i, px = M.X[k], py = M.Y[k];
+    if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+    if (M.persons[i].side === attacker) { ax += px; ay += py; na++; }
+    x += px; y += py; n++;
+  }
+  if (na) return [ax / na, ay / na];
+  if (n) return [x / n, y / n];
+  return M.meta.objective || [M.ter.w / 2, M.ter.h / 2];
+}

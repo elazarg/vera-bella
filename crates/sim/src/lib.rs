@@ -84,7 +84,7 @@ pub fn outcome(sim: &Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome
         scenario::Kind::Exercise => {
             // Over once everyone has come to rest and fallen silent (after the first 30 s), or at the time limit.
             // (not while an order of the exercise's timetable is still to come: a drill's halt)
-            let scheduled = w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, rb_core::c2::Trigger::AtTime(at) if at > w.t)));
+            let scheduled = w.arrivals.pending() || w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, rb_core::c2::Trigger::AtTime(at) if at > w.t)));
             // (a training-field drill not before its men reach the objective: a squad waiting for
             // its stragglers or its casualties is at rest for a while on the way)
             let short = crate::drills::is_drill(sc) && near(att, 25.0) == 0;
@@ -111,6 +111,8 @@ pub fn end(sim: &mut Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome
     };
     let (o, label, run_on_s) = match declared {
         Some(end) => end,
+        // A guarded rule (for example delivery in a transfer drill) may be ineligible.
+        None if sim.w.t >= limit => (Outcome::TimeLimit, "time_limit".to_owned(), 0.0),
         None if inactivity::settled(sim, sc, limit) => (Outcome::Inactive, "inactive_after_contact".to_owned(), 0.0),
         None => return None,
     };

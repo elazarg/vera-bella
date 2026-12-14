@@ -20,7 +20,8 @@ measured before and after on every battle with `panel diff`.
                                            the held-out score of every pack (docs/38 §14.4): every scenario that
                                            carries a band with role = "held_out", wip ones included (RB_WIP=1), packs
                                            not built in run from their directory at the revision (--pack); the score
-                                           by pack and by points_at; stored as docs/panel/heldout-REV.json.
+                                           by pack and by points_at. Stored as docs/panel/heldout-REV.json
+                                           (with --with, heldout-REV-with-UNIQUE.json).
                                            --plan prints the scenarios and the CPU estimate (N runs and 2 runs) and
                                            runs nothing; --pool-cpus C adds the wall on a pool of C cpus (jobs of 4
                                            cpus, longest first); --cut NAME=S runs that scenario to S s only (bands
@@ -72,9 +73,11 @@ import json
 import math
 import os
 import re
+import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
@@ -115,6 +118,26 @@ def parse_validate(text):
     out = {"pack_wide": [], "scenarios": {}, "runs": None}
     cur = None
     for line in text.splitlines():
+        if line.startswith("#experiment-json "):
+            experiment = json.loads(line.split(" ", 1)[1])
+            opts = experiment["options"]
+            if (not cur or "experiment" in cur or experiment.get("version") != 1
+                    or opts["scenario"] != name or opts["runs"] != out["runs"]
+                    or [r["seed"] for r in experiment["seeds"]] != list(range(opts["seed0"], opts["seed0"] + opts["runs"]))):
+                die("unmatched validation experiment or incomplete seed list")
+            cur["experiment"] = experiment
+            continue
+        if line.startswith("#evidence-json "):
+            evidence = json.loads(line.split(" ", 1)[1])
+            rows = cur["bands"] if cur else out["pack_wide"]
+            if (not rows or "fin" not in rows[-1] or "evidence" in rows[-1]
+                    or evidence.get("version") != 1 or rows[-1]["label"] != evidence["label"].strip()):
+                die("unmatched validation evidence")
+            if cur and ("experiment" not in cur or [(r["scenario"], r["seed"]) for r in evidence["seeds"]]
+                        != [(name, r["seed"]) for r in cur["experiment"]["seeds"]]):
+                die("validation evidence does not match experiment seeds")
+            rows[-1]["evidence"] = evidence
+            continue
         if line.startswith("#stat "):
             # Pair by position AND label. Keep the divisor for means, never quantile arrays.
             fields, _, label = line[6:].partition(" | ")
@@ -313,7 +336,7 @@ def builtin_packs(o):
     """The built-in packs at the panel's commit, in their order: `order` of data/eras/packs.toml
     (since 3c30a8f, the one place it is kept); before that, rb_data::BUILTIN in crates/data/src/lib.rs."""
     import tomllib
-    rev = "HEAD" if o.get("with") else o["rev"]
+    rev = o.get("head", "HEAD") if o.get("with") else o["rev"]
     r = subprocess.run(["git", "-C", REPO, "show", f"{rev}:data/eras/packs.toml"], capture_output=True, text=True)
     if r.returncode == 0:
         try:
@@ -390,7 +413,7 @@ def print_plan(o, jobs, skipped):
 
 def stats_args(o):
     # Keep panels of older revisions runnable.
-    source = (o["rev"] if not o["with"] else "HEAD") + ":crates/harness/src/validate.rs"
+    source = (o["rev"] if not o["with"] else o.get("head", "HEAD")) + ":crates/harness/src/validate.rs"
     code = subprocess.run(["git", "-C", REPO, "show", source], capture_output=True)
     return ["--stats"] if b"STAT_PREFIX" in code.stdout else []
 
@@ -420,17 +443,20 @@ def cmd_run(argv):
 
 
 def collect(pending):
-    st = json.load(open(pending))
+    with open(pending) as f:
+        st = json.load(f)
     o, jobs, skipped, t0 = st["opts"], st["jobs"], st["skipped"], st["t0"]
     subprocess.run([RBQ, "wait"] + [str(j["job"]) for j in jobs], stdout=subprocess.DEVNULL)
     res = {"rev": None if o["with"] else o["rev"], "with": o["with"], "runs": o["runs"], "seed0": o["seed0"], "limit": o["limit"],
            "created": time.strftime("%Y-%m-%d %H:%M:%S"), "skipped": [{"pack": j["pack"], "scenario": j["scenario"], "note": j["note"]} for j in skipped],
            "wall_s": None, "cpu_s": 0.0, "scenarios": [], "pack_wide": {}}
     if o["with"]:
-        res["head"] = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        res["head"] = o.get("head") or subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     last = t0
     for j in jobs:
         rec, out = job_record(j["job"])
+        if st.get("heldout") and rec.get("state") not in ("done", "failed", "cancelled"):
+            die(f"job {j['job']} has no terminal result. Resume with tools/panel collect {pending}")
         last = max(last, rec.get("finished") or t0)
         cpu = 0.0 if rec.get("cached") else (rec.get("wall", 0) * min(j["runs"], rec.get("cpus_remote") or 1) if rec.get("remote") else rec.get("cpu_s", 0.0))
         res["cpu_s"] += cpu or 0.0
@@ -442,7 +468,7 @@ def collect(pending):
         if not parsed["scenarios"]:
             res["scenarios"].append({"pack": j["pack"], "scenario": j["scenario"], "runs": j["runs"], "summary": None, "bands": [], **meta})
         for name, blk in parsed["scenarios"].items():
-            res["scenarios"].append({"pack": j["pack"], "scenario": name, "runs": parsed["runs"] or j["runs"], "summary": blk["summary"], "bands": blk["bands"], **meta})
+            res["scenarios"].append({"pack": j["pack"], "scenario": name, "runs": parsed["runs"] or j["runs"], **blk, **meta})
     res["wall_s"] = last - t0
     show(res)
     if st.get("heldout"):
@@ -452,6 +478,13 @@ def collect(pending):
     with open(out, "w") as f:
         json.dump(res, f, indent=1)
     os.remove(pending)
+    # A held-out submission owns this directory. Older pending files live elsewhere.
+    root = os.path.dirname(os.path.abspath(pending))
+    if (st.get("heldout") and os.path.dirname(root) == heldout_dir()
+            and re.fullmatch(r"panel-[a-z0-9_]+", os.path.basename(root))):
+        shutil.rmtree(os.path.join(root, "data"), ignore_errors=True)
+        if not os.listdir(root):
+            os.rmdir(root)
     print(f"panel: wrote {out}")
     return 0
 
@@ -772,7 +805,7 @@ def tier_split(groups, tiers):
 def heldout_scenarios(o):
     """{pack id: {scenario: n held-out bands}} at the panel's source, the built-in packs, and the
     scenarios' run lengths."""
-    rev = "HEAD" if o.get("with") else o["rev"]
+    rev = o.get("head", "HEAD") if o.get("with") else o["rev"]
     files = band_files(rev)
     if o.get("with"):  # the working tree's copy of a --with pack file
         import tomllib
@@ -786,24 +819,31 @@ def heldout_scenarios(o):
     return out, builtin_packs(o), run_limits(files, rev)
 
 
-def export_packs(o):
-    """data/eras at the panel's source, in a directory of its own (a pack not built in runs from
-    there with --pack, its base packs beside it, as rb-data reads them): the revision's files,
-    never the working tree's (other agents' edits), but the --with files."""
-    rev = "HEAD" if o.get("with") else o["rev"]
-    sha = subprocess.run(["git", "-C", REPO, "rev-parse", rev], capture_output=True, text=True).stdout.strip()
-    tag = sha[:12] + ("+with" if o.get("with") else "")
-    root = os.path.join(os.path.expanduser("~/.cache/rb-agents/panel-heldout"), tag)
-    if o.get("with") or not os.path.isdir(os.path.join(root, "data/eras")):
-        import shutil, tarfile, io
-        shutil.rmtree(root, ignore_errors=True)
-        os.makedirs(root)
-        tar = subprocess.run(["git", "-C", REPO, "archive", sha, "data/eras"], capture_output=True).stdout
-        tarfile.open(fileobj=io.BytesIO(tar)).extractall(root)
+def heldout_dir():
+    return os.path.expanduser("~/.cache/rb-agents/panel-heldout")
+
+
+def new_submission():
+    os.makedirs(heldout_dir(), exist_ok=True)
+    return tempfile.mkdtemp(prefix="panel-", dir=heldout_dir())
+
+
+def export_packs(o, root=None):
+    """One immutable directory per panel, retained for delayed jobs and resumed collection."""
+    import tarfile
+    sha = o.get("head", "HEAD") if o.get("with") else o["rev"]
+    root = root or new_submission()
+    try:
+        tar = subprocess.check_output(["git", "-C", REPO, "archive", sha, "data/eras"])
+        with tarfile.open(fileobj=io.BytesIO(tar)) as archive:
+            archive.extractall(root, filter="data")
         for f in o.get("with") or []:
-            if f.startswith("data/eras/"):
+            if f.startswith("data/eras/") and ".." not in f.split("/"):
                 os.makedirs(os.path.dirname(os.path.join(root, f)), exist_ok=True)
-                shutil.copy(os.path.join(REPO, f), os.path.join(root, f))
+                shutil.copyfile(os.path.join(REPO, f), os.path.join(root, f))
+    except Exception:
+        shutil.rmtree(os.path.join(root, "data"), ignore_errors=True)
+        raise
     return os.path.join(root, "data/eras")
 
 
@@ -895,6 +935,12 @@ def cmd_heldout(argv):
     plan_only = "--plan" in argv
     argv = [a for a in argv if a != "--plan"]
     o = parse_opts(argv)
+    if o.get("with"):
+        o["head"] = subprocess.check_output(["git", "-C", REPO, "rev-parse", "HEAD"], text=True).strip()
+        o["with"] = [os.path.relpath(os.path.realpath(f if os.path.isfile(f) else os.path.join(REPO, f)), REPO)
+                     for f in o["with"]]
+        if any(f.startswith("../") for f in o["with"]):
+            die("--with files must be inside the repository")
     o["packs"], o["pool_cpus"], o["cut"] = packs, pool, cut
     packs, jobs, skipped, notes = heldout_plan(o)
     heldout_print_plan(o, packs, jobs, skipped, notes)
@@ -902,20 +948,21 @@ def cmd_heldout(argv):
         return 0
     stats = stats_args(o)
     t0 = time.time()
-    eras = None
+    root = new_submission()
+    eras = export_packs(o, root) if any(not j["builtin"] for j in jobs) else None
     for j in sorted(jobs, key=lambda j: -j["est_wall_s"]):
         if j["builtin"]:
             sel = ["--era", j["pack"]]
         else:
-            eras = eras or export_packs(o)
             sel = ["--pack", os.path.join(eras, j["pack"])]
         j["args"] = ["validate"] + sel + ["--only", j["scenario"], "--runs", str(j["runs"]), "--seed0", str(o["seed0"])] + stats + (["--limit", f"{j['cut']:g}"] if j.get("cut") else [])
         j["job"] = rbq_submit(o, j["args"], j["cpus"], f"heldout {j['pack']} {j['scenario']}", env={"RB_WIP": "1"})
-    rev = (o["rev"] if not o["with"] else subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())[:7]
-    o["out"] = o["out"] or os.path.join(REPO, "docs/panel", f"heldout-{rev}{'-with' if o['with'] else ''}.json")
+    rev = (o.get("head") or o["rev"])[:7]
     o["heldout"] = {"packs": packs, "plan_cpu_s": sum(j["est_cpu_s"] for j in jobs)}
-    pending = os.path.join(os.path.expanduser("~/.cache/rb-agents"), f"heldout-{int(t0)}.json.pending")
-    with open(pending, "w") as f:
+    suffix = "-with-" + os.path.basename(root).removeprefix("panel-") if o["with"] else ""
+    o["out"] = o["out"] or os.path.join(REPO, "docs/panel", f"heldout-{rev}{suffix}.json")
+    pending = os.path.join(root, "heldout.json.pending")
+    with open(pending, "x") as f:
         json.dump({"opts": o, "jobs": jobs, "skipped": skipped, "t0": t0, "heldout": o["heldout"]}, f, indent=1)
     print(f"panel heldout: submitted jobs {' '.join(str(j['job']) for j in jobs)}; waiting (if this is interrupted, the jobs keep "
           f"running: tools/panel collect {pending})", flush=True)

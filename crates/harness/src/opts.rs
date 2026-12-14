@@ -43,6 +43,8 @@ pub fn usage() -> ! {
 
 #[derive(Clone)]
 pub struct Opts { pub pack: Option<String>, pub era: Option<String>, pub child: bool, pub umpire: rb_sim::drills::Umpire, pub combat: bool, pub cfg: ScenarioConfig, pub runs: usize, pub seed0: u64, pub log: bool, pub out: Option<String>, pub no_lod: bool, pub scenario: String, pub hz: u32, pub no_legacy: bool, pub thin: f64, pub profile: bool, pub quiet: bool, pub platoons: usize, pub minutes: f64, pub at: Option<String>,
+    /// Whether the caller supplied --limit, even when it equals the global default.
+    pub explicit_limit: bool,
     /// Flags a command declared itself (`parse_with`), with their values (`None`: a switch).
     pub own: Vec<(&'static str, Option<String>)> }
 
@@ -57,7 +59,7 @@ pub fn parse(args: &[String]) -> (Opts, Option<Opts>) { parse_with(args, &[]) }
 
 /// `parse`, also accepting the command's own flags `own`.
 pub fn parse_with(args: &[String], own: &[OwnFlag]) -> (Opts, Option<Opts>) {
-    let mut a = Opts { pack: None, era: None, child: false, umpire: Default::default(), combat: false, cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, thin: 0.0, profile: false, quiet: false, platoons: 9, minutes: 10.0, at: None, own: vec![] };
+    let mut a = Opts { pack: None, era: None, child: false, umpire: Default::default(), combat: false, cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, thin: 0.0, profile: false, quiet: false, platoons: 9, minutes: 10.0, at: None, explicit_limit: false, own: vec![] };
     let mut b: Option<Opts> = None;
     let mut i = 0;
     while i < args.len() {
@@ -67,7 +69,12 @@ pub fn parse_with(args: &[String], own: &[OwnFlag]) -> (Opts, Option<Opts>) {
             "--seed" => { cur.cfg.seed = num(&mut i).parse().unwrap(); }
             "--runs" | "--runs-per" => { cur.runs = num(&mut i).parse().unwrap(); }
             "--seed0" => { cur.seed0 = num(&mut i).parse().unwrap(); }
-            "--limit" => { cur.cfg.time_limit_s = num(&mut i).parse().unwrap(); }
+            "--limit" => {
+                let limit = num(&mut i).parse::<f64>().unwrap_or_else(|_| usage());
+                if !limit.is_finite() || limit < 0.0 { usage() }
+                cur.cfg.time_limit_s = limit;
+                cur.explicit_limit = true;
+            }
             "--out" => { cur.out = Some(num(&mut i)); }
             "--scenario" => { cur.scenario = num(&mut i); }
             "--pack" => { cur.pack = Some(num(&mut i)); }
@@ -164,9 +171,13 @@ pub fn options_line(o: &Opts) -> String {
 /// the pack in use (the others run in child processes, `run_other_packs`).
 pub fn scenarios(o: &Opts) -> Vec<Scenario> {
     if o.scenario == "all" { return rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect() }
-    vec![rb_sim::scenario::find(&o.scenario).unwrap_or_else(|| { eprintln!("unknown scenario {}; known: {}", o.scenario, rb_sim::scenario::ready().iter().map(|s| s.name).collect::<Vec<_>>().join(", "));
+    vec![rb_sim::scenario::find(&o.scenario).unwrap_or_else(|| {
+        let scoped = o.era.is_some() || o.pack.is_some();
+        let listed = |s: &Scenario| !scoped || rb_sim::pack::in_use(s);
+        let ready = rb_sim::scenario::ready().into_iter().filter(listed).map(|s| s.name).collect::<Vec<_>>();
+        eprintln!("unknown scenario {}; known: {}", o.scenario, ready.join(", "));
         // (on a line of its own: `rb fingerprint` reads the line above as the list to run)
-        let wip: Vec<&str> = rb_sim::scenario::all().into_iter().filter(|s| s.status == rb_sim::scenario::Status::Wip).map(|s| s.name).collect();
+        let wip: Vec<&str> = rb_sim::scenario::all().into_iter().filter(listed).filter(|s| s.status == rb_sim::scenario::Status::Wip).map(|s| s.name).collect();
         if !wip.is_empty() { eprintln!("work in progress (by name only): {}", wip.join(", ")); }
         std::process::exit(2) })]
 }

@@ -22,30 +22,37 @@ pub(crate) fn threads() -> usize {
         .unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4))
 }
 
-/// `o.runs` seeds from `o.seed0` of every scenario; per scenario, in seed order. `limit`:
-/// a scenario's own run length (s) in place of `o`'s, if any (validation, `[[run_limit]]`).
-pub(crate) fn batch_many(o: &super::Opts, scs: &[Scenario], limit: &dyn Fn(&Scenario) -> Option<f64>) -> Vec<Vec<RunSummary>> {
+/// Finish each job on its worker before retaining results in scenario and seed
+/// order. In validation this bounds the number of live tracks by the pool size.
+pub(crate) fn batch_many<T: Send>(
+    scs: &[Scenario], opts: &[super::Opts], finish: impl Fn(usize, RunSummary) -> T + Sync,
+) -> Vec<Vec<T>> {
+    assert_eq!(scs.len(), opts.len());
     let threads = threads();
-    let opts: Vec<super::Opts> = scs.iter().map(|sc| { let mut x = o.clone(); if let Some(l) = limit(sc) { x.cfg.time_limit_s = l; } x }).collect();
     let terrains: Vec<_> = scs.iter().map(|sc| (sc.terrain)()).collect();
     // Heaviest first, by the number of men (a cost estimate; any order gives the same results).
-    let men: Vec<usize> = scs.iter().zip(&terrains).map(|(sc, t)| super::experiment(o, sc, o.seed0).sim(t, false).w.persons.len()).collect();
+    let men: Vec<usize> = scs.iter().zip(&terrains).zip(opts).map(|((sc, t), o)| super::experiment(o, sc, o.seed0).sim(t, false).w.persons.len()).collect();
     let mut order: Vec<usize> = (0..scs.len()).collect();
     order.sort_by_key(|&s| std::cmp::Reverse(men[s]));
-    let jobs: Vec<(usize, u64)> = order.iter().flat_map(|&s| (0..o.runs as u64).map(move |i| (s, o.seed0 + i))).collect();
+    let jobs: Vec<(usize, u64)> = order.iter().flat_map(|&s| (0..opts[s].runs as u64).map(move |i| (s, opts[s].seed0 + i))).collect();
     let next = AtomicUsize::new(0);
-    let results: Vec<Mutex<Vec<RunSummary>>> = scs.iter().map(|_| Mutex::new(vec![])).collect();
+    let results: Vec<Mutex<Vec<(u64, T)>>> = scs.iter().map(|_| Mutex::new(vec![])).collect();
     std::thread::scope(|s| {
         for _ in 0..threads {
             s.spawn(|| loop {
                 let i = next.fetch_add(1, Ordering::Relaxed);
                 let Some(&(sc, seed)) = jobs.get(i) else { break };
                 let (_, r) = super::experiment(&opts[sc], &scs[sc], seed).run(&terrains[sc], false, false);
-                results[sc].lock().unwrap().push(r);
+                let result = finish(sc, r);
+                results[sc].lock().unwrap().push((seed, result));
                 if (i + 1).is_multiple_of(50) { eprint!("."); }
             });
         }
     });
     eprintln!();
-    results.into_iter().map(|m| { let mut v = m.into_inner().unwrap(); v.sort_by_key(|r| r.seed); v }).collect()
+    results.into_iter().map(|m| {
+        let mut v = m.into_inner().unwrap();
+        v.sort_by_key(|r| r.0);
+        v.into_iter().map(|(_, x)| x).collect()
+    }).collect()
 }

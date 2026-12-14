@@ -69,7 +69,7 @@ fn perforation_range(c: &Ctx, p: f64) -> Stat {
 fn n(c: &Ctx) -> f64 { c.runs.len() as f64 }
 
 /// Runs the attacker took the objective or broke the defender.
-fn wins(c: &Ctx) -> f64 { c.runs.iter().filter(|r| matches!(r.outcome, Outcome::AttackerTookObjective | Outcome::DefenderBroken)).count() as f64 }
+fn wins(c: &Ctx) -> f64 { c.runs.iter().filter(|r| r.outcome.attacker_won()).count() as f64 }
 
 /// Men incapacitated of side index `s`, over the runs.
 fn incap(c: &Ctx, s: usize) -> f64 { c.runs.iter().map(|r| r.sides[s].incapacitated as f64).sum::<f64>() }

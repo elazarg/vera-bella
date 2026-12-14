@@ -44,12 +44,14 @@ pub(crate) fn volatile(line: &str) -> bool {
 /// The key of a cached result, shared with tools/rbq (`cache_key`; both are checked against
 /// tools/cache-key-fixture.tsv): the kind, the effective work-in-progress policy (`RB_WIP=1`,
 /// inherited by the children: it changes the rosters of `all`, validate and batch) and the
-/// arguments. The version tag keeps v1 entries, which could come from either policy, from matching.
-pub(crate) fn cache_key(kind: &str, wip: bool, args: &[String]) -> String {
+/// two doctrine override lists in application order, and the arguments. v3 invalidates
+/// results computed before these lists were part of the key.
+pub(crate) fn cache_key(kind: &str, wip: bool, off: &str, on: &str, args: &[String]) -> String {
     let mut h = Fnv::new();
-    h.bytes(b"rb-cache-key v2\0");
+    h.bytes(b"rb-cache-key v3\0");
     h.bytes(kind.as_bytes());
     h.bytes(if wip { b"\0wip=1\0" } else { b"\0wip=0\0" });
+    for setting in [off, on] { h.bytes(setting.as_bytes()); h.bytes(&[0]); }
     for a in args { h.bytes(a.as_bytes()); h.bytes(&[0]); }
     h.hex()
 }
@@ -72,7 +74,8 @@ impl Cache {
     /// the key of the next (such runs are never cached; the built-in packs are in the binary).
     pub(crate) fn path(&self, bin: &Bin, kind: &str, args: &[String]) -> Option<PathBuf> {
         if args.iter().any(|a| a == "--pack" || a.starts_with("--pack=")) { return None }
-        Some(self.dir.as_ref()?.join(&bin.hash).join(cache_key(kind, rb_sim::scenario::with_wip(), args)))
+        let [off, on] = crate::doctrine_overrides();
+        Some(self.dir.as_ref()?.join(&bin.hash).join(cache_key(kind, rb_sim::scenario::with_wip(), &off, &on, args)))
     }
 
     pub(crate) fn get(&self, bin: &Bin, kind: &str, args: &[String]) -> Option<String> { std::fs::read_to_string(self.path(bin, kind, args)?).ok() }
@@ -176,6 +179,7 @@ pub(crate) fn tool_opts(args: &[String], runs: u64, limit: Option<&str>) -> Tool
         match args[i].as_str() {
             k @ ("--bin" | "--vs" | "--a" | "--b") => { let k = k.to_string(); o.bins.insert(k, val(&mut i)); }
             "--scenario" => { o.scenarios = val(&mut i).split(',').map(String::from).collect(); }
+            "--seed" => die("use --seed0 N to choose the first seed of a comparison"),
             "--seed0" => { o.seed0 = val(&mut i).parse().unwrap_or_else(|_| die("--seed0 N")); }
             "--runs" | "--seeds" => { o.runs = val(&mut i).parse().unwrap_or_else(|_| die("--runs N")); }
             "--limit" => { let v = val(&mut i); o.limit = (v != "0").then_some(v); }
@@ -247,9 +251,11 @@ mod tests {
         for line in fixture.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
             let mut f = line.split('\t');
             let (key, kind, wip) = (f.next().unwrap(), f.next().unwrap(), f.next().unwrap());
+            let (off, on) = (f.next().unwrap(), f.next().unwrap());
+            assert_eq!(f.next_back(), Some("END"));
             let args: Vec<String> = f.map(String::from).collect();
-            assert_eq!(cache_key(kind, wip == "1", &args), key, "{line:?}");
-            assert_ne!(cache_key(kind, wip != "1", &args), key, "the WIP policy must change the key: {line:?}");
+            assert_eq!(cache_key(kind, wip == "1", off, on, &args), key, "{line:?}");
+            assert_ne!(cache_key(kind, wip != "1", off, on, &args), key, "the WIP policy must change the key: {line:?}");
             n += 1;
         }
         assert!(n >= 10);

@@ -6,6 +6,7 @@ import { TUNE, detectEra, sideStyles } from './config.js';
 import { eraLook, personLooks, platformLook, setWallLooks, wallLook } from './look.js';
 import { clamp, fbm, h2, h3, lerp, mix3, smooth, vnoise } from './math.js';
 import { cam } from './camera.js';
+import { openingCenter } from './query.js';
 import { buildSoldierAtlas, fxSprites, makeAtlas, treeSprite, wkind } from './sprites.js';
 import { Batch, PR, gl, lineQuad, texFromCanvas } from './gl.js';
 import { cross, nrm, sub } from './mesh.js';
@@ -180,9 +181,7 @@ function buildCuts(exc) {
   const at = (p, z) => [p[0], p[1], z];
   const off = (p, n, s) => [p[0] + n[0] * s, p[1] + n[1] * s];
   const top = (p) => groundZ(p[0], p[1]) + 0.12;
-  const att = M.meta.attacker ?? 0; let ax = 0, ay = 0, na = 0;
-  for (let i = 0; i < M.np; i++) if (M.persons[i].side === att) { ax += M.X[i]; ay += M.Y[i]; na++; }
-  ax /= Math.max(1, na); ay /= Math.max(1, na);
+  const [ax, ay] = openingCenter(M);
   for (const e of exc) {
     if (e.cover > 0 || !(e.depth > 0.05) || !(e.w > 0.1)) continue;
     const T = e.trace, hw = e.w / 2, D = e.depth;

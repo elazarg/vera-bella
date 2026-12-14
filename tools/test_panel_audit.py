@@ -16,6 +16,22 @@ REG = audit.tomllib.loads(audit.REGISTRY.read_text())["family"]
 
 
 class AuditTests(unittest.TestCase):
+    def test_seed_contributions_reproduce_the_band(self):
+        b = dict(metric="event_time", label="arrival", scenario="demo", lo=0, hi=10)
+        rows = [dict(scenario="demo", seed=7, status="event_absent", numerator=0, denominator=0),
+                dict(scenario="demo", seed=8, status="observed", numerator=3, denominator=1)]
+        saved = dict(b, fin="mean", mean_n=1, ok=True, value=3,
+                     evidence=dict(b, version=1, seeds=rows))
+        info = audit.measure(b, saved, 2)
+        self.assertEqual(info["seed_statuses"], {"observed": 1, "event_absent": 1})
+        self.assertEqual(info["contributing_runs"], 1)
+        rows[1]["numerator"] = 4
+        with self.assertRaisesRegex(ValueError, "pooled result"):
+            audit.measure(b, saved, 2)
+        rows[1]["seed"] = 7
+        with self.assertRaisesRegex(ValueError, "mismatched seed"):
+            audit.measure(b, saved, 2)
+
     def test_scope_counts_complete_families_across_packs(self):
         def row(pack, family, status="met", role="held_out", selection="unknown"):
             return dict(case=f"{pack}/x", family=family, role=role, status=status,

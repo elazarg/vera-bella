@@ -51,8 +51,12 @@ pub fn options_json(o: &Opts, e: &Experiment, batch: bool) -> String {
     // (`us_quality`/`ger_quality`, `no_bar`/`no_mg`: the older keys, sides 0 and 1 and two of
     // the variants, kept for replay diffs and older readers; `quality` and `variants` are the
     // neutral form)
+    let [off, on] = crate::doctrine_overrides();
+    let overrides = if off.is_empty() && on.is_empty() { String::new() } else {
+        format!(",\"doctrine_off\":{},\"doctrine_on\":{}", json_str(&off), json_str(&on))
+    };
     let variants: Vec<String> = c.variants.iter().map(|v| json_str(v)).collect();
-    format!("{{\"scenario\":{},{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"quality\":[{}],\"variants\":[{}],\"no_whistles\":{},\"lod\":{},\"umpire\":{},\"hz\":{},\"no_legacy\":{},\"thin_s\":{}}}",
+    format!("{{\"scenario\":{},{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"quality\":[{}],\"variants\":[{}],\"no_whistles\":{},\"lod\":{},\"umpire\":{},\"hz\":{},\"no_legacy\":{},\"thin_s\":{}{overrides}}}",
         json_str(&o.scenario), c.time_limit_s, q(&c.quality[0]), q(&c.quality[1]), c.variant("no_bar"), c.variant("no_mg"), c.quality.iter().map(q).collect::<Vec<_>>().join(","), variants.join(","), c.no_whistles, e.lod, umpire_json(&e.umpire), o.hz, o.no_legacy, o.thin)
 }
 

@@ -1862,6 +1862,11 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         if section != "drill" || outcome.kind != "exercise" {
             return err("casualty_transfer: expected a drill with an exercise outcome");
         }
+        if !outcome.ends.is_empty() && !outcome.ends.iter().any(|e|
+            e.when == [Cond::TimeUp] && e.result != "attacker_took_objective")
+        {
+            return err("casualty_transfer: a time_up rule must end the drill even if delivery fails");
+        }
         let roles = forces.iter().filter(|f| f.side == outcome.attacker && matches!(f.body, Body::Custom { .. }))
             .flat_map(|f| &f.men);
         let available = |role| {
@@ -1960,6 +1965,18 @@ objective = [50, 300]
         let src = format!("order = 1\ntitle = \"t\"\nsummary = \"s\"\nsection = \"drill\"\n{body}\n[[force]]\nunit = \"us_platoon\"\nlayout = \"squad_file\"\nat = [50, 150]\nfacing = \"north\"\n[outcome]\nkind = \"exercise\"\nattacker = \"us\"\nobjective = [50, 190]\n");
         let t: &'static Table = Box::leak(Box::new(crate::toml::parse(&src).unwrap()));
         parse(pack, "scenarios/x.toml", t).map_err(|e| e.0)
+    }
+
+    #[test]
+    fn transfer_requires_an_unconditional_deadline() {
+        let src = include_str!("../../../data/eras/1944/scenarios/drill-team-patient-transfer.toml");
+        let parse_drill = |text: &str| {
+            let t = Box::leak(Box::new(crate::toml::parse(text).unwrap()));
+            parse(crate::builtin("1944").unwrap(), "scenarios/transfer.toml", t)
+        };
+        parse_drill(src).unwrap();
+        let bad = src.replace("time_limit", "attacker_took_objective");
+        assert!(parse_drill(&bad).unwrap_err().0.contains("even if delivery fails"));
     }
 
     #[test]

@@ -25,6 +25,8 @@ function sunAngles() {
 // A follow point lies on the terrain, while the camera plane is at the
 // mean map elevation. Project the height difference along the current yaw.
 function centerGround(x, y, ease = 1) {
+  // Rewinding past a followed person's arrival must preserve the last valid view.
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   const f = (groundZ(x, y) - cam.tz) / Math.tan(TUNE.pitch);
   cam.tx = lerp(cam.tx, x - Math.sin(cam.yaw) * f, ease);
   cam.ty = lerp(cam.ty, y + Math.cos(cam.yaw) * f, ease);

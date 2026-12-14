@@ -49,8 +49,8 @@ pub fn tunables() -> Vec<&'static rb_core::data::Tunable> {
 }
 
 /// Is a switch on? For a measurement without a build, `RB_DOCTRINE_OFF=NAME,NAME` (read once
-/// per process) turns the named switches off, `RB_DOCTRINE_ON` on; such runs are not to be cached (`--no-cache`, or
-/// `--pack`, which rbq never caches).
+/// per process) turns the named switches off, `RB_DOCTRINE_ON` on. The result caches
+/// include both lists in the key.
 #[inline]
 pub(crate) fn on(s: &rb_core::data::Tunable) -> bool {
     static ENV: std::sync::Once = std::sync::Once::new();
