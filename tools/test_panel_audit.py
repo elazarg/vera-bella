@@ -16,6 +16,38 @@ REG = audit.tomllib.loads(audit.REGISTRY.read_text())["family"]
 
 
 class AuditTests(unittest.TestCase):
+    def test_all_labeled_scenario_checks_are_registered(self):
+        with redirect_stdout(io.StringIO()):
+            audit.main(["audit", "--rev", "HEAD", "--strict-families"], panel["bands_of"], panel["OUTCOME_METRICS"])
+
+    def test_readiness_uses_measured_revision_and_registry_is_reproducible(self):
+        saved = audit.ROOT / "docs/panel/heldout-71847c4.json"
+        def run(*args):
+            with redirect_stdout(io.StringIO()):
+                audit.main(["audit", str(saved), *args], panel["bands_of"], panel["OUTCOME_METRICS"])
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "audit.json"
+            with self.assertRaisesRegex(ValueError, "incomplete family"):
+                run("--registry-rev", "b1f8c9f", "--strict-families")
+            run("--registry-rev", "b1f8c9f", "--out", str(out))
+            old = json.loads(out.read_text())
+            self.assertEqual(old["summary"]["groups"]["unregistered"]["checks"], 24)
+            self.assertEqual(old["registry_rev"], audit.revision("b1f8c9f"))
+            updated = Path(d) / "new.json"
+            run("--strict-families", "--out", str(updated))
+            new = json.loads(updated.read_text())
+            self.assertEqual(old["panel_sha256"], new["panel_sha256"])
+            self.assertNotEqual(old["registry_sha256"], new["registry_sha256"])
+            self.assertEqual(new["summary"]["groups"]["held_out"]["statuses"],
+                             {"met": 36, "miss": 77, "undefined": 13})
+            parts = new["summary"]["readiness"]
+            self.assertEqual({k: (v["cases"], v["checks"]) for k, v in parts.items()},
+                             {"ready history": (7, 9), "ready drill": (6, 11),
+                              "wip history": (15, 103), "wip drill": (2, 3)})
+            self.assertEqual(parts["ready history"]["family_fit"], 9)
+            self.assertEqual(parts["wip history"]["outcome_statuses"], {"met": 3, "miss": 7})
+            self.assertEqual(sum(g["outcomes"] for g in parts.values()), 10)
+
     def test_seed_contributions_reproduce_the_band(self):
         b = dict(metric="event_time", label="arrival", scenario="demo", lo=0, hi=10)
         rows = [dict(scenario="demo", seed=7, status="event_absent", numerator=0, denominator=0),

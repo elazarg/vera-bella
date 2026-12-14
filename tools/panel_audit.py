@@ -57,22 +57,35 @@ def fit_tags(obj):
 
 
 def inventory(rev, bands_of):
+    bands, fits, _ = revision_inventory(rev, bands_of)
+    return bands, fits
+
+
+def revision_inventory(rev, bands_of):
     # Strict parsing, including nested doctrine files with fit_on annotations.
     # Never consult local edits, even for a pack missing from the working tree.
     archive = git("archive", rev, "data/eras")
-    files, fits = [], []
+    files, fits, cases = [], [], {}
     with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
         for member in tree:
             if not member.isfile() or not member.name.endswith(".toml"):
                 continue
             raw = tree.extractfile(member).read()
             top = member.name.count("/") == 3
-            if top or b"fit_on" in raw:
+            path = Path(member.name)
+            scenario = len(path.parts) == 5 and path.parent.name == "scenarios"
+            if top or scenario or b"fit_on" in raw:
                 data = tomllib.loads(raw.decode())
                 fits.extend(fit_tags(data))
                 if top:
                     files.append((member.name, data))
-    return bands_of(files), fits
+                if scenario:
+                    key = path.parts[2] + "/" + data.get("name", path.stem)
+                    require(key not in cases, f"{key}: duplicate scenario")
+                    readiness = data.get("status", "ready")
+                    require(readiness in ("wip", "ready"), f"{key}: unknown status")
+                    cases[key] = dict(readiness=readiness, section=data.get("section", "unknown"))
+    return bands_of(files), fits, cases
 
 
 def members(registry):
@@ -239,6 +252,24 @@ def family_coverage(rows):
     return dict(overall=counts(held), packs={k: counts(v) for k, v in sorted(packs.items())})
 
 
+def readiness_summary(held):
+    """Use the scenario file for the section, independent of family registration."""
+    slices = defaultdict(list)
+    for row in held:
+        section = row["section"]
+        kind = "history" if section in ("history", "battle") else section
+        slices[row["readiness"] + " " + kind].append(row)
+    result = {}
+    for name, rows in sorted(slices.items()):
+        outcomes = [r for r in rows if r["outcome"]]
+        result[name] = dict(checks=len(rows), cases=len({r["case"] for r in rows}),
+                            statuses=Counter(r["status"] for r in rows),
+                            family_fit=sum(r["family_fit"] for r in rows),
+                            unregistered=sum(r["selection"] == "unregistered" for r in rows),
+                            outcomes=len(outcomes), outcome_statuses=Counter(r["status"] for r in outcomes))
+    return result
+
+
 def report(rows):
     held = [r for r in rows if r["role"] == "held_out"]
     groups = {"held_out": held, "fitted": [r for r in rows if r["role"] == "fitted"]}
@@ -256,6 +287,15 @@ def report(rows):
         absent = counts["unrun"] + counts["failed"] + counts["missing"]
         print(f"{name:30} {s['checks']:6} {s['cases']:6} {s['families']:8} {result:>20}  {absent:6}  {len(s['complete']):3}  {rate}")
     print("Held-out checks by selection:", dict(Counter(r["selection"] for r in held)))
+    readiness = readiness_summary(held)
+    print("Held-out checks by scenario status and section at the measured revision:")
+    print(f"{'group':30}  cases checks  met/miss/undefined  absent  family fit  outcomes met/total")
+    for name, s in readiness.items():
+        counts = s["statuses"]
+        result = "/".join(str(counts[k]) for k in ("met", "miss", "undefined"))
+        absent = counts["unrun"] + counts["failed"] + counts["missing"]
+        outcomes = f"{s['outcome_statuses']['met']}/{s['outcomes']}" if s["outcomes"] else "-"
+        print(f"{name:30}  {s['cases']:5} {s['checks']:6}  {result:>18}  {absent:6}  {s['family_fit']:10}  {outcomes:>18}")
     print(f"Same case as fitted check: {sum(r['same_case_fit'] for r in held)}. "
           f"Same family as fit (including drills): {sum(r['family_fit'] for r in held)}.")
     print(f"Review {stats['held_out']['run_shares']} run shares before interpreting any as historical probabilities.")
@@ -287,33 +327,52 @@ def report(rows):
         print("Packs whose registered historical held-out checks all share a fitted family:",
               ", ".join(overlap_only))
     return dict(groups=stats, paired_families=shared, paired_gap=gap, recurring_misses=repeated,
-                family_coverage=coverage)
+                family_coverage=coverage, readiness=readiness)
 
 
-def main(argv, bands_of):
+def main(argv, bands_of, outcome_metrics=()):
     parser = argparse.ArgumentParser(prog="tools/panel " + argv[0])
-    registry_raw = REGISTRY.read_bytes()
-    registry = tomllib.loads(registry_raw.decode())["family"]
     if argv[0] == "study":
+        registry = tomllib.loads(REGISTRY.read_text())["family"]
         return study(parser, argv[1:], registry, bands_of)
     parser.add_argument("panel", nargs="?", type=Path)
     parser.add_argument("--rev")
+    parser.add_argument("--registry-rev", help="use the family register from REV (default working copy)")
+    parser.add_argument("--strict-families", action="store_true",
+                        help="fail on unregistered fitted or held-out cases or missing scenario files")
     parser.add_argument("--out", type=Path, help="new JSON file, including individual checks")
     opts = parser.parse_args(argv[1:])
     if opts.panel:
         panel, rev, sha = panel_data(opts.panel, opts.rev)
     else:
         panel, rev, sha = {}, revision(opts.rev or "HEAD"), None
-    bands, fits = inventory(rev, bands_of)
+    registry_rev = revision(opts.registry_rev) if opts.registry_rev else None
+    registry_raw = git("show", f"{registry_rev}:docs/panel/families.toml") if registry_rev else REGISTRY.read_bytes()
+    registry = tomllib.loads(registry_raw.decode())["family"]
+    bands, fits, cases = revision_inventory(rev, bands_of)
     rows = audit(bands, fits, registry, panel)
+    missing = Counter()
+    for row in rows:
+        key = row["case"]
+        row.update(cases.get(key, dict(readiness="unknown", section="unknown")))
+        row["outcome"] = row["metric"] in outcome_metrics
+        if row["role"] in ("fitted", "held_out") and row["selection"] == "unregistered":
+            missing[key] += 1
+    absent = sorted({row["case"] for row in rows} - cases.keys())
+    if missing:
+        print(f"Unregistered fitted or held-out cases ({sum(missing.values())} checks):", dict(sorted(missing.items())))
+    if absent:
+        print("Missing scenario files:", ", ".join(absent))
+    require(not opts.strict_families or not (missing or absent), "incomplete family or scenario inventory")
     print(f"Revision {rev}. {len(fits)} fit_on records, {sum('?' in t for t in fits)} of unknown origin.")
+    print(f"Family register {registry_rev or 'working copy'}, SHA-256 {digest(registry_raw)}.")
     stats = report(rows)
     cost = panel.get("cpu_s")
     if opts.panel:
         print(f"Panel CPU seconds {cost}, skipped jobs {len(panel.get('skipped', []))}.")
         print("All counts above are diagnostic. Undefined values fail the original check, with no numerical miss.")
     if opts.out:
-        write_new(opts.out, dict(rev=rev, panel_sha256=sha, registry_sha256=digest(registry_raw),
+        write_new(opts.out, dict(rev=rev, panel_sha256=sha, registry_rev=registry_rev, registry_sha256=digest(registry_raw),
                                  seed0=panel.get("seed0"), cpu_s=cost, skipped=panel.get("skipped", []),
                                  fit_records=len(fits), unknown_fits=sum("?" in t for t in fits),
                                  summary=stats, checks=rows))

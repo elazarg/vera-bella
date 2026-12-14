@@ -1,4 +1,4 @@
-# Family review at a8d72df. Keys persist across packs. The first member is
+# Family review at a8d72df, reconciled through b1f8c9f. Keys persist across packs. The first member is
 # just a name, never an extra observation. Unregistered cases stay separate.
 # "purposeful" records a documented selection for coverage (docs/43 intro).
 # "unknown" means no sampling frame established. Neither implies poor sources.
@@ -32,6 +32,12 @@ wire-cutters = { selection="drill", members=["1944/drill-wire-cutters"] }
 cavalry-line = { selection="drill", members=["napoleonic/drill-cavalry-line"] }
 cavalry-square = { selection="drill", members=["napoleonic/drill-cavalry-square"] }
 square-forming = { selection="drill", members=["napoleonic/drill-square-forming"] }
+open-ground-1879 = { selection="drill", members=["1879/drill-open-ground-1879"] }
+surprise-night = { selection="drill", members=["1940/drill-surprise-night"] }
+mine-probe-path = { selection="drill", members=["1944/drill-mine-probe-path"] }
+# Group the related trial tables conservatively (docs/50 §4). Their individual
+# fitted and held-out labels stay as declared in validation.toml.
+cdec = { selection="drill", members=["1944/drill-supp-trial-105", "1944/drill-supp-trial-pass", "1944/drill-supp-volume-105"] }
 
 # Additional disclosed targets in claims-next.toml. An unbuilt scenario with
 # a published target is already known. Record aliases here before evaluation.
@@ -40,11 +46,11 @@ beersheba = { selection="unknown", members=["1917-palestine/beersheba-charge"] }
 snipe = { selection="unknown", members=["1942/snipe-day", "1942/snipe-evening"] }
 ortona = { selection="unknown", members=["1943-italy/ortona-corso-22dec", "1943-italy/ortona-week"] }
 benouville = { selection="unknown", members=["1944-british/benouville-canal-bridge", "1944/benouville-canal-bridge"] }
-merville = { selection="unknown", members=["1944/merville-battery-breach", "1944/merville-paths"] }
+merville = { selection="unknown", members=["1944/merville-battery-breach", "1944/merville-paths", "1944-british/merville-battery-breach", "1944-british/merville-paths"] }
 waal = { selection="purposeful", members=["1944/waal-crossing-bridges", "1944/waal-crossing-first-wave"] }
 long-tan = { selection="purposeful", members=["1966/long-tan-real"] }
-lechaeum = { selection="unknown", members=["390bc/lechaeum-mora"] }
-la-haye-sainte = { selection="unknown", members=["napoleonic/la-haye-sainte-1815"] }
+lechaeum = { selection="unknown", members=["390bc/lechaeum-mora", "390bc/lechaeum-hill"] }
+la-haye-sainte = { selection="unknown", members=["napoleonic/la-haye-sainte-1815", "1815-kgl/la-haye-sainte-1815"] }
 italy-house = { selection="drill", members=["1943-italy/drill-house-charge"] }
 italy-mouse-hole = { selection="drill", members=["1943-italy/drill-mouse-hole"] }
 

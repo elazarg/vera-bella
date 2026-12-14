@@ -7,7 +7,7 @@ measured before and after on every battle with `panel diff`.
                     [--limit S] [--max-job-min M] [--budget-cpu-min B] [--long-s S] [--force] [--whole-packs]
                     [--dry-run] [--out FILE.json]
   tools/panel collect FILE.json.pending    wait for a submitted panel's jobs again (after an interruption)
-  tools/panel audit [FILE.json] [--rev REV] [--out NEW.json]
+  tools/panel audit [FILE.json] [--rev REV] [--registry-rev REV] [--strict-families] [--out NEW.json]
                                            audit families, selection and measurement at one revision, no jobs
   tools/panel study --help                 record forecasts and score one outcome per family (docs/52)
   tools/panel show FILE.json [--all]       print the matrix of a saved panel (--all: every band)
@@ -1277,7 +1277,7 @@ def main():
         sys.dont_write_bytecode = True
         import panel_audit
         try:
-            return panel_audit.main(argv, bands_of)
+            return panel_audit.main(argv, bands_of, OUTCOME_METRICS)
         except (ValueError, KeyError, OSError) as e:
             die(str(e))
     if argv and argv[0] in ("-h", "--help", "help"):
