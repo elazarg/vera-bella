@@ -164,6 +164,31 @@ const script = `(async () => {
   document.getElementById('play').click();
   await new Promise(r => setTimeout(r, 500));
   result.played = state.tNow > 0;
+  const example = 'examples/index.json';
+  const guide = await (await fetch(example)).json();
+  setupGallery(guide, example);
+  if (!await L.openReplay('examples/' + guide.featured)) throw Error('relay fixture failed to open');
+  const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const check = async (person, t, phrase) => {
+    await frame();
+    return state.Selection.id === person && state.tNow === t && !state.playing &&
+      document.querySelector('#itT')?.classList.contains('on') &&
+      document.querySelector('#inspect').innerText.includes(phrase);
+  };
+  result.guide = [await check(0, 8, 'no acknowledgement heard')];
+  result.relayRoster = document.querySelectorAll('#tally .force').length === 1;
+  result.relayDescription = document.getElementById('sub').textContent === guide.entries[0].description;
+  const buttons = document.querySelectorAll('#watchChapters button');
+  buttons[0].click(); result.guide.push(await check(1, 8, '0:07.5') && await check(1, 8, 'adopted order'));
+  buttons[1].click(); result.guide.push(await check(2, 8, 'overheard'));
+  buttons[2].click(); result.guide.push(await check(0, 18, 'acknowledged'));
+  document.getElementById('watchCue').click();
+  result.guide.push(await check(0, 8, 'no acknowledgement heard'));
+  document.getElementById('watchBeginning').click();
+  result.began = state.playing && state.tNow === 0;
+  set({ tNow: state.M.duration, playing: false });
+  await frame();
+  result.completed = document.getElementById('outcome').textContent === 'Completed';
   return JSON.stringify(result);
 })()`;
 const r = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true });
@@ -182,6 +207,11 @@ const checks = [
   ['A\'s download aborted', stat.aAborted && !stat.aFinished],
   ...Object.entries(res.transports || {}).map(([name, ok]) => ['replay opened through ' + name, ok]),
   ['compressed local replay plays', res.played],
+  ['relay views pause at each person and time', res.guide.every(Boolean)],
+  ['the relay shows only its participating group', res.relayRoster],
+  ['a timestamp leaves the opening description intact', res.relayDescription],
+  ['beginning starts playback from zero', res.began],
+  ['relay ends with the exercise label', res.completed],
 ];
 let ok = true;
 for (const [what, pass] of checks) { console.log(`${pass ? 'ok  ' : 'FAIL'} ${what}`); ok &&= pass; }

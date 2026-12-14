@@ -51,7 +51,7 @@ function eraOf(e) { return e.pack?.id || 'other'; }
 // catalogue's (catalogue/scenarios.json, for older manifests), else the manifest's kind and the
 // text before ':' in the description.
 function catOf(e) {
-  const c = CAT[e.scenario], d = e.description || '', i = d.indexOf(':');
+  const c = CAT[e.scenario], d = e.description || '', i = d.search(/:\s/);
   return {
     sec: e.section || c?.section || KIND_SEC[e.kind] || 'other',
     sub: e.group ?? c?.group ?? '',
@@ -90,7 +90,8 @@ function setupGallery(man, url) {
 }
 function blurbOf(e) { // the description without its title prefix and internal dossier references
   let d = (e.description || '').replace(/\s*\((?:docs\/[^)]*|exercise after[^)]*)\)/g, '');
-  const i = d.indexOf(':'); if ((e.title || CAT[e.scenario]) && i > 0 && i < 70) d = d.slice(i + 1).trim();
+  // A timestamp such as 0:08 inside a sentence is part of the description.
+  const i = d.search(/:\s/); if ((e.title || CAT[e.scenario]) && i > 0 && i < 70) d = d.slice(i + 1).trim();
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
 function runLabel(e) {
@@ -203,6 +204,8 @@ function galKey(k) {
 function describeCurrent() {
   if (!M) return;
   const e = GAL.entries[GAL.cur], c = e ? e.cat : CAT[M.scenario];
+  // Keep the recorded outcome intact. An exercise can reuse an objective end rule.
+  M.section = e?.cat.sec ?? M.meta.section ?? c?.section;
   const name = e?.cat.title || M.meta.title || c?.title || (M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1)).replace(/-/g, ' ');
   $('title').textContent = name;
   $('place').textContent = e?.cat.place ?? M.meta.subtitle ?? c?.subtitle ?? '';

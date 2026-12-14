@@ -89,10 +89,16 @@ function configureOpening(opening, initial) {
   $('watchControls').hidden = !hasCue;
   if (!hasCue) return;
   const start = { x: cam.tx, y: cam.ty, zoom: cam.zoom };
-  const startAt = (time, play, cue = opening) => {
+  const startAt = (time, play, cue) => {
     set({ tNow: time, playing: false });
     $('play').textContent = '▶ Play';
     cam.follow = -1; cam.followVeh = -1; cam.anchor = null;
+    // A trace selects the person independently of the camera. Several cues can
+    // compare people at a single instant without moving the frame.
+    if (Number.isInteger(cue.trace) && cue.trace >= 0 && cue.trace < M.np) {
+      Selection.id = cue.trace; Selection.veh = -1;
+      setInspectTab('trace');
+    }
     if (Number.isFinite(cue.rot)) {
       cam.rot = cue.rot;
       cam.yaw = cam.yawTarget = cam.yaw0 + cam.rot * Math.PI / 2;
@@ -111,21 +117,21 @@ function configureOpening(opening, initial) {
     const zoom = time === 0 && cam.follow < 0 ? start.zoom : cue.zoom;
     if (Number.isFinite(zoom)) cam.zoom = cam.zoomT = clamp(zoom, cam.minZoom, cam.maxZoom);
     if (Number.isFinite(cue.speed) && cue.speed > 0) setSpeed(cue.speed);
-    if (play) togglePlay();
+    if (play && cue.paused !== true) togglePlay();
   };
   watch.textContent = (opening.label || 'Watch moment') + ' · ' + fmtT(opening.time_s);
-  watch.onclick = () => startAt(opening.time_s, true);
+  watch.onclick = () => startAt(opening.time_s, true, opening);
   for (const cue of Array.isArray(opening.chapters) ? opening.chapters.filter(valid) : []) {
     const button = document.createElement('button');
     button.textContent = (cue.label || 'Jump') + ' · ' + fmtT(cue.time_s);
     button.onclick = () => startAt(cue.time_s, true, cue);
     chapters.append(button);
   }
-  beginning.onclick = () => startAt(0, true);
+  beginning.onclick = () => startAt(0, true, { ...opening, paused: false });
   const params = new URLSearchParams(initial ? location.search : '');
   const explicitPlayback = ['t', 'moment', 'play'].some(key => params.has(key));
   const time = params.has('t') && Number.isFinite(+params.get('t')) ? clamp(+params.get('t'), 0, M.duration) : opening.time_s;
-  startAt(time, !explicitPlayback && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  startAt(time, !explicitPlayback && !matchMedia('(prefers-reduced-motion: reduce)').matches, opening);
 }
 
 // Box round everyone at sample s0 (men, and vehicles at the start; the outer 2% of each axis left

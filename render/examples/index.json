@@ -1,0 +1,101 @@
+{
+  "format": "rb-gallery",
+  "version": 1,
+  "hz": 1,
+  "thin_s": 6,
+  "entries": [
+    {
+      "scenario": "relay2",
+      "section": "other",
+      "group": "Order relay",
+      "kind": "other",
+      "variant": "",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Who heard the order?",
+      "subtitle": "Voice relay · recorded at b1f8c9f",
+      "description": "Two people hear the same instruction. Compare the three accounts at 0:08, then read the replies.",
+      "file": "relay2.json",
+      "bytes": 26387,
+      "duration_s": 145.0,
+      "outcome": "AttackerTookObjective",
+      "build": "b1f8c9fe2aa5",
+      "pack": {
+        "id": "1944",
+        "hash": "5cf1857f3844d286"
+      },
+      "opening": {
+        "time_s": 8,
+        "label": "Leader",
+        "speed": 1,
+        "zoom": 11,
+        "x": 219,
+        "y": 108,
+        "chapters": [
+          {
+            "time_s": 8,
+            "label": "Recipient",
+            "speed": 1,
+            "zoom": 11,
+            "x": 219,
+            "y": 108,
+            "trace": 1,
+            "paused": true
+          },
+          {
+            "time_s": 8,
+            "label": "Bystander",
+            "speed": 1,
+            "zoom": 11,
+            "x": 219,
+            "y": 108,
+            "trace": 2,
+            "paused": true
+          },
+          {
+            "time_s": 18,
+            "label": "Replies",
+            "speed": 1,
+            "zoom": 11,
+            "x": 219,
+            "y": 108,
+            "trace": 0,
+            "paused": true
+          }
+        ],
+        "trace": 0,
+        "paused": true
+      }
+    }
+  ],
+  "featured": "relay2.json",
+  "total_bytes": 26387,
+  "build": "b1f8c9fe2aa5",
+  "packs": [
+    {
+      "id": "1944",
+      "hash": "5cf1857f3844d286"
+    }
+  ],
+  "pack": {
+    "id": "1944",
+    "hash": "5cf1857f3844d286"
+  }
+}

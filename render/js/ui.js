@@ -170,7 +170,8 @@ function hourOfDay(t) {
 function updateHUD() {
   $('clock').textContent = fmtT(tNow);
   const tod = hourOfDay(tNow), te = $('tod'); if (te) { te.textContent = tod; te.title = tod ? 'Time of day at the place (from the replay\'s sun: longitude, date and UT)' : ''; }
-  $('outcome').textContent = tNow >= M.duration - 0.5 ? M.outcome.replace(/([a-z])([A-Z])/g, '$1 $2') : (playing ? `▶ ${speed}×` : '❚❚ paused');
+  const completed = (M.section === 'drill' || M.section === 'other') && M.outcome === 'AttackerTookObjective';
+  $('outcome').textContent = tNow >= M.duration - 0.5 ? (completed ? 'Completed' : M.outcome.replace(/([a-z])([A-Z])/g, '$1 $2')) : (playing ? `▶ ${speed}×` : '❚❚ paused');
   const [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS };
   const c = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]];
   for (let i = 0; i < M.np; i++) { personAt(M, i, s0, s1, fr, st); const r = c[M.persons[i].side]; r[0]++; if (st.status === 3) r[3]++; else if (st.status === 2) r[2]++; else { r[1]++; if (st.status === 1) r[4]++; if (st.nerve >= 1) r[5]++; if (st.nerve === 4) r[6]++; if (st.nerve === 3) r[7]++; } }
@@ -178,6 +179,7 @@ function updateHUD() {
   const html = c.map(([total, active, down, dead, wounded, pinned, fallingBack, routed], s) => {
     const color = rgb(SIDES[s].marker), side = esc(M.meta.sides?.[s] || SIDES[s].name);
     const [fielded, lost] = vehicles[s];
+    if (!total && !fielded) return '';
     const armour = fielded ? `<div class="vehicle-count"><b>${lost}</b>/${fielded} vehicles knocked out</div>` : '';
     return `<div class="force"><div class="side" style="color:${color}"><i style="background:${color}"></i>${side}</div><div class="n">${armour}<div class="metrics"><span><b>${active}</b>/${total} in action</span><span>${wounded} wnd</span><span><b>${down}</b> down</span><span><b>${dead}</b> dead</span></div><div class="metrics"><span>${pinned} pinned+</span><span>${fallingBack} falling back</span><span>${routed} routed</span></div></div></div>`;
   }).join('');
@@ -192,7 +194,7 @@ function updateHUD() {
   const key = recent.map(e => e.t + e.text).join('|');
   if (key !== lastTickerKey) {
     lastTickerKey = key;
-    $('ticker').innerHTML = recent.reverse().map(e => `<div class="${e.kind === 'hit' || e.kind === 'died' || e.kind === 'down' ? 'hit' : e.kind === 'report' ? 'report' : ''}"><span class="t">${fmtT(e.t)}</span>${esc(prettyEvent(e.text))}</div>`).join('');
+    $('ticker').innerHTML = recent.reverse().map(e => `<div class="${e.kind === 'hit' || e.kind === 'died' || e.kind === 'down' ? 'hit' : e.kind === 'report' ? 'report' : ''}"><span class="t">${traceTime(e.t)}</span>${esc(prettyEvent(e.text))}</div>`).join('');
   }
   updateInspect(s0, s1, fr);
   renderMoments(tNow);
@@ -273,13 +275,13 @@ function updateInspect(s0, s1, fr) {
   const tabs = trace.html ? `<div class="tabs"><span id="itS" class="${tab === 'state' ? 'on' : ''}">State</span><span id="itT" class="${tab === 'trace' ? 'on' : ''}">Order trace</span></div>` : '';
   const head = `<div class="kicker" title="${escA(`#${i} · ${unit}`)}">Inspect · #${i} · ${esc(unit)}</div><h2 title="${escA(P.name)}">${esc(P.name)}</h2>` + tabs;
   const worst = wounds.reduce((m, w) => Math.max(m, w.ais), 0);
-  const body = tab === 'trace' ? trace.html :
+  const body = tab === 'trace' ? `<div class="order-trace">${trace.html}</div>` :
     secHTML({ id: 'pstate', title: 'State', rows }) +
     (V ? secHTML({ id: 'pveh', title: 'Vehicle', note: V.state, rows: [['Vehicle', V.name, '', `<a class="vlink" data-v="${V.k}">${esc(V.name)}</a>`], ['Type', V.type], ['Model', V.model], ['State', V.state, V.cls], ['Hits', String(V.hits)]] }) : '') +
     secHTML({ id: 'pwounds', title: 'Wounds', note: wounds.length ? `${wounds.length}, worst AIS ${worst}` : 'none',
       rows: wounds.map(w => [fmtT(w.t), `${REGIONS[w.region] || '?'} · AIS ${w.ais}`, w.ais >= 3 ? 'bad' : 'warn']) }) +
     secHTML({ id: 'pevents', title: 'Events', note: hist.length ? `last ${hist.length}` : 'none', rows: [],
-      html: `<div class="hist">${hist.map(e => { const tx = prettyEvent(e.text); return `<div class="past" title="${escA(tx)}"><span class="t">${fmtT(e.t)}</span>${esc(tx)}</div>`; }).join('')}</div>` });
+      html: `<div class="hist">${hist.map(e => { const tx = prettyEvent(e.text); return `<div class="past" title="${escA(tx)}"><span class="t">${traceTime(e.t)}</span>${esc(tx)}</div>`; }).join('')}</div>` });
   el.classList.add('open');
   fillInspect(el, 'p' + i + tab, head, body, () => { Selection.id = -1; cam.follow = -1; });
   if (tabs) { $('itS').onclick = () => { inspectTab = 'state'; inspectKey = ''; }; $('itT').onclick = () => { inspectTab = 'trace'; inspectKey = ''; }; }
@@ -309,6 +311,11 @@ const HEARD = { ack: 'acknowledged', unable: 'reported unable', sayagain: 'asked
 function whoName(k) { const P = M.persons[k]; return P ? `${P.name}` : `#${k}`; }
 function toName(to) { const m = /^([PU])(\d+)$/.exec(to || ''); if (!m) return to || '?'; return m[1] === 'P' ? whoName(+m[2]) : (M.units[+m[2]]?.name || to); }
 function msgWhat(m) { return m ? m.text.replace(/^.*?: /, '') : '?'; }
+// Trace events use the kernel's tenth-second ticks. Leave the running clock steady.
+function traceTime(t) {
+  const ticks = Math.max(0, Math.round(t * 10)), fraction = ticks % 10;
+  return fmtT(ticks / 10) + (fraction ? '.' + fraction : '');
+}
 function traceHTML(i) {
   if (!M.traceBy) return { key: '', html: '' };
   const rows = M.traceBy[i]; let n = 0; while (n < rows.length && rows[n].t <= tNow) n++;
@@ -324,7 +331,7 @@ function traceHTML(i) {
     const m = M.msgs.get(r.msg);
     switch (r.kind) {
       case 'send': return `▸ ${m.ch} → ${toName(m.to)}: ${msgWhat(m)} [${m.id}]`;
-      case 'recv': return `◂ ${m ? whoName(m.from) + ': ' + msgWhat(m) : 'msg ' + r.msg} — ${QUAL[r.x] || '?'}${r.heard && m && r.heard !== replyKindSent(m.text) ? `, heard as ${HEARD[r.heard] || r.heard}` : ''}${r.text === 'o' ? ', overheard' : ''} [${r.msg}]`;
+      case 'recv': return `◂ ${m ? whoName(m.from) + (r.x === 0 ? ': ' : ' sent: ') + msgWhat(m) : 'msg ' + r.msg} — ${QUAL[r.x] || '?'}${r.heard && m && r.heard !== replyKindSent(m.text) ? `, heard as ${HEARD[r.heard] || r.heard}` : ''}${r.text === 'o' ? ', overheard' : ''} [${r.msg}]`;
       case 'adopt': return r.msg < 0 ? `✓ order held from the start: ${r.text}` : `✓ adopted order: ${r.text} [${r.msg}]`;
       case 'reason': return `· ${M.reasons[r.x] ?? r.text}`;
       case 'active': return r.x < 0 ? '► no order in force' : `► acting on: ${held.get(r.x)?.text ?? 'order ' + r.x}`;
@@ -338,23 +345,23 @@ function traceHTML(i) {
   const mine = past.filter(r => r.kind === 'send' && M.msgs.get(r.msg)?.order !== null).slice(-4);
   const ords = mine.map(r => {
     const m = M.msgs.get(r.msg), acks = (M.acksOf.get(m.id) || []).filter(a => a.t <= tNow);
-    const know = acks.length ? acks.map(a => `${HEARD[a.kind]} by ${whoName(a.from)} ${fmtT(a.t)}`).join('; ') : (tNow < m.t + m.dur ? 'still speaking' : 'no acknowledgement heard');
+    const know = acks.length ? acks.map(a => `${HEARD[a.kind]} by ${whoName(a.from)} ${traceTime(a.t)}`).join('; ') : (tNow < m.t + m.dur ? 'still speaking' : 'no acknowledgement heard');
     const tgt = /^P(\d+)$/.exec(m.to); const addr = tgt ? +tgt[1] : -1;
     const truth = [];
     if (M.traceBy) for (const k of (addr >= 0 ? [addr] : M.persons.map((_, q) => q))) for (const x of M.traceBy[k]) {
       if (x.t > tNow || x.msg !== m.id) continue;
-      if (x.kind === 'recv' && x.text === 'a') truth.push(`${whoName(k)} got it ${QUAL[x.x]} ${fmtT(x.t)}`);
-      if (x.kind === 'adopt') truth.push(`${whoName(k)} adopted it ${fmtT(x.t)}`);
+      if (x.kind === 'recv' && x.text === 'a') truth.push(`${whoName(k)} got it ${QUAL[x.x]} ${traceTime(x.t)}`);
+      if (x.kind === 'adopt') truth.push(`${whoName(k)} adopted it ${traceTime(x.t)}`);
       if (x.kind === 'lost') truth.push(`lost: ${x.text}`);
     }
-    const l1 = `[${m.id}] ${msgWhat(m)} → ${toName(m.to)} at ${fmtT(m.t)}`, l3 = truth.length ? truth.slice(0, 3).join('; ') : (tNow < m.t + m.dur ? 'in transmission' : 'not received');
-    return `<div class="ord"><div title="${escA(l1)}">${esc(l1)}</div><div class="know" title="${escA(know)}">HE KNOWS: ${esc(know)}</div><div class="truth" title="${escA(l3)}">OBSERVER: ${esc(l3)}</div></div>`;
+    const l1 = `[${m.id}] ${msgWhat(m)} → ${toName(m.to)} at ${traceTime(m.t)}`, l3 = truth.length ? truth.slice(0, 3).join('; ') : (tNow < m.t + m.dur ? 'in transmission' : 'not received');
+    return `<div class="ord"><div title="${escA(l1)}">${esc(l1)}</div><div class="know" title="${escA(know)}">SENDER: ${esc(know)}</div><div class="truth" title="${escA(l3)}">OBSERVER: ${esc(l3)}</div></div>`;
   }).join('');
-  const when = order ? (M.hasActive ? 'since ' + fmtT(orderSince) : order.msg < 0 ? 'from start' : fmtT(order.t)) : '';
+  const when = order ? (M.hasActive ? 'since ' + traceTime(orderSince) : order.msg < 0 ? 'from start' : traceTime(order.t)) : '';
   const html = rowHTML([M.hasActive ? 'Active order' : 'Last adopted', order ? `${order.text} (${when})` : '—', '', order ? `${esc(order.text)} <i>${when}</i>` : '—']) +
-    (rest.length ? `<div class="sec">Also holds</div>${rest.map(r => rowHTML([r.msg < 0 ? 'from start' : fmtT(r.t), r.text])).join('')}` : '') +
-    (ords ? `<div class="sec">His orders: his view / truth</div>${ords}` : '') +
-    `<div class="tr">${past.slice(-14).map(r => `<div class="k-${r.kind}" title="${escA(line(r))}"><span class="t">${fmtT(r.t)}</span>${esc(line(r))}</div>`).join('')}</div>`;
+    (rest.length ? `<div class="sec">Also holds</div>${rest.map(r => rowHTML([r.msg < 0 ? 'from start' : traceTime(r.t), r.text])).join('')}` : '') +
+    (ords ? `<div class="sec">Orders sent · sender and observer</div>${ords}` : '') +
+    `<div class="tr">${past.slice(-14).map(r => `<div class="k-${r.kind}" title="${escA(line(r))}"><span class="t">${traceTime(r.t)}</span>${esc(line(r))}</div>`).join('')}</div>`;
   return { key: key + '|' + (mine.length ? Math.floor(tNow * 2) : ''), html };
 }
 

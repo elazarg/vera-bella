@@ -61,9 +61,9 @@ def select_payload(src, gallery, cap, level):
 
 
 @contextmanager
-def source_payload(entry, gallery, cap, level):
+def source_payload(entry, gallery, cap, level, *, source_dir=None):
     """Parts override file, which can name a stale replay from an older build."""
-    source = (Path(ROOT) / "gallery").resolve()
+    source = (source_dir or Path(ROOT) / "gallery").resolve()
     path = TRANSPORT["relative_file"](source, entry["file"])
     if "parts" not in entry:
         with path.open("rb") as src:

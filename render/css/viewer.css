@@ -70,6 +70,8 @@ button:focus-visible, select:focus-visible, #tl:focus-visible, .file:focus-withi
 #inspect .row > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #inspect .row .k { color:var(--dim); }
 #inspect .row .v { text-align:right; }
+#inspect .order-trace .row { height:auto; min-height:19px; }
+#inspect .order-trace .row .v { white-space:normal; overflow-wrap:anywhere; }
 #inspect .row .v.warn { color:#e6c25a; } #inspect .row .v.bad { color:var(--hit); } #inspect .row .v.lead { color:var(--brass); }
 #inspect details.isec { margin-top:4px; }
 #inspect details.isec > summary { list-style:none; cursor:pointer; user-select:none; display:flex; align-items:baseline; gap:8px; height:20px; line-height:20px; color:var(--brass); font-size:10px; letter-spacing:.08em; text-transform:uppercase; border-bottom:1px solid var(--rule); }
@@ -94,12 +96,12 @@ button:focus-visible, select:focus-visible, #tl:focus-visible, .file:focus-withi
 #inspect .tabs { margin:3px 0 0; font-size:11px; } #inspect .tabs span { cursor:pointer; color:var(--dim); margin-right:10px; } #inspect .tabs span.on { color:var(--ink); border-bottom:1px solid var(--brass); }
 #inspect .sec { margin-top:8px; color:var(--brass); font-size:10px; letter-spacing:.08em; text-transform:uppercase; border-bottom:1px solid var(--rule); }
 #inspect .tr { font-size:11px; color:var(--dim); margin-top:6px; }
-#inspect .tr div { height:17px; line-height:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#inspect .tr div { line-height:17px; margin-bottom:2px; overflow-wrap:anywhere; }
 #inspect .tr .t { color:var(--faint); margin-right:4px; }
 #inspect .tr .k-send, #inspect .tr .k-adopt { color:var(--ink); }
 #inspect .tr .k-refused, #inspect .tr .k-lost, #inspect .tr .k-interrupt { color:var(--hit); }
 #inspect .ord { font-size:11px; margin:3px 0; padding:1px 4px; border-left:2px solid var(--rule); }
-#inspect .ord > div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:16px; }
+#inspect .ord > div { overflow-wrap:anywhere; line-height:16px; }
 #inspect .ord .know { color:var(--brass); } #inspect .ord .truth { color:var(--dim); }
 #brief .place { color:var(--brass); font-size:11px; opacity:.9; margin:-1px 0 3px; }
 #runnav { margin-top:6px; padding-top:5px; border-top:1px solid rgba(255,255,255,.07); display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--dim); letter-spacing:.04em; }

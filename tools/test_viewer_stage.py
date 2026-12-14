@@ -13,6 +13,35 @@ TOOLS = Path(__file__).resolve().parent
 
 
 class ViewerStageTest(unittest.TestCase):
+    def test_guided_relay_is_self_contained(self):
+        import base64
+        import re
+        examples = TOOLS.parent / "render/examples"
+        manifest = json.loads((examples / "index.json").read_bytes())
+        entry, = manifest["entries"]
+        raw = (examples / entry["file"]).read_bytes()
+        replay = json.loads(raw)
+        self.assertEqual(entry["bytes"], len(raw))
+        for field in ("build", "seed", "scenario"):
+            self.assertEqual(entry[field], replay["meta"][field])
+        self.assertEqual(entry["pack"]["hash"], replay["meta"]["pack_hash"])
+        opening = entry["opening"]
+        cues = [opening, *opening["chapters"]]
+        self.assertEqual([(c["trace"], c["time_s"], c["paused"]) for c in cues],
+                         [(0, 8, True), (1, 8, True), (2, 8, True), (0, 18, True)])
+        trace = replay["trace"]
+        self.assertEqual([r[2] for r in trace if r[1] == "adopt" and r[3] == 1], [1])
+        self.assertEqual([(r[2], r[5]) for r in trace if r[0] == 7.5 and r[1] == "recv"], [(1, "a"), (2, "o")])
+        self.assertEqual([r[0] for r in trace if r[1] == "recv" and r[-1] == "ack"], [10, 18])
+        with tempfile.TemporaryDirectory() as d:
+            output = Path(d) / "relay.html"
+            subprocess.run([sys.executable, "-B", TOOLS / "viewer-offline", "--manifest",
+                            examples / "index.json", manifest["featured"], "--out", output], check=True)
+            html = output.read_text()
+            data = json.loads(re.search(r'const recordings = (.+);\n', html)[1])
+            payload = base64.b64decode(data["gallery/" + entry["file"]])
+            self.assertEqual(gzip.decompress(payload) if payload.startswith(b"\x1f\x8b") else payload, raw)
+
     def test_offline_viewer_retains_chapters_and_only_selected_replay(self):
         import base64
         import re

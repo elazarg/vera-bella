@@ -13,14 +13,14 @@
 //
 // URL: ?canopy=cut|trunks|ghost|full, ?xray=0|1, ?cursor=X,Y (CSS px; a fixed cursor for scripted
 // screenshots).
-import { M, SCENE, Selection, TER, tNow } from './state.js';
+import { M, SCENE, Selection, tNow } from './state.js';
 import { SIDES, TUNE } from './config.js';
 import { clamp } from './math.js';
 import { PS, cloudAt, personAt, sampleAt } from './query.js';
 import { VP, cam, camF, camR, camU, project } from './camera.js';
 import { Batch, PR, gl, glc } from './gl.js';
 import { SH } from './shaders.js';
-import { VEG } from './vegetation.js';
+import { VEG, vegCount } from './vegetation.js';
 import { FIG } from './figures.js';
 import { drawVehicleMesh, vehiclePos } from './vehicles.js';
 import { groundZ } from './scene.js';
@@ -55,7 +55,7 @@ function aidsPreFrame() {
   if (Selection.id >= 0 && Selection.id < M.np) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, Selection.id, s0, s1, fr, ST); put(0, st.x, st.y, groundZ(st.x, st.y) + 1); }
   else if (Selection.veh >= 0) { const p = vehiclePos(Selection.veh, tNow); if (p) put(0, p[0], p[1], groundZ(p[0], p[1]) + 1.5); }
   const cur = AIDS.fixed || (AIDS.over ? [AIDS.mx, AIDS.my] : null);
-  const centre = !cur && cam.zoom >= CLOSE_ZOOM && (VEG.mode === 1 || VEG.mode === 3) && TER.vegH && SCENE;
+  const centre = !cur && cam.zoom >= CLOSE_ZOOM && (VEG.mode === 1 || VEG.mode === 3) && vegCount() > 0;
   if (cur) C.set([cur[0] * dpr, Hd - cur[1] * dpr, r * dpr, 1], 4);
   else if (centre) C.set([cam.W / 2 * dpr, Hd - cam.H / 2 * dpr, Math.min(cam.W, cam.H) * 0.4 * dpr, 1], 4);
   if (!!centre !== AIDS.centre) { AIDS.centre = !!centre; const n = document.getElementById('aidnote'); if (n) n.style.display = centre ? 'block' : 'none'; }

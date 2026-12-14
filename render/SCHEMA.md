@@ -538,6 +538,12 @@ index, rotation, zoom, marker setting and speed for a reproducible view. Missing
 settings retain the current view, except that each jump clears any previous follow.
 Times outside the recording are ignored. These cues only affect playback.
 
+A cue with `trace` set to a valid zero-based person index opens that person's order trace.
+It can be combined with a fixed camera so several chapters show the same instant from
+different accounts. Set `paused: true` on each cue that should wait for the reader.
+The beginning button still plays from zero. Explicit playback and selection URL parameters
+take precedence on initial load. See the [guided relay](examples/index.json).
+
 An entry may also include `film: {file, speed, cue_s, label}` for a recording of the source
 scene. The film path is relative to the manifest. `speed` gives the simulation seconds per
 second of footage, and `cue_s` is a time in the simulation. Closing the film returns the
