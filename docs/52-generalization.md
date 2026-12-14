@@ -43,6 +43,12 @@ the export. Keep the register version alongside comparisons. An unlisted
 scenario is unregistered even if its name resembles a known one. Review aliases,
 shared sources and common inputs before adding a family.
 
+The [December review](59-project-review.md#reading-the-evidence) reconciles later aliases.
+Use `--registry-rev REV` to reproduce the register from a particular commit. The scenario
+section and readiness always come from the revision under audit. Use `--strict-families`
+to fail on missing scenario files or unregistered fitted and held-out cases. A prospective
+instrument with no declared role can still be frozen before its outcome is disclosed.
+
 | Scenario checks labeled held out | Checks | Scenarios | Families |
 |---|---:|---:|---:|
 | Exercises | 8 | 6 | 6 |

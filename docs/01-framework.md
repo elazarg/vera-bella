@@ -10,6 +10,21 @@ A real-time strategy game presented as a top-down sprite battlefield in the C&C 
 
 Nearest neighbours, for orientation: Close Combat and Combat Mission (individual soldiers, no health bars), Command Ops and Scourge of War (orders through a delayed chain of command), Radio Commander (knowing only what you are told), Foxhole (logistics as play), and the professional constructive simulations (Janus, JCATS, OneSAF, COMBATXXI). None of them combines all three commitments, and none spans eras.
 
+### Scope and a person's interpretation
+
+Wars are the near-term subject. A historical name, date, result and description belong to
+the scenario or its observers. Shared simulation code should be able to describe a person
+waiting for a reply or handing over responsibility without consulting a global `war` flag.
+The exercise in [the guided relay](59-project-review.md#one-event-three-accounts) works
+with three people and nobody opposing them.
+
+Today there is a single assumed context, so it takes **zero bits** to represent. If a
+decision eventually depends on whether someone thinks “I'm in the middle of a war”,
+represent that interpretation among the alternatives that person considers. The same
+event could mean an exercise to one person and a real emergency to another. Specify how
+each learned it, what would change their mind, and which choice depends on it. Until a
+case needs the distinction, leave it implicit.
+
 ## 2. Invariants
 
 Every later design decision is tested against these.
@@ -127,7 +142,7 @@ struct Observation<'a> {
     time:     PerceivedTime,       // as this person can tell it
     body:     &'a SelfView,        // own condition and kit, as felt
     percepts: &'a [Percept],       // what the senses delivered since last step
-    inbox:    &'a [Received],      // messages that reached this person
+    inbox:    &'a [Receipt],       // what this person understood
     belief:   &'a BeliefState,     // this person's persistent picture of the world
     billet:   &'a BilletView,      // superior, subordinates, standing orders, current plan, signal codes
 }
@@ -140,6 +155,12 @@ enum Act {
 ```
 
 The observation type is the enforcement point for P3: a controller is never handed anything else.
+
+The kernel keeps the original delivery (`Received`) for perception. The AI and a seat get
+the same `Receipt` containing the understood content, reception time and quality, and an
+explicit header. Sender, affiliation, channel, addressee and emission time are currently
+assumed recognizable. The controller must get any location from its own evidence. The
+initial locations in memory depend on the [scenario briefing](11-scenario-authoring.md#2-template).
 
 The type restricts what a controller reads; the code that builds the observation decides whose
 knowledge each field is (review 938cc52 §1). Every field is the person's own: his body and kit as
@@ -219,6 +240,13 @@ Consequences:
 - Every panel in the UI is someone's report. Ammunition state is what the squad leaders last told the platoon sergeant. At higher seats, the logistics board is the product of a staff section, with its delays and errors.
 
 ## 8. Communication
+
+Each transmission that starts gets a global ID for logging and replies, plus a sequence
+number local to the sender. Reception draws use the seed, sender, sequence and listener,
+with separate tags for different uses. A refusal consumes neither number. Interrupting a
+transmission leaves its number spent. This changes which draws a seed selects compared
+with builds through `b1f8c9f`. Compare fixed histories separately from runs in which
+changed decisions can feed back into later events.
 
 A message is created at a place and time by a `Say` act and propagates through a **channel**. Channels are defined by data:
 

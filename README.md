@@ -10,6 +10,27 @@ and reports, and compare many runs. The kernel has a controller hook for a human
 player client is planned. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
+## Who heard the order?
+
+Try the [guided relay](render/examples/index.json) in a fresh checkout with Python 3.
+
+```sh
+python3 -m http.server -d render 8000
+```
+
+Open [the guided replay](http://localhost:8000/?gallery=examples/index.json) in a WebGL 2
+browser. At eight seconds, switch between **Leader**, **Recipient** and **Bystander**.
+Two people heard the order. Which one adopted it, and when could the leader know?
+Choose **Replies** to see the confirmations. The recording is an observer view, with
+separate lines for what the speaker knows and what the observer can verify.
+
+To take the same example offline, run
+`python3 tools/viewer-offline --manifest render/examples/index.json relay2.json --out /tmp/relay.html`
+and open the resulting file in a browser.
+
+The [project review and work plan](docs/59-project-review.md) covers how the simulator works,
+what the saved results support, and the boundaries between a scenario and a person's beliefs.
+
 ## Run and watch a scenario
 
 With Rust installed via rustup and Python 3 available, clone the repository and build the `rb` command.

@@ -1,0 +1,110 @@
+# 59. Vera Bella project review and work plan
+
+14 December 2026 · Reviewed at `b1f8c9f` · [Framework](01-framework.md) · [Evidence protocol](52-generalization.md) · [Guided replay](../render/examples/index.json)
+
+**The most useful question Vera Bella can answer today is “What could this person have known when they made that choice?”** The same recording can answer it for the person speaking, a listener and an observer. That makes a small, inspectable exercise a useful product in its own right, a test of the simulation and a starting point for a future player role.
+
+Wars remain the subject for the foreseeable future. The mechanisms worth keeping general are people, memory, communication, responsibility, scarce resources, time and physical space. A historical event can have a name in the catalogue and rules for ending a reconstruction without anyone inside it knowing either. A person's belief that they are in a war currently takes zero bits because the model supplies no alternative interpretation. When alternatives matter, the interpretation belongs to that person's beliefs. The [framework](01-framework.md#scope-and-a-persons-interpretation) describes the decision that would justify adding it.
+
+## One event, three accounts
+
+From the repository root, run `python3 -m http.server -d render 8000` and open [Who heard the order?](http://localhost:8000/?gallery=examples/index.json). The three opening views keep the same camera and time. Each opens one person's order trace. The observer can still inspect the whole scene.
+
+| Time | What is in the recording | What the people can infer |
+|---|---|---|
+| 0 s | The leader starts the first instruction. | The leader knows what was said. There is no reply yet. |
+| 7.5 s | Both listeners hear it. Only the addressee adopts it. | The bystander can hear an order without being responsible for it. |
+| 8 s | The leader starts a second instruction. | The observer can verify the first adoption. The leader has heard no confirmation. |
+| 10 s | The first reply reaches the leader. | The leader can now distinguish a confirmed instruction from an unanswered one. |
+| 15.5 s and 18 s | The second listener adopts the second instruction and the reply reaches the leader. | The two clocks differ again. |
+
+The [scenario](../data/eras/1944/scenarios/relay2.toml) is authored. The [recording](../render/examples/relay2.json) comes from a clean source archive of `b1f8c9f`, seed 1, pack hash `5cf1857f3844d286`. The [chapter choices](../render/examples/index.json) are editorial. The exercise tests the communication contract. It contributes no historical observation.
+
+To make a self-contained copy with Python and no generated gallery, run the following command. The resulting file opens directly in a WebGL 2 browser.
+
+```sh
+python3 -B tools/viewer-offline --manifest render/examples/index.json relay2.json --out /tmp/relay.html
+```
+
+## What runs today
+
+At the reviewed revision there were 115 scenario files in 19 pack directories. The [eight built-in packs](../data/eras/packs.toml) contained 65 ready and 31 work-in-progress scenarios. The other 11 directories contributed another 19 unfinished scenarios. These counts include variants, controlled exercises and alternate maps. Readiness is an authoring decision. Several files can represent one historical event.
+
+| Stage | How it works | What to protect |
+|---|---|---|
+| Set up | [Pack loader](../crates/data/src/scenario.rs) and [world builder](../crates/sim/src/scenario_data.rs) resolve people, organizations, physical conditions, briefings, schedules and end rules. | Record what was supplied by an author. Keep ending criteria outside a participant's knowledge. |
+| Observe | The [kernel](../crates/sim/src/kernel.rs) advances in 0.1-second steps. Deliveries, perception and belief updates have their own timing. | A changed hidden fact should leave decisions unchanged until evidence arrives. |
+| Decide | [Controllers](../crates/doctrine/src/lib.rs) implement rules and state machines. Everyone due to decide reads a personal view of the same pre-action state. | Collect requests before settling conflicts. Check that even a menu or refusal reveals only what the person could reasonably learn. |
+| Advance | The kernel resolves requests, updates physical state and records events. The [fidelity policy](../crates/sim/src/fidelity.rs) can move quiet groups together and restore detail when needed. | Compare each approximation with individual behavior and account for everyone across transitions. |
+| Inspect and repeat | The [experiment loop](../crates/sim/src/experiment.rs) serves the CLI and [browser](../render/LIVE.md). The [harness](../crates/harness/src/main.rs) exports recordings and repeats seeded runs. | Retain the build, pack hash, options, seed, observation window and target platform for comparisons. |
+
+The eight Rust crates have no external Cargo dependencies at the reviewed revision. This simplifies installation and browser builds. It also leaves the project responsible for maintaining agreement between custom parsers, exporters, JavaScript and Python. Small shared fixtures are valuable here.
+
+The current product is an AI simulation, experiment harness and observer viewer. A controller can occupy a person, but an interactive player client, handback and continuity between engagements are still future work. The [growth plan](18-growth-plan.md#3-live-seat-acceptance-checks) defers a live seat this round.
+
+## Reading the evidence
+
+The [saved panel](panel/heldout-71847c4.json) comes from `71847c4`, four seeds each for 30 scenarios. Every row below uses the scenario file at that revision, including its default ready status when omitted. The historical rows combine the `history` and `battle` sections. Each check compares a statistic to an authored range.
+
+| Held-out checks | Scenarios | Checks | Met | Numerical miss | No value | Checks in a family with a recorded fit |
+|---|---:|---:|---:|---:|---:|---:|
+| Ready historical cases | 7 | 9 | 3 | 6 | 0 | 9 |
+| Ready drills | 6 | 11 | 6 | 5 | 0 | 5 |
+| Unfinished historical cases | 15 | 103 | 26 | 64 | 13 | 2 |
+| Unfinished drills | 2 | 3 | 1 | 2 | 0 | 0 |
+| **Total** | **30** | **126** | **36** | **77** | **13** | **16** |
+
+**106 of 126 checks concern unfinished work.** All ten whole-scenario outcome checks are among them, and three met their ranges. All nine ready historical checks share a family with recorded fitting. Four scenarios alone contribute 55 checks. A single overall pass rate would give those cases substantial weight and obscure the lack of independent evidence on ready cases. More seeds reduce simulation noise while leaving the historical sample unchanged.
+
+At `b1f8c9f`, the register omitted seven held-out cases covering 24 checks, plus three fitted cases covering nine checks. The [updated register](panel/families.toml) retains the previous names alongside the actual pack and scenario names for Merville, Lechaeum and La Haye Sainte. It adds the missing drills and conservatively groups three related CDEC exercises. This changes family accounting while leaving every saved measurement, range and role intact. The panel now has 25 held-out families. Sixteen held-out checks have a family link to fitting, including drills. Absence of such a link cannot establish independence.
+
+The [audit](../tools/panel_audit.py) reads the scenario definitions, bands and fit annotations at the measured revision. By default it applies the working register and records its SHA-256. Pin the register separately for a published comparison. The first command below reproduces the gaps found in the review. The others check the reconciled inventory. These commands need Git history and Python 3.11 or newer. They submit no simulations.
+
+```sh
+python3 -B tools/panel audit docs/panel/heldout-71847c4.json --registry-rev b1f8c9f
+python3 -B tools/panel audit docs/panel/heldout-71847c4.json --strict-families
+python3 -B tools/panel audit --rev HEAD --strict-families
+```
+
+Use `--out NEW.json` for per-check records and the group summaries. An undefined statistic, an unrun case and a numerical miss have different meanings. For a delay, give the proportion of runs where the event occurred and the time among contributing runs. Retain the runs where it never happened.
+
+Keep three results separate in release notes. Engineering tests check software contracts. Familiar cases measure regression. A prospective study needs a sampling frame, a frozen question, independent outcomes and a simple baseline before it can say what detail adds. Use the [existing freeze and score protocol](52-generalization.md) for that work.
+
+## Changes made after the review
+
+| Finding | Change and verification | Remaining assumption |
+|---|---|---|
+| A controller could read original words and true origin after a misunderstanding. | [Receipt](../crates/core/src/c2.rs) carries understood content and an explicit header. Decisions that need a location consult perception or memory. A [paired test](../crates/sim/tests/observations.rs) changes the original code and location while the receipt stays fixed. | The header still assumes recognizable identity, affiliation, destination, channel and timing. Internal belief integration still has access to the original and can assign precise locations. Audit those assumptions separately. |
+| A shared parent gave everyone exact starting positions, including artificial coordinates for people waiting off the map. | [Initial position briefing](11-scenario-authoring.md#2-template) offers organization, unit and no shared positions. Waiting people are excluded both ways. The test changes the parent under a unit briefing. | Existing scenarios default to organization. Within a large shared briefing the number of marks still grows quadratically. An [earlier audit](arch-review/perception.md) counted 788,242 in one roster. |
+| Global message numbering affected unrelated reception draws. | Started transmissions have a sender-local sequence. The listener and sender now identify the random stream along with that sequence and seed. A refusal spends neither ID. [Relay](../crates/sim/tests/relay.rs) and [communication tests](../crates/comms/src/tests.rs) check numbering and sampled reception. | This changes seeded streams across versions. Altering the same sender's history can still affect later draws. Real interactions can change the course of events. |
+| The viewer required generated files to demonstrate a short exchange. | A [tracked example](../render/examples/index.json), paused trace chapters, fractional event times and [offline export](../tools/viewer-offline) make the exchange reproducible. Empty groups are omitted and an exercise can display “Completed”. | This is an observer tool. Selecting a person still allows access to information outside that person's view. |
+| Aliases and unfinished scenarios were easy to miss in a score. | The audit exposes readiness, section, outcomes, fit overlap and missing registrations. [Tests](../tools/test_panel_audit.py) check the saved panel, an older register and the committed inventory. | Registration tracks exposure. It cannot prove the sources were sampled independently. |
+
+The simulation still contains assumptions specific to the current domain, including two sides in several reports, command roles and outcome names. Keep these visible in scenario definitions, doctrine and reporting. For shared code, ask whether the same rule works for an unanswered request, a delayed arrival or a handover in an exercise. A new universal mode or taxonomy would add complexity before a case requires it.
+
+## Coordinated next steps
+
+The following order keeps the current historical focus. Each item has a concrete way to decide whether to continue.
+
+| Priority and area | Next deliverable | Decision check |
+|---|---|---|
+| 1 · Perception and data | Pilot narrower briefings on a documented case. Compare them with the existing default. Test two worlds with an unseen map change. | Adding a distant parent or changing an unseen feature cannot update personal evidence under the restricted policy. A later report or sighting can. Measure memory and explain every changed decision. |
+| 2 · Viewer and authoring | Add two guided cases beside the relay, one disputed reconstruction and one support handover. Include a short transcript, the source behind each assumption and a link to the relevant time. | A newcomer can explain one choice, name the evidence available then and identify an uncertain premise. The gallery can be rebuilt without losing chapter choices. |
+| 3 · Research | Freeze one question on a consecutive record series. Agree on missing cases, a simple baseline and an independent outcome key before running it. | A second reader can reproduce the score and identify any advantage of the detailed model. If it adds none, publish that result. |
+| 4 · Organization and scale | Add one layer of responsibility. Compare a quiet march, an active encounter and a support queue, with stable identities and a report moving up the hierarchy. | Account for every person, handover and wait. Report peak memory, simulated seconds per second, seeds per CPU-hour, viewer startup and seek time. Compare a fixed history and a complete run. |
+| 5 · Player role, when resumed | Hand one person in the relay to a player for one choice, then return control to the AI. | A scripted replay of the same inputs gives the same history. The player sees only evidence available at the decision. |
+| 6 · Expansion | Add a case or era when competing explanations predict different observations. | State in advance which observation would distinguish them. Preserve the old cases as regression controls. |
+
+A good first handover case already exists. In the [synthetic station exercise](research/aid/README.md), keeping a passage open reduced waiting outside from 423 to 213 patient-seconds. Departures stayed at 12. A final count hides that effect. Connect one completed transfer to the station and return a message about availability, keeping the two clocks and all unfinished work visible.
+
+The [scale work](scale-performance.md) demonstrates a 3,321-person march. The [1,696-person reconstruction](research/structure/README.md) has six organizational roots and two declared levels. The next useful test is whether another level changes what people know and when they know it. Preserve the current crate boundaries. Split the large [individual controller](../crates/doctrine/src/individual.rs) by decision responsibility with trace tests before changing priorities. Move the [process-wide pack](../crates/sim/src/pack.rs) into an explicit experiment context when a client needs concurrent packs.
+
+For maintenance, attach each experimental switch to a question, a comparison and a condition for removal or adoption. Keep the [calibration ledger](28-calibration-ledger.md) separate from prospective evidence. Before opening contributions more widely, document the standalone check sequence, asset credits and intended licenses for code and packs.
+
+## Verification and limits
+
+A clean source archive of `b1f8c9f` and the edited build produced identical parsed replay records apart from `meta.build` for `relay`, `relay2` and `drill-team-patient-transfer`, seeds 1 through 4. Repeating all twelve on the edited build matched again. These comparisons used native `fast` builds, the normal scenario horizons, `--hz 1 --no-legacy --thin 6` and `RB_WIP=1`. The archived example uses those options. The earlier review used a separate recording from `b53ba3e`.
+
+The Rust suite passed with 426 tests and five ignored. Two tests that shared one process-wide setting initially interfered when run together. They now serialize that setting within the test binary. All eight built-in packs loaded. The Python tooling and four research suites passed 75 tests in total. The browser checks cover chapter selection, playback, transport and the offline copy. For shared-machine builds follow the [development loop](08-dev-loop.md). The small source checks are in [the relay tests](../crates/sim/tests/relay.rs), [viewer packaging tests](../tools/test_viewer_stage.py) and [browser test](../tools/test-loading.mjs).
+
+These checks establish behavior on the sampled runs. The old historical panel was audited from saved data. It was not rerun on the edited engine, and the historical sources have not been independently adjudicated. The default map still supplies current terrain unless believed maps are enabled. None of the 115 scenario files at the reviewed revision enabled that option. Treat an observer overlay and a future restricted player view as separate interfaces.
