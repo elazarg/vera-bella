@@ -618,7 +618,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 && crate::sound::heard_from(env.terrain, env.noise, env.rain, t, r.msg.origin, me, level) {
                 let d = r.msg.origin - me;
                 let rr = d.len().max(1.0);
-                let mut rng = rb_core::Rng::stream(seed, &[rb_core::rng::tag::PERCEPTION, 0x5600, r.msg.id.0, my_id.0 as u64]);
+                let mut rng = rb_core::Rng::stream(seed, &[rb_core::rng::tag::PERCEPTION, 0x5600, r.msg.sender.0 as u64, r.msg.sequence, my_id.0 as u64]);
                 // As a shot heard (`HumanSenses::bearing_sd`): experience; a faint (garbled) voice worse.
                 let sd = (k::BEARING_SD_NOVICE.v() + (k::BEARING_SD_VETERAN.v() - k::BEARING_SD_NOVICE.v()) * exp)
                     * if r.quality == rb_core::c2::Reception::Garbled { k::BEARING_LOW_SNR.v() } else { 1.0 };

@@ -246,7 +246,10 @@ pub enum Addressee { Person(PersonId), Unit(UnitId), All }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Message {
+    /// Global handle for events and replies.
     pub id: MsgId,
+    /// Zero-based count of previous transmissions started by this sender.
+    pub sequence: u64,
     pub sender: PersonId,
     pub sender_side: Side,
     pub channel: Channel,
@@ -269,6 +272,8 @@ impl Reply {
     pub fn name(self) -> &'static str { match self { Reply::Ack => "ack", Reply::Unable => "unable", Reply::SayAgain => "sayagain" } }
 }
 
+/// Internal delivery for perception and observer logging. Controllers receive only a
+/// [Receipt], even when the original would explain a misunderstanding.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Received {
     pub msg: Message,
@@ -276,6 +281,37 @@ pub struct Received {
     pub quality: Reception,
     /// Content as understood (may differ from msg.content if garbled or partial).
     pub understood: Content,
+}
+
+/// Addressing and timing the current model treats as recognizable. Keep this list
+/// explicit so adding a field to Message never gives controllers new information.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MessageHeader {
+    pub id: MsgId,
+    pub sender: PersonId,
+    pub sender_side: Side,
+    pub channel: Channel,
+    pub to: Addressee,
+    pub emitted_at: Time,
+}
+
+/// One listener's account. A position must come from a percept, a report or memory.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Receipt {
+    pub msg: MessageHeader,
+    pub at: Time,
+    pub quality: Reception,
+    pub understood: Content,
+}
+
+impl Received {
+    pub fn receipt(&self) -> Receipt {
+        let Message { id, sender, sender_side, channel, to, emitted_at, .. } = self.msg;
+        Receipt {
+            msg: MessageHeader { id, sender, sender_side, channel, to, emitted_at },
+            at: self.at, quality: self.quality, understood: self.understood.clone(),
+        }
+    }
 }
 
 /// Pre-arranged meanings of codes on low-bandwidth channels (whistle, hand signals, flares).

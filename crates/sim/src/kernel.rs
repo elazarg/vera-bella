@@ -27,7 +27,7 @@ mod arrival;
 pub use rb_senses::par;
 use rb_core::belief::{ContactKey, FriendStatus};
 use rb_core::body::{Consciousness, Gait};
-use rb_core::c2::{Addressee, Channel, Content, Message, Received, Reception};
+use rb_core::c2::{Addressee, Channel, Content, Message, Receipt, Received, Reception};
 use rb_core::control::{Act, AimPoint, BilletView, Controller, Observation, SelfView};
 use rb_core::data::{ThrowableKind, WeaponClass};
 use rb_core::events::Event;
@@ -170,7 +170,7 @@ pub struct Sim {
     /// Received since the last perception step (fed to belief integration).
     inbox_belief: Vec<Vec<Received>>,
     /// Received since the last decision step (fed to controllers).
-    inbox_ctrl: Vec<Vec<Received>>,
+    inbox_ctrl: Vec<Vec<Receipt>>,
     /// Throws made in the run (numbers each `Thrown`).
     throws: u64,
     smokes: Vec<(PersonId, V2, Time, SmokeKind)>,
@@ -180,6 +180,8 @@ pub struct Sim {
     current_act: Option<Act>,
     /// Utterance in progress per person (voice, whistle, briefing a runner): message, end, channel.
     speaking: Vec<Option<(MsgId, Time, Channel)>>,
+    /// Local transmission counts survive interruptions and ignore refused requests.
+    sent: Vec<u64>,
     /// Acts proposed in the current decision step: (person index, coarse, act). Reused buffer.
     proposed: Vec<(u32, bool, Act)>,
     /// Rounds fired in the current decision step whose effects wait until every weapon act of
@@ -324,7 +326,7 @@ impl Sim {
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             care: care::CareState::default(),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None, end_met: None, quiet: Default::default(),
-            speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
+            speaking: vec![None; n], sent: vec![0; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
             lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), body: Default::default(), walls: Default::default(), believed, plat: Default::default(), vehicle_sight: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
     }
 
@@ -590,8 +592,8 @@ impl Sim {
             crate::fidelity::refine(self, u, "order");
         }
         if self.eng.on { self.eng_deliver(to, &r); }
-        self.inbox_belief[to.0 as usize].push(r.clone());
-        self.inbox_ctrl[to.0 as usize].push(r);
+        self.inbox_ctrl[to.0 as usize].push(r.receipt());
+        self.inbox_belief[to.0 as usize].push(r);
     }
 
     // ---------------------------------------------------------------- decisions
@@ -1225,7 +1227,8 @@ impl Sim {
 
     fn say(&mut self, who: PersonId, channel: Channel, to: Addressee, content: Content) {
         let t = self.w.t;
-        let id = MsgId(self.w.next_msg); self.w.next_msg += 1;
+        let id = MsgId(self.w.next_msg);
+        let sequence = self.sent[who.0 as usize];
         let p = self.w.person(who);
         // One utterance at a time (voice, whistle, briefing a runner): no new one starts, shout
         // or not, until the current one is finished or broken off (`Act::Interrupt`). A hand
@@ -1253,7 +1256,7 @@ impl Sim {
                 // Briefing the runner takes time: verbal order at ~2.5 words/s.
                 let dur = words / 2.5;
                 let (order, re) = (content.order_id(), content.answers());
-                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                let msg = Message { id, sequence, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.w.log.push(Event::MsgSent { t, id, sender: who, channel, summary: format!("runner to {:?}", to), to, order, re, dur_s: dur });
                 self.w.person_mut(who).busy = Busy::Speaking { until: t + dur };
                 let mm = self.w.person_mut(messenger);
@@ -1264,14 +1267,14 @@ impl Sim {
             Channel::Whistle => {
                 if !p_billet.is_leader() { return self.refuse(who, "no whistle") }
                 let dur = match content { Content::Code(c) => 0.5 * c as f64, _ => return self.refuse(who, "whistle carries codes only") };
-                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                let msg = Message { id, sequence, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.models.comms.emit(&self.w, msg);
                 self.speaking[who.0 as usize] = Some((id, t + dur, channel));
                 self.stats.msgs_sent += 1;
             }
             Channel::Voice { shout } => {
                 let dur = words / if shout { 2.0 } else { 2.5 };
-                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                let msg = Message { id, sequence, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.models.comms.emit(&self.w, msg);
                 // A drill command shouted ("Enemy front!", "Get down!") takes the voice, not the
                 // hands or the eyes: he aims and fires while he shouts it. Talking (an order, a
@@ -1288,7 +1291,7 @@ impl Sim {
             }
             Channel::HandSignal => {
                 if arms < 0.3 { return self.refuse(who, "cannot signal") }
-                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: 1.5 };
+                let msg = Message { id, sequence, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: 1.5 };
                 self.models.comms.emit(&self.w, msg);
                 self.stats.msgs_sent += 1;
             }
@@ -1299,7 +1302,7 @@ impl Sim {
                 let has = self.w.person(who).kit.radio == Some(net) || (aboard && net == rb_core::c2::Net::Tank);
                 if !has { return self.refuse(who, "no set on that net") }
                 let dur = rb_comms::expected_duration(&content, channel);
-                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                let msg = Message { id, sequence, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.models.comms.emit(&self.w, msg);
                 let pm = self.w.person_mut(who);
                 if matches!(pm.busy, Busy::Free) { pm.busy = Busy::Speaking { until: t + dur }; }
@@ -1314,7 +1317,7 @@ impl Sim {
                 if pl.pos.dist(p_pos) > reach { return self.refuse(who, "not at the vehicle") }
                 if phone && !self.w.phones.contains(&platform) { return self.refuse(who, "no telephone on it") }
                 let dur = rb_comms::expected_duration(&content, channel);
-                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                let msg = Message { id, sequence, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.models.comms.emit(&self.w, msg);
                 let pm = self.w.person_mut(who);
                 if matches!(pm.busy, Busy::Free) { pm.busy = Busy::Speaking { until: t + dur }; }
@@ -1328,18 +1331,21 @@ impl Sim {
                 if !p_billet.is_leader() { return self.refuse(who, "no signal pistol") }
                 if !matches!(content, Content::Code(_)) { return self.refuse(who, "a flare carries codes only") }
                 let dur = rb_comms::expected_duration(&content, channel);
-                let msg = Message { id, sender: who, sender_side: p_side, channel, to: Addressee::All, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                let msg = Message { id, sequence, sender: who, sender_side: p_side, channel, to: Addressee::All, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.models.comms.emit(&self.w, msg);
                 self.speaking[who.0 as usize] = Some((id, t + dur, channel));
                 self.stats.msgs_sent += 1;
             }
             Channel::Indicate => {
                 let dur = rb_comms::expected_duration(&content, channel);
-                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                let msg = Message { id, sequence, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.models.comms.emit(&self.w, msg);
                 self.stats.msgs_sent += 1;
             }
         }
+        // Every refusal above returns before consuming either counter.
+        self.w.next_msg += 1;
+        self.sent[who.0 as usize] += 1;
     }
 
     /// Break off the utterance in progress: comms resolves the part said so far for every
@@ -1550,7 +1556,7 @@ impl Sim {
             }
             if self.w.persons[i].pos.dist(self.w.person(target).pos) <= 3.0 && matches!(self.w.persons[i].busy, Busy::Free) {
                 // Verbal relay of a long order may lose detail (grade D: ~10% for a full order).
-                let mut r = self.rng(&[tag::COMMS, msg.id.0, 0xBEEF]);
+                let mut r = self.rng(&[tag::COMMS, msg.sender.0 as u64, msg.sequence, target.0 as u64, 0xBEEF]);
                 let partial = matches!(msg.content, Content::Order(_)) && r.chance(0.1);
                 let quality = if partial { Reception::Partial } else { Reception::Clear };
                 let rec = Received { msg: msg.clone(), at: t, quality, understood: msg.content.clone() };
@@ -1835,15 +1841,25 @@ fn act_phase(a: &Act) -> u8 {
     }
 }
 
-/// At scenario start every man knows where the members of his platoon are (they formed up together).
+/// A shared briefing is a snapshot. A person waiting off the map neither contributes
+/// to it nor receives it. Later arrivals learn from their own observations.
 fn seed_friend_marks(w: &mut World) {
     use rb_core::belief::{FriendMark, FriendStatus};
-    let top = |w: &World, mut u: UnitId| { while let Some(p) = w.unit(u).parent { u = p; } u };
-    let marks: Vec<(UnitId, FriendMark)> = w.persons.iter().map(|p| (top(w, p.unit), FriendMark { who: p.id, pos: p.pos, at: w.t, status: rb_core::belief::FriendStatus::Ok })).collect();
-    let _ = FriendStatus::Ok;
-    for i in 0..w.persons.len() {
-        let mine = top(w, w.persons[i].unit);
-        let me = w.persons[i].id;
-        w.persons[i].belief.friends = marks.iter().filter(|(u, m)| *u == mine && m.who != me).map(|(_, m)| m.clone()).collect();
+    use rb_core::world::InitialPositions;
+    if w.initial_positions == InitialPositions::None { return }
+    // Group once, in roster order. Work is proportional to the entries actually shared.
+    let mut groups = vec![Vec::new(); w.units.len()];
+    for p in &w.persons {
+        if w.arrivals.held(p.id.0 as usize) { continue }
+        let mut u = p.unit;
+        if w.initial_positions == InitialPositions::Organization {
+            while let Some(parent) = w.unit(u).parent { u = parent; }
+        }
+        groups[u.0 as usize].push(FriendMark { who: p.id, pos: p.pos, at: w.t, status: FriendStatus::Ok });
+    }
+    for group in groups {
+        for me in &group {
+            w.person_mut(me.who).belief.friends = group.iter().filter(|m| m.who != me.who).cloned().collect();
+        }
     }
 }

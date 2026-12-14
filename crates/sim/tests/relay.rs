@@ -298,3 +298,31 @@ fn interrupted_order_is_truncated() {
     let s = seen.lock().unwrap();
     assert!(s.iter().any(|x| (x.0 - 1.0).abs() < 1e-6 && x.2.is_some_and(|u| (u - 7.5).abs() < 1e-6)));
 }
+
+#[test]
+fn a_refusal_consumes_no_id_and_another_sender_only_moves_the_log_id() {
+    use rb_core::c2::Message;
+    use rb_core::ports::{CommsModel, Delivery};
+    struct Record(Arc<Mutex<Vec<Message>>>);
+    impl CommsModel for Record {
+        fn emit(&mut self, _: &rb_core::World, m: Message) { self.0.lock().unwrap().push(m); }
+        fn step(&mut self, _: &mut rb_core::World, _: f64) -> Vec<Delivery> { vec![] }
+    }
+    let run = |extra: Vec<Act>| {
+        let sc = scenario::find("relay2").unwrap();
+        let w = (sc.build)(&Default::default(), &(sc.terrain)());
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut models = rb_sim::default_models();
+        models.comms = Box::new(Record(log.clone()));
+        let say = || Act::Say { channel: Channel::HandSignal, to: Addressee::Person(PersonId(2)), content: Content::Command(Command::Halt) };
+        let mut sim = Sim::new(w, models, vec![script(extra).0, script(vec![say(), say()]).0, script(vec![]).0]);
+        sim.policy.enabled = false;
+        sim.step();
+        let messages = log.lock().unwrap();
+        messages.iter().filter(|m| m.sender == PersonId(1)).map(|m| (m.id.0, m.sequence)).collect::<Vec<_>>()
+    };
+    let extra = |content| vec![Act::Say { channel: Channel::Whistle, to: Addressee::All, content }];
+    assert_eq!(run(vec![]), [(1, 0), (2, 1)]);
+    assert_eq!(run(extra(Content::Command(Command::Halt))), [(1, 0), (2, 1)]);
+    assert_eq!(run(extra(Content::Code(1))), [(2, 0), (3, 1)]);
+}

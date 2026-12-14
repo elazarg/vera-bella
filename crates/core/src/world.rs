@@ -272,6 +272,16 @@ impl Light {
     pub fn flare_burning(&self, t: Time) -> bool { self.flares.iter().any(|f| t >= f.from && t < f.until) }
 }
 
+/// Scope of the shared position briefing at the start of a scenario.
+/// This controls initial memories only. It grants no continuing access to positions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum InitialPositions {
+    #[default]
+    Organization,
+    Unit,
+    None,
+}
+
 #[derive(Clone, Debug)]
 pub struct World {
     pub t: Time,
@@ -287,6 +297,7 @@ pub struct World {
     pub noise: NoiseField,
     pub log: EventLog,
     pub next_msg: u64,
+    pub initial_positions: InitialPositions,
     /// Wind at 2 m height, m/s, direction it blows toward.
     pub wind: V2,
     pub smoke: Vec<SmokeCloud>,

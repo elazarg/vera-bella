@@ -107,7 +107,7 @@ mod tests {
         p
     }
     fn said(shout: bool, side: u8) -> Received {
-        let msg = Message { id: rb_core::MsgId(1), sender: PersonId(1), sender_side: Side(side), channel: Channel::Voice { shout }, to: Addressee::All, content: Content::Command(Command::GetDown), emitted_at: 0.0, origin: V2::new(5.0, 0.0), duration_s: 1.0 };
+        let msg = Message { sequence: 0, id: rb_core::MsgId(1), sender: PersonId(1), sender_side: Side(side), channel: Channel::Voice { shout }, to: Addressee::All, content: Content::Command(Command::GetDown), emitted_at: 0.0, origin: V2::new(5.0, 0.0), duration_s: 1.0 };
         Received { understood: msg.content.clone(), msg, at: 0.0, quality: Reception::Clear }
     }
     fn shot() -> Percept { Percept::HeardShot { bearing: 0.0, bearing_err: 0.1, range_est_m: 300.0, class: None, key: None, foe: None } }

@@ -66,7 +66,7 @@ fn clear_and_garbled_receipts_of_one_reply_differ() {
         for _ in 0..40 {
             let content = Content::Report(Report::Ack(MsgId(13)));
             let s = sim.w.person(a);
-            let m = Message { id: MsgId(id), sender: a, sender_side: s.side, channel: Channel::Voice { shout: true }, to: Addressee::Person(b), content, emitted_at: sim.w.t, origin, duration_s: 0.0 };
+            let m = Message { id: MsgId(id), sequence: id, sender: a, sender_side: s.side, channel: Channel::Voice { shout: true }, to: Addressee::Person(b), content, emitted_at: sim.w.t, origin, duration_s: 0.0 };
             id += 1;
             sim.models.comms.emit(&sim.w, m);
             sim.w.t += 10.0;

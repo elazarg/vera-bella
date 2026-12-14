@@ -38,7 +38,7 @@ pub fn world(persons: Vec<Person>, units: Vec<Unit>, seed: u64) -> World {
         t: 0.0, tick: 0, dt: 0.1, seed, terrain: Terrain::flat(3000.0, 3000.0, 10.0), catalogue: Catalogue::default(),
         sides: vec![SideInfo { name: "Blue".into() }, SideInfo { name: "Red".into() }],
         persons, units, noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 5.0 }, log: EventLog::default(),
-        next_msg: 0, wind: V2::ZERO, smoke: vec![], thrown: vec![], blank_fire: false, fires: vec![], light: Default::default(), weather: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![], eng: Default::default(), arrivals: Default::default(),
+        initial_positions: Default::default(), next_msg: 0, wind: V2::ZERO, smoke: vec![], thrown: vec![], blank_fire: false, fires: vec![], light: Default::default(), weather: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![], eng: Default::default(), arrivals: Default::default(),
     }
 }
 
@@ -52,7 +52,7 @@ pub fn pair(d: f64, seed: u64) -> World {
 
 pub fn msg(w: &World, id: u64, sender: u32, channel: Channel, to: Addressee, content: Content) -> Message {
     let s = w.person(PersonId(sender));
-    Message { id: MsgId(id), sender: s.id, sender_side: s.side, channel, to, content, emitted_at: w.t, origin: s.pos, duration_s: 0.0 }
+    Message { id: MsgId(id), sequence: id, sender: s.id, sender_side: s.side, channel, to, content, emitted_at: w.t, origin: s.pos, duration_s: 0.0 }
 }
 
 /// A firefight around `centre`: the listener's own squad firing from 15-40 m and an enemy

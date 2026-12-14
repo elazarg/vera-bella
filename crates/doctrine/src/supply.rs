@@ -236,7 +236,7 @@ impl Supply {
             if let Content::Report(Report::Ammo { .. }) = r.understood {
                 let s = r.msg.sender;
                 if r.msg.sender_side != me.side || s == me.id { continue }
-                let at = sit.friend_pos(obs, s).unwrap_or(r.msg.origin);
+                let Some(at) = sit.friend_pos(obs, s) else { continue };
                 if at.dist(me.pos) > d.carrier_reach_m { continue }
                 match self.calls.iter_mut().find(|c| c.0 == s) { Some(c) => { c.1 = at; c.2 = t; } None => self.calls.push((s, at, t)) }
             }

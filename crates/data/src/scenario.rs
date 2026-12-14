@@ -14,7 +14,7 @@ use rb_core::c2::{Command, Task};
 use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::{Pace, Posture, Readiness};
 use rb_core::terrain::{Excavation, Going, HedgeWood, Loophole, Material, Obstacle, Openings, Roof, RoofKind, Wall, Way};
-use rb_core::world::SmokeKind;
+use rb_core::world::{InitialPositions, SmokeKind};
 use rb_core::V2;
 use std::cell::RefCell;
 use std::f64::consts::{FRAC_PI_2, PI};
@@ -32,6 +32,7 @@ pub struct ScenarioDef {
     pub order: u32,
     /// `status = "ready"` (default) or `"wip"`.
     pub ready: bool,
+    pub initial_positions: InitialPositions,
     pub title: &'static str,
     pub subtitle: &'static str,
     /// One of `SECTIONS`.
@@ -1757,7 +1758,7 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], cues: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue"], ctx);
+    c.only(t, &["name", "order", "status", "initial_positions", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue"], ctx);
     // The gallery reads this copy from the source table.
     let _ = c.ok(opt_str(t, "look_for", ctx));
     let r = parse_in(&mut c, path, t);
@@ -1788,6 +1789,12 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     }
     let map = map(c, mt)?;
     let section = c.ok(read::string(t, "section", ctx).and_then(|s| SECTIONS.iter().find(|x| **x == s).copied().ok_or_else(|| Error(format!("section {s:?}: one of {}", SECTIONS.join(", "))))));
+    let initial_positions = c.ok(match opt_str(t, "initial_positions", ctx)?.unwrap_or("organization") {
+        "organization" => Ok(InitialPositions::Organization),
+        "unit" => Ok(InitialPositions::Unit),
+        "none" => Ok(InitialPositions::None),
+        s => err(format!("initial_positions {s:?}: expected organization, unit or none")),
+    }).unwrap_or_default();
     let ready = c.ok(match opt_str(t, "status", ctx)?.unwrap_or("ready") { "ready" => Ok(true), "wip" => Ok(false), s => err(format!("status {s:?}: ready or wip")) }).unwrap_or(true);
     let (mut gl, mut gh, mut gs) = (None, None, None);
     if let Some(g) = t.get("gallery") {
@@ -1886,7 +1893,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         Some(CasualtyTransfer { bearer, assistant, litter_kg, patient, pickup_at_s })
     } else { None };
     Ok(ScenarioDef {
-        path, name, order, ready, title,
+        path, name, order, ready, initial_positions, title,
         subtitle: c.ok(opt_str(t, "subtitle", ctx)).flatten().unwrap_or(""),
         section,
         group: c.ok(opt_str(t, "group", ctx)).flatten().unwrap_or(""),
@@ -1965,6 +1972,17 @@ objective = [50, 300]
         let src = format!("order = 1\ntitle = \"t\"\nsummary = \"s\"\nsection = \"drill\"\n{body}\n[[force]]\nunit = \"us_platoon\"\nlayout = \"squad_file\"\nat = [50, 150]\nfacing = \"north\"\n[outcome]\nkind = \"exercise\"\nattacker = \"us\"\nobjective = [50, 190]\n");
         let t: &'static Table = Box::leak(Box::new(crate::toml::parse(&src).unwrap()));
         parse(pack, "scenarios/x.toml", t).map_err(|e| e.0)
+    }
+
+    #[test]
+    fn starting_position_briefing() {
+        let map = "[map]\nsize_m = [200, 200]\ncell_m = 4\n";
+        assert_eq!(parse_src(map).unwrap().initial_positions, InitialPositions::Organization);
+        for (name, mode) in [("unit", InitialPositions::Unit), ("none", InitialPositions::None)] {
+            let def = parse_src(&format!("initial_positions = \"{name}\"\n{map}")).unwrap();
+            assert_eq!(def.initial_positions, mode);
+        }
+        assert!(parse_src(&format!("initial_positions = \"everyone\"\n{map}")).unwrap_err().contains("initial_positions"));
     }
 
     #[test]

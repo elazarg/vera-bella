@@ -59,8 +59,8 @@
 //!
 //! # Randomness
 //!
-//! Every draw comes from `Rng::stream(w.seed, &[tag::COMMS, msg.id, receiver])`, so outcomes do
-//! not depend on iteration order and are reproducible.
+//! Each listener draws from a stream keyed by seed, sender, sender's transmission
+//! sequence and listener. Global log numbering and listener iteration order are irrelevant.
 use rb_core::c2::{Addressee, Channel, Command, Content, Message, Order, Received, Reception, Report, Task, Trigger};
 use rb_core::events::Event;
 use rb_core::geom::angle_diff;
@@ -586,7 +586,7 @@ fn resolve(w: &mut World, msg: Message, eavesdrop: bool, said: f64, out: &mut Ve
     }
     let mut results = Vec::with_capacity(rx.len() + over.len());
     for (&r, addressed) in rx.iter().map(|r| (r, true)).chain(over.iter().map(|r| (r, false))) {
-        let mut rng = Rng::stream(w.seed, &[tag::COMMS, msg.id.0, r.0 as u64]);
+        let mut rng = Rng::stream(w.seed, &[tag::COMMS, msg.sender.0 as u64, msg.sequence, r.0 as u64]);
         let o = receive(w, &msg, r, &mut rng);
         results.push((r, addressed, truncate(o, &msg, said, &mut rng)));
     }

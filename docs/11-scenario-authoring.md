@@ -205,6 +205,14 @@ runs `rb check-pack` on every pack you touched.
 
 ## 2. Template
 
+The optional top-level `initial_positions` sets the scope of the initial position briefing.
+The default `"organization"` gives each person the starting positions of everyone else
+under the same organizational root. Use `"unit"` to limit the briefing to direct members of
+that person's unit, or `"none"` when there was no shared briefing. People waiting for an
+arrival cue neither give nor receive these positions. Later arrivals learn through normal
+observations. The briefing leaves the roster, roles and starting orders alone. It gives
+each person a memory at the starting time, with no automatic updates.
+
 Each file holds one scenario and its keys sit at the top level. Every table is checked for
 unknown keys. Lengths are in metres, times in seconds, points are `[x, y]` with +y as north,
 and every point must lie on the map.
@@ -214,6 +222,7 @@ and every point must lie on the map.
 # name = "my-fight"          # default: the file name
 order = 75                   # place in every list (any free number)
 status = "wip"               # "wip": only by name until it is finished; default "ready"
+initial_positions = "unit"   # organization (default) | unit | none
 title = "Attack on a farm"
 subtitle = "Normandy · June 1944"
 section = "battle"           # history | battle | drill | cqb | other

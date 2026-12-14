@@ -1,7 +1,7 @@
 //! The control contract (framework section 6): controllers see an Observation and return Acts.
 use crate::belief::{Belief, ContactKey};
 use crate::body::{Capacities, Consciousness};
-use crate::c2::{Addressee, Channel, Content, Received, SignalPlan};
+use crate::c2::{Addressee, Channel, Content, Receipt, SignalPlan};
 use crate::data::WeaponClass;
 use crate::org::{Billet, Echelon, Formation};
 use crate::person::{Busy, NerveState, Pace, Posture};
@@ -127,7 +127,8 @@ pub struct Observation<'a> {
     pub t: Time,
     pub me: &'a SelfView,
     pub percepts: &'a [crate::ports::Percept],
-    pub inbox: &'a [Received],
+    /// Only what this person understood since the previous decision.
+    pub inbox: &'a [Receipt],
     pub belief: &'a Belief,
     pub billet: &'a BilletView,
     /// Map knowledge. M1: everyone has the map.

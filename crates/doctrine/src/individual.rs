@@ -260,7 +260,6 @@ pub(crate) struct Tgt {
 pub(crate) struct InReport {
     pub from: PersonId,
     pub report: Report,
-    pub origin: V2,
 }
 
 /// This person's reading of the situation this step, derived from the observation only.
@@ -449,9 +448,8 @@ pub struct Individual {
     /// must come up to for the current shot if lying down masks it (see `line_of_fire`).
     fire_mask: Option<(V2, V2, Time, Option<Posture>)>,
     fire_up: Option<Posture>,
-    /// Orders addressed to me personally still to be acknowledged: (message, sender, where he
-    /// spoke from, heard well enough to act on, when heard).
-    acks: VecDeque<(MsgId, PersonId, V2, bool, Time)>,
+    /// Pending replies (message, sender, heard well enough to act on, when heard).
+    acks: VecDeque<(MsgId, PersonId, bool, Time)>,
     /// Formation last signalled by the leader (overrides the one in the order held, until a new
     /// order is adopted), and movement signals seen or heard but not yet acted on (time due).
     formation_cmd: Option<Formation>,
@@ -632,14 +630,13 @@ impl Individual {
                 return;
             }
         }
-        self.acks.retain(|a| t - a.4 <= 20.0);
+        self.acks.retain(|a| t - a.3 <= 20.0);
         if plan.say.is_some() || !can_say(obs) {
             return;
         }
-        let Some((id, sender, origin, ok, _)) = self.acks.front().copied() else { return };
-        let at = sit.friend_pos(obs, sender).unwrap_or(origin);
+        let Some((id, sender, ok, _)) = self.acks.pop_front() else { return };
+        let Some(at) = sit.friend_pos(obs, sender) else { return };
         let reach = (sit.reach.0, sit.cmd_reach.max(sit.reach.1));
-        self.acks.pop_front();
         if let Some(ch) = voice_for(obs.me.pos.dist(at), reach) {
             let r = if ok { Report::Ack(id) } else { Report::SayAgain(id) };
             plan.say(Act::Say { channel: ch, to: Addressee::Person(sender), content: Content::Report(r) });
@@ -702,7 +699,7 @@ impl Individual {
                     // from a man of my own unit, or one close by (a warning shouted to those
                     // round him; 30 m grade D). A shout from another team 200 m off, half
                     // heard, no longer pins a base of fire at its guns.
-                    let nearby = bv.unit_members.contains(&m.sender) || m.origin.dist(me.pos) <= 30.0;
+                    let nearby = bv.unit_members.contains(&m.sender) || b.friend(m.sender).is_some_and(|f| f.pos.dist(me.pos) <= 30.0);
                     if (chain && addressed) || (nearby && matches!(c, Command::GetDown | Command::Enemy { .. })) {
                         cmds.push((m.sender, *c));
                     }
@@ -732,7 +729,7 @@ impl Individual {
                 // leader, and asks for it again if it was meant for him.
                 Content::Order(_) if r.quality == rb_core::c2::Reception::Garbled => {
                     if m.to == Addressee::Person(me.id) {
-                        self.acks.push_back((m.id, m.sender, m.origin, false, t));
+                        self.acks.push_back((m.id, m.sender, false, t));
                     }
                 }
                 // Overheard, not his: noted if it concerns his unit or a unit under it (the
@@ -753,10 +750,10 @@ impl Individual {
                         self.held.push(o.clone());
                     }
                     if m.to == Addressee::Person(me.id) {
-                        self.acks.push_back((m.id, m.sender, m.origin, true, t));
+                        self.acks.push_back((m.id, m.sender, true, t));
                     }
                 }
-                Content::Report(rep) => self.reports_in.push(InReport { from: m.sender, report: rep.clone(), origin: m.origin }),
+                Content::Report(rep) => self.reports_in.push(InReport { from: m.sender, report: rep.clone() }),
             }
         }
         if self.codes.len() > 32 {
@@ -2250,7 +2247,7 @@ impl Individual {
         if medic {
             for r in &self.reports_in {
                 if r.report == Report::Wounded && !cands.iter().any(|c| c.0 == r.from) {
-                    cands.push((r.from, r.origin));
+                    if let Some(at) = sit.friend_pos(obs, r.from) { cands.push((r.from, at)); }
                 }
             }
         }

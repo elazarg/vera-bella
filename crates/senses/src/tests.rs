@@ -241,7 +241,7 @@ fn heard_then_seen_merges() {
 }
 
 fn msg(sender: u32, to: Addressee, content: Content, origin: V2) -> Received {
-    let m = Message { id: MsgId(sender as u64), sender: PersonId(sender), sender_side: Side(0), channel: Channel::Voice { shout: true }, to, content: content.clone(), emitted_at: 0.0, origin, duration_s: 1.0 };
+    let m = Message { sequence: 0, id: MsgId(sender as u64), sender: PersonId(sender), sender_side: Side(0), channel: Channel::Voice { shout: true }, to, content: content.clone(), emitted_at: 0.0, origin, duration_s: 1.0 };
     Received { msg: m, at: 0.0, quality: Reception::Clear, understood: content }
 }
 

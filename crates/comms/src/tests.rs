@@ -336,3 +336,18 @@ fn masking_hears_between_shots() {
     let m = speech_masking_db(&w.noise, LISTENER, 1.0);
     assert!(m > 50.0 && m < imp - 40.0, "masking {m:.1}, impulsive Leq {imp:.1}");
 }
+
+#[test]
+fn renumbering_the_log_does_not_change_reception() {
+    let sample = |id, sequence| {
+        (0..64).map(|seed| {
+            let mut w = pair(110.0, seed);
+            let mut m = msg(&w, id, 0, shout(), Addressee::Person(PersonId(1)), Content::Command(Command::Halt));
+            m.sequence = sequence;
+            run(&mut FieldComms::new(), &mut w, m).into_iter()
+                .map(|d| (d.received.quality, d.received.understood)).collect::<Vec<_>>()
+        }).collect::<Vec<_>>()
+    };
+    assert_eq!(sample(1, 0), sample(49, 0));
+    assert_ne!(sample(1, 0), sample(1, 1));
+}

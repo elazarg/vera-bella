@@ -137,3 +137,76 @@ fn a_remote_succession_reaches_the_platoon_leader_only_by_report() {
     assert!(b.recs[told].t > succ);
     assert!(a.recs.iter().all(|r| r.far_leader == Some(far_sl) && r.command_in.is_none()));
 }
+
+fn relay_world() -> rb_core::World {
+    let sc = rb_sim::scenario::find("relay2").unwrap();
+    (sc.build)(&Default::default(), &(sc.terrain)())
+}
+
+#[test]
+fn different_originals_with_the_same_receipt_leave_the_same_decision() {
+    use rb_core::c2::{Addressee, Channel, Message, Received, Reception};
+    use rb_core::ports::{CommsModel, Delivery};
+    struct OneDelivery(Option<Delivery>);
+    impl CommsModel for OneDelivery {
+        fn emit(&mut self, _: &rb_core::World, _: Message) {}
+        fn step(&mut self, _: &mut rb_core::World, _: f64) -> Vec<Delivery> {
+            self.0.take().into_iter().collect()
+        }
+    }
+    let observe = |code, origin| {
+        let w = relay_world();
+        let receiver = PersonId(1);
+        let msg = Message {
+            id: rb_core::MsgId(99), sequence: 0, sender: PersonId(0), sender_side: Side(0),
+            channel: Channel::Whistle, to: Addressee::Person(receiver),
+            content: Content::Code(code), emitted_at: -1.0, origin, duration_s: 1.0,
+        };
+        let received = Received { msg, at: 0.0, quality: Reception::Garbled, understood: Content::Code(2) };
+        let mut models = rb_sim::default_models();
+        models.comms = Box::new(OneDelivery(Some(Delivery { receiver, received })));
+        let mut ctrls = rb_sim::default_controllers(&w);
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let inner = ctrls.remove(1);
+        ctrls.insert(1, Box::new(Spy { inner, far: UnitId(0), log: log.clone() }));
+        let mut sim = Sim::new(w, models, ctrls);
+        sim.policy.enabled = false;
+        sim.step();
+        let rec = log.lock().unwrap()[0].clone();
+        assert!(rec.inputs.contains("understood: Code(2)"), "{}", rec.inputs);
+        rec.full
+    };
+    assert_eq!(observe(1, V2::new(120.0, 100.0)), observe(3, V2::new(180.0, 100.0)));
+}
+
+#[test]
+fn a_briefing_has_a_scope_and_excludes_people_still_to_arrive() {
+    use rb_core::arrival::{Arrivals, Cue, CueState};
+    use rb_core::world::InitialPositions::{None as NoPositions, Organization, Unit};
+    let briefing = |scope, joined: bool, waiting: bool| {
+        let mut w = relay_world();
+        w.initial_positions = scope;
+        // Put both listeners in one team so a unit briefing has a positive
+        // case as well as someone outside the group.
+        w.units.pop();
+        w.units[0].children.retain(|&u| u == UnitId(1));
+        w.units[1].members.push(PersonId(2));
+        w.persons[2].unit = UnitId(1);
+        if !joined {
+            w.units[0].children.clear();
+            for u in &mut w.units[1..] { u.parent = None; }
+        }
+        if waiting {
+            w.arrivals.cues.push(CueState { label: "later".into(), when: vec![Cue::After(60.0)], met_at: None, seen: vec![] });
+            Arrivals::hold(&mut w, "later", 0, &[PersonId(2)], &[]);
+        }
+        let ctrls = rb_sim::default_controllers(&w);
+        let sim = Sim::new(w, rb_sim::default_models(), ctrls);
+        sim.w.persons.iter().map(|p| p.belief.friends.iter().map(|m| m.who.0).collect::<Vec<_>>()).collect::<Vec<_>>()
+    };
+    assert_eq!(briefing(Organization, true, false), [vec![1, 2], vec![0, 2], vec![0, 1]]);
+    assert_eq!(briefing(Organization, true, true), [vec![1], vec![0], vec![]]);
+    assert_eq!(briefing(Unit, true, false), [vec![], vec![2], vec![1]]);
+    assert_eq!(briefing(Unit, true, false), briefing(Unit, false, false));
+    assert!(briefing(NoPositions, true, false).iter().all(Vec::is_empty));
+}

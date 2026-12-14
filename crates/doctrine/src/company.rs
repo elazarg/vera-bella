@@ -535,8 +535,12 @@ impl Commander {
                 continue;
             }
             let Some(k) = self.subs.iter().position(|s| Self::leader_of(obs, s.unit) == Some(r.from)) else { continue };
-            // every report tells him where its sender was
-            self.subs[k].at = Some((r.origin, obs.t));
+            // Receiving a report need not refresh the sender's last known position.
+            if let Some(mark) = obs.belief.friend(r.from) {
+                if self.subs[k].at.is_none_or(|(_, t)| mark.at > t) {
+                    self.subs[k].at = Some((mark.pos, mark.at));
+                }
+            }
             match r.report {
                 Report::Casualties { wounded, killed } => self.subs[k].cas = self.subs[k].cas.max(wounded + killed),
                 Report::Pinned if self.subs[k].attacking => self.w.pinned_reports += 1,

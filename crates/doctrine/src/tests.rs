@@ -1,6 +1,6 @@
 use rb_core::belief::{Belief, Contact, ContactKey, FriendMark, FriendStatus};
 use rb_core::body::{Capacities, Consciousness};
-use rb_core::c2::{Addressee, Channel, Command, Content, Message, Order, Reception, Received, SignalPlan, Task, Trigger};
+use rb_core::c2::{Addressee, Channel, Command, Content, MessageHeader, Order, Reception, Receipt, SignalPlan, Task, Trigger};
 use rb_core::control::{Act, AimPoint, BilletView, Controller, Observation, SelfView};
 use rb_core::data::WeaponClass;
 use rb_core::org::{Billet, Echelon, Formation};
@@ -152,19 +152,16 @@ fn order(id: u64, to: u32, task: Task, trigger: Trigger) -> Order {
     Order { id, issuer: PersonId(1), to: UnitId(to), task, trigger, fire_at_will: true, issued_at: 0.0 }
 }
 
-fn heard(id: u64, sender: u32, t: f64, content: Content) -> Received {
-    let msg = Message {
+fn heard(id: u64, sender: u32, t: f64, content: Content) -> Receipt {
+    let msg = MessageHeader {
         id: MsgId(id),
         sender: PersonId(sender),
         sender_side: Side(0),
         channel: Channel::Voice { shout: true },
         to: Addressee::Unit(UnitId(1)),
-        content: content.clone(),
         emitted_at: t - 1.0,
-        origin: V2::ZERO,
-        duration_s: 1.0,
     };
-    Received { msg, at: t, quality: Reception::Clear, understood: content }
+    Receipt { msg, at: t, quality: Reception::Clear, understood: content }
 }
 
 struct Fx {
@@ -174,7 +171,7 @@ struct Fx {
 impl Fx {
     fn new() -> Fx { Fx { map: Terrain::flat(1000.0, 1000.0, 2.0), wind: V2::new(3.0, 0.0) } }
     #[allow(clippy::too_many_arguments)]
-    fn step(&self, c: &mut dyn Controller, t: f64, me: &SelfView, percepts: &[Percept], inbox: &[Received], belief: &Belief, billet: &BilletView) -> Vec<Act> {
+    fn step(&self, c: &mut dyn Controller, t: f64, me: &SelfView, percepts: &[Percept], inbox: &[Receipt], belief: &Belief, billet: &BilletView) -> Vec<Act> {
         let obs = Observation { t, me, percepts, inbox, belief, billet, map: &self.map, seed: 1, wind: self.wind, vehicle: None };
         c.step(&obs)
     }
@@ -260,7 +257,7 @@ fn pinned_rifleman_does_not_advance() {
     let inbox = [heard(1, 10, 20.0, Content::Command(Command::Advance)), heard(2, 10, 20.0, Content::Command(Command::FollowMe))];
     for i in 0..10 {
         let t = 20.0 + 0.5 * i as f64;
-        let ib: &[Received] = if i == 0 { &inbox } else { &[] };
+        let ib: &[Receipt] = if i == 0 { &inbox } else { &[] };
         let acts = fx.step(c.as_mut(), t, &me, &[], ib, &belief, &billet);
         assert!(moves(&acts).is_empty(), "pinned man moved: {acts:?}");
         assert!(!acts.iter().any(|a| matches!(a, Act::Aim(_))), "pinned man should not aim: {acts:?}");
@@ -283,7 +280,7 @@ fn steady_rifleman_bounds_on_advance_and_shaken_one_does_not() {
         let mut all = vec![];
         for i in 0..20 {
             let t = 20.0 + 0.5 * i as f64;
-            let ib: &[Received] = if i == 0 { &inbox } else { &[] };
+            let ib: &[Receipt] = if i == 0 { &inbox } else { &[] };
             all.extend(fx.step(c.as_mut(), t, &me, &[], ib, &belief, &billet));
         }
         all

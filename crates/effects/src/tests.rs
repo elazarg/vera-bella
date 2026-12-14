@@ -76,7 +76,7 @@ pub fn test_world() -> World {
         units: vec![],
         noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 },
         log: EventLog::default(),
-        next_msg: 0,
+        initial_positions: Default::default(), next_msg: 0,
         wind: V2::ZERO,
         smoke: vec![],
         thrown: vec![],

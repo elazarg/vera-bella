@@ -413,6 +413,7 @@ fn give_sub(w: &mut World, u: UnitId, s: &SubunitDef) {
 pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let era = pack::current();
     let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
+    w.initial_positions = def.initial_positions;
     w.sides = era.sides.iter().map(|a| SideInfo { name: a.name.into() }).collect();
     if let Some(v) = def.wind { w.wind = v; }
     w.blank_fire = def.blank_fire;
