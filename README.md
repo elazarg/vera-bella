@@ -1,6 +1,6 @@
-# Real Bellum
+# Vera Bella
 
-Real Bellum is a deterministic historical combat simulator with a browser replay viewer.
+Vera Bella is a deterministic historical combat simulator with a browser replay viewer.
 People have bodies, skills, equipment, and beliefs. Crews are made of those same people.
 Orders travel through a chain of command and can arrive late, be misunderstood, or go unheard.
 
@@ -12,7 +12,17 @@ player client is planned. See the [framework](docs/01-framework.md) and
 
 ## Run and watch a scenario
 
-From the repository root, on a shared checkout, use the queue to build and run the CLI.
+With Rust installed via rustup and Python 3 available, clone the repository and build the `rb` command.
+
+```sh
+cd vera-bella
+cargo build --release
+mkdir -p out
+target/release/rb replay --scenario hedgerow --seed 1 --limit 120 --out "$PWD/out/hedgerow.json"
+python3 -m http.server -d render 8000
+```
+
+On a shared checkout, use the queue to build and run the CLI.
 
 ```sh
 tools/rbq run -- run --scenario hedgerow --seed 1 --limit 120 --log
@@ -26,8 +36,8 @@ Open [the local viewer](http://localhost:8000/) and drop `out/hedgerow.json` ont
 The [live viewer guide](render/LIVE.md) covers running three experimental sectors
 directly in a browser with WebAssembly and optional restart checkpoints.
 
-For a standalone checkout, `cargo build --release` builds `target/release/rb`. The arguments
-after `tools/rbq run --` are the arguments to pass directly to that binary.
+For any queue example below, pass the arguments after `tools/rbq run --` directly to
+`target/release/rb` on a standalone checkout.
 
 ## Era packs
 

@@ -388,8 +388,7 @@ Disk: `target/release` 40 MB, `target/fast` 110 MB, `~/.cache/rb-ref` under 0.1 
 
 ## 10. Publishing the viewer
 
-The viewer the user watches is the published artifact "Real Bellum — battle view (2.5D)", a
-snapshot of `render/` and the gallery. It does not follow the working tree. After a gallery
+The published Vera Bella viewer is a snapshot of `render/` and the gallery. It does not follow the working tree. After a gallery
 refresh, or a change under `render/` that should be seen, republish it:
 
 1. `tools/viewer-stage` writes the gallery payloads and manifest to `~/.cache/rb-viewer-stage`

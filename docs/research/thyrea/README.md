@@ -1,6 +1,6 @@
 # Thyrea | First replay
 
-[Open the private replay](https://real-bellum-thyrea.eloquentfolio8.chatgpt.site) · [Frozen choices](protocol.md) · [Run identity and totals](results.json)
+[Reproduce the replay](#rebuild-the-viewer-from-the-saved-replay) · [Frozen choices](protocol.md) · [Run identity and totals](results.json)
 
 The featured simulation was queue job 6090 on one core, seed 1, at revision `90b9926ba68c`. The input pack hash in the replay matches the pack check at freeze. The browser shows the entire one-second series, from 00:01 to the 04:00 cutoff. First contact opens at 00:59. This is both the first sampled pair within two metres and the timestamp of the first recorded hit. Slow replay moves the camera closer and starts at 01:31. These are viewing choices made after the run.
 

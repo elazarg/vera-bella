@@ -1,6 +1,6 @@
 # Gumbinnen, 20 August 1914
 
-[Private replay](https://real-bellum-gumbinnen.eloquentfolio8.chatgpt.site) · [Results](results.json) · [Individual protocol](individual-protocol.md) · [Joint timing and memory control](timing.md)
+[Reproduce the replay](#reproduction) · [Results](results.json) · [Individual protocol](individual-protocol.md) · [Joint timing and memory control](timing.md)
 
 **Do people begin pauses together when they can see and hear one another?** In this model the answer depends on the information available. With neighbour observation alone, counting starts in a five-minute interval gives the opposite conclusion depending on when people can observe earlier changes. Counting only decisions in the same minute produces a different answer again. [See the clock comparison](#do-the-results-depend-on-a-shared-clock).
 

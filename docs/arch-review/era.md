@@ -1,4 +1,4 @@
-# Era and data generality review: real-bellum @ fd5c32c (read-only)
+# Era and data generality review: vera-bella @ fd5c32c (read-only)
 
 Scope: README, docs/01, docs/06 (steps 0–6 done, 7–12 open), docs/07 §10, and the code in core, data, sim (pack, scenario, maida, raid1916, kernel, stats, linefight), doctrine, harness (validate, gallery, main), render/viewer.
 Key: **Eff** is S (≤1 day), M (2–5 days) or L (≥1 week). **BI** = can be done keeping 1944 results bit-identical.

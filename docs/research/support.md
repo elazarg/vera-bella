@@ -1,6 +1,6 @@
 # A two-bearer patient transfer
 
-[Open the team transfer in the Ground Replay Viewer](https://real-bellum-ground-preview.eloquentfolio8.chatgpt.site/?replay=gallery/team-transfer.json) · [Walking at 12.2 s](https://real-bellum-ground-preview.eloquentfolio8.chatgpt.site/?replay=gallery/team-transfer.json&t=12.2) · [Setdown at 30 s](https://real-bellum-ground-preview.eloquentfolio8.chatgpt.site/?replay=gallery/team-transfer.json&t=30)
+Open the [team transfer replay](team-transfer.json) in the [local viewer](../../README.md#run-and-watch-a-scenario). Inspect the walk at 12.2 s and setdown at 30 s.
 
 ![Two bearers supporting one patient on the practice litter](team-transfer.png)
 

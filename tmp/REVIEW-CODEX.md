@@ -1,4 +1,4 @@
-# Real Bellum code review
+# Vera Bella code review
 
 Static review of the working tree at `1a01f68`. I read the Rust source, tests, renderer, design notes, and existing local gallery replays. I did not build the project or run scenarios or tests.
 

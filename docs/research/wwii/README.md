@@ -1,6 +1,6 @@
 # WWII field studies | From one passenger to a whole group
 
-[Open the private viewer](https://real-bellum-wwii.eloquentfolio8.chatgpt.site) · [First protocol](protocol.md) · [Paired results](results.json) · [Additional seed protocol](dependence-protocol.md) · [Prediction scores](dependence.json)
+[Reproduce the replay](#reproduce) · [First protocol](protocol.md) · [Paired results](results.json) · [Additional seed protocol](dependence-protocol.md) · [Prediction scores](dependence.json)
 
 Three featured replays from 256 simulated six-hour shifts and 14 ground runs. In Dunkirk, pause at **End** and change boarding while keeping individual readiness. In the ground tabs, **First change** and **Peak** skip to recorded events. Each chapter retains the entire first run. No seed was chosen by its result.
 

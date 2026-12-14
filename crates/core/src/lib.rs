@@ -1,4 +1,4 @@
-//! Real Bellum core: shared records, ports (subsystem interfaces) and the control contract.
+//! Vera Bella core: shared records, ports (subsystem interfaces) and the control contract.
 //!
 //! Design rules (see docs/01-framework.md):
 //! - P1 every stored quantity is physical, with a unit in its name or doc comment.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/viewer-stage [--out DIR] [--max-mb 30] [--batch-mb 60] [--gzip-level 6]: stage the viewer and the current
-gallery for publishing as the "Real Bellum — battle view" artifact (docs/08-dev-loop.md §9).
+gallery for publishing as the "Vera Bella — battle view" artifact (docs/08-dev-loop.md §9).
 
 Copies the viewer (render/index.html, css/, js/, catalogue/, textures/*.png) and the gallery
 (render/gallery/index.json and the replays and films it lists; for an entry simulated in the page,

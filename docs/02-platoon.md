@@ -1,4 +1,4 @@
-# Real Bellum: platoon against platoon (M1)
+# Vera Bella: platoon against platoon (M1)
 
 Draft 0.1 · 2026-12-07 · builds on `01-framework.md`
 

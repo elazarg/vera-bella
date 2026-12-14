@@ -1,4 +1,4 @@
-# Real Bellum: simulation and control framework
+# Vera Bella: simulation and control framework
 
 Draft 0.3 · 2026-12-07 (adds P8, P9, section 13a, calibration method in 14)
 

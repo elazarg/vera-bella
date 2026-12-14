@@ -1,4 +1,4 @@
-# Scale review: real-bellum, both directions (read-only, tree fd5c32c)
+# Scale review: vera-bella, both directions (read-only, tree fd5c32c)
 
 ## 0. Measured today (quiet machine, load 1.5; `target/release/rb` built 14:02)
 

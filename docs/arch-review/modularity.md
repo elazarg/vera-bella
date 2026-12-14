@@ -1,4 +1,4 @@
-# Modularity and parallel-agent friction: review of real-bellum @ fd5c32c
+# Modularity and parallel-agent friction: review of vera-bella @ fd5c32c
 
 Read-only. Timings were taken on a private source copy in the scratchpad with its own target dir. Load was 0.3 at the start and 4.5 at the end, so the machine was quiet.
 

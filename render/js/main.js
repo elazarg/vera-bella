@@ -1,5 +1,5 @@
 // =====================================================================================
-// Real Bellum battle view. A pure consumer of the replay JSON written by `rb replay`
+// Vera Bella battle view. A pure consumer of the replay JSON written by `rb replay`
 // (schema documented in render/SCHEMA.md). No simulation logic lives here: everything
 // drawn is either replay data, an interpolation of it, or decoration derived from it.
 //

@@ -1,4 +1,4 @@
-# Real Bellum: sources, vignettes and validation bands
+# Vera Bella: sources, vignettes and validation bands
 
 Draft 0.1 · 2026-12-07 · supports `01-framework.md` §14 and `02-platoon.md` §4, §6
 
