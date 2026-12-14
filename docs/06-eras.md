@@ -1,6 +1,10 @@
 # 06. Eras: what is tied to 1944, three stress tests, era packs, migration
 
-Draft 0.1, 2026-12-08. Extends docs/01 (P5, §8, §9.4, §14, §19.1), docs/02, docs/04 §6.
+Migration design, 2026-12-08. Extends docs/01 (P5, §8, §9.4, §14, §19.1), docs/02,
+docs/04 §6. The inventory below records the starting point. The built-in packs now
+cover [1944](03-sources-and-vignettes.md), [1916](#the-1916-pack-and-the-raid-as-built-2026-12-08),
+[Napoleonic](07-napoleonic.md), and [1973](24-golan-1973.md). The ancient and medieval
+examples remain design stress tests.
 
 The project is not a WWII simulator. 1944 US and German infantry is the first calibration set because the data is plentiful (docs/01 §19.1). P5 says "era is data". This document checks how far the code honours P5 today, tests the framework against three other battlefields, proposes the data-pack architecture, and plans a migration in small steps that keep every current result byte-identical.
 
@@ -604,7 +608,9 @@ One process holds one pack: `pack::current()` is a process-wide `OnceLock`, and 
 - **`--child`** marks a child run. It is internal: a child never spawns children.
 - **Validation bands** are per pack: each pack's `validation.toml` names its own scenarios, and per-scenario metrics come from the harness registry (`crates/harness/src/validate/*.rs`, scope `Scenario`; for raids `prisoners_taken`, `attacker_loss_share`, `attacker_withdrew`).
 
-What a new pack still has to bring in Rust (until the steps below move it): a scenario builder (terrain, forces, orders) and, if it needs one, a new `scenario::Kind` with its end condition in rb-sim `outcome` (as `Kind::Raid`).
+The [scenario format](11-scenario-authoring.md) now handles terrain, forces, orders, and
+named end conditions in data. Some scenarios and drills still have Rust builders.
+A new mechanism may need Rust when the existing schema cannot express it.
 
 ### 3.10 Packs on a base: a pack states only its differences (design, 2026-12-11)
 
@@ -831,7 +837,8 @@ appended at the end; the readers read by key); `rb fingerprint` (see docs/27 §7
 
 `python3 -I tools/pack-lint [--eras DIR] [--rb PATH] [--json] [--top N] [--pack ID,...]` reads
 every pack resolved, as the loader sees it (`rb check-pack DIR --dump` and `--origins`, `rb
-doctrine-diff DIR --tsv` for which pack states each doctrine key), changes nothing, and lists:
+doctrine-diff DIR --tsv` for which pack states each doctrine key), changes nothing, and lists the
+findings below. The audit excludes `[look]`, which describes appearance in the viewer.
 
 - **(a) twins**: an entry of the same kind and name stated by two packs neither of which stands
   on the other, with the numbers that differ side by side (keys only one of them has are not a

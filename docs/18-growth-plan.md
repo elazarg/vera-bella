@@ -15,17 +15,29 @@ pass that we keep is restated here, because `tmp/` is scratch space.
 | **A live seat** on the message-relay scenario (docs/01 P2, P4) | Human and AI must be interchangeable. Building the seat early keeps the interfaces honest | See §3 |
 | **Claims tables** for every new case | Keeps sources independent and makes a result challengeable | See §4 |
 
-## 2. Order after Hougoumont
+## 2. Coverage after Hougoumont
 
-Following docs/12 §5, one battle per step, each needing the mechanism it adds:
+Hougoumont is implemented. The held-out wood action still misses its defender-break
+band. Field engineering has landed with drills and the Omaha Dog White scenario.
+Valley of Tears is the first 1973 slice and has a provisional outcome check. The
+indirect fire already in the simulator is scheduled by the scenario. The live seat
+is deferred for the current round.
+
+[Hougoumont results](07-napoleonic.md) · [Engineering and Omaha](20-obstacles-engineers.md) ·
+[Valley of Tears](24-golan-1973.md)
+
+The original sequence below records the remaining coverage goals and the work already
+started. Use one bounded battle to test each new mechanism (docs/12 §5).
 
 1. **Indirect fire with observers.** Mortar and artillery fire missions called through a forward
    observer over a channel, adjusted onto the target. Battle: a mortar-supported 1944 company
    attack.
 2. **Other ground.** A village or street fight; then woods and mountains.
-3. **Engineering.** Mines, wire, obstacles, breaching.
+3. **Engineering.** Mines, wire, obstacles, and breaching are implemented. The Omaha
+   results identify remaining gaps in the battle model.
 4. **Other fronts.** A Pacific night infiltration; an Eastern Front combined-arms assault.
-5. **A modern slice.** Radios at every level, night vision, body armour.
+5. **Modern coverage.** The 1973 armour slice is in progress. Wider radio coverage,
+   night vision, and body armour remain goals.
 6. **Division scale.** See §5. This depends on the performance work (docs/05) and on running
    coarse detail away from the action (P9).
 

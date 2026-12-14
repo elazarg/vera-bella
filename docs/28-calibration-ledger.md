@@ -712,9 +712,9 @@ first word of the last cell; the §1 tables of the day were behind the rows):
 |---|---:|---:|---:|---:|
 | a4a10fd, 12 Dec 00:00 (before the night's agents) | 205 | 48 | 29 | 48 + 29 |
 | 1e4a04f, 13 Dec 14:57 (the run resumed) | 240 | 50 | 31 | 50 + 31 |
-| this commit (13 Dec, after this pass) | 310 | 54 | 41 | 54 + 41 (+2 rows with no state word: N27, N29, on in classical only, queued by their own text) |
+| this commit (13 Dec, after this pass) | 313 | 54 | 41 | 54 + 41 (+2 rows with no state word: N27, N29, on in classical only, queued by their own text) |
 
-**What today's agents did to it** (since 1e4a04f): 70 rows added (8 general, 41 sourced, 11 queued, 10 suspect); state changes:
+**What today's agents did to it** (since 1e4a04f): 73 rows added (11 general, 41 sourced, 11 queued, 10 suspect); state changes:
 N27 queued -> (none); N29 queued -> (none); H1 queued -> sourced; H2 queued -> sourced; H3 queued -> sourced; H4 queued -> sourced; H14 queued -> sourced. By agent: O2 resolved five queued rows to sourced (H1-H4 the hearing switches and canopy
 light, H14 the weather keys: measured on one commit, docs/37 §9.5) and added two sourced (H15,
 H16); D4 added W11-W13 suspect (fits written with `fit_on`: the Israeli `ap_min_p`, the
@@ -728,11 +728,11 @@ queued by the rule of §2, on in one pack, built on the ridge). This pass adds M
 (suspect).
 
 **What the count says.** Queued and suspect rows went from 50 + 31 to 54 + 41 today while
-the ledger grew by 70 rows: the count of overfit candidates **rose**, by the new packs'
+the ledger grew by 73 rows: the count of overfit candidates **rose**, by the new packs'
 unsourced numbers (R1, R2, R6, B7, B9, B11), the fits that were named for the first time (W11-W13:
 not new fits, old ones now written down) and the rules that landed off (L1-L5, I28, I32, I34,
 SUPP_LAW). Five queued rows were resolved (O2's), none by turning a queued rule on everywhere.
-The share of rows queued or suspect went from 50+31 of 240 to 54+41 of 310.
+The share of rows queued or suspect went from 50+31 of 240 to 54+41 of 313.
 
 | ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
 |---|---|---|---|---|---|---|---|
@@ -762,6 +762,7 @@ Everything not listed is the napoleonic pack's, with its rows; the count stated 
 | E19 | `1815-kgl` `[doctrine.kgl.supply]`: the supply rule on for the KGL, every key the general default (rows L1-L7), no carriers, no reserve | switch | D (practice in 1815) / B (no rifle rounds reached the farm) | docs/53 §2, §5; BEA p. 363; SIB pp. 305-306 n. | none | 1815-kgl (`kgl` only) | queued (on in a wip pack; no man reaches half his load in the 360 s slice, docs/58 §5) |
 | E20 | `la-haye-sainte-1815` the farm: barn 6 m, stables 5 m, house 7 m, walls 0.7 m brick, tile roofs; road wall 2.5 m; the barn's west door an open 3 m doorway; loopholes every 3 m in the barn's south face (15) and the stables' west face (12), default shape; the orchard 71 x 222 m hedged | scenario | A/B (layout, openings: SIB pp. 207-208, BEA p. 453) / D (heights, spacing, door width) | SIB pp. 207-208; BEA pp. 353, 453; WL No. 179 (Graeme: three apertures, not taken); OSM ways 105616615, 105616622 | none | that scenario | sourced (D: heights and spacing) |
 | E21 | `la-haye-sainte-1815` the cut slice: 360 s of the first assault, two French battalions (`bauduin_battalion`) for the brigade, columns 138 m short of the orchard hedge | scenario | D | cost (docs/58 §2, §6); BEA p. 454 (two columns, the rise) | none | that scenario | suspect (cut for cost, not from the record) |
+
 
 
 ### 8r. Mounted troops (H1, 2026-12-13; docs/22 §10)

@@ -88,7 +88,12 @@ Steps 3 to 6 run at the perception period (every 0.5 s), the others every tick. 
 
 Continuous positions in metres over a heightmap, raster layers (surface, vegetation density, trafficability) and vector features (walls, buildings, roads, water). Line of sight and line of fire are queries against this, with posture and height taken into account; concealment is accumulated along the line rather than being a yes/no. Ground scale is true. That has a visual cost the client must absorb: at a zoom wide enough to show a rifle engagement, a soldier at true scale is a pixel or two, so sprites are drawn oversized at wide zoom while positions stay exact.
 
-## 5. What exists
+## 5. What the framework models
+
+This table describes the intended records at every scale. The current engine implements
+battlefield people, platforms, mounts, terrain, communications, and organisation. Supply
+lots and the institutional systems in §12 are part of the longer-term design. See the
+[README](../README.md) for the current feature and scenario map.
 
 | Thing | State instead of hit points |
 |---|---|
@@ -555,7 +560,10 @@ Reasons for Rust: control over determinism, speed for Monte Carlo, type-level en
 | M6 | Company and battalion; element tier; staffs | |
 | M7 | Ledger tier: depots, lines of communication, training camps, the campaign clock | |
 
-The order of M3 to M5 is negotiable.
+This is the original sequence. Era packs, vehicles, scheduled indirect fire, company
+command, and the Element tier arrived ahead of the live seat. Observer-directed fire,
+tactical sustainment, and the Ledger tier remain growth work. See the
+[growth plan](18-growth-plan.md) for current status.
 
 ## 19. Decisions (settled 2026-12-07)
 

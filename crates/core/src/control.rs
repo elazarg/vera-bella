@@ -329,7 +329,7 @@ impl Act {
             Act::March { .. } => "march", Act::Strike { .. } => "strike", Act::Horse(_) => "horse",
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
             Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",
-            Act::Ranks(_) => "ranks", Act::Emplace(_) => "emplace", Act::Square(_) => "square", Act::Engineer(_) => "engineer",
+            Act::Ranks(_) => "ranks", Act::Square(_) => "square", Act::Emplace(_) => "emplace", Act::Engineer(_) => "engineer",
             Act::Sight(_) => "sight",
         }
     }
