@@ -2441,8 +2441,9 @@ aside), not a change of the evening.
 
 **What the table says**: a third of the held-out bands, and the whole-battle outcome in 3 of
 the 10 battles that state one. The misses are not spread evenly: the attack that does not
-carry (Bénouville, Darwin Hill, Haukila, Flers, Merville: British and Finnish losses three to
-ten times their bands, objectives not taken) is items 1 and 6 of §11.4, the formed body in
+carry (Bénouville, Darwin Hill, Haukila, Flers, Merville: objectives not taken, the
+attackers' losses over their bands: British killed and wounded 42.75 for 3-12 at Bénouville,
+42.25 for 12-24 at Darwin Hill) is items 1 and 6 of §11.4, the formed body in
 contact (Agincourt, lechaeum-hill, Rorke's rushes that rout where they recoiled) items 3-4;
 71 of the 90 misses name no mechanism in `points_at` yet: naming them is the first job of
 the next audit. This table is the base line the next rule is measured against.
