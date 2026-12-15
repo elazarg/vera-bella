@@ -1,0 +1,322 @@
+{
+  "original_sha256": "123e056614a9f3d528be9024eb20d45095f0fb5319857e33140583df2bce8d4d",
+  "seeds": 64,
+  "means": {
+    "original": {
+      "mean_counts": [
+        191.6406,
+        15.9844,
+        129.875,
+        662.5
+      ],
+      "mean_shore_min": 213.6939,
+      "mean_berth_min": 153.5805
+    },
+    "direct": {
+      "mean_counts": [
+        193.2344,
+        17.2656,
+        132,
+        657.5
+      ],
+      "mean_shore_min": 214.1438,
+      "mean_berth_min": 151.6271,
+      "mean_queue_min": 46.5536,
+      "shifts_with_report_crossing": 0
+    },
+    "continuous": {
+      "mean_counts": [
+        198.25,
+        16.625,
+        135.125,
+        650
+      ],
+      "mean_shore_min": 215.0365,
+      "mean_berth_min": 150.2315,
+      "mean_queue_min": 71.8219,
+      "shifts_with_report_crossing": 26
+    },
+    "register": {
+      "mean_counts": [
+        198.25,
+        16.625,
+        135.125,
+        650
+      ],
+      "mean_shore_min": 215.0365,
+      "mean_berth_min": 150.2315,
+      "mean_queue_min": 71.8219,
+      "shifts_with_report_crossing": 26
+    },
+    "recheck": {
+      "mean_counts": [
+        198.25,
+        16.625,
+        135.125,
+        650
+      ],
+      "mean_shore_min": 215.0365,
+      "mean_berth_min": 150.2315,
+      "mean_queue_min": 71.8362,
+      "shifts_with_report_crossing": 26
+    }
+  },
+  "differences": {
+    "original_to_direct": {
+      "shore_person_s": {
+        "mean": 26989.625,
+        "low": -53290,
+        "high": 115412,
+        "lower": 10,
+        "same": 0,
+        "higher": 54
+      },
+      "berth_boat_s": {
+        "mean": -117.2031,
+        "low": -855,
+        "high": 538,
+        "lower": 43,
+        "same": 0,
+        "higher": 21
+      },
+      "delivered": {
+        "mean": -5,
+        "low": -160,
+        "high": 0,
+        "lower": 2,
+        "same": 62,
+        "higher": 0
+      }
+    },
+    "direct_to_continuous": {
+      "queue_boat_s": {
+        "mean": 1516.0938,
+        "low": -459,
+        "high": 2934,
+        "lower": 1,
+        "same": 0,
+        "higher": 63
+      },
+      "shore_person_s": {
+        "mean": 53563.6562,
+        "low": -87652,
+        "high": 152312,
+        "lower": 1,
+        "same": 0,
+        "higher": 63
+      },
+      "berth_boat_s": {
+        "mean": -83.7344,
+        "low": -1084,
+        "high": 814,
+        "lower": 41,
+        "same": 0,
+        "higher": 23
+      },
+      "delivered": {
+        "mean": -7.5,
+        "low": -160,
+        "high": 0,
+        "lower": 3,
+        "same": 61,
+        "higher": 0
+      }
+    },
+    "continuous_to_register": {
+      "queue_boat_s": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "lower": 0,
+        "same": 64,
+        "higher": 0
+      },
+      "shore_person_s": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "lower": 0,
+        "same": 64,
+        "higher": 0
+      },
+      "berth_boat_s": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "lower": 0,
+        "same": 64,
+        "higher": 0
+      },
+      "delivered": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "lower": 0,
+        "same": 64,
+        "higher": 0
+      }
+    },
+    "register_to_recheck": {
+      "queue_boat_s": {
+        "mean": 0.8594,
+        "low": 0,
+        "high": 37,
+        "lower": 0,
+        "same": 62,
+        "higher": 2
+      },
+      "shore_person_s": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "lower": 0,
+        "same": 64,
+        "higher": 0
+      },
+      "berth_boat_s": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "lower": 0,
+        "same": 64,
+        "higher": 0
+      },
+      "delivered": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "lower": 0,
+        "same": 64,
+        "higher": 0
+      }
+    }
+  },
+  "first_changed_calls": [
+    {
+      "seed": 42,
+      "load": 54,
+      "register": {
+        "at": 10810,
+        "boat": 1,
+        "trip": 14,
+        "team": 2,
+        "sent": 10396,
+        "receipt": 10431,
+        "ready": 10987,
+        "first_boarded": 10999
+      },
+      "recheck": {
+        "at": 10847,
+        "boat": 1,
+        "trip": 14,
+        "team": 2,
+        "sent": 10800,
+        "receipt": 10847,
+        "ready": 10987,
+        "first_boarded": 10999
+      }
+    },
+    {
+      "seed": 63,
+      "load": 50,
+      "register": {
+        "at": 10813,
+        "boat": 4,
+        "trip": 13,
+        "team": 2,
+        "sent": 10411,
+        "receipt": 10426,
+        "ready": 10889,
+        "first_boarded": 10897
+      },
+      "recheck": {
+        "at": 10831,
+        "boat": 4,
+        "trip": 13,
+        "team": 2,
+        "sent": 10800,
+        "receipt": 10831,
+        "ready": 10889,
+        "first_boarded": 10897
+      }
+    }
+  ],
+  "delivery_changes": [
+    {
+      "seed": 1,
+      "direct": [
+        175,
+        25,
+        0,
+        800
+      ],
+      "continuous": [
+        184,
+        16,
+        160,
+        640
+      ],
+      "direct_last": [
+        21231,
+        21570,
+        null
+      ],
+      "continuous_last": [
+        21353,
+        null,
+        null
+      ]
+    },
+    {
+      "seed": 27,
+      "direct": [
+        170,
+        30,
+        0,
+        800
+      ],
+      "continuous": [
+        169,
+        31,
+        160,
+        640
+      ],
+      "direct_last": [
+        21099,
+        21540,
+        null
+      ],
+      "continuous_last": [
+        21247,
+        null,
+        null
+      ]
+    },
+    {
+      "seed": 60,
+      "direct": [
+        168,
+        32,
+        0,
+        800
+      ],
+      "continuous": [
+        186,
+        14,
+        160,
+        640
+      ],
+      "direct_last": [
+        21136,
+        21512,
+        null
+      ],
+      "continuous_last": [
+        21290,
+        null,
+        null
+      ]
+    }
+  ],
+  "recheck_different_boarding_or_handoff": []
+}

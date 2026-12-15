@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The shore watch · Vera Bella</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:1130px;color:#132f40;background:#f9f7ef;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,footer{color:#486475;font:13px/1.5 monospace;letter-spacing:.05em;border-bottom:1px solid #a6b6b5;padding:8px 0 12px}
+h1,h2{font:normal clamp(36px,5vw,56px)/1.06 Georgia,serif;margin:18px 0 10px}h2{font-size:27px;margin:0}
+p{margin:7px 0 14px}#lede{max-width:80ch;font-size:17px}button,select{cursor:pointer;font:inherit;color:inherit;background:#fffef9;border:1px solid #a5b8b9;border-radius:6px;padding:7px 11px}
+button:hover,button:focus-visible,button.chosen{background:#d4eae1;border-color:#208374}button:focus-visible,select:focus-visible{outline:2px solid #277e86}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.stories{margin:20px 0 10px}.stories button:first-child{margin-left:0}
+.toolbar{padding:12px 0;border-top:1px solid #ccd5d0;font-size:14px}.toolbar label{display:flex;align-items:center;gap:6px}
+.play{background:#123b4c;color:#fff;border-radius:8px;padding:10px 14px;display:grid;grid-template-columns:80px 1fr 94px;gap:15px;align-items:center}
+.play button{color:#163c4b;font-size:14px}.play output{font:bold 18px monospace;text-align:right}.play input{width:100%;accent-color:#87cfbe;margin:0;cursor:pointer}
+#note{padding:11px 0;font-size:15px;min-height:55px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{min-width:0;border:1px solid #b9c9c8;background:#fffefa;border-radius:8px;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:6px}.officer{font-size:13px;color:#52636f}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:15px;text-align:center;font-size:13px;color:#476174}.counts b{display:block;font-size:24px;line-height:1.1;color:#153649}
+.strip{height:10px;display:flex;border-radius:4px;overflow:hidden;margin:9px 0 14px}.strip span{display:block}
+svg{display:block;width:100%;background:#f3f6f4;border-radius:4px;margin:9px 0;font:13px system-ui;fill:#254553}
+small{font-size:13px;color:#43616e}.key{font-size:13px;display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 0}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{padding:7px 2px;border-bottom:1px solid #dbe1dc}th{font-weight:500;color:#44636d}
+tr:last-child td{border:none}.queue{margin-top:8px;border-top:1px solid #d5dfda;padding-top:8px;font-size:14px}
+#summary{margin-top:26px}#summary td:not(:first-child),#summary th:not(:first-child){text-align:right}
+#summary p{max-width:85ch}.scroll{overflow-x:auto}footer{margin-top:18px;border-top:1px solid #afbdbb;border-bottom:none}
+@media(max-width:800px){body{padding:15px}main{grid-template-columns:1fr}.stories button,button,select{font-size:14px}article{padding:12px}select{max-width:100%}.play{grid-template-columns:65px minmax(0,1fr) 82px;gap:8px}.play output{font-size:16px}.play button{padding:6px}#summary th,#summary td{font-size:13px}header{font-size:11px}.counts{font-size:11px}h2{font-size:24px}.toolbar label{max-width:100%;flex-wrap:wrap}}
+</style>
+<header>VERA BELLA &nbsp; / &nbsp; MALO-LES-BAINS &nbsp; · &nbsp; MAY 1940 &nbsp; / &nbsp; EXERCISE</header>
+<h1>The shore watch</h1>
+<p id="lede">Four boats share two shore teams and one lifeboat. In the relief runs the watch changes after three hours. Compare what the officer knows with what the teams are doing, then follow the passengers to the ship.</p>
+<div class="row stories">
+<button id="finish">Last crossing · seed 1</button><button id="handover">First changed call</button><button id="relief">Relief · seed 1</button>
+</div>
+<div class="row toolbar">
+<label>Compare <select id="pair"><option value="0">Instant vs delayed reports</option><option value="1">Continuous vs register</option><option value="2">Register vs recheck</option></select></label>
+<label>Seed <select id="seed"></select></label>
+<button id="back">− 30 s</button><button id="next">+ 30 s</button><button id="change">3 hours</button><button id="end">Close</button>
+</div>
+<div class="play"><button id="play">▶ Play</button><input aria-label="Elapsed time" id="time" type="range" min="0" max="21600" step="1" value="21600"><output id="clock" for="time"></output></div>
+<div id="note" aria-live="polite">Opening the paired records…</div>
+<main><article id="left"></article><article id="right"></article></main>
+<div class="key"></div>
+<section id="summary"><h2>Across 64 matched shifts</h2><div class="scroll"><table>
+<thead><tr><th>Condition</th><th>Shore wait<br>min per person</th><th>Team wait<br>boat-min</th><th>Berth wait<br>boat-min</th><th>Delivered</th></tr></thead>
+<tbody id="means"></tbody></table></div>
+<p id="finding"></p>
+<p><small>Team wait adds up time each boat spent waiting for a shore team. Berth wait starts when a boat arrives alongside the lifeboat. Shore time includes unfinished waits. The original exercise had no shared shore teams.</small></p>
+</section>
+<footer>Historical setting from the RNLI wartime account. The two shore teams, readiness, timing, office records and change of watch are exercise assumptions. Times are elapsed from first launch. <span id="build"></span></footer>
+<script>
+const $=id=>document.getElementById(id), names=['Instant reports','Continuous','Register','Recheck'];
+const clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');
+const sea=['#cfac72','#5d97bd','#a45c42','#23796d'];
+const hues=['#cfac72','#207d71','#548eb9','#ad5b3e','#90a9b5'];
+const labels=['Waiting for team','Boarding duty','Crossing','Berth wait','Transferring'];
+let db, timer;
+function line(b){
+ const c=b.call, last=c?.boarded[7];
+ return [[b.launch,b.beach,2],[b.beach,c?.at,0],[c?.at,last,1],[last,c?.alongside,2],[c?.alongside,c?.start,3],[c?.start,c?.handoff,4]];
+}
+function timeline(r,t) {
+ const left=Math.max(0,Math.min(t-360,r.end-720)), right=left+720;
+ const x=s=>72+414*(s-left)/720;
+ let svg='<svg viewBox="0 0 500 149" role="img" aria-label="Four boat journeys over twelve minutes">';
+ for(let i=0;i<4;i++)svg+='<text x="9" y="'+(22+24*i)+'">Boat '+(i+1)+'</text>';
+ svg+='<text x="9" y="118">Lifeboat</text>';
+ function bar(a,b,lane,col){
+  if(a==null||a>=right||(b??r.end)<=left)return;
+  let start=x(Math.max(a,left)),end=x(Math.min(b??r.end,right));
+  svg+='<rect rx="2" x="'+start+'" y="'+(10+lane*24)+'" width="'+Math.max(0,end-start)+'" height="15" fill="'+col+'"/>';
+ }
+ for(let b of r.boats)for(const [a,z,col] of line(b))bar(a,z,b.boat,hues[col]);
+ for(let [a,m,z] of r.offshore){bar(a,m,4,'#774c80');bar(m,z,4,hues[2])}
+ for(let [mark,anchor] of [[left,'start'],[left+360,'middle'],[right,'end']]){
+  svg+='<text text-anchor="'+anchor+'" x="'+x(mark)+'" y="142">'+clock(mark)+'</text>';
+ }
+ if(left<=db.relief&&db.relief<=right)svg+='<path d="M'+x(db.relief)+' 4v121" stroke="#445562" stroke-dasharray="4 3"/>';
+ return svg+'<path d="M'+x(t)+' 4v121" stroke="#0c2535" stroke-width="2"/></svg>';
+}
+function card(r,t,k){
+ const done=n=>n!=null&&n<=t;
+ let boarded=0,received=0,shipped=0,seconds=0;
+ let lineUp=[];
+ const called=[null,null],issue=[0,0],work=[null,null],last=[null,null];
+ for(const b of r.boats) {
+  if(!done(b.beach))continue;
+  let c=b.call;
+  if(!c||!done(c.at)){lineUp.push(b.boat+1);seconds+=t-b.beach;continue}
+  seconds+=c.at-b.beach;
+  const n=c.boarded.filter(done).length;
+  boarded+=n;
+  if(done(c.handoff))received+=8;
+  if(c.serial>issue[c.team]){issue[c.team]=c.serial;called[c.team]=c.at}
+  if(n<8)work[c.team]='Boat '+(b.boat+1)+' · '+n+'/8';
+ }
+ for(const p of r.slips) {
+  if(!done(p.arrived)||!p.accepted||issue[p.team]!==p.serial)continue;
+  if(k===3&&t>=db.relief&&p.arrived<db.relief)continue;
+  if(!last[p.team]||p.sent>last[p.team].sent)last[p.team]=p;
+ }
+ for(const [at,drop] of r.offshore)if(done(drop))shipped=8*r.boats.filter(v=>v.call?.handoff!=null&&v.call.handoff<=at).length;
+ let counts=[r.people-boarded,boarded-received,received-shipped,shipped];
+ let tags=['Ashore','Small boats','Lifeboat','Delivered'];
+ let html='<div class="top"><h2>'+names[k]+'</h2><span class="officer">Officer '+(k>=2&&t>=db.relief?'II':'I')+'</span></div>';
+ html+='<div class="counts">'+counts.map((n,i)=>'<div><b>'+n+'</b>'+tags[i]+'</div>').join('')+'</div>';
+ html+='<div class="strip">'+counts.map((n,i)=>'<span style="width:'+n*100/r.people+'%;background:'+sea[i]+'"></span>').join('')+'</div>';
+ html+=timeline(r,t);
+ html+='<table><tr><th>Team</th><th>Actual duty</th><th>Officer’s record</th></tr>';
+ for(let j=0;j<2;j++){
+  const p=last[j];
+  const record=p?'Free · '+clock(p.arrived):called[j]!=null?'Last call · '+clock(called[j]):'No clearance';
+  html+='<tr><td>'+(j+1)+'</td><td>'+(work[j]||'Free')+'</td><td>'+record+'</td></tr>';
+ }
+ html+='</table><div class="queue">'+(lineUp.length?'Waiting for a team · boat '+lineUp.join(', '):'No boat waiting for a team')+'</div>';
+ html+='<small>Cumulative wait for teams · '+seconds.toLocaleString('en-US')+' boat-seconds</small>';
+ return html;
+}
+function show(s){
+ $('time').value=s;
+ const t=+$('time').value,seed=+$('seed').value,k=+$('pair').value;
+ const i=(seed-1)*4+k,a=db.runs[i],b=db.runs[i+1];
+ $('clock').textContent=clock(t);
+ $('left').innerHTML=card(a,t,k); $('right').innerHTML=card(b,t,k+1);
+ const diff=db.summary.first_changed_calls.find(d=>d.seed===seed);
+ const closing=db.summary.delivery_changes.find(d=>d.seed===seed);
+ let note;
+ if(k===2&&diff){
+  const x=diff.register,y=diff.recheck;
+  note='Boat '+x.boat+' · Team '+x.team+' could be called at '+clock(x.at)+' with the register, or '+clock(y.at)+' after rechecking. The first passenger was ready at '+clock(x.ready)+' and boarded at '+clock(x.first_boarded)+' in both runs.';
+ }else if(k===2){
+  note='These officers made the same calls. The register preserves received clearances. The recheck uses new reports and messages already in transit. A team can be physically free before its officer knows.';
+ }else if(k===1){
+  note='One officer stayed on duty. The other handed the register to a successor at 03:00:00. The entire physical history matches, including individual boarding times.';
+ }else if(closing){
+  note='The last lifeboat load reached the ship at '+clock(closing.direct_last[1])+' with instant reports. With delays, 160 people were aboard the lifeboat at close. Their arrival lies outside this window.';
+ }else{
+  note='Each release reaches the office immediately on the left and after 15–90 seconds on the right. Both finish with '+a.counts[3]+' delivered. Follow the waits at the beach and the lifeboat.';
+ }
+ $('note').textContent=note;
+ for(let [tag,active] of [['finish',seed===1&&k===0],['handover',seed===db.summary.first_changed_calls[0].seed&&k===2],['relief',seed===1&&k===2]])$(tag).classList.toggle('chosen',active);
+}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='▶ Play'}
+function select(seed,pair,t){pause();$('seed').value=seed;$('pair').value=pair;show(t)}
+async function load(){
+ const bytes=Uint8Array.from(atob('SHORE_GZIP'),c=>c.charCodeAt(0));
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+ db=await new Response(stream).json();
+ for(let i=1;i<=db.summary.seeds;i++)$('seed').add(new Option(i,i));
+ const first=db.summary.first_changed_calls[0];
+ $('handover').textContent='First changed call · seed '+first.seed;
+ $('handover').onclick=()=>select(first.seed,2,first.register.at);
+ $('finish').onclick=()=>select(1,0,21600);
+ $('relief').onclick=()=>select(1,2,db.relief);
+ $('seed').onchange=$('pair').onchange=$('time').oninput=()=>{pause();show(+$('time').value)};
+ for(const [id,f] of [['back',t=>t-30],['next',t=>t+30],['change',()=>db.relief],['end',()=>21600]]){
+  $(id).onclick=()=>{pause();show(f(+$('time').value))};
+ }
+ $('play').onclick=()=>{
+  if(timer){pause();return}
+  if(+$('time').value===21600)show(21000);
+  $('play').textContent='Ⅱ Pause';
+  timer=setInterval(()=>{show(+$('time').value+2);if(+$('time').value===21600)pause()},120);
+ };
+ document.querySelector('.key').innerHTML=labels.map((n,i)=>'<span><i style="background:'+hues[i]+'"></i>'+n+'</span>').join('')+'<span><i style="background:#774c80"></i>Offshore with passengers</span><span>Solid line · now &nbsp; / &nbsp; Dashes · relief</span>';
+ for(const [i,v] of Object.values(db.summary.means).entries()){
+  const tr=$('means').insertRow();
+  for(const item of [i?names[i-1]:'Original',v.mean_shore_min.toFixed(2),v.mean_queue_min?.toFixed(2)??'—',v.mean_berth_min.toFixed(2),v.mean_counts[3].toFixed(1)])tr.insertCell().textContent=item;
+ }
+ const s=db.summary;
+ $('finding').textContent='A full register preserved all 64 histories. Rechecking changed a call on '+s.first_changed_calls.length+' shifts and changed no passenger boarding times. Routine delays put one more lifeboat load beyond the cutoff on '+s.delivery_changes.length+' shifts.';
+ $('build').textContent='Build '+db.build;
+ select(1,0,21600);
+}
+load().catch(e=>{$('note').textContent='This report requires a browser with gzip decompression. '+e.message;console.error(e)});
+</script>
+</html>

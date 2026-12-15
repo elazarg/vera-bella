@@ -23,6 +23,10 @@ Two different changes can produce superficially similar collective behaviour. Fi
 
 Waiting for the full group increased time ashore in every individual-readiness pair, by 0.57 to 5.29 minutes per initial person. It reduced completed deliveries in seven pairs by 160 each. In the other 57, the ship count hid the delay. Both shared-readiness conditions agree exactly by construction. This is a useful model check. Seed 1 is one of the seven cases with a whole transfer difference. Its apparent match to the historical account in the first condition is weak evidence. Only nine of 64 draws in that condition give 800.
 
+The [shore watch comparison](../shore/README.md) reuses the original transfers
+and tests how shared shore teams, delayed reports and a relief officer change
+passenger times. The original sweep reproduces byte for byte.
+
 ## 1943 and 1944 | What does the group count hide?
 
 The [Pacific patrol](../../32-jungle-patrol.md) is an authored composite. [Northern Solomons](https://history.army.mil/portals/143/Images/Publications/catalog/72-10.pdf) provides historical context. [Lanzerath](../../../data/eras/1944/scenarios/lanzerath-real.toml) uses the project's prior real-ground scenario. A [US Army historical visit](https://www.army.mil/article/257881/12_cab_soldiers_visit_world_war_ii_sites_in_belgium_and_luxembourg) describes the small reconnaissance platoon. Its historical headcount and the simulated side roster cover different scopes. The simulation represents a short window. Neither episode was tuned for this comparison.

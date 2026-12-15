@@ -2,6 +2,10 @@
 
 ## New evidence
 
+* [The shore watch](shore/README.md) tests the change of responsibility in
+  a second setting. On 26 of 64 shifts messages were in transit at relief.
+  A transferred register preserved every passenger time.
+
 * [Three follow-ups to the catalogue review](review/recheck.md) cover opening
   reports, map entry and stopping rules. [Driving the borrowed ambulance](battalion/movement.md)
   compares the same crew and eight cases under two travel clocks.

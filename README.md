@@ -50,6 +50,19 @@ python3 -B docs/research/battalion/movement.py --rb target/release/rb --out /tmp
 
 Open `/tmp/ambulance/report.html` and select **Relief**.
 
+## Take over the shore watch
+
+[At Malo-les-Bains](docs/research/shore/README.md), four boats share two shore
+teams and one lifeboat. Does an incoming officer know enough to keep them
+moving? Compare all 64 shifts in the offline replay. Select **First changed
+call** to see why a 37-second delay changed nobody’s boarding time.
+
+```sh
+python3 -B docs/research/shore/report.py --rb target/release/rb --out /tmp/shore
+```
+
+Open `/tmp/shore/report.html` after building the engine as above.
+
 ## Check a battle against the record
 
 At Bénouville, someone in the third glider received a message half a second

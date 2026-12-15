@@ -45,6 +45,10 @@ The [ordinary simulator](../../../crates/sim/src/battalion/road.rs) moves one un
 
 The [audit](study.py) checks coverage of every measured leg, endpoint distance, continuity, speed bound, duty overlap, case custody, watch, delivered reports and stock. All other ambulance trips retain the original schedule checks. The [comparison](movement.py) separately verifies paired arrivals, authority, route and manifests. The original 224 shifts reproduce both archived CSVs byte for byte. The new comparison is separate from those samples.
 
+The [shore watch](../shore/README.md) takes the handover question to a second
+setting. It tests continuity with reports in transit and several crews
+working at once.
+
 ## Reproduce
 
 Run from the repository root and open the generated `report.html`. Select **Relief** to compare the two positions at one hour. Select a booking time to see who has custody of each load.
