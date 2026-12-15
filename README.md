@@ -10,6 +10,23 @@ and reports, and compare many runs. You can also play one live role as a dispatc
 Other roles still use AI controllers. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
+## Follow a medical battalion
+
+At minute 43, Collecting A has run out of kits. The last count at headquarters
+still says ten. Follow the next report, watch the change of duty officer and
+see where the queues build when half the ambulances are unavailable.
+
+Build the offline replay from the repository root.
+
+```sh
+cargo build --locked --release -p rb-harness --bin rb
+python3 -B docs/research/battalion/study.py --out /tmp/battalion
+```
+
+Open `/tmp/battalion/report.html`. The [exercise and results](docs/research/battalion/README.md)
+cover 460 staff, four companies and 32 paired workloads. This is a two-hour
+support exercise with synthetic demand.
+
 ## Check a battle against the record
 
 At Bénouville, someone in the third glider received a message half a second

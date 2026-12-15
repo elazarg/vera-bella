@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two hours on duty · Vera Bella</title>
+<style>
+:root{--ink:#122f36;--pine:#126554;--line:#d8ded7;--muted:#526865;--paper:#fffef9;--red:#a3432a;--pale:#e4efea}
+*{box-sizing:border-box}
+body{margin:0;background:#efefe7;color:var(--ink);font:15px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1160px;margin:auto;padding:0 22px}
+header{background:var(--ink);color:#fcfbef;border-top:5px solid #db9e50;padding:22px 0 23px}
+.top,.line,nav,.controls,.stats,.key,.switch{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,52px);letter-spacing:-1.5px;margin:8px 0}
+h2{font-size:26px}
+.sub{color:#c7ded6;margin:0}
+.label,th{letter-spacing:.105em;text-transform:uppercase;font:600 11px/1.35 system-ui;letter-spacing:.1em}
+header .label{color:#f1c78d}
+.ring{display:inline-grid;place-content:center;width:24px;height:24px;border:1px solid #e8be82;border-radius:50%;margin-right:10px;font-size:16px}
+.roster{border-left:1px solid #4c6969;padding-left:24px;min-width:230px}
+.roster b{font:normal 37px Georgia,serif;color:#f6cd92}
+.roster p{margin:0 0 4px}
+nav{padding:16px 0 4px}
+button,select,input{font:inherit;accent-color:var(--pine)}
+button,select,input[type=number]{background:var(--paper);border:1px solid #b0bfb9;border-radius:6px;color:var(--ink);padding:7px 12px;min-height:37px}
+button,select,input[type=range],#chart{cursor:pointer}
+button:hover,select:hover{border-color:var(--pine);background:var(--pale)}
+button[aria-pressed=true],#play{border-color:var(--pine);background:var(--pine);color:white}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #d38933;outline-offset:2px}
+.switch{gap:5px;justify-content:flex-start}
+.small,.note{font-size:13px;color:var(--muted);margin:6px 0}
+main{padding-bottom:42px}
+section{background:var(--paper);border:1px solid var(--line);padding:20px 22px;border-radius:10px;min-width:0}
+.grid{display:grid;grid-template-columns:1.17fr 1fr;gap:14px;margin:14px 0}
+.controls{border-bottom:1px solid var(--line);padding:13px 0;gap:16px}
+.controls input{flex:1;min-width:100px}
+#clock{font:600 20px ui-monospace,monospace;min-width:88px}
+.stats{background:#e2e7dc;border:1px solid #c9d6ca;padding:12px 22px;display:grid;grid-template-columns:repeat(5,1fr);gap:20px;border-radius:8px;margin-top:14px}
+.stats b{display:block;font:normal 30px/1.2 Georgia}
+.stats span{color:#455b58;font-size:13px}
+.key{font-size:12px;justify-content:flex-start;gap:12px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+#chart{display:block;width:100%;margin:14px 0 3px}
+table{width:100%;border-collapse:collapse;text-align:right;margin:10px 0 4px}
+td,th{border-bottom:1px solid var(--line);padding:9px 5px}
+th{color:var(--muted);letter-spacing:.04em}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+tr.sel{background:var(--pale)}
+.em{color:var(--red);font-weight:650}
+.note{padding-top:5px}
+#slip{font:normal 16px/1.56 Georgia,serif;padding:13px 15px;background:#f2eddd;border-left:3px solid #c7964b;margin-top:12px}
+#slip button{font-size:14px;padding:3px 8px;min-height:28px}
+#caseid{max-width:84px}
+#steps{display:grid;grid-template-columns:repeat(5,1fr);gap:15px;margin-top:16px}
+.step{border-top:3px solid var(--pine);padding-top:8px}
+.step.pending{border-color:#d4d8d2;color:var(--muted)}
+.step b{display:block;font-size:14px}
+.step span{color:var(--muted);font-size:12px}
+.step time{display:block;font:normal 21px/1.6 Georgia}
+.stack{display:grid;gap:14px}
+footer{padding:14px 0 32px;color:var(--muted);font-size:13px}
+footer p{margin:5px 0}
+#compare td:first-child{padding-left:7px}
+#compare button{border:0;background:transparent;color:var(--pine);text-align:left;text-decoration:underline;text-underline-offset:3px;padding:2px 0;min-height:26px}
+#compare strong{font-weight:650}
+#compare td{padding-top:5px;padding-bottom:5px}
+@media(max-width:870px){.grid{grid-template-columns:1fr}.roster{display:none}.stats{gap:10px}.switch{gap:4px}.switch button{padding:6px 9px;font-size:14px}}
+@media(max-width:610px){.wrap{padding:0 12px}.stats{padding:12px;grid-template-columns:repeat(3,1fr);gap:8px}.stats b{font-size:26px}.stats span{font-size:12px}section{padding:15px 12px}#steps{grid-template-columns:1fr 1fr;gap:8px 14px}.controls{gap:7px}.controls input{order:3;flex-basis:100%}.controls button{padding:6px 8px}td,th{padding:7px 2px;font-size:12px}th{font-size:10px;letter-spacing:0}#compare button{font-size:12px}.key{gap:5px}h2{font-size:23px}.sub{font-size:13px}.switch{gap:5px}.switch button{font-size:13px}.label{font-size:10px}}
+</style></head>
+<body><header><div class="wrap top">
+<div><div class="label"><span class="ring">✚</span>Vera Bella &nbsp; / &nbsp; Medical battalion &nbsp; / &nbsp; Exercise 01</div>
+<h1>Two hours on duty</h1><p class="sub">Follow a case, compare the watches and see how old the news is at headquarters.</p></div>
+<div class="roster"><p><b>460</b> staff &nbsp; · &nbsp; 4 companies</p><p>30 ambulances &nbsp; · &nbsp; 5 supply trucks</p><div class="label">Observer replay &nbsp; / &nbsp; Seed 1</div></div>
+</div></header>
+<main class="wrap">
+<nav><div id="modes" class="switch" role="group" aria-label="Exercise conditions"></div>
+<button id="save">Save run ↓</button></nav>
+<div class="small" id="modeNote"></div>
+<div class="controls"><button id="play">▶ Play</button><output id="clock" for="minute"></output><input id="minute" aria-label="Minutes into shift" type="range" min="0" max="120" value="45"><button id="relief">Relief</button><button id="close">Close</button></div>
+<div id="stats" class="stats"></div>
+<div class="grid">
+<section><div class="line"><h2>Where the cases are</h2><div class="label">Observer</div></div>
+<p class="small">Select a point on the chart to move through the shift.</p>
+<svg id="chart" viewBox="0 0 530 229" role="img" aria-label="Cases at each stage over two hours"></svg><div class="key" id="key"></div>
+<div class="note" id="scene"></div>
+</section>
+<section><div class="line"><h2>What reached HQ</h2><span class="label" id="watch"></span></div>
+<div class="small">Kits on hand and the last count that reached the desk.</div>
+<table><thead><tr><th>Company</th><th>Actual</th><th>Reported</th><th>Age</th></tr></thead><tbody id="stock"></tbody></table>
+<div id="slip"></div>
+</section>
+</div>
+<div class="stack">
+<section>
+<div class="line"><h2>Follow a case</h2>
+<div class="switch"><label for="caseid">Case</label><input id="caseid" type="number" value="68" min="1"><button id="find">Find unfinished</button></div></div>
+<div id="path" class="small"></div><div id="steps"></div>
+</section>
+<section>
+<div class="line"><h2>Same workload, five ways</h2><span class="label">32 paired seeds &nbsp; / &nbsp; 160 shifts</span></div>
+<div class="small">Mean results at closing. Select a row label to replay its first seed above.</div>
+<table id="compare"><thead><tr><th>Conditions</th><th>Reports<br>accepted</th><th>News age<br>min</th><th>Awaiting<br>ride</th><th>Aboard</th><th>Cases<br>finished</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="note">News age counts minutes since observation, sampled once per minute for each office with a report. Blanks before the first delivery are excluded. Completed cases count administrative handovers. The exercise makes no prediction about patient health.</div>
+</section>
+</div>
+<footer><p><strong>Training assumptions.</strong> The roster follows US divisional medical tables from the Second World War. Company staffing details, workload, supply rules and journey times are exercise choices. The simulation uses ten-second steps. Only the eight couriers in the detailed comparison use the individual movement model.</p>
+<p id="build"></p></footer>
+</main>
+<script>
+'use strict';
+const data=/*LEDGERS*/;
+const $=id=>document.getElementById(id);
+const names=["Collecting A","Collecting B","Collecting C","Clearing"];
+const labels={normal:"Ordinary",messengers:"Couriers",detailed:"Detailed couriers","no-dispatch":"No dispatch","half-fleet":"Half fleet"};
+const descriptions={
+ normal:"Company offices report by radio. Headquarters can send five trucks carrying 16 kits each.",
+ messengers:"Two couriers per company carry written reports. They walk at an estimated pace and must return before reuse.",
+ detailed:"Same courier shift. Eight people now walk in the main simulation. Arrivals are signed at the next ten-second boundary.",
+ "no-dispatch":"The offices still report. The 640 kits in the central store stay there, even when local stock runs out.",
+ "half-fleet":"Five ambulances per collecting company are available. Demand, crews on the roster and starting stock stay the same."
+};
+const series=["Finished","Clearing","Aboard","Awaiting ride","At station","Collection"];
+const colors=["#15685d","#7caaa1","#6875a0","#bd5436","#e4ac52","#cdd4bd"];
+const stamp=t=>Math.floor(t/60)+'m '+String(t%60).padStart(2,'0')+'s';
+const sum=a=>a.reduce((n,x)=>n+x,0);
+const counts=s=>[s[8],s[6]+s[7],s[5],s[4],s[2]+s[3],s[0]+s[1]];
+const number=x=>Number(x.toFixed(1)).toLocaleString("en-US");
+const button=(v)=>'<button data-v="'+v+'">'+labels[v]+'</button>';
+let run, timer, minute=43;
+const variants=Object.keys(labels);
+$('modes').innerHTML=variants.map(button).join('');
+$('rows').innerHTML=variants.map(v=>{
+  const rows=data.results.filter(row=>row.variant===v);
+  const avg=k=>sum(rows.map(row=>row[k]))/rows.length;
+  return '<tr><td>'+button(v)+'</td><td>'+number(avg('reports'))+'</td><td>'+number(avg('age_s')/60)+'</td><td>'+number(avg('awaiting_ride'))+'</td><td>'+number(avg('aboard'))+'</td><td><strong>'+number(avg('complete'))+'</strong></td></tr>';
+}).join('');
+function stop(){
+  clearInterval(timer); timer=null; $('play').textContent='▶ Play';
+}
+function select(v){
+  stop(); run=data.examples[v];
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.v===v);
+  for(const row of $('rows').children)row.classList.toggle('sel',row.querySelector('button').dataset.v===v);
+  $('modeNote').textContent=descriptions[v];
+  $('caseid').max=run.cases.length;
+  $('build').textContent='Vera Bella · '+run.build+' · Cases are numbered from 1 in this viewer. Staff, crew and report IDs match the ledger.';
+  drawChart();
+  show(minute);
+}
+function drawChart(){
+  const top=Math.ceil(run.cases.length/100)*100;
+  const y=n=>198-183*n/top;
+  let s='';
+  for(let n=0;n<=top;n+=200)s+='<path d="M36 '+y(n)+'H516" stroke="#d4dbd5"/><text x="29" text-anchor="end" y="'+(y(n)+4)+'">'+n+'</text>';
+  const bins=run.frames.map(f=>counts(f.stages));
+  // Each x coordinate is the observer's minute sample.
+  for(let k=series.length;k>0;k--){
+    const path=bins.map((a,i)=>(i===0?'M':'L')+(36+i*4)+','+y(sum(a.slice(0,k)))).join(' ');
+    s+='<path d="'+path+'V198H36Z" fill="'+colors[k-1]+'"/>';
+  }
+  for(let t=0;t<=120;t+=30)s+='<text x="'+(36+t*4)+'" y="219" text-anchor="middle">'+t+'m</text>';
+  s+='<path d="M276 13V198" stroke="#294245" stroke-dasharray="3 4"/><text x="276" y="10" text-anchor="middle">Relief</text>';
+  s+='<g id="pin"><path d="M0 17V198" stroke="white" stroke-width="5"/><path d="M0 17V198" stroke="#102e33" stroke-width="2"/><circle cy="17" r="4" fill="#102e33"/></g>';
+  $('chart').innerHTML='<g fill="#526865" font-size="12">'+s+'</g>';
+}
+function shipment(t){
+  const trucks=run.duties.filter(d=>run.crews[d.crew].role==='Truck' && d.start<=t);
+  if(!trucks.length){
+    $('slip').textContent=run.variant==='no-dispatch'?'The duty officer can read the reports. The trucks stay at headquarters.':'No shipment has left headquarters yet.';
+    return;
+  }
+  const d=trucks.at(-1), p=run.reports[d.paper], i=p.company;
+  const link=p.channel==='radio'?'radio':'courier';
+  $('slip').innerHTML='<div class="label">Last dispatch &nbsp; / &nbsp; Report '+d.paper+'</div>'+
+    names[i]+' counted <b>'+p.stock+' kits</b> at '+stamp(p.at)+'. HQ heard by '+link+' at '+stamp(p.arrived)+'.<br>'+
+    'Crew '+d.crew+' left at '+stamp(d.start)+' with '+run.load+' kits. '+
+    (d.turn<=t?'Delivered at '+stamp(d.turn)+'.':'Still on the road.')+
+    ' <button id="jump">At dispatch ↗</button>';
+  $('jump').onclick=()=>seek(d.start/60);
+}
+function caseView(){
+  const id=Math.min(run.cases.length,Math.max(1,Math.trunc(+$('caseid').value)||1))-1;
+  const c=run.cases[id], t=minute*60;
+  const stages=['Opened','At station','Ready to ride','Received','Finished'];
+  const tasks=run.duties.filter(d=>d.start<=t && d.cases.includes(id));
+  const places=['Awaiting pickup','Being collected','At the station','Processing','Waiting for transport','Aboard an ambulance','At clearing','In clearing','Finished'];
+  const last=c.times.filter(at=>at<=t).length-1;
+  $('path').textContent=last<0?'This case has not opened at the selected minute.':names[c.company]+' · '+places[last]+' · '+tasks.length+' crews assigned so far';
+  $('steps').innerHTML=stages.map((label,k)=>{
+    const at=c.times[k*2], logged=at<=t, d=tasks[k-1];
+    const detail=d?run.crews[d.crew]:null;
+    const chain=detail?'Crew '+d.crew+' · '+detail.members.length+' staff<br>'+run.people[detail.members[0]].name:(k===0 && logged?names[c.company]:'');
+    return '<div class="step '+(logged?'':'pending')+'"><b>'+label+'</b><time>'+(logged?stamp(at):'—')+'</time><span>'+chain+'</span></div>';
+  }).join('');
+}
+function show(m){
+  minute=m; $('minute').value=m;
+  const f=run.frames[m], t=f.at, cases=sum(f.stages);
+  $('clock').textContent=m+' / 120m';
+  $('stats').innerHTML=[[cases,'Cases opened'],[f.stages[8],'Finished'],[cases-f.stages[8],'Unfinished'],[f.onDuty,'Staff on duty'],[f.road,'Kits in transit']].map(([n,label])=>'<div><b>'+n+'</b><span>'+label+'</span></div>').join('');
+  $('pin').setAttribute('transform','translate('+(36+m*4)+' 0)');
+  $('key').innerHTML=counts(f.stages).map((n,k)=>'<span><i style="background:'+colors[k]+'"></i>'+series[k]+' <b>'+n+'</b></span>').join('');
+  const stockouts=f.stock.slice(0,4).filter(k=>k===0).length;
+  $('scene').textContent=f.stock[4]+' kits at HQ. '+stockouts+' of 4 offices out of stock. '+run.reports.filter(p=>p.accepted&&p.arrived<=t).length+' reports accepted.';
+  $('watch').textContent=(m===120?'Closing · ':'')+run.people[f.officer].name;
+  $('stock').innerHTML=f.papers.map((paper,i)=>{
+    const p=paper===null?null:run.reports[paper];
+    return '<tr><td>'+names[i]+'</td><td>'+f.stock[i]+'</td><td class="'+(p&&f.stock[i]!==p.stock?'em':'')+'">'+(p?p.stock:'—')+'</td><td>'+(p?((t-p.at)/60)+'m':'—')+'</td></tr>';
+  }).join('');
+  shipment(t);caseView();
+}
+function seek(m){stop();show(Math.min(120,Math.max(0,m)));}
+$('minute').oninput=e=>seek(+e.target.value);
+$('chart').onclick=e=>{const b=$('chart').getBoundingClientRect();seek(Math.round(((e.clientX-b.left)/b.width*530-36)/4));};
+$('play').onclick=()=>{
+  if(timer){stop();return;}
+  if(minute===120)show(0);
+  $('play').textContent='Ⅱ Pause';
+  timer=setInterval(()=>{show(minute+1);if(minute===120)stop();},400);
+};
+$('relief').onclick=()=>seek(60);
+$('close').onclick=()=>seek(120);
+$('caseid').onchange=()=>{const box=$('caseid');box.value=Math.min(run.cases.length,Math.max(1,Math.trunc(+box.value)||1));caseView();};
+$('find').onclick=()=>{
+  const start=+$('caseid').value;
+  for(let i=0;i<run.cases.length;i++){
+    const id=(start+i)%run.cases.length;
+    const c=run.cases[id];
+    if(c.times[0]<=minute*60&&!(c.times[8]<=minute*60)){$('caseid').value=id+1;caseView();return;}
+  }
+  $('path').textContent='No unfinished cases at this minute.';
+};
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>{
+  select(b.dataset.v);
+  if(b.closest('table'))$('modes').scrollIntoView({block:'start'});
+};
+$('save').onclick=()=>{
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(run,null,2)],{type:'application/json'}));
+  a.href=url;a.download='battalion-1-'+run.variant+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+select('normal');
+</script></body></html>

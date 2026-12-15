@@ -2,11 +2,12 @@
 
 The largest historical replay in this gallery contains **1,696 people in 26
 groups, with two levels at most**. Its six roots have no declared parent.
-On its larger side each of the two roots covers 602 people. The simulator
-can represent large populations without giving them a common parent above
-the Company label. The [organization type](../../../crates/core/src/org.rs)
-defines four labels through Company. A label alone says little about how
-many people are grouped under it.
+On its larger side each of the two roots covers 602 people. The builds that produced
+these files had four echelon labels through Company. New runs
+of formed infantry use the [Battalion level](../../../crates/core/src/org.rs)
+above Company as of `4a184eb`. They keep the same parent links. See the
+[medical battalion study](../battalion/README.md) for a separate test of four
+companies working through a shared office.
 
 ## Measured structure
 
