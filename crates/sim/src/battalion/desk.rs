@@ -46,11 +46,7 @@ pub(super) struct Desk {
 impl Desk {
     pub fn file(&mut self, paper: usize, reading: Reading) -> bool {
         let slot = &mut self.written[reading.company];
-        if slot.is_some_and(|prev| prev.reading.at >= reading.at) {
-            return false;
-        }
-        *slot = Some(Entry { paper, reading });
-        true
+        crate::reports::file_newer(slot, Entry { paper, reading }, |e| e.reading.at)
     }
 
     pub fn promised(&self, lender: usize) -> bool {

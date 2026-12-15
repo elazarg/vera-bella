@@ -25,6 +25,7 @@ pub mod scenario_mounted;
 pub mod scenarios { include!(concat!(env!("OUT_DIR"), "/scenarios.rs")); }
 pub mod stats;
 mod inactivity;
+mod reports;
 
 pub use kernel::{Models, Sim};
 

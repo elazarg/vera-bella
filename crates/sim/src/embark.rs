@@ -1,5 +1,7 @@
 //! Event-based passenger transfer. All times are seconds from the first launch.
 //! Full queue at time zero. Each returning boat takes one shared transfer slot.
+pub mod watch;
+
 use rb_core::rng::Rng;
 use rb_data::{read, Error, Result};
 use std::{cmp::Reverse, collections::BinaryHeap};
@@ -100,112 +102,156 @@ impl Shift {
         Ok(s)
     }
 
-    fn trip(
-        &self,
-        seed: u64,
-        boat: u64,
-        number: u64,
-        launch: u64,
-        shared: bool,
-        wait_all: bool,
-    ) -> Trip {
-        // The same number of draws in every variant, keyed to the same boat and trip.
+    /// Independent draws by boat and trip, before any decision by a shore officer.
+    fn approach(&self, seed: u64, boat: u64, number: u64, launch: u64) -> Approach {
         let mut r = Rng::stream(seed, &[0, boat, number]);
         let beach = launch + sample(&mut r, self.leg);
-        let mut ready: Vec<_> = (0..self.seats)
-            .map(|_| beach + sample(&mut r, self.ready))
+        let mut seats: Vec<_> = (0..self.seats)
+            .map(|_| [sample(&mut r, self.ready), 0])
             .collect();
-        if shared {
-            let common = ready[0];
-            ready.fill(common)
+        for pair in &mut seats {
+            pair[1] = sample(&mut r, self.board);
         }
-        let mut now = if wait_all {
-            *ready.iter().max().unwrap()
-        } else {
-            beach
-        };
-        let boarded = ready
-            .into_iter()
-            .map(|t| {
-                now = now.max(t) + sample(&mut r, self.board);
-                now
-            })
-            .collect();
-        let alongside = now + sample(&mut r, self.leg);
-        Trip {
+        Approach {
             boat,
             launch,
             beach,
-            boarded,
-            alongside,
-            start: 0,
+            seats,
+            back: sample(&mut r, self.leg),
             handoff: sample(&mut r, self.handoff),
         }
     }
 
+    fn voyage(&self, seed: u64, index: usize, start: u64) -> [u64; 3] {
+        let mut rng = Rng::stream(seed, &[1, index as u64]);
+        let duration = sample(&mut rng, self.offshore);
+        [start, start + duration / 2, start + duration]
+    }
+
     pub fn simulate(&self, seed: u64, shared: bool, wait_all: bool) -> Ledger {
-        let mut out = Ledger {
-            end: self.end,
-            people: self.people,
-            trips: vec![],
-            offshore: vec![],
-            counts: [self.people, 0, 0, 0],
-            shore_person_s: self.end * self.people,
-            berth_boat_s: 0,
-        };
+        let mut out = Ledger::new(self);
+        let mut berth = Berth::default();
         let mut queue = BinaryHeap::new();
-        let mut trips = Vec::new();
         for boat in 0..self.boats {
-            let tr = self.trip(seed, boat, 0, 0, shared, wait_all);
-            queue.push(Reverse((tr.alongside, boat, 0, trips.len())));
-            trips.push(tr);
+            let tr = self.approach(seed, boat, 0, 0).board(0, shared, wait_all);
+            queue.push(Reverse((tr.alongside, boat, 0, out.trips.len())));
+            out.trips.push(tr);
         }
         // The heap owns arrival order. A busy lifeboat reserves its next slot
         // for the first arrival, with boat index breaking exact ties.
-        let mut free = 0;
-        let mut loads = 0;
-        while let Some(Reverse((at, boat, number, index))) = queue.pop() {
-            let trip = &mut trips[index];
-            trip.start = free.max(at);
-            trip.handoff += trip.start;
-            free = trip.handoff;
-            loads += 1;
-            if free <= self.end {
-                out.counts[2] += self.seats;
-                if loads * self.seats == self.limit
-                    || (out.counts[2] + out.counts[3] == self.people)
-                {
-                    let mut rng = Rng::stream(seed, &[1, out.offshore.len() as u64]);
-                    let duration = sample(&mut rng, self.offshore);
-                    let delivered = free + duration / 2;
-                    out.offshore.push([free, delivered, free + duration]);
-                    if delivered <= self.end {
-                        out.counts[3] += out.counts[2];
-                        out.counts[2] = 0;
-                    }
-                    free += duration;
-                    loads = 0;
-                }
-            }
-            let next = trip.handoff;
-            if (trips.len() as u64) < self.people / self.seats && next < self.end {
-                let tr = self.trip(seed, boat, number + 1, next, shared, wait_all);
-                queue.push(Reverse((tr.alongside, boat, number + 1, trips.len())));
-                trips.push(tr);
+        while let Some(Reverse((_, boat, number, index))) = queue.pop() {
+            let next = berth.reserve(self, seed, &mut out, index);
+            if (out.trips.len() as u64) < self.people / self.seats && next < self.end {
+                let tr = self
+                    .approach(seed, boat, number + 1, next)
+                    .board(next, shared, wait_all);
+                queue.push(Reverse((tr.alongside, boat, number + 1, out.trips.len())));
+                out.trips.push(tr);
             }
         }
-        for tr in &trips {
-            out.berth_boat_s += tr.start.min(self.end) - tr.alongside.min(self.end);
+        out.finish();
+        out
+    }
+}
+
+impl Ledger {
+    fn new(s: &Shift) -> Self {
+        Self {
+            end: s.end,
+            people: s.people,
+            trips: vec![],
+            offshore: vec![],
+            counts: [s.people, 0, 0, 0],
+            shore_person_s: s.end * s.people,
+            berth_boat_s: 0,
+        }
+    }
+
+    fn finish(&mut self) {
+        for tr in &self.trips {
+            if tr.alongside <= self.end {
+                self.berth_boat_s += tr.start.min(self.end) - tr.alongside;
+            }
             for &t in &tr.boarded {
                 if t <= self.end {
-                    out.counts[0] -= 1;
-                    out.shore_person_s -= self.end - t;
+                    self.counts[0] -= 1;
+                    self.shore_person_s -= self.end - t;
                 }
             }
         }
-        out.counts[1] = self.people - out.counts[0] - out.counts[2] - out.counts[3];
-        out.trips = trips;
-        out
+        self.counts[1] = self.people - self.counts[0] - self.counts[2] - self.counts[3];
+    }
+}
+
+/// Boats reserve in order of arrival. A reservation can include the next
+/// offshore trip. Its predicted end is private to the receiving berth.
+#[derive(Default)]
+struct Berth {
+    free: u64,
+    loads: u64,
+}
+
+impl Berth {
+    fn reserve(&mut self, s: &Shift, seed: u64, out: &mut Ledger, index: usize) -> u64 {
+        let trip = &mut out.trips[index];
+        trip.start = self.free.max(trip.alongside);
+        trip.handoff += trip.start;
+        self.free = trip.handoff;
+        self.loads += 1;
+        if self.free <= s.end {
+            out.counts[2] += s.seats;
+            if self.loads * s.seats == s.limit || out.counts[2] + out.counts[3] == s.people {
+                let voyage = s.voyage(seed, out.offshore.len(), self.free);
+                out.offshore.push(voyage);
+                if voyage[1] <= s.end {
+                    out.counts[3] += out.counts[2];
+                    out.counts[2] = 0;
+                }
+                self.free = voyage[2];
+                self.loads = 0;
+            }
+        }
+        trip.handoff
+    }
+}
+
+/// Timing inputs for one work boat. Readiness runs from arrival even
+/// while the boat is waiting to be assigned a shore team.
+#[derive(Debug, PartialEq)]
+pub struct Approach {
+    pub boat: u64,
+    pub launch: u64,
+    pub beach: u64,
+    /// [ready after arrival, seconds to board], in passenger order.
+    pub seats: Vec<[u64; 2]>,
+    pub back: u64,
+    pub handoff: u64,
+}
+
+impl Approach {
+    fn board(&self, called: u64, shared: bool, wait_all: bool) -> Trip {
+        let ready = |delay| self.beach + if shared { self.seats[0][0] } else { delay };
+        let mut now = called.max(self.beach);
+        if wait_all {
+            now = now.max(self.seats.iter().map(|s| ready(s[0])).max().unwrap());
+        }
+        let boarded = self
+            .seats
+            .iter()
+            .map(|&[delay, duration]| {
+                now = now.max(ready(delay)) + duration;
+                now
+            })
+            .collect();
+        Trip {
+            boat: self.boat,
+            launch: self.launch,
+            beach: self.beach,
+            boarded,
+            alongside: now + self.back,
+            start: 0,
+            handoff: self.handoff,
+        }
     }
 }
 
