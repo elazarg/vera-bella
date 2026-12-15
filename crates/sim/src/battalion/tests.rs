@@ -313,3 +313,54 @@ fn no_need_means_no_extra_trips_or_changes_in_custody() {
     assert_eq!(r.frames, base.frames);
     assert_eq!(r.cases, base.cases);
 }
+
+#[test]
+fn the_borrowed_crew_uses_actual_stops_for_custody_and_return() {
+    let reference = run(1, Variant::HalfLoan);
+    let r = run_moving(1, Variant::HalfLoan);
+    let j = r.journey.as_ref().unwrap();
+    assert_eq!(reference.loan, r.loan);
+    assert_eq!(Some(j.crew), r.loan.as_ref().unwrap().crew);
+    assert_eq!(r.crews[j.crew].members, reference.crews[j.crew].members);
+    assert_eq!(r.world.persons.len(), reference.world.persons.len());
+    assert_ne!(r.frames[59].officer, r.frames[60].officer);
+    assert_eq!(r.reports.len(), reference.reports.len());
+    for (a, b) in r.reports.iter().zip(&reference.reports) {
+        assert_eq!(
+            (a.author, a.reading.at, a.arrived),
+            (b.author, b.reading.at, b.arrived)
+        );
+    }
+    let (first, last) = (j.legs.first().unwrap(), j.legs.last().unwrap());
+    assert_eq!((first.to, last.to), (BORROWER, LENDER));
+    assert_ne!(r.duties[first.duty].end, Some(first.start + TRANSFER));
+    assert!(last.start >= RELIEF);
+    assert!(j.legs.iter().any(|l| l.to == CLEAR));
+    for pair in j.positions.windows(2) {
+        let [(t, p), (next, q)] = pair else {
+            unreachable!()
+        };
+        assert_eq!(*next, t + STEP);
+        assert!(p.dist(*q) <= SPEED * STEP as f64 + 1e-6);
+    }
+    for leg in &j.legs {
+        let d = &r.duties[leg.duty];
+        assert_eq!(d.crew, j.crew);
+        let time = if leg.to == CLEAR { d.turn } else { d.end }.unwrap();
+        let stopped = leg.stopped.unwrap();
+        assert!(((time - STEP) as f64) < stopped && stopped <= time as f64 + 1e-6);
+        let (_, p) = j.positions.iter().find(|(t, _)| *t == time).unwrap();
+        assert!(p.dist(site(leg.to)) <= 2.);
+        if leg.to == CLEAR {
+            assert!(d.start < RELIEF);
+            for &id in &d.cases {
+                assert_eq!(r.cases[id].times[5..7], [d.start, time]);
+                assert_eq!(r.duties.iter().filter(|x| r.crews[x.crew].role == Role::Ambulance && x.cases.contains(&id)).count(), 1);
+            }
+        }
+    }
+    assert_eq!(
+        j.positions.last().unwrap().0,
+        r.duties[last.duty].end.unwrap()
+    );
+}

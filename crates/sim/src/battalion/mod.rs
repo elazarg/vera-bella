@@ -7,7 +7,9 @@ mod desk;
 mod links;
 mod loan;
 pub use loan::{Loan, Request, BORROWER, LENDER, TRANSFER};
+mod road;
 mod roster;
+pub use road::{Journey, Leg, SPEED};
 #[cfg(test)]
 mod tests;
 
@@ -96,7 +98,7 @@ pub struct Duty {
     pub transfer_to: Option<usize>,
     pub start: u32,
     /// Arrival at destination. Crew is committed until end, including return.
-    /// Fixed legs have a schedule. A simulated walk is open until arrival.
+    /// Fixed legs have a schedule. Simulated trips stay open until arrival.
     pub turn: Option<u32>,
     pub end: Option<u32>,
     pub to: V2,
@@ -134,6 +136,7 @@ pub struct Run {
     pub reports: Vec<Report>,
     pub cases: Vec<Case>,
     pub frames: Vec<Frame>,
+    pub journey: Option<Journey>,
 }
 
 struct Shift {
@@ -171,7 +174,18 @@ pub fn run(seed: u64, variant: Variant) -> Run {
     run_jobs(seed, variant, arrivals(seed))
 }
 
-fn run_jobs(seed: u64, variant: Variant, mut jobs: VecDeque<(u32, usize)>) -> Run {
+/// Use ordinary vehicle ticks for the loan only. All other duties keep their service clock.
+pub fn run_moving(seed: u64, variant: Variant) -> Run {
+    assert!(variant.lends());
+    simulate(seed, variant, arrivals(seed), true)
+}
+
+fn run_jobs(seed: u64, variant: Variant, jobs: VecDeque<(u32, usize)>) -> Run {
+    simulate(seed, variant, jobs, false)
+}
+
+fn simulate(seed: u64, variant: Variant, mut jobs: VecDeque<(u32, usize)>, moving: bool) -> Run {
+    let mut vehicle: Option<road::Vehicle> = None;
     let mut w = empty_world(seed, Terrain::flat(2000., 2000., 25.), pack::catalogue());
     w.dt = STEP as f64;
     let mut crews = roster::build(&mut Builder::new(&mut w));
@@ -199,6 +213,7 @@ fn run_jobs(seed: u64, variant: Variant, mut jobs: VecDeque<(u32, usize)>) -> Ru
             reports: vec![],
             cases: vec![],
             frames: vec![],
+            journey: None,
         },
         at: 0,
         stock: INITIAL,
@@ -218,7 +233,11 @@ fn run_jobs(seed: u64, variant: Variant, mut jobs: VecDeque<(u32, usize)>) -> Ru
             if let Some(walkers) = &mut walkers {
                 walkers.advance(&mut shift.run, t);
             }
-            shift.advance();
+            let driving = vehicle.as_mut().filter(|v| !v.returned).map(|v| {
+                v.advance(&mut shift.run, t);
+                v.log.crew
+            });
+            shift.advance(driving);
             shift.receive();
         }
         if t == 0 || t == RELIEF {
@@ -235,6 +254,14 @@ fn run_jobs(seed: u64, variant: Variant, mut jobs: VecDeque<(u32, usize)>) -> Ru
         if t < CLOSE {
             shift.change_offices();
             shift.local_work();
+            if moving && vehicle.is_none() {
+                if let Some(c) = shift.run.loan.as_ref().and_then(|l| l.crew) {
+                    vehicle = Some(road::Vehicle::new(&shift.run, c, t));
+                }
+            }
+            if let Some(v) = vehicle.as_mut().filter(|v| !v.returned) {
+                v.dispatch(&mut shift.run, t);
+            }
             if t % 60 == 0 {
                 shift.report((t / 60) as usize % COMPANIES);
                 shift.dispatch();
@@ -244,6 +271,7 @@ fn run_jobs(seed: u64, variant: Variant, mut jobs: VecDeque<(u32, usize)>) -> Ru
             shift.record();
         }
     }
+    shift.run.journey = vehicle.map(|v| v.log);
     shift.run
 }
 
@@ -364,12 +392,14 @@ impl Shift {
 
     /// Advance one interval. A vehicle frees its passengers or cargo at
     /// the turn. The crew cannot be reused until it has returned home.
-    fn advance(&mut self) {
+    fn advance(&mut self, driving: Option<usize>) {
         for c in 0..self.run.crews.len() {
             let crew = &self.run.crews[c];
             let office = crew.office;
             let duty = crew.active.map(|i| &self.run.duties[i]);
-            if crew.role != Role::Runner || self.run.variant != Variant::Detailed {
+            if driving != Some(c)
+                && (crew.role != Role::Runner || self.run.variant != Variant::Detailed)
+            {
                 let mut pos = site(office);
                 if let Some(d) = duty {
                     let (turn, end) = (d.turn.unwrap(), d.end.unwrap());

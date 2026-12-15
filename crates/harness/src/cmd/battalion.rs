@@ -12,6 +12,7 @@ pub const CMD: Command = Command {
     help: "  rb battalion [--seed N] [--variant NAME]          two-hour medical battalion, JSON ledger
                                                     normal, messengers, no-dispatch, half-fleet, detailed,
                                                     loan (full fleet), half-loan (half fleet)
+  rb battalion --variant loan|half-loan --moving    drive the borrowed ambulance on ordinary vehicle ticks
   rb battalion --compare [--loans]                  original five shifts × seeds 1–32, optionally with
                                                     both loan conditions, one JSON ledger per line
 ",
@@ -20,6 +21,7 @@ pub const CMD: Command = Command {
 fn main(args: &[String]) {
     let mut args = args[1..].iter();
     let mut loans = false;
+    let mut moving = false;
     let (mut seed, mut variant, mut compare) = (None, None, false);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -39,12 +41,13 @@ fn main(args: &[String]) {
                         .unwrap_or_else(|| die(CMD.help)),
                 );
             }
+            "--moving" if !moving => moving = true,
             "--compare" if !compare => compare = true,
             "--loans" if !loans => loans = true,
             _ => die(CMD.help),
         }
     }
-    if loans && !compare {
+    if (loans && !compare) || (moving && !variant.is_some_and(Variant::lends)) {
         die(CMD.help)
     }
     if compare {
@@ -53,17 +56,17 @@ fn main(args: &[String]) {
         }
         for i in 1..=32 {
             for v in Variant::ALL.into_iter().filter(|v| loans || !v.lends()) {
-                println!("{}", ledger(&battalion::run(i, v)));
+                println!("{}", ledger(&battalion::run(i, v), false));
             }
         }
     } else {
-        println!(
-            "{}",
-            ledger(&battalion::run(
-                seed.unwrap_or(1),
-                variant.unwrap_or(Variant::Normal)
-            ))
-        );
+        let (seed, variant) = (seed.unwrap_or(1), variant.unwrap_or(Variant::Normal));
+        let r = if moving {
+            battalion::run_moving(seed, variant)
+        } else {
+            battalion::run(seed, variant)
+        };
+        println!("{}", ledger(&r, moving));
     }
 }
 
@@ -83,7 +86,7 @@ fn array<T>(items: &[T], mut row: impl FnMut(&T) -> String) -> String {
     s
 }
 
-fn ledger(r: &Run) -> String {
+fn ledger(r: &Run, moving: bool) -> String {
     let mut s = String::new();
     write!(s,r#"{{"build":{},"seed":{},"variant":"{}","step":{STEP},"close":{CLOSE},"relief":{RELIEF},"load":{LOAD},"initial":{INITIAL:?}"#,json_str(&build()),r.world.seed,r.variant.name()).unwrap();
     let units = array(&r.world.units, |u| {
@@ -123,6 +126,24 @@ fn ledger(r: &Run) -> String {
             )
         });
         write!(s,r#","loan":{{"from":{LENDER},"to":{BORROWER},"travel":{TRANSFER},"requests":{requests},"accepted":{},"crew":{}}}"#,opt(loan.accepted),opt(loan.crew)).unwrap();
+    }
+    if let Some(j) = &r.journey {
+        let legs = array(&j.legs, |l| {
+            format!(
+                r#"{{"duty":{},"start":{},"to":{},"stopped":{}}}"#,
+                l.duty,
+                l.start,
+                l.to,
+                opt(l.stopped.map(|v| format!("{v:.1}")))
+            )
+        });
+        let positions = array(&j.positions, |(t, p)| {
+            format!("[{t},{:.2},{:.2}]", p.x, p.y)
+        });
+        let sites = array(&j.sites, |p| format!("[{},{}]", p.x, p.y));
+        write!(s,r#","journey":{{"crew":{},"speed_mps":{},"sites":{sites},"legs":{legs},"positions":{positions}}}"#, j.crew, battalion::SPEED).unwrap();
+    } else if moving {
+        s.push_str(r#","journey":null"#);
     }
     let reports = array(&r.reports, |p| {
         let a = p.reading;
