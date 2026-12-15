@@ -9,6 +9,7 @@ pub mod formation_day;
 pub mod kernel;
 pub mod linefight;
 pub mod pack;
+pub mod post;
 pub mod physique;
 pub mod profile;
 pub mod scenario;
