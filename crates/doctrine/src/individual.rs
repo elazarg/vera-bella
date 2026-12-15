@@ -2110,16 +2110,19 @@ impl Individual {
     /// Did I see this leader make progress on this journey before losing
     /// contact? A single old position, a future order and a sideways move
     /// are not evidence that the group left. Never extrapolate a position.
-    fn lost_moving_leader(&mut self, obs: &Observation, sit: &Sit, since: Time, lp: V2, goal: V2) -> bool {
+    fn lost_moving_leader(&mut self, obs: &Observation, sit: &Sit, since: Time, lp: V2) -> bool {
         let Some(id) = obs.billet.unit_leader else { return false };
-        if sit.advancing_to != Some(goal) { return false }
-        let mark = obs.belief.friend(id);
-        let current = sit.saw_friends.iter().any(|f| f.0 == id);
-        if current || mark.is_some_and(|f| f.at >= since && obs.t - f.at <= TOUCH_S) {
-            self.advance_anchor.get_or_insert((id, lp));
+        let Some(goal) = sit.advancing_to else { return false };
+        let mark = obs.belief.friend(id).filter(|f| f.at >= since);
+        // Use the same loss of touch as following a neighbour. Waiting
+        // a full minute before setting off can lose the group for good.
+        if Self::in_touch(obs, sit, id) {
+            if mark.is_some() || sit.saw_friends.iter().any(|f| f.0 == id) {
+                self.advance_anchor.get_or_insert((id, lp));
+            }
             return false;
         }
-        mark.is_some_and(|f| f.status == FriendStatus::Ok && obs.t - f.at > LEADER_LOST_S)
+        mark.is_some_and(|f| f.status == FriendStatus::Ok)
             && self.advance_anchor.is_some_and(|(who, start)| {
                 who == id && start.dist(goal) - lp.dist(goal) > MOVED_OFF_M
             })
@@ -2148,25 +2151,26 @@ impl Individual {
         }
         match self.team() {
             Team::Base | Team::Scouts => {
-                // A lower-priority destination must still satisfy the higher-priority
-                // rule on arrival. Otherwise each step across the boundary immediately
-                // reverses the last one, even with a stationary leader and objective.
+                // Measure progress toward the assigned place. A change of
+                // attention alone must not move the catch-up boundary.
+                let goal = sit.order.as_ref().filter(|o| trigger_met(o, obs, &self.codes))
+                    .and_then(|o| task_point(&o.task)).unwrap_or(obj);
+                let remaining = me.pos.dist(goal);
+                let leader_remaining = lp.dist(goal);
                 // The usual gap can exceed the distance at which we lost
                 // touch. Close only to the usual catch-up point, then wait
                 // for new information. The same boundary applies to local
                 // alternatives so they cannot immediately undo the trip.
-                let regroup = self.lost_moving_leader(obs, sit, since, lp, obj);
-                let gap = self.doc.base_displace_m;
-                let limit = lp.dist(obj) + if regroup { gap.min(CATCH_UP_GAP_M + SPOT_M) } else { gap };
-                let in_reach = |p: V2| p.dist(obj) <= limit;
-                if dist > limit {
+                let regroup = self.lost_moving_leader(obs, sit, since, lp);
+                let normal = leader_remaining + self.doc.base_displace_m;
+                let limit = if regroup { normal.min(leader_remaining + CATCH_UP_GAP_M + SPOT_M) } else { normal };
+                let in_reach = |p: V2| p.dist(goal) <= limit;
+                if remaining > limit {
                     let to = lp + (me.pos - lp).norm() * CATCH_UP_GAP_M;
-                    if regroup && dist <= lp.dist(obj) + gap {
-                        if !self.interrupted(obs, sit) {
-                            plan.go(to, Pace::Quick, 50, "lost touch: closing on the leader's last known position");
-                        }
-                    } else {
+                    if remaining > normal {
                         plan.go(to, Pace::Rush, 70, "base of fire: displacing forward behind the assault");
+                    } else if !self.interrupted(obs, sit) {
+                        plan.go(to, Pace::Quick, 50, "lost touch: closing on the leader's last known position");
                     }
                     return;
                 }
