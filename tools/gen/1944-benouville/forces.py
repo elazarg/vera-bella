@@ -43,8 +43,8 @@ w(f"""# ------------------------------------------------------------------------
 # Pln across the bridge; 24 Pln the east-bank trenches; 14 Pln "ordered to reinforce 25 and start to
 # form a small bridgehead" on the west bank; the sappers to the bridge for the charges, [OO]); every
 # man is briefed ([PA]; [FOW] pp. 13, 49: "each glider load could do any task", rehearsed for weeks).
-# The landing interval ([WD]: 92 "a minute after 25", 93 "1/2 minute later") is the hold on the
-# later loads' orders; 25 Pln's 5 s is "sat stunned for a few seconds" ([FOW] p. 35, D).
+# The landing interval ([WD]: 92 "a minute after 25", 93 "1/2 minute later") sets the entry of
+# each load. 25 Pln's 5 s is "sat stunned for a few seconds" ([FOW] p. 35, D).
 
 [[force]]
 label = "25 Platoon (Lt Brotheridge), glider 91"
@@ -67,6 +67,7 @@ unit = "british_airlanding_platoon"
 name = "24 Pln"
 squad_prefix = "24 Pln "
 at = "glider92"
+arrive_s = 60
 facing = {{ toward = "bridge_e" }}
 briefed = true
 place = {places(exit_places(G92, 22, side=-1))}
@@ -85,6 +86,7 @@ unit = "british_airlanding_platoon"
 name = "14 Pln"
 squad_prefix = "14 Pln "
 at = "glider93"
+arrive_s = 90
 facing = {{ toward = "bridge_e" }}
 briefed = true
 place = {places(exit_places(G93, 22))}
@@ -128,7 +130,8 @@ at_s = 60
 
 # Sappers: 249 Fd Coy RE, 5 a glider ([OO] para 14; [ELL] p. 150 "thirty officers and men of the 249th
 # Field Company"); their task the demolition charges on the bridge ([OO]). Arms: rifles (D).
-for gl, g, delay, lab in ((G91, "glider91", 20, "91"), (G92, "glider92", 70, "92"), (G93, "glider93", 100, "93")):
+for gl, g, delay, lab, landing in ((G91, "glider91", 20, "91", 0), (G92, "glider92", 70, "92", 60), (G93, "glider93", 100, "93", 90)):
+    entry = f"arrive_s = {landing}\n" if landing else ""
     ps = exit_places(gl, 30, side=1)[4:9]
     w(f"""[[force]]
 label = "Sappers 249 Fd Coy RE, glider {lab}"
@@ -136,7 +139,7 @@ side = "british"
 name = "RE {lab}"
 echelon = "squad"
 at = "{g}"
-facing = {{ toward = "bridge_e" }}
+{entry}facing = {{ toward = "bridge_e" }}
 briefed = true
 
 [[force.orders]]
@@ -158,13 +161,14 @@ at_s = {delay}
 # about 30yds from the T-junction" ([FOW] p. 44, D).
 w(f"""# 17 Pln (Lt Fox, Sgt Thornton), B Coy, from the river bridge: the table platoon (22) and the PIAT
 # team as two men more (Thornton and his No. 2: [FOW] p. 44; the table's own sergeant stays). Off the
-# map until it moved: placed at the east edge on the Ranville road, holding until 900 s (00:31).
+# map until transfer. Entry at the east edge on the Ranville road at 900 s (00:31, assumed).
 [[force]]
 label = "17 Platoon (Lt Fox), from the river bridge"
 unit = "british_airlanding_platoon"
 name = "17 Pln"
 squad_prefix = "17 Pln "
 at = [880, 262]
+arrive_s = 900
 facing = "west"
 briefed = true
 
@@ -189,7 +193,7 @@ at_s = 1500
 # ------------------------------------------------------------------------------ the garrison
 w(f"""# ------------------------------------------------------------------------------ the garrison
 # The bridge garrison, 736 GR of 716 ID: "about 50" for both bridges ([OO] para 1(a), A as repr.;
-# [WD]); here 25 at the canal bridge (half, D). "Except for the two sentries on each bridge, his
+# [WD]); 26 on this bridge roster (about half, D). "Except for the two sentries on each bridge, his
 # troops were either asleep in their bunkers, or dozing ... or enjoying late night hospitality in
 # Bénouville" ([FOW] p. 13, C): the two sentries standing on the bridge; the MG crews and the trench
 # men lying at their posts; the rest lying in covered holes ("bunkers") by the posts. No sleep or

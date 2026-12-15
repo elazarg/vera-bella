@@ -27,8 +27,9 @@
 #
 # Abstracted (grade D unless stated): the hospital and store garrisons and the patients (no
 # loopholes); the biscuit-box line unmanned at 16:30 (it was being built); the main Zulu body
-# cut to the 400 who rush the north wall from 16:45 (docs/45 §2); the riflemen on the ledge
-# there from t = 0 (from about 16:45 in the sources); throwing spears, knobkerries and shields
+# represented by a group of 400 (docs/45 §2). The later groups are present at t = 0. The
+# dossier estimates 16:45 for a later phase. Chard gives sequence only. Also omitted are
+# throwing spears, knobkerries and shields
 # (one weapon a man; a shield would be worn by both sides); the Zulu's march and hunger (no
 # start state); ammunition resupply from the store (no carriers); the retirement to the inner
 # line (no commander's rule for it).
@@ -440,8 +441,8 @@ quality = "trained"
 order = { task = "assault", obj = "south_wall" }
 
 # A body of the uThulwana and uDloko (400 of ~3,000: the cut, docs/45 §2) rushes the north wall
-# ([C79]: from about 16:45). A formed body's order takes effect at once (no at_s): it starts 520 m
-# out to the north-west and so arrives some minutes early (docs/45 §6).
+# ([C79] gives sequence only). This group starts moving immediately, 520 m
+# out to the north-west (docs/45 §6).
 [[force]]
 label = "uThulwana and uDloko"
 formed = "uthulwana"
@@ -452,8 +453,7 @@ quality = "trained"
 order = { task = "assault", obj = "north_wall" }
 
 # The men with guns on the ledge, 300 m out on Chard's magnetic south ('about 400 yards'), on a
-# bench ~9 m above the post (K3's reading of the 30 m data, docs/11 §0). From t = 0 (the
-# sources: from about 16:45).
+# bench ~9 m above the post (K3's reading of the 30 m data, docs/11 §0). Present from t = 0.
 [[force]]
 label = "Riflemen on the ledge"
 formed = "marksmen"

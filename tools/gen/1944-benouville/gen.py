@@ -58,7 +58,7 @@ w(f"""# benouville-canal-bridge: the coup de main on the canal bridge at Bénouv
 #
 # What and when: one run from glider 91 at rest (00:16, [FOW] p. 35 and the stele; the sources
 # give 00:15-00:25) to 02:30 (8,040 s), before 7 Para arrives in strength ([BDE] 02:30). British
-# 104 men on the map (see the forces); German 25 at the canal bridge and three vehicles. The outcome
+# 107 on the roster (29 at opening); German 26 at the canal bridge and six vehicle crew. The outcome
 # the sources give (held out, in validation.toml, not read here): the bridge taken intact and held.
 #
 # Sources (docs/43 §10.2 has the full list and grades): [WD] 2 Ox & Bucks war diary WO 171/1357
@@ -81,8 +81,8 @@ w(f"""# benouville-canal-bridge: the coup de main on the canal bridge at Bénouv
 # thirty metres long" (cheminsdememoire, as cited by the dossier, not verified) and could not be
 # placed (docs/51 §2): the rush across is up to ~50 m longer here than it was.
 #
-# Abstracted (each D unless said): the gliders do not land: their men are on the ground beside the
-# glider at t = 0 and the later loads are held by their orders to the landing interval ([WD]: 92
+# Abstracted (each D unless said): the gliders do not land: each load enters beside its glider at
+# touchdown. The wrecks remain part of the fixed terrain throughout. Landing intervals ([WD]: 92
 # "a minute after 25", 93 "½ minute later"); "stunned for a few seconds" ([FOW] p. 35) as 25 Pln's
 # order 5 s after t = 0; nobody is hurt by the landing (Greenhalgh's drowning and the trapped men
 # are landing losses, out of the bands); the six pilots and the two RAMC men are left out; the

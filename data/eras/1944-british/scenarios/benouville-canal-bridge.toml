@@ -6,7 +6,7 @@
 #
 # What and when: one run from glider 91 at rest (00:16, [FOW] p. 35 and the stele; the sources
 # give 00:15-00:25) to 02:30 (8,040 s), before 7 Para arrives in strength ([BDE] 02:30). British
-# 104 men on the map (see the forces); German 25 at the canal bridge and three vehicles. The outcome
+# 107 on the roster (29 at opening); German 26 at the canal bridge and six vehicle crew. The outcome
 # the sources give (held out, in validation.toml, not read here): the bridge taken intact and held.
 #
 # Sources (docs/43 §10.2 has the full list and grades): [WD] 2 Ox & Bucks war diary WO 171/1357
@@ -29,8 +29,8 @@
 # thirty metres long" (cheminsdememoire, as cited by the dossier, not verified) and could not be
 # placed (docs/51 §2): the rush across is up to ~50 m longer here than it was.
 #
-# Abstracted (each D unless said): the gliders do not land: their men are on the ground beside the
-# glider at t = 0 and the later loads are held by their orders to the landing interval ([WD]: 92
+# Abstracted (each D unless said): the gliders do not land: each load enters beside its glider at
+# touchdown. The wrecks remain part of the fixed terrain throughout. Landing intervals ([WD]: 92
 # "a minute after 25", 93 "½ minute later"); "stunned for a few seconds" ([FOW] p. 35) as 25 Pln's
 # order 5 s after t = 0; nobody is hurt by the landing (Greenhalgh's drowning and the trapped men
 # are landing losses, out of the bands); the six pilots and the two RAMC men are left out; the
@@ -1742,8 +1742,8 @@ to = [633.2, 341.9]
 # Pln across the bridge; 24 Pln the east-bank trenches; 14 Pln "ordered to reinforce 25 and start to
 # form a small bridgehead" on the west bank; the sappers to the bridge for the charges, [OO]); every
 # man is briefed ([PA]; [FOW] pp. 13, 49: "each glider load could do any task", rehearsed for weeks).
-# The landing interval ([WD]: 92 "a minute after 25", 93 "1/2 minute later") is the hold on the
-# later loads' orders; 25 Pln's 5 s is "sat stunned for a few seconds" ([FOW] p. 35, D).
+# The landing interval ([WD]: 92 "a minute after 25", 93 "1/2 minute later") sets the entry of
+# each load. 25 Pln's 5 s is "sat stunned for a few seconds" ([FOW] p. 35, D).
 
 [[force]]
 label = "25 Platoon (Lt Brotheridge), glider 91"
@@ -1766,6 +1766,7 @@ unit = "british_airlanding_platoon"
 name = "24 Pln"
 squad_prefix = "24 Pln "
 at = "glider92"
+arrive_s = 60
 facing = { toward = "bridge_e" }
 briefed = true
 place = [[686.1, 257.4], [687.6, 257.7], [686.3, 256.0], [687.8, 256.3], [686.6, 254.7], [688.1, 254.9], [686.8, 253.3], [688.3, 253.5], [687.1, 251.9], [688.6, 252.2], [687.3, 250.5], [688.8, 250.8], [687.6, 249.1], [689.0, 249.4], [687.8, 247.8], [689.3, 248.0], [688.0, 246.4], [689.5, 246.6], [688.3, 245.0], [689.8, 245.3], [688.5, 243.6], [690.0, 243.9]]
@@ -1784,6 +1785,7 @@ unit = "british_airlanding_platoon"
 name = "14 Pln"
 squad_prefix = "14 Pln "
 at = "glider93"
+arrive_s = 90
 facing = { toward = "bridge_e" }
 briefed = true
 place = [[668.1, 290.4], [669.6, 290.7], [668.3, 289.0], [669.8, 289.3], [668.6, 287.7], [670.1, 287.9], [668.8, 286.3], [670.3, 286.5], [669.1, 284.9], [670.6, 285.2], [669.3, 283.5], [670.8, 283.8], [669.6, 282.1], [671.0, 282.4], [669.8, 280.8], [671.3, 281.0], [670.0, 279.4], [671.5, 279.6], [670.3, 278.0], [671.8, 278.3], [670.5, 276.6], [672.0, 276.9]]
@@ -1894,6 +1896,7 @@ side = "british"
 name = "RE 92"
 echelon = "squad"
 at = "glider92"
+arrive_s = 60
 facing = { toward = "bridge_e" }
 briefed = true
 
@@ -1948,6 +1951,7 @@ side = "british"
 name = "RE 93"
 echelon = "squad"
 at = "glider93"
+arrive_s = 90
 facing = { toward = "bridge_e" }
 briefed = true
 
@@ -1998,13 +2002,14 @@ grenades = 2
 
 # 17 Pln (Lt Fox, Sgt Thornton), B Coy, from the river bridge: the table platoon (22) and the PIAT
 # team as two men more (Thornton and his No. 2: [FOW] p. 44; the table's own sergeant stays). Off the
-# map until it moved: placed at the east edge on the Ranville road, holding until 900 s (00:31).
+# map until transfer. Entry at the east edge on the Ranville road at 900 s (00:31, assumed).
 [[force]]
 label = "17 Platoon (Lt Fox), from the river bridge"
 unit = "british_airlanding_platoon"
 name = "17 Pln"
 squad_prefix = "17 Pln "
 at = [880, 262]
+arrive_s = 900
 facing = "west"
 briefed = true
 
@@ -2039,7 +2044,7 @@ grenades = 4
 
 # ------------------------------------------------------------------------------ the garrison
 # The bridge garrison, 736 GR of 716 ID: "about 50" for both bridges ([OO] para 1(a), A as repr.;
-# [WD]); here 25 at the canal bridge (half, D). "Except for the two sentries on each bridge, his
+# [WD]); 26 on this bridge roster (about half, D). "Except for the two sentries on each bridge, his
 # troops were either asleep in their bunkers, or dozing ... or enjoying late night hospitality in
 # Bénouville" ([FOW] p. 13, C): the two sentries standing on the bridge; the MG crews and the trench
 # men lying at their posts; the rest lying in covered holes ("bunkers") by the posts. No sleep or

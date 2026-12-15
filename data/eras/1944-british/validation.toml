@@ -7,8 +7,8 @@
 # take; the British are the attacker of the scenario, the German garrison and vehicles its
 # defender); the `new_metric` bands written with T2's event metrics (docs/38 §13.3) where one reads
 # them, the reading in a comment above each; the three no metric reads kept as comments with what
-# each needs (for T3). The pilots and RAMC men are not on the map: per-man shares are of the 104
-# British the scenario fields, not the dossier's 112 (docs/51 §3).
+# each needs (for T3). The British denominator is the full roster of 107, including later
+# arrivals (docs/51 §3). The pilots and RAMC men are omitted.
 
 [[run_limit]]
 scenario = "benouville-canal-bridge"
