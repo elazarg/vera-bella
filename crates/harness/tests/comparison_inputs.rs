@@ -2,6 +2,71 @@
 use std::process::Command;
 
 #[test]
+fn briefing_comparison_counts_storage_and_checks_the_whole_relay() {
+    let result = Command::new(env!("CARGO_BIN_EXE_rb"))
+        .args(["briefings", "--scenario", "relay2", "--seed", "1", "--compare"])
+        .env("RB_THREADS", "2").output().unwrap();
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let text = String::from_utf8(result.stdout).unwrap();
+    let bytes = 6 * size_of::<rb_core::belief::FriendMark>();
+    assert!(text.contains("# scenario relay2 initial_positions=Organization"), "{text}");
+    assert!(text.contains(&format!("Organization people=3 marks=6 allocated_bytes={bytes}\n")), "{text}");
+    assert!(text.contains("Unit people=3 marks=0 allocated_bytes=0\n"), "{text}");
+    assert!(text.contains("None people=3 marks=0 allocated_bytes=0\n"), "{text}");
+    let last = text.lines().last().unwrap();
+    let (count, end) = last.strip_prefix("same decisions=").unwrap().split_once(" until=").unwrap();
+    assert!(count.parse::<usize>().unwrap() > 0 && !end.contains("TimeLimit"), "{text}");
+}
+
+#[test]
+fn briefing_comparison_finds_the_first_changed_request_even_when_the_reason_matches() {
+    use std::fs;
+    use std::path::Path;
+    // Keep the standard relay intact. Move its first listener farther away
+    // in an isolated pack and exercise scenario discovery in that pack.
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/eras/1944");
+    let dir = std::env::temp_dir().join(format!("rb-relay-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for file in rb_data::parse_builtin("1944").unwrap().unwrap().files {
+        if file.starts_with("scenarios/") { continue }
+        let dest = dir.join(&file);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::copy(src.join(file), dest).unwrap();
+    }
+    let relay = fs::read_to_string(src.join("scenarios/relay2.toml")).unwrap();
+    let distant = relay.replace("at = [230, 100]", "at = [390, 100]");
+    fs::create_dir(dir.join("scenarios")).unwrap();
+    fs::write(dir.join("scenarios/relay2.toml"), format!("initial_positions = \"unit\"\n{distant}")).unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_rb"))
+        .arg("briefings").arg("--pack").arg(&dir)
+        .args(["--scenario", "all", "--seed", "1", "--limit", "15", "--compare"])
+        .env("RB_THREADS", "2").output().unwrap();
+    fs::remove_dir_all(dir).unwrap();
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let text = String::from_utf8(result.stdout).unwrap();
+    assert!(text.contains(r#""scenario":"relay2""#) && text.contains("initial_positions=Unit"), "{text}");
+    let last = text.lines().last().unwrap();
+    assert!(last.starts_with("first difference at 0.0s person=0 "), "{last}");
+    let (org, others) = last.split_once(" Unit=").unwrap();
+    let (unit, none) = others.split_once(" None=").unwrap();
+    assert!(org.contains("pace: Quick") && unit.contains("pace: Walk"), "{last}");
+    assert_eq!(unit, none);
+    // Same utterance, reason and active order in all three runs.
+    assert_eq!(org.split_once("Say {").unwrap().1, unit.split_once("Say {").unwrap().1);
+}
+
+#[test]
+fn briefing_setup_counts_members_of_the_same_unit_without_running_the_exercise() {
+    let result = Command::new(env!("CARGO_BIN_EXE_rb"))
+        .args(["briefings", "--scenario", "drill-team-patient-transfer", "--seed", "1"])
+        .output().unwrap();
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let text = String::from_utf8(result.stdout).unwrap();
+    assert!(text.contains("Unit people=3 marks=6 "), "{text}");
+    assert_eq!(text.lines().last(), Some("None people=3 marks=0 allocated_bytes=0"));
+}
+
+#[test]
 fn comparisons_reject_a_shadow_seed_before_launching_children() {
     for cmd in ["fingerprint", "xab"] {
         let result = Command::new(env!("CARGO_BIN_EXE_rb"))

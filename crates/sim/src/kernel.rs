@@ -1858,8 +1858,13 @@ fn seed_friend_marks(w: &mut World) {
         groups[u.0 as usize].push(FriendMark { who: p.id, pos: p.pos, at: w.t, status: FriendStatus::Ok });
     }
     for group in groups {
-        for me in &group {
-            w.person_mut(me.who).belief.friends = group.iter().filter(|m| m.who != me.who).cloned().collect();
+        for (i, me) in group.iter().enumerate() {
+            // We know the exact count. Growing by doubling left hundreds of
+            // unused entries per person on the larger shared briefings.
+            let mut marks = Vec::with_capacity(group.len() - 1);
+            marks.extend_from_slice(&group[..i]);
+            marks.extend_from_slice(&group[i + 1..]);
+            w.person_mut(me.who).belief.friends = marks;
         }
     }
 }

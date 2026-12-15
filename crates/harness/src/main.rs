@@ -20,6 +20,7 @@ const COMMANDS: &[&Command] = &[
     &cmd::probe::CMD,
     &cmd::belief_track::CMD,
     &cmd::friend_track::CMD,
+    &cmd::briefings::CMD,
     &cmd::facing::CMD,
     &cmd::cqb::CMD,
     &cmd::drill::CMD,
