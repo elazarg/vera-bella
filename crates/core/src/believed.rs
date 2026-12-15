@@ -5,9 +5,9 @@
 //! `LEARN_SEE_M`. He is credited with changes in order: he knows the map as of the first change
 //! he has not perceived (`Terrain::as_known`), which errs toward an older map, never a newer one.
 //!
-//! Inert until something changes the map: with no logged change every man reads the truth and
-//! no copy of the map is made. One copy is kept per stale state in use, shared by every man who
-//! believes it.
+//! Share the original while it contains only public starting features. After an edit keep
+//! one history-free snapshot per known prefix, including the latest prefix. A subsequent
+//! unseen change must leave both the reader's map and its metadata unchanged.
 use crate::geom::V2;
 use crate::person::Person;
 use crate::terrain::Terrain;
@@ -34,7 +34,7 @@ impl BelievedMaps {
     pub fn update(&mut self, truth: &Terrain, persons: &[Person]) {
         let n_changes = truth.changes.len();
         self.known.resize(persons.len(), 0);
-        if n_changes == 0 { self.maps.clear(); return }
+        if n_changes == 0 && truth.wall_damage.is_empty() { self.maps.clear(); return }
         for (i, p) in persons.iter().enumerate() {
             if !p.can_act() { continue }
             while self.known[i] < n_changes && perceives(truth, p, truth.changes[self.known[i]].at) { self.known[i] += 1; }
@@ -43,17 +43,17 @@ impl BelievedMaps {
         self.maps.retain(|(k, _)| known.contains(k));
         for i in 0..self.known.len() {
             let k = self.known[i];
-            if k < n_changes && !self.maps.iter().any(|(m, _)| *m == k) {
-                if let Some(t) = truth.as_known(k) { self.maps.push((k, t)); }
+            if !self.maps.iter().any(|(m, _)| *m == k) {
+                self.maps.push((k, truth.personal_map(k)));
             }
         }
     }
-    /// The map man `i` believes: the truth if he knows every change.
+    /// Call after `update` and before changing any knowledge. A cache miss must
+    /// never silently expose the world to a controller.
     pub fn map_for<'a>(&'a self, i: usize, truth: &'a Terrain) -> &'a Terrain {
-        match self.known.get(i) {
-            Some(&k) if k < truth.changes.len() => self.maps.iter().find(|(m, _)| *m == k).map_or(truth, |(_, t)| t),
-            _ => truth,
-        }
+        if truth.changes.is_empty() && truth.wall_damage.is_empty() { return truth }
+        let k = self.known[i];
+        &self.maps.iter().find(|(m, _)| *m == k).expect("update believed maps before reading").1
     }
     /// Man `i` is told what another knows of the map ("the gap is here", docs/20 §4): he is
     /// credited with the first `k` logged changes if he knew fewer (a map known in order).

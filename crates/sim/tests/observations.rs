@@ -210,3 +210,64 @@ fn a_briefing_has_a_scope_and_excludes_people_still_to_arrive() {
     assert_eq!(briefing(Unit, true, false), briefing(Unit, false, false));
     assert!(briefing(NoPositions, true, false).iter().all(Vec::is_empty));
 }
+
+/// A map reader waits for a new feature to appear on their own map. Compare
+/// both visible geometry and bookkeeping accessible to any controller.
+#[test]
+fn a_remote_map_edit_is_private_until_the_reader_visits() {
+    #[derive(Debug, PartialEq)]
+    struct Note {
+        walls: Vec<(V2, V2)>,
+        versions: (u64, u64),
+        history: usize,
+        acts: Vec<Act>,
+    }
+    struct Reader(Arc<Mutex<Vec<Note>>>);
+    impl Controller for Reader {
+        fn kind(&self) -> &'static str { "map reader" }
+        fn step(&mut self, obs: &Observation) -> Vec<Act> {
+            let map = obs.map;
+            let walls = map.walls.iter().map(|w| (w.a, w.b)).collect();
+            let acts = if map.walls.iter().any(|w| w.a.y > 300.0) { vec![Act::Stop] } else { vec![] };
+            self.0.lock().unwrap().push(Note {
+                walls, versions: (map.version, map.sight_version), history: map.changes.len(), acts: acts.clone(),
+            });
+            acts
+        }
+    }
+    let visit = |prior: bool, remote: bool| {
+        let mut w = relay_world();
+        w.terrain.rules.believed_maps = true;
+        let ctrls = rb_sim::default_controllers(&w);
+        let mut sim = Sim::new(w, rb_sim::default_models(), ctrls);
+        sim.policy.enabled = false;
+        sim.rates.enabled = false;
+        let notes = Arc::new(Mutex::new(vec![]));
+        sim.seat(PersonId(1), Box::new(Reader(notes.clone())));
+        let partition = |x, y| Wall {
+            a: V2::new(x, y), b: V2::new(x + 4.0, y), height_m: 1.0, thickness_m: 0.1, material: Material::Earth,
+        };
+        if prior { sim.w.terrain.add_wall(partition(232.0, 105.0)); }
+        sim.step();
+        if remote { sim.w.terrain.add_wall(partition(380.0, 370.0)); }
+        for _ in 0..10 { sim.step(); }
+        assert_eq!(sim.w.terrain.changes.len(), prior as usize + remote as usize);
+        let before = std::mem::take(&mut *notes.lock().unwrap());
+        assert!(before.len() >= 2);
+        sim.w.person_mut(PersonId(1)).pos = V2::new(382.0, 368.0);
+        for _ in 0..10 { sim.step(); }
+        let after = std::mem::take(&mut *notes.lock().unwrap());
+        (before, after)
+    };
+    for prior in [false, true] {
+        let (baseline, unchanged) = visit(prior, false);
+        let (hidden, learned) = visit(prior, true);
+        assert_eq!(baseline, hidden, "a remote change leaked into the map before the visit");
+        assert_eq!(baseline.last().unwrap().walls.len(), prior as usize);
+        assert!(unchanged.last().unwrap().acts.is_empty());
+        let seen = learned.last().unwrap();
+        assert_eq!(seen.walls.len(), prior as usize + 1);
+        assert_eq!(seen.acts, [Act::Stop]);
+        assert_eq!(seen.history, 0, "a personal map must not expose the observer's edit log");
+    }
+}

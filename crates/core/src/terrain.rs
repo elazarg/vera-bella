@@ -731,6 +731,8 @@ pub struct Features {
 #[derive(Clone, Debug)]
 pub struct Change {
     pub version: u64,
+    /// Feature and sight versions advance independently.
+    pub sight_version_before: u64,
     pub at: V2,
     pub before: Box<Features>,
 }
@@ -1295,7 +1297,7 @@ impl Terrain {
     pub fn mutate(&mut self, at: V2, touch: Touch, f: impl FnOnce(&mut Terrain)) {
         if self.rules.believed_maps {
             let before = Box::new(self.features());
-            self.changes.push(Change { version: self.version + 1, at, before });
+            self.changes.push(Change { version: self.version + 1, sight_version_before: self.sight_version, at, before });
         }
         f(self);
         self.version += 1;
@@ -1371,8 +1373,20 @@ impl Terrain {
         t.excavations = c.before.excavations.clone();
         t.obstacles = c.before.obstacles.clone();
         t.version = c.version - 1;
+        t.sight_version = c.sight_version_before;
         t.index_walls();
         Some(t)
+    }
+    /// A controller sees features and their versions. The world retains the edit log
+    /// and internal accounting, including when the reader knows every change.
+    pub(crate) fn personal_map(&self, known: usize) -> Terrain {
+        if let Some(t) = self.as_known(known) { return t }
+        let mut t = self.clone_rasters();
+        t.walls = self.walls.clone();
+        t.excavations = self.excavations.clone();
+        t.obstacles = self.obstacles.clone();
+        t.wall_grid = self.wall_grid.clone();
+        t
     }
     fn clone_rasters(&self) -> Terrain {
         Terrain { cell_m: self.cell_m, nx: self.nx, ny: self.ny, height_m: self.height_m.clone(), veg_height_m: self.veg_height_m.clone(), veg_extinction: self.veg_extinction.clone(),
@@ -1468,6 +1482,19 @@ mod mutation_tests {
         assert!(t.cut_obstacles(V2::new(50.0, 20.0), 3.0));
         assert_eq!((t.version, t.sight_version), (4, 2));
         assert!(t.changes.is_empty(), "no log without believed maps");
+    }
+
+    #[test]
+    fn personal_maps_restore_independent_feature_and_sight_versions() {
+        let mut t = Terrain::flat(100.0, 100.0, 4.0);
+        t.rules.believed_maps = true;
+        t.add_obstacle(Obstacle { a: V2::new(0.0, 20.0), b: V2::new(100.0, 20.0), depth_m: 5.0, pass_speed_mps: 0.1, gaps: vec![], wire: None });
+        t.add_wall(stone(V2::new(10.0, 50.0), V2::new(90.0, 50.0)));
+        for (known, versions) in [(0, (0, 0)), (1, (1, 0)), (2, (2, 1))] {
+            let map = t.personal_map(known);
+            assert_eq!((map.version, map.sight_version), versions);
+            assert!(map.changes.is_empty());
+        }
     }
 
     #[test]
