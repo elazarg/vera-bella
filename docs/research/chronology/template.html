@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who was there yet? · Vera Bella</title>
+<style>
+:root{--ink:#192f37;--blue:#18695f;--red:#aa4124;--gold:#ffcd83;--line:#c8c5b6;--paper:#fffdf6;--mute:#526266}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f5f1e6;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1190px;margin:auto;padding:0 27px}
+header{color:var(--paper);background:var(--ink);border-bottom:4px solid var(--gold)}
+header>div,.row,nav,footer,.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header>div{min-height:59px;justify-content:space-between}
+header strong{font:italic 22px Georgia,serif}
+small,label,header span,output,th,.kicker{font:bold 11px/1.4 ui-monospace,monospace;letter-spacing:1.1px;text-transform:uppercase}
+header span{color:var(--gold)}
+h1,h2,h3{font:normal 28px/1.1 Georgia,serif;margin:0}
+h1{font-size:clamp(37px,5vw,62px);letter-spacing:-1.4px;margin:26px 0 6px}
+p{margin:9px 0 17px}
+.lede,footer,.hint{color:var(--mute)}
+nav{gap:5px;margin:22px 0 18px;border-bottom:1px solid #afae9e}
+button,select{border-radius:5px;border:1px solid var(--line);padding:8px 12px;color:var(--ink);font:inherit;font-weight:600;background:var(--paper);cursor:pointer}
+nav button{border:0;border-bottom:4px solid transparent;border-radius:0;background:transparent;padding:11px 14px}
+button:hover{background:#eae3cf}
+button[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:#e6eadd}
+section{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:17px}
+article,aside{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:22px;min-width:0}
+aside{background:#e9e6d9;border-top:4px solid #8c836a}
+aside h3{margin-top:7px}
+aside p{font:17px/1.48 Georgia,serif}
+aside hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+a{color:var(--blue);text-underline-offset:3px}
+label{display:block;color:var(--mute)}
+select{display:block;max-width:100%;margin-top:4px;font:600 14px system-ui;letter-spacing:normal;text-transform:none}
+.row{justify-content:space-between;gap:9px}
+.row>label{max-width:100%}
+.legend{margin-top:15px;font-size:13px;font-weight:600;gap:17px}
+.legend span:before{content:'';display:inline-block;width:18px;margin:0 6px 3px 0;border-top:3px solid currentColor}
+.legend span:first-child:nth-last-child(2):before{border-top-style:dashed}
+.chart{margin:5px 0 3px}
+svg{width:100%;display:block;overflow:visible;font:13px ui-monospace,monospace}
+input{accent-color:var(--blue);width:100%;margin:12px 0;cursor:pointer}
+#quick{display:flex;gap:6px;flex-wrap:wrap}
+#quick button{font:600 12px ui-monospace,monospace;padding:6px 9px}
+#now{font:600 19px ui-monospace,monospace;letter-spacing:0}
+.hint{font-size:13px;margin:12px 0 0}
+#detail{margin:17px 0}
+table{width:100%;border-collapse:collapse;text-align:left;font:14px ui-monospace,monospace;margin-top:15px}
+td,th{border-block:1px solid var(--line);padding:10px 8px;white-space:nowrap}
+td:first-child{font:600 14px system-ui}
+th{color:var(--mute);background:#f3efe4}
+.early{color:var(--red);background:#fae5d7;font-weight:bold}
+.scroll{overflow:auto}
+footer{font-size:12px;justify-content:space-between;margin:12px 0 35px}
+@media(max-width:830px){section{grid-template-columns:1fr}header>div,main{padding:0 14px}article,aside{padding:15px}nav{display:grid;grid-template-columns:1fr 1fr}nav button{padding:8px 4px}header span{font-size:9px}body{font-size:14px}svg{font-size:17px}.legend{gap:8px}td,th{padding:9px 7px}#now{font-size:16px}}
+</style>
+<header><div><strong>Vera Bella</strong><span>Historical studies &nbsp; / &nbsp; Chronology</span></div></header>
+<main>
+<h1>Who was there yet?</h1>
+<div class="lede">Compare the first minutes of four battles. Move the clock to see when people enter the scene, move or receive news.</div>
+<nav aria-label="Battle" id="tabs"></nav>
+<section>
+<article>
+<div class="row"><label>Group<select id="group"></select></label>
+<label>First event<select id="metric"></select></label><label>Seed<select id="seed"></select></label></div>
+<div class="row"><div class="legend" id="legend"></div><button id="zoom" style="font-size:12px;margin-top:12px">Full window</button></div>
+<div class="chart" id="plot"></div>
+<div class="row"><output id="now" for="clock"></output><div id="quick"></div></div>
+<input id="clock" type="range" min="0" step="0.1" aria-label="Seconds since opening">
+<div class="hint" id="note"></div>
+</article>
+<aside><small id="date"></small><h3 id="name"></h3><p id="history"></p><a id="source" rel="noreferrer" target="_blank"></a>
+<hr><div class="kicker">Findings from the archived runs</div><p id="finding"></p></aside>
+</section>
+<article id="detail"><div class="row"><h2>First recorded events</h2><label id="who">Person<select id="person"></select></label></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<p class="hint" id="detailnote"></p></article>
+<footer><span id="stamp"></span><span>22 recorded windows · 4 historical families</span></footer>
+</main>
+<script type="application/json" id="data">__EVIDENCE__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent);
+const labels=['Entered','Moved 10 m','Moved 50 m','Spoke','Received','Nerve changed','Wounded'];
+const cases=[
+ {name:'Bénouville',date:'6 June 1944',cases:['benouville-canal-bridge'],keys:['Original','Corrected'],group:2,time:45,metric:6,
+  history:'The battalion diary places the second landing a minute after the first and the third half a minute later. The transfer from the river bridge came later. Its exact time here is an assumption.',
+  finding:'In seed 2, person 64 was wounded 2.5 seconds into the original run, before the third landing at 90 seconds. The ledger below shows what changed. Shaded cells mark events before entry.',
+  label:'Read the battalion diary, Appendix A ↗',source:'https://www.pegasusarchive.org/normandy/war_2ndOxBucks.htm'},
+ {name:'Merville',date:'6 June 1944',cases:['merville-battery-breach'],keys:['Observed'],group:0,time:65,metric:4,
+  history:'The battalion diary records the orders group at 04:00 and the start of the assault at 04:15. The plot covers the first three minutes from 04:00.',
+  finding:'In 15 of 16 party observations, half the original group moved at least 50 metres within three minutes. The model starts with instructions already in hand. Movement may include forming up.',
+  label:'Read the 9th Battalion diary ↗',source:'https://www.pegasusarchive.org/normandy/war_9thBatt.htm'},
+ {name:'Delville Wood',date:'15 September 1916',cases:['flers-d1-1916','flers-d1-notank-1916'],keys:['D1 scenario','Companion run'],group:0,time:899.9,metric:4,
+  history:'The planned clock and the account of the column moving are different kinds of evidence. The exercise opens at 05:15. The next instruction takes effect at 05:30.',
+  finding:'All 41 people were present at opening in both variants. Some moved before the later instruction. A rule hiding everyone with future orders would erase this distinction.',
+  label:'Read the 14th Division narrative ↗',source:'https://sites.google.com/site/landships/home/narratives/1916/15-september-1916-supporting-14th-division'},
+ {name:'Rorke’s Drift',date:'22 January 1879',cases:['rorke-first-assaults'],keys:['Observed'],group:1,time:17.5,metric:3,
+  history:'Chard describes the first group at about 16:30 with the main body close behind. His report gives no exact interval. The plot covers the first 30 seconds of the simulation.',
+  finding:'Switch groups. The following body passes half its roster at 17.1 seconds and the first body at 17.6. That measures movement from different starting places. It cannot tell us which group Chard saw first.',
+  label:'Read Chard’s report ↗',source:'https://samilitaryhistory.org/misc/rorke.html'}
+];
+const fmt=v=>v==null?'—':Math.floor(v/60)+':'+(v%60).toFixed(1).padStart(4,'0');
+let c, runs, rows, group, limit, bound, zoom;
+function choices(id,pairs){$(id).replaceChildren(...pairs.map(([v,n])=>new Option(n,v)))}
+function change(i){
+ $('person').replaceChildren();
+ c=cases[i];
+ [...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ for(const key of ['name','date','history','finding'])$(key).textContent=c[key];
+ $('source').href=c.source;$('source').textContent=c.label;
+ const all=data.runs.filter(r=>c.cases.includes(r.case));
+ choices('seed',[...new Set(all.map(r=>r.seed))].map(v=>[v,'# '+v]));$('seed').value=2;
+ choices('group',Object.keys(all[0].groups).map((name,i)=>[i,name]));
+ $('group').value=c.group;$('metric').value=c.metric;
+ zoom=true;refresh();$('clock').value=c.time;plot();
+}
+function refresh(){
+ runs=data.runs.filter(r=>c.cases.includes(r.case)&&r.seed===+$('seed').value);
+ group=+$('group').value;
+ bound=c===cases[0]?[0,60,90,900][group]:c===cases[2]?900:null;
+ rows=runs.map(r=>Object.values(r.groups)[group]);
+ const opening=c===cases[0] && group!==3;
+ $('zoom').hidden=!opening;
+ $('zoom').textContent=zoom?'Full window':'First 2 min';
+ limit=Math.min(...runs.map(r=>r.end),opening&&zoom?120:Infinity);
+ $('clock').max=limit;
+ $('who').hidden=c===cases[2];
+ const previous=$('person').value===''?null:+$('person').value;
+ choices('person',rows[0].map(p=>[p[0],'# '+p[0]+' · '+p[1]]));
+ if(rows[0].some(p=>p[0]===previous))$('person').value=previous;
+ if(c===cases[0]&&group===2&&rows[0].some(p=>p[0]===64)&&!rows[0].some(p=>p[0]===previous))$('person').value=64;
+ const quick=[0,...(bound?[bound-.1,bound]:[]),limit];
+ $('quick').replaceChildren(...quick.map(v=>{const b=document.createElement('button');b.textContent=fmt(v);b.onclick=()=>{$('clock').value=v;plot()};return b}));
+ $('note').textContent='Cumulative people by elapsed minutes and seconds. '+(bound?('The vertical line marks '+(c===cases[2]?'the next instruction':group===3?'assumed transfer':'landing')+' at '+fmt(bound)+'. '):'')+'Received includes overheard or garbled messages.';
+ details();plot();
+}
+function plot(){
+ const m=+$('metric').value, t=+$('clock').value, n=rows[0].length;
+ const x=v=>48+600*v/limit, y=v=>226-195*v/n;
+ let chart='';
+ for(const count of [0,Math.ceil(n/2),n]){
+   chart+='<path d="M48 '+y(count)+'h600" stroke="#d3d1c6"/><text x="36" y="'+(y(count)+5)+'" text-anchor="end">'+count+'</text>';
+ }
+ for(let i=0;i<=4;i++){const v=i*limit/4;chart+='<text x="'+x(v)+'" y="254" text-anchor="middle">'+fmt(v)+'</text>'}
+ if(bound)chart+='<path d="M'+x(bound)+' 18V226" stroke="#987339" stroke-width="2" stroke-dasharray="4 4"/>';
+ chart+='<rect x="'+x(t)+'" y="22" width="'+Math.max(0,648-x(t))+'" height="204" fill="#192f37" opacity=".045"/>';
+ let legend='';
+ rows.forEach((g,i)=>{
+   const col=rows.length===2&&i===0?'#a64220':'#116c62';
+   const times=g.map(p=>p[m]).filter(v=>v!==null&&v<=limit).sort((a,b)=>a-b);
+   const at=times.filter(v=>v<=t).length;
+   legend+='<span style="color:'+col+'">'+c.keys[i]+' &nbsp; '+at+' / '+n+'</span>';
+   let line='M48 226';
+   times.forEach((v,j)=>line+='H'+x(v)+'V'+y(j+1));line+='H648';
+   chart+='<path d="'+line+'" stroke="'+col+'" fill="none" stroke-width="3" '+(i===0&&rows.length===2?'stroke-dasharray="8 5"':'')+'/>';
+   chart+='<circle cx="'+x(t)+'" cy="'+y(at)+'" r="6" stroke="#fffdf6" stroke-width="2" fill="'+col+'"/>';
+ });
+ chart+='<path stroke="#192f37" d="M'+x(t)+' 15V232"/>';
+ $('legend').innerHTML=legend;$('now').textContent='+'+fmt(t);
+ $('plot').innerHTML='<svg viewBox="0 0 692 270" fill="#465a60" role="img" aria-label="Cumulative number of people by time">'+chart+'</svg>';
+}
+function details(){
+ const aggregated=c===cases[2];
+ $('head').innerHTML='<tr><th>Record</th>'+labels.map(n=>'<th>'+n+'</th>').join('')+'</tr>';
+ $('body').replaceChildren(...rows.map((g,i)=>{
+   const tr=document.createElement('tr');tr.insertCell().textContent=c.keys[i];
+   const person=g.find(p=>p[0]===+$('person').value);
+   labels.forEach((label,j)=>{
+     const cell=tr.insertCell();
+     if(aggregated){cell.textContent=g.filter(p=>p[j+2]!=null&&p[j+2]<900).length+' / '+g.length;return}
+     const v=person[j+2];cell.textContent=fmt(v);
+     if(c===cases[0]&&v!=null&&v<bound)cell.className='early';
+   });return tr;
+ }));
+ $('detailnote').textContent=aggregated?'People with this event strictly before 15:00 elapsed. These variants have separate rosters.':
+   'Full recorded window. A dash means no observation by the end. '+(c===cases[0]?'Shaded cells precede the group’s entry time. ':'')+'Person numbers are simulation IDs.';
+}
+$('stamp').textContent='Vera Bella · build '+data.build+' · revised data '+data.revision;
+choices('metric',labels.map((l,i)=>[i+2,l]));
+cases.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.name;b.onclick=()=>change(i);$('tabs').appendChild(b)});
+$('zoom').onclick=()=>{zoom=!zoom;refresh()};$('metric').onchange=plot;$('clock').oninput=plot;$('seed').onchange=$('group').onchange=refresh;$('person').onchange=details;
+change(0);
+</script>
+</html>

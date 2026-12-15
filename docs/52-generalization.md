@@ -26,6 +26,12 @@ observations. This tests the value of the added information within the same
 case. Keep that comparison separate from transfer to new families. Avoid
 weighting by fame, page count or source grade.
 
+The [chronology study](research/chronology/README.md) applies this distinction
+to four historical openings. A landing imposes a constraint on who can be
+present. A dated order can apply to someone already waiting. A witness's first
+sighting tells us little about the time someone started moving. The study
+keeps these observations separate and preserves the earlier runs for comparison.
+
 ## Reproduce the baseline
 
 From the repo root, these commands use Git and stored results only.

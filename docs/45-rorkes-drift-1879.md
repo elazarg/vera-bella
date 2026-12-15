@@ -1,5 +1,10 @@
 # 45. Rorke's Drift, 22 January 1879: the first assaults (pack `1879`, agent E9)
 
+**15 December 2026.** In the [chronology study](research/chronology/README.md)
+we checked [Chard's January report](https://samilitaryhistory.org/misc/rorke.html)
+again. The 16:45 time used below is a reconstruction estimate. Chard records the
+sequence and approximate time of the first sighting. The simulation is unchanged.
+
 Status: wip (2026-12-11). A held-out test of the rules for fire against a charge, contact between
 bodies of men and walls, built on Napoleonic, 1863, classical and 1944 battles. The pack is data
 only (no Rust); nothing in it was chosen with the bands in view. The dossier is docs/43 §1; the

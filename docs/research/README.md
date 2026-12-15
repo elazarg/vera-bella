@@ -2,6 +2,14 @@
 
 ## New evidence
 
+* [Who was there yet?](chronology/README.md) compares four historical openings.
+  A Bénouville roster error let people hear messages before landing. The study
+  follows the same people through the correction and tests where a delayed
+  instruction still requires someone to be present.
+
+* [The Day Office](day/README.md) compares a walking model with two published
+  measurements and lets you play a continuous eight-hour postal shift.
+
 * [The pigeon post into Paris, 1870–71](post/README.md).
   Five calendar totals show where a constant yield missed the winter decline.
   Play a fictional dispatch clerk and compare 1,024 paired shifts per condition.

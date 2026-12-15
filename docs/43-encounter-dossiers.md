@@ -1,5 +1,9 @@
 # 43. Encounter dossiers for the next arenas (2026-12-11, stream G, agent B3)
 
+**Source clarification, 15 December 2026.** The 16:45 entries in §1 infer an
+interval from the sequence. [Chard's report](https://samilitaryhistory.org/misc/rorke.html)
+gives no such clock reading. See the [comparison of opening events](research/chronology/README.md).
+
 Six small actions chosen so that each is a held-out test of mechanisms built on other battles
 (docs/27 §1) and brings one arena, technology or role the simulator has not met: breech-loaders
 behind barricades against a charge with spears (§1), archers and men-at-arms in plate in mud (§2),

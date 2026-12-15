@@ -1,5 +1,10 @@
 # 51. The canal bridge at Bénouville, 6 June 1944: a night coup de main, held out
 
+**15 December 2026.** The [chronology study](research/chronology/README.md) applied
+the five personnel arrivals from §6.1 in isolation. The earlier runs below used
+different starting conditions. The current scenario still uses the old ground
+and static wreck outlines. The study covers the first 930 seconds.
+
 Status: WIP, 2026-12-12 (expansion run, agent E12; docs/27), taken over on 2026-12-13 by agent E13
 after E12 was cut off before its first commit. A data-first encounter and a held-out
 test of rules built on other battles. No Rust changed. Dossier: docs/43 §10 (B4: sources, ground,

@@ -10,6 +10,17 @@ and reports, and compare many runs. You can also play one live role as a dispatc
 Other roles still use AI controllers. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
+## Check a battle against the record
+
+At Bénouville, someone in the third glider received a message half a second
+after the first landing. His own glider was still in the air. Follow person 64
+in the [historical timeline study](docs/research/chronology/README.md) to see
+how the corrected run differs. The study also covers Merville, Delville Wood
+and Rorke's Drift.
+
+Run `python3 -B docs/research/chronology/study.py --out /tmp/history-clocks`
+and open `/tmp/history-clocks/report.html` to explore the saved runs offline.
+
 ## Take the desk in The Day Office
 
 Two couriers, three destinations, eight hours. Pick a bag and send a courier.
