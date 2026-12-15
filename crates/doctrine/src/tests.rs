@@ -796,6 +796,28 @@ fn gun_numbers_find_their_gunner_by_billet() {
 }
 
 #[test]
+fn arriving_once_completes_a_journey_until_a_new_order() {
+    let fx = Fx::new();
+    let at = V2::new(500.0, 500.0);
+    let billet = squad_billet(Billet::SquadLeader, true);
+    for task in [Task::Rally { at }, Task::Withdraw { to: at }] {
+        let mut controller = controller_for(Billet::SquadLeader, us());
+        let mut belief = Belief::default();
+        belief.orders.push(order(1, 1, task.clone(), Trigger::Now));
+        let mut step = |t, offset, b: &Belief| {
+            let me = me_at(10, at + V2::new(offset, 0.0), None);
+            moves(&fx.step(controller.as_mut(), t, &me, &[], &[], b, &billet))
+        };
+        assert!(!step(0.0, 10.0, &belief).is_empty(), "{task:?}");
+        assert!(step(5.0, 5.0, &belief).is_empty(), "{task:?}");
+        assert!(step(12.0, 11.0, &belief).is_empty(), "{task:?}");
+        // The same destination can be assigned again explicitly.
+        belief.orders.push(Order { issued_at: 20.0, ..order(2, 1, task.clone(), Trigger::Now) });
+        assert!(!step(20.0, 11.0, &belief).is_empty(), "{task:?}");
+    }
+}
+
+#[test]
 fn coordinated_travel_requires_an_order_in_force() {
     let fx = Fx::new();
     let billet = squad_billet(Billet::Rifleman, false);

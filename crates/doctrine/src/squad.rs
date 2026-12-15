@@ -953,11 +953,14 @@ impl SquadLeaderDrill {
                 self.fallback_at = t;
             }
         }
-        if obs.me.pos.dist(to) <= 5.0 {
-            if self.phase != Phase::Done {
-                self.set_phase(Phase::Done, t);
-                self.complete(t);
-            }
+        // Arrival completes this journey, as for Move. Local movement
+        // afterwards must not restart it every time we leave the arrival
+        // radius. A different order resets the phase in step().
+        if self.phase != Phase::Done && obs.me.pos.dist(to) <= 5.0 {
+            self.set_phase(Phase::Done, t);
+            self.complete(t);
+        }
+        if self.phase == Phase::Done {
             plan.stay(30, "at the point: holding");
             if sit.fire_recent {
                 plan.set_posture(30, Posture::Prone);
