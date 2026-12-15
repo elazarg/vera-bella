@@ -1819,6 +1819,7 @@ impl Individual {
         }
         let in_reach = |p: V2| lp.dist(p) <= POSITION_REACH_M || me.pos.dist(p) <= POSITION_REACH_M;
         let mut fight: Option<Posture> = None;
+        let mut station = false;
         let (slot, why, settle) = match task {
             Some(Task::SupportByFire { pos, target }) if in_reach(*pos) => {
                 let (spot, posture, why) = self.fighting_position(obs, sit, *pos, bearing(*pos, *target), 0.6 * self.doc.squad_frontage_m);
@@ -1856,6 +1857,7 @@ impl Individual {
                 (to_world(*to, heading, formation_offset(Formation::Line, k, d)), "end of the movement: deploying to my place in line", true)
             }
             _ => {
+                station = true;
                 if obs.billet.echelon == Echelon::Platoon {
                     let r = self.role.traits();
                     let local = if r.assistant_leader {
@@ -1901,9 +1903,13 @@ impl Individual {
                         // while the head went 560 m (docs/31 §8.5).
                         Some(Err(_)) if self.touch_lost.is_some_and(|l| obs.t - l >= TOUCH_WAIT_S) && matches!(task, Some(Task::Move { .. })) => {
                             let to = match task { Some(Task::Move { to, .. }) => *to, _ => me.pos };
+                            station = false;
                             (to, "lost touch: going on by the route to find the file", false)
                         }
-                        Some(Err(at)) if me.pos.dist(at) > TOUCH_CLOSE_M => (at, "lost touch: closing up to where I last saw the man ahead", false),
+                        Some(Err(at)) if me.pos.dist(at) > TOUCH_CLOSE_M => {
+                            station = false;
+                            (at, "lost touch: closing up to where I last saw the man ahead", false)
+                        }
                         Some(Err(_)) => {
                             plan.stay(30, "lost touch: halted where I last saw the man ahead");
                             plan.set_posture(30, Posture::Kneeling);
@@ -1916,7 +1922,15 @@ impl Individual {
         };
         let dist = me.pos.dist(slot);
         let tolerance = if settle { 1.0 } else { 0.6 * d.min(5.0) };
-        if dist > tolerance && !(fight.is_some() && self.hold_adjustment(obs, sit, slot)) {
+        // A station on a neighbour can move. Pause a short correction while
+        // the interruption is recent, but follow as soon as the two places
+        // cease to overlap. A route or a lost neighbour still calls for travel.
+        let pause = if fight.is_some() {
+            self.hold_adjustment(obs, sit, slot)
+        } else {
+            station && dist <= tolerance + COVER_SNAP_M && self.interrupted(obs, sit)
+        };
+        if dist > tolerance && !pause {
             // Closing on my place I step out at the quick time until I am in it: at the leader's
             // own pace a man a few metres back never makes up the gap (the place moves on as fast
             // as he does), and a squad changing formation stayed strung out behind its leader for
@@ -1947,7 +1961,7 @@ impl Individual {
             }
         }
         // spread out if bunched (not in a fighting position, and not the gun crew round the gun)
-        if settle || gunner_billet(self.role).is_some() {
+        if settle || pause || gunner_billet(self.role).is_some() {
             return;
         }
         let bunched = obs
@@ -3728,17 +3742,19 @@ impl Individual {
     }
 
 
-    /// An occupied alternative can serve as a fixed place within the original
-    /// search radius. While the interruption is still recent, also defer the
-    /// return if it ended just short of arrival, or took me farther afield.
-    /// Only a point actually reached near the assignment survives that period.
+    /// A brief lapse in a reaction need not mean it is over. Even if it
+    /// ended just short of the requested point, defer a routine correction
+    /// while the interruption is recent. This never counts as arrival.
+    pub(crate) fn interrupted(&self, obs: &Observation, sit: &Sit) -> bool {
+        obs.t - self.interrupted_at <= RESUME_AFTER_S
+            || (sit.fire_recent && self.local_place.is_some_and(|p| obs.me.pos.dist(p) <= 2.0 * SPOT_M))
+    }
+
+    /// Only an occupied alternative near a fixed post survives the interruption.
     pub(crate) fn hold_adjustment(&self, obs: &Observation, sit: &Sit, slot: V2) -> bool {
-        if obs.t - self.interrupted_at <= RESUME_AFTER_S { return true }
         let at = obs.me.pos;
-        self.local_place.is_some_and(|p| {
-            (at_spot(obs.map, at, p) && at.dist(slot) <= COVER_SNAP_M)
-                || (sit.fire_recent && at.dist(p) <= 2.0 * SPOT_M)
-        })
+        self.interrupted(obs, sit)
+            || (at.dist(slot) <= COVER_SNAP_M && self.local_place.is_some_and(|p| at_spot(obs.map, at, p)))
     }
 
     // ------------------------------------------------------------------ resolution

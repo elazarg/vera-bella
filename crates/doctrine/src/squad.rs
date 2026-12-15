@@ -987,6 +987,10 @@ impl SquadLeaderDrill {
         };
         if self.phase == Phase::Occupy {
             if me.pos.dist(spot) > 6.0 {
+                if ind.interrupted(obs, sit) {
+                    plan.stay(40, "pausing on the way to the position");
+                    return;
+                }
                 plan.go(spot, Pace::Quick, 40, if support { "support by fire: moving to the support position" } else { "defend: moving to the position" });
                 return;
             }

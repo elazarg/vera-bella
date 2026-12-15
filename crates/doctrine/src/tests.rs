@@ -827,7 +827,7 @@ fn lower_priority_moves_cannot_undo_catching_up() {
     assert!(step(26.0, limit_y + 0.5, leader_y - 20.0).unwrap().y < limit_y);
 }
 
-fn fixed_place_steps() -> impl FnMut(f64, V2, &Belief, Option<V2>) -> Option<V2> {
+fn station_steps() -> impl FnMut(f64, V2, &Belief, Option<V2>) -> Option<V2> {
     let fx = Fx::new();
     let billet = squad_billet(Billet::Rifleman, false);
     let mut ind = Individual::new(billet.role, us());
@@ -852,7 +852,7 @@ fn only_an_occupied_local_alternative_counts_for_the_current_assignment() {
     let mut belief = Belief::default();
     belief.friends.push(friend(10, at, 1.0, FriendStatus::Ok));
     belief.orders.push(order(1, 1, task.clone(), Trigger::Now));
-    let mut step = fixed_place_steps();
+    let mut step = station_steps();
     let slot = step(1.0, at - V2::new(12.0, 0.0), &belief, None).unwrap();
     let local = slot + V2::new(6.0, 0.0);
     assert_eq!(step(2.0, local, &belief, None), Some(slot));
@@ -881,7 +881,7 @@ fn a_brief_interruption_does_not_reverse_the_last_step_at_a_fixed_place() {
     belief.friends.push(friend(10, at, 1.0, FriendStatus::Ok));
     belief.orders.push(order(1, 1, Task::Defend { pos: at, facing: 0.0 }, Trigger::Now));
     belief.under_fire_at = Some(1.0);
-    let mut step = fixed_place_steps();
+    let mut step = station_steps();
     let slot = step(1.0, at - V2::new(12.0, 0.0), &belief, None).unwrap();
     let local = slot + V2::new(10.0, 0.0);
     let short = slot + V2::new(8.0, 0.0);
@@ -890,6 +890,60 @@ fn a_brief_interruption_does_not_reverse_the_last_step_at_a_fixed_place() {
     assert_eq!(step(5.5, short, &belief, Some(local)), None);
     assert_eq!(step(10.0, short, &belief, None), None);
     assert_eq!(step(32.0, short, &belief, None), Some(slot));
+}
+
+#[test]
+fn a_nearby_station_can_wait_but_a_moving_group_is_still_followed() {
+    let mut belief = Belief::default();
+    let to = V2::new(500.0, 800.0);
+    let lead = V2::new(500.0, 300.0);
+    belief.orders.push(order(1, 1, Task::Move { to, formation: Formation::Wedge, pace: Pace::Walk }, Trigger::Now));
+    belief.under_fire_at = Some(10.0);
+    for moves_away in [false, true] {
+        let mut belief = belief.clone();
+        belief.friends.push(friend(10, lead, 10.0, FriendStatus::Ok));
+        let mut step = station_steps();
+        let slot = step(10.0, lead - V2::new(70.0, 0.0), &belief, None).unwrap();
+        let local = slot + V2::new(8.0, 0.0);
+        assert_eq!(step(11.0, slot, &belief, Some(local)), Some(local));
+        assert_eq!(step(16.0, local, &belief, None), None);
+        if moves_away {
+            let delta = V2::new(0.0, 30.0);
+            belief.friends[0] = friend(10, lead + delta, 17.0, FriendStatus::Ok);
+            assert!(step(17.0, local, &belief, None).unwrap().dist(slot + delta) < 0.01);
+        } else {
+            belief.friends[0] = friend(10, lead, 41.0, FriendStatus::Ok);
+            assert_eq!(step(41.0, local, &belief, None), Some(slot));
+        }
+    }
+}
+
+#[test]
+fn an_interrupted_approach_does_not_report_arrival() {
+    use crate::squad::Phase;
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::SquadLeader, true);
+    let mut ind = Individual::new(billet.role, us());
+    let mut drill = SquadLeaderDrill::new(us());
+    let pos = V2::new(500.0, 500.0);
+    let mut belief = Belief::default();
+    belief.orders.push(order(1, 1, Task::Defend { pos, facing: 0.0 }, Trigger::Now));
+    let mut step = |t, at, pause| {
+        let me = me_at(10, at, None);
+        let obs = Observation { t, me: &me, percepts: &[], inbox: &[], belief: &belief, billet: &billet,
+            map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        let mut plan = util::Plan::default();
+        drill.step(&obs, &sit, &mut ind, &mut plan);
+        if pause { plan.divert(util::Motion::Stay, 60, "interrupt"); }
+        (drill.phase(), first_move(&ind.finish(&obs, &sit, plan)))
+    };
+    let short = pos - V2::new(12.0, 0.0);
+    assert_eq!(step(1.0, short, false), (Phase::Occupy, Some(pos)));
+    assert_eq!(step(2.0, short, true), (Phase::Occupy, None));
+    assert_eq!(step(3.0, short, false), (Phase::Occupy, None));
+    assert_eq!(step(6.0, short, false), (Phase::Occupy, Some(pos)));
+    assert_eq!(step(10.0, pos, false), (Phase::Holding, None));
 }
 
 #[test]
