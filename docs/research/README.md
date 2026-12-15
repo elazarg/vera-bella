@@ -2,6 +2,11 @@
 
 ## New evidence
 
+* [Review of all 120 scenarios](review/README.md). Two opening runs per
+  scenario, longer follow-ups, a review of all 19 packs and separate checks
+  of the standalone exercises. The [current inventory](review/inventory.csv)
+  includes work in progress and directory-only packs.
+
 * [Who was there yet?](chronology/README.md) compares four historical openings.
   A Bénouville roster error let people hear messages before landing. The study
   follows the same people through the correction and tests where a delayed
@@ -65,14 +70,16 @@
 ## What can be claimed
 
 The simulator has completed a historical replay with 492 people on one
-side and 1,204 on the other over 1,800 simulated seconds. The generic
-[organization model](../../crates/core/src/org.rs) ends at Company.
-A roster can contain many companies or formed bodies. Headcount alone
-cannot demonstrate a functioning higher headquarters.
+side and 1,204 on the other over 1,800 simulated seconds. The
+[organization model](../../crates/core/src/org.rs) now includes a Battalion
+level for formed infantry. The [roster study](structure/README.md)
+distinguishes the current hierarchy from archived rosters. The [medical battalion
+exercise](battalion/README.md) tests four companies working through a shared
+office. Headcount alone cannot demonstrate a functioning higher headquarters.
 
 The [performance report](../scale-performance.md) separates those saved
 multi-side runs from three new, single-core marches and measures replay
-packaging separately. No new historical engagements were run or fitted.
+packaging separately. That performance study ran no new historical engagements.
 The [new support exercise](support.md) adds an assistant bearer and a shared
 litter, with a [checked replay](team-transfer.json) and [viewer image](team-transfer.png).
 

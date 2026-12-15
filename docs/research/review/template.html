@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vera Bella · Simulation review</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132e30;--deep:#103c3b;--muted:#506965;--rule:#d6dfd9;--sea:#006a60;--sand:#f3f4ef;--warn:#8e3e17}
+body{margin:0;color:var(--ink);background:var(--sand);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1260px,94%);margin:auto}header{color:white;background:var(--deep);padding:22px 0 26px}
+.top,nav,.line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top,big,small,.kicker{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.065em;text-transform:uppercase}
+.top{color:#bbded0}header a{color:inherit}h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(32px,4.3vw,56px)/1.1 Georgia,serif;letter-spacing:-.03em}h1{margin:18px 0 8px}
+header p{color:#daebe6;max-width:850px;font-size:16px}a{color:var(--sea);text-underline-offset:3px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.card,article,.list{background:white;border:1px solid var(--rule);border-radius:9px}
+.card{padding:14px 17px;color:var(--muted);font-size:14px}
+.card strong{font:normal 34px Georgia;color:var(--ink);display:block}
+.card b{display:block;color:var(--ink);margin:4px 0 2px}
+button,select,input{font:inherit;font-size:14px;color:var(--ink);border-radius:6px;background:white;border:1px solid #b8c9bf;padding:9px 12px;min-width:0}
+button,select{cursor:pointer}button:hover{background:#e8f2ec}button[aria-pressed=true]{background:var(--deep);color:white;border-color:var(--deep)}
+input{flex:1;min-width:180px}input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #c98133;outline-offset:2px}
+nav{justify-content:start;gap:7px;margin:10px 0}
+#filters button{font-size:13px;padding:6px 12px;border-radius:99px}
+main{padding-bottom:32px}.grid{display:grid;grid-template-columns:minmax(350px, .98fr) minmax(450px,1.12fr);gap:16px;align-items:start;margin-top:16px}
+.list{overflow:hidden}.list .line{padding:14px 16px;border-bottom:1px solid var(--rule);color:var(--muted)}
+#cases{overflow:auto;max-height:680px;scrollbar-color:#a5bbb0 white}
+#cases button{display:grid;text-align:left;width:100%;align-items:center;grid-template-columns:88px 1fr 53px;gap:10px;border:none;border-bottom:1px solid #e4eae4;padding:13px 15px;border-radius:0}
+#cases button:focus-visible{outline-offset:-3px}
+#cases button[aria-current=true]{background:#dcf0e6;box-shadow:inset 4px 0 var(--sea)}
+#cases b{font-weight:600}#cases span{font-size:12px;display:block;color:var(--muted);overflow-wrap:anywhere}
+#cases .num{font-size:15px;text-align:right}#cases i{font-size:11px;font-style:normal;color:var(--warn);font-weight:600}
+details{margin-top:10px}summary{cursor:pointer;font-size:13px;color:var(--sea)}article{padding:21px 23px;overflow-wrap:anywhere}.kicker,small{color:var(--sea)}h2{font-size:31px;margin:9px 0}h3{font-size:16px;margin:18px 0 6px}
+p.sub,.sub{font-size:13px;color:var(--muted)}.call{background:#fdf1de;border-left:3px solid #b5711e;padding:10px 12px;font-size:14px;margin-top:12px;color:#643915}
+.stats{display:flex;gap:20px;flex-wrap:wrap;margin:14px 0;border-block:1px solid var(--rule);padding:10px 0}
+.stats b{display:block;font-size:20px;color:var(--ink)}table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:7px 4px;text-align:right;border-bottom:1px solid var(--rule)}th{font-size:12px;color:var(--muted)}td:first-child,th:first-child{text-align:left}
+.track{background:#e3ece5;height:6px;border-radius:3px;display:flex;overflow:hidden;margin:10px 0}
+.track>i{background:#218675}.track>i+i{background:#be623d}.track>i+i+i{background:#797887}
+#details p+p{margin-top:7px}.note{font-size:14px;color:var(--muted);margin-top:18px}#empty{padding:18px}
+@media(max-width:930px){.grid{grid-template-columns:1fr}#cases{max-height:266px}.cards{grid-template-columns:1fr 1fr}.card{padding:12px}.wrap{width:94%}article{padding:16px}input{min-width:100%}select{flex:1}.stats{gap:12px}}
+@media(max-width:520px){nav:first-of-type{display:grid;grid-template-columns:1fr 1fr}input{grid-column:1/-1}nav:first-of-type>*{width:100%}.card{font-size:12px}.card strong{font-size:27px}.cards{gap:7px}.top{font-size:10px}header p{font-size:14px}h2{font-size:26px}td,th{font-size:11px;padding:7px 2px}#cases button{grid-template-columns:68px 1fr 40px;gap:6px;padding:10px}#cases button b{font-size:13px}.stats .sub{font-size:12px}#filters button{font-size:12px;padding:5px 9px}}
+</style></head><body>
+<header><div class="wrap">
+<div class="top"><span>Vera Bella &nbsp; / &nbsp; Research</span><a href="review.txt">Read the review ↗</a></div>
+<h1>Simulation review</h1>
+<p>Explore the first 30 seconds on two seeds, follow selected runs for longer and compare the evidence behind each case. The engine’s closing label depends on where you stop the clock.</p>
+</div></header>
+<main class="wrap">
+<div class="cards" id="cards"></div>
+<nav aria-label="Search scenarios"><input id="search" type="search" placeholder="Search title, ID or family" aria-label="Search title, ID or family">
+<select id="pack" aria-label="Era pack"><option value="">All packs</option></select>
+<select id="section" aria-label="Section"><option value="">All sections</option></select>
+<select id="status" aria-label="Status"><option value="">All stages</option><option value="ready">Ready</option><option value="wip">In progress</option></select><button id="clear">Reset</button></nav>
+<nav id="filters" aria-label="Review focus"></nav>
+<div class="grid"><div class="list"><div class="line"><b id="count" aria-live="polite"></b><small>People</small></div><div id="cases"></div></div>
+<article id="details" aria-live="polite"></article></div>
+<p class="note" id="foot"></p>
+</main><script>
+const [rows,windows]=/*DATA*/;
+const el=id=>document.getElementById(id), esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const id=r=>r.pack+'/'+r.scenario, num=x=>Number(x).toLocaleString('en-US'), title=x=>x[0].toUpperCase()+x.slice(1);
+const indices=new Map(rows.map(r=>[id(r),[]]));
+for(const w of windows)indices.get(w.case).push(w);
+const sec={history:'History',battle:'Battle',drill:'Drill',cqb:'Close combat',other:'Other'};
+const list=n=>[...new Set(rows.map(r=>r[n]))].sort();
+for(const key of ['pack','section'])for(const v of list(key))el(key).add(new Option(key==='pack'?v:sec[v],v));
+const extra=r=>indices.get(id(r)).some(w=>w.window!=='opening');
+const total=fn=>rows.filter(fn).length, tally=key=>rows.reduce((a,r)=>a+Number(r[key]),0);
+const clocks=r=>r.validation_s!=='' && +r.validation_s!==r.gallery_s;
+const checks=r=>+r.fitted + +r.held_out;
+const cards=[[rows.length,'Scenarios',list('pack').length+' packs · '+total(r=>r.status==='wip')+' in progress'],
+[windows.filter(w=>w.window==='opening').length,'Opening runs','Seeds 1 and 2 · up to 30 s'],
+[total(extra),'Longer chronology','Cases with a second time ceiling'],
+[total(checks),'Cases with specific checks',tally('fitted')+' fitted · '+tally('held_out')+' held out']];
+el('cards').innerHTML=cards.map(([n,t,s])=>'<div class="card"><strong>'+n+'</strong><b>'+t+'</b>'+s+'</div>').join('');
+const filters={'All cases':()=>true,'100+ opening senders':r=>+indices.get(id(r))[0].spoke_at_zero>=100,'Off map':r=>+r.off_map,'Delayed entry':r=>+r.held_at_30,'Longer runs':extra,'Different ceilings':clocks,'No specific checks':r=>!checks(r),'Undefined in archive':r=>+r.archive_undefined,'Directory only':r=>r.source==='directory'};
+let focus='All cases',active='1944-british/benouville-canal-bridge';
+for(const [name,fn] of Object.entries(filters)){
+ const btn=document.createElement('button');btn.textContent=name+' · '+total(fn);btn.dataset.name=name;
+ btn.onclick=()=>{focus=name;refresh()};el('filters').appendChild(btn);
+}
+function detail(r){
+ const runs=indices.get(id(r)), old=[r.archive_met,r.archive_miss,r.archive_undefined].map(Number),n=old.reduce((x,y)=>x+y);
+ const path='scenarios/'+encodeURIComponent(r.pack)+'/'+encodeURIComponent(r.scenario)+'.toml';
+ const warning=[];
+ const burst=Number(runs[0].spoke_at_zero);
+ if(burst>=100)warning.push(num(burst)+' people sent a message at time zero on seed 1. See the opening reports in the written review.');
+ if(+r.off_map)warning.push(r.off_map+' people start or enter outside the map. The checker uses planned entry positions for later groups.');
+ if(+r.held_at_30)warning.push(num(r.held_at_30)+' people still awaited entry at the opening cutoff on seed 1.');
+ if(clocks(r))warning.push('The gallery and validation have different ceilings. Earlier end rules can shorten either run.');
+ const changed=runs.filter(w=>Number(w.prefix_changes)>0);
+ if(changed.length)warning.push('First observations changed before the opening cutoff. Inspect the longer run.');
+ const table=runs.map(w=>'<tr><td>'+title(w.window)+' · '+w.seed+'</td><td>'+num(w.end_s)+(w.at_limit==='1'?' *':'')+'</td><td>'+num(w.entered)+'</td><td>'+num(w.spoke)+'</td><td>'+num(w.m10)+'</td><td>'+num(w.received)+'</td></tr>').join('');
+ const archive=n?'<div class="track">'+old.map(x=>'<i style="width:'+100*x/n+'%"></i>').join('')+'</div><p>'+old[0]+' met · '+old[1]+' missed · '+old[2]+' undefined</p><p class="sub">Of these '+n+' held-out checks, '+r.archive_outcome+' concern the overall outcome. Undefined means the measurement had no value.</p>':'<p class="sub">No held-out result for this scenario in this archive.</p>';
+ el('details').innerHTML='<div class="line"><span class="kicker">'+esc(r.pack)+' / '+sec[r.section]+'</span><a class="sub" href="'+esc(path)+'">Scenario file ↗</a></div><h2>'+esc(r.title)+'</h2><p class="sub">'+esc(r.scenario)+' · '+r.source+' · '+(r.status==='ready'?'ready':'in progress')+'</p>'+
+ '<div class="stats">'+[[r.people,'People'],[r.units,'Units'],[r.roots,'Root groups'],[r.largest_root,'Largest group¹'],[r.roles,'Roles']].map(([n,t])=>'<span class="sub"><b>'+num(n)+'</b>'+t+'</span>').join('')+'</div>'+
+ '<p class="sub">¹ Includes all people below one root, including later arrivals.</p>'+
+ (warning.length?'<div class="call">'+warning.join(' ')+'</div>':'')+
+ '<h3>Observed people · '+esc(r.build)+'</h3><table><thead><tr><th>Window · seed</th><th>End (s)</th><th>Entered</th><th>Sent</th><th>Moved 10 m</th><th>Heard</th></tr></thead><tbody>'+table+'</tbody></table>'+
+ '<p class="sub">* Reached the chosen limit. Counts show entry, sending a message, displacement from the start and message receipt. Someone can appear in all three counts.</p>'+
+ '<details><summary>Engine labels and opening senders</summary><table><thead><tr><th>Window · seed</th><th>Label</th><th>Sent at 0 s</th></tr></thead><tbody>'+runs.map(w=>'<tr><td>'+title(w.window)+' · '+w.seed+'</td><td>'+esc(w.engine_label)+'</td><td>'+num(w.spoke_at_zero)+'</td></tr>').join('')+'</tbody></table><p class="sub">The label describes this window. Even an exercise with no opponent can use an objective label.</p></details>'+
+ '<h3>Checks in this build</h3><p>Gallery '+num(r.gallery_s)+' s'+(checks(r)?' · Validation '+num(r.validation_s)+' s':'')+'</p>'+
+ '<p class="sub">'+(checks(r)?r.fitted+' fitted · '+r.held_out+' held out. '+(r.family_fit==='1'?'This family has recorded fitting.':'No family fit recorded.'):'No scenario-specific validation bands. Exercises may have separate tests.')+(r.family?' Family ID is '+esc(r.family)+'.':'')+'</p>'+
+ '<h3>Four-seed archive · 71847c4</h3>'+archive;
+}
+function refresh(){
+ const term=el('search').value.toLowerCase().trim();
+ const matches=rows.filter(r=>filters[focus](r)&&['pack','section','status'].every(k=>!el(k).value||el(k).value===r[k])&&[id(r),r.title,r.family].join(' ').toLowerCase().includes(term));
+ el('count').textContent=matches.length+' of '+rows.length+' scenarios';
+ for(const b of el('filters').children)b.setAttribute('aria-pressed',String(focus===b.dataset.name));
+ const pane=el('cases');pane.replaceChildren();
+ if(!matches.length){pane.innerHTML='<p id="empty">No matches. Reset to see every pack.</p>';el('details').textContent='Select another combination of filters.';return}
+ if(!matches.some(r=>id(r)===active))active=id(matches[0]);
+ for(const r of matches){
+  const btn=document.createElement('button');btn.setAttribute('aria-current',String(id(r)===active));
+  btn.innerHTML='<span>'+esc(r.pack)+'</span><div><b>'+esc(r.title)+'</b><span>'+sec[r.section]+(r.status==='wip'?' · WIP':'')+(+r.off_map?' · <i>Off map</i>':'')+(+r.held_at_30?' · Delayed entry':'')+'</span></div><span class="num">'+num(r.people)+'</span>';
+  btn.onclick=()=>{active=id(r);for(const b of pane.children)b.setAttribute('aria-current',String(b===btn));detail(r)};
+  pane.appendChild(btn);
+  if(id(r)===active)detail(r);
+ }
+ const sel=pane.querySelector('[aria-current=true]');
+ pane.scrollTop+=sel.getBoundingClientRect().top-pane.getBoundingClientRect().top-68;
+}
+for(const key of ['pack','status','section','search'])el(key).oninput=refresh;
+el('clear').onclick=()=>{for(const k of ['pack','status','section','search'])el(k).value='';focus='All cases';active=id(rows[0]);refresh()};
+el('foot').textContent='The archive and fresh observations use separate builds. Held-out labels describe development history. Cases within a family share evidence. The written review covers the standalone studies and the follow-up replays.';
+refresh();
+</script></body></html>

@@ -10,6 +10,16 @@ and reports, and compare many runs. You can also play one live role as a dispatc
 Other roles still use AI controllers. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
+## Explore all 120 scenarios
+
+The [simulation review](docs/research/review/README.md) covers all 19 packs,
+including unfinished cases and the separate support exercises. At Rorke’s
+Drift, 1,078 people send a supply report on the first tick. A smaller drill
+in the same pack repeats the pattern.
+
+Run `python3 -B docs/research/review/review.py --out /tmp/vera-review` and open
+`/tmp/vera-review/report.html` to explore the saved runs and historical checks.
+
 ## Follow a medical battalion
 
 When the relief takes over at minute 60, a borrowed ambulance is still on

@@ -1,0 +1,121 @@
+build,pack,scenario,title,section,status,source,pack_hash,people,largest_side,units,roles,platforms,radio,off_map,gallery_s,validation_s,family,family_fit,fitted,held_out,archive_met,archive_miss,archive_undefined,archive_outcome,roots,largest_root,held_at_30
+73b6c5f4bd09,1415,agincourt-centre,Agincourt: the centre at the banners,history,wip,directory,db216320424cd7ff,559,419,11,2,0,0,0,3600,2400,agincourt,0,0,11,0,10,1,2,4,419,0
+73b6c5f4bd09,1415,drill-missile-volley-100,"Drill: archers at a formed body, 100 m",drill,wip,directory,db216320424cd7ff,454,419,6,2,0,0,0,1800,,,,0,0,,,,,2,419,0
+73b6c5f4bd09,1415,drill-missile-volley-140,"Drill: archers at a formed body, 140 m",drill,wip,directory,db216320424cd7ff,454,419,6,2,0,0,0,1800,,,,0,0,,,,,2,419,0
+73b6c5f4bd09,1415,drill-missile-volley-200,"Drill: archers at a formed body, 200 m",drill,wip,directory,db216320424cd7ff,454,419,6,2,0,0,0,1800,,,,0,0,,,,,2,419,0
+73b6c5f4bd09,1811,barrosa-1811,Barrosa,history,wip,directory,f399a3543ceaa72f,401,202,6,5,0,0,0,1800,,,,0,0,,,,,2,202,0
+73b6c5f4bd09,1815-kgl,la-haye-sainte-1815,La Haye Sainte: the first assault,history,wip,directory,c98c9021dc647969,1608,1204,24,5,0,0,0,360,1800,la-haye-sainte,0,0,2,1,1,0,1,6,602,0
+73b6c5f4bd09,1863,drill-vedette,Vedette and courier,battle,wip,built-in,46e21200ff198faa,297,290,36,3,0,0,0,1500,,,,0,0,,,,,3,145,0
+73b6c5f4bd09,1863,little-round-top-1863,Little Round Top: the 20th Maine,history,wip,built-in,46e21200ff198faa,464,290,29,4,0,0,0,4800,1800,little-round-top,1,9,0,,,,,3,223,0
+73b6c5f4bd09,1863,little-round-top-1863-real,Little Round Top: the 20th Maine (real ground),history,wip,built-in,46e21200ff198faa,464,290,29,4,0,0,0,4800,1800,little-round-top,1,9,0,,,,,3,223,0
+73b6c5f4bd09,1863,vedette-marsh-creek-1863,"Marsh Creek, 1 July 1863: word sent at once",history,wip,built-in,46e21200ff198faa,297,290,36,3,0,0,0,1800,,,,0,0,,,,,3,145,0
+73b6c5f4bd09,1863,vedette-marsh-creek-1863-hold,"Marsh Creek, 1 July 1863: word held for the count",history,wip,built-in,46e21200ff198faa,297,290,36,3,0,0,0,1800,,,,0,0,,,,,3,145,0
+73b6c5f4bd09,1879,drill-open-ground-1879,Drill: a rush over open ground by day,drill,wip,directory,f536cb2695bfd3a7,611,601,15,2,0,0,0,600,1800,open-ground-1879,0,0,1,0,1,0,0,2,601,0
+73b6c5f4bd09,1879,rorke-first-assaults,Rorke's Drift: the first assaults,history,wip,directory,f536cb2695bfd3a7,1193,1103,43,2,0,0,0,5400,5400,rorke,0,0,7,3,3,1,1,12,601,0
+73b6c5f4bd09,1904,nanshan-1904,Nanshan,history,wip,directory,56645c79dd62a255,112,56,16,6,0,0,0,1800,,,,0,0,,,,,4,28,0
+73b6c5f4bd09,1914,goeritten-1914,Stallupönen,history,wip,directory,921b3e62f32ea719,168,84,24,6,0,0,0,1800,,,,0,0,,,,,6,28,0
+73b6c5f4bd09,1916,drill-wire-shelling-1916,"Wire cutting by the guns, 1916",drill,ready,built-in,faf787e507f47416,8,8,1,2,0,0,0,1200,1800,wire-1916,0,0,2,2,0,0,0,1,8,0
+73b6c5f4bd09,1916,flers-d1-1916,D1 at Delville Wood,history,wip,built-in,faf787e507f47416,80,49,10,15,1,0,0,1800,1800,flers,0,0,4,2,2,0,1,3,41,0
+73b6c5f4bd09,1916,flers-d1-notank-1916,D1 at Delville Wood (no tank),history,wip,built-in,faf787e507f47416,72,41,9,11,0,0,0,1800,,flers,,0,0,,,,,2,41,0
+73b6c5f4bd09,1916,raid-1916,Trench raid by night,battle,ready,built-in,faf787e507f47416,83,52,10,14,0,0,0,1800,1800,raid,1,3,0,,,,,2,52,0
+73b6c5f4bd09,1917-palestine,beersheba-charge,The Light Horse at Beersheba,battle,wip,directory,c778e6be84473921,1185,722,77,9,0,0,0,4500,4500,beersheba,0,0,16,5,10,1,1,23,121,0
+73b6c5f4bd09,1940,drill-surprise-night,Drill: a sentry and a sleeping section by night,drill,wip,directory,f88aed41589773f7,18,10,3,4,0,0,0,900,1800,surprise-night,0,0,2,1,1,0,0,2,10,0
+73b6c5f4bd09,1940,haukila-night-cut,The Haukila road cut,history,wip,directory,f88aed41589773f7,272,146,34,11,0,0,0,10800,10800,haukila,0,0,5,2,2,1,1,3,126,0
+73b6c5f4bd09,1943-pacific,jungle-patrol-day,Jungle patrol by day,drill,wip,built-in,30a3c56ce36ebe67,22,16,2,10,0,1,0,900,1800,jungle-patrol,1,1,0,,,,,2,16,0
+73b6c5f4bd09,1943-pacific,jungle-patrol-dusk,Jungle patrol in the last light,drill,wip,built-in,30a3c56ce36ebe67,22,16,2,10,0,1,0,900,,,,0,0,,,,,2,16,0
+73b6c5f4bd09,1943-pacific,jungle-patrol-night,Jungle patrol at night,drill,wip,built-in,30a3c56ce36ebe67,22,16,2,10,0,1,0,900,,,,0,0,,,,,2,16,0
+73b6c5f4bd09,1944-british,benouville-canal-bridge,"The canal bridge at Bénouville, 6 June 1944",history,wip,directory,7dfb1de4f0ca6815,139,107,31,11,3,1,7,8040,8040,benouville,0,0,16,2,10,4,1,12,26,78
+73b6c5f4bd09,1944-british,merville-battery-breach,"Merville Battery: the breach, 6 June 1944",history,wip,directory,7dfb1de4f0ca6815,237,130,28,8,0,0,0,3600,3600,merville,0,0,8,3,4,1,1,28,24,0
+73b6c5f4bd09,1944-british,merville-paths,"Merville Battery: the paths, 6 June 1944",history,wip,directory,7dfb1de4f0ca6815,9,7,4,3,0,0,0,10800,10800,merville,0,0,3,1,1,1,0,4,3,0
+73b6c5f4bd09,1944,approach,Long approach to contact,battle,ready,built-in,32658a732ddd87d4,75,41,8,15,0,1,0,3600,,,,0,0,,,,,2,41,0
+73b6c5f4bd09,1944,bocage,Bocage field attack,battle,ready,built-in,32658a732ddd87d4,75,41,8,15,0,1,0,1800,,,,0,0,,,,,2,41,0
+73b6c5f4bd09,1944,brecourt,Brécourt Manor,history,ready,built-in,32658a732ddd87d4,66,53,9,8,4,0,0,1800,1800,brecourt,1,4,1,0,1,0,0,2,53,0
+73b6c5f4bd09,1944,brecourt-real,Brécourt Manor (sources),history,wip,built-in,32658a732ddd87d4,68,55,12,8,4,0,0,5400,5400,brecourt,1,5,0,,,,,2,55,0
+73b6c5f4bd09,1944,counterattack,Counterattack on a crest,battle,ready,built-in,32658a732ddd87d4,75,41,8,15,0,1,0,1800,,,,0,0,,,,,2,41,0
+73b6c5f4bd09,1944,cqb-duel-open,Rifle duel in the open,cqb,ready,built-in,32658a732ddd87d4,2,1,2,1,0,0,0,180,,,,0,0,,,,,2,1,0
+73b6c5f4bd09,1944,cqb-duel-smg,SMG duel in the open,cqb,ready,built-in,32658a732ddd87d4,2,1,2,1,0,0,0,180,,,,0,0,,,,,2,1,0
+73b6c5f4bd09,1944,cqb-duel-trench,SMG duel in a trench,cqb,ready,built-in,32658a732ddd87d4,2,1,2,1,0,0,0,180,,,,0,0,,,,,2,1,0
+73b6c5f4bd09,1944,cqb-pair,Pair assaults a trench bay,cqb,ready,built-in,32658a732ddd87d4,3,2,3,2,0,0,0,180,,,,0,0,,,,,2,2,0
+73b6c5f4bd09,1944,cqb-pair-grenade,Pair assault with grenades,cqb,ready,built-in,32658a732ddd87d4,3,2,3,2,0,0,0,180,,,,0,0,,,,,2,2,0
+73b6c5f4bd09,1944,cqb-pair-supported,Pair assault with MG support,cqb,ready,built-in,32658a732ddd87d4,6,5,4,4,0,0,0,180,,,,0,0,,,,,2,5,0
+73b6c5f4bd09,1944,cqb-team,Fire team clears a trench,cqb,ready,built-in,32658a732ddd87d4,6,4,3,2,0,0,0,180,,,,0,0,,,,,2,4,0
+73b6c5f4bd09,1944,cqb-team-supported,Fire team with MG support,cqb,ready,built-in,32658a732ddd87d4,9,7,4,4,0,0,0,180,,,,0,0,,,,,2,7,0
+73b6c5f4bd09,1944,cqb-traverse,Rounding a trench corner,cqb,ready,built-in,32658a732ddd87d4,2,1,2,1,0,0,0,180,,,,0,0,,,,,2,1,0
+73b6c5f4bd09,1944,drill-airlift,The air ambulance,drill,wip,built-in,32658a732ddd87d4,3,3,1,3,0,0,0,80,,,,0,0,,,,,1,3,0
+73b6c5f4bd09,1944,drill-ammo-hold,Hold with what you carry,drill,wip,built-in,32658a732ddd87d4,19,13,3,7,0,0,0,3600,,,,0,0,,,,,3,10,0
+73b6c5f4bd09,1944,drill-atgun-assault,Tank platoon against a screened anti-tank gun,drill,ready,built-in,32658a732ddd87d4,61,49,9,15,4,0,0,600,,,,0,0,,,,,6,34,0
+73b6c5f4bd09,1944,drill-atgun-column,Anti-tank gun against a tank column,drill,ready,built-in,32658a732ddd87d4,43,22,9,7,8,0,0,300,,,,0,0,,,,,9,6,0
+73b6c5f4bd09,1944,drill-atgun-displace,Anti-tank gun displacing under fire,drill,ready,built-in,32658a732ddd87d4,36,20,7,7,8,0,0,420,,,,0,0,,,,,7,9,0
+73b6c5f4bd09,1944,drill-attack-ger,German Zug attack,drill,ready,built-in,32658a732ddd87d4,34,34,4,9,0,0,0,1200,,,,0,0,,,,,1,34,0
+73b6c5f4bd09,1944,drill-attack-us,US platoon attack,drill,ready,built-in,32658a732ddd87d4,41,41,4,12,0,1,0,1200,,,,0,0,,,,,1,41,0
+73b6c5f4bd09,1944,drill-casualty-transfer,Casualty transfer,drill,wip,built-in,32658a732ddd87d4,2,2,1,2,0,0,0,90,,,,0,0,,,,,1,2,0
+73b6c5f4bd09,1944,drill-dawn-patrol,Dawn patrol in drizzle,drill,ready,built-in,32658a732ddd87d4,14,12,2,8,0,0,0,1200,,,,0,0,,,,,2,12,0
+73b6c5f4bd09,1944,drill-fm-ger,German Gruppe fire and movement,drill,ready,built-in,32658a732ddd87d4,10,10,1,6,0,0,0,1200,,,,0,0,,,,,1,10,0
+73b6c5f4bd09,1944,drill-fm-us,US squad fire and movement,drill,ready,built-in,32658a732ddd87d4,12,12,1,8,0,0,0,1200,,,,0,0,,,,,1,12,0
+73b6c5f4bd09,1944,drill-ground-dispatch,Joint dispatch,drill,wip,built-in,32658a732ddd87d4,5,5,2,5,0,0,0,100,,,,0,0,,,,,2,3,0
+73b6c5f4bd09,1944,drill-ground-pack,Loaded shuttle,drill,wip,built-in,32658a732ddd87d4,2,2,2,1,0,0,0,90,,,,0,0,,,,,2,1,0
+73b6c5f4bd09,1944,drill-ground-relay,Card relay,drill,wip,built-in,32658a732ddd87d4,6,6,2,3,0,0,0,90,,,,0,0,,,,,2,3,0
+73b6c5f4bd09,1944,drill-ground-shuttle,Shuttle run,drill,wip,built-in,32658a732ddd87d4,2,2,2,1,0,0,0,90,,,,0,0,,,,,2,1,0
+73b6c5f4bd09,1944,drill-kit-arrival,"Kit: an arrival at a time, an order on a cue",drill,wip,built-in,32658a732ddd87d4,22,12,2,11,0,0,0,600,,,,0,0,,,,,2,12,10
+73b6c5f4bd09,1944,drill-kit-ground,"Ground: stream, ditch, loopholed store, fog",drill,wip,built-in,32658a732ddd87d4,12,12,1,8,0,0,0,600,,,,0,0,,,,,1,12,0
+73b6c5f4bd09,1944,drill-kit-loophole,Kit: a loopholed store and an approach by day,drill,wip,built-in,32658a732ddd87d4,14,10,2,6,0,0,0,600,,,,0,0,,,,,2,10,0
+73b6c5f4bd09,1944,drill-kit-via,Kit: round a wood by named points,drill,wip,built-in,32658a732ddd87d4,12,12,1,8,0,0,6,600,,,,0,0,,,,,1,12,0
+73b6c5f4bd09,1944,drill-march-ger,German Zug approach march,drill,ready,built-in,32658a732ddd87d4,34,34,4,9,0,0,0,7200,,,,0,0,,,,,1,34,0
+73b6c5f4bd09,1944,drill-march-us,US platoon approach march,drill,ready,built-in,32658a732ddd87d4,41,41,4,12,0,1,0,7200,,,,0,0,,,,,1,41,0
+73b6c5f4bd09,1944,drill-mg-sustained,MG 42 in sustained fire,drill,ready,built-in,32658a732ddd87d4,45,41,5,14,0,1,0,900,,,,0,0,,,,,2,41,0
+73b6c5f4bd09,1944,drill-mine-blunder,Mines: blundering in,drill,ready,built-in,32658a732ddd87d4,12,12,1,8,0,0,0,1800,1800,mine-blunder,0,0,1,1,0,0,0,1,12,0
+73b6c5f4bd09,1944,drill-mine-lane,"Mine lane: clear, mark, pass",drill,ready,built-in,32658a732ddd87d4,24,24,2,9,0,0,0,2700,3600,mine-lane,1,2,1,1,0,0,0,2,12,0
+73b6c5f4bd09,1944,drill-mine-probe-path,Mine lane: a probed footpath,drill,ready,built-in,32658a732ddd87d4,11,11,1,2,0,0,0,10800,10800,mine-probe-path,1,1,0,,,,,1,11,0
+73b6c5f4bd09,1944,drill-platoon-ger,German Zug formations,drill,ready,built-in,32658a732ddd87d4,34,34,4,9,0,0,0,1200,,,,0,0,,,,,1,34,0
+73b6c5f4bd09,1944,drill-platoon-us,US platoon formations,drill,ready,built-in,32658a732ddd87d4,41,41,4,12,0,1,0,1200,,,,0,0,,,,,1,41,0
+73b6c5f4bd09,1944,drill-sight-fog,Tank section in fog,drill,wip,built-in,32658a732ddd87d4,11,11,3,6,8,0,0,600,,,,0,0,,,,,3,5,0
+73b6c5f4bd09,1944,drill-sight-smoke,Tank section behind smoke,drill,wip,built-in,32658a732ddd87d4,11,11,3,6,8,0,0,600,,,,0,0,,,,,3,5,0
+73b6c5f4bd09,1944,drill-squad-ger,German Gruppe formations,drill,ready,built-in,32658a732ddd87d4,10,10,1,6,0,0,0,1200,,,,0,0,,,,,1,10,0
+73b6c5f4bd09,1944,drill-squad-ger-mixed,"German Gruppe formations, mixed ground",drill,ready,built-in,32658a732ddd87d4,10,10,1,6,0,0,0,1200,,,,0,0,,,,,1,10,0
+73b6c5f4bd09,1944,drill-squad-us,US squad formations,drill,ready,built-in,32658a732ddd87d4,12,12,1,8,0,0,0,1200,,,,0,0,,,,,1,12,0
+73b6c5f4bd09,1944,drill-squad-us-mixed,"US squad formations, mixed ground",drill,ready,built-in,32658a732ddd87d4,12,12,1,8,0,0,0,1200,,,,0,0,,,,,1,12,0
+73b6c5f4bd09,1944,drill-supp-trial-105,"Suppression trial: 105 mm at 35, 85 and 200 m",drill,ready,built-in,32658a732ddd87d4,7,6,4,2,0,0,0,660,1800,cdec,1,3,0,,,,,4,2,0
+73b6c5f4bd09,1944,drill-supp-trial-pass,Suppression trial: machine-gun bursts passing at 6-100 m,drill,ready,built-in,32658a732ddd87d4,12,10,7,3,0,0,0,600,1800,cdec,1,5,0,,,,,7,2,0
+73b6c5f4bd09,1944,drill-supp-volume-105,Suppression trial: volume of 105 mm fire on a 500 m front,drill,ready,built-in,32658a732ddd87d4,21,20,3,2,0,0,0,600,1800,cdec,1,0,4,0,4,0,0,3,10,0
+73b6c5f4bd09,1944,drill-tank-dust,Tank section in dust,drill,ready,built-in,32658a732ddd87d4,11,11,3,6,5,0,0,600,,,,0,0,,,,,3,5,0
+73b6c5f4bd09,1944,drill-tank-gunnery,Tank gunnery range,drill,ready,built-in,32658a732ddd87d4,41,21,9,6,16,0,0,180,,,,0,0,,,,,9,5,0
+73b6c5f4bd09,1944,drill-tank-he,Tank HE against static target platoons,drill,ready,built-in,32658a732ddd87d4,117,102,15,14,3,0,0,240,,,,0,0,,,,,6,34,0
+73b6c5f4bd09,1944,drill-tank-mines,Tanks into a mined road,drill,ready,built-in,32658a732ddd87d4,11,11,3,6,3,0,0,300,,,,0,0,,,,,3,5,0
+73b6c5f4bd09,1944,drill-tank-range,Tank section: drive and range shoot,drill,ready,built-in,32658a732ddd87d4,11,11,3,6,8,0,0,600,,,,0,0,,,,,3,5,0
+73b6c5f4bd09,1944,drill-team-patient-transfer,Team patient transfer,drill,wip,built-in,32658a732ddd87d4,3,3,1,3,0,0,0,90,,,,0,0,,,,,1,3,0
+73b6c5f4bd09,1944,drill-walls-village,Walls: a squad through a village block,drill,wip,built-in,32658a732ddd87d4,12,12,1,8,0,0,0,300,,,,0,0,,,,,1,12,0
+73b6c5f4bd09,1944,drill-wire-bangalore,Wire breach: Bangalore,drill,ready,built-in,32658a732ddd87d4,13,13,1,9,0,0,0,600,1800,wire-bangalore,0,0,1,1,0,0,0,1,13,0
+73b6c5f4bd09,1944,drill-wire-cutters,Wire breach: cutters,drill,ready,built-in,32658a732ddd87d4,13,13,1,9,0,0,0,900,1800,wire-cutters,0,0,2,1,1,0,0,1,13,0
+73b6c5f4bd09,1944,hedgerow,Attack on a walled position,battle,ready,built-in,32658a732ddd87d4,75,41,8,15,0,1,0,1800,,,,0,0,,,,,2,41,0
+73b6c5f4bd09,1944,hedgerow-company,Company attack on a walled position,battle,wip,built-in,32658a732ddd87d4,147,106,17,15,0,1,0,1800,,,,0,0,,,,,2,106,0
+73b6c5f4bd09,1944,kommerscheidt,Kommerscheidt: tanks and infantry against a village,battle,ready,built-in,32658a732ddd87d4,226,133,30,17,8,1,0,3600,3600,kommerscheidt,1,3,1,0,1,0,0,15,38,0
+73b6c5f4bd09,1944,kommerscheidt-real,Kommerscheidt: tanks and infantry against a village (real ground),battle,wip,built-in,32658a732ddd87d4,226,133,30,17,8,1,0,3600,3600,kommerscheidt,1,3,1,0,1,0,0,15,38,0
+73b6c5f4bd09,1944,la-fiere,La Fière: holding the causeway,battle,ready,built-in,32658a732ddd87d4,166,92,22,19,4,1,0,1800,1800,la-fiere,1,1,2,1,1,0,1,10,41,0
+73b6c5f4bd09,1944,lanzerath,Lanzerath ridge,history,ready,built-in,32658a732ddd87d4,162,140,21,11,0,0,0,1800,1800,lanzerath,1,2,1,0,1,0,0,2,140,0
+73b6c5f4bd09,1944,lanzerath-real,Lanzerath ridge (real ground),history,wip,built-in,32658a732ddd87d4,162,140,21,11,0,0,0,1800,1800,lanzerath,1,2,1,0,1,0,0,2,140,0
+73b6c5f4bd09,1944,march,Company road march,other,ready,built-in,32658a732ddd87d4,123,123,12,12,0,1,0,3000,,,,0,0,,,,,3,41,0
+73b6c5f4bd09,1944,meeting,Meeting engagement,battle,ready,built-in,32658a732ddd87d4,75,41,8,15,0,1,0,1800,,,,0,0,,,,,2,41,0
+73b6c5f4bd09,1944,omaha-dog-white,"Omaha, Dog White",battle,ready,built-in,32658a732ddd87d4,51,44,7,15,0,1,0,3600,3600,omaha,1,2,2,2,0,0,0,3,44,0
+73b6c5f4bd09,1944,relay,One order by voice,other,ready,built-in,32658a732ddd87d4,2,2,2,2,0,0,0,1800,,,,0,0,,,,,1,2,0
+73b6c5f4bd09,1944,relay2,Two orders in turn,other,ready,built-in,32658a732ddd87d4,3,3,3,2,0,0,0,1800,,,,0,0,,,,,1,3,0
+73b6c5f4bd09,1944,singling,Singling: tanks and armoured infantry on a village,battle,ready,built-in,32658a732ddd87d4,181,118,27,16,10,1,0,1800,1800,singling,1,7,0,,,,,15,34,0
+73b6c5f4bd09,1944,singling-lite,Singling (reduced): tanks and infantry on a village,battle,wip,built-in,32658a732ddd87d4,117,66,17,20,8,1,0,1800,,singling,,0,0,,,,,11,41,0
+73b6c5f4bd09,1973,drill-sight-night-ir,Night duel: active infrared against the eye,drill,wip,built-in,25c835947b2af811,16,8,4,4,4,0,0,300,,,,0,0,,,,,4,4,0
+73b6c5f4bd09,1973,valley-of-tears,Valley of Tears: the last Syrian push,history,ready,built-in,25c835947b2af811,354,242,89,6,88,0,0,720,720,valley,1,6,0,,,,,89,4,0
+73b6c5f4bd09,1973,valley-of-tears-crisis,Valley of Tears: the crisis on the ramps,history,wip,built-in,25c835947b2af811,352,240,88,4,88,0,0,1800,1800,valley,1,6,0,,,,,88,4,0
+73b6c5f4bd09,1982,goose-green-darwin-hill,Darwin Hill,history,wip,directory,01a873d726996fd2,204,110,19,11,0,1,0,14400,14400,goose-green,0,0,12,3,8,1,1,3,99,0
+73b6c5f4bd09,1991,eagle-troop-73-easting,73 Easting: Eagle Troop,history,wip,built-in,f49c5c16f0275558,255,183,82,4,82,0,0,1500,1500,easting,0,0,5,0,5,0,1,82,4,0
+73b6c5f4bd09,390bc,lechaeum-hill,Lechaeum: the hill and the break,history,wip,directory,cadb7ccc627e2a05,1645,1209,13,2,0,0,0,1500,1500,lechaeum,0,0,4,2,2,0,0,3,607,602
+73b6c5f4bd09,390bc,lechaeum-mora,Lechaeum: the mora under the javelins,history,wip,directory,cadb7ccc627e2a05,1188,607,12,2,0,0,0,600,600,lechaeum,0,0,8,2,4,2,0,2,607,0
+73b6c5f4bd09,classical,ridge-open,Hoplites over a ridge (open ground),drill,wip,built-in,064f30fbe1ec1dc0,196,98,4,2,0,0,0,900,,,,0,0,,,,,2,98,0
+73b6c5f4bd09,classical,ridge-outcrop,Hoplites over a ridge (an outcrop),drill,wip,built-in,064f30fbe1ec1dc0,196,98,4,2,0,0,0,900,,,,0,0,,,,,2,98,0
+73b6c5f4bd09,classical,thyrea,Thyrea · The contest of the 600,history,wip,built-in,064f30fbe1ec1dc0,600,300,4,2,0,0,0,240,,thyrea,,0,0,,,,,2,300,0
+73b6c5f4bd09,napoleonic,drill-cavalry-line,Lancers out of the corn,battle,ready,built-in,d7235dd1579dadeb,631,357,10,5,0,0,0,600,1800,cavalry-line,1,3,0,,,,,2,357,0
+73b6c5f4bd09,napoleonic,drill-cavalry-square,Lancers against a square,battle,ready,built-in,d7235dd1579dadeb,631,357,10,5,0,0,0,600,1800,cavalry-square,1,4,0,,,,,2,357,0
+73b6c5f4bd09,napoleonic,drill-musketry-rain,Musketry in the rain,drill,ready,built-in,d7235dd1579dadeb,203,102,4,5,0,0,0,300,,,,0,0,,,,,2,102,0
+73b6c5f4bd09,napoleonic,drill-square-forming,Forming square,battle,ready,built-in,d7235dd1579dadeb,731,593,13,5,0,0,0,300,1800,square-forming,1,1,0,,,,,2,593,0
+73b6c5f4bd09,napoleonic,hougoumont-1815,Hougoumont,history,ready,built-in,d7235dd1579dadeb,1696,1204,26,5,0,0,0,1800,1800,hougoumont,1,5,0,,,,,6,602,0
+73b6c5f4bd09,napoleonic,hougoumont-1815-wall,Hougoumont: the garden wall,history,ready,built-in,d7235dd1579dadeb,791,602,10,5,0,0,0,1200,1800,hougoumont,1,4,0,,,,,2,602,0
+73b6c5f4bd09,napoleonic,maida-1806,Maida,history,ready,built-in,d7235dd1579dadeb,1197,802,14,5,0,0,0,1800,1800,maida,1,8,0,,,,,2,802,0
+73b6c5f4bd09,napoleonic,quatre-bras-1815,Quatre Bras 1815: the 42nd and the lancers,history,ready,built-in,d7235dd1579dadeb,867,593,14,5,0,0,0,600,1800,quatre-bras,1,3,1,0,1,0,0,2,593,0
+73b6c5f4bd09,napoleonic,quatre-bras-1815-69th,Quatre Bras 1815: the 69th and the cuirassiers,history,ready,built-in,d7235dd1579dadeb,816,534,15,5,0,0,0,600,1800,quatre-bras,1,3,1,0,1,0,0,2,534,0
