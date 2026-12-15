@@ -166,7 +166,7 @@ pub struct WeaponState {
     pub sight_m: Option<f64>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Kit {
     pub weapon: Option<WeaponState>,
     pub grenades: u32,

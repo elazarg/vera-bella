@@ -5,7 +5,7 @@ use rb_core::c2::{Command, SignalPlan};
 use rb_core::org::{Billet, BilletTraits, Echelon, Formation};
 
 pub fn echelon(s: &str, ctx: &str) -> Result<Echelon> {
-    Ok(match s { "team" => Echelon::Team, "squad" => Echelon::Squad, "platoon" => Echelon::Platoon, "company" => Echelon::Company, _ => return err(format!("{ctx}: unknown echelon {s:?}")) })
+    Ok(match s { "team" => Echelon::Team, "squad" => Echelon::Squad, "platoon" => Echelon::Platoon, "company" => Echelon::Company, "battalion" => Echelon::Battalion, _ => return err(format!("{ctx}: unknown echelon {s:?}")) })
 }
 
 pub fn formation(s: &str, ctx: &str) -> Result<Formation> {

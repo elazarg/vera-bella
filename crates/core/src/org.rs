@@ -87,7 +87,7 @@ pub struct BilletTraits {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Echelon { Team, Squad, Platoon, Company }
+pub enum Echelon { Team, Squad, Platoon, Company, Battalion }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Formation { Column, File, Wedge, Line, Skirmish }

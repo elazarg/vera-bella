@@ -57,3 +57,22 @@ fn rain_wets_the_priming() {
     assert!((0.28..0.50).contains(&share(0)), "rain misfires ~1 in 2.6: {:.3}", share(0));
 }
 
+
+/// Check the hierarchy the replay receives from a real formed-body scenario.
+#[test]
+fn maida_has_companies_under_battalion_staff() {
+    use rb_core::org::Echelon;
+    let (s, _) = sim("maida-1806", 1, false);
+    let mut count = 0;
+    for staff in &s.w.units {
+        if staff.echelon != Echelon::Battalion { continue }
+        count += 1;
+        assert!(!staff.children.is_empty());
+        for &id in &staff.children {
+            let company = s.w.unit(id);
+            assert_eq!(company.parent, Some(staff.id));
+            assert_eq!(company.echelon, Echelon::Company);
+        }
+    }
+    assert!(count >= 2);
+}

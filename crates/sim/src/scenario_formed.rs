@@ -56,7 +56,7 @@ pub fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, fron
     let formed = companies - light;
     let main = if light > 0 { Formation::Column } else { Formation::Line };
     let rows = formed.div_ceil(per_row);
-    let staff = b.unit(f.name, side, Echelon::Company, None, sig.clone(), q);
+    let staff = b.unit(f.name, side, Echelon::Battalion, None, sig.clone(), q);
     b.w.unit_mut(staff).formation = main;
     b.w.unit_mut(staff).close_order = true;
     b.w.unit_mut(staff).army = army;
@@ -75,7 +75,7 @@ pub fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, fron
             let lat = (col as f64 - (per_row as f64 - 1.0) / 2.0) * (width + co.company_gap_m);
             (front - left * lat - fwd * row as f64 * (depth + co.column_gap_m), &places)
         };
-        let u = b.unit(&format!("{} {}", f.name, name), side, Echelon::Platoon, Some(staff), sig.clone(), q);
+        let u = b.unit(&format!("{} {}", f.name, name), side, Echelon::Company, Some(staff), sig.clone(), q);
         b.w.unit_mut(u).formation = if is_light { Formation::Skirmish } else { main };
         b.w.unit_mut(u).close_order = true;
         b.w.unit_mut(u).army = army;

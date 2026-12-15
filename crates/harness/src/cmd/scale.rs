@@ -4,7 +4,7 @@ use crate::{build, mem, opts::sim_opts};
 
 pub const CMD: Command = Command { name: "scale", group: Group::Sim, run: main, help:
 "  rb scale  [--platoons N] [--minutes M] [--no-lod] synthetic march out of contact: N US rifle platoons
-                                                    (9 = battalion, 27 = regiment), real-time factor
+                                                    (size only, no shared HQ), real-time factor
 " };
 
 fn main(args: &[String]) {

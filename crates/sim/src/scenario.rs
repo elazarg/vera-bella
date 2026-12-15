@@ -86,7 +86,6 @@ impl<'a> Builder<'a> {
     }
 
     pub fn person(&mut self, unit: UnitId, billet: Billet, weapon: &str, spare: u32, grenades: u32, pos: V2, facing: f64, q: Quality) -> PersonId {
-        let id = PersonId(self.w.persons.len() as u32);
         let side = self.w.unit(unit).side;
         let wt = self.w.catalogue.find(weapon).unwrap_or_else(|| panic!("unknown weapon {weapon}"));
         let cap = self.w.catalogue.weapon(wt).capacity;
@@ -102,7 +101,21 @@ impl<'a> Builder<'a> {
         let army = match self.w.unit(unit).army { 0 => pack::current().army(side).id, k => pack::current().allies[k as usize - 1].0.id };
         let (eq_kg, ap_kg) = phy.load_of(army);
         let equipment_kg = eq_kg + if self.approach_load { ap_kg } else { 0.0 };
-        let build = phy.build(q.name());
+        // Carried load (docs/19): clothing and equipment of the fighting (or approach-march)
+        // load and his role's equipment from the pack (`[load]`), weapon, ammunition
+        // (WeaponType::cartridge_kg), grenades. A crew's ammunition is shared out and the
+        // heavy roles go to the stronger men after the world is built (`physique::assign`).
+        let kit = Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false, sight_m: None }), grenades, smoke_grenades: if billet.is_leader() { 1 } else { 0 }, grenade_type, smoke_type,
+            carried_kg: equipment_kg + role_kg + wmass + spare as f64 * cartridge_kg + grenades as f64 * grenade_kg,
+            load: Load { equipment_kg, role_kg, crew_ammo_kg: 0.0, mates_ammo_kg: 0.0 }, first_aid_dressings: 1, second: None, radio: None };
+        self.person_with_kit(unit, billet, kit, pos, facing, q)
+    }
+
+    /// Build an unarmed staff member with Kit::default(), or supply a custom load.
+    pub fn person_with_kit(&mut self, unit: UnitId, billet: Billet, kit: Kit, pos: V2, facing: f64, q: Quality) -> PersonId {
+        let id = PersonId(self.w.persons.len() as u32);
+        let side = self.w.unit(unit).side;
+        let build = pack::current().physique.build(q.name());
         let seed = self.w.seed;
         let r = &mut self.rng;
         let hold = (q.hold_mrad * (1.0 + 0.25 * r.normal())).clamp(0.4, 3.0);
@@ -112,13 +125,7 @@ impl<'a> Builder<'a> {
             pos, facing, posture: Posture::Standing, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,
             body: Body::default(), nerve: Nerve::default(),
             skills: Skills { hold_mrad: hold, fieldcraft: (0.5 + 0.15 * r.normal()).clamp(0.1, 0.95), leadership: if leader { (0.65 + 0.15 * r.normal()).clamp(0.2, 1.0) } else { (0.35 + 0.1 * r.normal()).clamp(0.0, 0.8) }, training_months: q.training_months, combat_days: 0.0 },
-            // Carried load (docs/19): clothing and equipment of the fighting (or approach-march)
-            // load and his role's equipment from the pack (`[load]`), weapon, ammunition
-            // (WeaponType::cartridge_kg), grenades. A crew's ammunition is shared out and the
-            // heavy roles go to the stronger men after the world is built (`physique::assign`).
-            kit: Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false, sight_m: None }), grenades, smoke_grenades: if leader { 1 } else { 0 }, grenade_type, smoke_type,
-                carried_kg: equipment_kg + role_kg + wmass + spare as f64 * cartridge_kg + grenades as f64 * grenade_kg,
-                load: Load { equipment_kg, role_kg, crew_ammo_kg: 0.0, mates_ammo_kg: 0.0 }, first_aid_dressings: 1, second: None, radio: None },
+            kit,
             // (the body-mass draw stays at its place in the setup stream; fitness has its own)
             physio: crate::physique::draw(build, r.normal(), seed, id.0),
             busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None, out_of_action: false,

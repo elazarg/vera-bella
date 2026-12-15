@@ -81,9 +81,9 @@ fn senior_captain_succeeds_a_fallen_staff_on_belief() {
     {
         let mut b = Builder::new(&mut w);
         let q = Quality::TRAINED;
-        let bn = b.unit("Battalion", Side(0), Echelon::Company, None, Default::default(), q);
-        let c1 = b.unit("1st Coy", Side(0), Echelon::Platoon, Some(bn), Default::default(), q);
-        let c2 = b.unit("2nd Coy", Side(0), Echelon::Platoon, Some(bn), Default::default(), q);
+        let bn = b.unit("Battalion", Side(0), Echelon::Battalion, None, Default::default(), q);
+        let c1 = b.unit("1st Coy", Side(0), Echelon::Company, Some(bn), Default::default(), q);
+        let c2 = b.unit("2nd Coy", Side(0), Echelon::Company, Some(bn), Default::default(), q);
         co = b.person(bn, Billet::PlatoonLeader, "M1 rifle", 88, 2, V2::new(200.0, 100.0), 0.0, q);
         cap1 = b.person(c1, Billet::PlatoonLeader, "M1 rifle", 88, 2, V2::new(190.0, 110.0), 0.0, q);
         b.person(c1, Billet::Rifleman, "M1 rifle", 88, 2, V2::new(190.0, 112.0), 0.0, q);

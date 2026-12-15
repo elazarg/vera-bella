@@ -206,9 +206,9 @@ so the seat stays at §3. The points below hold regardless and are kept here.
   seat keeps only the person's view and the history it displays.
 - **Latency.** For a playable seat, measure the wall time from an input becoming eligible to the
   next displayed observation during a busy interval, not only batch throughput.
-- **Echelon labels.** The formed-body builder labels a battalion staff `Echelon::Company` and its
-  companies `Platoon`. Give consumers the pack's display name and an explicit parent; revisit the
-  enum when a second hierarchy needs different behaviour at the same depth.
+- **Echelon labels.** Formed infantry now uses the battalion and company levels, with
+  explicit parents. Preserve the pack's display names. A staff label alone says nothing
+  about which decisions the staff can take. See the [support test](research/battalion/protocol.md).
 - **Where data earns its cost.** Promote a construct to the file format when an author can
   explain what it means in two cases, what invalid input looks like, and how both run through one
   implementation. The map expression language is the model. A scripting engine, a universal
