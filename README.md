@@ -12,9 +12,10 @@ Other roles still use AI controllers. See the [framework](docs/01-framework.md) 
 
 ## Follow a medical battalion
 
-At minute 43, Collecting A has run out of kits. The last count at headquarters
-still says ten. Follow the next report, watch the change of duty officer and
-see where the queues build when half the ambulances are unavailable.
+When the relief takes over at minute 60, a borrowed ambulance is still on
+the road. Follow crew 90 back to its own company or replay the same shift
+without the loan. At closing, one company has finished nine more cases and
+another nine fewer. The total hides the change.
 
 Build the offline replay from the repository root.
 
@@ -24,8 +25,9 @@ python3 -B docs/research/battalion/study.py --out /tmp/battalion
 ```
 
 Open `/tmp/battalion/report.html`. The [exercise and results](docs/research/battalion/README.md)
-cover 460 staff, four companies and 32 paired workloads. This is a two-hour
-support exercise with synthetic demand.
+cover 460 staff, four companies and 32 paired workloads. The [loan study](docs/research/battalion/loans.md)
+explains why changing the ambulance assignments sometimes changes the supply
+deliveries. This is a two-hour support exercise with synthetic demand.
 
 ## Check a battle against the record
 

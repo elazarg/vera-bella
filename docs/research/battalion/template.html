@@ -65,18 +65,50 @@ footer p{margin:5px 0}
 #compare td{padding-top:5px;padding-bottom:5px}
 @media(max-width:870px){.grid{grid-template-columns:1fr}.roster{display:none}.stats{gap:10px}.switch{gap:4px}.switch button{padding:6px 9px;font-size:14px}}
 @media(max-width:610px){.wrap{padding:0 12px}.stats{padding:12px;grid-template-columns:repeat(3,1fr);gap:8px}.stats b{font-size:26px}.stats span{font-size:12px}section{padding:15px 12px}#steps{grid-template-columns:1fr 1fr;gap:8px 14px}.controls{gap:7px}.controls input{order:3;flex-basis:100%}.controls button{padding:6px 8px}td,th{padding:7px 2px;font-size:12px}th{font-size:10px;letter-spacing:0}#compare button{font-size:12px}.key{gap:5px}h2{font-size:23px}.sub{font-size:13px}.switch{gap:5px}.switch button{font-size:13px}.label{font-size:10px}}
+#loanView{margin-top:14px;border-top:4px solid var(--pine);padding:15px 22px}
+#loanView .grid{margin:0;gap:32px}
+#loanTitle{font-size:24px}
+#loanView table{margin:4px 0}
+#loanView td,#loanView th{padding:5px 3px}
+#crewState{margin:7px 0 9px}
+#loanNews{background:#f2eddd;border-left:3px solid #c7964b;padding:7px 11px;color:#493d23}
+#milestones{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin:8px 0}
+#milestones button{font-size:12px;padding:5px 3px;line-height:1.45}
+#milestones button span{display:block;font-size:11px;font-weight:400}
+#twin{font-size:13px;min-height:29px;padding:4px 9px}
+#loanView .label{color:var(--pine)}
+@media(max-width:1000px){#milestones{grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}}
+@media(max-width:870px){#loanView .grid{gap:12px}#loanView{padding:14px}}
+@media(max-width:420px){#loanView th{font-size:9px}#loanView #effects td{padding:6px 1px}}
 </style></head>
 <body><header><div class="wrap top">
 <div><div class="label"><span class="ring">✚</span>Vera Bella &nbsp; / &nbsp; Medical battalion &nbsp; / &nbsp; Exercise 01</div>
 <h1>Two hours on duty</h1><p class="sub">Follow a case, compare the watches and see how old the news is at headquarters.</p></div>
-<div class="roster"><p><b>460</b> staff &nbsp; · &nbsp; 4 companies</p><p>30 ambulances &nbsp; · &nbsp; 5 supply trucks</p><div class="label">Observer replay &nbsp; / &nbsp; Seed 1</div></div>
+<div class="roster"><p><b>460</b> staff &nbsp; · &nbsp; 4 companies</p><p id="fleet">30 ambulances &nbsp; · &nbsp; 5 supply trucks</p><div class="label">Observer replay &nbsp; / &nbsp; <span id="seedTag">Seed 1</span></div></div>
 </div></header>
 <main class="wrap">
 <nav><div id="modes" class="switch" role="group" aria-label="Exercise conditions"></div>
-<button id="save">Save run ↓</button></nav>
+<div class="switch"><select id="seed" aria-label="Replay seed"></select><button id="save">Save run ↓</button></div></nav>
 <div class="small" id="modeNote"></div>
 <div class="controls"><button id="play">▶ Play</button><output id="clock" for="minute"></output><input id="minute" aria-label="Minutes into shift" type="range" min="0" max="120" value="45"><button id="relief">Relief</button><button id="close">Close</button></div>
 <div id="stats" class="stats"></div>
+<section id="loanView" hidden>
+<div class="grid">
+<div>
+<div class="line"><h2 id="loanTitle"></h2><span class="label">Loan from C to A</span></div>
+<p id="crewState"></p>
+<div id="loanNews" class="small"></div>
+<div id="milestones" role="group" aria-label="Go to a loan event"></div>
+<div class="small">Jump to the next minute sample. Select a load to follow its first case below.</div>
+</div>
+<div>
+<div class="line"><strong>Same minute, same cases</strong><button id="twin">Replay without loan</button></div>
+<table><thead><tr><th>Company</th><th>Finished<br>without</th><th>Finished<br>with loan</th><th>Wait change<br>total min</th></tr></thead><tbody id="effects"></tbody></table>
+<div class="small" id="loads"></div>
+<p class="small">Waiting starts when a case is ready for a ride. A positive change means more total time waiting with the loan. Each case counts until boarding or the selected minute.</p>
+</div>
+</div>
+</section>
 <div class="grid">
 <section><div class="line"><h2>Where the cases are</h2><div class="label">Observer</div></div>
 <p class="small">Select a point on the chart to move through the shift.</p>
@@ -96,8 +128,8 @@ footer p{margin:5px 0}
 <div id="path" class="small"></div><div id="steps"></div>
 </section>
 <section>
-<div class="line"><h2>Same workload, five ways</h2><span class="label">32 paired seeds &nbsp; / &nbsp; 160 shifts</span></div>
-<div class="small">Mean results at closing. Select a row label to replay its first seed above.</div>
+<div class="line"><h2>Same workload, different conditions</h2><span class="label" id="size">32 paired seeds</span></div>
+<div class="small">Mean results at closing. Select a row label to replay that condition on the current seed.</div>
 <table id="compare"><thead><tr><th>Conditions</th><th>Reports<br>accepted</th><th>News age<br>min</th><th>Awaiting<br>ride</th><th>Aboard</th><th>Cases<br>finished</th></tr></thead><tbody id="rows"></tbody></table>
 <div class="note">News age counts minutes since observation, sampled once per minute for each office with a report. Blanks before the first delivery are excluded. Completed cases count administrative handovers. The exercise makes no prediction about patient health.</div>
 </section>
@@ -111,7 +143,17 @@ const data=/*LEDGERS*/;
 const $=id=>document.getElementById(id);
 const names=["Collecting A","Collecting B","Collecting C","Clearing"];
 const labels={normal:"Ordinary",messengers:"Couriers",detailed:"Detailed couriers","no-dispatch":"No dispatch","half-fleet":"Half fleet"};
+let examples=data.examples[1];
+$('seed').innerHTML=Object.keys(data.examples).map(k=>'<option value="'+k+'">Seed '+k+'</option>').join('');
+$('seed').hidden=Object.keys(data.examples).length===1;
+if(examples['half-loan']){
+  labels.loan="Full + loan";
+  labels["half-loan"]="Half + loan";
+}
+$('size').textContent='32 paired seeds · '+data.results.length+' shifts';
 const descriptions={
+ loan:"Full fleet. A can borrow one staffed ambulance from C until the change of watch.",
+ "half-loan":"Half fleet. A can borrow one staffed ambulance from C. A trip already under way at relief has to finish.",
  normal:"Company offices report by radio. Headquarters can send five trucks carrying 16 kits each.",
  messengers:"Two couriers per company carry written reports. They walk at an estimated pace and must return before reuse.",
  detailed:"Same courier shift. Eight people now walk in the main simulation. Arrivals are signed at the next ten-second boundary.",
@@ -137,11 +179,14 @@ function stop(){
   clearInterval(timer); timer=null; $('play').textContent='▶ Play';
 }
 function select(v){
-  stop(); run=data.examples[v];
+  stop(); run=examples[v];
+  $('seedTag').textContent='Seed '+run.seed;
   for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.v===v);
   for(const row of $('rows').children)row.classList.toggle('sel',row.querySelector('button').dataset.v===v);
   $('modeNote').textContent=descriptions[v];
+  $('fleet').textContent=(v.startsWith('half-')?15:30)+' ambulances available · 5 trucks';
   $('caseid').max=run.cases.length;
+  if(+$('caseid').value>run.cases.length)$('caseid').value=1;
   $('build').textContent='Vera Bella · '+run.build+' · Cases are numbered from 1 in this viewer. Staff, crew and report IDs match the ledger.';
   drawChart();
   show(minute);
@@ -177,6 +222,78 @@ function shipment(t){
     ' <button id="jump">At dispatch ↗</button>';
   $('jump').onclick=()=>seek(d.start/60);
 }
+function loanView(t){
+  const panel=$('loanView');
+  panel.hidden=!run.loan;
+  if(!run.loan)return;
+  const loan=run.loan;
+  const base=examples[run.variant==='loan'?'normal':'half-fleet'];
+  const c=loan.crew;
+  const duties=run.duties.filter(d=>d.crew===c);
+  const moves=duties.filter(d=>d.transferTo!=null);
+  const work=duties.filter(d=>d.office===loan.to && d.cases.length);
+  const present=at=>at!=null && at<=t;
+  const sent=loan.requests.filter(q=>present(q.sent));
+  const ack=run.reports.find(p=>p.promised && p.accepted);
+  const seen=sent.length && run.reports[sent[0].paper];
+  const lender=names[loan.from], borrower=names[loan.to];
+  let text='No request has left headquarters.';
+  if(seen){
+    text=borrower+' reported '+seen.awaitingRide+' waiting at '+stamp(seen.at)+'. HQ asked '+lender+' at '+stamp(sent[0].sent)+'. ';
+    if(sent.length>1)text+='HQ sent '+sent.length+' requests for the same loan. ';
+    if(present(loan.accepted))text+='C accepted at '+stamp(loan.accepted)+'. ';
+    text+=present(ack?.arrived)?'HQ received confirmation at '+stamp(ack.arrived)+'.':'HQ has no confirmation yet.';
+  }
+  $('loanNews').textContent=text;
+  let title='Waiting for a request', state='The vehicle stays on its original roster.';
+  if(sent.length) title='Request sent';
+  if(present(loan.accepted)){
+    title='Waiting for a crew';
+    state='No ambulance has left yet.';
+  }
+  if(present(moves[0]?.start)){
+    title='Crew '+c;
+    state=run.crews[c].members.map(id=>run.people[id].name).join(' and ')+'. ';
+    const active=duties.find(d=>d.start<=t&&t<d.end);
+    if(present(moves[1]?.end))state+='Back with '+lender+' since '+stamp(moves[1].end)+'.';
+    else if(active?.transferTo!=null)state+='Travelling empty to '+names[active.transferTo]+'.';
+    else if(active)state+=t<active.turn?'Carrying '+active.cases.length+' cases for '+borrower+'.':'Returning empty to '+borrower+'.';
+    else state+='Available to '+borrower+'.';
+    if(t>=run.relief&&!present(moves[1]?.start))state+=' The crew must finish the trip before heading home.';
+  }
+  $('loanTitle').textContent=title;
+  $('crewState').textContent=state;
+  $('twin').onclick=()=>select(base.variant);
+  const jumps=[];
+  function mark(at,label,caseId){
+    if(at!=null&&at<=run.close)jumps.push({at,label,caseId});
+  }
+  loan.requests.forEach((q,i)=>mark(q.sent,i?'Retry '+i:'Request'));
+  mark(moves[0]?.start,'Leave C');
+  work.forEach((d,i)=>mark(d.start,'Load '+(i+1),d.cases[0]));
+  mark(run.relief,'Relief');
+  mark(moves[1]?.start,'Leave A');
+  mark(moves[1]?.end,'Back at C');
+  jumps.sort((a,b)=>a.at-b.at);
+  const current=jumps.findLastIndex(x=>present(x.at));
+  $('milestones').innerHTML=jumps.map(({at,label},i)=>
+    '<button aria-pressed="'+(i===current)+'">'+label+'<span>'+stamp(at)+'</span></button>').join('');
+  [...$('milestones').children].forEach((button,i)=>button.onclick=()=>{
+    const j=jumps[i];
+    if(j.caseId!=null)$('caseid').value=j.caseId+1;
+    seek(Math.ceil(j.at/60));
+  });
+  const finished=(r,i)=>r.cases.filter(c=>c.company===i&&present(c.times[8])).length;
+  const wait=(r,i)=>sum(r.cases.filter(c=>c.company===i&&present(c.times[4]))
+    .map(c=>Math.min(t,c.times[5]??t)-c.times[4]))/60;
+  const delta=n=>n>0?'+'+number(n):number(n);
+  const loads=r=>r.duties.filter(d=>r.crews[d.crew].role==='Truck'&&d.turn<=t&&r.reports[d.paper].company===3).length;
+  $('loads').textContent='Supply loads delivered to clearing — '+loads(base)+' without the loan, '+loads(run)+' with it. Each adds '+run.load+' kits.';
+  $('effects').innerHTML=names.slice(0,3).map((name,i)=>{
+    const a=finished(base,i),b=finished(run,i);
+    return '<tr><td>'+name+'</td><td>'+a+'</td><td>'+b+'</td><td>'+delta(wait(run,i)-wait(base,i))+'</td></tr>';
+  }).join('');
+}
 function caseView(){
   const id=Math.min(run.cases.length,Math.max(1,Math.trunc(+$('caseid').value)||1))-1;
   const c=run.cases[id], t=minute*60;
@@ -206,7 +323,7 @@ function show(m){
     const p=paper===null?null:run.reports[paper];
     return '<tr><td>'+names[i]+'</td><td>'+f.stock[i]+'</td><td class="'+(p&&f.stock[i]!==p.stock?'em':'')+'">'+(p?p.stock:'—')+'</td><td>'+(p?((t-p.at)/60)+'m':'—')+'</td></tr>';
   }).join('');
-  shipment(t);caseView();
+  shipment(t);loanView(t);caseView();
 }
 function seek(m){stop();show(Math.min(120,Math.max(0,m)));}
 $('minute').oninput=e=>seek(+e.target.value);
@@ -236,7 +353,19 @@ for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>{
 $('save').onclick=()=>{
   const a=document.createElement('a');
   const url=URL.createObjectURL(new Blob([JSON.stringify(run,null,2)],{type:'application/json'}));
-  a.href=url;a.download='battalion-1-'+run.variant+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  a.href=url;a.download='battalion-'+run.seed+'-'+run.variant+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 };
-select('normal');
+function startExample(variant){
+  examples=data.examples[$('seed').value];
+  select(variant);
+  const loan=run.loan;
+  const first=loan&&run.duties.find(d=>d.crew===loan.crew&&d.office===loan.to&&d.cases.length&&d.start<=minute*60);
+  $('caseid').value=first?first.cases[0]+1:1;
+  caseView();
+}
+$('seed').onchange=()=>startExample(run.variant);
+if(examples['half-loan']){
+  minute=60;
+  startExample('half-loan');
+}else select('normal');
 </script></body></html>

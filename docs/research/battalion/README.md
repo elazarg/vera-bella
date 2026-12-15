@@ -11,9 +11,19 @@ ordinary individual simulation. The rest work at crew level. A general battalion
 in a historical field scenario still lacks this continuous link between the
 headquarters, subordinate units and support services.
 
+## Follow a temporary loan
+
+The [follow-up](loans.md) adds 64 shifts to the 160 original runs. Open
+the replay on **Half + loan**, then select **Close**. A finishes nine more
+cases, C finishes nine fewer and the battalion total stays at 256. Switch
+to seed 7 or 19 to see the total fall or rise by one supply load. The loan
+is conditional on two radio deliveries and a free ambulance. Its driver
+and attendant have to travel between offices and finish any existing trip
+before changing duties.
+
 ## Look at minute 43
 
-Run the [offline replay](#reproduce) and leave it at the opening minute.
+In the [offline replay](#reproduce), select **Ordinary**, seed 1 and minute 43.
 In the ordinary run of seed 1, **Collecting A has no kits left. The last count
 on the desk is ten.** The report is eleven minutes old. The duty officer knows
 a truck left. The office has yet to hear what happened to its load.
@@ -142,32 +152,36 @@ Two contemporary accounts expose limits of this exercise.
   in stages. Both of ours remain in one place.
 * The [324th Medical Battalion's December history](https://achh.army.mil/history/book-wwii-99thinfanrtydivision-324thmedbnhistdec44/)
   records a borrowing of ambulances, a reserve company and company rotation.
-  Our fixed local fleet prevents this. The half-fleet loss is conditional on
-  that restriction.
+  The original five conditions fix vehicles to local companies. The two
+  [loan conditions](loans.md) allow one vehicle and its crew to change offices.
+  Neither rotation nor a reserve company is modelled.
 
 These are structural checks against historical accounts. No measured workload,
 route, communications fit or elapsed time from either unit went into this drill.
 
 ## Reproduce
 
-From the repository root, use the release build. The recorded run used
-`650058715444` and pack `1944 32658a732ddd87d4`.
+From the repository root, use the release build. The original run used
+`650058715444` and the extended run used `e5375533a8ca`. Both used pack
+`1944 32658a732ddd87d4`.
 
 ```sh
 cargo build --locked --release -p rb-harness --bin rb
-target/release/rb battalion --seed 1 --variant detailed > /tmp/shift.json
+target/release/rb battalion --seed 1 --variant half-loan > /tmp/shift.json
 python3 -B docs/research/battalion/study.py --out /tmp/battalion
 cmp /tmp/battalion/results.csv docs/research/battalion/results.csv
+cmp /tmp/battalion/loans.csv docs/research/battalion/loans.csv
 ```
 
 Open `/tmp/battalion/report.html` offline. To retain all observer ledgers,
-redirect `rb battalion --compare` to a file and pass it to the script with
-`--input FILE`. The [audit](study.py) independently reconstructs the roster,
+redirect `rb battalion --compare --loans` to a file and pass it to the script
+with `--input FILE`. Omitting `--loans` preserves the original 160-run format.
+The script accepts both versions. The [audit](study.py) independently reconstructs the roster,
 crew occupancy, case events, stores, reports and desk knowledge. It checks
 121 samples per shift including the start and close. The normal and detailed
-seed-1 ledgers replayed byte for byte. The full release command with output
-to disk took about 24 seconds and 16.3 MiB peak resident memory on one logical
-CPU of a shared host. This is a local cost observation, with no speed claim
+seed-1 ledgers replayed byte for byte, as did the new half-loan example.
+Writing the 224 release ledgers took about 26 seconds and 16.6 MiB peak
+resident memory on one logical CPU of a shared host. This is a local cost observation, with no speed claim
 for a full-detail battalion.
 
 The ordinary engine also has an explicit [Battalion level](../../../crates/core/src/org.rs).
@@ -179,9 +193,9 @@ their original labels.
 
 ## What would close the next gap?
 
-Start with one company lending a crew and vehicle for a shift. Preserve identity,
-responsibility, old reports and pending jobs through the loan and return. Show
-the same transfer in an ordinary scenario and the service exercise. The broader
+The loan now preserves identity, responsibility, reports and open trips in
+the service exercise. Reproduce it in an ordinary scenario with individual
+vehicle movement and check arrival order against the service clock. The broader
 milestone requires evidence across more than one formation, including continuity
 under changing assignments, local observation and reporting, ordinary vehicles
 and several support services working concurrently. A second independent
