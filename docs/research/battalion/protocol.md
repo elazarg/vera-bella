@@ -46,3 +46,13 @@ in the main simulation, evidence of decisions and continuity across multiple exe
 independent historical checks and a comparison across levels of detail. A headcount,
 a match to a single famous outcome or the number of entries in an equipment list
 cannot establish that claim.
+
+## Additional movement check
+
+Added after viewing seed 1 of the four controls. That seed closed with 336 completions
+under both radio and courier service. Those end totals conceal different positions in
+the queue. Hold the four checks above fixed. Run the messenger shift again with its
+eight couriers walking under the ordinary individual controllers and movement kernel,
+exchanging mail with the organization on its ten-second clock. Compare arrivals, accepted
+reports, commitments and completions on the same seeds. Treat differences as evidence
+about the shortcut. Neither route model is a historical measurement.
