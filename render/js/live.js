@@ -13,21 +13,21 @@ const once = (key, make) => {
   if (!fetched.has(key)) fetched.set(key, make().catch(err => { fetched.delete(key); throw err; }));
   return fetched.get(key);
 };
-async function file(url) {
+async function file(name) {
+  const url = new URL(`../sim/${name}`, import.meta.url);
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   const blob = await r.blob(), head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   const body = head[0] === 0x1f && head[1] === 0x8b ? blob.stream().pipeThrough(new DecompressionStream('gzip')) : blob.stream();
   return new Uint8Array(await new Response(body).arrayBuffer());
 }
-const base = () => new URL('..', import.meta.url); // js/live.js -> the viewer's directory
 const engine = () => once('engine', async () => {
-  const bytes = await file(new URL('sim/engine.json', base()));
+  const bytes = await file('engine.json');
   try { return await WebAssembly.compile(bytes); } catch (err) {
     throw new Error('This page may not run WebAssembly here, so this entry cannot be simulated (' + err.message + ')');
   }
 });
-const pack = id => once('pack ' + id, () => file(new URL(`sim/${id}.pack.json`, base())));
+const pack = id => once('pack ' + id, () => file(`${id}.pack.json`));
 
 export async function openLive(entry, signal, status) {
   const bundle = globalThis.rbLive;

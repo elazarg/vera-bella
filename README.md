@@ -27,6 +27,37 @@ Reviewers still question shorter repeated trips and long stops. Seven of
 The [battalion project review](docs/64-project-review.md) explains the earlier issues
 with run identity, observation windows and service records.
 
+## Watch from a laptop
+
+The [original WebGL 2 viewer](render/index.html) draws the terrain, figures,
+trees, vehicles and shadows on your computer. The separate review pages show
+measurements and selected events. Use the viewer to watch the simulation.
+
+**For a headless server**, run this from your laptop. Replace `my-server`
+with your SSH host and adjust the checkout path if necessary.
+
+```sh
+ssh -t -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 my-server \
+  'cd /path/to/vera-bella && python3 -m http.server --bind 127.0.0.1 --directory render 8000'
+```
+
+Open [the viewer](http://127.0.0.1:8000/) while the connection is open.
+Press **G** for the server's gallery or **Open** for a replay on your laptop.
+Zoom in with the wheel to see 3D figures, drag to pan, use **Q** and **E**
+to rotate and press **Space** to play or pause. The gear controls detail.
+Press **Ctrl+C** in the terminal to stop serving. On a fresh clone, try the
+[included exercises](http://127.0.0.1:8000/?gallery=examples/index.json)
+until you generate a gallery.
+
+**For offline viewing**, export the [gallery](render/gallery/README.md)
+on the server and copy the resulting HTML file to your laptop. Open it
+directly in a recent WebGL 2 browser. The file includes the viewer and
+all selected runs. It can also open other replay files.
+
+```sh
+python3 tools/viewer-offline --all --out /tmp/vera-bella.html
+```
+
 ## Explore all 120 scenarios
 
 The [simulation review](docs/research/review/README.md) covers all 19 packs,

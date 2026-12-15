@@ -1,0 +1,313 @@
+{
+  "format": "rb-gallery",
+  "version": 1,
+  "hz": 1,
+  "thin_s": 10,
+  "entries": [
+    {
+      "scenario": "la-fiere",
+      "section": "battle",
+      "group": "1944",
+      "kind": "battle",
+      "seed": 10,
+      "title": "La Fière",
+      "subtitle": "Merderet · 6 June 1944",
+      "description": "Four recorded runs of the same half hour. In seed 10, follow 125 and 126 as the group changes leaders.",
+      "file": "replay-la-fiere.10.json",
+      "bytes": 6998624,
+      "duration_s": 1800.0,
+      "outcome": "TimeLimit",
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 1800,
+        "end_s": 1800,
+        "limit_s": 1800,
+        "gallery_s": 1800,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "670ca0f5f812",
+      "pack": {
+        "id": "1944",
+        "hash": "662bfacad9da2992"
+      },
+      "opening": {
+        "time_s": 23,
+        "label": "Along the road",
+        "zoom": 30,
+        "markers": false,
+        "speed": 1,
+        "rot": -0.25,
+        "paused": true,
+        "chapters": [
+          {
+            "time_s": 146,
+            "label": "Handover",
+            "zoom": 25,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "trace": 125,
+            "follow": 125
+          },
+          {
+            "time_s": 750,
+            "label": "New orders",
+            "zoom": 35,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "trace": 126,
+            "follow": 126
+          },
+          {
+            "time_s": 1215,
+            "label": "Follow 126",
+            "zoom": 34,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "trace": 126,
+            "follow": 126
+          },
+          {
+            "time_s": 300,
+            "label": "Overview",
+            "zoom": 1.5,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "x": 460,
+            "y": 414
+          }
+        ],
+        "follow": 100
+      }
+    },
+    {
+      "scenario": "la-fiere",
+      "section": "battle",
+      "group": "1944",
+      "kind": "battle",
+      "seed": 7,
+      "title": "La Fière",
+      "subtitle": "Merderet · 6 June 1944",
+      "description": "Four recorded runs of the same half hour. In seed 10, follow 125 and 126 as the group changes leaders.",
+      "file": "replay-la-fiere.7.json",
+      "bytes": 6964101,
+      "duration_s": 1800.0,
+      "outcome": "TimeLimit",
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 1800,
+        "end_s": 1800,
+        "limit_s": 1800,
+        "gallery_s": 1800,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "670ca0f5f812",
+      "pack": {
+        "id": "1944",
+        "hash": "662bfacad9da2992"
+      },
+      "opening": {
+        "time_s": 23,
+        "label": "Along the road",
+        "zoom": 30,
+        "markers": false,
+        "speed": 1,
+        "rot": -0.25,
+        "paused": true,
+        "chapters": [
+          {
+            "time_s": 318,
+            "label": "Watch 62",
+            "zoom": 31,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "follow": 62
+          },
+          {
+            "time_s": 750,
+            "label": "Follow 126",
+            "zoom": 25,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "follow": 126
+          },
+          {
+            "time_s": 300,
+            "label": "Overview",
+            "zoom": 1.5,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "x": 460,
+            "y": 414
+          }
+        ],
+        "follow": 100
+      }
+    },
+    {
+      "scenario": "la-fiere",
+      "section": "battle",
+      "group": "1944",
+      "kind": "battle",
+      "seed": 11,
+      "title": "La Fière",
+      "subtitle": "Merderet · 6 June 1944",
+      "description": "Four recorded runs of the same half hour. In seed 10, follow 125 and 126 as the group changes leaders.",
+      "file": "replay-la-fiere.11.json",
+      "bytes": 6869522,
+      "duration_s": 1800.0,
+      "outcome": "TimeLimit",
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 1800,
+        "end_s": 1800,
+        "limit_s": 1800,
+        "gallery_s": 1800,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "670ca0f5f812",
+      "pack": {
+        "id": "1944",
+        "hash": "662bfacad9da2992"
+      },
+      "opening": {
+        "time_s": 23,
+        "label": "Along the road",
+        "zoom": 30,
+        "markers": false,
+        "speed": 1,
+        "rot": -0.25,
+        "paused": true,
+        "chapters": [
+          {
+            "time_s": 318,
+            "label": "Watch 62",
+            "zoom": 31,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "follow": 62
+          },
+          {
+            "time_s": 750,
+            "label": "Follow 126",
+            "zoom": 25,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "follow": 126
+          },
+          {
+            "time_s": 300,
+            "label": "Overview",
+            "zoom": 1.5,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "x": 460,
+            "y": 414
+          }
+        ],
+        "follow": 100
+      }
+    },
+    {
+      "scenario": "la-fiere",
+      "section": "battle",
+      "group": "1944",
+      "kind": "battle",
+      "seed": 12,
+      "title": "La Fière",
+      "subtitle": "Merderet · 6 June 1944",
+      "description": "Four recorded runs of the same half hour. In seed 10, follow 125 and 126 as the group changes leaders.",
+      "file": "replay-la-fiere.12.json",
+      "bytes": 4695168,
+      "duration_s": 1800.0,
+      "outcome": "TimeLimit",
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 1800,
+        "end_s": 1800,
+        "limit_s": 1800,
+        "gallery_s": 1800,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "670ca0f5f812",
+      "pack": {
+        "id": "1944",
+        "hash": "662bfacad9da2992"
+      },
+      "opening": {
+        "time_s": 23,
+        "label": "Along the road",
+        "zoom": 30,
+        "markers": false,
+        "speed": 1,
+        "rot": -0.25,
+        "paused": true,
+        "chapters": [
+          {
+            "time_s": 318,
+            "label": "Watch 62",
+            "zoom": 31,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "follow": 62
+          },
+          {
+            "time_s": 750,
+            "label": "Follow 126",
+            "zoom": 25,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "follow": 126
+          },
+          {
+            "time_s": 300,
+            "label": "Overview",
+            "zoom": 1.5,
+            "markers": false,
+            "speed": 1,
+            "rot": -0.25,
+            "x": 460,
+            "y": 414
+          }
+        ],
+        "follow": 100
+      }
+    }
+  ],
+  "featured": "replay-la-fiere.10.json",
+  "total_bytes": 25527415,
+  "build": "670ca0f5f812",
+  "pack": {
+    "id": "1944",
+    "hash": "662bfacad9da2992"
+  },
+  "packs": [
+    {
+      "id": "1944",
+      "hash": "662bfacad9da2992"
+    }
+  ]
+}

@@ -113,6 +113,51 @@ class ViewerStageTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 offline["export"]({}, entry, entry)
 
+    def test_offline_simulations_share_engine_and_pack_with_recordings(self):
+        import base64
+        import hashlib
+        import re
+        import runpy
+        export = runpy.run_path(str(TOOLS / "viewer-offline"))["export"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            gallery, sim = root / "gallery", root / "sim"
+            gallery.mkdir()
+            sim.mkdir()
+            engine = gzip.compress(b"test engine")
+            pack = gzip.compress(b"test pack")
+            (sim / "engine.json").write_bytes(engine)
+            (sim / "test.pack.json").write_bytes(pack)
+            (gallery / "recorded.json").write_bytes(b"{}")
+            live = dict(file="one.live", pack={"id": "test"}, live=True, bytes=0,
+                        sim={"args": ["--seed", "1"], "snapshots": [{"file": "missing.snap"}]})
+            second = dict(live, file="two.live")
+            replay = dict(file="recorded.json", pack=live["pack"], bytes=2)
+            manifest = dict(sim={"engine_sha256": hashlib.sha256(b"test engine").hexdigest()})
+            page = export(manifest, live, second, replay, source_dir=gallery)
+            files = json.loads(re.search(r'const files = (.+);\n', page)[1])
+            recordings = json.loads(re.search(r'const recordings = (.+);\n', page)[1])
+            self.assertEqual({k: base64.b64decode(v) for k, v in recordings.items()}, {
+                "sim/engine.json": engine, "sim/test.pack.json": pack, "gallery/recorded.json": b"{}"})
+            index = files["gallery/index.json"]
+            self.assertEqual(index["featured"], "one.live")
+            self.assertEqual(index["sim"]["runs"], 2)
+            self.assertEqual(index["entries"][0]["sim"], {"args": ["--seed", "1"], "snapshots": []})
+            self.assertEqual(len(live["sim"]["snapshots"]), 1)
+            src, out = gallery / "index.json", root / "viewer.html"
+            src.write_text(json.dumps(dict(manifest, entries=[live, second, replay], featured="two.live")))
+            for args, names in [
+                (["--simulated"], ["two.live", "one.live"]),
+                (["recorded.json", "--all"], ["recorded.json", "two.live", "one.live"]),
+            ]:
+                subprocess.run([sys.executable, "-B", TOOLS / "viewer-offline", "--manifest",
+                                src, *args, "--out", out], check=True)
+                published = json.loads(re.search(r'const files = (.+);\n', out.read_text())[1])
+                self.assertEqual([e["file"] for e in published["gallery/index.json"]["entries"]], names)
+            (sim / "engine.json").write_bytes(b"different engine")
+            with self.assertRaisesRegex(ValueError, "engine does not match"):
+                export(manifest, live, source_dir=gallery)
+
     def test_shared_films_are_staged_once_and_must_fit(self):
         import runpy
         with tempfile.TemporaryDirectory() as directory:

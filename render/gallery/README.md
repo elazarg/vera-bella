@@ -11,6 +11,10 @@ Set `RB_WIP=1` when generating a gallery that includes unfinished exercises such
 `drill-team-patient-transfer`. Open that drill at `/?scene=drill-team-patient-transfer`.
 For a release with curated opening views and films, stage the existing gallery directly.
 Regenerating it from the scenario registry drops manual edits to the manifest.
+When copying camera cues across builds, check them in the viewer. In the
+gallery built from `aa5c21317320`, both `ridge-open` and `ridge-outcrop`
+frame the groups at 113 seconds with `x=100`, `y=177`, `zoom=27`. The
+previous centre at (68, 48) showed empty ground.
 
 This writes one replay per run and the manifest `index.json` (format: `render/SCHEMA.md`,
 "Gallery manifest"), about 45 MB in all. It covers every registry scenario (the battles and
@@ -45,15 +49,36 @@ oversized film stops staging. Check the staged replays with
 To view, serve `render/` over HTTP (the page fetches the files) and open `index.html`:
 
 ```
-python3 -m http.server -d render 8000    # http://localhost:8000/
+python3 -m http.server --bind 127.0.0.1 --directory render 8000
 ```
 
 `?replay=gallery/<file>` opens one replay directly (the tagged name, from `index.json`); `?gallery=<url>` points the browser at
 another manifest.
 
-To make one recording portable, pass its exact `file` field to
-`tools/viewer-offline FILE --out replay.html`. The HTML contains the main viewer,
-catalogue, textures, opening cues and complete interactive replay. Open it in a
-recent WebGL 2 browser. It needs no local server. List additional filenames before `--out` for a portable gallery. The first entry
-opens automatically and the others are available with G. Linked films are omitted. To verify the package transport, run
-`python3 -B tools/test_viewer_stage.py`.
+See [watch from a laptop](../../README.md#watch-from-a-laptop) for the SSH command.
+
+## Take the gallery offline
+
+Run one of these from the repository root. The first two need a generated
+gallery. The last command works in a fresh checkout.
+
+```sh
+python3 tools/viewer-offline --all --out /tmp/vera-bella.html
+python3 tools/viewer-offline --simulated --out /tmp/vera-bella-live.html
+python3 tools/viewer-offline --manifest render/examples/index.json --all --out /tmp/exercises.html
+```
+
+Open the HTML file on your own computer in Chrome or another recent browser
+with WebGL 2. It contains the main viewer, catalogue, textures and camera
+cues. **G** opens the gallery. The run marked as featured opens first when
+included. To choose the first run, give its exact `file` name before the flag.
+For a smaller selection, list just the desired filenames in order.
+
+`--all` includes recordings, which can make the file large. `--simulated`
+includes the entries that run the [WebAssembly engine](../LIVE.md) on
+your computer. Live entries use the engine and packs in `../sim/` relative
+to the manifest. The exporter checks the engine digest and includes each
+required pack once. It uses the gallery's existing build, which may be
+older than your checkout. The worker recreates checkpoints locally, so a
+first jump forward can take time. Linked films are omitted in both modes.
+To check the exporter, run `python3 -B tools/test_viewer_stage.py`.

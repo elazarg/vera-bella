@@ -2,6 +2,8 @@
 """Export selected gallery entries with the main viewer as a network-free HTML file."""
 import argparse
 import base64
+import gzip
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -41,26 +43,51 @@ def modules():
                                 'globalThis.rbTextures[`armour-${textureSize}.png`]')
         if path.name == "loading.js":
             code = replace_once(code, 'if (hist) {', 'if (hist && location.protocol !== "file:") {')
+        if path.name == "live.js":
+            code = replace_once(code, 'new URL(`../sim/${name}`, import.meta.url)', '`sim/${name}`')
+            code = replace_once(code, "new URL('./sim-worker.js', import.meta.url)",
+                                "import.meta.resolve('rb/sim-worker.js')")
         result["rb/" + path.name] = data_url("text/javascript", code.encode())
     return result
 
 
 def export(manifest, entry, *more, source_dir=None):
     entries, packs, recordings = [], [], {}
+    simulated, seen = set(), set()
     with tempfile.TemporaryDirectory() as scratch:
         for source in (entry, *more):
             key = "gallery/" + source["file"]
-            if key in recordings:
-                raise ValueError(f"duplicate recording: {key}")
-            with STAGE["source_payload"](source, scratch, 1, 3, source_dir=source_dir) as (stream, _, _):
-                recordings[key] = base64.b64encode(stream.read()).decode("ascii")
-            # The regular reader gets one binary response per recording.
-            entries.append({k: v for k, v in source.items() if k not in ("parts", "transfer_bytes", "film")})
+            if key in seen:
+                raise ValueError(f"duplicate entry: {key}")
+            seen.add(key)
+            row = {k: v for k, v in source.items() if k not in ("parts", "transfer_bytes", "film")}
+            if source.get("sim"):
+                # The worker can run from zero and make its own checkpoints.
+                simulated.add(source["pack"]["id"])
+                row["sim"] = dict(source["sim"], snapshots=[])
+            else:
+                with STAGE["source_payload"](source, scratch, 1, 3, source_dir=source_dir) as (stream, _, _):
+                    recordings[key] = base64.b64encode(stream.read()).decode("ascii")
+            entries.append(row)
             if source["pack"] not in packs:
                 packs.append(source["pack"])
     manifest = dict(manifest, entries=entries, featured=entry["file"],
                     total_bytes=sum(e["bytes"] for e in entries),
                     build=entry.get("build"), packs=packs, pack=entry["pack"])
+    if simulated:
+        root = (source_dir or ROOT / "gallery").resolve().parent
+        size = 0
+        for key in ["sim/engine.json", *(f"sim/{pid}.pack.json" for pid in sorted(simulated))]:
+            raw = STAGE["TRANSPORT"]["relative_file"](root, key).read_bytes()
+            if key == "sim/engine.json":
+                binary = gzip.decompress(raw) if raw.startswith(b"\x1f\x8b") else raw
+                if hashlib.sha256(binary).hexdigest() != manifest["sim"]["engine_sha256"]:
+                    raise ValueError("simulation engine does not match the gallery")
+            recordings[key] = base64.b64encode(raw).decode("ascii")
+            size += len(raw)
+        manifest["sim"] = dict(manifest["sim"], bytes=size, runs=sum("sim" in e for e in entries))
+    else:
+        manifest.pop("sim", None)
     return document(manifest, recordings)
 
 
@@ -99,8 +126,11 @@ def document(manifest, recordings, live=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=ROOT / "gallery/index.json",
-                        help="gallery index with recordings relative to it")
-    parser.add_argument("file", nargs="+", help="file fields in the manifest, opening entry first")
+                        help="gallery index with recordings beside it and live assets in ../sim/")
+    parser.add_argument("file", nargs="*", help="file fields in the manifest, opening entry first")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--simulated", action="store_true", help="include all entries run in the browser")
+    group.add_argument("--all", action="store_true", help="include the whole gallery, including large recordings")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_bytes())
@@ -110,6 +140,12 @@ def main():
         if len(found) != 1 or found[0] in matches:
             parser.error(f"expected one distinct gallery entry for {name}")
         matches.append(found[0])
+    if args.simulated or args.all:
+        rest = [e for e in manifest["entries"] if (args.all or e.get("sim")) and e not in matches]
+        rest.sort(key=lambda e: e["file"] != manifest.get("featured"))
+        matches.extend(rest)
+    if not matches:
+        parser.error("no entries selected, supply a filename, --all or --simulated with a live gallery")
     if args.out.suffix.lower() != ".html":
         parser.error("--out must end in .html")
     args.out.write_text(export(manifest, *matches, source_dir=args.manifest.parent))

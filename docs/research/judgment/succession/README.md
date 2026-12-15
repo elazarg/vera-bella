@@ -105,6 +105,23 @@ tools/battle-review --rev 670ca0f packet 1944/la-fiere --input "$out" \
 tools/battle-review --rev 670ca0f status docs/research/judgment/succession
 ```
 
+### Watch the four recordings
+
+After regenerating the four replays above, use the [camera cues](viewer.json)
+with the current checkout's exporter. The output is a single file with
+the full WebGL viewer. Open it on your own computer.
+
+```sh
+cp docs/research/judgment/succession/viewer.json "$out/index.json"
+python3 tools/viewer-offline --manifest "$out/index.json" --all --out "$out/la-fiere.html"
+```
+
+The opening pauses on seed 10. **Handover** follows 125 just before the
+announcement. **New orders** follows 126 as the first change reaches
+the group. **Follow 126** jumps to the second change. The arrows beside
+the seed number switch runs. **Play from start** returns to the opening
+of the simulation.
+
 [The excerpt](messages.csv) joins seed 10 replay `msgs` to addressed
 `recv` and `adopt` events by message and recipient, then to `active` by
 assignment and recipient. It includes 120's assignments to 124–126,
