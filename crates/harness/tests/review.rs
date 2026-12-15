@@ -83,3 +83,46 @@ fn named_event_at_deadline_and_completed_follow_up_are_distinct() {
         "{full}"
     );
 }
+
+#[test]
+fn one_run_exports_the_same_chronology_and_replay_as_separate_runs() {
+    let dir = std::env::temp_dir().join(format!("rb-paired-review-{}", std::process::id()));
+    let capture = |command: &str, extra: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_rb"))
+            .arg(command)
+            .args([
+                "--scenario",
+                "drill-team-patient-transfer",
+                "--seed",
+                "1",
+                "--limit",
+                "40",
+                "--no-legacy",
+                "--hz",
+                "1",
+                "--thin",
+                "10",
+            ])
+            .args(extra)
+            .env("RB_THREADS", "1")
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        out.stdout
+    };
+    std::fs::create_dir(&dir).unwrap();
+    let paired = capture("chronology", &["--replay-out", "paired/replay.json"]);
+    let single = capture("chronology", &[]);
+    capture("replay", &["--out", "single.json"]);
+    let combined_replay = std::fs::read(dir.join("paired/replay.json")).unwrap();
+    let separate_replay = std::fs::read(dir.join("single.json")).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(String::from_utf8_lossy(&paired).contains(r#""end_s":35."#));
+    assert_eq!(paired, single);
+    assert!(combined_replay == separate_replay, "different replay bytes");
+}

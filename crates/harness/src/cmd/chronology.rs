@@ -1,8 +1,8 @@
 //! When could each person have participated? Read the original roster, tick
 //! boundaries and the ordinary event log. No historical times enter the kernel.
 use super::{Command, Group};
-use crate::export::{json_str, options_json};
-use crate::opts::{experiment, scenario, sim_opts};
+use crate::export::{json_str, options_json, replay::Recorder};
+use crate::opts::{experiment, own_flag, scenario, sim_opts_with};
 use rb_core::{events::Event, UnitId, World, V2};
 use std::fmt::Write;
 
@@ -10,7 +10,8 @@ pub const CMD: Command = Command {
     name: "chronology",
     group: Group::Sim,
     run: main,
-    help: "  rb chronology --scenario NAME [--seed N] [--limit S]  first presence, movement and events by person (JSON)\n",
+    help: "  rb chronology --scenario NAME [--seed N] [--limit S]  first presence, movement and events by person (JSON)
+            [--replay-out FILE]                     also record this run with the replay flags\n",
 };
 
 #[derive(Default, Clone, Debug)]
@@ -141,7 +142,7 @@ impl Observer {
 }
 
 fn main(args: &[String]) {
-    let (o, b) = sim_opts(args);
+    let (o, b) = sim_opts_with(args, &[("--replay-out", true)]);
     if o.scenario == "all"
         || b.is_some()
         || args
@@ -153,15 +154,32 @@ fn main(args: &[String]) {
     let sc = &scenario(&o);
     let e = experiment(&o, sc, o.cfg.seed);
     let mut sim = e.sim(&(sc.terrain)(), true);
+    // Share the world and terminal tick. The first-event observer still
+    // sees every tick, even between the replay's sparse position samples.
+    let mut replay = own_flag(&o, "--replay-out").map(|file| {
+        let path = std::path::Path::new(file);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)
+                .unwrap_or_else(|err| crate::devtools::die(&format!("{file}: {err}")));
+        }
+        (path, Recorder::new(&o, &e, &sim, sc.name, sc.summary))
+    });
     let mut observer = Observer::new(&sim.w);
     let outcome = loop {
         let t = sim.w.t;
         let end = e.advance(&mut sim);
         observer.sample(&sim.w, t);
+        if let Some((_, recorder)) = &mut replay {
+            recorder.observe(&sim, end);
+        }
         if let Some(end) = end {
             break end;
         }
     };
+    if let Some((path, recorder)) = replay {
+        std::fs::write(path, recorder.finish(&sim, &format!("{outcome:?}")))
+            .unwrap_or_else(|err| crate::devtools::die(&format!("{}: {err}", path.display())));
+    }
     observer.events(&sim.w.log.events);
     let pack = rb_sim::pack::current().pack;
     println!(
