@@ -1,0 +1,650 @@
+{
+  "seed": 1,
+  "crew": 90,
+  "members": [
+    334,
+    335
+  ],
+  "speed": 2,
+  "step": 10,
+  "cases": 526,
+  "signed": 960,
+  "author": 42,
+  "sent": 970,
+  "accepted": 980,
+  "confirmed": 1090,
+  "relief": 3600,
+  "officers": [
+    0,
+    6
+  ],
+  "legs": [
+    {
+      "origin": "C",
+      "target": "A",
+      "cases": [],
+      "service": [
+        980,
+        1460
+      ],
+      "moving": [
+        980,
+        1490
+      ],
+      "stop": 1481.8
+    },
+    {
+      "origin": "A",
+      "target": "Clearing",
+      "cases": [
+        37,
+        39,
+        40,
+        41
+      ],
+      "service": [
+        1460,
+        2060
+      ],
+      "moving": [
+        1490,
+        2020
+      ],
+      "stop": 2013.5
+    },
+    {
+      "origin": "Clearing",
+      "target": "A",
+      "cases": [],
+      "service": [
+        2060,
+        2660
+      ],
+      "moving": [
+        2020,
+        2550
+      ],
+      "stop": 2545.4
+    },
+    {
+      "origin": "A",
+      "target": "Clearing",
+      "cases": [
+        81,
+        82,
+        83,
+        86
+      ],
+      "service": [
+        2660,
+        3260
+      ],
+      "moving": [
+        2550,
+        3080
+      ],
+      "stop": 3075.4
+    },
+    {
+      "origin": "Clearing",
+      "target": "A",
+      "cases": [],
+      "service": [
+        3260,
+        3860
+      ],
+      "moving": [
+        3080,
+        3610
+      ],
+      "stop": 3605.4
+    },
+    {
+      "origin": "A",
+      "target": "C",
+      "cases": [],
+      "service": [
+        3860,
+        4340
+      ],
+      "moving": [
+        3610,
+        4120
+      ],
+      "stop": 4114.3
+    }
+  ],
+  "changed_reports": [
+    {
+      "id": 44,
+      "office": "A",
+      "signed": 2640,
+      "received": 2650,
+      "changes": {
+        "awaitingRide": [
+          40,
+          36
+        ]
+      }
+    },
+    {
+      "id": 70,
+      "office": "C",
+      "signed": 4200,
+      "received": null,
+      "changes": {
+        "awaitingRide": [
+          15,
+          11
+        ]
+      }
+    },
+    {
+      "id": 83,
+      "office": "Clearing",
+      "signed": 4980,
+      "received": 4990,
+      "changes": {
+        "stock": [
+          5,
+          1
+        ]
+      }
+    },
+    {
+      "id": 94,
+      "office": "C",
+      "signed": 5640,
+      "received": 5650,
+      "changes": {
+        "awaitingRide": [
+          34,
+          30
+        ]
+      }
+    },
+    {
+      "id": 103,
+      "office": "Clearing",
+      "signed": 6180,
+      "received": 6190,
+      "changes": {
+        "waiting": [
+          11,
+          15
+        ]
+      }
+    },
+    {
+      "id": 114,
+      "office": "C",
+      "signed": 6840,
+      "received": 6850,
+      "changes": {
+        "awaitingRide": [
+          66,
+          62
+        ]
+      }
+    }
+  ],
+  "changed_cases": [
+    {
+      "id": 37,
+      "office": "A",
+      "changes": {
+        "aboard": [
+          1460,
+          1490
+        ],
+        "at_clearing": [
+          2060,
+          2020
+        ],
+        "clearing": [
+          2060,
+          2020
+        ],
+        "complete": [
+          2300,
+          2260
+        ]
+      }
+    },
+    {
+      "id": 39,
+      "office": "A",
+      "changes": {
+        "aboard": [
+          1460,
+          1490
+        ],
+        "at_clearing": [
+          2060,
+          2020
+        ],
+        "clearing": [
+          2060,
+          2020
+        ],
+        "complete": [
+          2300,
+          2260
+        ]
+      }
+    },
+    {
+      "id": 40,
+      "office": "A",
+      "changes": {
+        "aboard": [
+          1460,
+          1490
+        ],
+        "at_clearing": [
+          2060,
+          2020
+        ],
+        "clearing": [
+          2060,
+          2020
+        ],
+        "complete": [
+          2300,
+          2260
+        ]
+      }
+    },
+    {
+      "id": 41,
+      "office": "A",
+      "changes": {
+        "aboard": [
+          1460,
+          1490
+        ],
+        "at_clearing": [
+          2060,
+          2020
+        ],
+        "clearing": [
+          2060,
+          2020
+        ],
+        "complete": [
+          2300,
+          2260
+        ]
+      }
+    },
+    {
+      "id": 81,
+      "office": "A",
+      "changes": {
+        "aboard": [
+          2660,
+          2550
+        ],
+        "at_clearing": [
+          3260,
+          3080
+        ],
+        "clearing": [
+          3260,
+          3080
+        ],
+        "complete": [
+          3500,
+          3320
+        ]
+      }
+    },
+    {
+      "id": 82,
+      "office": "A",
+      "changes": {
+        "aboard": [
+          2660,
+          2550
+        ],
+        "at_clearing": [
+          3260,
+          3080
+        ],
+        "clearing": [
+          3260,
+          3080
+        ],
+        "complete": [
+          3500,
+          3320
+        ]
+      }
+    },
+    {
+      "id": 83,
+      "office": "A",
+      "changes": {
+        "aboard": [
+          2660,
+          2550
+        ],
+        "at_clearing": [
+          3260,
+          3080
+        ],
+        "clearing": [
+          3260,
+          3080
+        ],
+        "complete": [
+          3500,
+          3320
+        ]
+      }
+    },
+    {
+      "id": 86,
+      "office": "A",
+      "changes": {
+        "aboard": [
+          2660,
+          2550
+        ],
+        "at_clearing": [
+          3260,
+          3080
+        ],
+        "clearing": [
+          3260,
+          3080
+        ],
+        "complete": [
+          3500,
+          3320
+        ]
+      }
+    },
+    {
+      "id": 231,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          4340,
+          4120
+        ],
+        "at_clearing": [
+          5000,
+          4780
+        ],
+        "clearing": [
+          5000,
+          4780
+        ],
+        "complete": [
+          5240,
+          5020
+        ]
+      }
+    },
+    {
+      "id": 237,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          4340,
+          4120
+        ],
+        "at_clearing": [
+          5000,
+          4780
+        ],
+        "clearing": [
+          5000,
+          4780
+        ],
+        "complete": [
+          5240,
+          5020
+        ]
+      }
+    },
+    {
+      "id": 238,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          4340,
+          4120
+        ],
+        "at_clearing": [
+          5000,
+          4780
+        ],
+        "clearing": [
+          5000,
+          4780
+        ],
+        "complete": [
+          5240,
+          5020
+        ]
+      }
+    },
+    {
+      "id": 247,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          4340,
+          4120
+        ],
+        "at_clearing": [
+          5000,
+          4780
+        ],
+        "clearing": [
+          5000,
+          4780
+        ],
+        "complete": [
+          5240,
+          5020
+        ]
+      }
+    },
+    {
+      "id": 252,
+      "office": "C",
+      "changes": {
+        "clearing": [
+          5080,
+          5060
+        ],
+        "complete": [
+          5320,
+          5300
+        ]
+      }
+    },
+    {
+      "id": 253,
+      "office": "C",
+      "changes": {
+        "clearing": [
+          5080,
+          5060
+        ],
+        "complete": [
+          5320,
+          5300
+        ]
+      }
+    },
+    {
+      "id": 259,
+      "office": "C",
+      "changes": {
+        "clearing": [
+          5080,
+          5060
+        ],
+        "complete": [
+          5320,
+          5300
+        ]
+      }
+    },
+    {
+      "id": 268,
+      "office": "C",
+      "changes": {
+        "clearing": [
+          5080,
+          5060
+        ],
+        "complete": [
+          5320,
+          5300
+        ]
+      }
+    },
+    {
+      "id": 332,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          5660,
+          5440
+        ],
+        "at_clearing": [
+          6320,
+          6100
+        ]
+      }
+    },
+    {
+      "id": 333,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          5660,
+          5440
+        ],
+        "at_clearing": [
+          6320,
+          6100
+        ]
+      }
+    },
+    {
+      "id": 338,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          5660,
+          5440
+        ],
+        "at_clearing": [
+          6320,
+          6100
+        ]
+      }
+    },
+    {
+      "id": 339,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          5660,
+          5440
+        ],
+        "at_clearing": [
+          6320,
+          6100
+        ]
+      }
+    },
+    {
+      "id": 373,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          6980,
+          6760
+        ]
+      }
+    },
+    {
+      "id": 376,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          6980,
+          6760
+        ]
+      }
+    },
+    {
+      "id": 377,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          6980,
+          6760
+        ]
+      }
+    },
+    {
+      "id": 382,
+      "office": "C",
+      "changes": {
+        "aboard": [
+          6980,
+          6760
+        ]
+      }
+    }
+  ],
+  "totals": [
+    {
+      "finished": 256,
+      "by_office": [
+        88,
+        93,
+        75
+      ],
+      "wait_s": [
+        288160,
+        195100,
+        94780
+      ]
+    },
+    {
+      "finished": 256,
+      "by_office": [
+        97,
+        93,
+        66
+      ],
+      "wait_s": [
+        247040,
+        195640,
+        128280
+      ]
+    },
+    {
+      "finished": 256,
+      "by_office": [
+        97,
+        93,
+        66
+      ],
+      "wait_s": [
+        246720,
+        195640,
+        125640
+      ]
+    }
+  ]
+}

@@ -2,6 +2,8 @@
 
 15 December 2026 · Engine and packs `73b6c5f4bd09` · [Every scenario](inventory.csv) · [310 observation windows](windows.csv) · [Replay and validation details](followup.json) · [Reproduce](#reproduce)
 
+**[Follow-up on the current engine](recheck.md)** · The opening reports fell to 98, both groups now enter inside the map, and the viewer distinguishes deadline results. The [paired ambulance map](../battalion/movement.md) shows how a change of travel clock affects custody. The review below preserves the earlier measurements.
+
 **Start with the reports at Rorke’s Drift.** On two seeds, 1,078 of 1,193 people sent the same kind of supply message at time zero. A smaller drill in the same pack reproduces it. This is a cheaper and more informative place to investigate historical credibility than another comparison of winners.
 
 The strongest evidence for coordinated work comes from the support exercises. The ordinary scenarios can represent large groups, but the evidence for a whole battalion operating together remains incomplete. [Standalone exercises and scale](#standalone-exercises-and-scale) explains the distinction.
@@ -40,7 +42,7 @@ All eight [built-in packs](../../../data/eras/packs.toml) passed the default che
 
 Both seeds gave exactly these counts. Across the other 118 cases the highest opening count was 28 at Merville. The two 1879 rows contribute 1,666 of 1,972 and 1,666 of 1,982 time-zero senders respectively. These are totals across simulated rosters. They do not establish a historical rate.
 
-The [replay reasons](followup.json) split the 1,078 immediate reports into 980 empty and 98 low. The later reports come from supervisors. The [shared reporting rule](../../../crates/doctrine/src/regiment.rs#L186-L195) treats an initial zero as grounds for a report. A zero by itself says nothing about whether the person was ever expected to hold that resource. Check this distinction in the small drill first. The useful comparison is between someone with no assigned stock, someone who starts with an assigned shortage and someone whose stock changes during the exercise. Inspect individual reports before drawing conclusions from receipt totals. The runs establish the burst. Its effect on later decisions is unknown.
+The [replay reasons](followup.json) split the 1,078 immediate reports into 980 empty and 98 low. The later reports come from supervisors. The [shared reporting rule](../../../crates/doctrine/src/regiment.rs#L222-L232) treats an initial zero as grounds for a report. A zero by itself says nothing about whether the person was ever expected to hold that resource. Check this distinction in the small drill first. The useful comparison is between someone with no assigned stock, someone who starts with an assigned shortage and someone whose stock changes during the exercise. Inspect individual reports before drawing conclusions from receipt totals. The runs establish the burst. Its effect on later decisions is unknown.
 
 ### 2. Someone can participate while outside the map
 
@@ -145,13 +147,13 @@ I also reviewed the saved [register workload replay](../rvh/README.md), [externa
 
 **The battalion milestone remains open.** Eleven cases have a single root with over 500 people below or at it. Maida reaches 802. A root is a group with no declared parent. Neither a label nor the number of people demonstrates continuing responsibility across companies. The medical exercise demonstrates the strongest set of those interactions in one setting.
 
-A bounded next round would use just three comparisons.
+The [completed follow-up](recheck.md) used the three comparisons proposed here.
 
 1. **Opening reports.** Explain the 1879 drill burst using a small neutral stock-reporting control. Preserve legitimate first reports. Check both 1879 cases and an unaffected control on the same two seeds.
 2. **Participation and clocks.** Make the entry convention explicit in the route and bridge cases. Display the stopping rule and censoring alongside the result. Verify the arrival drill and both short-window reversals.
 3. **One cross-company handover.** Reuse the [borrowed crew](../battalion/loans.md) in an ordinary moving scenario. Reconcile custody, travel, relief and report times against the service exercise. Record discrepancies before adding more roles or scenarios.
 
-Stop there and review the traces. A general battalion claim would also require a second independent setting with concurrent services, local observation and continuity through changes of responsibility.
+The follow-up stopped after comparing these traces. A general battalion claim would also require a second independent setting with concurrent services, local observation and continuity through changes of responsibility.
 
 ## Reproduce
 

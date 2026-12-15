@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One borrowed ambulance · Vera Bella</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 24px 64px;max-width:1100px;background:#f8f6ef;color:#182e31;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0 0 12px}h1,h2{font-family:Georgia,serif;line-height:1.07;font-weight:normal}h1{font-size:clamp(36px,5vw,58px)}h2{font-size:27px;margin-top:32px}
+header,footer{color:#42605c;font:13px/1.5 monospace;letter-spacing:.06em}header{border-bottom:1px solid #97a8a2;padding-bottom:9px;margin-bottom:20px;text-transform:uppercase}
+#lead{font-size:18px;max-width:76ch}button,input{cursor:pointer}button{font:inherit;background:#fcfbf6;border:1px solid #bac5ba;color:#163435;border-radius:5px;padding:5px 10px}button:hover,button:focus-visible{background:#ddede6}
+.controls,.times{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.times{margin:12px 0 18px;font-size:14px;gap:6px}
+.controls{margin-top:22px}.controls button{background:#153c3d;color:#fff;min-width:86px}input{flex:auto;accent-color:#097769;min-width:80px;width:30%}output{font:bold 20px monospace}
+main{display:grid;grid-template-columns:1.05fr 1fr;gap:22px}section{min-width:0}
+svg{display:block;width:100%;background:#e4ebe2;border-radius:8px;font:600 16px system-ui;fill:#304744}
+#status{margin:10px 0;font-size:14px;color:#42605c}.line{padding:7px 0;border-top:1px solid #cdd3ca;font-size:15px}.line b{display:inline-block;min-width:8em}
+.drive{color:#00685e}.desk{color:#944821}table{border-collapse:collapse;width:100%;font-size:14px;text-align:right}
+td,th{padding:9px 4px;border-bottom:1px solid #d2d9d1}th{font-weight:600;color:#486460;vertical-align:bottom}th:first-child,td:first-child{text-align:left}
+td button{padding:1px 5px;border-color:transparent;background:transparent;text-decoration:underline;text-decoration-color:#87a49c}
+td.on{background:#c8e6da;font-weight:bold}td.on.desk{background:#f7ddc2}
+.note{font-size:14px;color:#425d5b;margin-top:12px}summary{cursor:pointer;font-weight:bold;margin:18px 0 8px}details p{font-size:14px;padding:5px 0;margin:0;border-bottom:1px solid #d2d9d1}
+footer{margin-top:2em;border-top:1px solid #97a8a2;padding-top:14px}
+@media(max-width:820px){main{grid-template-columns:1fr;gap:0}body{padding:16px}svg{max-height:350px}td,th{padding:7px 2px;font-size:13px}td button{padding:0}#lead{font-size:16px}}
+</style>
+<header>Vera Bella &nbsp; / &nbsp; Medical battalion &nbsp; · &nbsp; Seed 1 &nbsp; · &nbsp; Half fleet</header>
+<h1>One borrowed ambulance</h1>
+<p id="lead"></p>
+<div class="controls"><button id="play">▶ Play</button><input id="time" type="range" aria-label="Seconds into shift"><output for="time" id="clock"></output></div>
+<div id="jump" class="times"></div>
+<main>
+<section>
+<svg viewBox="0 0 500 360" role="img" aria-label="Vehicle and timetable positions between companies A, C and clearing">
+<defs><pattern id="grid" width="33" height="33" patternUnits="userSpaceOnUse"><path d="M33 0H0V33" stroke="#c9d5ca" fill="none"/></pattern></defs>
+<path d="M0 0H500V360H0Z" fill="url(#grid)"/>
+<path d="M28 36h66m-66 -4v8m66 -8v8" stroke="#445b52" stroke-width="2"/><text x="36" y="26" style="font:13px monospace">200 m</text>
+<path id="path" stroke="#9daea1" stroke-width="5" stroke-dasharray="4 5" fill="none"/>
+<g id="sites"></g>
+<circle id="service" r="13" stroke="#a14a24" stroke-width="4" fill="none"/>
+<g id="moving"><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#00685e" stroke="white" stroke-width="2"/><path d="M-6 0H6M0 -6V6" stroke="white" stroke-width="3"/></g>
+</svg>
+<div id="status"></div>
+<div class="line"><b class="drive">✚ Driven</b><span id="drive"></span></div>
+<div class="line"><b class="desk">◯ Timetable</b><span id="desk"></span></div>
+</section>
+<section>
+<table aria-label="Arrival and handover times in seconds">
+<thead><tr><th>Leg</th><th class="desk">Timetable</th><th>Stop</th><th class="drive">Booked</th><th>Δ s</th></tr></thead><tbody id="legs"></tbody>
+</table>
+<p class="note" id="legend"></p>
+<p id="authority" class="note"></p>
+</section>
+</main>
+<h2>What changed by the end of the shift?</h2>
+<p id="effect"></p>
+<table aria-label="Completed cases by company"><thead><tr><th>Completed cases</th><th>A</th><th>B</th><th>C</th><th>Total</th></tr></thead><tbody id="totals"></tbody></table>
+<details open><summary id="papers"></summary><div id="reports"></div></details>
+<details><summary id="list"></summary><div id="cases"></div></details>
+<footer id="foot"></footer>
+<script>
+const r = MOVEMENT_DATA;
+const $ = id => document.getElementById(id);
+const legs = r.legs, last = legs.at(-1), slider = $('time');
+const loads = legs.filter(l => l.cases.length);
+const total = loads.flatMap(l => l.cases).length;
+const delta = n => (n > 0 ? '+' : '−') + Math.abs(n);
+const offset = n => n === 0 ? 'on time' : Math.abs(n)+' seconds '+(n < 0 ? 'earlier' : 'later');
+$('lead').textContent = 'Crew '+r.crew+' carried the same '+total+' cases in both runs. With simulated travel they reached company A '+offset(legs[0].moving[1]-legs[0].service[1])+' and returned to C '+offset(last.moving[1]-last.service[1])+'.';
+const xy = ([x,y]) => [85+.33*(x-400),310-.33*(y-500)];
+const site = name => xy(r.sites[name]);
+$('path').setAttribute('d','M'+site('C')+'L'+site('A')+'L'+site('Clearing'));
+for (const name of ['A','C','Clearing']) {
+ const [x,y]=site(name);
+ $('sites').innerHTML += '<circle cx="'+x+'" cy="'+y+'" r="6"/><text text-anchor="middle" x="'+x+'" y="'+(y+(name==='Clearing'?-23:32))+'">'+(name==='Clearing'?name:'Company '+name)+'</text>';
+}
+function jump(parent, label, at) {
+ const btn=document.createElement('button');btn.textContent=label;
+ btn.title='Go to '+at+' seconds';btn.onclick=()=>{pause();show(at)};parent.append(btn);
+}
+for (const [i,l] of legs.entries()) {
+ const row=$('legs').insertRow();
+ row.insertCell().textContent=l.origin+' → '+l.target;
+ for(const key of ['service','stop','moving','delta']){
+  const c=row.insertCell();c.id=key+i;
+  if(key==='stop') c.textContent=l.stop.toFixed(1);
+  else if(key==='delta') c.textContent=delta(l.moving[1]-l.service[1]);
+  else {c.className=key==='service'?'desk':'drive';jump(c,l[key][1],l[key][1])}
+ }
+}
+$('legend').textContent='Select a time to jump there. Stop is the physical arrival in seconds. The desk books it on the next '+r.step+' s tick. Δ compares booking to timetable. The vehicle uses an assumed '+r.speed+' m/s on a flat field. Each grid square spans 100 m.';
+$('authority').textContent='Officer '+r.author+' signed at '+r.signed+' s. HQ forwarded the request at '+r.sent+' s. C accepted at '+r.accepted+' s. Confirmation reached HQ at '+r.confirmed+' s. Officers '+r.officers.join(' and ')+' changed watch at '+r.relief+' s.';
+const begin=r.signed, end=Math.max(last.moving[1],last.service[1]);
+slider.max=end;slider.min=begin;slider.step=r.step;
+for (const [name,t] of [['Signed',begin],['Depart',r.accepted],['Confirmation',r.confirmed],['First delivery',loads[0].moving[1]],['Relief',r.relief],['Home',last.moving[1]]]) jump($('jump'),name,t);
+function show(t) {
+ slider.value=t;
+ $('clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')+' · '+t+' s';
+ $('status').textContent='Driver '+r.members[0]+' · Attendant '+r.members[1]+' · HQ officer '+r.officers[+(t>=r.relief)];
+ for (const key of ['moving','service']) {
+  const i=legs.findIndex(l=>l[key][0]<=t && t<l[key][1]), l=legs[i];
+  legs.forEach((_,n)=>$(key+n).classList.toggle('on',n===i));
+  const label=$(key==='moving'?'drive':'desk'), marker=$(key);
+  marker.style.display=l?'':'none';
+  if (!l) {label.textContent=t<legs[0][key][0]?'Awaiting departure at C':'Returned to C · loan ended';continue}
+  label.textContent=l.origin+' → '+l.target+' · '+(l.cases.length?'cases '+l.cases.map(id=>id+1).join(', '):'empty');
+  if(key==='moving'){
+   const p=r.positions[(t-r.positions[0][0])/r.step];
+   marker.setAttribute('transform','translate('+xy(p.slice(1))+')');
+  } else {
+   const [a,b]=l.service, f=(t-a)/(b-a);
+   const [x,y]=site(l.origin).map((v,k)=>v+f*(site(l.target)[k]-v));
+   marker.setAttribute('cx',x);marker.setAttribute('cy',y);
+  }
+ }
+}
+let timer;
+function pause(){clearInterval(timer);timer=null;$('play').textContent='▶ Play'}
+$('play').onclick=()=>{
+ if(timer){pause();return}
+ if(+slider.value>=end)show(begin);
+ $('play').textContent='Ⅱ Pause';
+ timer=setInterval(()=>{show(+slider.value+r.step);if(+slider.value>=end)pause()},140);
+};
+slider.oninput=()=>{pause();show(+slider.value)};
+show(loads[0].moving[1]);
+const [control,base,drive]=r.totals;
+const diff=drive.wait_s.reduce((s,v,i)=>s+v-base.wait_s[i],0);
+$('effect').textContent='Across '+r.cases+' cases, total time waiting for transport '+(diff < 0 ? 'fell' : 'rose')+' by '+Math.abs(diff).toLocaleString('en-US')+' person-seconds. The count includes waits still open at two hours.';
+for(const [i,row] of r.totals.entries()){
+ const tr=$('totals').insertRow();
+ for(const value of [['No loan','Timetable','Driven'][i],...row.by_office,row.finished])tr.insertCell().textContent=value;
+}
+function changes(id,title,records) {
+ $(title).textContent=records.length+' changed '+(id==='reports'?'reports':'case histories')+' · timetable → driven';
+ for (const e of records) {
+  const p=document.createElement('p');
+  const what=Object.entries(e.changes).map(([k,v])=>k.replace('awaitingRide','awaiting transport').replaceAll('_',' ')+' '+v.map(t=>t??'open').join(' → ')).join(' · ');
+  p.textContent=e.office+' #'+(id==='cases'?e.id+1:e.id)+' · '+(e.signed?e.signed+' s · '+(e.received?'received '+e.received+' s':'undelivered')+' · ':'')+what;
+  $(id).append(p);
+ }
+}
+changes('reports','papers',r.changed_reports);changes('cases','list',r.changed_cases);
+$('foot').textContent='Vera Bella · '+r.build+' · One paired exercise. The other crews use the service clock. Positions end when the loan ends. Case times are in seconds.';
+</script>
+</html>

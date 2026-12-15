@@ -7,6 +7,7 @@ import tempfile
 from bisect import bisect_right
 from collections import Counter
 from itertools import groupby
+from math import dist
 from pathlib import Path
 from statistics import mean
 
@@ -20,6 +21,51 @@ STAGES = ('waiting', 'collecting', 'at_station', 'processing', 'awaiting_ride',
 def check(ok, reason):
     if not ok:
         raise ValueError(reason)
+
+
+def audit_journey(r):
+    """Match the one physical track to the duty book before using any measured times."""
+    j = r['journey']
+    crew = r['loan']['crew']
+    if crew is None:
+        check(j is None, 'movement without a loan')
+        return set()
+    check(j is not None and j['crew'] == crew, 'wrong moving crew')
+    source, target = r['loan']['from'], r['loan']['to']
+    check(j['speed_mps'] == 2 and r['step'] == 10, 'changed exercise assumptions')
+    sites = j['sites']
+    check(sites == [[400, 550], [850, 400], [1400, 500], [1120, 1300]], 'changed sites')
+    expected = []
+    for index, duty in enumerate(r['duties']):
+        if duty['crew'] != crew:
+            continue
+        to = duty['transferTo']
+        if to is not None:
+            check(duty['turn'] == duty['end'], 'split transfer')
+            expected.append((index, duty['start'], to, duty['end']))
+        elif duty['office'] == target:
+            expected.extend([(index, duty['start'], 3, duty['turn']),
+                             (index, duty['turn'], target, duty['end'])])
+    check(expected and expected[0][2] == target and expected[-1][2] == source, 'missing crossing')
+    check(len(expected) == len(j['legs']), 'unmatched leg')
+    step = r['step']
+    points = j['positions']
+    check([t for t, x, y in points] == list(range(expected[0][1], expected[-1][3]+1, step)),
+          'discontinuous vehicle clock')
+    check(points[0][1:] == sites[source], 'wrong departure')
+    for a, b in zip(points, points[1:]):
+        check(dist(a[1:], b[1:]) <= j['speed_mps'] * step + 0.02, 'vehicle jumped')
+    samples = {t: (x, y) for t, x, y in points}
+    last = expected[0][1]
+    for (index, start, to, end), leg in zip(expected, j['legs']):
+        check((leg['duty'], leg['start'], leg['to']) == (index, start, to), 'wrong leg')
+        stop = leg['stopped']
+        check(stop is not None and last <= start < stop and end-step < stop <= end,
+              'handover outside first desk tick after stop')
+        check(dist(samples[end], sites[to]) <= 2.01, 'handover away from site')
+        check(all(samples[t] == samples[last] for t in range(last, start+1, step)), 'moved off duty')
+        last = end
+    return {index for index, *_ in expected}
 
 
 def audit(r):
@@ -53,7 +99,8 @@ def audit(r):
     watches = {}
     trucks = 0
     staff_seconds = 0
-    for d in r['duties']:
+    moving = audit_journey(r) if 'journey' in r else set()
+    for index, d in enumerate(r['duties']):
         c, start, turn, end = d['crew'], d['start'], d['turn'], d['end']
         crew = crews[c]
         role = crew['role']
@@ -105,8 +152,9 @@ def audit(r):
                 office[c] = dest
             else:
                 check(1 <= len(d['cases']) <= 4, 'manifest size')
-                leg = (600, 540, 660)[office[c]]
-                check((turn, end) == (start + leg, start + 2*leg), 'wrong ambulance clock')
+                if index not in moving:
+                    leg = (600, 540, 660)[office[c]]
+                    check((turn, end) == (start + leg, start + 2*leg), 'wrong ambulance clock')
         for case_id in d['cases']:
             k = work[case_id]
             case = cases[case_id]
@@ -165,6 +213,7 @@ def audit(r):
 
 def loan_result(control, run):
     """Replay the paper trail and independently account for each office's queue."""
+    moving = audit_journey(run) if 'journey' in run else set()
     deal = run['loan']
     source, target = deal['from'], deal['to']
     check((source, target, deal['travel'], run['relief']) == (2, 0, 480, 3600), 'loan terms')
@@ -218,7 +267,8 @@ def loan_result(control, run):
         check(back['start'] == recall, 'premature or delayed recall')
         for d, a, b in ((outward, source, target), (back, target, source)):
             check((d['crew'], d['office'], d['transferTo']) == (crew, a, b), 'wrong vehicle or route')
-            check(d['end'] == d['turn'] == d['start'] + deal['travel'], 'transfer duration')
+            if not moving:
+                check(d['end'] == d['turn'] == d['start'] + deal['travel'], 'transfer duration')
     row = dict(seed=run['seed'], variant=run['variant'], requests=len(requests),
                received=len(receipts), committed=commitment, confirmed=confirmed, crew=crew,
                cross_s=sum(d['end'] - d['start'] for d in moves), trips=len(trips),
@@ -269,6 +319,7 @@ def study(lines, out):
         by_name = dict(zip(modes, shifts))
         reference = [(c['company'], c['times'][0]) for c in shifts[0]['cases']]
         for variant, r in by_name.items():
+            check('journey' not in r, 'unexpected moving shift in the fixed service comparison')
             builds.add(r['build'])
             check([(c['company'], c['times'][0]) for c in r['cases']] == reference, 'unpaired workload')
             try:

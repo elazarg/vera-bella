@@ -1,0 +1,290 @@
+{
+  "packs": 19,
+  "rosters": 120,
+  "openings": [
+    {
+      "case": "1879/drill-open-ground-1879",
+      "seed": 1,
+      "senders": 0,
+      "reports": []
+    },
+    {
+      "case": "1879/rorke-first-assaults",
+      "seed": 1,
+      "senders": 98,
+      "reports": [
+        [
+          0.0,
+          "calls for cartridges",
+          98
+        ]
+      ]
+    },
+    {
+      "case": "1879/drill-open-ground-1879",
+      "seed": 2,
+      "senders": 0,
+      "reports": []
+    },
+    {
+      "case": "1879/rorke-first-assaults",
+      "seed": 2,
+      "senders": 98,
+      "reports": [
+        [
+          0.0,
+          "calls for cartridges",
+          98
+        ]
+      ]
+    }
+  ],
+  "control": [
+    {
+      "case": "1863/little-round-top-1863",
+      "seed": 1,
+      "sha256": "c0d05bb17da7a35dcc4790f43ae0c641428c1761de0713eafff16122eac0ea4a"
+    },
+    {
+      "case": "1863/little-round-top-1863",
+      "seed": 2,
+      "sha256": "506b90e81e18765b96e7033e23497a6efc85d59f57dd4232c308392b6e301b8f"
+    }
+  ],
+  "edges": [
+    {
+      "case": "1944/drill-kit-via",
+      "seed": 1,
+      "people": 12,
+      "first_s": 1,
+      "last_s": 228.0,
+      "outside": 0
+    },
+    {
+      "case": "1944-british/benouville-canal-bridge",
+      "seed": 1,
+      "people": 139,
+      "first_s": 901,
+      "last_s": 930.0,
+      "outside": 0
+    },
+    {
+      "case": "1944/drill-kit-via",
+      "seed": 2,
+      "people": 12,
+      "first_s": 1,
+      "last_s": 223.0,
+      "outside": 0
+    },
+    {
+      "case": "1944-british/benouville-canal-bridge",
+      "seed": 2,
+      "people": 139,
+      "first_s": 901,
+      "last_s": 930.0,
+      "outside": 0
+    }
+  ],
+  "windows": [
+    {
+      "case": "1944/drill-kit-arrival",
+      "seed": 1,
+      "limit_s": 30,
+      "result": "DefenderHeld",
+      "rule": "DefenderHeld",
+      "deadline": true,
+      "met_s": 30,
+      "end_s": 30,
+      "entries": [
+        [
+          0.0,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "1944/drill-kit-arrival",
+      "seed": 1,
+      "limit_s": 600,
+      "result": "DefenderHeld",
+      "rule": "DefenderHeld",
+      "deadline": true,
+      "met_s": 600,
+      "end_s": 600,
+      "entries": [
+        [
+          0.0,
+          12
+        ],
+        [
+          90.0,
+          10
+        ]
+      ]
+    },
+    {
+      "case": "1944/cqb-pair-grenade",
+      "seed": 1,
+      "limit_s": 30,
+      "result": "DefenderHeld",
+      "rule": "DefenderHeld",
+      "deadline": true,
+      "met_s": 30,
+      "end_s": 30,
+      "entries": [
+        [
+          0.0,
+          3
+        ]
+      ]
+    },
+    {
+      "case": "1944/cqb-pair-grenade",
+      "seed": 1,
+      "limit_s": 180,
+      "result": "DefenderBroken",
+      "rule": "DefenderBroken",
+      "deadline": false,
+      "met_s": 40,
+      "end_s": 40,
+      "entries": [
+        [
+          0.0,
+          3
+        ]
+      ]
+    },
+    {
+      "case": "1944/cqb-team-supported",
+      "seed": 1,
+      "limit_s": 30,
+      "result": "DefenderHeld",
+      "rule": "DefenderHeld",
+      "deadline": true,
+      "met_s": 30,
+      "end_s": 30,
+      "entries": [
+        [
+          0.0,
+          9
+        ]
+      ]
+    },
+    {
+      "case": "1944/cqb-team-supported",
+      "seed": 1,
+      "limit_s": 180,
+      "result": "DefenderBroken",
+      "rule": "DefenderBroken",
+      "deadline": false,
+      "met_s": 47,
+      "end_s": 47,
+      "entries": [
+        [
+          0.0,
+          9
+        ]
+      ]
+    },
+    {
+      "case": "1944/drill-kit-arrival",
+      "seed": 2,
+      "limit_s": 30,
+      "result": "DefenderHeld",
+      "rule": "DefenderHeld",
+      "deadline": true,
+      "met_s": 30,
+      "end_s": 30,
+      "entries": [
+        [
+          0.0,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "1944/drill-kit-arrival",
+      "seed": 2,
+      "limit_s": 600,
+      "result": "DefenderHeld",
+      "rule": "DefenderHeld",
+      "deadline": true,
+      "met_s": 600,
+      "end_s": 600,
+      "entries": [
+        [
+          0.0,
+          12
+        ],
+        [
+          90.0,
+          10
+        ]
+      ]
+    },
+    {
+      "case": "1944/cqb-pair-grenade",
+      "seed": 2,
+      "limit_s": 30,
+      "result": "DefenderHeld",
+      "rule": "DefenderHeld",
+      "deadline": true,
+      "met_s": 30,
+      "end_s": 30,
+      "entries": [
+        [
+          0.0,
+          3
+        ]
+      ]
+    },
+    {
+      "case": "1944/cqb-pair-grenade",
+      "seed": 2,
+      "limit_s": 180,
+      "result": "DefenderBroken",
+      "rule": "DefenderBroken",
+      "deadline": false,
+      "met_s": 38,
+      "end_s": 38,
+      "entries": [
+        [
+          0.0,
+          3
+        ]
+      ]
+    },
+    {
+      "case": "1944/cqb-team-supported",
+      "seed": 2,
+      "limit_s": 30,
+      "result": "DefenderHeld",
+      "rule": "DefenderHeld",
+      "deadline": true,
+      "met_s": 30,
+      "end_s": 30,
+      "entries": [
+        [
+          0.0,
+          9
+        ]
+      ]
+    },
+    {
+      "case": "1944/cqb-team-supported",
+      "seed": 2,
+      "limit_s": 180,
+      "result": "DefenderBroken",
+      "rule": "DefenderBroken",
+      "deadline": false,
+      "met_s": 46,
+      "end_s": 46,
+      "entries": [
+        [
+          0.0,
+          9
+        ]
+      ]
+    }
+  ]
+}

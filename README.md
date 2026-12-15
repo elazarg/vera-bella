@@ -13,9 +13,10 @@ Other roles still use AI controllers. See the [framework](docs/01-framework.md) 
 ## Explore all 120 scenarios
 
 The [simulation review](docs/research/review/README.md) covers all 19 packs,
-including unfinished cases and the separate support exercises. At Rorke’s
-Drift, 1,078 people send a supply report on the first tick. A smaller drill
-in the same pack repeats the pattern.
+including unfinished cases and the separate support exercises. The
+[follow-up](docs/research/review/recheck.md) explains why opening reports at
+Rorke’s Drift fell from 1,078 to 98 and how a time limit can change the
+apparent result of a scenario.
 
 Run `python3 -B docs/research/review/review.py --out /tmp/vera-review` and open
 `/tmp/vera-review/report.html` to explore the saved runs and historical checks.
@@ -38,6 +39,16 @@ Open `/tmp/battalion/report.html`. The [exercise and results](docs/research/batt
 cover 460 staff, four companies and 32 paired workloads. The [loan study](docs/research/battalion/loans.md)
 explains why changing the ambulance assignments sometimes changes the supply
 deliveries. This is a two-hour support exercise with synthetic demand.
+
+[Drive the same ambulance](docs/research/battalion/movement.md) and compare
+the two clocks on one map. The same eight cases travelled with the crew.
+Their return to the lending company changed by 220 seconds.
+
+```sh
+python3 -B docs/research/battalion/movement.py --rb target/release/rb --out /tmp/ambulance
+```
+
+Open `/tmp/ambulance/report.html` and select **Relief**.
 
 ## Check a battle against the record
 

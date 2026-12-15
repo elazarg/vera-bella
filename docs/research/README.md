@@ -2,9 +2,13 @@
 
 ## New evidence
 
+* [Three follow-ups to the catalogue review](review/recheck.md) cover opening
+  reports, map entry and stopping rules. [Driving the borrowed ambulance](battalion/movement.md)
+  compares the same crew and eight cases under two travel clocks.
+
 * [Review of all 120 scenarios](review/README.md). Two opening runs per
   scenario, longer follow-ups, a review of all 19 packs and separate checks
-  of the standalone exercises. The [current inventory](review/inventory.csv)
+  of the standalone exercises. The [original inventory](review/inventory.csv)
   includes work in progress and directory-only packs.
 
 * [Who was there yet?](chronology/README.md) compares four historical openings.

@@ -21,6 +21,11 @@ is conditional on two radio deliveries and a free ambulance. Its driver
 and attendant have to travel between offices and finish any existing trip
 before changing duties.
 
+[Driving the borrowed ambulance](movement.md) compares the original
+timetable with travel on the ordinary vehicle clock for that single loan.
+Open the paired map at **Relief**. Both crews are still returning to A,
+with 10 seconds remaining on one clock and 260 on the other.
+
 ## Look at minute 43
 
 In the [offline replay](#reproduce), select **Ordinary**, seed 1 and minute 43.
