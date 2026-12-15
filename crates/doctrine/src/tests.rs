@@ -367,6 +367,37 @@ fn buddy_aid_for_a_friend_down_close_by() {
 }
 
 #[test]
+fn a_detour_does_not_cancel_an_approach_or_extend_its_starting_radius() {
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let pos = V2::new(500.0, 300.0);
+    let mut ind = Individual::new(billet.role, us());
+    let mut step = |t, distance, moving_to, who, point| {
+        let mut me = me_at(12, pos + V2::new(distance, 0.0), None);
+        me.moving_to = moving_to;
+        me.pace = Pace::Quick;
+        let mut belief = Belief::default();
+        belief.friends.push(friend(who, point, t, FriendStatus::Down));
+        let obs = Observation { t, me: &me, percepts: &[], inbox: &[], belief: &belief, billet: &billet,
+            map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        let mut plan = util::Plan::default();
+        ind.personal(&obs, &sit, &mut plan);
+        (plan.motion, plan.treat)
+    };
+    let go = (Some((util::Motion::Go(pos, Pace::Quick), 45)), None);
+    assert_eq!(step(1.0, 5.2, Some(pos), 14, pos), (None, None));
+    assert_eq!(step(2.0, 4.9, None, 14, pos), go);
+    assert_eq!(step(3.0, 5.2, Some(pos), 14, pos), go);
+    assert_eq!(step(4.0, 5.2, Some(pos), 15, pos), (None, None));
+    assert_eq!(step(5.0, 4.9, None, 14, pos), go);
+    assert_eq!(step(6.0, 5.2, Some(pos), 14, pos - V2::new(4.0, 0.0)), (None, None));
+    assert_eq!(step(7.0, 4.9, None, 14, pos), go);
+    assert_eq!(step(8.0, 5.2, None, 14, pos), (None, None));
+    assert_eq!(step(9.0, 1.0, None, 14, pos).1, Some(PersonId(14)));
+}
+
+#[test]
 fn rifleman_keeps_formation_on_leader() {
     let fx = Fx::new();
     let mut c = controller_for(Billet::Rifleman, us());
@@ -796,6 +827,37 @@ fn gun_numbers_find_their_gunner_by_billet() {
 }
 
 #[test]
+fn turning_around_a_wall_does_not_reinstate_the_previous_station() {
+    let mut fx = Fx::new();
+    fx.map.rules.walls_block = true;
+    fx.map.walls.push(Wall { a: V2::new(470.0, 450.0), b: V2::new(515.0, 450.0),
+        height_m: 2.0, thickness_m: 0.5, material: Material::Stone });
+    let billet = squad_billet(Billet::Rifleman, false);
+    let obj = V2::new(500.0, 500.0);
+    let mut belief = Belief::default();
+    belief.orders.push(order(1, 1, Task::Assault { obj }, Trigger::Now));
+    belief.friends.push(friend(10, V2::new(500.0, 460.0), 10.0, FriendStatus::Ok));
+    let inbox = [heard(1, 10, 10.0, Content::Command(Command::FollowMe))];
+    let mut ind = Individual::new(billet.role, us());
+    let mut destination = |t, pos, moving_to| {
+        let mut me = me_at(14, pos, None);
+        me.moving_to = moving_to;
+        let obs = Observation { t, me: &me, percepts: &[], inbox: if t == 10.0 { &inbox } else { &[] },
+            belief: &belief, billet: &billet, map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        let mut plan = util::Plan::default();
+        ind.tasking(&obs, &sit, &mut plan);
+        let Some((util::Motion::Go(to, _), _)) = plan.motion else { panic!("{plan:?}") };
+        to
+    };
+    assert_eq!(destination(10.0, V2::new(500.0, 440.0), None), obj);
+    let around = V2::new(550.0, 445.0);
+    assert_eq!(destination(11.0, around, Some(obj)), obj);
+    assert_ne!(destination(12.0, around, None), obj);
+    assert_ne!(destination(13.0, V2::new(500.0, 496.0), Some(obj)), obj);
+}
+
+#[test]
 fn lower_priority_moves_cannot_undo_catching_up() {
     let fx = wall_fx();
     let obj = V2::new(500.0, 800.0);
@@ -906,12 +968,13 @@ fn a_nearby_station_can_wait_but_a_moving_group_is_still_followed() {
         let slot = step(10.0, lead - V2::new(70.0, 0.0), &belief, None).unwrap();
         let local = slot + V2::new(8.0, 0.0);
         assert_eq!(step(11.0, slot, &belief, Some(local)), Some(local));
-        assert_eq!(step(16.0, local, &belief, None), None);
         if moves_away {
             let delta = V2::new(0.0, 30.0);
-            belief.friends[0] = friend(10, lead + delta, 17.0, FriendStatus::Ok);
+            belief.friends[0] = friend(10, lead + delta, 11.5, FriendStatus::Ok);
+            assert_eq!(step(11.5, local, &belief, None), None);
             assert!(step(17.0, local, &belief, None).unwrap().dist(slot + delta) < 0.01);
         } else {
+            assert_eq!(step(16.0, local, &belief, None), None);
             belief.friends[0] = friend(10, lead, 41.0, FriendStatus::Ok);
             assert_eq!(step(41.0, local, &belief, None), Some(slot));
         }

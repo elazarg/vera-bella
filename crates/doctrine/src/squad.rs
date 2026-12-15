@@ -1240,7 +1240,7 @@ impl SquadLeaderDrill {
                     self.start_clearing(obs, t);
                     return;
                 }
-                if d > 8.0 {
+                if d > 8.0 && !ind.hold_adjustment(obs, sit, obj) {
                     // back from clearing the work: reorganise on the objective itself
                     plan.go(obj, Pace::Quick, 40, "consolidate: back to the objective");
                 } else {

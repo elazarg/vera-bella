@@ -381,6 +381,7 @@ pub struct Individual {
     track: Option<V2>,
     track_heading: Option<f64>,
     treated: Vec<(PersonId, f64)>,
+    approaching: Option<PersonId>,
     bound_dest: Option<(i64, V2)>,
     last_watch: Option<Option<(f64, f64)>>,
     /// Allow unaimed assault fire while moving this step.
@@ -526,6 +527,7 @@ impl Individual {
             track: None,
             track_heading: None,
             treated: Vec::new(),
+            approaching: None,
             bound_dest: None,
             last_watch: None,
             assault_fire: false,
@@ -797,6 +799,7 @@ impl Individual {
         if oid != self.order_id {
             self.order_id = oid;
             self.local_place = None;
+            self.approaching = None;
             self.interrupted_at = -INF;
             self.formation_cmd = None;
             self.mode = Mode::Follow { hurry_until: -1.0 };
@@ -1159,7 +1162,7 @@ impl Individual {
                     }
                 }
                 match obj {
-                    Some(obj) if lp.dist(obj) <= 12.0 => self.consolidate(obs, plan, obj, k, d),
+                    Some(obj) if lp.dist(obj) <= 12.0 => self.consolidate(obs, sit, plan, obj, k, d),
                     Some(obj) => {
                         // Each man rushes his own lane onto the objective: his place in a line
                         // abreast, set off from the leader across the line of the assault but
@@ -1184,7 +1187,11 @@ impl Individual {
                         // N-S hedgerow to its corner and lay there 20 s while the others went in
                         // through the gate one by one (seed 4). Grade C: the assault goes onto the
                         // objective by the way open to it (FM 7-10, 1944; the bocage gaps, docs/03).
-                        if obs.map.rules.walls_block && wall_short_of(obs.map, me.pos, to, obj) {
+                        // A lateral leg around an obstacle can make the old
+                        // station appear reachable again. Keep the active route
+                        // until arrival in the destination area or interruption.
+                        let en_route = me.moving_to == Some(obj) && me.pos.dist(obj) > WALL_SHORT_OF_M;
+                        if obs.map.rules.walls_block && (en_route || wall_short_of(obs.map, me.pos, to, obj)) {
                             to = obj;
                         }
                         // into the cut if the objective lies in one (`squad::assault`, Final)
@@ -1239,7 +1246,7 @@ impl Individual {
                 self.clear_hold = None;
                 self.clear_burst = None;
                 self.clear_at_hold = None;
-                self.consolidate(obs, plan, obj, k, d.max(MIN_SPACING_M + 1.0));
+                self.consolidate(obs, sit, plan, obj, k, d.max(MIN_SPACING_M + 1.0));
             }
         }
         self.keep_spacing(obs, sit, plan);
@@ -1586,7 +1593,7 @@ impl Individual {
     /// positions): if the objective lies on a linear work (trench parapet, bank, wall), the line
     /// is laid along it and each man takes the near side of it as cover; else a line across the
     /// attack direction.
-    fn consolidate(&mut self, obs: &Observation, plan: &mut Plan, obj: V2, k: usize, d: f64) {
+    fn consolidate(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, obj: V2, k: usize, d: f64) {
         let mut facing = self.attack_dir.unwrap_or(obs.me.facing);
         let fwd = V2::from_angle(facing);
         let work = obs
@@ -1611,7 +1618,7 @@ impl Individual {
         } else {
             (slot, Posture::Prone)
         };
-        if obs.me.pos.dist(spot) > 2.0 {
+        if obs.me.pos.dist(spot) > 2.0 && !self.hold_adjustment(obs, sit, spot) {
             plan.go(spot, Pace::Quick, 40, "consolidate: taking a place on the objective");
         } else {
             plan.stay(40, "consolidate: holding the objective");
@@ -1922,13 +1929,13 @@ impl Individual {
         };
         let dist = me.pos.dist(slot);
         let tolerance = if settle { 1.0 } else { 0.6 * d.min(5.0) };
-        // A station on a neighbour can move. Pause a short correction while
-        // the interruption is recent, but follow as soon as the two places
-        // cease to overlap. A route or a lost neighbour still calls for travel.
+        // A station on a neighbour can move. Wait through a momentary
+        // interruption, then follow as soon as the two places cease to
+        // overlap. A route or a lost neighbour still calls for travel.
         let pause = if fight.is_some() {
             self.hold_adjustment(obs, sit, slot)
         } else {
-            station && dist <= tolerance + COVER_SNAP_M && self.interrupted(obs, sit)
+            station && (self.just_interrupted(obs.t) || (dist <= tolerance + COVER_SNAP_M && self.near_adjustment(obs, sit)))
         };
         if dist > tolerance && !pause {
             // Closing on my place I step out at the quick time until I am in it: at the leader's
@@ -2258,6 +2265,7 @@ impl Individual {
         let t = obs.t;
         let dt = (t - self.last_t).clamp(0.0, 2.0);
         self.last_t = t;
+        let approaching = self.approaching.take();
         // "Medic!" once per wound: called when he starts bleeding, again only after the bleeding
         // has been stopped and starts again (a new wound or the dressing failing). Calling every
         // 30 s kept wounded men talking (one German at Lanzerath called 480 times a run, and a
@@ -2297,10 +2305,15 @@ impl Individual {
         }
         let treated = |who: PersonId, tr: &[(PersonId, f64)]| tr.iter().find(|x| x.0 == who).map_or(0.0, |x| x.1);
         let buddy_ok = !leader && (!pinned_down || in_cover);
+        // The radius limits starting a trip. A detour can take the walker
+        // outside it. Continue only the same approach, still under way to
+        // the same place, and keep the stricter limit when pinned down.
+        let continuing = |who, pos: V2| !pinned_down && approaching == Some(who)
+            && me.moving_to.is_some_and(|to| to.dist(pos) <= SPOT_M);
         let best = cands
             .iter()
             .filter(|_| buddy_ok)
-            .filter(|(who, p)| *who != me.id && p.dist(me.pos) <= radius && treated(*who, &self.treated) < limit)
+            .filter(|(who, p)| *who != me.id && (p.dist(me.pos) <= radius || continuing(*who, *p)) && treated(*who, &self.treated) < limit)
             .filter(|(_, p)| !pinned_down || covered(*p) || p.dist(me.pos) <= 1.5)
             .min_by(|a, b| a.1.dist(me.pos).total_cmp(&b.1.dist(me.pos)).then(a.0.cmp(&b.0)))
             .copied();
@@ -2318,6 +2331,7 @@ impl Individual {
                 }
             } else {
                 let pace = if sit.fire_recent { Pace::Crawl } else { Pace::Quick };
+                self.approaching = Some(who);
                 plan.go(pos, pace, prio, if medic { "medic: going to a casualty" } else { "buddy aid: going to a wounded comrade" });
             }
             return;
@@ -3742,12 +3756,17 @@ impl Individual {
     }
 
 
+    fn just_interrupted(&self, t: Time) -> bool { t - self.interrupted_at <= RESUME_AFTER_S }
+
+    fn near_adjustment(&self, obs: &Observation, sit: &Sit) -> bool {
+        sit.fire_recent && self.local_place.is_some_and(|p| obs.me.pos.dist(p) <= 2.0 * SPOT_M)
+    }
+
     /// A brief lapse in a reaction need not mean it is over. Even if it
     /// ended just short of the requested point, defer a routine correction
     /// while the interruption is recent. This never counts as arrival.
     pub(crate) fn interrupted(&self, obs: &Observation, sit: &Sit) -> bool {
-        obs.t - self.interrupted_at <= RESUME_AFTER_S
-            || (sit.fire_recent && self.local_place.is_some_and(|p| obs.me.pos.dist(p) <= 2.0 * SPOT_M))
+        self.just_interrupted(obs.t) || self.near_adjustment(obs, sit)
     }
 
     /// Only an occupied alternative near a fixed post survives the interruption.
