@@ -796,6 +796,29 @@ fn gun_numbers_find_their_gunner_by_billet() {
 }
 
 #[test]
+fn coordinated_travel_requires_an_order_in_force() {
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let me = me_at(12, V2::new(200.0, 200.0), None);
+    let mut ind = Individual::new(billet.role, us());
+    let mut goal = |t, belief: &Belief| {
+        let obs = Observation { t, me: &me, percepts: &[], inbox: &[], belief, billet: &billet,
+            map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        ind.assess(&obs).advancing_to
+    };
+    let mut b = Belief::default();
+    assert_eq!(goal(0.0, &b), None);
+    let to = V2::new(200.0, 300.0);
+    b.orders.push(order(2, 1, Task::Move { to, formation: Formation::Column, pace: Pace::Walk }, Trigger::AtTime(10.0)));
+    assert_eq!(goal(1.0, &b), None);
+    b.orders.push(order(1, 1, Task::Defend { pos: me.pos, facing: 0.0 }, Trigger::Now));
+    assert_eq!(goal(9.5, &b), None);
+    assert_eq!(goal(10.0, &b), Some(to));
+    b.orders.push(Order { issued_at: 12.0, ..order(3, 1, Task::Halt, Trigger::Now) });
+    assert_eq!(goal(12.0, &b), None);
+}
+
+#[test]
 fn men_without_orders_hold_their_places_until_the_leader_moves() {
     let fx = Fx::new();
     let mut c = controller_for(Billet::Rifleman, german());

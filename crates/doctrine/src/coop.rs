@@ -14,7 +14,7 @@ use crate::individual::Sit;
 use crate::tank::close_country;
 use crate::util::{can_say, in_cut, prepared_position, Plan};
 use rb_core::belief::{ContactKey, VehicleContact};
-use rb_core::c2::{Addressee, Channel, Command, Content, Net, Report, Task};
+use rb_core::c2::{Addressee, Channel, Command, Content, Net, Report};
 use rb_core::control::{Act, AimPoint, Observation};
 use rb_core::data::WeaponClass;
 use rb_core::geom::angle_diff;
@@ -150,6 +150,9 @@ impl Coop {
             }
         }
         // Behind a tank of ours for cover from fire, when close to it and in the open.
+        // Following a moving neighbour can keep renewing the destination
+        // indefinitely, even while the person's own assignment is to stay.
+        if sit.advancing_to.is_none() { return }
         if let (Some((r, c)), Some(th)) = (own_near, sit.threat) {
             if r < 30.0 && sit.fire_recent && !in_cut(obs.map, me.pos) && prepared_position(obs.map, me.pos, (th - me.pos).angle()).is_none() {
                 let lee = c.pos + (c.pos - th).norm() * 5.0;
@@ -223,8 +226,7 @@ impl Coop {
             }
         }
         // Halt in open country until the tanks are level (they lead there); go on once they are.
-        let advancing = sit.order.as_ref().and_then(|o| match o.task { Task::Move { to, .. } => Some(to), Task::Assault { obj } => Some(obj), _ => None });
-        if let Some(obj) = advancing {
+        if let Some(obj) = sit.advancing_to {
             let d = (obj - me.pos).norm();
             let tank_front = tanks.iter().map(|c| (c.pos - me.pos).dot(d)).fold(f64::NEG_INFINITY, f64::max);
             let open = !close_country(obs.map, me.pos, d);

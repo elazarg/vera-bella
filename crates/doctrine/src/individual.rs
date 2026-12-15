@@ -281,6 +281,9 @@ pub(crate) struct Sit {
     /// Believed position of my unit leader (None if I am the leader or it is unknown).
     pub leader: Option<V2>,
     pub order: Option<Order>,
+    /// Optional coordinated movement needs a current journey. A future
+    /// instruction can be held without authorizing movement yet.
+    pub advancing_to: Option<V2>,
     /// Friends believed down or wounded.
     pub friends_down: Vec<(PersonId, V2)>,
     /// Friends seen this step.
@@ -980,7 +983,13 @@ impl Individual {
         }
         self.cmds_in = cmds;
 
+        let advancing_to = order.as_ref().and_then(|o| match o.task {
+            Task::Move { to, .. } | Task::Assault { obj: to }
+                if trigger_met(o, obs, &self.codes) => Some(to),
+            _ => None,
+        });
         Sit {
+            advancing_to,
             under_fire: last_fire_age <= 3.0,
             fire_recent: last_fire_age <= 30.0,
             last_fire_age,
