@@ -1,5 +1,7 @@
 # 12. Extending coverage: a soft method
 
+**Current evaluation method.** Independent LLM reviewers use their best judgment about behavior across multiple seeds. They cite concrete episodes, explain contrary evidence and record uncertainty. Metrics and source ranges are hints. No match count, historical winner or aggregate grade decides acceptance. New gameplay waits for positive held-out reviews. See the [procedure and first round](research/judgment/README.md).
+
 The simulator should grow quickly to more eras, technologies, vehicles, support arms, terrain and
 arenas. This note says how we decide that a new piece is good enough, and in what order to add
 things. It is deliberately soft: there is no single correct measure, and we do not try to

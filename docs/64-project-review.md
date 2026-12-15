@@ -1,5 +1,7 @@
 # Vera Bella after the battalion exercise
 
+**[Follow-up and independent agent reviews](research/judgment/README.md)** · The three reproducible issues below have been addressed. New gameplay waits for positive reviews of behavior across multiple runs of the held-out battles. The proposed player exercise is deferred. The scoring examples and reproduction commands below describe the earlier build.
+
 15 December 2026 · Reviewed at 81d7295 (`git show 81d7295`) · [Earlier assessment](59-project-review.md) · [Catalogue review](research/review/README.md) · [Field results](research/field/README.md)
 
 **Vera Bella can now show how an organization keeps working while the people running it change.** Its strongest demonstration is the difference between what happened, what was reported and what the next person can act on. Its largest credibility risk is how those histories get reduced to a score.

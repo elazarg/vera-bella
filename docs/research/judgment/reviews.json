@@ -1,0 +1,125 @@
+{
+  "revision": "59e69666b0c4cc7cb8cf83b07f866d0d9a1f9895",
+  "cases": [
+    {
+      "case": "1944/omaha-dog-white",
+      "sha256": "20803dd28ec473792379d45600a428945717674eae46096aa8ce370fa9deb5d4",
+      "reviews": [
+        {
+          "reviewer": "chronology",
+          "first_read": "positive",
+          "judgment": "positive",
+          "reason": "Of 44 people, 40, 41 and 34 first reached 50 m displacement in seeds 1–3. Median distance to the marker for those well at each sample fell from 278, 281 and 282 m at 300 s to 60, 68 and 83 m at the three stops. Seed 1 ended earliest, at 1,459 s, even though its whole group still had a median distance of 185 m. Credible differences in pace left some people far behind.",
+          "limits": "The stop does not imply arrival by the whole group. The earliest finish warrants a closer look."
+        },
+        {
+          "reviewer": "plausibility",
+          "first_read": "positive",
+          "judgment": "positive",
+          "reason": "The last first crossings of 50 m came at 512, 892 and 546 s in seeds 1–3. Only 23 of 44 were well when seed 1 ended. In seed 2, person 17 remained 7 m from the marker at each sample from 1,200 to 2,082 s as messages continued in the group. Uneven participation and timing make sense for this episode.",
+          "limits": "The records leave the precise cause of the stop and the substance of the messages open."
+        }
+      ]
+    },
+    {
+      "case": "1944/lanzerath",
+      "sha256": "211bc8b6afe786f47bcf8bc57adfb7a6a6a766d5cd33e9d2e848261aefd83598",
+      "reviews": [
+        {
+          "reviewer": "chronology",
+          "first_read": "positive",
+          "judgment": "positive",
+          "reason": "Only person 2 of the 22 in the small group crossed 10 m in each run. In the larger group of 140, zero, 27 and 25 people first crossed 50 m in the last five minutes of seeds 1–3. In seeds 2 and 3 those late movers' median distances to the marker fell from 330 and 327 m to 221 and 176 m. Staggered participation looks credible.",
+          "limits": "This review covers the compressed opening. The link between particular messages and movements is uncertain."
+        },
+        {
+          "reviewer": "plausibility",
+          "first_read": "positive",
+          "judgment": "positive",
+          "reason": "In the larger group, median displacement between 1,500 and 1,800 s shifted from 40 to 38.5 m, 48 to 116 m and 48 to 115 m in seeds 1–3. The same interval saw 11, 36 and 40 active order changes. Renewed activity varied plausibly.",
+          "limits": "The messenger was down at 300 s in all three runs. The late first crossing at 230 s in seed 1 might have been involuntary."
+        }
+      ]
+    },
+    {
+      "case": "1944/brecourt",
+      "sha256": "057a90cda99a64cf26fb6761827761832057e03b6b0cbe12a6ccc41dc869f16b",
+      "reviews": [
+        {
+          "reviewer": "chronology",
+          "first_read": "concerns",
+          "judgment": "concerns",
+          "reason": "The same seven of 13, IDs 6–12, reached 50 m displacement by 104 s on all seeds. At 300 s in seed 2 five were down and two dead. Seed 3 ended with five dead and one down among those seven. In seed 1 three remained wounded and one well from 600 s onward. Repeated depletion of the same group needs explaining.",
+          "limits": "An initial wound does not establish incapacity. The later statuses narrow the concern."
+        },
+        {
+          "reviewer": "plausibility",
+          "first_read": "concerns",
+          "judgment": "concerns",
+          "reason": "Leader 0 stayed well within a rounded metre of the starting sample throughout. In seeds 1–3 the leader had 15, 11 and 19 addressed receipts, with no recorded sends or changes of active order. By 755 s in seed 2 only three of 13 were well. A briefing could explain the early silence. Later involvement through that disruption is unclear.",
+          "limits": "The record cannot establish what the leader understood or whether a response was called for."
+        }
+      ]
+    },
+    {
+      "case": "1916/flers-d1-1916",
+      "sha256": "03703175fea5624d8967fe7d269ce1883aefa4f29307f8956fdc929198316527",
+      "reviews": [
+        {
+          "reviewer": "chronology",
+          "first_read": "concerns",
+          "judgment": "concerns",
+          "reason": "Of 41 in the group scheduled to wait until 900 s, 17, 18 and 17 reached 50 m displacement before 300 s in seeds 1–3. At 300 s those early movers were a median 92, 75 and 183 m from the marker. At 600 and 900 s the medians were 183, 183.5 and 183 m. The excursion and return in the first two seeds is hard to reconcile with the wait.",
+          "limits": "There were no recorded adoptions for those people between 300 and 900 s. Their intent is uncertain."
+        },
+        {
+          "reviewer": "plausibility",
+          "first_read": "concerns",
+          "judgment": "concerns",
+          "reason": "The early movers' median displacement at 300 s was 103, 119.5 and 23 m in seeds 1–3. By 600 s it had fallen to 23, 23 and 22 m, without a change of active order for those people in the interval. Later movement after 900 s looks coherent. The earlier reversal needs a reason.",
+          "limits": "The coarse samples leave open local repositioning or an issue with timing."
+        }
+      ]
+    },
+    {
+      "case": "1944/la-fiere",
+      "sha256": "cecbadf96b5dda7b2f499f7e2b6b48fb8baee24162aaa2e15fa06e544f9b3581",
+      "reviews": [
+        {
+          "reviewer": "chronology",
+          "first_read": "insufficient",
+          "judgment": "concerns",
+          "reason": "All three seeds ended on the 1,800 s deadline. In seed 1 the six people in roots 19–21 stayed well at unchanged rounded distances across all samples from 300 s onward. They were 352–361 m from the marker, with 89 addressed receipts after 300 s and no change of active order. In seeds 2 and 3 they were 44–71 and 48–76 m away at 300 s.",
+          "limits": "Waiting, inability to move and a simulation stall remain possible. The common deadline gives little information about any of these."
+        },
+        {
+          "reviewer": "plausibility",
+          "first_read": "insufficient",
+          "judgment": "concerns",
+          "reason": "The two groups of 34 kept moving overall, ending a median 420, 365 and 319.5 m from the marker in seeds 1–3. The six people numbered 160–165 stayed well at individually unchanged distances across six samples in seed 1. At 300 s in seeds 2 and 3 they were already much closer and their later statuses diverged. The contrast deserves investigation.",
+          "limits": "A legitimate delay is possible. Sampled distances cannot demonstrate continuous stillness."
+        }
+      ]
+    },
+    {
+      "case": "1944/kommerscheidt",
+      "sha256": "59446e855b27e544c0772dc6fa39b2a8f78463ff60e31d37780b021cc03aa00d",
+      "reviews": [
+        {
+          "reviewer": "chronology",
+          "first_read": "positive",
+          "judgment": "positive",
+          "reason": "In roots 14 and 18, the people who ended well had a median distance to the marker of about 870 and 865 m at 300 s in seeds 1 and 2, falling to 58 and 54 m by 3,600 s. The 23 ending well in seed 3 were more dispersed. Between 2,100 and 3,600 s one went from 309 to 45 m and another from 593 to 923 m. The variation is plausible for the first hour.",
+          "limits": "For 17 of those 23 the rounded distances stayed unchanged over the last 25 minutes. These samples cannot distinguish a pause from stalled behavior."
+        },
+        {
+          "reviewer": "plausibility",
+          "first_read": "insufficient",
+          "judgment": "concerns",
+          "reason": "After 300 s the roster sent 368, 357 and 324 messages in seeds 1–3 with no more recorded adoptions or changes of active order through 3,600 s. In the last ten minutes person 152 went from 725 to 298 m from the marker in seed 1, and person 123 from 23 to 577 m in seed 2. In seed 3 only one of 23 well at both ends in the two groups changed either rounded distance. Fifty-five minutes without a recorded change across all three runs needs an explanation.",
+          "limits": "Standing instructions and local choices could account for this pattern. The samples leave later decisions unclear."
+        }
+      ]
+    }
+  ]
+}

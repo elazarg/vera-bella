@@ -284,9 +284,10 @@ line is followed by a full-precision `#stat` line with the sums over the runs it
 from (counts and their denominators, per-bin hits and rounds; `validate::Stat`). The chunks' sums
 are pooled, so a band's value is exactly the full `rb validate` value over the same seeds (ratios
 pooled, not averaged; no rounding), with a 95% t-interval from the spread of the full-precision
-chunk values (batch means). It stops once every band is decided (interval inside the band: ok;
-outside: MISS) after at least 3 chunks, or at `--max-runs` (48). The intervals tell which bands a
-change really moves; the chunks of the reference build are stored. The interval of a band that is
+chunk values (batch means). Use `--max-runs` to budget the work. Every whole chunk
+that fits runs, up to 48 seeds by default. Historical ranges provide context for
+[agent review](research/judgment/README.md). Window lines preserve each chunk's stop reasons.
+The interval of a band that is
 the minimum or maximum over range bins comes from small, biased chunks: confirm a close result
 with a full `rb validate`.
 
@@ -448,15 +449,19 @@ produce missing-default errors even when both packs pass on the pinned revision.
 The before-and-after instrument for a general rule (docs/27 §5): every pack's ready battles and
 banded drills (validate's own registry, listed by `validate --era E --runs 0`, no simulation),
 one queue job each (`validate --era E --only NAME --runs N --seed0 S`; identical jobs come from
-the result cache), one matrix (bands met, the misses with value and band, attacker success and
-incapacitated per side), and a JSON file.
+the result cache), a summary of observation windows and stops, and a JSON file
+with values and reference ranges. `--stats` retains each seed's stop rule and times.
+A shortened deadline leaves the remaining observation period unavailable. Historical
+judgment belongs to [LLM reviewers](research/judgment/README.md).
 
 ```
 tools/panel --dry-run                               # the jobs and a CPU estimate from past queue jobs
 tools/panel --rev $(git rev-parse --short HEAD) --out docs/panel/X.json    # HEAD, 4 runs, seeds 1-4
 tools/panel --with crates/doctrine/src/tank.rs --only-pack 1944,1973 --out ~/.cache/rb-agents/me/new.json
-tools/panel diff docs/panel/baseline-c7f1270.json new.json   # what moved; band status changes (the newest baseline in docs/panel)
-tools/panel rescore old.json --out rescored.json            # a saved panel's values against the band ranges as they stand now
+tools/panel diff docs/panel/baseline-c7f1270.json new.json   # changed measurements and windows
+tools/panel report old.json new.json                # measurements at their own revisions
+tools/battle-review list                            # historical cases with held-out measurements
+tools/battle-review --rev 59e6966 status docs/research/judgment
 tools/panel show X.json --all                       # every band of a saved panel
 tools/panel collect X.json.pending                  # wait again for a panel that was interrupted
 ```
@@ -467,5 +472,7 @@ runs; one whose single run is over it is skipped and listed (Hougoumont 1815, ~2
 CPU-seconds a run or more are cut to 2 runs, the costliest first (the Napoleonic battles and
 drills). The plan prints every change. `--whole-packs` runs one job per pack instead, which also
 gives the pack-wide bands (wounds, hit ranges, rounds per hit). Seeds are paired across panels
-with the same `--runs` and `--seed0`; `diff` marks a change '*' only where it can estimate
-noise (share-of-runs values: binomial) and prints the rest as numbers.
+with the same `--runs` and `--seed0`. Check the per-case limits and actual seed lists
+before interpreting a difference. `rescore` was retired. Older saved flags remain
+readable for reproducing archived research. The separate preregistered forecast study
+measures prediction error and has no role in gameplay decisions.

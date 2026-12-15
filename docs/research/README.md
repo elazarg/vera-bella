@@ -2,6 +2,10 @@
 
 ## New evidence
 
+* [Agent reviews across 18 runs](judgment/README.md) use first events and
+  later replay samples to judge six historical cases. A second look at
+  La Fière changed both opinions. The agents disagreed at Kommerscheidt.
+
 * [A battalion on one field clock](field/README.md) reaches the organization
   and field support milestone. All 516 people and 45 vehicles share the field.
   The same relief officer can send a different consignment when the movement

@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Prepare held-out behavior records for LLMs. Never infer a verdict from a run."""
+import argparse
+from bisect import bisect_right
+from collections import defaultdict
+import gzip
+import json
+import math
+from pathlib import Path
+import runpy
+import sys
+import tomllib
+
+sys.dont_write_bytecode = True
+import panel_audit as audit
+from panel_audit import digest, require
+
+PANEL = runpy.run_path(str(Path(__file__).with_name("panel")))
+PROMPT = """Judge whether the participants behave sensibly across these runs, using your best
+judgment. Read the scenario notes at the recorded revision. Consider the scope of the
+portrayal, who participates when, changes and delays, differences among people, repeated
+anomalies, and what remains unobserved. Seek contrary examples. Either side can lose.
+Reference ranges and historical outcomes are context only. Give a reasoned qualitative
+judgment for the case, cite specific seeds and times, and state the limits of your evidence."""
+COLUMNS = ["distance_from_first_sample_m", "distance_from_scenario_marker_m", "status",
+           "sent", "addressed_receipts", "overheard", "orders_adopted", "active_order_changes"]
+
+
+def catalogue(rev):
+    bands, fits, cases = audit.revision_inventory(rev, PANEL["bands_of"])
+    registry = tomllib.loads(audit.git("show", rev + ":docs/panel/families.toml").decode())["family"]
+    limits = {(Path(path).parent.name, row["scenario"]): row["limit_s"]
+              for path, data in PANEL["band_files"](rev) for row in data.get("run_limit", [])}
+    result = {}
+    for row in audit.audit(bands, fits, registry, {}):
+        if row["role"] != "held_out":
+            continue
+        case = row["case"]
+        pack, name = case.split("/")
+        meta = cases[case]
+        if meta["section"] not in ("battle", "history"):
+            continue
+        info = result.setdefault(case, dict(case=case, **meta, family=row["family"],
+            family_fit=row["family_fit"], reference_limit_s=limits.get((pack, name), 1800),
+            notes=f"data/eras/{pack}/scenarios/{name}.toml", hints=[]))
+        info["hints"].append({k: row[k] for k in ("metric", "label", "lo", "hi", "grade")})
+    return result
+
+
+def options(run):
+    # Only presentation can differ between the replay and first-event export.
+    return {k: v for k, v in run["options"].items() if k not in ("hz", "thin_s", "no_legacy")}
+
+
+def snapshots(run, replay):
+    """Sample delta-coded tracks as specified in render/SCHEMA.md, including the last tick."""
+    meta, frames = replay["meta"], replay["frames2"]
+    require(meta["build"] == run["build"] and meta["pack"] == run["pack"]
+            and meta["pack_hash"] == run["hash"] and options(meta) == options(run)
+            and meta["scenario"] == run["options"]["scenario"] and meta["seed"] == run["options"]["seed"]
+            and replay["stop"] == run["stop"] and replay["outcome"] == run["end"]
+            and len(replay["persons"]) == len(run["people"]), "replay and chronology disagree")
+    end = run["stop"]["end_s"]
+    require(frames and abs(frames[-1]["t"] - end) < .01, "incomplete replay")
+    times = [*range(300, math.ceil(end), 300), end]
+    samples = [dict(t=t, people=[None] * len(run["people"])) for t in times]
+    tracks = [[] for _ in run["people"]]
+    for frame in frames:
+        data = frame["p"]
+        require(len(data) % 6 == 0, "broken person record")
+        for i in range(0, len(data), 6):
+            who, dx, dy, _, packed, _ = data[i:i+6]
+            require(0 <= who < len(tracks), "invalid person index")
+            track = tracks[who]
+            x, y = track[-1][1:3] if track else (0, 0)
+            status = "out" if packed & (1 << 17) else ("well", "wounded", "down", "dead")[(packed >> 2) & 3]
+            track.append((frame["t"], x + dx, y + dy, status))
+    events = defaultdict(list)
+    for m in replay["msgs"]:
+        events[m["from"]].append((m["t"], 3))
+    for t, kind, who, _, _, detail, *_ in replay["trace"]:
+        if kind in ("recv", "adopt", "active"):
+            events[who].append((t, {"recv": 4 if detail == "a" else 5, "adopt": 6, "active": 7}[kind]))
+    for who, track in enumerate(tracks):
+        if not track:
+            continue
+        stamps = [r[0] for r in track]
+        require(stamps == sorted(stamps), "unsorted track")
+        first = (track[0][1]/10, track[0][2]/10)
+        last = -1
+        for sample in samples:
+            t = sample["t"]
+            j = bisect_right(stamps, t) - 1
+            if j < 0:
+                continue
+            at, x, y, status = track[j]
+            if "track_err_m" in meta and j + 1 < len(track):
+                then, nx, ny, _ = track[j+1]
+                frac = (t - at) / (then - at)
+                x, y = x + frac * (nx-x), y + frac * (ny-y)
+            pos = (x/10, y/10)
+            row = [round(math.dist(pos, first)), round(math.dist(pos, meta["objective"])), status, 0, 0, 0, 0, 0]
+            for when, col in events[who]:
+                if last < when <= t:
+                    row[col] += 1
+            sample["people"][who] = row
+            last = t
+    return samples
+
+
+def check_run(run, info, rev, seed, previous):
+    pack, name = info["case"].split("/")
+    filename = f"{name}.{seed}.json"
+    opts, stop = run["options"], run["stop"]
+    require(run["schema"] == 1 and run["build"] == rev[:12] and run["pack"] == pack
+            and run["hash"] and opts["scenario"] == name and opts["seed"] == seed,
+            f"{filename} has the wrong identity")
+    require(stop["limit_s"] == opts["time_limit_s"] == info["reference_limit_s"]
+            and 0 <= stop["met_s"] <= stop["end_s"]
+            and abs(stop["end_s"] - run["end_s"]) < .01
+            and (not stop["deadline_rule"] or stop["end_s"] >= stop["limit_s"]),
+            f"{filename} has a different window or an incomplete stop")
+    require(run["people"] and [p["id"] for p in run["people"]] == list(range(len(run["people"]))),
+            f"{filename} has a broken roster")
+    if previous:
+        require(run["hash"] == previous["hash"] and
+                dict(opts, seed=previous["options"]["seed"]) == previous["options"],
+                "mixed packs or options")
+
+
+def packet(info, rev, seeds, directory, replays=None):
+    name = info["case"].split("/")[1]
+    require(len(set(seeds)) == len(seeds) >= 2, "supply multiple distinct seeds")
+    runs = []
+    for seed in seeds:
+        filename = f"{name}.{seed}.json"
+        raw = (directory / filename).read_bytes()
+        run = json.loads(raw)
+        check_run(run, info, rev, seed, runs[0] if runs else None)
+        run["chronology_sha256"] = digest(raw)
+        if replays:
+            raw = (replays / ("replay-" + filename)).read_bytes()
+            run["samples"] = snapshots(run, json.loads(raw))
+            run["replay_sha256"] = digest(raw)
+        runs.append(run)
+    return dict(schema=1, prompt=PROMPT, revision=rev, **info, seeds=seeds,
+                sample_columns=COLUMNS if replays else [], runs=runs)
+
+
+def read_reviews(directory, rev, cases):
+    """Bind each written opinion to one packet, never combine opinions into a grade."""
+    path = directory / "reviews.json"
+    require(directory.is_dir(), f"missing directory {directory}")
+    if not path.exists():
+        return {}
+    book = json.loads(path.read_bytes())
+    require(book["revision"] == rev, "reviews are for another revision")
+    reviewed = {}
+    for entry in book["cases"]:
+        case = entry["case"]
+        require(case in cases and case not in reviewed, f"unknown or duplicate case {case}")
+        raw = gzip.decompress((directory / (case + ".json.gz")).read_bytes())
+        require(digest(raw) == entry["sha256"], f"{case} evidence changed")
+        data = json.loads(raw)
+        seeds = data["seeds"]
+        require(data["schema"] == 1 and data["revision"] == rev
+                and all(data[k] == v for k, v in cases[case].items())
+                and [r["options"]["seed"] for r in data["runs"]] == seeds
+                and len(set(seeds)) == len(seeds) >= 2, f"{case} wrong run set")
+        for seed, run in zip(seeds, data["runs"]):
+            check_run(run, cases[case], rev, seed, data["runs"][0])
+        opinions = {}
+        for review in entry["reviews"]:
+            agent = review["reviewer"].strip()
+            require(agent and agent not in opinions and review["judgment"] in
+                    ("positive", "concerns", "insufficient") and review["reason"].strip()
+                    and review["limits"].strip(), f"{case} incomplete or duplicate review")
+            opinions[agent] = review["judgment"]
+        reviewed[case] = opinions
+    return reviewed
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rev", default="HEAD", help="clean simulation revision")
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("list", help="list held-out historical cases, including work in progress")
+    build = sub.add_parser("packet", help="prepare evidence, without grading")
+    build.add_argument("case", help="pack/scenario")
+    build.add_argument("--input", type=Path, required=True, help="directory of NAME.SEED.json chronologies")
+    build.add_argument("--replays", type=Path, help="directory of replay-NAME.SEED.json files")
+    build.add_argument("--seeds", type=int, nargs="+", required=True)
+    build.add_argument("--out", type=Path, required=True, help="new or existing review directory")
+    status = sub.add_parser("status", help="verify saved opinions and show gaps")
+    status.add_argument("directory", type=Path)
+    args = parser.parse_args()
+    rev = audit.revision(args.rev)
+    cases = catalogue(rev)
+    if args.action == "packet":
+        require(args.case in cases, f"unknown held-out battle {args.case}")
+        data = packet(cases[args.case], rev, args.seeds, args.input, args.replays)
+        raw = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+        path = args.out / (args.case + ".json.gz")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as f:
+            f.write(gzip.compress(raw, mtime=0))
+        print(f"{path}  SHA-256 of JSON {digest(raw)}")
+        return
+    reviews = read_reviews(args.directory, rev, cases) if args.action == "status" else {}
+    print(f"Held-out historical cases at {rev}")
+    for case, info in sorted(cases.items()):
+        row = f"{case:<43} {info['readiness']:>5} {info['reference_limit_s']:>6g}s"
+        if args.action == "status":
+            row += "  " + (", ".join(f"{a} {j}" for a, j in reviews.get(case, {}).items()) or "unreviewed")
+        print(row)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, OSError, IndexError, TypeError, EOFError) as exc:
+        sys.exit(f"battle-review: {exc}")

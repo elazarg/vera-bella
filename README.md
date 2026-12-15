@@ -10,9 +10,12 @@ and reports, and compare many runs. You can also play one live role as a dispatc
 Other roles still use AI controllers. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
-The [current project review](docs/64-project-review.md) covers the battalion milestone,
-the limits of historical scoring, and three reproducible issues in validation, scenario
-selection and the loan audit.
+**New gameplay is on hold for historical review.** Independent LLM reviewers judge
+whether people behave sensibly across multiple seeds. Either side can lose.
+The [first six reviews](docs/research/judgment/README.md) include two positive
+cases, three with concerns and one disagreement. The
+[battalion project review](docs/64-project-review.md) explains the earlier issues
+with run identity, observation windows and service records.
 
 ## Explore all 120 scenarios
 
@@ -265,8 +268,9 @@ tools/rbq run -- validate --era 1944 --only lanzerath --runs 12
 tools/rbq test
 ```
 
-`check-pack` checks definitions and scenario construction. `validate` compares seeded runs
-with source-based bands. `fingerprint` checks reproducibility, `xab` measures paired
+`check-pack` checks definitions and scenario construction. `validate` reports measurements,
+observation windows and source-based hints. Use `tools/battle-review list` to find
+held-out historical cases. `fingerprint` checks reproducibility, `xab` measures paired
 differences between builds, and `lodcheck` compares mixed fidelity with full detail. The
 [development loop](docs/08-dev-loop.md) covers snapshots of uncommitted files, reference
 builds, profiling, caching, and file-scoped commits. The
