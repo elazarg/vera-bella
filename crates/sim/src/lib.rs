@@ -109,18 +109,27 @@ pub fn end(sim: &mut Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome
     let declared = match &sc.ends {
         Some(ends) => scenario_data::end_rule(sim, sc, ends, limit).map(|i| {
             let rule = &ends[i];
-            (scenario_data::result(rule), if rule.label.is_empty() { rule.result.to_string() } else { rule.label.to_string() }, rule.run_on_s)
+            (scenario_data::result(rule), if rule.label.is_empty() { rule.result.to_string() } else { rule.label.to_string() },
+             rule.run_on_s, rule.when.contains(&rb_data::scenario::Cond::TimeUp))
         }),
-        None => outcome(sim, sc, limit).map(|o| (o, format!("{o:?}"), if sim.w.t >= limit { 0.0 } else { sc.run_on_s })),
+        None => outcome(sim, sc, limit).map(|o| {
+            // Test the same observed state with the deadline disabled. This
+            // pure check distinguishes a cutoff from e.g. delivery at the bell.
+            let deadline = sim.w.t >= limit && outcome(sim, sc, f64::INFINITY).is_none();
+            (o, format!("{o:?}"), if deadline { 0.0 } else { sc.run_on_s }, deadline)
+        }),
     };
-    let (o, label, run_on_s) = match declared {
+    let (o, label, run_on_s, deadline_rule) = match declared {
         Some(end) => end,
         // A guarded rule (for example delivery in a transfer drill) may be ineligible.
-        None if sim.w.t >= limit => (Outcome::TimeLimit, "time_limit".to_owned(), 0.0),
-        None if inactivity::settled(sim, sc, limit) => (Outcome::Inactive, "inactive_after_contact".to_owned(), 0.0),
+        None if sim.w.t >= limit => (Outcome::TimeLimit, "time_limit".to_owned(), 0.0, true),
+        None if inactivity::settled(sim, sc, limit) => (Outcome::Inactive, "inactive_after_contact".to_owned(), 0.0, false),
         None => return None,
     };
-    sim.end_met = Some(stats::EndMet { t: sim.w.t, label, outcome: o, run_on_s });
+    sim.end_met = Some(stats::EndMet {
+        t: sim.w.t, label, outcome: o, run_on_s, deadline_rule,
+        limit_s: limit, gallery_s: sc.gallery_limit_s,
+    });
     (run_on_s <= 0.0 || sim.w.t >= limit).then_some(o)
 }
 

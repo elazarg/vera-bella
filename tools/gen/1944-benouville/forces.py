@@ -161,13 +161,15 @@ at_s = {delay}
 # about 30yds from the T-junction" ([FOW] p. 44, D).
 w(f"""# 17 Pln (Lt Fox, Sgt Thornton), B Coy, from the river bridge: the table platoon (22) and the PIAT
 # team as two men more (Thornton and his No. 2: [FOW] p. 44; the table's own sergeant stays). Off the
-# map until transfer. Entry at the east edge on the Ranville road at 900 s (00:31, assumed).
+# map until transfer. Entry near the east edge at 900 s (00:31, assumed).
+# The reference point is 40 m inside the crop so the full group enters together.
+# The 20 m shift west is a layout convention, not a new historical observation.
 [[force]]
 label = "17 Platoon (Lt Fox), from the river bridge"
 unit = "british_airlanding_platoon"
 name = "17 Pln"
 squad_prefix = "17 Pln "
-at = [880, 262]
+at = [860, 262]
 arrive_s = 900
 facing = "west"
 briefed = true
@@ -187,8 +189,8 @@ pos = "piat"
 facing = {{ toward = "tjunction" }}
 at_s = 1500
 
-{man("Rifleman", "PIAT", 2, (884, 258), 2)}
-{man("Rifleman", RIFLE, 100, (885, 260), 4)}""")
+{man("Rifleman", "PIAT", 2, (864, 258), 2)}
+{man("Rifleman", RIFLE, 100, (865, 260), 4)}""")
 
 # ------------------------------------------------------------------------------ the garrison
 w(f"""# ------------------------------------------------------------------------------ the garrison

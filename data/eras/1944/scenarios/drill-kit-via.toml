@@ -19,6 +19,9 @@
 # (met) and 18.7 m from "north-west corner" (missed by 3.7 m); men still inside the wood's edge
 # in 13 samples (of a denser export). Better, not met: the file's head turns when the leader
 # crosses the line, and the file behind him cuts the corner (wip).
+# The earlier measurements above use the original coordinates. Translate the
+# whole course 64 m north (16 cells) and add that depth at the south end.
+# The back of the file must be inside before the first update.
 order = 351
 status = "wip"
 title = "Kit: round a wood by named points"
@@ -32,30 +35,30 @@ limit_s = 600
 seeds = 1
 
 [map]
-size_m = [200, 400]
+size_m = [200, 464]
 cell_m = 4
 relief = "open_field"
 
 [[map.vegetation]]
 label = "wood"
-polygon = [[60, 150], [140, 150], [140, 250], [60, 250]]
+polygon = [[60, 214], [140, 214], [140, 314], [60, 314]]
 kind = "forest"
 height_m = 15
 extinction = 0.10
 
 [points]
-west_of_wood = [35, 140]
-north_west_corner = [35, 262]
+west_of_wood = [35, 204]
+north_west_corner = [35, 326]
 
 [[force]]
 unit = "us_platoon"
 layout = "squad_file"
-at = [100, 60]
+at = [100, 124]
 facing = "north"
 quality = "trained"
-order = { task = "move", to = [100, 350], formation = "file", via = ["west_of_wood", "north_west_corner"], fire_at_will = false }
+order = { task = "move", to = [100, 414], formation = "file", via = ["west_of_wood", "north_west_corner"], fire_at_will = false }
 
 [outcome]
 kind = "exercise"
 attacker = "us"
-objective = [100, 350]
+objective = [100, 414]

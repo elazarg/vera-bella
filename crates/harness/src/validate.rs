@@ -279,8 +279,8 @@ fn report_experiment(o: &crate::Opts, sc: &rb_sim::scenario::Scenario, runs: &[R
     let options = options_json(o, &crate::opts::experiment(o, sc, o.seed0), true);
     let rows: Vec<_> = runs.iter().map(|r| {
         let met = r.rec.end_met_s.map_or_else(|| "null".into(), |x| x.to_string());
-        format!("{{\"seed\":{},\"ticks\":{},\"duration_s\":{},\"outcome\":\"{:?}\",\"end_rule\":{},\"end_met_s\":{met}}}",
-            r.seed, r.ticks, r.duration_s, r.outcome, json_str(&r.rec.end_rule))
+        format!("{{\"seed\":{},\"ticks\":{},\"duration_s\":{},\"outcome\":\"{:?}\",\"end_rule\":{},\"end_met_s\":{met},\"deadline_rule\":{},\"run_on_cut\":{}}}",
+            r.seed, r.ticks, r.duration_s, r.outcome, json_str(&r.rec.end_rule), r.rec.deadline_rule, r.rec.run_on_cut)
     }).collect();
     println!("#experiment-json {{\"version\":1,\"build\":{},\"pack\":{},\"pack_hash\":\"{}\",\"options\":{options},\"seeds\":[{}]}}",
         json_str(crate::BUILD_ID), json_str(&pack.id), pack.hash_hex(), rows.join(","));
@@ -338,7 +338,8 @@ pub fn run(a: &crate::opts::Opts) {
             (i, st, row)
         }).collect();
         r.rec = rb_sim::stats::record::Record {
-            end_rule: r.rec.end_rule, end_met_s: r.rec.end_met_s, ..Default::default()
+            end_rule: r.rec.end_rule, end_met_s: r.rec.end_met_s,
+            deadline_rule: r.rec.deadline_rule, run_on_cut: r.rec.run_on_cut, ..Default::default()
         };
         (r, observations)
     });

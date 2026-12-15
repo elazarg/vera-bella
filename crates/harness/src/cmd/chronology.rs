@@ -165,13 +165,14 @@ fn main(args: &[String]) {
     observer.events(&sim.w.log.events);
     let pack = rb_sim::pack::current().pack;
     println!(
-        r#"{{"schema":1,"build":{},"pack":{},"hash":{},"options":{},"end_s":{:.6},"end":"{:?}","people":[{}]}}"#,
+        r#"{{"schema":1,"build":{},"pack":{},"hash":{},"options":{},"end_s":{:.6},"end":"{:?}","stop":{},"people":[{}]}}"#,
         json_str(crate::BUILD_ID),
         json_str(&pack.id),
         json_str(&pack.hash_hex()),
         options_json(&o, &e, false),
         sim.w.t,
         outcome,
+        crate::export::stop_json(&sim),
         observer.people(&sim.w)
     );
 }

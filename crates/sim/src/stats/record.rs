@@ -271,6 +271,8 @@ pub struct Record {
     /// stopped before any rule held (a probe), or was not run through `Experiment::run`.
     pub end_met_s: Option<f64>,
     pub end_rule: String,
+    pub deadline_rule: bool,
+    pub run_on_cut: bool,
 }
 
 impl Record {

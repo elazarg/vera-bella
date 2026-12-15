@@ -139,3 +139,13 @@ fn listener_answers_two_sources_differently_from_two_voices() {
     assert!(html.contains(&json.trim().replace('<', r"\u003c")));
     assert!(!html.contains("WITNESS_RECORDS"));
 }
+
+#[test]
+fn check_every_scheduled_entry_position_in_the_bridge_pack() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/eras/1944-british");
+    let result = Command::new(env!("CARGO_BIN_EXE_rb"))
+        .env("RB_WIP", "1").arg("check-pack").arg(dir).output().unwrap();
+    let text = String::from_utf8(result.stdout).unwrap();
+    assert!(result.status.success() && text.contains("benouville-canal-bridge 139"), "{text}");
+    assert!(!text.contains("warn scenario benouville-canal-bridge"), "{text}");
+}

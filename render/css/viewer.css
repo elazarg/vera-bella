@@ -32,6 +32,9 @@ html,body { margin:0; height:100%; background:#1b1a16; color:var(--ink); font:12
 #clock { font:22px/1 var(--mono); letter-spacing:.06em; font-variant-numeric:tabular-nums; }
 #tod { font:10px/1.2 var(--mono); color:var(--ink, #ece3cc); opacity:.8; margin-top:3px; white-space:nowrap; }
 #tod:empty { display:none; }
+#stopInfo { margin-top:6px; border-top:1px solid var(--rule); padding-top:5px; color:var(--dim); font-size:11px; line-height:1.35; font-variant-numeric:tabular-nums; white-space:pre-line; overflow-wrap:anywhere; }
+#stopInfo:empty { display:none; }
+#stopInfo::first-line { color:var(--ink); font-weight:600; }
 #outcome { font-size:9px; color:var(--brass); letter-spacing:.12em; text-transform:uppercase; margin-top:4px; overflow-wrap:anywhere; }
 #ticker { position:absolute; left:var(--edge); bottom:var(--above-bar); width:min(460px, calc(100% - var(--map-size) - 3 * var(--edge) - 14px)); pointer-events:none; }
 #ticker div { background:linear-gradient(90deg, rgba(20,19,15,.84), rgba(20,19,15,.66)); border-left:2px solid var(--rule); padding:2px 8px; margin-top:2px; font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:opacity .4s; }

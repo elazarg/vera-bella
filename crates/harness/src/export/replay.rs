@@ -530,6 +530,9 @@ impl Recorder {
         // What happened, from the run's record (`super::moments`; render/SCHEMA.md `moments`).
         s.push_str(&super::moments::moments_json(w, &sim.stats));
         write_exercise(&mut s, sim);
+        if !outcome.is_empty() {
+            write!(s, r#","stop":{}"#, super::stop_json(sim)).unwrap();
+        }
         write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(&scenario), esc(&summary), sim.w.t).unwrap();
         s
     }

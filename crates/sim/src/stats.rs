@@ -23,7 +23,23 @@ pub fn range_bin(r: f64) -> usize { ((r / RANGE_BIN_M).max(0.0) as usize).min(RA
 /// the built-in rules), its result, and how long the run goes on after it (`run_on_s`, docs/11
 /// §4: a pursuit, a withdrawal or a consolidation measured past the moment the rule held).
 #[derive(Clone, Debug, PartialEq)]
-pub struct EndMet { pub t: f64, pub label: String, pub outcome: Outcome, pub run_on_s: f64 }
+pub struct EndMet {
+    pub t: f64,
+    pub label: String,
+    pub outcome: Outcome,
+    pub run_on_s: f64,
+    pub limit_s: f64,
+    pub gallery_s: f64,
+    /// The winning rule required the deadline. A scheduled event can also
+    /// occur on the last tick without depending on the deadline.
+    pub deadline_rule: bool,
+}
+
+impl EndMet {
+    pub fn run_on_cut(&self, stopped: f64) -> bool {
+        stopped >= self.limit_s && stopped < self.t + self.run_on_s
+    }
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct Stats {

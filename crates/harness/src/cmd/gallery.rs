@@ -80,7 +80,7 @@ pub fn shelf_json(scs: &[Scenario]) -> String {
     let rows: Vec<String> = jobs_of(&a, scs, 2, None, 0.0, &|stem| format!("{stem}.live")).iter().map(|j| {
         let mut args = vec!["--scenario".to_string(), j.sc.name.to_string(), "--seed".into(), j.opts.cfg.seed.to_string(), "--hz".into(), j.opts.hz.to_string()];
         for f in flags(&j.opts) { args.extend(f.splitn(2, ' ').map(String::from)); }
-        let (kind, entry) = entry(j, &(0, String::new(), 0.0, vec![]));
+        let (kind, entry) = entry(j, &(0, String::new(), 0.0, vec![], "null".into()));
         format!("{{\"entry\":{entry},\"kind\":{kind},\"args\":[{}],\"limit_s\":{}}}", args.iter().map(|x| js(x)).collect::<Vec<_>>().join(","), j.opts.cfg.time_limit_s)
     }).collect();
     format!("[{}]", rows.join(","))
@@ -88,8 +88,8 @@ pub fn shelf_json(scs: &[Scenario]) -> String {
 
 /// What a run adds to its manifest entry once made (`shelf_json`): outcome, duration, sides.
 pub fn result_json(sim: &rb_sim::Sim, outcome: rb_sim::stats::Outcome, seed: u64) -> String {
-    let (_, outcome, dur, sides) = done(0, sim, outcome, seed);
-    format!("{{\"outcome\":{},\"duration_s\":{dur:.1},\"sides\":[{}]}}", js(&outcome), sides.join(","))
+    let (_, outcome, dur, sides, stop) = done(0, sim, outcome, seed);
+    format!("{{\"outcome\":{},\"duration_s\":{dur:.1},\"sides\":[{}],\"stop\":{stop}}}", js(&outcome), sides.join(","))
 }
 
 /// JSON string literal (the exports' writer, `export::json_str`).
@@ -222,7 +222,7 @@ fn parse_entry(l: &str) -> Option<(usize, usize, &str)> {
 }
 
 /// What a finished replay contributes to its manifest entry: bytes, outcome, duration, sides.
-type Done = (usize, String, f64, Vec<String>);
+type Done = (usize, String, f64, Vec<String>, String);
 
 /// Run one replay and write it to `path`.
 fn replay_one(j: &Job, path: &std::path::Path) -> Result<Done, String> {
@@ -243,19 +243,19 @@ fn done(bytes: usize, sim: &rb_sim::Sim, outcome: rb_sim::stats::Outcome, seed: 
         format!("{{\"name\":{},\"strength\":{},\"killed\":{},\"wounded\":{},\"incapacitated\":{},\"broken\":{}{vehicles}}}",
             js(sim.w.sides.get(i).map_or("", |s| s.name.as_str())), x.strength, x.killed, x.wounded, x.incapacitated, x.broken)
     }).collect();
-    (bytes, format!("{:?}", outcome), r.duration_s, sides)
+    (bytes, format!("{:?}", outcome), r.duration_s, sides, crate::export::stop_json(sim))
 }
 
 /// A replay's manifest entry and the index of its kind (`KINDS`).
 fn entry(j: &Job, d: &Done) -> (usize, String) {
     let era = rb_sim::pack::current();
-    let (bytes, outcome, dur, sides) = d;
+    let (bytes, outcome, dur, sides, stop) = d;
     let fl: Vec<String> = flags(&j.opts).iter().map(|f| js(f)).collect();
     let sc = &j.sc;
     let status = if sc.status == rb_sim::scenario::Status::Wip { ",\"status\":\"wip\"" } else { "" };
     let status = format!("{status}{}", shelf_extras(sc.name));
     (KINDS.iter().position(|k| *k == j.kind).unwrap_or(KINDS.len()),
-     format!("{{\"file\":{},\"scenario\":{},\"title\":{},\"subtitle\":{},\"section\":{},\"group\":{},\"biome\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}{status}}}",
+     format!("{{\"file\":{},\"scenario\":{},\"title\":{},\"subtitle\":{},\"section\":{},\"group\":{},\"biome\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"stop\":{stop},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}{status}}}",
         js(&j.file), js(sc.name), js(sc.title), js(sc.subtitle), js(sc.section.id()), js(sc.group), sc.biome.map_or("null".into(), js), js(sc.summary), js(j.kind), js(&j.variant), j.opts.cfg.seed, fl.join(","), js(outcome), dur, sides.join(","), bytes,
         js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::export::options_json(&j.opts, &crate::opts::experiment(&j.opts, &j.sc, j.opts.cfg.seed), false)))
 }

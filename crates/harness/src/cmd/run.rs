@@ -18,6 +18,12 @@ fn main(args: &[String]) {
     report(&format!("seed {}", r.seed), &[r.clone()]);
     if let Some(p) = &sim.prof { print!("{}", p.report(r.duration_s, sim.w.persons.len())); }
     println!("  outcome: {:?} after {:.0} s", r.outcome, r.duration_s);
+    if let Some(m) = &sim.end_met {
+        let how = if m.deadline_rule { "deadline result" }
+            else if m.run_on_cut(sim.w.t) { "follow-up cut short" }
+            else { "rule met" };
+        println!("  {how} · {} at {} s · limit {} s · gallery {} s", m.label, m.t, m.limit_s, m.gallery_s);
+    }
     println!("  memory: {} for {} men; {:.0} simulated s per wall s", mem::peak_rss(), sim.w.persons.len(), r.duration_s / r.cpu_s.max(1e-9));
 }
 

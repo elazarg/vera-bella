@@ -84,7 +84,7 @@ function footDepth(x, y, posture, down) {
 function decode(d, terrain) {
   const M = { version: d.schema_version || 1 };
   M.scenario = d.meta?.scenario || d.scenario || 'unknown';
-  M.summary = d.summary || ''; M.outcome = d.outcome || '';
+  M.summary = d.summary || ''; M.outcome = d.outcome || ''; M.stop = d.stop || null;
   M.meta = d.meta || { sides: ['US', 'German'], wind: [3, 0], attacker: 0 }; M.light = d.light;
   M.ter = terrain || decodeTerrain(d);
   M.units = d.units || [];

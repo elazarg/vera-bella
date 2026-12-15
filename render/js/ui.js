@@ -73,6 +73,21 @@ function setupUI() {
   tl.setAttribute('aria-label', M.session ? 'Simulation time' : 'Replay time');
   tl.title = M.session ? 'Drag to seek. Green marks show buffered time and saved checkpoints.' : '';
   $('outcome').textContent = '';
+  $('stopInfo').textContent = '';
+}
+
+// An outcome may be assigned by the observation deadline itself. Keep
+// this evidence hidden during playback and tolerate older recordings.
+function endingText(s) {
+  if (!s) return '';
+  const why = s.deadline_rule ? 'Deadline result' : s.run_on_cut ? 'Follow-up cut short' : 'Rule met';
+  const rule = s.rule.replaceAll('_', ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+  const lines = [why];
+  if (s.rule !== M.outcome) lines.push(rule);
+  if (s.met_s !== s.end_s) lines.push('Met at ' + s.met_s + ' s');
+  lines.push('End ' + s.end_s + ' s', 'Limit ' + s.limit_s + ' s');
+  if (s.gallery_s !== s.limit_s) lines.push('Gallery ' + s.gallery_s + ' s');
+  return lines.join('\n');
 }
 
 function drawTimeline() {
@@ -195,6 +210,7 @@ function updateHUD() {
   $('clock').textContent = playing ? fmtT(tNow) : fmtTick(tNow);
   const tod = hourOfDay(tNow), te = $('tod'); if (te) { te.textContent = tod; te.title = tod ? 'Time of day at the place (from the replay\'s sun: longitude, date and UT)' : ''; }
   const completed = (M.airlift || M.section === 'drill' || M.section === 'other') && M.outcome === 'AttackerTookObjective';
+  $('stopInfo').textContent = tNow >= M.duration ? endingText(M.stop) : '';
   $('outcome').textContent = tNow >= M.duration ? (completed ? 'Completed' : M.outcome.replace(/([a-z])([A-Z])/g, '$1 $2')) : (playing ? `▶ ${speed}×` : '❚❚ paused');
   const [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS };
   const c = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]];

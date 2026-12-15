@@ -59,6 +59,7 @@ counter-clockwise.
 | `events2` | 2 | `[t, kind, a, b, text]`. `a` and `b` are person indices or -1. For `care` events, they identify the carrier and patient. |
 | `outcome`, `scenario`, `summary` | 1 | strings |
 | `duration` | 2 | simulated seconds at the end of the run |
+| `stop` | 2+3 | Optional terminal observation. `rule` first matched at `met_s`. Recording ended at `end_s` with requested ceiling `limit_s` and standard gallery ceiling `gallery_s`. `at_limit` means the final check reached the ceiling. `deadline_rule` means the selected rule required that deadline. `run_on_s` gives the planned follow-up and `run_on_cut` indicates a shortened follow-up. A rule can be met at the ceiling independently of it. No terminal observation is shown during playback. |
 | `msgs` | 3 | every message sent, see [Order trace](#order-trace-v3) |
 | `reasons` | 3 | the distinct controller reason texts, indexed by `trace` rows of kind `reason` |
 | `trace` | 3 | per-person order-trace rows, see [Order trace](#order-trace-v3) |
@@ -627,6 +628,7 @@ older grouping, kept for viewers that predate `section`.
 | `seed` | seed of the run |
 | `flags` | the variant flags that differ from the defaults, as `rb replay` takes them (e.g. `--limit 3600`, `--umpire-casualties 1/120s`) |
 | `outcome`, `duration_s` | end of the run, as in the replay |
+| `stop` | Same optional terminal observation as the replay. Null for a pending live run. |
 | `sides[k]` | `{name, strength, killed, wounded, incapacitated, broken}` at the end. `wounded` is wounded and alive. `incapacitated` includes the killed. `broken` counts the people routed at the end. If a side fielded vehicles, the entry also includes `vehicles_fielded` and `vehicles_knocked_out`, excluding range targets |
 | `bytes` | size of the original JSON file |
 | `transfer_bytes` | optional: total size of the gzip payload across `parts`, for download progress |

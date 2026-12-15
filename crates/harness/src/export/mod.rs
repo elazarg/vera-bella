@@ -35,6 +35,19 @@ pub fn json_esc(s: &str) -> String {
 /// A JSON string literal (`json_esc` in quotes).
 pub fn json_str(s: &str) -> String { format!("\"{}\"", json_esc(s)) }
 
+/// Terminal observation shared by native, browser and gallery output.
+/// An unfinished live stream must not disclose a result during run-on.
+pub fn stop_json(sim: &rb_sim::Sim) -> String {
+    let Some(m) = &sim.end_met else { return "null".into() };
+    let t = sim.w.t;
+    if t < m.t + m.run_on_s && t < m.limit_s { return "null".into() }
+    format!(concat!(
+        r#"{{"rule":{},"met_s":{},"end_s":{},"limit_s":{},"gallery_s":{},"#,
+        r#""at_limit":{},"deadline_rule":{},"run_on_s":{},"run_on_cut":{}}}"#),
+        json_str(&m.label), m.t, t, m.limit_s, m.gallery_s, t >= m.limit_s,
+        m.deadline_rule, m.run_on_s, m.run_on_cut(t))
+}
+
 /// The scheduled interventions as JSON (`null`: none).
 pub fn umpire_json(u: &rb_sim::drills::Umpire) -> String {
     if !u.active() { return "null".into() }

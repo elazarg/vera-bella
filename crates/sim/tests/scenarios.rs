@@ -237,3 +237,34 @@ fn registered_scenarios_have_unique_names_and_metadata() {
     }
     for s in ["hedgerow", "maida-1806", "raid-1916", "cqb-duel-open", "drill-squad-us"] { assert!(rb_sim::scenario::find(s).is_some(), "{s}"); }
 }
+
+#[test]
+fn deadlines_are_distinct_from_events_at_the_same_tick_and_truncated_follow_up() {
+    use rb_data::scenario::{Cond, End};
+    use std::sync::Arc;
+    let mut sc = rb_sim::scenario::find("drill-squad-us").unwrap();
+    let t = (sc.terrain)();
+    sc.ends = Some(Arc::new(vec![
+        End { label: "scheduled", result: "defender_held", when: vec![Cond::After(4.)], run_on_s: 2. },
+        End { label: "deadline", result: "defender_held", when: vec![Cond::TimeUp], run_on_s: 0. },
+    ]));
+    for (limit, deadline, cut) in [(3., true, false), (4., false, true), (5., false, true), (6., false, false)] {
+        let cfg = ScenarioConfig { time_limit_s: limit, ..short(1) };
+        let (sim, r) = rb_sim::run(&sc, &cfg, &t, false, false);
+        let m = sim.end_met.unwrap();
+        assert_eq!((m.deadline_rule, m.run_on_cut(sim.w.t)), (deadline, cut));
+        assert_eq!((r.rec.deadline_rule, r.rec.run_on_cut), (deadline, cut));
+        assert_eq!(m.t, limit.min(4.));
+    }
+}
+
+#[test]
+fn the_route_starts_with_the_entire_file_on_the_map() {
+    let sc = rb_sim::scenario::find("drill-kit-via").unwrap();
+    let t = (sc.terrain)();
+    for seed in 1..=16 {
+        let w = (sc.build)(&short(seed), &t);
+        assert_eq!(w.persons.len(), 12);
+        assert!(w.persons.iter().all(|p| t.contains(p.pos)));
+    }
+}

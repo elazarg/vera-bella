@@ -102,7 +102,12 @@ impl Experiment {
         s.element_man_s = sim.lod.element_man_s;
         s.refined = sim.lod.refined.clone();
         s.rec.track = track.finish(&sim.w);
-        if let Some(m) = &sim.end_met { s.rec.end_met_s = Some(m.t); s.rec.end_rule = m.label.clone(); }
+        if let Some(m) = &sim.end_met {
+            s.rec.end_met_s = Some(m.t);
+            s.rec.end_rule = m.label.clone();
+            s.rec.deadline_rule = m.deadline_rule;
+            s.rec.run_on_cut = m.run_on_cut(sim.w.t);
+        }
         (sim, s)
     }
 }
