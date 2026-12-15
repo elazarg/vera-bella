@@ -1,0 +1,1169 @@
+{
+  "format": "rb-gallery",
+  "version": 1,
+  "hz": 5,
+  "thin_s": 1,
+  "entries": [
+    {
+      "scenario": "drill-ground-shuttle",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Shuttle",
+      "briefing": "Practice",
+      "paint": true,
+      "status": "wip",
+      "variant": "Practice · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Shuttle run",
+      "subtitle": "Four lengths of 20 m. · Seed 1",
+      "description": "Go after each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "shuttle-practice-paint.json",
+      "bytes": 7287,
+      "duration_s": 46.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 20.0,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 7.2,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 43.9,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-shuttle",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Shuttle",
+      "briefing": "Practice",
+      "paint": false,
+      "status": "wip",
+      "variant": "Practice",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Shuttle run",
+      "subtitle": "Four lengths of 20 m. · Seed 1",
+      "description": "Go after each stop. Amber crossings cost no time.",
+      "file": "shuttle-practice.json",
+      "bytes": 7081,
+      "duration_s": 40.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 20.0,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 7.2,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 37.9,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-shuttle",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Shuttle",
+      "briefing": "Emergency",
+      "paint": true,
+      "status": "wip",
+      "variant": "Emergency · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Shuttle run",
+      "subtitle": "Four lengths of 20 m. · Seed 1",
+      "description": "Wait for green at each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "shuttle-emergency-paint.json",
+      "bytes": 7329,
+      "duration_s": 47.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 23.0,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 9.2,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 44.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-shuttle",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Shuttle",
+      "briefing": "Emergency",
+      "paint": false,
+      "status": "wip",
+      "variant": "Emergency",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Shuttle run",
+      "subtitle": "Four lengths of 20 m. · Seed 1",
+      "description": "Wait for green at each stop. Amber crossings cost no time.",
+      "file": "shuttle-emergency.json",
+      "bytes": 7322,
+      "duration_s": 47.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 23.0,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 9.2,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 44.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-pack",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Pack",
+      "briefing": "Practice",
+      "paint": true,
+      "status": "wip",
+      "variant": "Practice · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Loaded shuttle",
+      "subtitle": "Four lengths with 12 kg added. · Seed 1",
+      "description": "Go after each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "pack-practice-paint.json",
+      "bytes": 7310,
+      "duration_s": 49.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 21.1,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 7.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 46.6,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-pack",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Pack",
+      "briefing": "Practice",
+      "paint": false,
+      "status": "wip",
+      "variant": "Practice",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Loaded shuttle",
+      "subtitle": "Four lengths with 12 kg added. · Seed 1",
+      "description": "Go after each stop. Amber crossings cost no time.",
+      "file": "pack-practice.json",
+      "bytes": 7053,
+      "duration_s": 43.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 21.1,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 7.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 40.6,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-pack",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Pack",
+      "briefing": "Emergency",
+      "paint": true,
+      "status": "wip",
+      "variant": "Emergency · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Loaded shuttle",
+      "subtitle": "Four lengths with 12 kg added. · Seed 1",
+      "description": "Wait for green at each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "pack-emergency-paint.json",
+      "bytes": 7264,
+      "duration_s": 47.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 23.1,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 9.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 44.6,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-pack",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Pack",
+      "briefing": "Emergency",
+      "paint": false,
+      "status": "wip",
+      "variant": "Emergency",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Loaded shuttle",
+      "subtitle": "Four lengths with 12 kg added. · Seed 1",
+      "description": "Wait for green at each stop. Amber crossings cost no time.",
+      "file": "pack-emergency.json",
+      "bytes": 7257,
+      "duration_s": 47.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 23.1,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 9.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 44.6,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-relay",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Relay",
+      "briefing": "Practice",
+      "paint": true,
+      "status": "wip",
+      "variant": "Practice · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 6,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Card relay",
+      "subtitle": "Meet for 1 s to pass the card. · Seed 1",
+      "description": "Go after each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "relay-practice-paint.json",
+      "bytes": 7148,
+      "duration_s": 33.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 8.8,
+        "x": 27,
+        "y": 37,
+        "zoom": 12,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 12.7,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 30.9,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-relay",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Relay",
+      "briefing": "Practice",
+      "paint": false,
+      "status": "wip",
+      "variant": "Practice",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 6,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Card relay",
+      "subtitle": "Meet for 1 s to pass the card. · Seed 1",
+      "description": "Go after each stop. Amber crossings cost no time.",
+      "file": "relay-practice.json",
+      "bytes": 7037,
+      "duration_s": 29.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 8.8,
+        "x": 27,
+        "y": 37,
+        "zoom": 12,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 9.7,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 26.9,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-relay",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Relay",
+      "briefing": "Emergency",
+      "paint": true,
+      "status": "wip",
+      "variant": "Emergency · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 6,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Card relay",
+      "subtitle": "Meet for 1 s to pass the card. · Seed 1",
+      "description": "Wait for green at each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "relay-emergency-paint.json",
+      "bytes": 7342,
+      "duration_s": 38.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 12.8,
+        "x": 27,
+        "y": 37,
+        "zoom": 12,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.7,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 35.9,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-relay",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Relay",
+      "briefing": "Emergency",
+      "paint": false,
+      "status": "wip",
+      "variant": "Emergency",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 6,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Card relay",
+      "subtitle": "Meet for 1 s to pass the card. · Seed 1",
+      "description": "Wait for green at each stop. Amber crossings cost no time.",
+      "file": "relay-emergency.json",
+      "bytes": 7263,
+      "duration_s": 35.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 12.8,
+        "x": 27,
+        "y": 37,
+        "zoom": 12,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.7,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 32.9,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-dispatch",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Dispatch",
+      "briefing": "Practice",
+      "paint": true,
+      "status": "wip",
+      "variant": "Practice · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 5,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Joint dispatch",
+      "subtitle": "Deliver the card to call the flight. · Seed 1",
+      "description": "Go after each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "dispatch-practice-paint.json",
+      "bytes": 9578,
+      "duration_s": 67.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 9.3,
+        "x": 36,
+        "y": 29,
+        "zoom": 17,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.2,
+            "x": 36,
+            "y": 29,
+            "zoom": 17,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 42.7,
+            "x": 30,
+            "y": 44,
+            "zoom": 45,
+            "rot": 0.6,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 66.8,
+            "x": 36,
+            "y": 35,
+            "zoom": 16,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-dispatch",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Dispatch",
+      "briefing": "Practice",
+      "paint": false,
+      "status": "wip",
+      "variant": "Practice",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 5,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Joint dispatch",
+      "subtitle": "Deliver the card to call the flight. · Seed 1",
+      "description": "Go after each stop. Amber crossings cost no time.",
+      "file": "dispatch-practice.json",
+      "bytes": 9481,
+      "duration_s": 63.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 9.3,
+        "x": 36,
+        "y": 29,
+        "zoom": 17,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 10.2,
+            "x": 36,
+            "y": 29,
+            "zoom": 17,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 38.7,
+            "x": 30,
+            "y": 44,
+            "zoom": 45,
+            "rot": 0.6,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 62.8,
+            "x": 36,
+            "y": 35,
+            "zoom": 16,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-dispatch",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Dispatch",
+      "briefing": "Emergency",
+      "paint": true,
+      "status": "wip",
+      "variant": "Emergency · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 5,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Joint dispatch",
+      "subtitle": "Deliver the card to call the flight. · Seed 1",
+      "description": "Wait for green at each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "dispatch-emergency-paint.json",
+      "bytes": 9656,
+      "duration_s": 69.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 12.3,
+        "x": 36,
+        "y": 29,
+        "zoom": 17,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.2,
+            "x": 36,
+            "y": 29,
+            "zoom": 17,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 44.7,
+            "x": 30,
+            "y": 44,
+            "zoom": 45,
+            "rot": 0.6,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 68.8,
+            "x": 36,
+            "y": 35,
+            "zoom": 16,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-dispatch",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Dispatch",
+      "briefing": "Emergency",
+      "paint": false,
+      "status": "wip",
+      "variant": "Emergency",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 5,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Joint dispatch",
+      "subtitle": "Deliver the card to call the flight. · Seed 1",
+      "description": "Wait for green at each stop. Amber crossings cost no time.",
+      "file": "dispatch-emergency.json",
+      "bytes": 9649,
+      "duration_s": 69.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 12.3,
+        "x": 36,
+        "y": 29,
+        "zoom": 17,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.2,
+            "x": 36,
+            "y": 29,
+            "zoom": 17,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 44.7,
+            "x": 30,
+            "y": 44,
+            "zoom": 45,
+            "rot": 0.6,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 68.8,
+            "x": 36,
+            "y": 35,
+            "zoom": 16,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    }
+  ],
+  "featured": "shuttle-practice-paint.json",
+  "total_bytes": 125057,
+  "build": "8f82be152a7c",
+  "pack": {
+    "id": "1944",
+    "hash": "32658a732ddd87d4"
+  },
+  "packs": [
+    {
+      "id": "1944",
+      "hash": "32658a732ddd87d4"
+    }
+  ]
+}
