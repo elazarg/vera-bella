@@ -4,8 +4,8 @@
 //! longer one: the `cap()` shape vehicles keep apart by in `platform`), grown by `HULL_CLEAR_M`
 //! for the man's own body. A towed gun's is its carriage box (the hull box of its type; the trail
 //! legs are not a body, platforms.toml). A man on foot whose way runs into one within `LOOK_M`
-//! turns along the tangent of its silhouette (grown by `STEER_M`), round the end that makes the
-//! shorter way to his goal; touching it, he slides along its side; a step that would take him
+//! turns along the tangent of its silhouette (grown by `STEER_M`), taking the shorter angular
+//! path about its centre. Touching it, he slides in the same sense; a step that would take him
 //! deeper into it is turned along it, or held for the tick only when he is wedged between two.
 //! A destination inside a footprint (a man sent to the vehicle itself) is the spot at its side
 //! nearest it: there he has arrived.
@@ -92,47 +92,40 @@ fn normal(h: &HullObstacle, p: V2, toward: V2) -> (f64, f64, V2) {
     (d, t, n)
 }
 
-/// Path length from `pos` to `goal` round the end `e` of the axis (the shorter way round).
-fn via(pos: V2, e: V2, goal: V2) -> f64 { pos.dist(e) + e.dist(goal) }
+/// Use the same direction around the centre for the straight side, rounded
+/// ends and approach. A tangent step advances the bearing about the centre
+/// in that direction. Choosing by which end is visible can reverse it at a
+/// join, where both tangents suddenly touch the same end. Break ties clockwise.
+fn clockwise(h: &HullObstacle, pos: V2, goal: V2) -> bool {
+    (pos - h.c).cross(goal - h.c) <= 0.0
+}
 
-/// Along the side of the hull he touches: the tangent toward the shorter way round (by the end
-/// it leads to, so the choice holds as he goes), pushed out if he is inside the clearance.
+/// Slide along the boundary, pushing out if already inside the clearance.
 fn slide(h: &HullObstacle, pos: V2, dir: V2, goal: V2) -> V2 {
-    let (d, t, n) = normal(h, pos, goal);
+    let (d, _, n) = normal(h, pos, goal);
     if dir.dot(n) >= 0.0 { return dir }
-    let tg = n.perp();
-    let s = if t > 1e-9 && t < 1.0 - 1e-9 {
-        let e = if via(pos, h.a, goal) <= via(pos, h.b, goal) { h.a } else { h.b };
-        let x = (e - pos).dot(tg);
-        if x.abs() > 1e-9 { x.signum() } else { 1.0 }
-    } else {
-        // At an end: round it the way the goal lies.
-        let x = (goal - pos).dot(tg);
-        if x.abs() > 1e-6 { x.signum() } else { 1.0 }
-    };
-    let o = tg * s;
+    let o = if clockwise(h, pos, goal) { -n.perp() } else { n.perp() };
     if d < h.r { (o + n * 0.5).norm() } else { o }
 }
 
 /// Round a hull across his way, seen from `pos` at `d` from its axis: along the edge of its
-/// silhouette (grown by `STEER_M`) on the side of the shorter way.
+/// silhouette (grown by `STEER_M`) on the chosen side.
 fn round(h: &HullObstacle, pos: V2, dir: V2, goal: V2, d: f64) -> V2 {
     let rr = h.r + STEER_M;
     if d <= rr { return slide(h, pos, dir, goal) }
     let base = dir.angle();
-    let (mut lo, mut hi) = ((0.0f64, h.a), (0.0f64, h.a));
+    let (mut lo, mut hi) = (0.0f64, 0.0f64);
     for e in [h.a, h.b] {
         let v = e - pos;
         let dc = v.len();
         if dc <= rr { return slide(h, pos, dir, goal) }
         let al = (rr / dc).asin();
         let rel = rb_core::geom::angle_diff(v.angle(), base);
-        if rel - al < lo.0 { lo = (rel - al, e); }
-        if rel + al > hi.0 { hi = (rel + al, e); }
+        lo = lo.min(rel - al);
+        hi = hi.max(rel + al);
     }
-    let turn = if lo.1.dist(hi.1) < 1e-9 || (via(pos, lo.1, goal) - via(pos, hi.1, goal)).abs() < 1e-9 {
-        if hi.0 <= -lo.0 { hi.0 } else { lo.0 }
-    } else if via(pos, hi.1, goal) < via(pos, lo.1, goal) { hi.0 } else { lo.0 };
+    // Facing into the obstacle, a left turn puts its centre on the right.
+    let turn = if clockwise(h, pos, goal) { hi } else { lo };
     V2::from_angle(base + turn)
 }
 
@@ -178,5 +171,71 @@ impl Sim {
             out = s;
         }
         Some(HullStep::Go(out))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn obstacle(half: f64, r: f64) -> HullObstacle {
+        HullObstacle {
+            a: V2::new(-half, 0.0), b: V2::new(half, 0.0), c: V2::ZERO,
+            r, near: 24.0, serving: None,
+        }
+    }
+
+    // Follow the steering rule alone, with one stationary obstacle. Check the
+    // whole segment swept each step, as well as eventual arrival.
+    fn walk(h: &HullObstacle, from: V2, goal: V2) {
+        let mut p = from;
+        for _ in 0..400 {
+            if p.dist(goal) < 0.1 { return }
+            let dir = (goal - p).norm();
+            let step = if seg_seg(p, goal, h.a, h.b) < h.r {
+                round(h, p, dir, goal, point_segment(p, h.a, h.b).0)
+            } else { dir };
+            let next = p + step * 0.12;
+            assert!(seg_seg(p, next, h.a, h.b) >= h.r - 1e-9, "crossed {h:?} at {p:?}");
+            p = next;
+        }
+        panic!("stuck at {p:?} from {from:?} to {goal:?} around {h:?}");
+    }
+
+    #[test]
+    fn a_walk_around_the_end_does_not_reverse_at_the_seam() {
+        // Just beyond the join, picking the smaller turn used to lead the
+        // walker back to the straight side, indefinitely.
+        let h = obstacle(1.5, 1.6);
+        for side in [-1.0, 1.0] {
+            for end in [-1.0, 1.0] {
+                for offset in [-0.02, 0.0, 0.0001, 0.02] {
+                    let from = V2::new(end * 1.3, side * (h.r + STEER_M + offset));
+                    walk(&h, from, V2::new(end * 0.8, -side * 4.0));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn walkers_reach_the_other_side_of_round_and_elongated_obstacles() {
+        for half in [0.0, 0.4, 1.5, 4.0] {
+            for r in [0.7, 1.6, 2.3] {
+                let h = obstacle(half, r);
+                let mut points = Vec::new();
+                for i in 0..40 {
+                    let u = V2::from_angle(i as f64 * std::f64::consts::PI / 20.0);
+                    for extra in [1.0, 4.0] {
+                        let p = V2::new(half * u.x, 0.0) + u * (r + extra);
+                        if point_segment(p, h.a, h.b).0 >= r + 0.01 { points.push(p); }
+                    }
+                }
+                for &a in &points {
+                    for &b in &points {
+                        if seg_seg(a, b, h.a, h.b) < h.r { walk(&h, a, b); }
+                    }
+                }
+            }
+        }
     }
 }
