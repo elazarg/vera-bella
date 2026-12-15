@@ -99,6 +99,8 @@ class Packets(unittest.TestCase):
         self.assertEqual(b["traffic"], {})
         self.assertEqual(a["states"], [[0, 0, "well", "steady", 20, 0]])
         self.assertEqual(b["states"], [[0, 600, "wounded", "steady", 0, 20]])
+        self.assertEqual(a["extent"], [[0, 10, 0, 0]])
+        self.assertEqual(b["extent"], [[10, 20, 0, 0]])
         # A return to the starting point has zero displacement but a nonzero path.
         replay["frames2"].insert(1, dict(t=150, p=[0, 100, 0, 0, 1 << 22, 0]))
         replay["frames2"].insert(2, dict(t=300, p=[0, -100, 0, 0, 0, 0]))
@@ -106,6 +108,8 @@ class Packets(unittest.TestCase):
         self.assertEqual(a["states"][1:], [[0, 150, "well", "falling_back", 10, 10],
                                            [0, 300, "well", "steady", 20, 20]])
         self.assertEqual(len(b["states"]), 1)
+        self.assertEqual(a["extent"], [[0, 10, 0, 0]])
+        self.assertEqual(b["extent"], [[0, 20, 0, 0]])
         row = a["people"][0]
         self.assertEqual(row[0], 0)
         self.assertEqual(row[-3:], [20, 10, 20])
@@ -133,6 +137,20 @@ class Packets(unittest.TestCase):
         self.assertEqual(counts["order"]["received"], 0)
         self.assertEqual(counts["report"]["received"], 1)
         self.assertEqual(counts["report"]["received_clear"], 0)
+
+    def test_order_receipt_uses_person_and_order_for_history_and_message_for_adoption(self):
+        msgs = [{"from": 0, "t": 3, "id": mid, "order": 42, "to": "U1"} for mid in (5, 6)]
+        trace = [[0, "adopt", 1, -1, 42, ""], [0, "adopt", 2, -1, 41, ""],
+                 [4, "recv", 1, 5, 0, "a"], [4, "recv", 2, 5, 1, "a"],
+                 [4, "adopt", 2, 5, 42, ""], [6, "recv", 2, 6, 2, "a"],
+                 [6, "recv", 3, 6, 0, "o"]]
+        a, b = samples = [{"t": 5}, {"t": 10}]
+        review["activity"](dict(msgs=msgs, trace=trace), samples)
+        self.assertEqual(len(a["orders"]), 2)
+        self.assertEqual(len(b["orders"]), 1)
+        self.assertEqual([(r["first_prior_s"], r["adopted_from_message_s"])
+                          for r in a["orders"] + b["orders"]], [(0, None), (None, 4), (4, None)])
+        self.assertEqual(b["orders"][0]["quality"], "garbled")
 
     def test_envelope_scope_quality_and_order_are_independent(self):
         from collections import Counter

@@ -28,6 +28,7 @@ COLUMNS = ["distance_from_first_sample_m", "distance_from_scenario_marker_m", "s
            "clear_receipts", "partial_receipts", "garbled_receipts", "orders_sent",
            "reason_changes", "redirected_receipts", "initial_marker_m", "nearest_recorded_marker_m", "track_length_m"]
 STATE_COLUMNS = ["person", "t", "status", "nerve", "distance_from_scenario_marker_m", "cumulative_track_m"]
+EXTENT_COLUMNS = ["min_dx_m", "max_dx_m", "min_dy_m", "max_dy_m"]
 NERVE = ("steady", "pinned", "shaken", "routed", "falling_back")
 
 
@@ -82,6 +83,9 @@ def activity(replay, samples=None):
     events = defaultdict(list)
     messages = {}
     receipts = defaultdict(Counter)
+    orders = []
+    first_adoption = {}
+    adopted_from = {}
     for m in replay["msgs"]:
         require(m["id"] not in messages, "duplicate message ID")
         messages[m["id"]] = m
@@ -93,6 +97,11 @@ def activity(replay, samples=None):
     for t, kind, who, mid, value, detail, *_ in replay["trace"]:
         if kind in other:
             events[who].append((t, [other[kind]]))
+            if kind == "adopt":
+                key = (who, value)
+                first_adoption[key] = min(t, first_adoption.get(key, t))
+                if mid != -1:
+                    adopted_from[(who, value, mid)] = t
         elif kind == "recv":
             require(detail in ("o", "a") and value in (0, 1, 2), "unknown reception")
             if detail == "o":
@@ -118,6 +127,7 @@ def activity(replay, samples=None):
             received = ["addressed_receipts", destination, quality]
             if m["order"] is not None:
                 received.append("order_receipts")
+                orders.append((t, who, m, value))
             events[who].append((t, received))
     if samples is not None:
         # Group by send time, using all addressed receipts through the
@@ -125,6 +135,18 @@ def activity(replay, samples=None):
         times = [s["t"] for s in samples]
         for sample in samples:
             sample["traffic"] = {}
+            sample["orders"] = []
+        # Use the receiver's history. An order can be passed on by a
+        # different sender or sent more than once under the same order ID.
+        for t, who, m, value in orders:
+            require(0 <= t <= times[-1], "order received outside the observation")
+            key = (who, m["order"])
+            prior = first_adoption.get(key)
+            samples[bisect_left(times, t)]["orders"].append(dict(
+                t=t, person=who, message=m["id"], order=m["order"],
+                quality=("clear", "partial", "garbled")[value],
+                first_prior_s=prior if prior is not None and prior < t else None,
+                adopted_from_message_s=adopted_from.get((*key, m["id"]))))
         for mid, m in messages.items():
             require(0 <= m["t"] <= times[-1], "message sent outside the observation")
             sample = samples[bisect_left(times, m["t"])]
@@ -149,7 +171,8 @@ def snapshots(run, replay):
     end = run["stop"]["end_s"]
     require(frames and abs(frames[-1]["t"] - end) < .01, "incomplete replay")
     times = [*range(300, math.ceil(end), 300), end]
-    samples = [dict(t=t, people=[None] * len(run["people"]), states=[]) for t in times]
+    samples = [dict(t=t, people=[None] * len(run["people"]), states=[],
+                    extent=[None] * len(run["people"])) for t in times]
     tracks = [[] for _ in run["people"]]
     for frame in frames:
         data = frame["p"]
@@ -173,6 +196,7 @@ def snapshots(run, replay):
         stamps = [r[0] for r in track]
         require(stamps == sorted(stamps), "unsorted track")
         first = (track[0][1]/10, track[0][2]/10)
+        previous_pos = first
         initial = math.dist(first, meta["objective"])
         last, previous_length, previous_distance = -1, 0.0, initial
         for sample in samples:
@@ -195,8 +219,11 @@ def snapshots(run, replay):
             # Include both boundaries and every retained key between them.
             # A trip out and back can otherwise disappear between samples.
             nearest = min(previous_distance, distance)
+            xs, ys = [previous_pos[0], pos[0]], [previous_pos[1], pos[1]]
             for k in range(bisect_right(stamps, last), j + 1):
                 stamp, px, py, condition, travelled, nerve = track[k]
+                xs.append(px/10)
+                ys.append(py/10)
                 marker = math.dist((px/10, py/10), meta["objective"])
                 nearest = min(nearest, marker)
                 # Preserve the first observation and every recorded change,
@@ -208,6 +235,11 @@ def snapshots(run, replay):
             row.extend(counts[name] for name in COLUMNS[3:-3])
             row.extend([round(initial), round(nearest), round(length - previous_length, 1)])
             sample["people"][who] = row
+            # Offsets share one origin across intervals, so they can be
+            # combined to bound a longer trip. Include interpolated ends.
+            sample["extent"][who] = [round(v - origin, 2) for axis, origin in
+                                     ((xs, first[0]), (ys, first[1])) for v in (min(axis), max(axis))]
+            previous_pos = pos
             last, previous_length, previous_distance = t, length, distance
     return samples
 
@@ -248,7 +280,8 @@ def packet(info, rev, seeds, directory, replays=None):
             run["replay_sha256"] = digest(raw)
         runs.append(run)
     return dict(schema=1, prompt=PROMPT, revision=rev, **info, seeds=seeds,
-                sample_columns=COLUMNS if replays else [], state_columns=STATE_COLUMNS if replays else [], runs=runs)
+                sample_columns=COLUMNS if replays else [], state_columns=STATE_COLUMNS if replays else [],
+                extent_columns=EXTENT_COLUMNS if replays else [], runs=runs)
 
 
 def read_reviews(directory, rev, cases):
