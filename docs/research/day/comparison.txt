@@ -1,0 +1,19 @@
+# build 6876d8ec3408 · shift outcomes, queue wait in seconds
+seed policy total on_time late unsigned signed_unconfirmed wait_s
+1 Oldest 18 12 6 0 1 0.0
+1 Deadline 18 17 1 0 1 0.0
+2 Oldest 18 13 5 0 1 0.0
+2 Deadline 18 18 0 0 1 0.0
+3 Oldest 19 11 8 0 1 0.0
+3 Deadline 19 17 2 0 1 0.0
+4 Oldest 17 11 6 0 1 0.0
+4 Deadline 17 17 0 0 1 0.0
+5 Oldest 18 12 6 0 1 0.0
+5 Deadline 18 18 0 0 1 0.0
+6 Oldest 19 11 7 1 0 0.0
+6 Deadline 19 16 2 1 0 0.0
+7 Oldest 17 11 6 0 1 0.0
+7 Deadline 17 16 1 0 1 0.0
+8 Oldest 17 10 6 1 0 0.0
+8 Deadline 17 15 1 1 0 0.0
+# Deadline minus Oldest, on time per shift +5.375, paired SE 0.183

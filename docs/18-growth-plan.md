@@ -20,8 +20,8 @@ pass that we keep is restated here, because `tmp/` is scratch space.
 Hougoumont is implemented. The held-out wood action still misses its defender-break
 band. Field engineering has landed with drills and the Omaha Dog White scenario.
 Valley of Tears is the first 1973 slice and has a provisional outcome check. The
-indirect fire already in the simulator is scheduled by the scenario. The live seat
-is deferred for the current round.
+indirect fire already in the simulator is scheduled by the scenario. One live
+support role is playable in [The Day Office](research/day/README.md).
 
 [Hougoumont results](07-napoleonic.md) · [Engineering and Omaha](20-obstacles-engineers.md) ·
 [Valley of Tears](24-golan-1973.md)
@@ -51,8 +51,15 @@ non-military era needs them.
 
 ## 3. Live seat: acceptance checks
 
-Build these in order on the relay scenario (`crates/sim/tests/relay.rs`, controller contract in
-`crates/core/src/control.rs`, seat hook in `crates/sim/src/kernel.rs`).
+**15 December 2026.** [The Day Office](research/day/README.md) uses the relay roster for
+one continuous shift. The clerk can pause, step, dispatch a courier, hand over with a call
+pending and take the desk back. The browser and native harness can replay the same inputs.
+The office tests changing a remote delay without changing the live journal until a report
+arrives. The original relay remains AI driven. Incapacity, succession and the first-time
+playtest below are still open.
+
+These are the original acceptance checks for the relay scenario (`crates/sim/tests/relay.rs`,
+controller contract in `crates/core/src/control.rs`, seat hook in `crates/sim/src/kernel.rs`).
 
 1. **Restricted live view and a pause/step loop.** The view holds the person's own position,
    condition, task, observed people, received messages and available actions; nothing from truth.

@@ -67,7 +67,7 @@ At the reviewed revision there were 115 scenario files in 19 pack directories. T
 
 The eight Rust crates have no external Cargo dependencies at the reviewed revision. This simplifies installation and browser builds. It also leaves the project responsible for maintaining agreement between custom parsers, exporters, JavaScript and Python. Small shared fixtures are valuable here.
 
-The current product is an AI simulation, experiment harness and observer viewer. A controller can occupy a person, but an interactive player client, handback and continuity between engagements are still future work. The [growth plan](18-growth-plan.md#3-live-seat-acceptance-checks) defers a live seat this round.
+The simulation, experiment harness and observer viewer now have one playable live role. In [The Day Office](research/day/README.md), you can run the field post or leave your journal with a relief clerk. The [growth plan](18-growth-plan.md#3-live-seat-acceptance-checks) records which checks this covers. Other billets and continuity between engagements remain open.
 
 ## Reading the evidence
 
@@ -127,6 +127,13 @@ The simulation still contains assumptions specific to the current domain, includ
 
 ## Coordinated next steps
 
+**15 December 2026 · One operational day.** We stopped at an eight-hour shift with one
+player role, the same two couriers throughout, incoming pigeon post, limited receiving
+capacity and a closing audit. The [results](research/day/README.md) include two independent
+movement references, eight paired days and a gap in the predicted cost of carrying weight.
+Before adding roles, let a new player try to explain a decision using only their journal.
+Before changing the energy equation, check the size of the gap against another load series.
+
 The following order keeps the current historical focus. Each item has a concrete way to decide whether to continue.
 
 | Priority and area | Next deliverable | Decision check |
@@ -135,7 +142,7 @@ The following order keeps the current historical focus. Each item has a concrete
 | 2 · Viewer and authoring | Add a disputed reconstruction beside the relay and practice transfer. Distinguish evidence from each witness, the author's decisions and what the simulation produces. | A newcomer can explain one choice, name the evidence available then and identify an uncertain premise. The gallery can be rebuilt without losing chapter choices. |
 | 3 · Research | Freeze one question on a consecutive record series. Agree on missing cases, a simple baseline and an independent outcome key before running it. | A second reader can reproduce the score and identify any advantage of the detailed model. If it adds none, publish that result. |
 | 4 · Organization and scale | Add one layer of responsibility. Compare a quiet march, an active encounter and a support queue, with stable identities and a report moving up the hierarchy. | Account for every person, handover and wait. Report peak memory, simulated seconds per second, seeds per CPU-hour, viewer startup and seek time. Compare a fixed history and a complete run. |
-| 5 · Player role | The [postal desk](research/post/README.md) offers a first playable support role. For the live kernel, hand one person in the relay to a player for one choice, then return control to the AI. | A scripted replay of the same inputs gives the same history. The player sees only evidence available at the decision. |
+| 5 · Player role | The [postal desk](research/post/README.md) led to a [live shift](research/day/README.md) on the relay roster. The next check is a first-time playtest. | Can a player tell which deliveries they know about, which are uncertain and what they would change? |
 | 6 · Expansion | Add a case or era when competing explanations predict different observations. | State in advance which observation would distinguish them. Preserve the old cases as regression controls. |
 
 A good first handover case already exists. In the [synthetic station exercise](research/aid/README.md), keeping a passage open reduced waiting outside from 423 to 213 patient-seconds. Departures stayed at 12. A final count hides that effect. Connect one completed transfer to the station and return a message about availability, keeping the two clocks and all unfinished work visible.

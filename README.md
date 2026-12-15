@@ -6,9 +6,28 @@ Orders travel through a chain of command and can arrive late, be misunderstood, 
 
 The long-term goal is an RTS in which you play one person in that chain, with the information
 and authority of their billet. Today you can run AI-controlled engagements, inspect decisions
-and reports, and compare many runs. The kernel has a controller hook for a human seat. A live
-player client is planned. See the [framework](docs/01-framework.md) and
+and reports, and compare many runs. You can also play one live role as a dispatch clerk.
+Other roles still use AI controllers. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
+
+## Take the desk in The Day Office
+
+Two couriers, three destinations, eight hours. Pick a bag and send a courier.
+More work comes in by pigeon. A bag can be signed for while you are still
+waiting for the courier to return with the news.
+
+With the Rust `wasm32-unknown-unknown` target installed, build the offline game
+and open `/tmp/day.html` in a browser.
+
+```sh
+cargo build --locked --release -p rb-harness --example day_office --target wasm32-unknown-unknown
+tools/day-office --out /tmp/day.html
+```
+
+Hand the desk to the AI, take it back or play the whole shift yourself.
+At 16:00, compare what you heard with the signed receipts and replay your
+choices. The [shift notes](docs/research/day/README.md) cover the controls,
+the paired runs and what the movement model gets wrong about carrying a load.
 
 ## Try the training grounds
 
