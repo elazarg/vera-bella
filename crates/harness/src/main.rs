@@ -12,6 +12,7 @@ const COMMANDS: &[&Command] = &[
     &cmd::replay::CMD,
     &cmd::gallery::CMD,
     &cmd::validate::CMD,
+    &cmd::chronology::CMD,
     &cmd::lodcheck::CMD,
     &cmd::scale::CMD,
     &cmd::aid_station::CMD,
