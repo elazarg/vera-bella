@@ -60,7 +60,7 @@ For Rust callers, the fixed terrain arrays now use [`Raster<T>`](../crates/core/
 
 - The learner checks the site of an edit against the current scene. The tests cover temporary changes that cancel at the same site. An edit to an extended feature can still affect geometry well beyond its observation point.
 - A generic replacement matches the previous feature values, checking the original position first. A missing prerequisite defers the replacement until later reconstruction. Identical overlapping features have no persistent identity to disambiguate them.
-- A report retains a description and a time. The path record alone cannot tell a later reader who first made the claim, distinguish repeated sources or assess their reliability. The next useful comparison is two people giving conflicting accounts of the same ordinary place.
+- The path record alone cannot identify a witness or distinguish repeated sources. The [three-person follow-up](62-witnesses.md) compares attributed reports of a single place. It leaves the earlier path record and existing scenarios unchanged.
 
 ## Reproduction
 

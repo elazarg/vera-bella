@@ -41,6 +41,8 @@ The [briefing study](docs/60-briefings.md) shows how changing one person's start
 information can change a decision even when the spoken words stay the same.
 The [personal map exercises](docs/61-personal-maps.md) ask what someone can infer
 about a room that changed before they arrived.
+In [Two voices, how many witnesses?](docs/62-witnesses.md) a listener hears the same
+description twice. Changing who saw it changes the reply.
 
 ## Run and watch a scenario
 
@@ -70,6 +72,12 @@ directly in a browser with WebAssembly and optional restart checkpoints.
 
 For any queue example below, pass the arguments after `tools/rbq run --` directly to
 `target/release/rb` on a standalone checkout.
+
+To compare the listener's accounts offline, generate a page and open it in a browser.
+
+```sh
+tools/rbq run -- witnesses --html > /tmp/witnesses.html
+```
 
 ## Era packs
 

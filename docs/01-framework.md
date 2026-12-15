@@ -187,6 +187,12 @@ of later edits and reports about places are distinct sources. Learning about one
 must leave unrelated places unchanged. In particular, delivery of an old message cannot
 grant knowledge the speaker acquired in the meantime.
 
+The [witness exercise](62-witnesses.md) separates a named witness from the person
+speaking. The witness and observation time travel in the words and can be lost.
+A second voice repeating an account adds a speaker. It supplies a second observation
+only when the speaker describes one. Two different names alone cannot establish
+that their observations were independent.
+
 ### 6.2 Three layers inside one person
 
 | Layer | Owned by | Examples |
