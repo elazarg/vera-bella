@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Day Office · Vera Bella</title>
+<style>DAY_CSS</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 62 39" width="53" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3">
+  <path d="M0 8h17M3 16h10M6 24h4M23 5h37l-8 28H15zM23 6l12 15L59 6M16 32l15-15m21 15L42 17"/></svg>
+  <span>Vera Bella <b>Field post</b></span></div>
+  <nav><button id="help">Clerk’s guide</button><button id="reset">New shift</button></nav>
+</div></header>
+<main class="wrap">
+<section id="heading">
+  <div><div class="eyebrow" id="eyebrow">District 03 · Dispatch clerk</div>
+  <h1>The Day Office</h1><p id="brief">Get each bag signed by its deadline. Couriers report back in person.</p></div>
+  <div class="clock">
+    <div class="clocktop"><span id="mode">Opening</span><strong id="time">08:00</strong></div>
+    <div class="rail"><i id="hand"></i></div>
+    <div class="hours"><span>08</span><span>10</span><span>12</span><span>14</span><span>16</span></div>
+  </div>
+</section>
+<div id="notice" role="status">Opening the mail desk…</div>
+<section id="work" hidden>
+<div class="panel tools">
+  <div class="agent"><b id="holder"></b><span id="hint"></span></div>
+  <div class="buttons"><button id="hold">Wait 5 min</button><button id="pace">Pause</button><button id="step">Step 1 s</button><button class="dark" id="change">Hand to AI</button></div>
+</div>
+<div class="columns">
+  <div>
+    <div class="section"><h2>Outgoing bags <span id="count"></span></h2><small>In arrival order</small></div>
+    <div id="jobs"></div>
+    <div class="section"><h2>Desk journal</h2><small id="countBack"></small></div>
+    <div id="journal" class="panel"></div>
+  </div>
+  <aside>
+    <div class="section"><h2>Couriers</h2><small>One bag each</small></div>
+    <div class="panel" id="staff"></div>
+    <div class="section"><h2>Postal district</h2><small>Route sketch</small></div>
+    <div class="panel map">
+      <svg viewBox="0 0 356 196" role="img" aria-label="Routes from the office to Harbour in the west, Bridge in the north and Mill in the east. No live positions.">
+        <defs><pattern id="waves" width="20" height="10" patternUnits="userSpaceOnUse"><path d="M0 5q5-3 10 0t10 0" stroke="#7398a0" stroke-width=".8" fill="none"/></pattern></defs>
+        <path d="M0 0h356v196H0z" fill="#e7e4d3"/>
+        <g stroke="#beccbc" fill="none"><path d="M12 0q90 40 78 90T113 200M21 0q90 40 78 90T122 200M32 0q90 40 78 90T133 200M356 3Q240 65 265 130T201 196M356 12Q250 65 275 130T211 196M356 21Q260 65 285 130T221 196" stroke-width="2"/></g>
+        <path id="water" d="M0 0h27q-2 54 24 58T63 105Q20 133 51 196H0zM26 45Q95 71 160 48T278 40T356 23V43Q303 66 249 52T143 69T28 58z" fill="#a9c9d0"/>
+        <use href="#water" fill="url(#waves)" opacity=".65"/>
+        <path d="M20 12Q150 126 346 150M127 195L301 0M88 134L92 14M142 0L221 196M7 160L329 91M101 188L312 13" fill="none" stroke="#fffdf0" stroke-width="3"/>
+        <g fill="none" stroke-width="2.8" stroke-dasharray="5 3"><path d="M52 113h136" stroke="#ac462d"/><path d="M188 113V49" stroke="#246956"/><path d="M188 113h110" stroke="#335f94"/></g>
+        <circle cx="52" cy="113" r="6" fill="#ac462d"/><circle cx="188" cy="49" r="6" fill="#246956"/><circle cx="298" cy="113" r="6" fill="#335f94"/>
+        <circle cx="188" cy="113" r="10" fill="#172e37" stroke="#fffdf0" stroke-width="2"/>
+        <path d="M182 109h12v8h-12zM182 109l6 5 6-5" fill="none" stroke="#fffdf0" stroke-width="1.2"/>
+        <g text-anchor="middle" fill="#162d35" font-size="13" font-weight="bold"><text x="58" y="96">Harbour</text><text x="188" y="30">Bridge</text><text x="298" y="96">Mill</text><text x="188" y="142">Office</text></g>
+        <g text-anchor="middle" font-size="11" fill="#233d40"><text x="58" y="134">1,800 m</text><text x="224" y="67">800 m</text><text x="298" y="134">1,350 m</text></g>
+        <path d="M328 168l5-16 5 16-5-4z" fill="#31454b"/><text x="333" y="181" text-anchor="middle" font-size="10">N</text>
+      </svg>
+      <p>Allow about 11 min per kilometre each way. A clerk at each stop signs one bag at a time.</p>
+    </div>
+  </aside>
+</div></section>
+<section id="review" hidden></section>
+<footer><span id="version"></span><span>Fictional exercise · Local simulation</span></footer>
+</main>
+<dialog id="guide"><button class="x" aria-label="Close">×</button><div class="eyebrow">Field post · Instructions</div><h2>Your shift</h2>
+<p>You have the desk from 08:00 to 16:00. Pick a bag, then call a free courier. You can send both couriers on separate trips. Clock time pauses for each decision.</p>
+<p>A signature by the printed deadline scores one point. A late bag still needs delivery. Give the couriers time to walk back. Heavy bags add work. Pigeon messages can join the regular mail after the copying desk finishes.</p>
+<p>You hear the pickup reply and the courier’s return. Only the closing ledger shows when the receiving clerk actually signed, how long the queue took, or where a bag ended up.</p>
+<p><b>Wait</b> holds your desk for five minutes. <b>Hand to AI</b> gives your journal to a relief clerk who chooses the earliest deadline. Reclaim it at any time. Pause to step by a second, or let the clock run to your next choice.</p>
+<p>At closing you can replay the shift, save its record or start the same day again with different choices.</p>
+<button class="dark dismiss">Back to the office</button></dialog>
+<dialog id="new"><button class="x" aria-label="Close">×</button><div class="eyebrow">Field post · Roster</div><h2>New shift</h2>
+<form id="open"><p>Starting over replaces the current shift. Keep the day number to repeat the same arrivals and service times.</p>
+<label>Day number <input id="seed" type="number" min="0" max="4294967295" required step="1"></label>
+<label>Relief clerk <select id="policy"><option value="Deadline">Earliest deadline</option><option value="Oldest">Oldest bag first</option></select></label>
+<button class="dark">Start at 08:00</button></form></dialog>
+<script type="text/plain" id="module">DAY_WASM</script>
+<script type="text/plain" id="worker">DAY_WORKER</script>
+<script>DAY_CLIENT</script>
+</body></html>

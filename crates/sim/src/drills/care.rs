@@ -92,7 +92,7 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyT
     sim.assign_casualty_transfer(stations, patient, aid_post, transfer.litter_kg, transfer.airlift);
 }
 
-pub(super) fn unarm(sim: &mut Sim, who: PersonId) {
+pub(crate) fn unarm(sim: &mut Sim, who: PersonId) {
     let kit = &mut sim.w.person_mut(who).kit;
     kit.weapon = None;
     kit.second = None;

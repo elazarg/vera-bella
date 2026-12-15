@@ -27,3 +27,7 @@ zeroing = []
 [[example]]
 name = "browser"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "day_office"
+crate-type = ["cdylib"]
