@@ -19,6 +19,16 @@ fn scenarios_of_1916_run_and_are_deterministic() {
         };
         let (a, b) = (one(), one());
         assert_eq!(a, b, "{}: identical runs differ", sc.name);
-        assert!(a.3[0] > 0, "{}: no area fire landed", sc.name);
+        // The raid and the drill include a scheduled event. Neither Flers
+        // opening does. Enabling the WIP registry must preserve both controls.
+        match sc.name {
+            "raid-1916" | "drill-wire-shelling-1916" => {
+                assert!(a.3[0] > 0, "{}: no area fire landed", sc.name);
+            }
+            "flers-d1-1916" | "flers-d1-notank-1916" => {
+                assert_eq!(a.3[0], 0, "{}: unexpected area fire", sc.name);
+            }
+            _ => {}
+        }
     }
 }
