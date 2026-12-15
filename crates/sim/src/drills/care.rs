@@ -96,5 +96,5 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyT
             started: false, released: false, assistant: who != bearer,
         });
     }
-    sim.assign_casualty_transfer(stations, patient, aid_post, transfer.litter_kg);
+    sim.assign_casualty_transfer(stations, patient, aid_post, transfer.litter_kg, transfer.airlift);
 }

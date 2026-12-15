@@ -1,6 +1,7 @@
 //! Explicit transport of casualties on foot. A patient's body mass is shared among the
 //! carriers and contributes to their movement and fatigue through the existing load model.
 use super::Sim;
+use crate::airlift::{Flight, Phase};
 use rb_core::events::Event;
 use rb_core::org::Fidelity;
 use rb_core::person::Person;
@@ -45,10 +46,12 @@ struct TransferExercise {
 pub(super) struct CareState {
     carries: Vec<Carry>,
     exercise: Option<TransferExercise>,
+    flight: Option<Box<Flight>>,
 }
 
 impl Sim {
-    pub(crate) fn assign_casualty_transfer(&mut self, bearers: Vec<(PersonId, V2)>, patient: PersonId, aid_post: V2, litter_kg: f64) {
+    pub(crate) fn assign_casualty_transfer(&mut self, bearers: Vec<(PersonId, V2)>, patient: PersonId, aid_post: V2, litter_kg: f64, flight: Option<rb_data::scenario::AirliftDef>) {
+        self.care.flight = flight.map(|def| Box::new(Flight::new(def, self.w.seed, patient, aid_post, self.w.terrain.depth_m())));
         self.care.exercise = Some(TransferExercise { bearers, patient, aid_post, litter_kg, waiting: None, delivered: false, lifted_at: None, lower_at: None });
     }
 
@@ -57,7 +60,29 @@ impl Sim {
         self.care.exercise.as_ref().filter(|e| e.litter_kg > 0.0).map(|e| e.patient)
     }
 
+    pub fn airlift(&self) -> Option<&Flight> { self.care.flight.as_deref() }
+
     pub(crate) fn casualty_transfer_delivered(&self) -> bool {
+        if let Some(flight) = self.airlift() {
+            return flight.phase() == Some(Phase::Delivered) && !self.w.person(flight.patient).body.dead;
+        }
+        self.at_post()
+    }
+
+    pub(super) fn airlift_step(&mut self) {
+        if self.care.flight.is_none() { return }
+        let ready = self.at_post();
+        let flight = self.care.flight.as_mut().unwrap();
+        let start = flight.events.len();
+        if flight.step(self.w.t, ready) {
+            rb_core::arrival::Arrivals::depart(&mut self.w, flight.patient);
+        }
+        for &(t, phase) in &flight.events[start..] {
+            self.w.log.push(Event::Note { t, who: None, text: format!("Air ambulance · {phase:?}") });
+        }
+    }
+
+    fn at_post(&self) -> bool {
         self.care.exercise.as_ref().is_some_and(|exercise| {
             let patient = self.w.person(exercise.patient);
             exercise.delivered && !patient.body.dead && !self.is_being_carried(patient.id)

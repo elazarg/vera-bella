@@ -5,6 +5,7 @@ import { decodeEngineering } from './engineering.js';
 import { decodeHorses } from './horses.js';
 import { decodeBeliefs } from './beliefs.js';
 import { decodeMoments } from './moments.js';
+import { decodeAirlift, serviceTicker } from './airlift.js';
 import { decodeCare } from './care.js';
 
 // Model: everything the view needs, in dense arrays. Built once per replay.
@@ -89,6 +90,8 @@ function decode(d, terrain) {
   M.persons = d.persons.map((p, i) => ({ id: i, name: p.name, side: p.side, unit: p.unit, billet: p.billet || '', weapon: p.weapon || '', wclass: p.wclass || guessClass(p.billet), leader: !!p.leader }));
   M.np = M.persons.length;
   M.care = decodeCare(d, M);
+  M.airlift = decodeAirlift(d.airlift, M.np);
+  if (M.airlift) M.serviceTicker = serviceTicker(M.airlift, M.care);
   // Vehicles (additive, docs/14): static records and their 1 s pose samples.
   M.platforms = d.platforms || []; M.ptrack = d.ptrack || []; M.pshotsRaw = d.pshots || []; M.pstatRaw = d.pstat || []; M.ptaskRaw = d.ptask || [];
   M.pgunRaw = d.pgun || []; // towed guns' state (docs/21 §8; js/atguns.js)

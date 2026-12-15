@@ -1,4 +1,5 @@
 // UI: HUD, timeline, minimap, inspect panel, overlay labels, picking.
+import { flightAt, flightStatus } from './airlift.js';
 import { BIO, LOOK, M, SCENE, Selection, TER, playing, showMarkers, speed, tNow } from './state.js';
 import { drawVehicleOverlay, drawVehiclesMinimap, vehicleInfo, vehicleInspect, vehicleTally } from './vehicles.js';
 import { SIDES, TUNE } from './config.js';
@@ -33,7 +34,7 @@ function setKicker(status = M?.meta.status) {
   const txt = `${$('place')?.textContent || ''} ${$('sub')?.textContent || ''} ${M?.summary || ''}`.toLowerCase();
   const m = txt.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?=[^.]*\b1[5-9]\d\d\b)/);
   const season = m ? MONTH_SEASON[m[1]] : BIO.season;
-  const era = [LOOK.E.label, season].filter(Boolean).join(' · ');
+  const era = M.airlift ? 'Rescue exercise' : [LOOK.E.label, season].filter(Boolean).join(' · ');
   $('kick').innerHTML = `${M?.session ? 'Live · WebAssembly · ' : '<span class="replay-kicker">After-action replay · </span>'}${esc(era)}${status === 'wip' ? ' · <b class="wip">Work in progress</b>' : ' · Ready for the viewer'}`;
 }
 function setupUI() {
@@ -140,12 +141,20 @@ function drawMinimap() {
   for (let q = Math.max(q0, q1 - 300); q < q1; q++) { const o = q * 7, c = SIDES[M.persons[sh[o + 1]].side % SIDES.length].marker; mg.strokeStyle = rgb(c, 1, 0.35 * (1 - (tNow - sh[o]) / 3)); mg.beginPath(); mg.moveTo(X(sh[o + 2]), Y(sh[o + 3])); mg.lineTo(X(sh[o + 4]), Y(sh[o + 5])); mg.stroke(); }
   for (let i = 0; i < M.np; i++) {
     personAt(M, i, s0, s1, fr, st); const c = SIDES[M.persons[i].side % SIDES.length].marker;
+    if (M.airlift?.patient === i && tNow >= M.airlift.boarded) continue;
     const x = X(st.x), y = Y(st.y);
     if (st.status >= 2) { mg.strokeStyle = 'rgba(24,20,16,.8)'; mg.beginPath(); mg.moveTo(x - 1.5, y - 1.5); mg.lineTo(x + 1.5, y + 1.5); mg.moveTo(x + 1.5, y - 1.5); mg.lineTo(x - 1.5, y + 1.5); mg.stroke(); continue; }
     mg.fillStyle = 'rgba(0,0,0,.55)'; mg.fillRect(x - 2, y - 2, 4, 4);
     mg.fillStyle = rgb(c); mg.fillRect(x - 1.5, y - 1.5, 3, 3);
   }
   drawVehiclesMinimap(mg, X, Y, tNow, mmScale);
+  const aircraft = flightAt(M.airlift, tNow)?.pose;
+  if (aircraft && aircraft.y >= 0 && aircraft.y <= t.h) {
+    const x = X(aircraft.x), y = Y(aircraft.y);
+    mg.strokeStyle = '#43270d'; mg.fillStyle = '#ffb138'; mg.lineWidth = 1.5;
+    mg.beginPath(); mg.moveTo(x,y-7); mg.lineTo(x+5,y+5); mg.lineTo(x,y+3);
+    mg.lineTo(x-5,y+5); mg.closePath(); mg.fill(); mg.stroke();
+  }
   if (M.meta.objective) { // objective: a brass diamond
     const [ox, oy] = M.meta.objective, x = X(ox), y = Y(oy);
     mg.strokeStyle = 'rgba(0,0,0,.6)'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(x, y - 5); mg.lineTo(x + 5, y); mg.lineTo(x, y + 5); mg.lineTo(x - 5, y); mg.closePath(); mg.stroke();
@@ -170,13 +179,14 @@ function hourOfDay(t) {
 function updateHUD() {
   $('clock').textContent = playing ? fmtT(tNow) : fmtTick(tNow);
   const tod = hourOfDay(tNow), te = $('tod'); if (te) { te.textContent = tod; te.title = tod ? 'Time of day at the place (from the replay\'s sun: longitude, date and UT)' : ''; }
-  const completed = (M.section === 'drill' || M.section === 'other') && M.outcome === 'AttackerTookObjective';
+  const completed = (M.airlift || M.section === 'drill' || M.section === 'other') && M.outcome === 'AttackerTookObjective';
   $('outcome').textContent = tNow >= M.duration ? (completed ? 'Completed' : M.outcome.replace(/([a-z])([A-Z])/g, '$1 $2')) : (playing ? `▶ ${speed}×` : '❚❚ paused');
   const [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS };
   const c = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]];
   for (let i = 0; i < M.np; i++) { personAt(M, i, s0, s1, fr, st); const r = c[M.persons[i].side]; r[0]++; if (st.status === 3) r[3]++; else if (st.status === 2) r[2]++; else { r[1]++; if (st.status === 1) r[4]++; if (st.nerve >= 1) r[5]++; if (st.nerve === 4) r[6]++; if (st.nerve === 3) r[7]++; } }
   const vehicles = vehicleTally(tNow);
-  const html = c.map(([total, active, down, dead, wounded, pinned, fallingBack, routed], s) => {
+  const html = M.airlift ? flightStatus(M.airlift, M.care, tNow).map((label,i) =>
+    `<div class="force"><div class="side" style="color:var(--brass)">${i ? 'Patient' : 'Flight'}</div><div class="n"><b>${esc(label)}</b></div></div>`).join('') : c.map(([total, active, down, dead, wounded, pinned, fallingBack, routed], s) => {
     const color = rgb(SIDES[s].marker), side = esc(M.meta.sides?.[s] || SIDES[s].name);
     const [fielded, lost] = vehicles[s];
     if (!total && !fielded) return '';
@@ -185,9 +195,10 @@ function updateHUD() {
   }).join('');
   if (html !== tallyCache) { $('tally').innerHTML = html; tallyCache = html; }
   // ticker: last events before now
-  let j = M.events.length; { let lo = 0, hi = M.events.length; while (lo < hi) { const m = (lo + hi) >> 1; if (M.events[m].t <= tNow) lo = m + 1; else hi = m; } j = lo; }
+  const ticker = M.serviceTicker || M.events;
+  let j = ticker.length; { let lo = 0, hi = ticker.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ticker[m].t <= tNow) lo = m + 1; else hi = m; } j = lo; }
   // nerve changes to the same state are one line ("... is Pinned (+3 more pinned)"), so a volley that pins a squad does not push everything else out
-  const recent = [], nerveLine = new Map(); for (let q = j - 1; q >= 0 && recent.length < 5; q--) { const e = M.events[q]; if (tNow - e.t > 40) break; if (e.kind === 'lod' || e.kind === 'nerve' && e.text.includes('Steady')) continue;
+  const recent = [], nerveLine = new Map(); for (let q = j - 1; q >= 0 && recent.length < 5; q--) { const e = ticker[q]; if (tNow - e.t > 40) break; if (e.kind === 'lod' || e.kind === 'nerve' && e.text.includes('Steady')) continue;
     if (e.kind === 'nerve') { const st = (/ is ([A-Za-z ]+)$/.exec(e.text) || [])[1]; if (st) { const g = nerveLine.get(st); if (g) { g.n++; continue; } const r = { ...e, n: 1, st }; nerveLine.set(st, r); recent.push(r); continue; } }
     recent.push(e); }
   for (const r of nerveLine.values()) if (r.n > 1) r.text = `${r.text} (+${r.n - 1} more ${r.st.toLowerCase()})`;
@@ -260,7 +271,7 @@ function updateInspect(s0, s1, fr) {
     ['Nerve', NERVE[st.nerve] || '?', st.nerve >= 3 ? 'bad' : st.nerve >= 1 ? 'warn' : ''], ['Suppression', st.sup.toFixed(2)],
     ['Posture', POSTURE[st.posture]], ['Movement', st.status >= 3 ? '—' : PACE[st.pace] + (st.speed > 0.2 ? ` (${st.speed.toFixed(1)} m/s)` : '')],
     ['Busy', BUSY[st.busy] || '—'], ['Ammo carried', M.version >= 2 ? String(st.ammo) : 'n/a'], ['Grenades', M.version >= 2 ? String(st.gren) : 'n/a'],
-    ['Rounds fired', String(fired)], ['Position', `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`], ['Fidelity', st.lod ? 'element (coarse)' : 'individual'],
+    ['Rounds fired', String(fired)], ['Position', M.airlift?.patient === i && tNow >= M.airlift.boarded ? flightStatus(M.airlift, M.care, tNow)[1] : `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`], ['Fidelity', st.lod ? 'element (coarse)' : 'individual'],
     ...horseRows(i, tNow), ...engPersonRows(i, tNow), ...courierRows(i, tNow), ...beliefRows(i, tNow), // his horse (js/horses.js); held in wire, engineer work (js/engineering.js)
   ];
   const hist = M.eventsBy[i].filter(e => e.kind !== 'lod' && e.t <= tNow).slice(-12);
@@ -375,7 +386,7 @@ function drawOverlay() {
     og.fillStyle = '#ece3cc'; og.textAlign = 'center'; og.fillText(txt, x, y - 3); og.textAlign = 'left';
   }
   // objective: a brass diamond on a short staff where the scenario puts it
-  if (M.meta.objective) {
+  if (M.meta.objective && !M.airlift) {
     const [ox, oy] = M.meta.objective, [x, y0] = project(ox, oy, groundZ(ox, oy)), y = y0 - 18;
     if (x > -20 && x < W + 20 && y0 > -20 && y0 < H + 20) {
       og.strokeStyle = 'rgba(20,16,10,.7)'; og.lineWidth = 3; og.beginPath(); og.moveTo(x, y0); og.lineTo(x, y + 6); og.stroke();

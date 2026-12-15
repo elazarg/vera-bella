@@ -402,6 +402,7 @@ impl Sim {
         if !self.w.platforms.is_empty() { self.platforms_step(dt); }
         if !self.w.riders.is_empty() { self.horses_step(dt); }
         self.carry_step();
+        self.airlift_step();
         self.toc(Stage::Movement, t0);
         let t0 = self.tic();
         self.detonations();

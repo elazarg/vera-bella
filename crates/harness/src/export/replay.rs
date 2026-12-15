@@ -396,7 +396,7 @@ impl Recorder {
             if !quiet {
                 *last_sample = w.t;
                 // (a man waiting to arrive is not on the field: not in the samples until he is)
-                if !w.arrivals.is_empty() { for i in 0..recs.len() { f2.absent(i, w.arrivals.held(i)); } }
+                if !w.arrivals.held.is_empty() { for i in 0..recs.len() { f2.absent(i, w.arrivals.held(i)); } }
                 let si = f2.sample(w.t, &recs);
                 for (l, r) in last_rec.iter_mut().zip(recs.iter()) { *l = Some(*r); }
                 let rest = f2.rest(si);
@@ -454,7 +454,12 @@ impl Recorder {
                     let nv = p.nerve.state.code();
                     let po = match p.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 };
                     let lod = (sim.w.unit(p.unit).fidelity == rb_core::org::Fidelity::Element) as u8;
-                    write!(s, "[{:.1},{:.1},{},{},{},{:.2},{}],", p.pos.x, p.pos.y, st, nv, po, p.nerve.suppression, lod).unwrap();
+                    // V1 has no departure marker. Freeze its last local coordinates.
+                    let pos = if sim.airlift().is_some_and(|a| a.patient == p.id) && sim.w.arrivals.held(p.id.0 as usize) {
+                        let off = rb_core::arrival::HOLD_OFFSET_M;
+                        p.pos - rb_core::V2::new(off, off)
+                    } else { p.pos };
+                    write!(s, "[{:.1},{:.1},{},{},{},{:.2},{}],", pos.x, pos.y, st, nv, po, p.nerve.suppression, lod).unwrap();
                 }
                 s.pop();
                 let smoke: Vec<String> = sim.w.smoke.iter().map(|c| format!("[{:.1},{:.1},{:.1},{:.2}]", c.pos.x, c.pos.y, c.sigma_m, c.centre_depth)).collect();
@@ -525,6 +530,7 @@ impl Recorder {
         // What happened, from the run's record (`super::moments`; render/SCHEMA.md `moments`).
         s.push_str(&super::moments::moments_json(w, &sim.stats));
         s.push_str(&care_json(&w.log.events, sim.litter_patient()));
+        if let Some(flight) = sim.airlift() { write_airlift(&mut s, flight); }
         write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(&scenario), esc(&summary), sim.w.t).unwrap();
         s
     }
@@ -546,6 +552,27 @@ fn vtarget(sim: &rb_sim::Sim, k: usize) -> (&'static str, Option<(&'static str, 
         },
     }).filter(|x| !x.0.is_empty());
     (why, t)
+}
+
+/// Observer record of the local flight and actual service transitions.
+fn write_airlift(s: &mut String, flight: &rb_sim::airlift::Flight) {
+    use std::fmt::Write;
+    write!(s, r#","airlift":{{"patient":{},"pad":[{},{}],"load_s":{},"events":["#,
+        flight.patient.0, flight.pad.x, flight.pad.y, flight.load_s()).unwrap();
+    for (i, (t, phase)) in flight.events.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        write!(s, r#"[{t:.1},"{phase:?}"]"#).unwrap();
+    }
+    s.push_str(r#"],"track":["#);
+    for (i, p) in flight.track.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        write!(s, "[{:.1},{:.3},{:.3},{:.4}]", p.t, p.y, p.altitude, p.pitch).unwrap();
+    }
+    s.push(']');
+    if let Some(t) = flight.available_again_s {
+        write!(s, r#","available_again_s":{t}"#).unwrap();
+    }
+    s.push('}');
 }
 
 /// One half-open interval per carrier and patient, in pickup order. An open interval means the

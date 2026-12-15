@@ -231,3 +231,84 @@ fn deadline_before_pickup_ends_even_a_guarded_transfer() {
     assert_eq!(end, Some(Outcome::TimeLimit));
     assert_eq!(sim.w.t, 1.0);
 }
+
+#[test]
+fn airlift_waits_for_the_litter_then_for_the_hospital() {
+    use rb_sim::airlift::Phase::*;
+    let (exercise, mut sim) = care_exercise("drill-airlift");
+    let patient = sim.litter_patient().unwrap();
+    assert!(sim.airlift().unwrap().events.is_empty());
+    let mut was_aboard = false;
+    let result = loop {
+        let end = exercise.advance(&mut sim);
+        let f = sim.airlift().unwrap();
+        if f.aboard() {
+            was_aboard = true;
+            assert!(sim.w.arrivals.held(patient.0 as usize));
+            assert!(!sim.w.arrivals.pending());
+            assert!(end.is_none());
+        } else if f.phase() != Some(Delivered) {
+            assert!(!sim.w.arrivals.held(patient.0 as usize));
+        }
+        if let Some(result) = end { break result }
+        sim.w.log.events.clear();
+    };
+    assert!(was_aboard);
+    assert_eq!(result, Outcome::AttackerTookObjective);
+    let f = sim.airlift().unwrap();
+    assert_eq!(f.events.iter().map(|e| e.1).collect::<Vec<_>>(),
+        [Requested, Dispatched, Approach, Landed, Loading, Boarded, Departing, Outbound, Delivered]);
+    let time = |phase| f.events.iter().find(|e| e.1 == phase).unwrap().0;
+    assert!(time(Loading) > time(Landed) + 1.5);
+    assert_eq!(time(Boarded) - time(Loading), f.load_s());
+    assert_eq!(time(Delivered) - time(Outbound), 5.0);
+    assert_eq!(f.available_again_s, Some(time(Delivered) + 30.0));
+    assert!(f.track.windows(2).all(|p| p[0].t < p[1].t && p[0].y <= p[1].y));
+    assert!(f.track.first().unwrap().y < 0.0 && f.track.last().unwrap().y > sim.w.terrain.depth_m());
+    for p in f.track.iter().filter(|p| p.t >= time(Landed) && p.t <= time(Departing)) {
+        assert_eq!((p.y, p.altitude), (f.pad.y, 0.0));
+    }
+    let (again, _) = exercise.run(&(exercise.sc.terrain)(), false, false);
+    assert_eq!(f.events, again.airlift().unwrap().events);
+    assert_eq!(f.track, again.airlift().unwrap().track);
+}
+
+#[test]
+fn a_delayed_flight_waits_for_release_and_a_cancelled_one_never_appears() {
+    use rb_sim::airlift::Phase::*;
+    let (exercise, _) = care_exercise("drill-airlift");
+    let terrain = (exercise.sc.terrain)();
+    let (delayed, _) = exercise.with_seed(7).run(&terrain, false, false);
+    let f = delayed.airlift().unwrap();
+    assert_eq!(f.events[1..3], [(4.0, Delayed), (22.0, Dispatched)]);
+    assert_eq!(f.phase(), Some(Delivered));
+    let release = delayed.w.log.events.iter().find_map(|e| match e {
+        Event::CasualtyCarry { t, carrying: false, .. } => Some(*t),
+        _ => None,
+    }).unwrap();
+    assert!(release < f.events.iter().find(|e| e.1 == Landed).unwrap().0);
+
+    let (cancelled, _) = exercise.with_seed(2).run(&terrain, false, false);
+    let f = cancelled.airlift().unwrap();
+    assert_eq!(f.phase(), Some(Cancelled));
+    assert!(f.track.is_empty() && f.available_again_s.is_none());
+    assert!(cancelled.w.person(f.patient).pos.dist_le(exercise.sc.objective, 0.5));
+    assert!(!cancelled.w.arrivals.held(f.patient.0 as usize));
+    assert_eq!(cancelled.end_met.as_ref().unwrap().label, "Handover incomplete");
+}
+
+#[test]
+fn no_airlift_credit_for_a_missing_patient_or_short_horizon() {
+    use rb_sim::airlift::Phase::*;
+    let (mut exercise, mut sim) = care_exercise("drill-airlift");
+    sim.w.person_mut(PersonId(1)).pos = V2::new(40.0, 20.0);
+    assert_eq!(finish_transfer(&exercise, &mut sim), Outcome::TimeLimit);
+    assert_eq!(sim.airlift().unwrap().phase(), Some(Landed));
+    for (limit, phase) in [(10.0, Approach), (33.0, Loading), (45.0, Departing), (54.0, Outbound)] {
+        exercise.cfg.time_limit_s = limit;
+        let mut sim = exercise.sim(&(exercise.sc.terrain)(), false);
+        assert_eq!(finish_transfer(&exercise, &mut sim), Outcome::TimeLimit);
+        assert_eq!(sim.airlift().unwrap().phase(), Some(phase));
+        assert!(sim.airlift().unwrap().track.iter().all(|p| p.t <= limit));
+    }
+}

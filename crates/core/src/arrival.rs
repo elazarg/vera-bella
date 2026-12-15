@@ -82,7 +82,7 @@ pub struct Arrivals {
     pub orders: Vec<CuedOrder>,
     /// Events of the log read for the cues' log conditions so far.
     pub log_seen: usize,
-    /// Per person (index = PersonId): waiting off the field. Empty when nobody waits.
+    /// Per person (index = PersonId): off the field, awaiting arrival or already departed.
     pub held: Vec<bool>,
 }
 
@@ -96,6 +96,18 @@ impl Arrivals {
     pub fn pending(&self) -> bool {
         self.list.iter().any(|a| a.arrived_at.is_none()) || self.orders.iter().any(|o| o.given_at.is_none())
     }
+    /// A person can leave without a pending return. Keep the same roster ID
+    /// and the same off-field convention used by scheduled arrivals.
+    pub fn depart(w: &mut World, id: PersonId) {
+        if w.arrivals.held(id.0 as usize) { return }
+        w.arrivals.held.resize(w.persons.len(), false);
+        w.arrivals.held[id.0 as usize] = true;
+        let p = w.person_mut(id);
+        p.pos = p.pos + V2::new(HOLD_OFFSET_M, HOLD_OFFSET_M);
+        p.vel = V2::ZERO;
+        p.move_to = None;
+    }
+
     /// Hold `persons` and `platforms` off the field until cue `cue`: each is moved
     /// `HOLD_OFFSET_M` away from where it stands, which is where it will enter.
     pub fn hold(w: &mut World, label: &str, cue: usize, persons: &[PersonId], platforms: &[PlatformId]) {

@@ -1,7 +1,7 @@
 // Frame: per-frame instance building and drawing.
 import { BIO, LOOK, M, SCENE, Selection, TER, depthRange, showMarkers, speed, tNow } from './state.js';
 import { SIDES, TUNE } from './config.js';
-import { bsearch, clamp, gauss, h2, lerp, mix3 } from './math.js';
+import { bsearch, clamp, gauss, h2, lerp, mix3, smooth } from './math.js';
 import { NERVE_DOT, footDepth } from './decode.js';
 import { PS, cloudAt, groundMoving, lastBefore, personAt, sampleAt } from './query.js';
 import { VP, cam, camF, camR, camU, project, sunDir, sunOff, updateCamera } from './camera.js';
@@ -16,6 +16,8 @@ import { lightFrame, rainFrame } from './weather.js';
 import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 import { beliefView } from './beliefs.js';
 import { careAt, carePoses, stagedLitters, stepBack, teamPoses } from './care.js';
+import { flightAt } from './airlift.js';
+import { buildAmbulance, drawAmbulance } from './air-ambulance.js';
 import { beginLitters, drawLitters, pushLitter, uploadLitters } from './litter.js';
 
 const FX_SORT = [];
@@ -59,6 +61,8 @@ function buildFrame() {
   beginLitters();
   const hasVeh = M.platforms && M.platforms.length > 0;
   const bv = beliefView(); // "as he believes" (js/beliefs.js): others where the selected man believes them, or not at all
+  const flight = !bv && M.airlift ? flightAt(M.airlift, t) : null;
+  buildAmbulance(flight, M.airlift, t, groundZ, dec, A.shadow, SHM.on);
   const care = !bv && M.care?.length ? careAt(M.care, t) : null;
   const transfer = care ? new Map() : null;
   const passengers = care ? new Map() : null;
@@ -74,12 +78,24 @@ function buildFrame() {
     };
     const paired = new Set();
     for (const [patient, rows] of stagedLitters(M, t, care)) {
+      if (flight?.onboard && M.airlift.patient === patient) continue;
       for (const r of rows) paired.add(r.carrier);
       const bodies = rows.map(r => personAt(M, r.carrier, s0, s1, fr, { ...PS }));
       if (!bodies.some(visible)) continue;
       const team = teamPoses(M, rows, bodies, t, k, floor);
       for (const [i, r] of rows.entries()) transfer.set(r.carrier, team.bearers[i]);
       passengers.set(patient, team.patient);
+      if (flight?.load && M.airlift.patient === patient && team.litter) {
+        // The practice platform lifts the level litter before translating
+        // into the cabin. Both handles have already been released.
+        const u = flight.load, slide = smooth(0.32, 1, u);
+        const [x,y] = M.airlift.pad;
+        for (const part of [team.patient, team.litter]) {
+          part.x = lerp(part.x, x, slide);
+          part.y = lerp(part.y, y, slide);
+          part.z = lerp(part.z, groundZ(x,y) + 0.94, smooth(0, 0.32, u));
+        }
+      }
       if (team.litter) pushLitter(team.litter);
     }
     for (const [i, r] of care.carriers) {
@@ -94,7 +110,7 @@ function buildFrame() {
   }
   for (let i = 0; i < M.np; i++) {
     const P = M.persons[i]; personAt(M, i, s0, s1, fr, st);
-    if (st.x !== st.x) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } // not on the field yet (waiting to arrive)
+    if ((M.airlift?.patient === i && t >= M.airlift.boarded) || st.x !== st.x) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } // not on the field yet (waiting to arrive)
     if (care?.released.size) step(i, st);
     const attached = care?.attached.get(i);
     if (attached || passengers?.has(i)) {
@@ -375,7 +391,7 @@ function render() {
   uploadLitters();
   // sun shadow map: vehicles and men near the camera
   renderShadow(LM => {
-    let q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true); drawHorseMesh(q, true); drawLitters(q, true);
+    let q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true); drawHorseMesh(q, true); drawLitters(q, true); drawAmbulance(q, true);
     if (FIG.n <= TUNE.figShadowMax) { q = PR.figDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawFigures(q); }
   });
   gl.viewport(0, 0, glc.width, glc.height);
@@ -426,7 +442,7 @@ function render() {
   // walls
   wallProg();
   gl.bindVertexArray(S.walls.vao); gl.drawArrays(gl.TRIANGLES, 0, S.walls.count);
-  litProg(PR.mesh); drawVehicleMesh(PR.mesh); drawHorseMesh(PR.mesh, false, BIO.dust.map(q => q / 255)); // vehicles: lit, shadowed meshes (models.js); horses (horses.js)
+  litProg(PR.mesh); drawAmbulance(PR.mesh); drawVehicleMesh(PR.mesh); drawHorseMesh(PR.mesh, false, BIO.dust.map(q => q / 255)); // vehicles: lit, shadowed meshes (models.js); horses (horses.js)
   drawLitters(PR.mesh);
   litProg(PR.fig); drawFigures(PR.fig); // men close up: 3D figures (figures.js)
   // ground decals: scorch, shadows, markers

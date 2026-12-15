@@ -86,6 +86,19 @@ pub struct CasualtyTransfer {
     pub litter_kg: f64,
     pub patient: Billet,
     pub pickup_at_s: f64,
+    pub airlift: Option<AirliftDef>,
+}
+
+/// One fictional transport flight in a practice litter transfer. Times in seconds.
+#[derive(Clone, Copy, Debug)]
+pub struct AirliftDef {
+    pub request_s: f64,
+    pub travel_s: f64,
+    pub load_s: f64,
+    pub delay_s: f64,
+    pub delay_probability: f64,
+    pub cancel_probability: f64,
+    pub turnaround_s: f64,
 }
 
 /// A vehicle of a scenario (`[[platform]]`, docs/14-platforms.md): its type (a `[[platform]]`
@@ -1857,7 +1870,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     let casualty_transfer = if t.get("casualty_transfer").is_some() {
         let key = "casualty_transfer";
         let transfer = read::table(t, key, ctx)?;
-        read::only(transfer, &["bearer", "assistant", "patient", "litter_kg", "pickup_at_s"], key)?;
+        read::only(transfer, &["bearer", "assistant", "patient", "litter_kg", "pickup_at_s", "airlift"], key)?;
         let role = |field| crate::org::role(read::string(transfer, field, key)?, &format!("{key}.{field}"));
         let bearer = role("bearer")?;
         let patient = role("patient")?;
@@ -1890,7 +1903,32 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         if !pickup_at_s.is_finite() || pickup_at_s < 0.0 {
             return err("casualty_transfer.pickup_at_s: expected a nonnegative time in seconds");
         }
-        Some(CasualtyTransfer { bearer, assistant, litter_kg, patient, pickup_at_s })
+        let airlift = if transfer.get("airlift").is_some() {
+            let ctx = "casualty_transfer.airlift";
+            if litter_kg == 0.0 {
+                return err("casualty_transfer.airlift: requires two bearers and a litter");
+            }
+            let a = read::table(transfer, "airlift", key)?;
+            read::only(a, &["request_s", "travel_s", "load_s", "delay_s", "delay_probability", "cancel_probability", "turnaround_s"], ctx)?;
+            let nonnegative = |name: &str| -> Result<f64> {
+                let v = read::num(a, name, ctx)?;
+                if v.is_finite() && v >= 0.0 { Ok(v) } else { err(format!("{ctx}.{name}: expected a finite nonnegative number")) }
+            };
+            let flight = AirliftDef {
+                request_s: nonnegative("request_s")?, travel_s: nonnegative("travel_s")?,
+                load_s: nonnegative("load_s")?, delay_s: nonnegative("delay_s")?,
+                delay_probability: nonnegative("delay_probability")?, cancel_probability: nonnegative("cancel_probability")?,
+                turnaround_s: nonnegative("turnaround_s")?,
+            };
+            if flight.travel_s == 0.0 || flight.load_s == 0.0 || flight.delay_s == 0.0 {
+                return err("casualty_transfer.airlift: travel_s, load_s and delay_s must be positive");
+            }
+            if flight.delay_probability + flight.cancel_probability > 1.0 {
+                return err("casualty_transfer.airlift: delay and cancellation probabilities must sum to at most one");
+            }
+            Some(flight)
+        } else { None };
+        Some(CasualtyTransfer { bearer, assistant, litter_kg, patient, pickup_at_s, airlift })
     } else { None };
     Ok(ScenarioDef {
         path, name, order, ready, initial_positions, title,
@@ -1913,6 +1951,23 @@ pub fn all(pack: &'static Pack) -> Vec<Result<ScenarioDef>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn practice_airlift_input_is_checked() {
+        let pack = crate::builtin("1944").unwrap();
+        let src = include_str!("../../../data/eras/1944/scenarios/drill-airlift.toml");
+        for (old, new) in [
+            ("load_s = 6", "load_s = 0"),
+            ("delay_probability = 0.35", "delay_probability = 0.9"),
+            ("travel_s = 5", "travel_s = -1"),
+            ("litter_kg = 6.8", "litter_kg = 0"),
+            ("load_s = 6", "load_s = 6\nloads = 3"),
+        ] {
+            let table = Box::leak(Box::new(crate::toml::parse(&src.replace(old, new)).unwrap()));
+            let e = parse(pack, "scenarios/test.toml", table).unwrap_err().0;
+            assert!(e.contains("airlift"), "{e}");
+        }
+    }
 
     #[test]
     fn zigzag_and_trench_y() {

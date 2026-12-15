@@ -9,6 +9,7 @@
 //   - reports handed over (js/messages.js, the feed's `report` lines).
 // Replays without `moments` get the firsts from their event log (events2: hits, men down,
 // surrenders, vehicles knocked out).
+import { phaseNames } from './airlift.js';
 import { M, Selection, set } from './state.js';
 import { PS, personAt, sampleAt } from './query.js';
 import { cam } from './camera.js';
@@ -52,6 +53,12 @@ function decodeMoments(model, d) {
     L.push({ t: r.t, kind: 'unit', unit, side: model.units?.[unit]?.side ?? 0, who: -1, veh: -1, x: null, y: null, text: `${unitName(unit)} ${STATE_TEXT[r.state] || r.state}` });
   }
   for (const e of model.events) if (e.kind === 'report') L.push({ t: e.t, kind: 'report', who: e.a, veh: -1, x: null, y: null, text: e.text });
+  if (model.airlift) {
+    const [x,y] = model.airlift.pad;
+    for (const [t,phase] of model.airlift.events) {
+      if (phase !== 'Requested') L.push({ t, x, y, who: -1, veh: -1, kind: 'care', text: phaseNames.get(phase) });
+    }
+  }
   for (const carry of model.care || []) {
     const who = carry.carrier;
     L.push({ t: carry.pickup_s, who, veh: -1, kind: 'care', text: 'Patient lifted' });
