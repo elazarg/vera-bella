@@ -13,13 +13,13 @@ pub(super) const RELAY: f64 = 920.;
 pub(super) const REAR: f64 = 1600.;
 pub(super) const PARK: f64 = 610.;
 pub(super) const TRANSFER_Y: f64 = 585.;
-pub(super) const LOAN_X: f64 = 700.;
+pub(super) const LOAN_X: f64 = 765.;
 
 pub(super) fn station(office: usize) -> V2 {
     match office {
-        0..=2 => V2::new(650. + 140. * office as f64, 565.),
-        CLEAR => V2::new(790., REAR + 20.),
-        _ => V2::new(360., 410.),
+        0..=2 => V2::new(740. + 50. * office as f64, 565.),
+        CLEAR => V2::new(760., REAR + 20.),
+        _ => V2::new(676., 490.),
     }
 }
 
@@ -133,16 +133,20 @@ pub(super) fn install(r: &mut Run, relay: bool) -> Vec<Place> {
             .count() as f64;
         let base = station(c.home);
         let start = match c.role {
-            Role::Aid => V2::new(base.x - 25. + 10. * n, 425.),
-            Role::Bearer => V2::new(base.x - 36. + 8. * n, 550.),
-            Role::Ambulance => V2::new(base.x - 36. + 8. * n, PARK),
-            Role::Truck => V2::new(380. + 9. * n, 320. + 9. * n),
-            Role::Shuttle => V2::new(510. + 9. * n, RELAY),
+            Role::Aid => V2::new(base.x - 20. + 8. * n, 425.),
+            Role::Bearer => V2::new(base.x - 18. + 4. * n, 550.),
+            Role::Ambulance => V2::new(base.x - 20. + 4.5 * n, PARK),
+            Role::Truck => V2::new(676. + 8. * n, 510. + 8. * n),
+            // The attached platoon remains parked during direct service.
+            // Its ten bays must leave the through lanes open in either exercise.
+            Role::Shuttle => {
+                let bays = [744., 750., 756., 771., 794., 799., 804., 809., 814., 844.];
+                V2::new(bays[n as usize], RELAY + 15.)
+            }
             Role::Watch => base + V2::new(0., 3. * n),
             Role::Runner => base + V2::new(8., 3. * n),
-            Role::Clear | Role::Intake => {
-                base + V2::new(-48. + 12. * (n % 9.), 9. + 4. * (n / 9.).floor())
-            }
+            Role::Intake => base + V2::new(-15. + 6. * n, 9.),
+            Role::Clear => base + V2::new(-48. + 12. * (n % 9.), 9. + 4. * (n / 9.).floor()),
         };
         let vehicle = match c.role {
             Role::Ambulance | Role::Shuttle => Some(park(w, c, start, ambulance)),

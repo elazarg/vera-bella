@@ -2,6 +2,8 @@
 //! radio, receipt book, dispatch policy, loan agreement and stock accounting.
 mod layout;
 mod motion;
+#[cfg(test)]
+mod tests;
 use super::{arrivals, setup, Role, Run, Shift, Variant, BORROWER, CLEAR, CLOSE, HQ, RELIEF, STEP};
 pub use layout::Place;
 use layout::{station, FORWARD, LOAN_X, PARK, REAR, RELAY, TRANSFER_Y};
@@ -198,11 +200,45 @@ impl Field {
             let aid = self.party[id].take().unwrap();
             let duty = r.crews[aid].active.unwrap();
             assert_eq!(r.duties[duty].cases, [id]);
+            // Both parties must still be at the shared pickup. No
+            // outstanding assignment can follow a departed field party.
+            let party = &r.crews[aid];
+            assert!(crew.members.iter().all(|&i| party.members.iter().any(|&j| r
+                .world
+                .person(i)
+                .pos
+                .dist(r.world.person(j).pos)
+                <= 6.)));
             self.shift.run.duties[duty].turn = Some(t);
             self.motion.send(&self.shift.run, aid, t, self.base(aid));
         }
         self.shift.run.duties[k].turn = Some(t);
         self.motion.send(&self.shift.run, c, t, self.base(c));
+    }
+
+    // Check actual custody against the duty book at each recorded minute.
+    fn verify(&self) {
+        let r = &self.shift.run;
+        let w = &r.world;
+        for &c in &self.shift.watch {
+            let team = &r.crews[c];
+            let officer = team.members[0];
+            assert_eq!(w.unit_leader(w.person(officer).unit), Some(officer));
+            assert!(w.person(team.members[1]).kit.radio.is_some());
+        }
+        assert_eq!(
+            w.persons.iter().filter(|p| p.kit.radio.is_some()).count(),
+            self.shift.watch.len()
+        );
+        for (crew, place) in r.crews.iter().zip(&self.motion.places) {
+            if let Some(id) = place.vehicle {
+                for (k, &p) in crew.members.iter().enumerate() {
+                    let a = w.aboard[p.0 as usize].unwrap();
+                    assert_eq!((a.platform, a.slot as usize), (id, k));
+                    assert_eq!(w.platforms[id.0 as usize].crew[k], Some(p));
+                }
+            }
+        }
     }
 
     fn advance(&mut self) {
@@ -219,6 +255,10 @@ impl Field {
 }
 
 pub fn run(seed: u64, exercise: Exercise, detail: Detail) -> Record {
+    simulate(seed, exercise, detail, CLOSE)
+}
+
+fn simulate(seed: u64, exercise: Exercise, detail: Detail, until: u32) -> Record {
     let variant = if exercise == Exercise::Loan {
         Variant::HalfLoan
     } else {
@@ -242,7 +282,7 @@ pub fn run(seed: u64, exercise: Exercise, detail: Detail) -> Record {
     };
     let mut jobs = arrivals(seed);
     let mut watches = vec![];
-    for t in (0..=CLOSE).step_by(STEP as usize) {
+    for t in (0..=until).step_by(STEP as usize) {
         f.shift.at = t;
         if t > 0 {
             f.advance()
@@ -268,6 +308,7 @@ pub fn run(seed: u64, exercise: Exercise, detail: Detail) -> Record {
             f.depart(first);
         }
         if t % 60 == 0 {
+            f.verify();
             f.shift.record()
         }
     }
