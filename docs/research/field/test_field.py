@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import unittest
 
-from audit import audit, manifest, travel
+from audit import audit, check_requests, manifest, travel
 
 
 class Stops(unittest.TestCase):
@@ -40,11 +40,56 @@ class Stops(unittest.TestCase):
         self.assertRaises(AssertionError, manifest, case, assignments, True)
 
 
+class Requests(unittest.TestCase):
+    def setUp(self):
+        reports = [dict(company=i % 4, at=i * 60, arrived=i * 60 + 10, accepted=True,
+                        awaitingRide=4, promised=i % 4 == 2) for i in range(9)]
+        # The first confirming report is lost. HQ repeats the request once.
+        reports[2].update(accepted=False, arrived=None)
+        requests = [dict(paper=i, sent=i * 60 + 10, arrived=i * 60 + 20) for i in (0, 4)]
+        self.p = dict(reports=reports, field=dict(case="loan"),
+                      loan={"from": 2, "to": 0, "travel": 480, "requests": requests, "accepted": 20})
+        check_requests(self.p)
+
+    def test_duplicate_or_missing_retry(self):
+        requests = self.p["loan"]["requests"]
+        requests.append(requests[0].copy())
+        self.assertRaises(AssertionError, check_requests, self.p)
+        del requests[1:]
+        self.assertRaises(AssertionError, check_requests, self.p)
+
+    def test_delivered_confirmation_suppresses_retry(self):
+        self.p["reports"][2].update(accepted=True, arrived=130)
+        self.assertRaises(AssertionError, check_requests, self.p)
+        self.p["loan"]["requests"].pop()
+        check_requests(self.p)
+
+    def test_lost_request_cannot_produce_a_promise(self):
+        self.p["loan"]["requests"][0]["arrived"] = None
+        self.p["loan"]["accepted"] = 260
+        self.assertRaises(AssertionError, check_requests, self.p)
+        self.p["reports"][2]["promised"] = False
+        check_requests(self.p)
+
+
 @unittest.skipUnless(os.getenv("FIELD_RUNS"), "set FIELD_RUNS to the compact run directory")
 class Ledger(unittest.TestCase):
     def setUp(self):
         self.p = json.loads((Path(os.environ["FIELD_RUNS"]) / "relay-1-entity.json").read_bytes())
         audit(self.p, "compact")
+
+    def test_contradictory_loan_histories(self):
+        path = Path(os.environ["FIELD_RUNS"]) / "loan-1-timetable.json"
+        p = json.loads(path.read_bytes())
+        audit(p, "compact")
+        req = p["loan"]["requests"]
+        slip = max((r for r in p["reports"] if r["company"] == 2 and r["accepted"]
+                    and r["arrived"] < req[0]["sent"]), key=lambda r: r["at"])
+        slip["promised"] = True
+        self.assertRaises(AssertionError, audit, p, "compact")
+        slip["promised"] = False
+        req.append(req[0].copy())
+        self.assertRaises(AssertionError, audit, p, "compact")
 
     def test_wrong_signature(self):
         self.p["reports"][60]["author"] = self.p["reports"][56]["author"]

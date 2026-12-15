@@ -6,6 +6,12 @@ The strongest result concerns the handover. In two runs the incoming officer see
 
 This is a two-hour unarmed exercise with synthetic demand. Its evidence covers the organization and concurrent services below. General combat, historical rates of loss and patient outcomes remain outside the demonstration.
 
+The [ledger audit](audit.py) now reconstructs the lender’s commitment and the
+later confirmation available to the desk. It rejects a premature promise or a
+duplicated request, while accepting a retry before confirmation arrives. Rechecking
+the saved ledgers reproduced the compact and wide result tables and both origin
+tables byte for byte.
+
 ## Minute 60
 
 Open the offline replay on **Direct service**, **Individual**, **Relief**. Use the same minute in **Transfer station**. Both runs use seed 1. All times below are elapsed.

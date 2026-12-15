@@ -95,6 +95,45 @@ def travel(d, legs, role, pos, base, dest, detail):
     return pos
 
 
+def check_requests(p):
+    """Reconstruct requests from the chronological slips, including lost replies.
+
+    In these radio-only runs the report cadence (60 s) exceeds both
+    transmission steps together. A request is resolved before the next slip.
+    The lender knows on acceptance, HQ knows on receipt of a later slip.
+    """
+    loan = p.get("loan")
+    assert (loan is not None) == (p["field"]["case"] == "loan")
+    if loan is not None:
+        assert (loan["from"], loan["to"], loan["travel"]) == (2, 0, 480)
+    accepted, confirmed = None, False
+    expected = []
+    for i, r in enumerate(p["reports"]):
+        lender = r["company"] == 2
+        promise = lender and accepted is not None and accepted <= r["at"]
+        assert r["promised"] is promise, ("promise", i)
+        if loan is None or not r["accepted"]:
+            continue
+        if lender:
+            confirmed = promise
+        sent = r["arrived"]
+        if (r["company"] != 0 or r["awaitingRide"] < 4 or confirmed
+                or sent + 10 + 480 >= RELIEF):
+            continue
+        # Delivery is observed separately. Its possibility, identity and
+        # timing are constrained even when the first request went unheard.
+        n = len(expected)
+        assert n < len(loan["requests"]), ("missing request", i)
+        arrived = loan["requests"][n]["arrived"]
+        assert arrived in (None, sent + 10)
+        expected.append(dict(paper=i, sent=sent, arrived=arrived))
+        if accepted is None:
+            accepted = arrived
+    if loan is not None:
+        assert loan["requests"] == expected, "request history"
+        assert loan["accepted"] == accepted, "first acceptance"
+
+
 def assignments(p, layout):
     f, crews = p["field"], p["crews"]
     relay = f["case"] in ("relay", "no-dispatch")
@@ -161,12 +200,6 @@ def assignments(p, layout):
     assert not legs and len(shifts) == 10
     if f["case"] == "loan":
         loan = p["loan"]
-        for req in loan["requests"]:
-            paper = p["reports"][req["paper"]]
-            assert paper["accepted"] and paper["company"] == 0 and paper["awaitingRide"] >= 4
-            assert req["sent"] == paper["arrived"]
-            assert req["arrived"] in (None, req["sent"] + 10)
-        assert loan["accepted"] == min(req["arrived"] for req in loan["requests"] if req["arrived"])
         out, back = transfers
         assert loan["accepted"] == out["start"] and out["end"] < RELIEF <= back["start"]
         assert [out["office"], out["transferTo"], back["office"], back["transferTo"]] == [2, 0, 0, 2]
@@ -308,6 +341,7 @@ def audit(p, layout):
     if not __debug__:
         raise RuntimeError("Assertions are required. Remove -O or PYTHONOPTIMIZE.")
     roster(p)
+    check_requests(p)
     work = assignments(p, layout)
     for case, w in zip(p["cases"], work):
         manifest(case, w, p["field"]["case"] in ("relay", "no-dispatch"))
