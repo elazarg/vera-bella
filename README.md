@@ -10,6 +10,23 @@ and reports, and compare many runs. The kernel has a controller hook for a human
 player client is planned. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
+## Watch the air ambulance
+
+Two bearers carry a practice patient to a landing pad. Sometimes the helicopter waits
+for them. Sometimes they wait for it. One of the three recorded requests is cancelled.
+
+Run `python3 -m http.server -d render 8000` and open
+[The air ambulance](http://localhost:8000/?gallery=examples/airlift/index.json).
+Press **Play** from the approach or jump to **Load**. The arrows beside the seed
+switch between runs. Both the airfield and the receiving hospital are off the map.
+
+The [exercise notes](docs/63-air-ambulance.md) explain the clocks, outcomes and
+assumptions. To take the three recordings and WebGL viewer offline, run
+
+```sh
+python3 tools/viewer-offline --manifest render/examples/airlift/index.json flight-1.json flight-2.json flight-7.json --out /tmp/air-ambulance.html
+```
+
 ## Play The Pigeon Post
 
 You are the dispatch clerk outside Paris in 1870–71. You have four mornings, 61 pigeons

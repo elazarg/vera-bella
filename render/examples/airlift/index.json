@@ -1,0 +1,298 @@
+{
+  "format": "rb-gallery",
+  "version": 1,
+  "hz": 2,
+  "thin_s": 2,
+  "entries": [
+    {
+      "scenario": "drill-airlift",
+      "section": "drill",
+      "group": "Casualty care",
+      "kind": "training drill",
+      "status": "wip",
+      "variant": "",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "The air ambulance",
+      "subtitle": "Training field \u00b7 two bearers and one helicopter",
+      "description": "Who waits for whom? Use the run arrows to compare three flights.",
+      "file": "flight-1.json",
+      "bytes": 7829,
+      "duration_s": 60.0,
+      "outcome": "AttackerTookObjective",
+      "build": "00082c26d430",
+      "pack": {
+        "id": "1944",
+        "hash": "061543c0bc6a16ce"
+      },
+      "opening": {
+        "label": "Approach",
+        "time_s": 16.5,
+        "x": 24.9,
+        "y": 40.6,
+        "zoom": 39,
+        "rot": 0.72,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Wait",
+            "time_s": 25,
+            "x": 27,
+            "y": 42,
+            "zoom": 43,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 35.0,
+            "x": 30,
+            "y": 44,
+            "zoom": 68,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Liftoff",
+            "time_s": 44.5,
+            "x": 25,
+            "y": 45,
+            "zoom": 40,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 57.0,
+            "x": 29,
+            "y": 44,
+            "zoom": 35,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-airlift",
+      "section": "drill",
+      "group": "Casualty care",
+      "kind": "training drill",
+      "status": "wip",
+      "variant": "",
+      "seed": 2,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "The air ambulance",
+      "subtitle": "Training field \u00b7 two bearers and one helicopter",
+      "description": "Who waits for whom? Use the run arrows to compare three flights.",
+      "file": "flight-2.json",
+      "bytes": 6420,
+      "duration_s": 80.0,
+      "outcome": "TimeLimit",
+      "build": "00082c26d430",
+      "pack": {
+        "id": "1944",
+        "hash": "061543c0bc6a16ce"
+      },
+      "opening": {
+        "label": "Cancelled",
+        "time_s": 4,
+        "x": 32,
+        "y": 21,
+        "zoom": 50,
+        "rot": 0.72,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Carry",
+            "time_s": 15,
+            "x": 32,
+            "y": 32,
+            "zoom": 48,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Set down",
+            "time_s": 28.0,
+            "x": 30,
+            "y": 44,
+            "zoom": 49,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Still here",
+            "time_s": 79,
+            "x": 30,
+            "y": 44,
+            "zoom": 42,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-airlift",
+      "section": "drill",
+      "group": "Casualty care",
+      "kind": "training drill",
+      "status": "wip",
+      "variant": "",
+      "seed": 7,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "The air ambulance",
+      "subtitle": "Training field \u00b7 two bearers and one helicopter",
+      "description": "Who waits for whom? Use the run arrows to compare three flights.",
+      "file": "flight-7.json",
+      "bytes": 7927,
+      "duration_s": 68.0,
+      "outcome": "AttackerTookObjective",
+      "build": "00082c26d430",
+      "pack": {
+        "id": "1944",
+        "hash": "061543c0bc6a16ce"
+      },
+      "opening": {
+        "label": "Approach",
+        "time_s": 34.5,
+        "x": 24.9,
+        "y": 40.6,
+        "zoom": 39,
+        "rot": 0.72,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Wait",
+            "time_s": 30,
+            "x": 27,
+            "y": 42,
+            "zoom": 43,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 43.5,
+            "x": 30,
+            "y": 44,
+            "zoom": 68,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Liftoff",
+            "time_s": 53.0,
+            "x": 25,
+            "y": 45,
+            "zoom": 40,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 65.5,
+            "x": 29,
+            "y": 44,
+            "zoom": 35,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    }
+  ],
+  "featured": "flight-1.json",
+  "total_bytes": 22176,
+  "build": "00082c26d430",
+  "pack": {
+    "id": "1944",
+    "hash": "061543c0bc6a16ce"
+  },
+  "packs": [
+    {
+      "id": "1944",
+      "hash": "061543c0bc6a16ce"
+    }
+  ]
+}

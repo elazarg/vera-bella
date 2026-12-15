@@ -758,6 +758,23 @@ engineers' log, not a `WallDamaged`). Errors: no `at`; `within_m` not over 0. Te
   hears nothing; a cue on a code given by anyone of a side is small: a `signal = "FallBack"` cue
   read from the event log); a unit leaving the field (below, §7).
 
+### 2.8 Practice air ambulance
+
+The [airlift drill](../data/eras/1944/scenarios/drill-airlift.toml) adds an optional
+`[casualty_transfer.airlift]` table to a two-bearer litter exercise. Copy that file
+to preserve the level field, straight northbound course and handle spacing. The
+objective marks the litter handover. The helicopter pad is 3.6 m west of that
+point. Leave room for the 6.5 m radius pad and the local track. The parser checks
+the timings and assignments. The author is responsible for terrain and clearance.
+
+All seven keys are required. `request_s` is absolute scenario time. `travel_s`
+applies to each off-site leg. `load_s` is the uninterrupted loading interval.
+`delay_s` postpones dispatch. `turnaround_s` starts at hospital receipt. Times
+are finite nonnegative seconds, with positive travel, loading and delay durations.
+`cancel_probability` and `delay_probability` are mutually exclusive shares of
+requests and must sum to at most one. See the [exercise notes](63-air-ambulance.md)
+for the remaining authored timings and the effect on the end rule.
+
 ## 3. Formulas
 
 `height` and each vegetation `where` are formulas in `x` and `y`, evaluated at every grid

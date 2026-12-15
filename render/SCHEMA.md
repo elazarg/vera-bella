@@ -50,6 +50,7 @@ counter-clockwise.
 | `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession). Additive: `formation: "skirmish"` on a unit extended as a skirmish screen (a light company in open order ahead of its battalion, docs/07 §11.8; its men stand apart in pairs, out of the ranks); absent for every other unit. Additive (V5): `army`, the pack's army id the unit fights in (its side's army, or an allied army: rb-core `Unit::army`), the key of `meta.look.army` |
 | `moments` | 3 | additive (V5): what happened, from the run's record: see [Moments](#moments-v5) |
 | `care` | 3 | additive: casualty carry associations with pickup and release times, see [Casualty carry](#casualty-carry) |
+| `airlift` | 3 | Optional [patient transport](#air-ambulance) log and local flight track |
 | `persons[i]` | 1+2 | `{name, side, unit, billet}`. v2 adds `weapon` (catalogue name), `wclass` (`Rifle Carbine Smg Lmg Gpmg Pistol Grenade None`) and `leader` (billet is a leader billet) |
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
 | `frames2` | 2 | change-only samples at `meta.hz`, plus exact-time effects (see below) |
@@ -500,6 +501,30 @@ An interval may also carry `litter: true`. When two active carriers of the same 
 
 A centred litter with two simultaneous grips and releases and a recorded 2.2 m span supports a rigid translation in the viewer. The patient and both bearers share one axis. When exactly this pair is recorded and the three positions remain aligned, the viewer also draws the resting bed on the ground before pickup and after setdown. This extra display time does not extend the recorded attachment intervals. Staggered joins, manual handoffs and older off-centre records use the original poses. See the [practice transfer](../docs/research/support.md).
 
+
+## Air ambulance
+
+The optional `airlift` object describes one transport in the
+[practice exercise](../docs/63-air-ambulance.md). Times are absolute seconds
+from scenario start except for the duration `load_s`. Positions are metres.
+
+* `patient` indexes `persons`. `pad` is the ground centre `[x,y]`.
+* `events` holds ordered `[t,phase]` pairs. When timestamps match, the last
+  entry at that time controls the view. A run can stop in any phase.
+* `track` contains local `[t,y,altitude,pitch]` keys with increasing times.
+  The helicopter faces north at the pad's x coordinate. Altitude is relative
+  to the level ground and pitch is in radians. Interpolate the keys during
+  local flight, including the final key at the outbound boundary. A cancelled
+  run has an empty track.
+* `available_again_s` is a projected time supplied only after hospital receipt.
+
+The service records `Requested`, then `Cancelled`, `Delayed` or `Dispatched`.
+A delayed flight can proceed to dispatch. The normal continuation is
+`Approach`, `Landed`, `Loading`, `Boarded`, `Departing`, `Outbound` and
+`Delivered`. An interrupted load returns to `Landed`. The ground track ends
+at boarding. From that timestamp hide both patient and bed. A decoder that
+ignores this extension may keep showing the last ground position. The two
+`care` intervals still end at the bearers' release.
 
 ## Moments (V5)
 
