@@ -15,6 +15,7 @@ const COMMANDS: &[&Command] = &[
     &cmd::chronology::CMD,
     &cmd::lodcheck::CMD,
     &cmd::scale::CMD,
+    &cmd::battalion::CMD,
     &cmd::aid_station::CMD,
     &cmd::embark::CMD,
     &cmd::grounds::CMD,

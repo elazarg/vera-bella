@@ -1,0 +1,409 @@
+//! Two hours at a divisional medical battalion. See docs/research/battalion.
+//! An unarmed service exercise on a coarse clock with World people and units,
+//! physiological work, and ordinary FieldComms. Each staff member has exactly
+//! one crew. Each crew owns at most one assignment at any point in time.
+mod desk;
+mod links;
+mod roster;
+#[cfg(test)]
+mod tests;
+
+use crate::{
+    pack, physique,
+    scenario::{empty_world, Builder},
+};
+pub use desk::{Link, Reading, Report};
+use rb_comms::FieldComms;
+use rb_core::{person::Pace, terrain::Terrain, PersonId, Rng, World, V2};
+use roster::site;
+use std::collections::VecDeque;
+
+pub const CLOSE: u32 = 7200;
+pub const RELIEF: u32 = CLOSE / 2;
+pub const STEP: u32 = 10;
+pub const LOAD: u32 = 16;
+pub const INITIAL: [u32; 5] = [24, 24, 24, 48, 640];
+const COMPANIES: usize = 4;
+const CLEAR: usize = 3;
+const HQ: usize = 4;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Variant {
+    Normal,
+    Messengers,
+    NoDispatch,
+    HalfFleet,
+}
+impl Variant {
+    pub const ALL: [Self; 4] = [
+        Self::Normal,
+        Self::Messengers,
+        Self::NoDispatch,
+        Self::HalfFleet,
+    ];
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Normal => "normal",
+            Self::Messengers => "messengers",
+            Self::NoDispatch => "no-dispatch",
+            Self::HalfFleet => "half-fleet",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    Watch,
+    Truck,
+    Runner,
+    Bearer,
+    Intake,
+    Ambulance,
+    Clear,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Crew {
+    pub home: usize,
+    pub role: Role,
+    pub members: Vec<PersonId>,
+    active: Option<usize>,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Duty {
+    pub crew: usize,
+    pub start: u32,
+    /// Arrival at destination. Crew is committed until end, including return.
+    pub turn: u32,
+    pub end: u32,
+    pub to: V2,
+    pub cases: Vec<usize>,
+    /// The slip being carried, or the report authorizing the shipment.
+    pub paper: Option<usize>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Case {
+    pub company: usize,
+    /// Open, assigned, station door, processing, ready, aboard, received,
+    /// clearing, complete. The last stamp determines the one current state.
+    pub times: Vec<u32>,
+}
+
+/// Observer history. 'papers' is a pointer into the desk's actual journal.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Frame {
+    pub at: u32,
+    pub stock: [u32; 5],
+    pub in_transit: u32,
+    pub stages: [usize; 9],
+    pub papers: [Option<usize>; 4],
+    pub on_duty: usize,
+    pub officer: PersonId,
+}
+
+pub struct Run {
+    pub world: World,
+    pub variant: Variant,
+    pub crews: Vec<Crew>,
+    pub duties: Vec<Duty>,
+    pub reports: Vec<Report>,
+    pub cases: Vec<Case>,
+    pub frames: Vec<Frame>,
+}
+
+struct Shift {
+    run: Run,
+    at: u32,
+    stock: [u32; 5],
+    received: [u32; 4],
+    pickup: [VecDeque<usize>; 3],
+    service: [VecDeque<usize>; 4],
+    rides: [VecDeque<usize>; 3],
+    watch: [usize; 5],
+    desk: desk::Desk,
+    comms: FieldComms,
+    sequences: Vec<u64>,
+}
+
+/// Independent training workload, common to every variant. The busiest
+/// origin rotates. No information about future arrivals goes to the desk.
+fn arrivals(seed: u64) -> VecDeque<(u32, usize)> {
+    let mut rng = Rng::stream(seed, &[0x424e_01]);
+    let mut q = VecDeque::new();
+    for minute in 0..105 {
+        let focus = minute / 35;
+        for i in 0..3 {
+            let n = usize::from(i == focus) * 2 + rng.below(3);
+            for _ in 0..n {
+                q.push_back((minute as u32 * 60, i));
+            }
+        }
+    }
+    q
+}
+
+pub fn run(seed: u64, variant: Variant) -> Run {
+    let mut w = empty_world(seed, Terrain::flat(2000., 2000., 25.), pack::catalogue());
+    w.dt = STEP as f64;
+    let crews = roster::build(&mut Builder::new(&mut w));
+    let mut shift = Shift {
+        sequences: vec![0; w.persons.len()],
+        run: Run {
+            world: w,
+            variant,
+            crews,
+            duties: vec![],
+            reports: vec![],
+            cases: vec![],
+            frames: vec![],
+        },
+        at: 0,
+        stock: INITIAL,
+        received: [0; 4],
+        pickup: Default::default(),
+        service: Default::default(),
+        rides: Default::default(),
+        watch: [0; 5],
+        desk: Default::default(),
+        comms: Default::default(),
+    };
+    let mut jobs = arrivals(seed);
+    for t in (0..=CLOSE).step_by(STEP as usize) {
+        shift.at = t;
+        shift.run.world.t = t as f64;
+        shift.run.world.tick = (t / STEP) as u64;
+        if t > 0 {
+            shift.advance();
+            shift.receive();
+        }
+        if t == 0 || t == RELIEF {
+            shift.take_watch();
+        }
+        while jobs.front().is_some_and(|&(time, _)| time == t) {
+            let (_, company) = jobs.pop_front().unwrap();
+            shift.pickup[company].push_back(shift.run.cases.len());
+            shift.run.cases.push(Case {
+                company,
+                times: vec![t],
+            });
+        }
+        if t < CLOSE {
+            shift.local_work();
+            if t % 60 == 0 {
+                shift.report((t / 60) as usize % COMPANIES);
+                shift.dispatch();
+            }
+        }
+        if t % 60 == 0 {
+            shift.record();
+        }
+    }
+    shift.run
+}
+
+impl Shift {
+    fn ready(&self, c: usize) -> bool {
+        let crew = &self.run.crews[c];
+        crew.active.is_none()
+            && crew
+                .members
+                .iter()
+                .all(|&id| self.run.world.person(id).can_act())
+    }
+
+    fn free(&self, home: usize, role: Role) -> Option<usize> {
+        self.run
+            .crews
+            .iter()
+            .enumerate()
+            .position(|(i, c)| c.home == home && c.role == role && self.ready(i))
+    }
+
+    fn assign(
+        &mut self,
+        crew: usize,
+        to: V2,
+        out: u32,
+        back: u32,
+        cases: Vec<usize>,
+        paper: Option<usize>,
+    ) {
+        assert!(self.ready(crew));
+        let turn = self.at + out;
+        self.run.crews[crew].active = Some(self.run.duties.len());
+        for &id in &cases {
+            self.run.cases[id].times.push(self.at);
+        }
+        self.run.duties.push(Duty {
+            crew,
+            start: self.at,
+            turn,
+            end: turn + back,
+            to,
+            cases,
+            paper,
+        });
+    }
+
+    fn walking_time(&self, c: usize, to: V2) -> u32 {
+        let crew = &self.run.crews[c];
+        let slowest = crew
+            .members
+            .iter()
+            .map(|&p| physique::speed_factor(self.run.world.person(p), Pace::Walk))
+            .fold(1., f64::min);
+        let seconds = site(crew.home).dist(to) / (1.35 * slowest);
+        (seconds / STEP as f64).ceil() as u32 * STEP
+    }
+
+    fn local_work(&mut self) {
+        let mut vehicles = [0; 3];
+        for c in 0..self.run.crews.len() {
+            let crew = &self.run.crews[c];
+            let home = crew.home;
+            if crew.role == Role::Ambulance {
+                vehicles[home] += 1;
+                if self.run.variant == Variant::HalfFleet && vehicles[home] > 5 {
+                    continue;
+                }
+            }
+            if !self.ready(c) {
+                continue;
+            }
+            match crew.role {
+                Role::Bearer => {
+                    if let Some(id) = self.pickup[home].pop_front() {
+                        let to = site(home) + V2::new(0., -140.);
+                        let out = self.walking_time(c, to);
+                        self.assign(c, to, out, out + 40, vec![id], None);
+                    }
+                }
+                Role::Intake | Role::Clear if self.stock[home] > 0 => {
+                    if let Some(id) = self.service[home].pop_front() {
+                        self.stock[home] -= 1;
+                        let duration = if home == CLEAR { 240 } else { 120 };
+                        self.assign(c, site(home), duration, 0, vec![id], None);
+                    }
+                }
+                Role::Ambulance => {
+                    let q = &mut self.rides[home];
+                    let Some(&first) = q.front() else { continue };
+                    // Leave on a full load or two minutes after the first is ready.
+                    if q.len() < 4 && self.at - self.run.cases[first].times[4] < 120 {
+                        continue;
+                    }
+                    let cases = q.drain(..q.len().min(4)).collect();
+                    let out = [600, 540, 660][home];
+                    self.assign(c, site(CLEAR), out, out, cases, None);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn dispatch(&mut self) {
+        if self.run.variant == Variant::NoDispatch || self.stock[HQ] < LOAD {
+            return;
+        }
+        let Some((company, paper)) = self.desk.choose() else {
+            return;
+        };
+        let Some(c) = self.free(HQ, Role::Truck) else {
+            return;
+        };
+        let trip = [360, 300, 420, 240][company];
+        self.stock[HQ] -= LOAD;
+        self.desk.sent[company] += LOAD;
+        self.assign(c, site(company), trip, trip, vec![], Some(paper));
+    }
+
+    /// Advance one interval. A vehicle frees its passengers or cargo at
+    /// the turn. The crew cannot be reused until it has returned home.
+    fn advance(&mut self) {
+        for c in 0..self.run.crews.len() {
+            let crew = &self.run.crews[c];
+            let home = crew.home;
+            let duty = crew.active.map(|i| &self.run.duties[i]);
+            let mut pos = site(home);
+            if let Some(d) = duty {
+                let fraction = if self.at <= d.turn {
+                    (self.at - d.start) as f64 / (d.turn - d.start) as f64
+                } else {
+                    (d.end - self.at) as f64 / (d.end - d.turn) as f64
+                };
+                pos = pos + (d.to - pos) * fraction;
+            }
+            for &id in &crew.members {
+                let p = self.run.world.person_mut(id);
+                let speed = if matches!(crew.role, Role::Bearer | Role::Runner) {
+                    pos.dist(p.pos) / STEP as f64
+                } else {
+                    0.
+                };
+                let watts = physique::metabolic_w(p, speed, 0., false);
+                physique::book(&mut p.physio, watts, STEP as f64);
+                p.pos = pos;
+            }
+            let Some(d) = duty else { continue };
+            if self.at == d.turn && crew.role != Role::Bearer
+                || self.at == d.end && crew.role == Role::Bearer
+            {
+                for &id in &d.cases {
+                    self.run.cases[id].times.push(self.at);
+                    match crew.role {
+                        Role::Bearer => self.service[home].push_back(id),
+                        Role::Intake => self.rides[home].push_back(id),
+                        Role::Ambulance => self.service[CLEAR].push_back(id),
+                        Role::Clear => {}
+                        _ => unreachable!(),
+                    }
+                }
+                if let Some(i) = d.paper {
+                    let paper = &mut self.run.reports[i];
+                    if crew.role == Role::Truck {
+                        let dest = paper.reading.company;
+                        self.stock[dest] += LOAD;
+                        self.received[dest] += LOAD;
+                    } else {
+                        paper.arrived = Some(self.at);
+                        paper.accepted = self.desk.file(i, paper.reading);
+                    }
+                }
+            }
+            if self.at == d.end {
+                self.run.crews[c].active = None;
+            }
+        }
+    }
+
+    fn record(&mut self) {
+        let mut stages = [0; 9];
+        for case in &self.run.cases {
+            stages[case.times.len() - 1] += 1;
+        }
+        let in_transit = self.desk.sent.iter().sum::<u32>() - self.received.iter().sum::<u32>();
+        let used = stages[3..].iter().sum::<usize>() + stages[7..].iter().sum::<usize>();
+        assert_eq!(
+            self.stock.iter().sum::<u32>() + in_transit + used as u32,
+            INITIAL.iter().sum::<u32>()
+        );
+        let on_duty = self
+            .run
+            .crews
+            .iter()
+            .filter(|c| c.active.is_some())
+            .map(|c| c.members.len())
+            .sum();
+        self.run.frames.push(Frame {
+            at: self.at,
+            stock: self.stock,
+            in_transit,
+            stages,
+            papers: self.desk.papers(),
+            on_duty,
+            officer: self.run.crews[self.watch[HQ]].members[0],
+        });
+    }
+}
