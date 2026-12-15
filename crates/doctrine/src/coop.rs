@@ -12,7 +12,7 @@
 //! (tracer, telephone, hull, radio) and warns them of enemy armour.
 use crate::individual::Sit;
 use crate::tank::close_country;
-use crate::util::{can_say, in_cut, prepared_position, Plan};
+use crate::util::{can_say, in_cut, prepared_position, Motion, Plan};
 use rb_core::belief::{ContactKey, VehicleContact};
 use rb_core::c2::{Addressee, Channel, Command, Content, Net, Report};
 use rb_core::control::{Act, AimPoint, Observation};
@@ -121,13 +121,13 @@ impl Coop {
             if !in_cover && (gun_on_me || firing || r < 120.0) {
                 let steady = me.nerve == NerveState::Steady;
                 if let Some(cv) = obs.map.cover_near(me.pos, c.pos, COVER_M).filter(|cv| cv.dist(c.pos) > 10.0) {
-                    plan.go(cv, if steady { Pace::Rush } else { Pace::Crawl }, 66, "tank: into cover from its guns");
+                    plan.adjust(cv, if steady { Pace::Rush } else { Pace::Crawl }, 66, "tank: into cover from its guns");
                 } else if r < cd.withdraw_m && !means && !help {
                     let away = obs.map.clamp(me.pos + (me.pos - c.pos).norm() * 60.0);
                     let to = obs.map.cover_near(away, c.pos, 30.0).unwrap_or(away);
-                    plan.go(to, if steady { Pace::Rush } else { Pace::Crawl }, 66, "tank: withdraw, nothing to fight it with");
+                    plan.divert(Motion::Go(to, if steady { Pace::Rush } else { Pace::Crawl }), 66, "tank: withdraw, nothing to fight it with");
                 } else {
-                    plan.stay(66, "tank: down, lying low");
+                    plan.divert(Motion::Stay, 66, "tank: down, lying low");
                     plan.set_posture(66, Posture::Prone);
                 }
                 return;
@@ -142,7 +142,7 @@ impl Coop {
                 return;
             }
             if in_cover && !means && r < 200.0 {
-                plan.stay(62, "tank: lie low in cover, let it pass");
+                plan.divert(Motion::Stay, 62, "tank: lie low in cover, let it pass");
                 plan.set_posture(62, Posture::Prone);
                 let inf_close = obs.belief.contacts.iter().any(|k| k.side.is_some_and(|s| s != me.side) && !k.down && k.visible && k.pos.dist(me.pos) < 150.0);
                 if gun_on_me && r < 150.0 && !inf_close { plan.hold_fire = true; }

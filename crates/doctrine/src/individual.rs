@@ -186,6 +186,9 @@ const MAIN_THREAT_FRESH_S: f64 = 30.0;
 const POSITION_REACH_M: f64 = 60.0;
 /// A fighting position snaps to a wall within this distance of the man's place on the line, m.
 const COVER_SNAP_M: f64 = 8.0;
+/// Wait for a brief interruption to end before returning to a fixed post
+/// (grade D, the same window used for an immediate response in assess).
+const RESUME_AFTER_S: f64 = 3.0;
 /// Least distance between two men in the assault and on the objective, m. FM 21-100 (1941) and
 /// FM 7-10 (1942): men keep their interval and do not bunch, so that one burst or one grenade
 /// does not take several (grade C; 3 m is about the radius within which a grenade or a burst
@@ -363,6 +366,10 @@ pub struct Individual {
     shifted: bool,
     enemy_bearing: Option<(f64, Time)>,
     order_id: Option<u64>,
+    /// Last local adjustment requested on this order. Only counts once reached.
+    local_place: Option<V2>,
+    /// Last interruption of routine station keeping on this order.
+    interrupted_at: Time,
     attack_dir: Option<f64>,
     aim: Option<(AimPoint, Time)>,
     last_shot: Time,
@@ -507,6 +514,8 @@ impl Individual {
             shifted: false,
             enemy_bearing: None,
             order_id: None,
+            local_place: None,
+            interrupted_at: -INF,
             attack_dir: None,
             aim: None,
             last_shot: -1e9,
@@ -787,6 +796,8 @@ impl Individual {
         self.order_task = order.as_ref().map(|o| o.task.clone());
         if oid != self.order_id {
             self.order_id = oid;
+            self.local_place = None;
+            self.interrupted_at = -INF;
             self.formation_cmd = None;
             self.mode = Mode::Follow { hurry_until: -1.0 };
             self.fire_perm = None;
@@ -1905,7 +1916,7 @@ impl Individual {
         };
         let dist = me.pos.dist(slot);
         let tolerance = if settle { 1.0 } else { 0.6 * d.min(5.0) };
-        if dist > tolerance {
+        if dist > tolerance && !(fight.is_some() && self.hold_adjustment(obs, sit, slot)) {
             // Closing on my place I step out at the quick time until I am in it: at the leader's
             // own pace a man a few metres back never makes up the gap (the place moves on as fast
             // as he does), and a squad changing formation stayed strung out behind its leader for
@@ -2085,18 +2096,28 @@ impl Individual {
         }
         match self.team() {
             Team::Base | Team::Scouts => {
-                if lp.dist(obj) + self.doc.base_displace_m < dist {
+                // A lower-priority destination must still satisfy the higher-priority
+                // rule on arrival. Otherwise each step across the boundary immediately
+                // reverses the last one, even with a stationary leader and objective.
+                let limit = lp.dist(obj) + self.doc.base_displace_m;
+                let in_reach = |p: V2| p.dist(obj) <= limit;
+                if dist > limit {
                     let to = lp + (me.pos - lp).norm() * 25.0;
                     plan.go(to, Pace::Rush, 70, "base of fire: displacing forward behind the assault");
-                } else if let Some(g) = self.gun_slot(obs, sit, heading).filter(|g| g.dist(me.pos) > 3.0) {
+                    return;
+                }
+                let station = self.gun_slot(obs, sit, heading).filter(|&g| in_reach(g));
+                if let Some(g) = station.filter(|g| g.dist(me.pos) > 3.0) {
                     plan.go(g, Pace::Quick, 50, "gun number: staying with the gun");
-                } else {
-                    match self.memo.cover_near(obs.map, me.pos, obj, 15.0) {
-                        Some(c) if c.dist(me.pos) > 1.5 && !sit.under_fire => plan.go(c, Pace::Quick, 50, "base of fire: moving to a covered fire position"),
-                        _ => {
-                            plan.stay(50, "base of fire: covering the bound");
-                            plan.set_posture(50, Posture::Prone);
-                        }
+                    return;
+                }
+                match self.memo.cover_near(obs.map, me.pos, obj, 15.0) {
+                    Some(c) if !sit.under_fire && c.dist(me.pos) > 1.5 && in_reach(c) && station.is_none_or(|g| g.dist(c) <= 3.0) => {
+                        plan.go(c, Pace::Quick, 50, "base of fire: moving to a covered fire position");
+                    }
+                    _ => {
+                        plan.stay(50, "base of fire: covering the bound");
+                        plan.set_posture(50, Posture::Prone);
                     }
                 }
             }
@@ -2383,8 +2404,8 @@ impl Individual {
                 let taken = |c: V2| obs.belief.friends.iter().any(|f| f.who != me.id && obs.t - f.at <= 30.0 && sit.friend_pos(obs, f.who).unwrap_or(f.pos).dist(c) < MIN_SPACING_M);
                 let cover = sit.threat.and_then(|th| self.memo.cover_near(obs.map, me.pos, th, 15.0)).filter(|c| !taken(*c));
                 match cover {
-                    Some(c) if c.dist(me.pos) > 1.5 && me.nerve == NerveState::Steady => plan.go(c, Pace::Rush, 60, "under fire: rushing to cover"),
-                    Some(c) if c.dist(me.pos) > 1.5 => plan.go(c, Pace::Crawl, 60, "shaken: crawling to cover"),
+                    Some(c) if c.dist(me.pos) > 1.5 && me.nerve == NerveState::Steady => plan.adjust(c, Pace::Rush, 60, "under fire: rushing to cover"),
+                    Some(c) if c.dist(me.pos) > 1.5 => plan.adjust(c, Pace::Crawl, 60, "shaken: crawling to cover"),
                     _ => plan.stay(60, "under fire: getting down"),
                 }
             }
@@ -3707,6 +3728,19 @@ impl Individual {
     }
 
 
+    /// An occupied alternative can serve as a fixed place within the original
+    /// search radius. While the interruption is still recent, also defer the
+    /// return if it ended just short of arrival, or took me farther afield.
+    /// Only a point actually reached near the assignment survives that period.
+    pub(crate) fn hold_adjustment(&self, obs: &Observation, sit: &Sit, slot: V2) -> bool {
+        if obs.t - self.interrupted_at <= RESUME_AFTER_S { return true }
+        let at = obs.me.pos;
+        self.local_place.is_some_and(|p| {
+            (at_spot(obs.map, at, p) && at.dist(slot) <= COVER_SNAP_M)
+                || (sit.fire_recent && at.dist(p) <= 2.0 * SPOT_M)
+        })
+    }
+
     // ------------------------------------------------------------------ resolution
 
     /// Resolve the plan into acts, applying nerve and body limits.
@@ -3758,6 +3792,20 @@ impl Individual {
         // (a man whose legs no longer carry him does not try: the kernel refuses a move below
         // 0.15 mobility, ~700 refusals a run at Lanzerath)
         let can_move = matches!(me.busy, Busy::Free | Busy::Speaking { .. } | Busy::Reloading { .. }) && me.capacities.can_move();
+        if plan.motion_kind != MotionKind::Ordinary {
+            self.interrupted_at = t;
+        }
+        let local = plan.motion_kind == MotionKind::Adjustment;
+        // Keep the occupied point when two local choices have overlapping
+        // arrival tolerances. Do not walk the remembered point along with them.
+        if let Some((Motion::Go(to, _), p)) = motion {
+            if local && self.local_place.is_some_and(|old| {
+                old.dist(to) <= 2.0 * SPOT_M && in_cut(obs.map, old) == in_cut(obs.map, to)
+                    && (at_spot(obs.map, me.pos, old) || (sit.fire_recent && me.pos.dist(old).max(me.pos.dist(to)) <= 2.0 * SPOT_M))
+            }) {
+                motion = Some((Motion::Stay, p));
+            }
+        }
         let mut posture = plan.posture;
         // In a dug position a man never lies down to fight: "down" is a crouch below the parapet
         // (covered, but he can neither fire nor observe over it); he stands to fire and observe
@@ -3802,6 +3850,7 @@ impl Individual {
         match motion {
             Some((Motion::Go(to, pace), _)) if to.dist(me.pos) > 1.0 => {
                 if can_move {
+                    self.local_place = local.then_some(to);
                     // (through a gap if an obstacle belt lies across his way: `Terrain::obstacle_detour`)
                     let to = obs.map.obstacle_detour(me.pos, obs.map.clamp(to));
                     moving = true;
@@ -3939,6 +3988,8 @@ fn wall_short_of(map: &rb_core::terrain::Terrain, me: V2, to: V2, obj: V2) -> bo
 const WALL_SHORT_OF_H_M: f64 = 1.5;
 const WALL_SHORT_OF_M: f64 = 8.0;
 
+const SPOT_M: f64 = 1.5;
+
 /// Is a man of the clearing party at his spot along the work: within 1.5 m of it, and in the
 /// cut if the spot is in one. The spots lie just inside an edge of the cut (`LinearWork::point_in`
 /// snaps the work's straight line into the zig-zag cut), so a man coming from the other side
@@ -3946,7 +3997,7 @@ const WALL_SHORT_OF_M: f64 = 8.0;
 /// party halted there, outside the trench, where they could not see the German crouched in the
 /// bay 5 m along it while he, on his fire step, shot them (seed 2: 15 hits at 4-8 m, none back).
 fn at_spot(map: &rb_core::terrain::Terrain, me: V2, spot: V2) -> bool {
-    me.dist(spot) <= 1.5 && (in_cut(map, me) || !in_cut(map, spot))
+    me.dist(spot) <= SPOT_M && (in_cut(map, me) || !in_cut(map, spot))
 }
 
 fn jog_to_fire(plan: &mut Plan) {

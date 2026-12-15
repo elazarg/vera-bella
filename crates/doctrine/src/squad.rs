@@ -1005,9 +1005,10 @@ impl SquadLeaderDrill {
                 self.report(Report::InPosition, t);
             }
         }
-        if me.pos.dist(spot) > 10.0 {
+        let adjusted = ind.hold_adjustment(obs, sit, spot);
+        if me.pos.dist(spot) > 10.0 && !adjusted {
             plan.go(spot, Pace::Quick, 40, "returning to the position");
-        } else if me.pos.dist(spot) > 1.0 && !sit.under_fire {
+        } else if me.pos.dist(spot) > 1.0 && !sit.under_fire && !adjusted {
             plan.go(spot, Pace::Walk, 35, "taking a fighting position");
         } else {
             plan.stay(35, if support { "support by fire: keeping fire on the target" } else { "defend: holding the position" });

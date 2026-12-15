@@ -432,7 +432,7 @@ impl PlatoonLeaderPlan {
         if let Some(w) = walk_to {
             plan.go(w, Pace::Quick, 45, "going to the squad leader to give the order");
         } else {
-            self.place_self(obs, sit, plan);
+            self.place_self(obs, sit, ind, plan);
         }
         let _ = me;
     }
@@ -1211,7 +1211,7 @@ impl PlatoonLeaderPlan {
         })
     }
 
-    fn place_self(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
+    fn place_self(&mut self, obs: &Observation, sit: &Sit, ind: &Individual, plan: &mut Plan) {
         let me = obs.me;
         let Some(s) = self.scheme.as_ref() else {
             plan.stay(25, "platoon leader: awaiting orders");
@@ -1250,7 +1250,7 @@ impl PlatoonLeaderPlan {
                 _ => Pace::Walk,
             };
             plan.go(spot, pace, 35, "platoon leader: keeping his place in the platoon on the move");
-        } else if me.pos.dist(spot) > 8.0 {
+        } else if me.pos.dist(spot) > 8.0 && !ind.hold_adjustment(obs, sit, spot) {
             plan.go(spot, if sit.under_fire { Pace::Rush } else { Pace::Quick }, 35, "platoon leader: moving to where he can control the fight");
         } else {
             plan.stay(30, "platoon leader: observing and controlling");

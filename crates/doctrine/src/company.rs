@@ -594,7 +594,7 @@ impl Commander {
         }
         match walk_to {
             Some(p) => plan.go(p, Pace::Quick, 45, "company commander: going to a platoon leader to give the order"),
-            None => self.place_self(obs, sit, plan),
+            None => self.place_self(obs, sit, ind, plan),
         }
     }
 
@@ -1205,7 +1205,7 @@ impl Commander {
 
     /// Where he stands: at his command post while the attack goes on, at the rally point while
     /// the company reorganises or holds.
-    fn place_self(&self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
+    fn place_self(&self, obs: &Observation, sit: &Sit, ind: &Individual, plan: &mut Plan) {
         let me = obs.me;
         let spot = match self.phase {
             Phase::Reorganise { .. } | Phase::Hold => self.rally,
@@ -1213,7 +1213,7 @@ impl Commander {
             _ => self.post,
         };
         let spot = obs.map.clamp(spot);
-        if me.pos.dist(spot) > 10.0 {
+        if me.pos.dist(spot) > 10.0 && !ind.hold_adjustment(obs, sit, spot) {
             plan.go(spot, if sit.under_fire { Pace::Rush } else { Pace::Quick }, 35, "company commander: going where he can lead the fight");
         } else {
             plan.stay(30, match self.phase {

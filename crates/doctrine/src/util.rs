@@ -403,6 +403,17 @@ pub(crate) enum Motion {
     Stay,
 }
 
+/// How a winning motion affects the next routine return to a fixed post.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum MotionKind {
+    #[default]
+    Ordinary,
+    /// Interrupt the return briefly without assigning a new place.
+    Diversion,
+    /// A diversion that can also become a local substitute once occupied.
+    Adjustment,
+}
+
 /// What the layers want this step; resolved into acts by `Individual::finish`.
 /// Competing wishes are settled by priority (higher wins, ties go to the later call).
 /// Priorities used: 10-40 tasking and drills, 45-55 aid, 60 reflex under fire,
@@ -410,6 +421,7 @@ pub(crate) enum Motion {
 #[derive(Debug, Default)]
 pub(crate) struct Plan {
     pub motion: Option<(Motion, u8)>,
+    pub motion_kind: MotionKind,
     pub posture: Option<(Posture, u8)>,
     pub face: Option<f64>,
     pub watch: Option<Option<(f64, f64)>>,
@@ -427,14 +439,19 @@ pub(crate) struct Plan {
 }
 
 impl Plan {
-    pub fn set_motion(&mut self, prio: u8, m: Motion, why: &'static str) {
+    fn set_motion(&mut self, prio: u8, m: Motion, kind: MotionKind, why: &'static str) {
         if self.motion.is_none_or(|(_, p)| prio >= p) {
             self.motion = Some((m, prio));
+            self.motion_kind = kind;
         }
         self.note(prio, why);
     }
-    pub fn go(&mut self, to: V2, pace: Pace, prio: u8, why: &'static str) { self.set_motion(prio, Motion::Go(to, pace), why) }
-    pub fn stay(&mut self, prio: u8, why: &'static str) { self.set_motion(prio, Motion::Stay, why) }
+    pub fn go(&mut self, to: V2, pace: Pace, prio: u8, why: &'static str) { self.set_motion(prio, Motion::Go(to, pace), MotionKind::Ordinary, why) }
+    pub fn divert(&mut self, m: Motion, prio: u8, why: &'static str) { self.set_motion(prio, m, MotionKind::Diversion, why) }
+    pub fn adjust(&mut self, to: V2, pace: Pace, prio: u8, why: &'static str) {
+        self.set_motion(prio, Motion::Go(to, pace), MotionKind::Adjustment, why)
+    }
+    pub fn stay(&mut self, prio: u8, why: &'static str) { self.set_motion(prio, Motion::Stay, MotionKind::Ordinary, why) }
     pub fn set_posture(&mut self, prio: u8, p: Posture) {
         if self.posture.is_none_or(|(_, q)| prio >= q) {
             self.posture = Some((p, prio));

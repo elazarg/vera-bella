@@ -796,6 +796,119 @@ fn gun_numbers_find_their_gunner_by_billet() {
 }
 
 #[test]
+fn lower_priority_moves_cannot_undo_catching_up() {
+    let fx = wall_fx();
+    let obj = V2::new(500.0, 800.0);
+    let billet = squad_billet(Billet::Scout, false);
+    let doc = us();
+    let limit_y = 505.0;
+    let leader_y = limit_y + doc.base_displace_m;
+    let mut ind = Individual::new(billet.role, doc);
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Assault { obj }, Trigger::Now));
+    let inbox = [heard(1, 10, 20.0, Content::Command(Command::Advance))];
+    let mut step = |t, y, lead| {
+        let me = me_at(12, V2::new(500.0, y), None);
+        belief.friends = vec![friend(10, V2::new(500.0, lead), t, FriendStatus::Ok)];
+        let obs = Observation { t, me: &me, percepts: &[], inbox: if t == 20.0 { &inbox } else { &[] }, belief: &belief,
+            billet: &billet, map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        let mut plan = util::Plan::default();
+        ind.tasking(&obs, &sit, &mut plan);
+        first_move(&ind.finish(&obs, &sit, plan))
+    };
+    assert!(step(20.0, limit_y - 1.0, leader_y).unwrap().y > limit_y);
+    // The nearest local point falls behind the boundary we just crossed.
+    for i in 1..=8 {
+        assert_eq!(step(20.0 + i as f64 / 2.0, limit_y + 0.5, leader_y), None);
+    }
+    assert!(step(25.0, limit_y + 0.5, leader_y + 5.0).unwrap().y > limit_y);
+    // With room to spare, that same local point is now legitimate.
+    assert!(step(26.0, limit_y + 0.5, leader_y - 20.0).unwrap().y < limit_y);
+}
+
+fn fixed_place_steps() -> impl FnMut(f64, V2, &Belief, Option<V2>) -> Option<V2> {
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut ind = Individual::new(billet.role, us());
+    move |t, pos, b, adjust| {
+        let me = me_at(14, pos, None);
+        let obs = Observation { t, me: &me, percepts: &[], inbox: &[], belief: b, billet: &billet,
+            map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        let mut plan = util::Plan::default();
+        ind.tasking(&obs, &sit, &mut plan);
+        if let Some(to) = adjust {
+            plan.adjust(to, Pace::Quick, 60, "local adjustment");
+        }
+        first_move(&ind.finish(&obs, &sit, plan))
+    }
+}
+
+#[test]
+fn only_an_occupied_local_alternative_counts_for_the_current_assignment() {
+    let at = V2::new(500.0, 500.0);
+    let task = Task::Defend { pos: at, facing: 0.0 };
+    let mut belief = Belief::default();
+    belief.friends.push(friend(10, at, 1.0, FriendStatus::Ok));
+    belief.orders.push(order(1, 1, task.clone(), Trigger::Now));
+    let mut step = fixed_place_steps();
+    let slot = step(1.0, at - V2::new(12.0, 0.0), &belief, None).unwrap();
+    let local = slot + V2::new(6.0, 0.0);
+    assert_eq!(step(2.0, local, &belief, None), Some(slot));
+    assert_eq!(step(3.0, slot, &belief, Some(local)), Some(local));
+    // Still short of the requested point. A one-step lapse must not send
+    // me straight back, but the request alone never completes the move.
+    let short = slot + V2::new(2.0, 0.0);
+    assert_eq!(step(4.0, short, &belief, None), None);
+    assert_eq!(step(7.0, short, &belief, None), Some(slot));
+    assert_eq!(step(8.0, slot, &belief, Some(local)), Some(local));
+    assert_eq!(step(13.0, local, &belief, None), None);
+    let neighbour = local + V2::new(2.0, 0.0);
+    assert_eq!(step(14.0, local, &belief, Some(neighbour)), None);
+    let farther = local + V2::new(4.0, 0.0);
+    assert_eq!(step(15.0, local, &belief, Some(farther)), Some(farther));
+    assert_eq!(step(20.0, farther, &belief, None), Some(slot));
+    assert_eq!(step(21.0, slot, &belief, Some(local)), Some(local));
+    belief.orders.push(Order { issued_at: 22.0, ..order(2, 1, task, Trigger::Now) });
+    assert_eq!(step(22.0, local, &belief, None), Some(slot));
+}
+
+#[test]
+fn a_brief_interruption_does_not_reverse_the_last_step_at_a_fixed_place() {
+    let at = V2::new(500.0, 500.0);
+    let mut belief = Belief::default();
+    belief.friends.push(friend(10, at, 1.0, FriendStatus::Ok));
+    belief.orders.push(order(1, 1, Task::Defend { pos: at, facing: 0.0 }, Trigger::Now));
+    belief.under_fire_at = Some(1.0);
+    let mut step = fixed_place_steps();
+    let slot = step(1.0, at - V2::new(12.0, 0.0), &belief, None).unwrap();
+    let local = slot + V2::new(10.0, 0.0);
+    let short = slot + V2::new(8.0, 0.0);
+    assert_eq!(step(2.0, slot, &belief, Some(local)), Some(local));
+    assert_eq!(step(5.0, short, &belief, None), None);
+    assert_eq!(step(5.5, short, &belief, Some(local)), None);
+    assert_eq!(step(10.0, short, &belief, None), None);
+    assert_eq!(step(32.0, short, &belief, None), Some(slot));
+}
+
+#[test]
+fn local_adjustment_belongs_only_to_the_winning_move() {
+    let mut plan = util::Plan::default();
+    plan.adjust(V2::ZERO, Pace::Quick, 60, "local");
+    plan.stay(30, "lower");
+    assert_eq!(plan.motion_kind, util::MotionKind::Adjustment);
+    plan.go(V2::ZERO, Pace::Walk, 60, "equal");
+    assert_eq!(plan.motion_kind, util::MotionKind::Ordinary);
+    plan.adjust(V2::ZERO, Pace::Quick, 50, "lower");
+    assert_eq!(plan.motion_kind, util::MotionKind::Ordinary);
+    plan.adjust(V2::ZERO, Pace::Quick, 60, "equal");
+    assert_eq!(plan.motion_kind, util::MotionKind::Adjustment);
+    plan.stay(70, "higher");
+    assert_eq!(plan.motion_kind, util::MotionKind::Ordinary);
+}
+
+#[test]
 fn arriving_once_completes_a_journey_until_a_new_order() {
     let fx = Fx::new();
     let at = V2::new(500.0, 500.0);
