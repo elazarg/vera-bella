@@ -2,6 +2,12 @@
 
 ## New evidence
 
+* [The pigeon post into Paris, 1870–71](post/README.md).
+  Five calendar totals show where a constant yield missed the winter decline.
+  Play a fictional dispatch clerk and compare 1,024 paired shifts per condition.
+  A day of lost mail has different consequences from the same average loss
+  spread across days. [Comparison plan](post/protocol.md).
+
 * [Gumbinnen, 1914](gumbinnen/README.md).
   Across 191 battalions the apparent effect of observing neighbours reverses
   when individual decisions are staggered. The replay shows which decisions

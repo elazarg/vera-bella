@@ -10,6 +10,25 @@ and reports, and compare many runs. The kernel has a controller hook for a human
 player client is planned. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
+## Play The Pigeon Post
+
+You are the dispatch clerk outside Paris in 1870–71. You have four mornings, 61 pigeons
+and three bundles of mail. The loft confirms receipt. Did the postman reach the family
+in time? After the shift, change one morning's decision and compare deliveries with
+the same birds and weather.
+
+With a built `rb`, generate the [standalone exercise](docs/research/post/README.md)
+and open the file in a browser. It works offline.
+
+```sh
+target/release/rb pigeon-post --html > /tmp/pigeon-post.html
+```
+
+The [historical notes and results](docs/research/post/README.md#what-the-sources-support)
+separate the postal record from the fictional shift. The
+[project review](docs/59-project-review.md) explains how we assess historical outcomes
+when a famous result might have been unlikely.
+
 ## Who heard the order?
 
 Try the [guided relay](render/examples/index.json) in a fresh checkout with Python 3.
