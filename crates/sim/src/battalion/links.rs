@@ -27,7 +27,7 @@ impl Shift {
             // The relieved staff remain available. Adjust succession order
             // locally, without calling them casualties or changing person IDs.
             w.unit_mut(unit).members.sort_by_key(|&p| p != officer);
-            if self.run.variant != Variant::Messengers {
+            if !matches!(self.run.variant, Variant::Messengers | Variant::Detailed) {
                 let net = if self.at == 0 {
                     Some(Net::Infantry)
                 } else {

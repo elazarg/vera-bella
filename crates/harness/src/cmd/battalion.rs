@@ -7,7 +7,7 @@ use std::fmt::{Display, Write};
 
 pub const CMD: Command=Command{
     name:"battalion",group:Group::Sim,run:main,
-    help:"  rb battalion [--seed N] [--variant NAME]          two-hour medical battalion, JSON ledger\n                                                    normal, messengers, no-dispatch, half-fleet\n  rb battalion --compare                             paired seeds 1–32, one JSON ledger per line\n"
+    help:"  rb battalion [--seed N] [--variant NAME]          two-hour medical battalion, JSON ledger\n                                                    normal, messengers, no-dispatch, half-fleet, detailed\n  rb battalion --compare                             paired seeds 1–32, one JSON ledger per line\n"
 };
 
 fn main(args: &[String]) {
@@ -124,8 +124,8 @@ fn ledger(r: &Run) -> String {
             r#"{{"crew":{},"start":{},"turn":{},"end":{},"cases":{:?},"paper":{}}}"#,
             d.crew,
             d.start,
-            d.turn,
-            d.end,
+            opt(d.turn),
+            opt(d.end),
             d.cases,
             opt(d.paper)
         )

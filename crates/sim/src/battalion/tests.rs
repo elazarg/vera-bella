@@ -58,9 +58,11 @@ fn cases_crews_stores_and_reports_reconcile() {
         for duty in &r.duties {
             let role = r.crews[duty.crew].role;
             assert!(
-                free[duty.crew] <= duty.start && duty.start < duty.turn && duty.turn <= duty.end
+                free[duty.crew] <= duty.start
+                    && duty.start < duty.turn.unwrap_or(u32::MAX)
+                    && duty.turn.unwrap_or(u32::MAX) <= duty.end.unwrap_or(u32::MAX)
             );
-            free[duty.crew] = duty.end;
+            free[duty.crew] = duty.end.unwrap_or(u32::MAX);
             if role == Role::Ambulance {
                 assert!((1..=4).contains(&duty.cases.len()));
             }
@@ -82,9 +84,9 @@ fn cases_crews_stores_and_reports_reconcile() {
                 );
                 assert_eq!(case.times[k * 2 + 1], duty.start);
                 let t = if role == Role::Bearer {
-                    duty.end
+                    duty.end.unwrap()
                 } else {
-                    duty.turn
+                    duty.turn.unwrap()
                 };
                 assert_eq!(
                     case.times.get(k * 2 + 2).copied(),
@@ -103,13 +105,13 @@ fn cases_crews_stores_and_reports_reconcile() {
             let mut staff = 0;
             for d in r.duties.iter().filter(|d| d.start <= frame.at) {
                 let crew = &r.crews[d.crew];
-                if frame.at < d.end {
+                if frame.at < d.end.unwrap_or(u32::MAX) {
                     staff += crew.members.len();
                 }
                 match crew.role {
                     Role::Truck => {
                         stock[HQ] -= LOAD;
-                        if frame.at < d.turn {
+                        if frame.at < d.turn.unwrap() {
                             road += LOAD;
                         } else {
                             stock[r.reports[d.paper.unwrap()].reading.company] += LOAD;
@@ -150,8 +152,8 @@ fn a_messenger_has_to_arrive_and_return() {
                 .iter()
                 .find(|d| d.crew == c && d.paper == Some(i))
                 .unwrap();
-            assert!(d.turn > d.start && d.end > d.turn);
-            assert_eq!(p.arrived, (d.turn <= CLOSE).then_some(d.turn));
+            assert!(d.turn.unwrap() > d.start && d.end > d.turn);
+            assert_eq!(p.arrived, d.turn.filter(|t| *t <= CLOSE));
         } else {
             assert!(p.arrived.is_none());
         }
@@ -179,5 +181,35 @@ fn workload_is_paired_and_the_full_ledger_replays() {
             assert!(r.frames.iter().all(|f| f.stock[HQ] == INITIAL[HQ]));
             assert!(r.frames.last().unwrap().stages[8] <= INITIAL[CLEAR] as usize);
         }
+    }
+}
+
+#[test]
+fn detailed_couriers_use_their_own_round_trips() {
+    let r = run(1, Variant::Detailed);
+    let mut arrivals = [0; 4];
+    for d in &r.duties {
+        let crew = &r.crews[d.crew];
+        if crew.role != Role::Runner {
+            continue;
+        }
+        let report = &r.reports[d.paper.unwrap()];
+        assert_eq!(report.link, Link::Runner(d.crew));
+        assert_eq!(report.arrived, d.turn);
+        if let Some(t) = d.turn {
+            arrivals[crew.home] += 1;
+            assert!(t > d.start && t <= CLOSE);
+            assert!(d.end.is_none_or(|end| end > t && end <= CLOSE));
+        } else {
+            assert!(d.end.is_none());
+        }
+    }
+    assert!(arrivals.iter().all(|&n| n > 2));
+    for crew in r
+        .crews
+        .iter()
+        .filter(|c| c.role == Role::Runner && c.active.is_none())
+    {
+        assert!(r.world.person(crew.members[0]).pos.dist(site(crew.home)) <= 1.);
     }
 }

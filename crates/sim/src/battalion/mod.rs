@@ -2,6 +2,7 @@
 //! An unarmed service exercise on a coarse clock with World people and units,
 //! physiological work, and ordinary FieldComms. Each staff member has exactly
 //! one crew. Each crew owns at most one assignment at any point in time.
+mod couriers;
 mod desk;
 mod links;
 mod roster;
@@ -33,13 +34,15 @@ pub enum Variant {
     Messengers,
     NoDispatch,
     HalfFleet,
+    Detailed,
 }
 impl Variant {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Normal,
         Self::Messengers,
         Self::NoDispatch,
         Self::HalfFleet,
+        Self::Detailed,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -47,6 +50,7 @@ impl Variant {
             Self::Messengers => "messengers",
             Self::NoDispatch => "no-dispatch",
             Self::HalfFleet => "half-fleet",
+            Self::Detailed => "detailed",
         }
     }
 }
@@ -75,8 +79,9 @@ pub struct Duty {
     pub crew: usize,
     pub start: u32,
     /// Arrival at destination. Crew is committed until end, including return.
-    pub turn: u32,
-    pub end: u32,
+    /// Fixed legs have a schedule. A simulated walk is open until arrival.
+    pub turn: Option<u32>,
+    pub end: Option<u32>,
     pub to: V2,
     pub cases: Vec<usize>,
     /// The slip being carried, or the report authorizing the shipment.
@@ -148,6 +153,7 @@ pub fn run(seed: u64, variant: Variant) -> Run {
     let mut w = empty_world(seed, Terrain::flat(2000., 2000., 25.), pack::catalogue());
     w.dt = STEP as f64;
     let crews = roster::build(&mut Builder::new(&mut w));
+    let mut walkers = (variant == Variant::Detailed).then(|| couriers::Couriers::new(&w, &crews));
     let mut shift = Shift {
         sequences: vec![0; w.persons.len()],
         run: Run {
@@ -175,6 +181,9 @@ pub fn run(seed: u64, variant: Variant) -> Run {
         shift.run.world.t = t as f64;
         shift.run.world.tick = (t / STEP) as u64;
         if t > 0 {
+            if let Some(walkers) = &mut walkers {
+                walkers.advance(&mut shift.run, t);
+            }
             shift.advance();
             shift.receive();
         }
@@ -231,7 +240,9 @@ impl Shift {
         paper: Option<usize>,
     ) {
         assert!(self.ready(crew));
-        let turn = self.at + out;
+        let detailed =
+            self.run.crews[crew].role == Role::Runner && self.run.variant == Variant::Detailed;
+        let turn = (!detailed).then_some(self.at + out);
         self.run.crews[crew].active = Some(self.run.duties.len());
         for &id in &cases {
             self.run.cases[id].times.push(self.at);
@@ -240,7 +251,7 @@ impl Shift {
             crew,
             start: self.at,
             turn,
-            end: turn + back,
+            end: turn.map(|t| t + back),
             to,
             cases,
             paper,
@@ -326,30 +337,36 @@ impl Shift {
             let crew = &self.run.crews[c];
             let home = crew.home;
             let duty = crew.active.map(|i| &self.run.duties[i]);
-            let mut pos = site(home);
-            if let Some(d) = duty {
-                let fraction = if self.at <= d.turn {
-                    (self.at - d.start) as f64 / (d.turn - d.start) as f64
-                } else {
-                    (d.end - self.at) as f64 / (d.end - d.turn) as f64
-                };
-                pos = pos + (d.to - pos) * fraction;
-            }
-            for &id in &crew.members {
-                let p = self.run.world.person_mut(id);
-                let speed = if matches!(crew.role, Role::Bearer | Role::Runner) {
-                    pos.dist(p.pos) / STEP as f64
-                } else {
-                    0.
-                };
-                let watts = physique::metabolic_w(p, speed, 0., false);
-                physique::book(&mut p.physio, watts, STEP as f64);
-                p.pos = pos;
+            if crew.role != Role::Runner || self.run.variant != Variant::Detailed {
+                let mut pos = site(home);
+                if let Some(d) = duty {
+                    let (turn, end) = (d.turn.unwrap(), d.end.unwrap());
+                    let fraction = if self.at <= turn {
+                        (self.at - d.start) as f64 / (turn - d.start) as f64
+                    } else {
+                        (end - self.at) as f64 / (end - turn) as f64
+                    };
+                    pos = pos + (d.to - pos) * fraction;
+                }
+                for &id in &crew.members {
+                    let p = self.run.world.person_mut(id);
+                    let speed = if matches!(crew.role, Role::Bearer | Role::Runner) {
+                        pos.dist(p.pos) / STEP as f64
+                    } else {
+                        0.
+                    };
+                    let watts = physique::metabolic_w(p, speed, 0., false);
+                    physique::book(&mut p.physio, watts, STEP as f64);
+                    p.pos = pos;
+                }
             }
             let Some(d) = duty else { continue };
-            if self.at == d.turn && crew.role != Role::Bearer
-                || self.at == d.end && crew.role == Role::Bearer
-            {
+            let handover = if crew.role == Role::Bearer {
+                d.end
+            } else {
+                d.turn
+            };
+            if handover == Some(self.at) {
                 for &id in &d.cases {
                     self.run.cases[id].times.push(self.at);
                     match crew.role {
@@ -372,7 +389,7 @@ impl Shift {
                     }
                 }
             }
-            if self.at == d.end {
+            if Some(self.at) == d.end {
                 self.run.crews[c].active = None;
             }
         }
