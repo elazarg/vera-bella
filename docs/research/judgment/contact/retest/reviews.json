@@ -1,0 +1,59 @@
+{
+  "revision": "e6fff70f17fd215c8b752472f86e345f3a447053",
+  "cases": [
+    {
+      "case": "1944/kommerscheidt-real",
+      "sha256": "4d19a76cd6f8d2c96f7403104985a84ae6fd26a530b35f38258b7ca78e37f816",
+      "reviews": [
+        {
+          "reviewer": "chronicle",
+          "judgment": "concerns",
+          "reason": "In seeds 4, 10, 13 and 14 people 124–126 adopt an order, cover about 150 m by minute five, then remain well and cover zero metres from minute ten. Updates on 122 date from 89.5–98.5 s. In seed 14 person 124 believes the gap is 67 m at the hour when it is 828 m. Person 123 has newer information, changes orders in the interval ending at 2,400 s, then closes from 282 to 75 m from the village by 2,700 s. In seed 4 person 0 travels 575 m in 0.23 by 9.46 m.",
+          "limits": "Separation is plausible. The persistence of the same trio's separation needs explanation. Intent and order content are unclear."
+        },
+        {
+          "reviewer": "perspective",
+          "judgment": "concerns",
+          "reason": "In seed 10 person 130 waits near 122, adopts a clear order at 1,948 s and closes from 475 to 221 m by 2,100 s. But in all four seeds 124–126 and 158–160 stay well and cover zero metres over 600–3,600 s. In seed 13 person 158 places 156 at 74 m against an actual 937 m, on information from 271 s.",
+          "limits": "Separation could explain the initial pause. Fifty minutes of immobility every time is harder to credit. The packet omits individual assignments."
+        }
+      ]
+    },
+    {
+      "case": "1944/kommerscheidt",
+      "sha256": "4b859825324737f3b403f515dabf6648719d60b9cf332579e11b2e2cc8d1a4ff",
+      "reviews": [
+        {
+          "reviewer": "chronicle",
+          "judgment": "concerns",
+          "reason": "In seed 5 person 132 is wounded at 1,366 s. At 1,380 s both 134 and 137 list 133 as leader while 133 still lists 132. In seed 10, 134 at 3,600 s still has a 1,726 s mark for 133, recorded dead by 2,100 s. Uneven knowledge looks credible. Repeated trips are harder to understand. In seed 10 person 134 covers about 570 m in the replay from 2,100 s while remaining 121–125 m from the village in the five-minute samples. In seed 5 person 18 covers 863 m within 15 by 16 m after 1,800 s.",
+          "limits": "Intent and paths between samples are unknown."
+        },
+        {
+          "reviewer": "perspective",
+          "judgment": "concerns",
+          "reason": "In seed 5 people 134–136 settle near the village and keep track of 133. But 128 walks from 134 to 706 m away from the village in minutes 35–45, ending just 9 m from a position remembered at 230.5 s. The actual gap to 122 is 396 m. In seed 10 people 134–136 each cover 127–144 m within at most 10 by 7 m during 2,700–3,000 s without changed orders. Person 168 shows similar movement but eventually rejoins 166.",
+          "limits": "The recurring motion looks mechanical. The replay summaries omit exact routes."
+        }
+      ]
+    },
+    {
+      "case": "1944/la-fiere",
+      "sha256": "22ef418b55e5de507a43c6d61d0b492e8d6fc260c7ccde43432046745e49259e",
+      "reviews": [
+        {
+          "reviewer": "chronicle",
+          "judgment": "positive",
+          "reason": "In seed 7 person 74 is wounded at 237.5 s. At 240 s person 85 lists 75 while 77 still lists 74, switching by 300 s. In seed 10 person 134 is wounded at 1,021.5 s and 135 first speaks at 1,022 s. At 1,080 s person 139 lists 135 but 136 still lists 134, changing by 1,140 s. The staggered handovers look plausible.",
+          "limits": "Concern remains about person 62 covering 260 m in a strip 13.5 m long from 300 to 1,800 s in seed 10. Minute samples cannot explain the movement or identify the handover channel."
+        },
+        {
+          "reviewer": "perspective",
+          "judgment": "concerns",
+          "reason": "Slow progress fits the flooded surroundings. In seed 7 person 121's last update on 120 comes at 258.5 s. From 600 to 1,800 s person 121 stands still with a believed gap of 27 m and an actual gap reaching 255 m. In seed 10 the same person regains contact by 420 s and continues. Yet person 126 in seed 10 stays within 8 m of wounded 125 after 600 s, adopts a clear order at 1,248 s and remains stationary with several followers.",
+          "limits": "The order's content is unseen. Deliberate waiting remains possible."
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,10 @@
 
 15 December 2026 · Simulation 59e6966 (`git show 59e69666b0c4cc7cb8cf83b07f866d0d9a1f9895`) · [Individual judgments and evidence hashes](reviews.json) · [Review tool](../../../tools/battle-review)
 
+**[What people knew when they stopped](contact/README.md)** · A group
+still placed its leader less than 70 m away after the actual gap exceeded
+900 m. The follow-up includes fresh seeds on both Kommerscheidt maps.
+
 **[Movement fixes and matched reruns](motion/README.md)** · The three
 original examples cleared. Two rounds of agent review found other short
 loops and raised questions about prolonged stops.
@@ -71,6 +75,11 @@ tools/battle-review --rev "$rev" packet 1944/la-fiere --input "$out" --replays "
 ```
 
 From `9e2300b`, both records can come from one execution. On older builds run `chronology` without the replay flags and run `replay` separately with the same scenario, limit and seed, using `--out` in place of `--replay-out`.
+
+For episodes involving loss of contact, include `--leader-every 60` on
+the chronology command for every seed. Compare the age and error of each
+person's remembered position for their leader using the
+[field guide](contact/README.md#how-to-repeat-the-comparison).
 
 The tool also accepts chronologies alone. Give each reviewer the packet and the scenario notes at its revision, withholding earlier opinions. Ask for a qualitative judgment using the packet prompt. Ask them to look for evidence against their first impression. If later behavior is important, supply the replay samples before drawing a conclusion. Record separate signed-by-name opinions in a new `reviews.json` following the [example](reviews.json), including the SHA-256 of the uncompressed JSON printed by the tool. Run `status` against the round. The tool prepares and verifies evidence locally. It neither calls a model service nor infers an opinion.
 

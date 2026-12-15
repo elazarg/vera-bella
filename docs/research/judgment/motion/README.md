@@ -201,6 +201,9 @@ brief changes. The next useful check is what information those six people
 still have about the group when it moves away. Reducing total travel
 further would make a poor objective.
 
+The [follow-up investigation](../contact/README.md) compares what each
+person knew with the leader's actual movement.
+
 ## Evidence and reproduction
 
 The comparison uses world positions at every tick from the original start

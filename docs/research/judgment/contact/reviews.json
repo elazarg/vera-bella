@@ -1,0 +1,59 @@
+{
+  "revision": "631011282401722d46bb44db81227bbad72cccb2",
+  "cases": [
+    {
+      "case": "1944/kommerscheidt-real",
+      "sha256": "680599519321dd96c3696ea31786031d49b3b72af4b8d08aaaba442317e3ea11",
+      "reviews": [
+        {
+          "reviewer": "reader",
+          "judgment": "concerns",
+          "reason": "In seed 11 person 171 has no update on 166 after 158.5 s and goes from 544 m outside the village at minute 15 to 1,039 m at minute 25. In seed 12 they have fresh information and close from 549 to 224 m over that interval. The repetition is troubling. In all four seeds 168–170 remain well and still after minute five. In seed 11 person 168 still places 166 about 26 m away at the hour from an update at 104 s, with an actual gap of 919 m. In seeds 10–12 people 178–180 do much the same but in seed 4 they move again by minute ten.",
+          "limits": "Order content and motives are missing from the samples. The waits may be deliberate."
+        },
+        {
+          "reviewer": "observer",
+          "judgment": "concerns",
+          "reason": "In seed 11 person 174's error placing 166 falls from 531 m at minute 20 to near zero at minute 21. In seed 12 person 152 moves from 239 to 1,065 m from the village in minutes 30–40. At minute 40 person 153 places 152 only 168 m away against an actual 1,041 m. In seed 10 person 176 stays still from minute five sending five messages every five minutes while 178–180 stay over 430 m away with no further receipts. Person 0 travels 296, 281 and 326 m in strips under 10 m long from minute ten in seeds 4, 11 and 12.",
+          "limits": "The samples leave motives and message contents open. Some separations and recoveries look convincing."
+        }
+      ]
+    },
+    {
+      "case": "1944/kommerscheidt",
+      "sha256": "df6434723d8de494a14fa8f19a0ba583a5cf66050f263df8baa262a20f4b33a3",
+      "reviews": [
+        {
+          "reviewer": "reader",
+          "judgment": "concerns",
+          "reason": "Most defenders hold their positions and advancing groups slow near the village. In seed 5 person 126's last update on 122 is at 268 s, then 126 covers 1,864 m in 17 by 72 m during minutes 30–60. In seed 10 the last update is at 294 s and 126 covers 550 m in 3.4 by 15 m. Neither shows a new adoption after minute five. In seeds 11 and 12 the same person covers just 33 and 3 m.",
+          "limits": "Stale information alone does not explain the repetition. The immediate reasons for reversing course are unclear."
+        },
+        {
+          "reviewer": "observer",
+          "judgment": "concerns",
+          "reason": "In seed 12 person 118 is wounded at 185 s, 119 first speaks at 188 s and by minute four both 120 and 121 track 119 as leader. This handover looks credible. The travel of 126 in seeds 5 and 10 is harder to explain, 1,864 and 550 m in confined areas during the last half hour with old information on 122. In seed 11 person 96 goes from 726 m away from 91 at minute 55 to 50 m at minute 60 with no recorded message.",
+          "limits": "Motives are unclear. The records cannot establish that stale information caused the repeated movement."
+        }
+      ]
+    },
+    {
+      "case": "1944/la-fiere",
+      "sha256": "75ed71e303e258051a726e8bf7bc6d41cec3235e76ac35e6b1590a5f089aa19b",
+      "reviews": [
+        {
+          "reviewer": "reader",
+          "judgment": "concerns",
+          "reason": "Delays look plausible. Person 92 stays close to 90 with fresh observations. They resume moving and adopt new orders in minutes 10–15 in seed 7 and 20–25 in seed 10. In seed 10 person 62 covers 342 m along a 13.4 m strip just 5 cm wide in minutes 5–30. Person 20 covers 358 m within 11 by 9 m. In seed 7 person 79 covers about 902 m during minutes 10–30 while remaining 226–239 m from the bridge at each five-minute sample.",
+          "limits": "Without continuous routes and motives, deliberate repeated trips can be difficult to distinguish from errors."
+        },
+        {
+          "reviewer": "observer",
+          "judgment": "concerns",
+          "reason": "Staggered arrivals and slow progress fit the flooded crossing. In seed 7 person 160 stays 49 m from the bridge at minutes 5–25. In seed 10 person 92 stays within 6 m of leader 90 during minutes 5–20 while 91 draws 196 m away. Both are within 7 m by minute 30. The 342 and 358 m covered by 62 and 20 inside short spans in seed 10 are less convincing. In seed 7 person 20 instead tracks 9 away from the bridge and back.",
+          "limits": "The samples do not establish the purpose of the repeated trips."
+        }
+      ]
+    }
+  ]
+}

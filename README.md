@@ -18,8 +18,10 @@ Both reviewers found the prebriefed Brécourt episode credible. The
 [direct measurements](docs/research/judgment/decisions/README.md) revealed people
 walking kilometres in a few metres at Kommerscheidt and La Fière.
 [Movement fixes and six reruns](docs/research/judgment/motion/README.md)
-cleared the three original examples. Reviewers still question shorter
-repeated trips and long stops. Seven of 22 held-out cases have had a review.
+cleared the three original examples. [Tracking what people knew](docs/research/judgment/contact/README.md)
+explains how a group could lose contact for almost an hour. Reviewers
+still question shorter repeated trips and long stops. Seven of 22 held-out
+cases have had a review.
 The [battalion project review](docs/64-project-review.md) explains the earlier issues
 with run identity, observation windows and service records.
 

@@ -2,6 +2,11 @@
 
 ## New evidence
 
+* [What did the people who stayed behind know?](judgment/contact/README.md)
+  compares remembered leader positions with the same people's actual
+  positions. Follow two groups through a loss of contact and see how
+  the reviewers read 18 runs across two rounds.
+
 * [Why people kept walking back and forth](judgment/motion/README.md)
   traces conflicting destinations and reversals at obstacles. Two rounds
   of agent review and six matched reruns show which problems remain.
