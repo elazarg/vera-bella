@@ -10,6 +10,10 @@ and reports, and compare many runs. You can also play one live role as a dispatc
 Other roles still use AI controllers. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
+The [current project review](docs/64-project-review.md) covers the battalion milestone,
+the limits of historical scoring, and three reproducible issues in validation, scenario
+selection and the loan audit.
+
 ## Explore all 120 scenarios
 
 The [simulation review](docs/research/review/README.md) covers all 19 packs,
