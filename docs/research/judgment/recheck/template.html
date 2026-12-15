@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vera Bella · Inside the replay</title>
+<style>
+:root{--ink:#182f43;--paper:#f5f4ee;--edge:#dbdfdd;--teal:#096b63;--muted:#50626d}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.48 system-ui,sans-serif}
+main{max-width:1070px;margin:auto;padding:32px 28px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #aab9bd;padding-bottom:12px}
+header,th,label{font-size:12px;letter-spacing:.08em;font-weight:700;text-transform:uppercase}
+header b{color:var(--teal);letter-spacing:.16em}
+h1,h2{font-family:Georgia,serif;font-weight:normal;margin:0;line-height:1.12}
+h1{font-size:clamp(34px,5vw,55px);margin:25px 0 10px;letter-spacing:-.035em}
+p{margin:6px 0 16px;max-width:85ch;color:var(--muted)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:24px 0 14px}
+button,select{color:inherit;font:600 15px system-ui,sans-serif;cursor:pointer;background:white;border-radius:5px;border:1px solid #b7c2c6;padding:9px 15px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+button:hover,select:hover{border-color:var(--teal)}
+button:focus-visible,select:focus-visible{outline:3px solid #cd852e;outline-offset:3px}
+section{border:1px solid var(--edge);background:white;padding:22px 26px 13px;border-radius:10px}
+.controls{display:grid;grid-template-columns:1fr 1fr 3fr;gap:16px}
+select{display:block;width:100%;margin-top:4px;padding-left:10px}
+#note{font-size:14px;color:var(--teal);font-weight:600;margin:16px 0}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--edge)}
+thead{background:#f2f5f5}
+th:first-child{width:12%}
+tbody th{font-size:14px;letter-spacing:0;font-weight:600;text-transform:none}
+td{font-size:15px}
+code{font-size:12px;letter-spacing:0;color:var(--muted);text-transform:none;font-weight:400;display:block}
+.stage0{--color:#657b95}.stage1{--color:#b77325}.stage2{--color:#13877b}
+thead th:not(:first-child){border-top:3px solid var(--color)}
+.measure{display:flex;align-items:center;gap:9px}
+.rail{flex:1;background:#eef1f1;height:9px;border-radius:2px}
+.rail i{display:block;height:100%;background:var(--color);border-radius:2px}
+.value{min-width:5ch;text-align:right}
+#help,footer{font-size:14px;margin:14px 0 6px}
+aside{margin:24px 0 15px;border-left:3px solid var(--teal);padding-left:18px}
+h2{font-size:24px}
+footer{border-top:1px solid #bfcacc;padding:14px 0;color:var(--muted)}
+@media(max-width:680px){
+ main{padding:16px 12px} section{padding:14px 10px 10px}
+ header{font-size:10px} nav{margin-top:17px} button{padding:9px 11px}
+ .controls{grid-template-columns:1fr 1fr;gap:9px}label:last-child{grid-column:1/-1}
+ th,td{padding:9px 4px;font-size:13px} thead th{font-size:10px;letter-spacing:0}
+ th:first-child{width:17%}tbody th{font-size:12px}
+ .measure{display:block}.value{display:block;text-align:left}.rail{margin-top:4px;height:5px}
+ code{font-size:10px}
+}
+</style>
+<main>
+<header><b>Vera Bella &nbsp; / &nbsp; Replay study</b><span>45 runs · 3 builds</span></header>
+<h1>What happened between samples?</h1>
+<p>Follow one person through 30 simulated minutes. Compare the original run with two successive changes to how people start and finish journeys.</p>
+<nav aria-label="Scenario" id="cases"></nav>
+<section aria-label="Compare recorded observations">
+<div class="controls">
+<label>Seed<select id="seed"></select></label>
+<label>Person ID<select id="person"></select></label>
+<label>Observation<select id="measure"></select></label>
+</div>
+<div id="note" aria-live="polite"></div>
+<table aria-describedby="help" aria-label="Five-minute intervals by simulation build">
+<thead id="head"></thead>
+<tbody id="rows"></tbody>
+</table>
+<p id="help"></p>
+</section>
+<aside>
+<h2 id="focus"></h2>
+<p id="detail"></p>
+<button id="example">Show this example</button>
+</aside>
+<footer>Original · 92efeec &nbsp; / &nbsp; Wait · 43c1b72 limits following to current journeys &nbsp; / &nbsp; Arrival · 57b447d keeps completed journeys closed.<br>The marker is a fixed reference point. People may have other destinations. The observations do not establish intent.</footer>
+</main>
+<script>
+const data=/*PACKETS*/;
+const el = id => document.getElementById(id);
+const seed = el("seed"), person = el("person"), measure = el("measure");
+const labels = ["Original", "Wait", "Arrival"];
+const examples = {
+  "Brécourt": [6, "track_length_m", "A long trip in a small space",
+    "Seed 6, person 6. The original track covers 344.6 m in the last ten minutes, all near the minute 20 position. After the arrival change it covers 11.5 m. Switch to distance from start to see what the endpoints miss."],
+  "Flers D1": [1, "distance_from_scenario_marker_m", "An excursion during a wait",
+    "Seed 1, person 20. The scheduled departure is at minute 15. Starting 194 m from the marker, this person gets to 92 m by minute 5, then moves back. The departure time is unchanged across builds."],
+  "La Fière": [1, "broadcast_receipts", "Who was the message for?",
+    "Seed 1, people 160–165. In the original build, every addressed receipt after minute 5 was a broadcast. None carried an order. To see an unresolved reversal, try seed 6, person 24 and distance to marker."]
+};
+const fields = {
+  track_length_m: ["Recorded travel", "Metres along the recorded path in each interval. Sparse positions can hide turns."],
+  distance_from_first_sample_m: ["Distance from start", "Straight-line metres from the first recorded position at the end of each interval."],
+  distance_from_scenario_marker_m: ["Distance to marker", "Metres from the scenario marker at the end of each interval."],
+  nearest_recorded_marker_m: ["Nearest recorded distance to marker", "Smallest distance in metres among retained positions and both interval boundaries."],
+  status: ["Condition", "Condition at the end of each interval. A wounded person can still be active."],
+  sent: ["Messages sent"], orders_sent: ["Orders sent"],
+  addressed_receipts: ["All addressed receipts", "Includes personal, unit, redirected and broadcast messages. A receipt can be partial or garbled."],
+  personal_receipts: ["Personal receipts"], unit_receipts: ["Unit receipts"],
+  redirected_receipts: ["Redirected receipts"], broadcast_receipts: ["Broadcast receipts"],
+  order_receipts: ["Receipts carrying orders", "Orders in addressed messages, regardless of how well the recipient understood them."],
+  clear_receipts: ["Clear receipts"], partial_receipts: ["Partial receipts"], garbled_receipts: ["Garbled receipts"],
+  overheard: ["Overheard orders"], orders_adopted: ["Orders adopted", "The first interval includes instructions held at the start."],
+  active_order_changes: ["Active order changes", "Includes clearing an order. Some controllers do not report changes."],
+  reason_changes: ["Recorded reason changes", "A change in the reason log need not imply a new plan."]
+};
+let current;
+function render() {
+  const { builds, columns } = data[current];
+  const field = measure.value, col = columns.indexOf(field);
+  const series = Object.entries(builds).map(([ref, runs], i) => ({
+    ref, i, values: runs[seed.value]?.map(sample => sample[person.value][col])
+  })).filter(s => s.values);
+  const numeric = field !== "status";
+  const top = numeric ? Math.max(1,...series.flatMap(s => s.values)) : 1;
+  const status = series.length === 1 ? "Fresh seed · Only the arrival build was run." : "Matched seed · Same roster and settings across all three builds.";
+  el("note").textContent = status;
+  el("head").innerHTML = '<tr><th scope="col">Min</th>' + series.map(s =>
+    `<th scope="col" class="stage${s.i}">${labels[s.i]}<code>${s.ref}</code></th>`).join("") + "</tr>";
+  el("rows").innerHTML = series[0].values.map((_,t) =>
+    `<tr><th scope="row">${5*t}–${5*t+5}</th>` + series.map(s => {
+      const n = s.values[t];
+      if (!numeric) return `<td>${n}</td>`;
+      const value = field === "track_length_m" ? n.toFixed(1) : n;
+      return `<td class="stage${s.i}"><div class="measure"><div class="rail" aria-hidden="true"><i style="width:${100*n/top}%"></i></div><span class="value">${value}</span></div></td>`;
+    }).join("") + "</tr>").join("");
+  el("help").textContent = (fields[field][1] || "Events recorded in each interval. The first interval includes time zero.") +
+    (numeric ? " Bars share a scale within this table." : "");
+}
+function choose(name) {
+  current = name;
+  for (const button of el("cases").children) button.setAttribute("aria-pressed",button.textContent === name);
+  const entry = data[name], runs = Object.values(entry.builds).at(-1);
+  const [number, field, title, note] = examples[name];
+  seed.replaceChildren(...Object.keys(runs).map(n => new Option(n,n)));
+  person.replaceChildren(...runs[number][0].map((_,i) => new Option(i,i)));
+  seed.value = number;
+  person.value = entry.initial;
+  measure.value = field;
+  el("focus").textContent = title;
+  el("detail").textContent = note;
+  render();
+}
+for (const [field,[label]] of Object.entries(fields)) measure.add(new Option(label,field));
+for (const name of Object.keys(data)) {
+  const button = document.createElement("button");
+  button.textContent = name;
+  button.onclick = () => choose(name);
+  el("cases").append(button);
+}
+for (const control of [measure, person, seed]) control.onchange = render;
+el("example").onclick = () => choose(current);
+choose("Brécourt");
+</script>
+</html>

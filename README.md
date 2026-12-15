@@ -12,8 +12,10 @@ Other roles still use AI controllers. See the [framework](docs/01-framework.md) 
 
 **New gameplay is on hold for historical review.** Independent LLM reviewers judge
 whether people behave sensibly across multiple seeds. Either side can lose.
-The [first six reviews](docs/research/judgment/README.md) include two positive
-cases, three with concerns and one disagreement. The
+The [first six reviews](docs/research/judgment/README.md) led to a
+[closer look at three cases](docs/research/judgment/recheck/README.md).
+Both reviewers now find the prebriefed Brécourt episode credible. Flers
+and La Fière still raise concerns. The
 [battalion project review](docs/64-project-review.md) explains the earlier issues
 with run identity, observation windows and service records.
 

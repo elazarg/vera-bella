@@ -2,6 +2,10 @@
 
 15 December 2026 · Simulation 59e6966 (`git show 59e69666b0c4cc7cb8cf83b07f866d0d9a1f9895`) · [Individual judgments and evidence hashes](reviews.json) · [Review tool](../../../tools/battle-review)
 
+**[Follow-up with matched runs](recheck/README.md)** · After two movement changes,
+both new reviewers found Brécourt credible within its limited scope. Concerns
+remain at Flers and La Fière. The original observations and judgments follow.
+
 **Keep new gameplay on hold.** Two independent LLM reviewers found the broad behavior credible at Omaha Dog White and in the compressed opening at Lanzerath. Both raised questions at Brécourt, La Fière and Flers. They disagreed on Kommerscheidt. Sixteen other held-out historical cases still need review, including both ready Quatre Bras cases.
 
 The question is whether the people, with their own knowledge and limitations, could reasonably have behaved this way over several runs. **Either side can lose.** A rare historical outcome makes a poor requirement for a simulation. A plausible ending can also hide a strange sequence of decisions.
@@ -65,5 +69,6 @@ The tool also accepts chronologies alone. Give each reviewer the packet and the 
 
 * `runs[].people` gives first events, including presence and first displacement from the start. A wound can leave someone able to participate. A receipt can include overhearing. A missing first event means it was never recorded in that window.
 * `runs[].samples` uses five-minute intervals and the actual stop, indexed by person ID within each sample. `sample_columns` names the fields. The two distances are rounded metres from the first sampled position and from the scenario marker. They cannot establish the path taken or the person's intent. The [replay format](../../../render/SCHEMA.md) describes the compressed tracks and status codes. Null marks someone absent from the track at that time.
-* Status is sampled at the endpoint. Activity counts cover the interval since the preceding sample, including the right endpoint. The first includes time zero. Addressed receipts include partial and garbled messages. The trace retains overheard orders only. Adoptions at zero include instructions already held. An active order change can include clearing an order.
+* Status is sampled at the endpoint. Activity counts cover the interval since the preceding sample, including the right endpoint. The first includes time zero. Addressed receipts include broadcasts, partial and garbled messages. The trace retains overheard orders only. Adoptions at zero include instructions already held. An active order change can include clearing an order.
+* The [later packets](recheck/README.md) also separate recipients, message quality and orders. They include distance travelled along the recorded path and the nearest recorded distance to the marker. Read fields by name from each packet's `sample_columns`. The original packets retain the first eight fields.
 * Each packet keeps first-event data, effective options, build, pack hash, stop rule and time, source file references, measurement hints and input digests. The large raw replays can be regenerated from the recorded revision. The tool checks matching experimental settings and stops. It cannot certify the source material or the reviewers' reasoning.

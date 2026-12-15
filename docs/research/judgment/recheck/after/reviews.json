@@ -1,0 +1,59 @@
+{
+  "revision": "43c1b725a0046371c1c6a3121ad300261835ef75",
+  "cases": [
+    {
+      "case": "1916/flers-d1-1916",
+      "sha256": "9d14dd151d45e714a3642a5b6aa71a23888acf87c5220154fdebf6a554e68eca",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "The two-stage sequence makes sense. The 41 wait from 600 to 900 s. In seed 6, people 0, 32 and 14 reach 50 m displacement at 921, 980 and 1,183 s. The eight who left earlier are already 3–8 m from the marker at 600 s every time. People 43 and 53 stay within 1–2 m of that same point through 1,200 s with almost no visible change in behavior. The timing of this encounter needs explanation.",
+          "limits": "Distances alone cannot establish awareness or explain a delay. The historical episode is only partially represented."
+        },
+        {
+          "reviewer": "interpretation",
+          "judgment": "concerns",
+          "reason": "Staging is credible. In seeds 4–6 all 41 move during 900–1,200 s and 36, 37 and 39 have active order changes. Yet the same seven in the other group account for all of its early travel in every seed. People 45–68 record no travel through 1,200 s except 52 in seed 4. The little variation until late in the episode raises questions, even allowing for shared transport and fixed duties.",
+          "limits": "Person 42 first sends at 1,039.5 s after 41 goes down in seed 4. There are real differences. Intent and unrecorded actions are uncertain."
+        }
+      ]
+    },
+    {
+      "case": "1944/brecourt",
+      "sha256": "5c622c7f112887f364f7801c74bfa7b26c33fa12c37895113536f8ce175a70b8",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "The early movement and timed return make sense. All seven movers remain well at 900 s in seed 4. Two are down or dead by 300 s in seed 6 and three by 600 s. After returning, person 6 travels 209 and 136 m in the final two intervals of seed 6 despite staying near the start at the endpoints. The corresponding lengths in seed 5 are 166 and 69 m. No new addressed message or recorded order selection explains this.",
+          "limits": "Seed 4 settles. Distances alone cannot resolve the path or purpose. The scenario notes include earlier results. This judgment draws on the setup and supplied runs."
+        },
+        {
+          "reviewer": "interpretation",
+          "judgment": "concerns",
+          "reason": "Person 0 receives messages but never moves or sends in any of the four runs. Direct briefings explain some of that silence, leaving the leader’s sustained involvement unclear. In seeds 5 and 6 person 6 travels 234.9 and 344.6 m over the last ten minutes. Seed 4 has only 23.9 m. Person 14 sends two orders after 300 s in seed 6 when 13 is down, suggesting some real variation in responsibility.",
+          "limits": "Sparse positions cannot establish a loop. A deadline stop is unremarkable on its own."
+        }
+      ]
+    },
+    {
+      "case": "1944/la-fiere",
+      "sha256": "a1616095a2d6b08c4984d0c38b9ce07f680a94cfe2a8e6cc4dc656dc136f1352",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "The third travelling pair remains over 400 m from the marker at 300 s in seed 4, while all three pairs are within 78 m in seed 5. The two walking groups remain separated from them in most runs. Their closest recorded distances are 241, 233 and 228 m in seeds 1, 5 and 6. In seed 4 person 109 closes to 79 m. Person 24 in seed 6 changes from 363 to 112 to 319 to 76 m in successive samples from 900 s. Repeated reversals deserve attention.",
+          "limits": "The terrain and reduced scale may explain delays. Locations cannot establish intent, routes between samples or the state of a shared vehicle."
+        },
+        {
+          "reviewer": "interpretation",
+          "judgment": "concerns",
+          "reason": "Movement and messages vary, yet the same broad separation recurs across seeds. Particularly puzzling are the wide reversals. In seed 4 person 26 goes from 82 m off the marker at 300 s to 516 m at 1,200 and back to 142 m by 1,800. In seed 5 person 27 travels 1,302.6 m in total. In seed 6 person 24 reverses more than once while well, with no further reported active order change after 300 s.",
+          "limits": "Local tasks, changes in nerve or recovery could explain a departure. Samples and receipts leave motives and understanding unresolved."
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,10 @@
 
 ## New evidence
 
+* [When does a journey start and end?](judgment/recheck/README.md) compares
+  45 runs across three builds. Two reviewers changed their judgments on
+  Brécourt. Follow one person's movements and messages in the offline viewer.
+
 * [Agent reviews across 18 runs](judgment/README.md) use first events and
   later replay samples to judge six historical cases. A second look at
   La Fière changed both opinions. The agents disagreed at Kommerscheidt.
