@@ -2,6 +2,10 @@
 
 15 December 2026 · [First six cases](../README.md) · [Intermediate judgments](after/reviews.json) · [Final judgments](settled/reviews.json)
 
+**[Later review](../decisions/README.md)** · Changes in composure help explain
+the wide reversals at La Fière. Direct measurements confirm a separate problem
+with repeated short trips.
+
 **Both reviewers now find the prebriefed Brécourt episode credible.** The
 scheduled wait at Flers also makes more sense, although the response of
 another group remains puzzling. At La Fière several people still make long

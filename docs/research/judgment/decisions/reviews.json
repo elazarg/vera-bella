@@ -1,0 +1,59 @@
+{
+  "revision": "9e2300b72616690afc08d3b0736bf36e5c812453",
+  "cases": [
+    {
+      "case": "1944/kommerscheidt",
+      "sha256": "b9354f459e23b3f27779d51a098c945e4597f732e1cafed851ae0cd68759cd2d",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "Individual timing varies credibly. In seed 4 person 137 goes from 695 m off the marker at 600 s to 119 m by 1,800, starts falling back at 2,242 and is down 523 m away by 3,179. Yet in seed 5 person 170 records 197.4 m inside 1 by 2 m during 2,700–3,000 s. Person 179 records 202.5 m inside 0.7 by 2 m in the next interval. Similar local repetition occurs for person 160 in seed 1 and 125 in seed 4.",
+          "limits": "These are positions retained by the replay. They cannot establish why anyone changed direction or whether the recording introduced the pattern. A new receipt may repeat a much earlier adoption."
+        },
+        {
+          "reviewer": "plausibility",
+          "judgment": "concerns",
+          "reason": "The concern about later orders largely falls away. All 11 and 26 addressed order receipts after 300 s in seeds 4 and 5 repeat prior adoptions. Person 144 in seed 1 adopts five orders after 3,000 s. The new concern is repeated movement over a very small area. From 600 s to the end, person 160 in seed 1 travels 2,304.1 m within 0.2 by 11.2 m. In seed 4 person 125 travels 2,380.2 m within 6.3 by 24.7 m. In seed 5 person 170 travels 1,200 m within 2.2 by 2.6 m in the last half hour.",
+          "limits": "The replay does not establish the cause. Person 150 in seed 1 adopts three orders after 3,000 s while marked down. That status alone cannot establish awareness or capacity to act."
+        }
+      ]
+    },
+    {
+      "case": "1944/kommerscheidt-real",
+      "sha256": "5e06f8cc1be162df419f3398b6a6c117bf98ce9c686b2421a4332ebf13092258",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "People 168–170 and 178–180 remain well and steady in all three seeds. They adopt early messages and record no travel after 300 s, about 1,080 m off the marker. In seed 4 person 171 adopts the same message as three of them yet closes from 927 m at 300 s to 23 m at 2,400. That person later travels 229.9 m inside 3.1 by 5.9 m over 2,700–3,000 s. Person 83 in seed 1 and person 24 in seed 5 also show prolonged local travel.",
+          "limits": "Different responsibilities might explain some waiting. Modern approximations of the terrain, missing detailed tasks and incomplete paths limit interpretation."
+        },
+        {
+          "reviewer": "plausibility",
+          "judgment": "concerns",
+          "reason": "Across 600–3,600 s person 136 in seed 1 records 1,986.5 m inside 0.6 by 2.2 m. Person 146 in seed 4 records 2,140.2 m inside 0.4 by 2.1 m. Both remain well and move in every interval without a recorded change of nerve. Person 24 in seed 5 records 2,706.4 m inside 6 by 19.6 m. In contrast, communication varies plausibly. Person 156 in seed 5 adopts clear messages at 1,110.5 and 1,215.5 s and does not adopt a garbled one at 1,383.5 s.",
+          "limits": "The replay cannot attribute repeated travel to a simulation defect, recording artifact or the estimated terrain."
+        }
+      ]
+    },
+    {
+      "case": "1944/la-fiere",
+      "sha256": "5fe9cb1306243b3e25504fb29a57e81a160e6ebf1cd1d7ac120c86d77dbf1ea2",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "The state changes explain the wide reversals of person 24 in seed 6 and 46 in seed 7. The continuing separation of the groups remains questionable. In seed 6 people 102–104 and 109 adopt the same message at 26.5 s. The first three stop by 300 s. Person 109 continues from 554 to 300 m off the marker. In seed 8 the nearest walker is 222 m away at the end while six others were already within 68 m at 300 s. Seed 4 is an exception with person 109 reaching 79 m.",
+          "limits": "Slow travel on flooded ground, distinct assignments and the short window could account for the delays. The records leave individual destinations and motives unresolved."
+        },
+        {
+          "reviewer": "interpretation",
+          "judgment": "concerns",
+          "reason": "The wide reversals track changes in composure. In seed 7 person 19 receives a garbled order at 20 s and adopts a clear repeat at 385.5. I initially found the episode credible on this evidence. The position bounds change my view. In seed 7 person 65 records 499.3 m along a 6 m line after 300 s. In seed 8 the same person records 331.4 m along a 6 m line after 600 s. Person 31 records 393.3 and 398.7 m within small areas after 300 s in the fresh seeds. In seed 6 person 65 travels only 1 m after 300 s.",
+          "limits": "The short spans are measured at retained precision. The records cannot establish the purpose of this movement or distinguish an issue in the simulation from an issue in the recording."
+        }
+      ]
+    }
+  ]
+}

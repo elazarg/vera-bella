@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vera Bella · How far did they move?</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#183643;--muted:#506575;--edge:#d6dedd;--water:#096a67;--paper:#f6f5f0;--clay:#aa572c}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1020px;margin:auto;padding:27px 30px 42px}
+header{display:flex;justify-content:space-between;border-bottom:1px solid #b1c3c6;padding-bottom:12px}
+header,th,label,.label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+header strong{color:var(--water)}
+h1,h2{font:normal 28px/1.12 Georgia,serif;letter-spacing:-.02em;margin:18px 0 8px}
+h1{font-size:clamp(34px,5.4vw,56px);margin-top:26px}
+p{color:var(--muted);margin:8px 0 16px;max-width:83ch}
+section{padding:22px 25px 19px;background:white;border:1px solid var(--edge);border-radius:10px}
+nav,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:24px 0 14px}
+button,select{border:1px solid #adbdc1;border-radius:5px;background:white;color:inherit;font:600 14px system-ui,sans-serif;padding:10px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:hover,select:hover{border-color:var(--water)}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e4a265;outline-offset:2px}
+.controls{margin:0 0 18px}select{min-width:85px;margin-left:7px}
+#window{margin-right:auto;font-weight:600;color:var(--water);font-size:15px}
+#other{font-size:13px;color:var(--water)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.card{background:#f1f6f5;border-radius:6px;padding:16px 19px;color:var(--water)}
+.card:first-child{background:#f9f3ec;color:var(--clay)}
+.value{font:normal clamp(30px,4vw,43px)/1.2 Georgia,serif;margin-top:7px;display:block}
+.box{color:var(--ink);font-size:15px;margin-top:5px}
+#note{font-size:14px;margin:14px 0 0}
+table{width:100%;border-collapse:collapse;margin:14px 0 0}
+td,th{padding:9px 10px;border-bottom:1px solid var(--edge);text-align:right}
+th{font-size:11px;color:var(--muted);letter-spacing:.05em}
+td{font-size:14px}td:first-child,th:first-child{text-align:left}
+th:nth-child(2){width:33%}
+.bar{display:flex;gap:10px;align-items:center}
+.bar b{min-width:6ch;font-weight:500}
+.rail{flex:1;background:#e1e8e7;height:8px;border-radius:3px}
+.rail i{display:block;background:var(--clay);height:100%;border-radius:3px}
+summary{font-weight:600;cursor:pointer}
+details{margin-top:20px;border:1px solid var(--edge);border-radius:6px;padding:14px 16px}
+small{color:var(--muted);font-size:13px}
+footer{border-top:1px solid var(--edge);margin-top:25px;padding:14px 0}
+@media(max-width:675px){
+ main{padding:18px 12px}section{padding:14px 12px}header{font-size:10px}
+ nav{gap:5px;margin-top:16px}button{font-size:13px;padding:9px 10px}
+ #window{width:100%;margin-bottom:6px}select{min-width:64px;margin-left:4px;padding:7px 5px}
+ .grid{grid-template-columns:1fr;gap:9px}.card{padding:13px 16px}
+ .box{font-size:14px}td,th{padding:8px 3px;font-size:12px}th{font-size:10px}
+ .bar{display:block}.rail{height:4px;margin:5px 0}th:nth-child(2){width:23%}
+ details{padding:12px 7px}
+}
+</style>
+<main>
+<header><strong>Vera Bella &nbsp; / &nbsp; Credibility review</strong><span>3 runs · 618 tracks</span></header>
+<h1>How far did they move?</h1>
+<p>Compare a replay with the positions recorded at every simulation tick. The path adds up every step. The span gives the width and height of the smallest box aligned with the map that contains those positions.</p>
+<nav id="tabs" aria-label="Choose a run"></nav>
+<section>
+<div class="controls">
+<div id="window"></div>
+<label>Person ID<select id="person"></select></label>
+<button id="other"></button>
+</div>
+<div aria-live="polite">
+<div class="grid">
+<div class="card"><span class="label">Replay path</span><span class="value" id="recorded"></span><div class="box" id="replayBox"></div></div>
+<div class="card"><span class="label">Every simulation tick</span><span class="value" id="direct"></span><div class="box" id="directBox"></div></div>
+</div>
+<p id="note"></p>
+</div>
+</section>
+<h2>Five minutes at a time</h2>
+<small>Each row uses the replay. The condition is recorded at the end of the interval. All distances are in metres.</small>
+<table aria-label="Replay distances per interval">
+<thead><tr><th>Min</th><th>Path</th><th>Span</th><th>To marker</th><th>Condition</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<details><summary>Changes in condition and composure</summary>
+<p>These are the replay's first observation and every recorded change for the full run, including those before the comparison starts.</p>
+<table aria-label="Changes across the full run"><thead><tr><th>Second</th><th>Condition</th><th>Composure</th><th>To marker (m)</th></tr></thead><tbody id="states"></tbody></table>
+</details>
+<footer><small>The original replay sampled once per second, less often in quiet periods. Direct measurement used the same scenario, seed and settings, recording unrounded positions every 0.1 seconds. A fixed marker need not be this person's destination. Displacement can include being carried.</small></footer>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id), person=el("person");
+const fmt=(v,n=1)=>v.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
+const span=(w,h,n=1)=>fmt(w,n)+" × "+fmt(h,n);
+const box=extents=>{
+  const axis=k=>extents.map(v=>v[k]);
+  return span(Math.max(...axis(1))-Math.min(...axis(0)),Math.max(...axis(3))-Math.min(...axis(2)),2);
+};
+let chosen, comparison;
+function render(){
+  const id=+person.value, tick=chosen.direct[id];
+  const samples=chosen.samples.filter(s=>s.t>chosen.start);
+  const track=samples.map(s=>s.people[id][0]);
+  const peak=Math.max(1,...track);
+  const recorded=track.reduce((a,b)=>a+b,0);
+  el("recorded").textContent=fmt(recorded)+" m";
+  el("direct").textContent=fmt(tick.path_m)+" m";
+  el("replayBox").textContent="Span of "+box(samples.map(s=>s.extent[id]))+" m";
+  el("directBox").textContent="Span of "+span(tick.width_m,tick.height_m,3)+" m";
+  el("note").textContent="After "+fmt(tick.ticks,0)+" ticks, person "+id+" ended "+fmt(tick.displacement_m,2)+" m from their position at minute "+chosen.start/60+".";
+  el("other").textContent=id===chosen.example?"Compare person "+comparison:"Return to person "+chosen.example;
+  el("rows").innerHTML=samples.map(s=>{
+    const [path,distance,status]=s.people[id];
+    return `<tr><td>${(s.t-300)/60}–${s.t/60}</td>
+      <td><div class="bar"><div class="rail" aria-hidden="true"><i style="width:${100*path/peak}%"></i></div><b>${fmt(path)}</b></div></td>
+      <td>${box([s.extent[id]])}</td><td>${distance}</td><td>${status}</td></tr>`;
+  }).join("");
+  el("states").innerHTML=chosen.samples.flatMap(s=>s.states).filter(v=>v[0]===id).map(
+    ([,t,z,nerve,x])=>`<tr><td>${t}</td><td>${z}</td><td>${nerve.replace("_"," ")}</td><td>${x}</td></tr>`).join("");
+}
+function selectRun(index){
+  chosen=data[index];
+  comparison=[163,171,46][index];
+  [...el("tabs").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
+  el("window").textContent="Seed "+chosen.seed+" · Minutes "+chosen.start/60+"–"+chosen.samples.at(-1).t/60;
+  person.replaceChildren(...chosen.direct.map((_,i)=>new Option(i,i)));
+  person.value=chosen.example;
+  render();
+}
+data.forEach((run,index)=>{
+  const b=document.createElement("button");
+  b.textContent=run.title;
+  b.onclick=()=>selectRun(index);
+  el("tabs").appendChild(b);
+});
+person.onchange=render;
+el("other").onclick=()=>{person.value=+person.value===chosen.example?comparison:chosen.example;render()};
+selectRun(0);
+</script>
+</html>

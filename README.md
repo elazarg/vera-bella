@@ -14,9 +14,11 @@ Other roles still use AI controllers. See the [framework](docs/01-framework.md) 
 whether people behave sensibly across multiple seeds. Either side can lose.
 The [first six reviews](docs/research/judgment/README.md) led to a
 [closer look at three cases](docs/research/judgment/recheck/README.md).
-Both reviewers now find the prebriefed Brécourt episode credible. Flers
-and La Fière still raise concerns. The
-[battalion project review](docs/64-project-review.md) explains the earlier issues
+Both reviewers found the prebriefed Brécourt episode credible. The
+[latest review](docs/research/judgment/decisions/README.md) covers both
+Kommerscheidt maps and La Fière. Direct measurements confirm repeated
+travel within a few metres. Seven of 22 held-out cases have had a review.
+The [battalion project review](docs/64-project-review.md) explains the earlier issues
 with run identity, observation windows and service records.
 
 ## Explore all 120 scenarios

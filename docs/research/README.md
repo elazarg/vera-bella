@@ -2,6 +2,11 @@
 
 ## New evidence
 
+* [A long journey or the same few steps?](judgment/decisions/README.md)
+  connects messages to prior decisions and compares the replay with positions
+  measured every simulation tick. In one run a person covers 5.67 km
+  inside a space 0.4 m wide and 2.16 m long.
+
 * [When does a journey start and end?](judgment/recheck/README.md) compares
   45 runs across three builds. Two reviewers changed their judgments on
   Brécourt. Follow one person's movements and messages in the offline viewer.

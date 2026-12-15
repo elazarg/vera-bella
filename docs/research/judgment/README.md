@@ -2,6 +2,10 @@
 
 15 December 2026 · Simulation 59e6966 (`git show 59e69666b0c4cc7cb8cf83b07f866d0d9a1f9895`) · [Individual judgments and evidence hashes](reviews.json) · [Review tool](../../../tools/battle-review)
 
+**[Latest review and direct measurements](decisions/README.md)** · The new
+records explain some apparently strange returns and repeated messages. They
+also confirm a problem with short trips at Kommerscheidt and La Fière.
+
 **[Follow-up with matched runs](recheck/README.md)** · After two movement changes,
 both new reviewers found Brécourt credible within its limited scope. Concerns
 remain at Flers and La Fière. The original observations and judgments follow.
