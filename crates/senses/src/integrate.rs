@@ -657,10 +657,26 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 Report::Position { at } => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, at, r.at, None); } }
                 Report::InPosition => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Ok)); } }
                 Report::Pinned => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned)); } }
-                Report::Wounded => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded)); } }
-                // "I have command": the succession he is told of (a garbled one is not taken).
+                // Compare when the two reports were made. Either one can arrive late.
+                Report::Wounded if sender != my_id => {
+                    let sent = r.msg.emitted_at;
+                    match b.wound_reports.iter_mut().find(|w| w.0 == sender) {
+                        Some(w) if w.1 >= sent => continue,
+                        Some(w) => w.1 = sent,
+                        None => b.wound_reports.push((sender, sent)),
+                    }
+                    // A late report must not undo seeing the speaker down.
+                    if !b.friend(sender).is_some_and(|f| f.status == FriendStatus::Down) {
+                        upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded));
+                    }
+                }
                 Report::Command { unit } if r.quality != rb_core::c2::Reception::Garbled && sender != my_id => {
-                    match b.commands.iter_mut().find(|c| c.0 == unit) { Some(c) => *c = (unit, sender, r.at), None => b.commands.push((unit, sender, r.at)) }
+                    let claim = (unit, sender, r.msg.emitted_at);
+                    match b.commands.iter_mut().find(|c| c.0 == unit) {
+                        Some(c) if c.2 >= claim.2 => {}
+                        Some(c) => *c = claim,
+                        None => b.commands.push(claim),
+                    }
                 }
                 // A report he could not make out is not taken as a position (he knows he did not
                 // understand it; the garbled version is wrong by up to ~80 m).

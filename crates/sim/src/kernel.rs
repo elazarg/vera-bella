@@ -1798,7 +1798,16 @@ impl Views<'_> {
         let mut h = 0xcbf2_9ce4_8422_2325u64;
         let mut mix = |x: u64| h = (h ^ x).wrapping_mul(0x0000_0100_0000_01b3);
         for f in &b.friends { mix((f.who.0 as u64) << 3 | f.status as u64); }
-        for c in &b.commands { mix(0xC0 << 40 | (c.0 .0 as u64) << 20 | c.1 .0 as u64); }
+        // A repeated report can reverse the order of the two claims without
+        // changing either the speaker or the Wounded mark.
+        for &(unit, who, at) in &b.commands {
+            mix(0xC0 << 40 | (unit.0 as u64) << 20 | who.0 as u64);
+            mix(at.to_bits());
+        }
+        for &(who, at) in &b.wound_reports {
+            mix(0xC1 << 40 | who.0 as u64);
+            mix(at.to_bits());
+        }
         h
     }
 }

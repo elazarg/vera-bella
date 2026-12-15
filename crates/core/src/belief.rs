@@ -136,10 +136,11 @@ pub struct Belief {
     pub incoming: Vec<IncomingMark>,
     /// Vehicles he knows of (docs/14): seen or heard, his own side's and the enemy's.
     pub vehicles: Vec<VehicleContact>,
-    /// Successions he has been told of: (unit, the man who reported he has command of it, when
-    /// received). One entry per unit, the latest. With the briefed roster (the units' succession
-    /// lists) and his friend marks, what `BilletView`'s leaders of other units are built from.
+    /// Latest understood claim per unit (unit, speaker, when spoken).
     pub commands: Vec<(crate::UnitId, PersonId, Time)>,
+    /// Last wound report heard from each speaker, dated when spoken. Seeing the same
+    /// person again refreshes FriendMark::at without dating the injury anew.
+    pub wound_reports: Vec<(PersonId, Time)>,
     /// Ground he believes mined, and lanes through it he believes clear (docs/20 §4): from a
     /// sign, a mine fired in his sight or hearing, a mine found, a warning told; tape seen, a
     /// lane he cleared, a report.
@@ -199,6 +200,7 @@ impl std::fmt::Debug for Belief {
         if !self.places.is_empty() { d.field("places", &self.places); }
         if !self.vehicles.is_empty() { d.field("vehicles", &self.vehicles); }
         if !self.commands.is_empty() { d.field("commands", &self.commands); }
+        if !self.wound_reports.is_empty() { d.field("wound_reports", &self.wound_reports); }
         if !self.mines.is_empty() { d.field("mines", &self.mines); }
         if !self.bursts.is_empty() { d.field("bursts", &self.bursts); }
         if !self.lanes.is_empty() { d.field("lanes", &self.lanes); }
@@ -368,13 +370,19 @@ impl Belief {
     pub fn friend(&self, who: PersonId) -> Option<&FriendMark> { self.friends.iter().find(|f| f.who == who) }
     /// Does he believe `who` out of the fight (seen down or wounded)?
     pub fn believes_out(&self, who: PersonId) -> bool { self.friend(who).is_some_and(|f| matches!(f.status, FriendStatus::Down | FriendStatus::Wounded)) }
-    /// Who he believes leads the unit with succession list `members` (`u`): from the man who last
-    /// reported having command of it (or the designated leader, the briefed roster), the first
-    /// he does not believe down or wounded (docs/01 P3: never the truth of a unit out of sight).
-    /// `me` is never passed over.
+    /// Start with the last reported leader, else the head of the roster. "I have command"
+    /// after "I'm wounded" is evidence of leadership in that unit alone. It neither
+    /// clears the injury nor overrides seeing the speaker down. Never pass over `me`.
     pub fn leader_of(&self, u: crate::UnitId, members: &[PersonId], me: PersonId) -> Option<PersonId> {
-        let from = self.commands.iter().find(|c| c.0 == u).and_then(|c| members.iter().position(|&m| m == c.1)).unwrap_or(0);
-        members[from..].iter().copied().find(|&m| m == me || !self.believes_out(m))
+        let claim = self.commands.iter().find(|c| c.0 == u);
+        let from = claim.and_then(|c| members.iter().position(|&m| m == c.1)).unwrap_or(0);
+        members[from..].iter().copied().find(|&m| m == me || match self.friend(m).map(|f| f.status) {
+            Some(FriendStatus::Down) => false,
+            Some(FriendStatus::Wounded) => claim.is_some_and(|&(_, who, said)| {
+                who == m && self.wound_reports.iter().any(|&(p, at)| p == m && at < said)
+            }),
+            _ => true,
+        })
     }
     /// Enemy contacts (known enemy side or unknown) not believed down.
     pub fn hostiles(&self, my_side: Side) -> impl Iterator<Item = &Contact> {

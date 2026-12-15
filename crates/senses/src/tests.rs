@@ -617,6 +617,49 @@ fn friend_percepts(w: &World) -> Vec<Vec<Percept>> {
     vec![vec![Percept::SawFriend { who: PersonId(2), pos: w.persons[2].pos, down: false, cues: Default::default() }], vec![], vec![]]
 }
 
+#[test]
+fn a_wounded_leader_can_still_report_taking_command() {
+    use rb_core::belief::FriendStatus;
+    let mut w = squad(8.0);
+    let mut s = HumanSenses::new();
+    let leader = |w: &World| w.persons[0].belief.leader_of(UnitId(0), &w.units[0].members, PersonId(0));
+    let report = |s: &mut HumanSenses, w: &mut World, what: Report, sent, received, quality| {
+        let mut r = msg(2, Addressee::Person(PersonId(0)), Content::Report(what), w.persons[2].pos);
+        r.msg.emitted_at = sent;
+        r.at = received;
+        r.quality = quality;
+        w.t = received;
+        s.integrate(w, &[vec![], vec![], vec![]], &[vec![r], vec![], vec![]], STEP);
+    };
+    let command = Report::Command { unit: UnitId(0) };
+    report(&mut s, &mut w, Report::Wounded, 5.0, 6.0, Reception::Clear);
+    assert_eq!(leader(&w), Some(PersonId(0)));
+    report(&mut s, &mut w, command.clone(), 7.0, 8.0, Reception::Garbled);
+    assert_eq!(leader(&w), Some(PersonId(0)));
+    report(&mut s, &mut w, command.clone(), 9.0, 10.0, Reception::Clear);
+    assert_eq!(leader(&w), Some(PersonId(2)));
+    assert_eq!(w.persons[0].belief.leader_of(UnitId(1), &w.units[0].members, PersonId(0)), Some(PersonId(0)), "only the unit named");
+    let saw = friend_percepts(&w);
+    w.t = 11.0;
+    s.integrate(&mut w, &saw, &[], STEP);
+    let mark = w.persons[0].belief.friend(PersonId(2)).unwrap();
+    assert_eq!(mark.status, FriendStatus::Wounded);
+    assert_eq!(mark.at, 11.0);
+    assert_eq!(leader(&w), Some(PersonId(2)), "a fresh position isn't a fresh wound");
+    report(&mut s, &mut w, Report::Wounded, 12.0, 13.0, Reception::Clear);
+    report(&mut s, &mut w, command.clone(), 11.0, 14.0, Reception::Clear);
+    assert_eq!(leader(&w), Some(PersonId(0)), "a delayed claim predating the injury");
+    report(&mut s, &mut w, command.clone(), 15.0, 16.0, Reception::Clear);
+    report(&mut s, &mut w, command, 10.0, 17.0, Reception::Clear);
+    assert_eq!(leader(&w), Some(PersonId(2)), "an old message cannot displace a newer claim");
+    let mut fallen = saw;
+    if let Percept::SawFriend { down, .. } = &mut fallen[0][0] { *down = true; }
+    w.t = 18.0;
+    s.integrate(&mut w, &fallen, &[], STEP);
+    report(&mut s, &mut w, Report::Wounded, 13.0, 19.0, Reception::Clear);
+    assert_eq!(leader(&w), Some(PersonId(0)), "seen down since taking command");
+}
+
 /// Seconds from a 3-round burst at 2 m until man 0 is Steady again (`din`: a firefight goes on
 /// around him, not aimed at him).
 fn time_to_unpin(mut w: World, din: bool) -> f64 {
