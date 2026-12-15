@@ -61,6 +61,8 @@ impl Roster<'_, '_> {
         }
         self.crews.push(Crew {
             home,
+            office: home,
+            enabled: true,
             role,
             members,
             active: None,

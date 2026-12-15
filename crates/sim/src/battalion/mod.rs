@@ -5,6 +5,8 @@
 mod couriers;
 mod desk;
 mod links;
+mod loan;
+pub use loan::{Loan, Request, BORROWER, LENDER, TRANSFER};
 mod roster;
 #[cfg(test)]
 mod tests;
@@ -35,15 +37,22 @@ pub enum Variant {
     NoDispatch,
     HalfFleet,
     Detailed,
+    Loan,
+    HalfLoan,
 }
 impl Variant {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::Normal,
         Self::Messengers,
         Self::NoDispatch,
         Self::HalfFleet,
         Self::Detailed,
+        Self::Loan,
+        Self::HalfLoan,
     ];
+    pub fn lends(self) -> bool {
+        matches!(self, Self::Loan | Self::HalfLoan)
+    }
     pub fn name(self) -> &'static str {
         match self {
             Self::Normal => "normal",
@@ -51,6 +60,8 @@ impl Variant {
             Self::NoDispatch => "no-dispatch",
             Self::HalfFleet => "half-fleet",
             Self::Detailed => "detailed",
+            Self::Loan => "loan",
+            Self::HalfLoan => "half-loan",
         }
     }
 }
@@ -68,7 +79,10 @@ pub enum Role {
 
 #[derive(Debug, PartialEq)]
 pub struct Crew {
+    /// Permanent roster and current dispatch office. The roster never changes.
     pub home: usize,
+    office: usize,
+    enabled: bool,
     pub role: Role,
     pub members: Vec<PersonId>,
     active: Option<usize>,
@@ -77,6 +91,9 @@ pub struct Crew {
 #[derive(Debug, PartialEq)]
 pub struct Duty {
     pub crew: usize,
+    /// Office at departure. Only a one-way transfer changes it on arrival.
+    pub office: usize,
+    pub transfer_to: Option<usize>,
     pub start: u32,
     /// Arrival at destination. Crew is committed until end, including return.
     /// Fixed legs have a schedule. A simulated walk is open until arrival.
@@ -111,6 +128,7 @@ pub struct Frame {
 pub struct Run {
     pub world: World,
     pub variant: Variant,
+    pub loan: Option<Loan>,
     pub crews: Vec<Crew>,
     pub duties: Vec<Duty>,
     pub reports: Vec<Report>,
@@ -150,15 +168,32 @@ fn arrivals(seed: u64) -> VecDeque<(u32, usize)> {
 }
 
 pub fn run(seed: u64, variant: Variant) -> Run {
+    run_jobs(seed, variant, arrivals(seed))
+}
+
+fn run_jobs(seed: u64, variant: Variant, mut jobs: VecDeque<(u32, usize)>) -> Run {
     let mut w = empty_world(seed, Terrain::flat(2000., 2000., 25.), pack::catalogue());
     w.dt = STEP as f64;
-    let crews = roster::build(&mut Builder::new(&mut w));
+    let mut crews = roster::build(&mut Builder::new(&mut w));
+    // Availability belongs to a particular vehicle in its original roster.
+    if matches!(variant, Variant::HalfFleet | Variant::HalfLoan) {
+        for home in 0..CLEAR {
+            for crew in crews
+                .iter_mut()
+                .filter(|c| c.role == Role::Ambulance && c.home == home)
+                .skip(5)
+            {
+                crew.enabled = false;
+            }
+        }
+    }
     let mut walkers = (variant == Variant::Detailed).then(|| couriers::Couriers::new(&w, &crews));
     let mut shift = Shift {
         sequences: vec![0; w.persons.len()],
         run: Run {
             world: w,
             variant,
+            loan: variant.lends().then(Loan::default),
             crews,
             duties: vec![],
             reports: vec![],
@@ -175,7 +210,6 @@ pub fn run(seed: u64, variant: Variant) -> Run {
         desk: Default::default(),
         comms: Default::default(),
     };
-    let mut jobs = arrivals(seed);
     for t in (0..=CLOSE).step_by(STEP as usize) {
         shift.at = t;
         shift.run.world.t = t as f64;
@@ -199,6 +233,7 @@ pub fn run(seed: u64, variant: Variant) -> Run {
             });
         }
         if t < CLOSE {
+            shift.change_offices();
             shift.local_work();
             if t % 60 == 0 {
                 shift.report((t / 60) as usize % COMPANIES);
@@ -215,19 +250,20 @@ pub fn run(seed: u64, variant: Variant) -> Run {
 impl Shift {
     fn ready(&self, c: usize) -> bool {
         let crew = &self.run.crews[c];
-        crew.active.is_none()
+        crew.enabled
+            && crew.active.is_none()
             && crew
                 .members
                 .iter()
                 .all(|&id| self.run.world.person(id).can_act())
     }
 
-    fn free(&self, home: usize, role: Role) -> Option<usize> {
+    fn free(&self, office: usize, role: Role) -> Option<usize> {
         self.run
             .crews
             .iter()
             .enumerate()
-            .position(|(i, c)| c.home == home && c.role == role && self.ready(i))
+            .position(|(i, c)| c.office == office && c.role == role && self.ready(i))
     }
 
     fn assign(
@@ -238,7 +274,7 @@ impl Shift {
         back: u32,
         cases: Vec<usize>,
         paper: Option<usize>,
-    ) {
+    ) -> &mut Duty {
         assert!(self.ready(crew));
         let detailed =
             self.run.crews[crew].role == Role::Runner && self.run.variant == Variant::Detailed;
@@ -249,6 +285,8 @@ impl Shift {
         }
         self.run.duties.push(Duty {
             crew,
+            office: self.run.crews[crew].office,
+            transfer_to: None,
             start: self.at,
             turn,
             end: turn.map(|t| t + back),
@@ -256,6 +294,7 @@ impl Shift {
             cases,
             paper,
         });
+        self.run.duties.last_mut().unwrap()
     }
 
     fn walking_time(&self, c: usize, to: V2) -> u32 {
@@ -270,43 +309,36 @@ impl Shift {
     }
 
     fn local_work(&mut self) {
-        let mut vehicles = [0; 3];
         for c in 0..self.run.crews.len() {
             let crew = &self.run.crews[c];
-            let home = crew.home;
-            if crew.role == Role::Ambulance {
-                vehicles[home] += 1;
-                if self.run.variant == Variant::HalfFleet && vehicles[home] > 5 {
-                    continue;
-                }
-            }
+            let office = crew.office;
             if !self.ready(c) {
                 continue;
             }
             match crew.role {
                 Role::Bearer => {
-                    if let Some(id) = self.pickup[home].pop_front() {
-                        let to = site(home) + V2::new(0., -140.);
+                    if let Some(id) = self.pickup[office].pop_front() {
+                        let to = site(office) + V2::new(0., -140.);
                         let out = self.walking_time(c, to);
                         self.assign(c, to, out, out + 40, vec![id], None);
                     }
                 }
-                Role::Intake | Role::Clear if self.stock[home] > 0 => {
-                    if let Some(id) = self.service[home].pop_front() {
-                        self.stock[home] -= 1;
-                        let duration = if home == CLEAR { 240 } else { 120 };
-                        self.assign(c, site(home), duration, 0, vec![id], None);
+                Role::Intake | Role::Clear if self.stock[office] > 0 => {
+                    if let Some(id) = self.service[office].pop_front() {
+                        self.stock[office] -= 1;
+                        let duration = if office == CLEAR { 240 } else { 120 };
+                        self.assign(c, site(office), duration, 0, vec![id], None);
                     }
                 }
                 Role::Ambulance => {
-                    let q = &mut self.rides[home];
+                    let q = &mut self.rides[office];
                     let Some(&first) = q.front() else { continue };
                     // Leave on a full load or two minutes after the first is ready.
                     if q.len() < 4 && self.at - self.run.cases[first].times[4] < 120 {
                         continue;
                     }
                     let cases = q.drain(..q.len().min(4)).collect();
-                    let out = [600, 540, 660][home];
+                    let out = [600, 540, 660][office];
                     self.assign(c, site(CLEAR), out, out, cases, None);
                 }
                 _ => {}
@@ -335,10 +367,10 @@ impl Shift {
     fn advance(&mut self) {
         for c in 0..self.run.crews.len() {
             let crew = &self.run.crews[c];
-            let home = crew.home;
+            let office = crew.office;
             let duty = crew.active.map(|i| &self.run.duties[i]);
             if crew.role != Role::Runner || self.run.variant != Variant::Detailed {
-                let mut pos = site(home);
+                let mut pos = site(office);
                 if let Some(d) = duty {
                     let (turn, end) = (d.turn.unwrap(), d.end.unwrap());
                     let fraction = if self.at <= turn {
@@ -370,8 +402,8 @@ impl Shift {
                 for &id in &d.cases {
                     self.run.cases[id].times.push(self.at);
                     match crew.role {
-                        Role::Bearer => self.service[home].push_back(id),
-                        Role::Intake => self.rides[home].push_back(id),
+                        Role::Bearer => self.service[office].push_back(id),
+                        Role::Intake => self.rides[office].push_back(id),
                         Role::Ambulance => self.service[CLEAR].push_back(id),
                         Role::Clear => {}
                         _ => unreachable!(),
@@ -390,6 +422,9 @@ impl Shift {
                 }
             }
             if Some(self.at) == d.end {
+                if let Some(target) = d.transfer_to {
+                    self.run.crews[c].office = target;
+                }
                 self.run.crews[c].active = None;
             }
         }

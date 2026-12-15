@@ -5,13 +5,21 @@ use crate::{build, devtools::die, export::json_str};
 use rb_sim::battalion::{self, Link, Run, Variant, CLOSE, INITIAL, LOAD, RELIEF, STEP};
 use std::fmt::{Display, Write};
 
-pub const CMD: Command=Command{
-    name:"battalion",group:Group::Sim,run:main,
-    help:"  rb battalion [--seed N] [--variant NAME]          two-hour medical battalion, JSON ledger\n                                                    normal, messengers, no-dispatch, half-fleet, detailed\n  rb battalion --compare                             paired seeds 1–32, one JSON ledger per line\n"
+pub const CMD: Command = Command {
+    name: "battalion",
+    group: Group::Sim,
+    run: main,
+    help: "  rb battalion [--seed N] [--variant NAME]          two-hour medical battalion, JSON ledger
+                                                    normal, messengers, no-dispatch, half-fleet, detailed,
+                                                    loan (full fleet), half-loan (half fleet)
+  rb battalion --compare [--loans]                  original five shifts × seeds 1–32, optionally with
+                                                    both loan conditions, one JSON ledger per line
+",
 };
 
 fn main(args: &[String]) {
     let mut args = args[1..].iter();
+    let mut loans = false;
     let (mut seed, mut variant, mut compare) = (None, None, false);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -32,15 +40,19 @@ fn main(args: &[String]) {
                 );
             }
             "--compare" if !compare => compare = true,
+            "--loans" if !loans => loans = true,
             _ => die(CMD.help),
         }
+    }
+    if loans && !compare {
+        die(CMD.help)
     }
     if compare {
         if seed.is_some() || variant.is_some() {
             die(CMD.help)
         }
         for i in 1..=32 {
-            for v in Variant::ALL {
+            for v in Variant::ALL.into_iter().filter(|v| loans || !v.lends()) {
                 println!("{}", ledger(&battalion::run(i, v)));
             }
         }
@@ -99,15 +111,36 @@ fn ledger(r: &Run) -> String {
         )
     });
     write!(s, r#","units":{units},"people":{people},"crews":{crews}"#).unwrap();
+    // Keep the original five ledger formats unchanged.
+    if let Some(loan) = &r.loan {
+        use battalion::{BORROWER, LENDER, TRANSFER};
+        let requests = array(&loan.requests, |q| {
+            format!(
+                r#"{{"paper":{},"sent":{},"arrived":{}}}"#,
+                q.paper,
+                q.sent,
+                opt(q.arrived)
+            )
+        });
+        write!(s,r#","loan":{{"from":{LENDER},"to":{BORROWER},"travel":{TRANSFER},"requests":{requests},"accepted":{},"crew":{}}}"#,opt(loan.accepted),opt(loan.crew)).unwrap();
+    }
     let reports = array(&r.reports, |p| {
         let a = p.reading;
+        let extra = if r.loan.is_some() {
+            format!(
+                r#","awaitingRide":{},"promised":{}"#,
+                a.awaiting_ride, a.promised
+            )
+        } else {
+            String::new()
+        };
         let (channel, runner) = match p.link {
             Link::Radio => ("radio", None),
             Link::Runner(c) => ("runner", Some(c)),
             Link::NoCourier => ("unavailable", None),
         };
         format!(
-            r#"{{"company":{},"author":{},"at":{},"stock":{},"waiting":{},"received":{},"channel":"{channel}","runner":{},"arrived":{},"accepted":{}}}"#,
+            r#"{{"company":{},"author":{},"at":{},"stock":{},"waiting":{},"received":{},"channel":"{channel}","runner":{},"arrived":{},"accepted":{}{extra}}}"#,
             a.company,
             p.author.0,
             a.at,
@@ -120,8 +153,17 @@ fn ledger(r: &Run) -> String {
         )
     });
     let duties = array(&r.duties, |d| {
+        let extra = if r.loan.is_some() {
+            format!(
+                r#","office":{},"transferTo":{}"#,
+                d.office,
+                opt(d.transfer_to)
+            )
+        } else {
+            String::new()
+        };
         format!(
-            r#"{{"crew":{},"start":{},"turn":{},"end":{},"cases":{:?},"paper":{}}}"#,
+            r#"{{"crew":{},"start":{},"turn":{},"end":{},"cases":{:?},"paper":{}{extra}}}"#,
             d.crew,
             d.start,
             opt(d.turn),

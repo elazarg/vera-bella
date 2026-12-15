@@ -9,6 +9,9 @@ pub struct Reading {
     pub at: u32,
     pub stock: u32,
     pub waiting: usize,
+    pub awaiting_ride: usize,
+    /// Lender has committed to the first-watch request, even if still waiting for a crew.
+    pub promised: bool,
     pub received: u32, // cumulative receipts signed for at the company
 }
 
@@ -50,6 +53,10 @@ impl Desk {
         true
     }
 
+    pub fn promised(&self, lender: usize) -> bool {
+        self.written[lender].is_some_and(|entry| entry.reading.promised)
+    }
+
     pub fn papers(&self) -> [Option<usize>; COMPANIES] {
         self.written.map(|slot| slot.map(|entry| entry.paper))
     }
@@ -83,6 +90,8 @@ mod tests {
             at: 60,
             stock: 3,
             waiting: 2,
+            awaiting_ride: 0,
+            promised: false,
             received: 0,
         };
         assert_eq!(d.choose(), None);

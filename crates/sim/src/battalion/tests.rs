@@ -63,7 +63,7 @@ fn cases_crews_stores_and_reports_reconcile() {
                     && duty.turn.unwrap_or(u32::MAX) <= duty.end.unwrap_or(u32::MAX)
             );
             free[duty.crew] = duty.end.unwrap_or(u32::MAX);
-            if role == Role::Ambulance {
+            if role == Role::Ambulance && duty.transfer_to.is_none() {
                 assert!((1..=4).contains(&duty.cases.len()));
             }
             if role == Role::Truck {
@@ -212,4 +212,104 @@ fn detailed_couriers_use_their_own_round_trips() {
     {
         assert!(r.world.person(crew.members[0]).pos.dist(site(crew.home)) <= 1.);
     }
+}
+
+#[test]
+fn loan_requires_a_queue_report_and_clear_receipt_and_preserves_radio_draws() {
+    let mut exercised = (false, false, false);
+    for seed in 1..=16 {
+        let control = run(seed, Variant::HalfFleet);
+        let r = run(seed, Variant::HalfLoan);
+        let loan = r.loan.as_ref().unwrap();
+        // Only HQ sends extra messages. The companies' clocks, operators and
+        // reception draws must be paired, even when their queue lengths change.
+        for (a, b) in r.reports.iter().zip(&control.reports) {
+            assert_eq!(
+                (a.author, a.reading.at, a.arrived),
+                (b.author, b.reading.at, b.arrived)
+            );
+        }
+        let first = loan.requests.iter().find_map(|q| q.arrived);
+        assert_eq!(loan.accepted, first);
+        let ack = r
+            .reports
+            .iter()
+            .filter(|p| p.reading.promised)
+            .find_map(|p| p.arrived);
+        for q in &loan.requests {
+            let p = &r.reports[q.paper];
+            assert!(p.accepted && p.arrived == Some(q.sent) && p.reading.company == BORROWER);
+            assert!(p.reading.awaiting_ride >= 4 && ack.is_none_or(|t| t > q.sent));
+            if let Some(t) = q.arrived {
+                assert_eq!(t, q.sent + STEP);
+            } else {
+                exercised.0 = true;
+            }
+        }
+        for p in &r.reports {
+            assert_eq!(
+                p.reading.promised,
+                p.reading.company == LENDER && first.is_some_and(|t| t <= p.reading.at)
+            );
+        }
+        let trips: Vec<_> = r
+            .duties
+            .iter()
+            .filter(|d| d.transfer_to.is_some())
+            .collect();
+        if let Some(c) = loan.crew {
+            assert!(first.is_some_and(|t| t <= trips[0].start));
+            let crew = &r.crews[c];
+            assert!(crew.enabled && crew.home == LENDER && crew.office == LENDER);
+            assert_eq!(crew.members, control.crews[c].members);
+            assert_eq!(trips.len(), 2);
+            for (d, (from, to)) in trips.iter().zip([(LENDER, BORROWER), (BORROWER, LENDER)]) {
+                assert_eq!((d.crew, d.office, d.transfer_to), (c, from, Some(to)));
+                assert_eq!(d.to, site(to));
+                assert_eq!(d.turn, Some(d.start + TRANSFER));
+                assert_eq!(d.end, d.turn);
+                assert!(d.cases.is_empty());
+            }
+            let mut ready = RELIEF;
+            for d in r
+                .duties
+                .iter()
+                .filter(|d| d.crew == c && d.office == BORROWER && d.transfer_to.is_none())
+            {
+                assert!(d.start >= trips[0].end.unwrap() && d.start < RELIEF);
+                assert!(d.cases.iter().all(|&id| r.cases[id].company == BORROWER));
+                ready = ready.max(d.end.unwrap());
+                exercised.1 = true;
+            }
+            assert_eq!(trips[1].start, ready);
+            exercised.2 |= ready > RELIEF;
+        } else {
+            assert!(trips.is_empty());
+        }
+        for d in &r.duties {
+            let c = &r.crews[d.crew];
+            assert!(c.enabled);
+            if c.home != d.office {
+                assert_eq!(loan.crew, Some(d.crew));
+            }
+        }
+    }
+    assert_eq!(
+        exercised,
+        (true, true, true),
+        "lost request, borrowed trip, deferred recall"
+    );
+}
+
+#[test]
+fn no_need_means_no_extra_trips_or_changes_in_custody() {
+    // A few isolated jobs leave seats free. Being allowed to lend does
+    // not itself mobilise anyone, even if the receiving office has work.
+    let jobs = VecDeque::from([(0, BORROWER), (600, LENDER), (900, BORROWER)]);
+    let r = run_jobs(1, Variant::Loan, jobs.clone());
+    let base = run_jobs(1, Variant::Normal, jobs);
+    assert!(r.loan.as_ref().unwrap().requests.is_empty());
+    assert_eq!(r.duties, base.duties);
+    assert_eq!(r.frames, base.frames);
+    assert_eq!(r.cases, base.cases);
 }
