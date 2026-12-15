@@ -11,8 +11,65 @@ pub const CMD: Command = Command {
     group: Group::Sim,
     run: main,
     help: "  rb chronology --scenario NAME [--seed N] [--limit S]  first presence, movement and events by person (JSON)
-            [--replay-out FILE]                     also record this run with the replay flags\n",
+            [--replay-out FILE]                     also record this run with the replay flags
+            [--travel-from S]                       measure travel on every tick from S until stop\n",
 };
+
+// An independent check on distances inferred from quantised, sparse
+// replay positions. Keep just the previous point and the running totals.
+struct Travel {
+    previous: V2,
+    start: Option<(f64, V2)>,
+    low: V2,
+    high: V2,
+    metres: f64,
+    ticks: usize,
+}
+
+impl Travel {
+    fn new(origin: V2) -> Self {
+        Self {
+            previous: origin,
+            start: None,
+            low: origin,
+            high: origin,
+            metres: 0.,
+            ticks: 0,
+        }
+    }
+
+    fn observe(&mut self, from: f64, tick_start: f64, pos: V2) {
+        if tick_start + 1e-7 >= from {
+            if self.start.is_none() {
+                self.start = Some((tick_start, self.previous));
+                self.low = self.previous;
+                self.high = self.previous;
+            }
+            self.low.x = self.low.x.min(pos.x);
+            self.low.y = self.low.y.min(pos.y);
+            self.high.x = self.high.x.max(pos.x);
+            self.high.y = self.high.y.max(pos.y);
+            self.metres += self.previous.dist(pos);
+            self.ticks += 1;
+        }
+        self.previous = pos;
+    }
+
+    fn json(&self) -> String {
+        let Some((t, start)) = self.start else {
+            return "null".into();
+        };
+        let span = self.high - self.low;
+        format!(
+            r#"{{"start_s":{t:.6},"ticks":{},"path_m":{:.3},"width_m":{:.3},"height_m":{:.3},"displacement_m":{:.3}}}"#,
+            self.ticks,
+            self.metres,
+            span.x,
+            span.y,
+            start.dist(self.previous)
+        )
+    }
+}
 
 #[derive(Default, Clone, Debug)]
 struct Times {
@@ -142,7 +199,7 @@ impl Observer {
 }
 
 fn main(args: &[String]) {
-    let (o, b) = sim_opts_with(args, &[("--replay-out", true)]);
+    let (o, b) = sim_opts_with(args, &[("--replay-out", true), ("--travel-from", true)]);
     if o.scenario == "all"
         || b.is_some()
         || args
@@ -151,6 +208,12 @@ fn main(args: &[String]) {
     {
         crate::devtools::die("chronology takes one scenario and one seed")
     }
+    let from = own_flag(&o, "--travel-from").map(|s| {
+        s.parse::<f64>()
+            .ok()
+            .filter(|t| t.is_finite() && *t >= 0.0)
+            .unwrap_or_else(|| crate::devtools::die("--travel-from needs nonnegative seconds"))
+    });
     let sc = &scenario(&o);
     let e = experiment(&o, sc, o.cfg.seed);
     let mut sim = e.sim(&(sc.terrain)(), true);
@@ -165,10 +228,28 @@ fn main(args: &[String]) {
         (path, Recorder::new(&o, &e, &sim, sc.name, sc.summary))
     });
     let mut observer = Observer::new(&sim.w);
+    let mut travel = from.map(|start| {
+        (
+            start,
+            observer
+                .origin
+                .iter()
+                .copied()
+                .map(Travel::new)
+                .collect::<Vec<_>>(),
+        )
+    });
     let outcome = loop {
         let t = sim.w.t;
         let end = e.advance(&mut sim);
         observer.sample(&sim.w, t);
+        if let Some((start, tracks)) = &mut travel {
+            for (i, track) in tracks.iter_mut().enumerate() {
+                if !sim.w.arrivals.held(i) {
+                    track.observe(*start, t, sim.w.persons[i].pos);
+                }
+            }
+        }
         if let Some((_, recorder)) = &mut replay {
             recorder.observe(&sim, end);
         }
@@ -182,8 +263,16 @@ fn main(args: &[String]) {
     }
     observer.events(&sim.w.log.events);
     let pack = rb_sim::pack::current().pack;
+    let extra = travel.map_or_else(String::new, |(start, tracks)| {
+        let rows = tracks
+            .iter()
+            .map(Travel::json)
+            .collect::<Vec<_>>()
+            .join(",");
+        format!(r#","travel_from_s":{start},"travel":[{rows}]"#)
+    });
     println!(
-        r#"{{"schema":1,"build":{},"pack":{},"hash":{},"options":{},"end_s":{:.6},"end":"{:?}","stop":{},"people":[{}]}}"#,
+        r#"{{"schema":1,"build":{},"pack":{},"hash":{},"options":{},"end_s":{:.6},"end":"{:?}","stop":{},"people":[{}]{extra}}}"#,
         json_str(crate::BUILD_ID),
         json_str(&pack.id),
         json_str(&pack.hash_hex()),
@@ -199,6 +288,20 @@ fn main(args: &[String]) {
 mod tests {
     use super::*;
     use rb_core::PersonId;
+
+    #[test]
+    fn measure_only_complete_ticks_from_the_requested_boundary() {
+        let mut track = Travel::new(V2::new(-20., 0.));
+        track.observe(1.5, 0., V2::new(-10., 10.));
+        track.observe(1.5, 1., V2::new(2., 2.));
+        assert_eq!(track.json(), "null");
+        track.observe(1.5, 2., V2::new(-1., 6.));
+        track.observe(1.5, 3., V2::new(2., 2.));
+        assert_eq!(
+            track.json(),
+            r#"{"start_s":2.000000,"ticks":2,"path_m":10.000,"width_m":3.000,"height_m":4.000,"displacement_m":0.000}"#
+        );
+    }
 
     #[test]
     fn off_field_time_and_a_return_trip_do_not_move_first_crossings() {
