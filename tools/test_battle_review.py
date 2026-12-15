@@ -94,15 +94,45 @@ class Packets(unittest.TestCase):
         self.assertEqual(b["people"][0][:5], [20, 0, "wounded", 0, 1])
         self.assertEqual([a["people"][0][-1], b["people"][0][-1]], [10, 10])
         self.assertEqual(b["people"][0][8:15], [0, 0, 1, 0, 1, 0, 0])
+        # The envelope belongs to its send interval, the receipt to the next.
+        self.assertEqual(a["traffic"]["unknown"]["received_clear"], 1)
+        self.assertEqual(b["traffic"], {})
+        self.assertEqual(a["states"], [[0, 0, "well", "steady", 20, 0]])
+        self.assertEqual(b["states"], [[0, 600, "wounded", "steady", 0, 20]])
         # A return to the starting point has zero displacement but a nonzero path.
-        replay["frames2"].insert(1, dict(t=150, p=[0, 100, 0, 0, 0, 0]))
+        replay["frames2"].insert(1, dict(t=150, p=[0, 100, 0, 0, 1 << 22, 0]))
         replay["frames2"].insert(2, dict(t=300, p=[0, -100, 0, 0, 0, 0]))
-        row = review["snapshots"](run, replay)[0]["people"][0]
+        a, b = review["snapshots"](run, replay)
+        self.assertEqual(a["states"][1:], [[0, 150, "well", "falling_back", 10, 10],
+                                           [0, 300, "well", "steady", 20, 20]])
+        self.assertEqual(len(b["states"]), 1)
+        row = a["people"][0]
         self.assertEqual(row[0], 0)
         self.assertEqual(row[-3:], [20, 10, 20])
         self.assertEqual(len(row), len(review["COLUMNS"]))
         replay["meta"]["seed"] = 1
         self.assertRaises(ValueError, review["snapshots"], run, replay)
+
+    def test_sends_group_by_content_without_counting_the_audience_as_senders(self):
+        def message(i, text="", **kwargs):
+            return {"from": 0, "t": 1, "id": i, "order": None, "to": "All",
+                    "text": "Voice → All: " + text, **kwargs}
+        msgs = [message(0, "Report Example"), message(1, "Report Ack", re=0),
+                message(2, "Command Example"), message(3, "Code 0"),
+                message(4, order=0), message(5, report={"kind": "place"}),
+                message(6, "New format")]
+        trace = [[2, "recv", i, 2, q, "a"] for i, q in enumerate([0, 0, 1, 2], 1)]
+        trace.extend([[2, "recv", 5, 4, 0, "o"], [2, "recv", 6, 0, 1, "a"]])
+        samples = [{"t": 5}]
+        review["activity"](dict(msgs=msgs, trace=trace), samples)
+        counts = samples[0]["traffic"]
+        self.assertEqual({k: v["sent"] for k, v in counts.items()},
+                         dict(report=2, reply=1, command=1, code=1, order=1, unknown=1))
+        self.assertEqual(counts["command"], dict(sent=1, received=1, received_clear=1,
+                         clear_receipts=2, partial_receipts=1, garbled_receipts=1))
+        self.assertEqual(counts["order"]["received"], 0)
+        self.assertEqual(counts["report"]["received"], 1)
+        self.assertEqual(counts["report"]["received_clear"], 0)
 
     def test_envelope_scope_quality_and_order_are_independent(self):
         from collections import Counter

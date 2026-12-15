@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare held-out behavior records for LLMs. Never infer a verdict from a run."""
 import argparse
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 import gzip
 import json
@@ -27,6 +27,8 @@ COLUMNS = ["distance_from_first_sample_m", "distance_from_scenario_marker_m", "s
            "personal_receipts", "unit_receipts", "broadcast_receipts", "order_receipts",
            "clear_receipts", "partial_receipts", "garbled_receipts", "orders_sent",
            "reason_changes", "redirected_receipts", "initial_marker_m", "nearest_recorded_marker_m", "track_length_m"]
+STATE_COLUMNS = ["person", "t", "status", "nerve", "distance_from_scenario_marker_m", "cumulative_track_m"]
+NERVE = ("steady", "pinned", "shaken", "routed", "falling_back")
 
 
 def catalogue(rev):
@@ -55,7 +57,22 @@ def options(run):
     return {k: v for k, v in run["options"].items() if k not in ("hz", "thin_s", "no_legacy")}
 
 
-def activity(replay):
+def message_kind(m):
+    """Classify the original envelope. A short command has no order ID."""
+    if m["order"] is not None:
+        return "order"
+    if m.get("re") is not None:
+        return "reply"
+    if m.get("report") is not None:
+        return "report"
+    # Voice reports and short commands may have only the summary written
+    # by rb_comms::summary. Never guess from the channel or recipient.
+    content = m.get("text", "").partition(" → ")[2].partition(": ")[2]
+    return {"Command": "command", "Report": "report", "Code": "code"}.get(
+        content.partition(" ")[0], "unknown")
+
+
+def activity(replay, samples=None):
     """Join each addressed receipt to its actual envelope, including broadcasts.
 
     Several people can receive the same message. Count the sender once and
@@ -64,6 +81,7 @@ def activity(replay):
     """
     events = defaultdict(list)
     messages = {}
+    receipts = defaultdict(Counter)
     for m in replay["msgs"]:
         require(m["id"] not in messages, "duplicate message ID")
         messages[m["id"]] = m
@@ -96,10 +114,27 @@ def activity(replay):
                         f"misaddressed message {mid}")
                 destination = "redirected_receipts"
             quality = ("clear_receipts", "partial_receipts", "garbled_receipts")[value]
+            receipts[mid][quality] += 1
             received = ["addressed_receipts", destination, quality]
             if m["order"] is not None:
                 received.append("order_receipts")
             events[who].append((t, received))
+    if samples is not None:
+        # Group by send time, using all addressed receipts through the
+        # stop. An envelope with several recipients is still one send.
+        times = [s["t"] for s in samples]
+        for sample in samples:
+            sample["traffic"] = {}
+        for mid, m in messages.items():
+            require(0 <= m["t"] <= times[-1], "message sent outside the observation")
+            sample = samples[bisect_left(times, m["t"])]
+            counts = sample["traffic"].setdefault(message_kind(m), Counter(
+                sent=0, received=0, received_clear=0,
+                clear_receipts=0, partial_receipts=0, garbled_receipts=0))
+            counts["sent"] += 1
+            counts["received"] += bool(receipts[mid])
+            counts["received_clear"] += bool(receipts[mid]["clear_receipts"])
+            counts.update(receipts[mid])
     return events
 
 
@@ -114,7 +149,7 @@ def snapshots(run, replay):
     end = run["stop"]["end_s"]
     require(frames and abs(frames[-1]["t"] - end) < .01, "incomplete replay")
     times = [*range(300, math.ceil(end), 300), end]
-    samples = [dict(t=t, people=[None] * len(run["people"])) for t in times]
+    samples = [dict(t=t, people=[None] * len(run["people"]), states=[]) for t in times]
     tracks = [[] for _ in run["people"]]
     for frame in frames:
         data = frame["p"]
@@ -128,8 +163,10 @@ def snapshots(run, replay):
             # Distance along the exported polyline. Sparse tracks can hide
             # turns between keys. Ignore the absolute coordinates at entry.
             length = track[-1][4] + math.hypot(dx, dy) / 10 if track else 0.0
-            track.append((frame["t"], x + dx, y + dy, status, length))
-    events = activity(replay)
+            nerve = ((packed >> 4) & 3) + 4 * ((packed >> 22) & 1)
+            require(nerve < len(NERVE), "invalid nerve state")
+            track.append((frame["t"], x + dx, y + dy, status, length, NERVE[nerve]))
+    events = activity(replay, samples)
     for who, track in enumerate(tracks):
         if not track:
             continue
@@ -143,9 +180,9 @@ def snapshots(run, replay):
             j = bisect_right(stamps, t) - 1
             if j < 0:
                 continue
-            at, x, y, status, length = track[j]
+            at, x, y, status, length, _ = track[j]
             if "track_err_m" in meta and j + 1 < len(track):
-                then, nx, ny, _, next_length = track[j+1]
+                then, nx, ny, _, next_length, _ = track[j+1]
                 frac = (t - at) / (then - at)
                 x, y = x + frac * (nx-x), y + frac * (ny-y)
                 length += frac * (next_length - length)
@@ -159,8 +196,14 @@ def snapshots(run, replay):
             # A trip out and back can otherwise disappear between samples.
             nearest = min(previous_distance, distance)
             for k in range(bisect_right(stamps, last), j + 1):
-                _, px, py, _, _ = track[k]
-                nearest = min(nearest, math.dist((px/10, py/10), meta["objective"]))
+                stamp, px, py, condition, travelled, nerve = track[k]
+                marker = math.dist((px/10, py/10), meta["objective"])
+                nearest = min(nearest, marker)
+                # Preserve the first observation and every recorded change,
+                # including an excursion that ends before the next endpoint.
+                if not k or (condition, nerve) != (track[k-1][3], track[k-1][5]):
+                    sample["states"].append([who, stamp, condition, nerve,
+                                             round(marker), round(travelled, 1)])
             row = [round(math.dist(pos, first)), round(distance), status]
             row.extend(counts[name] for name in COLUMNS[3:-3])
             row.extend([round(initial), round(nearest), round(length - previous_length, 1)])
@@ -205,7 +248,7 @@ def packet(info, rev, seeds, directory, replays=None):
             run["replay_sha256"] = digest(raw)
         runs.append(run)
     return dict(schema=1, prompt=PROMPT, revision=rev, **info, seeds=seeds,
-                sample_columns=COLUMNS if replays else [], runs=runs)
+                sample_columns=COLUMNS if replays else [], state_columns=STATE_COLUMNS if replays else [], runs=runs)
 
 
 def read_reviews(directory, rev, cases):
