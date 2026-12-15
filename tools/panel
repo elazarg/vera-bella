@@ -414,6 +414,18 @@ def cmd_run(argv):
     return collect(pending)
 
 
+def source_files(paths):
+    """Keep checkout locations out of reports, including older pending jobs."""
+    files = []
+    for path in paths:
+        src = path if os.path.isfile(path) else os.path.join(REPO, path)
+        name = os.path.relpath(os.path.realpath(src), REPO)
+        if name == ".." or name.startswith("../"):
+            die("--with files must be inside the repository")
+        files.append(name)
+    return files
+
+
 def collect(pending):
     with open(pending) as f:
         st = json.load(f)
@@ -423,8 +435,11 @@ def collect(pending):
            "created": time.strftime("%Y-%m-%d %H:%M:%S"), "skipped": [{"pack": j["pack"], "scenario": j["scenario"], "note": j["note"]} for j in skipped],
            "wall_s": None, "cpu_s": 0.0, "scenarios": [], "pack_wide": {}}
     if o["with"]:
+        res["with"] = source_files(o["with"])
         res["head"] = o.get("head") or subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     last = t0
+    # Preserve within-panel timing comparisons without publishing SSH aliases.
+    workers = {}
     for j in jobs:
         rec, out = job_record(j["job"])
         if st.get("heldout") and rec.get("state") not in ("done", "failed", "cancelled"):
@@ -432,8 +447,10 @@ def collect(pending):
         last = max(last, rec.get("finished") or t0)
         cpu = 0.0 if rec.get("cached") else (rec.get("wall", 0) * min(j["runs"], rec.get("cpus_remote") or 1) if rec.get("remote") else rec.get("cpu_s", 0.0))
         res["cpu_s"] += cpu or 0.0
+        host = rec.get("remote")
+        worker = workers.setdefault(host, f"worker-{len(workers) + 1}") if host else None
         meta = {"job": j["job"], "state": rec.get("state"), "exit": rec.get("exit"), "cached": bool(rec.get("cached")),
-                "wall_s": rec.get("wall"), "cpu_s": cpu, "remote": rec.get("remote"), "note": j["note"]}
+                "wall_s": rec.get("wall"), "cpu_s": cpu, "remote": worker, "note": j["note"]}
         parsed = parse_validate(out)
         # Also accept jobs submitted with older versions of rb.
         for group in [parsed["pack_wide"], *(v["bands"] for v in parsed["scenarios"].values())]:
@@ -745,10 +762,7 @@ def cmd_heldout(argv):
     o = parse_opts(argv)
     if o.get("with"):
         o["head"] = subprocess.check_output(["git", "-C", REPO, "rev-parse", "HEAD"], text=True).strip()
-        o["with"] = [os.path.relpath(os.path.realpath(f if os.path.isfile(f) else os.path.join(REPO, f)), REPO)
-                     for f in o["with"]]
-        if any(f.startswith("../") for f in o["with"]):
-            die("--with files must be inside the repository")
+        o["with"] = source_files(o["with"])
     o["packs"], o["pool_cpus"], o["cut"] = packs, pool, cut
     packs, jobs, skipped, notes = heldout_plan(o)
     heldout_print_plan(o, packs, jobs, skipped, notes)

@@ -28,7 +28,8 @@ waits, so nothing starves. Running jobs are never pre-empted.
 
 Remote pool: deterministic simulation jobs (run, batch, validate, drill, fingerprint, ...; no
 --out, other paths or --exclusive) that do not fit here go to the ssh workers RBQ_REMOTES ("host:cpus:mem_mb,...",
-empty by default; RBQ_REMOTE=none turns them off), the most idle reachable one first, the binary shipped once by hash to
+also configurable with git config --local rbq.remotes). No workers by default. RBQ_REMOTE=none
+disables them. The most idle reachable one is selected first. The binary is shipped once by hash to
 ~/RBQ_REMOTE_DIR (work/rbq). Unreachable: the job runs here; dropped mid-run: queued again (here
 after a second loss). Cancelling kills the remote process, and a worker that hears nothing from
 here for 90 s (it slept, or the network went) stops its job itself. Results go to the same cache.
@@ -87,13 +88,31 @@ TEST_DUE_S = float(os.environ.get("RBQ_TEST_DUE_S", 300))  # a test queued this 
 TEST_HOLD_S = 300.0  # the queue is held for a due test at most this long (one build ends in about 130 s)
 TICK = 0.3
 TERMINAL = ("done", "failed", "cancelled")
-# rb commands whose standard output depends only on the binary and the arguments.
-# Remote workers (ssh hosts, below): deterministic
-# simulation jobs only, the rb binary shipped once by hash (it embeds the packs). Used when the
-# job does not fit here; unreachable or dropped: the job runs here instead (docs/08 §0).
-# Workers: "host:cpus:mem_mb,..." (RBQ_REMOTES; RBQ_REMOTE=none turns them all off).
-REMOTES = [] if os.environ.get("RBQ_REMOTE") == "none" else [
-    (h, int(c), int(m)) for h, c, m in (w.split(":") for w in os.environ.get("RBQ_REMOTES", "").split(",") if w)]
+
+
+def remote_workers():
+    """SSH destinations are private to this checkout. An explicit environment wins."""
+    if os.environ.get("RBQ_REMOTE") == "none":
+        return []
+    setting = os.environ.get("RBQ_REMOTES")
+    if setting is None:
+        cfg = subprocess.run(["git", "-C", REPO, "config", "--local", "--get", "rbq.remotes"],
+                             capture_output=True, text=True)
+        setting = cfg.stdout.strip() if cfg.returncode == 0 else ""
+    try:
+        workers = []
+        for spec in filter(None, setting.split(",")):
+            host, cpus, mem = spec.split(":")
+            if not host or host.startswith("-") or int(cpus) <= 0 or int(mem) <= 0:
+                raise ValueError
+            workers.append((host, int(cpus), int(mem)))
+        return workers
+    except ValueError:
+        sys.exit("rbq: expected comma-separated host:cpus:mem_mb entries in RBQ_REMOTES or rbq.remotes")
+
+
+# Workers take deterministic simulation jobs that do not fit locally (docs/08 §0).
+REMOTES = remote_workers()
 REMOTE_HOSTS = {h: (c, m) for h, c, m in REMOTES}
 REMOTE_DIR = os.environ.get("RBQ_REMOTE_DIR", "work/rbq")
 # Remote jobs that write a file: only `replay --out FILE`. The worker writes into a fresh directory
@@ -111,6 +130,7 @@ SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliv
 BEAT_S = float(os.environ.get("RBQ_BEAT_S", "20"))
 BEAT_LOST_S = int(os.environ.get("RBQ_BEAT_LOST_S", "90"))
 SIGUSR1_EXIT = 128 + 10  # a shell's exit status for a child ended by SIGUSR1 (Linux, x86 and ARM)
+# rb commands whose standard output depends only on the binary and the arguments.
 CACHEABLE = {"run", "batch", "validate", "cqb", "drill", "lodcheck", "ab", "fingerprint-one", "trace", "facing"}
 # Not cached by the queue (fingerprint keeps its own cache of runs, on whichever machine runs it),
 # but a function of the binaries and the arguments alone: a worker may run it.

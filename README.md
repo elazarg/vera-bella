@@ -34,7 +34,7 @@ trees, vehicles and shadows on your computer. The separate review pages show
 measurements and selected events. Use the viewer to watch the simulation.
 
 **For a headless server**, run this from your laptop. Replace `my-server`
-with your SSH host and adjust the checkout path if necessary.
+with your SSH host and `/path/to/vera-bella` with the remote checkout.
 
 ```sh
 ssh -t -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 my-server \

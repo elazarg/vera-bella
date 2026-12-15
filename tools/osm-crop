@@ -888,7 +888,7 @@ def main():
     if a.input:
         with open(a.input, "rb") as f:
             body = f.read(MAX_BYTES + 1)
-        got = f"read {a.input}"
+        got = "read from a saved OpenStreetMap extract"
     else:
         body = fetch(a, fr)
         got = f"fetched from {'the Overpass API' if a.source == 'overpass' else 'the OSM API'} on {datetime.date.today().isoformat()}"
