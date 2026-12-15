@@ -68,6 +68,22 @@ class Packets(unittest.TestCase):
     def packet(self, seeds=(1, 2)):
         return review["packet"](self.info, self.rev, list(seeds), self.path)
 
+    def test_leader_samples_preserve_missing_positions_and_require_matching_intervals(self):
+        row = dict(leader=0, actual_gap_m=90, mark_s=15, believed_gap_m=10, error_m=80)
+        first = dict(t=60, people=[None, dict(leader=0, actual_gap_m=20)])
+        stop = dict(t=100, people=[None, row])
+        run = dict(self.second, people=[dict(id=0), dict(id=1)], leader_every_s=60,
+                   leader_samples=[first, stop])
+        self.write(2, run)
+        self.assertRaises(ValueError, self.packet)
+        self.write(1, dict(run, options=dict(run["options"], seed=1)))
+        self.assertEqual(self.packet()["runs"][0]["leader_samples"], [first, stop])
+        for bad in ([first], [stop], [first, first, stop], [first, dict(stop, people=[None])],
+                    [first, dict(stop, people=[None, dict(row, mark_s=101)])],
+                    [first, dict(stop, people=[None, dict(row, leader=1)])]):
+            self.write(2, dict(run, leader_samples=bad))
+            self.assertRaises(ValueError, self.packet)
+
     def test_wrong_case_seed_build_pack_options_or_window(self):
         for seeds in ([1], [1, 1]):
             self.assertRaises(ValueError, self.packet, seeds)

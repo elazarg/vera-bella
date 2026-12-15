@@ -118,11 +118,47 @@ fn one_run_exports_the_same_chronology_and_replay_as_separate_runs() {
     std::fs::create_dir(&dir).unwrap();
     let paired = capture("chronology", &["--replay-out", "paired/replay.json"]);
     let single = capture("chronology", &[]);
+    let sampled = capture(
+        "chronology",
+        &["--leader-every", "12", "--replay-out", "sampled.json"],
+    );
     capture("replay", &["--out", "single.json"]);
     let combined_replay = std::fs::read(dir.join("paired/replay.json")).unwrap();
     let separate_replay = std::fs::read(dir.join("single.json")).unwrap();
+    let sampled_replay = std::fs::read(dir.join("sampled.json")).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(String::from_utf8_lossy(&paired).contains(r#""end_s":35."#));
     assert_eq!(paired, single);
     assert!(combined_replay == separate_replay, "different replay bytes");
+    assert!(
+        combined_replay == sampled_replay,
+        "sampling changed the replay"
+    );
+    let sampled = String::from_utf8(sampled).unwrap();
+    let (normal, extra) = sampled
+        .split_once(r#","leader_every_s":12,"leader_samples":["#)
+        .unwrap();
+    assert_eq!(
+        normal,
+        String::from_utf8_lossy(&single)
+            .trim_end()
+            .strip_suffix('}')
+            .unwrap()
+    );
+    assert_eq!(extra.matches(r#""people":["#).count(), 3);
+    for t in [12, 24, 35] {
+        assert!(extra.contains(&format!(r#""t":{t}.000000,"people":["#)));
+    }
+}
+
+#[test]
+fn leader_history_reports_only_once_at_the_deadline() {
+    let args = "chronology --scenario hedgerow --limit 2 --leader-every";
+    let text = run(&format!("{args} 1"), 0);
+    let (_, history) = text.split_once(r#""leader_samples":["#).unwrap();
+    assert_eq!(history.matches(r#""people":["#).count(), 2);
+    assert!(history.contains(r#""mark_s":"#) && history.contains(r#""error_m":"#));
+    for invalid in ["0", "0.1", "NaN"] {
+        assert!(run(&format!("{args} {invalid}"), 2).contains("positive whole seconds"));
+    }
 }

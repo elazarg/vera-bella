@@ -12,8 +12,75 @@ pub const CMD: Command = Command {
     run: main,
     help: "  rb chronology --scenario NAME [--seed N] [--limit S]  first presence, movement and events by person (JSON)
             [--replay-out FILE]                     also record this run with the replay flags
-            [--travel-from S]                       measure travel on every tick from S until stop\n",
+            [--travel-from S]                       measure travel on every tick from S until stop
+            [--leader-every S]                      compare remembered and actual leader positions every S seconds and at stop\n",
 };
+
+// A reviewer's comparison after the tick. The controller never sees the
+// actual position here. Compare with the same person the observer thinks
+// leads the group, even if someone else has since taken over.
+struct LeaderSamples {
+    interval: u32,
+    next: f64,
+    rows: String,
+}
+
+impl LeaderSamples {
+    fn new(interval: u32) -> Self {
+        Self {
+            interval,
+            next: interval as f64,
+            rows: String::new(),
+        }
+    }
+
+    fn observe(&mut self, sim: &rb_sim::Sim, stop: bool) {
+        let w = &sim.w;
+        if !stop && w.t + 1e-7 < self.next {
+            return;
+        }
+        while self.next <= w.t + 1e-7 {
+            self.next += self.interval as f64;
+        }
+        let s = &mut self.rows;
+        if !s.is_empty() {
+            s.push(',');
+        }
+        write!(s, r#"{{"t":{:.6},"people":["#, w.t).unwrap();
+        for (i, p) in w.persons.iter().enumerate() {
+            if i != 0 {
+                s.push(',');
+            }
+            if w.arrivals.held(i) || !p.can_act() {
+                s.push_str("null");
+                continue;
+            }
+            let Some(id) = sim.billet_view(p.id).unit_leader.filter(|&id| id != p.id) else {
+                s.push_str("null");
+                continue;
+            };
+            let actual = (!w.arrivals.held(id.0 as usize)).then(|| w.person(id).pos);
+            write!(s, r#"{{"leader":{}"#, id.0).unwrap();
+            if let Some(at) = actual {
+                write!(s, r#","actual_gap_m":{:.2}"#, p.pos.dist(at)).unwrap();
+            }
+            if let Some(mark) = p.belief.friend(id) {
+                write!(
+                    s,
+                    r#","mark_s":{:.6},"believed_gap_m":{:.2}"#,
+                    mark.at,
+                    p.pos.dist(mark.pos)
+                )
+                .unwrap();
+                if let Some(at) = actual {
+                    write!(s, r#","error_m":{:.2}"#, mark.pos.dist(at)).unwrap();
+                }
+            }
+            s.push('}');
+        }
+        s.push_str("]}");
+    }
+}
 
 // An independent check on distances inferred from quantised, sparse
 // replay positions. Keep just the previous point and the running totals.
@@ -199,7 +266,14 @@ impl Observer {
 }
 
 fn main(args: &[String]) {
-    let (o, b) = sim_opts_with(args, &[("--replay-out", true), ("--travel-from", true)]);
+    let (o, b) = sim_opts_with(
+        args,
+        &[
+            ("--replay-out", true),
+            ("--travel-from", true),
+            ("--leader-every", true),
+        ],
+    );
     if o.scenario == "all"
         || b.is_some()
         || args
@@ -213,6 +287,13 @@ fn main(args: &[String]) {
             .ok()
             .filter(|t| t.is_finite() && *t >= 0.0)
             .unwrap_or_else(|| crate::devtools::die("--travel-from needs nonnegative seconds"))
+    });
+    let mut leaders = own_flag(&o, "--leader-every").map(|s| {
+        let interval =
+            s.parse::<u32>().ok().filter(|&n| n > 0).unwrap_or_else(|| {
+                crate::devtools::die("--leader-every needs positive whole seconds")
+            });
+        LeaderSamples::new(interval)
     });
     let sc = &scenario(&o);
     let e = experiment(&o, sc, o.cfg.seed);
@@ -243,6 +324,9 @@ fn main(args: &[String]) {
         let t = sim.w.t;
         let end = e.advance(&mut sim);
         observer.sample(&sim.w, t);
+        if let Some(series) = &mut leaders {
+            series.observe(&sim, end.is_some());
+        }
         if let Some((start, tracks)) = &mut travel {
             for (i, track) in tracks.iter_mut().enumerate() {
                 if !sim.w.arrivals.held(i) {
@@ -263,7 +347,7 @@ fn main(args: &[String]) {
     }
     observer.events(&sim.w.log.events);
     let pack = rb_sim::pack::current().pack;
-    let extra = travel.map_or_else(String::new, |(start, tracks)| {
+    let mut extra = travel.map_or_else(String::new, |(start, tracks)| {
         let rows = tracks
             .iter()
             .map(Travel::json)
@@ -271,6 +355,14 @@ fn main(args: &[String]) {
             .join(",");
         format!(r#","travel_from_s":{start},"travel":[{rows}]"#)
     });
+    if let Some(series) = leaders {
+        write!(
+            extra,
+            r#","leader_every_s":{},"leader_samples":[{}]"#,
+            series.interval, series.rows
+        )
+        .unwrap();
+    }
     println!(
         r#"{{"schema":1,"build":{},"pack":{},"hash":{},"options":{},"end_s":{:.6},"end":"{:?}","stop":{},"people":[{}]{extra}}}"#,
         json_str(crate::BUILD_ID),

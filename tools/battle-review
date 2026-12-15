@@ -244,6 +244,34 @@ def snapshots(run, replay):
     return samples
 
 
+def check_leaders(run, filename):
+    if "leader_every_s" not in run and "leader_samples" not in run:
+        return
+    step, samples = run.get("leader_every_s"), run.get("leader_samples")
+    n, end = len(run["people"]), run["end_s"]
+    require(type(step) is int and step > 0 and samples and samples[-1]["t"] == end,
+            f"{filename} missing leader measurements or stop")
+    last = -1
+    for index, sample in enumerate(samples):
+        t = sample["t"]
+        require(last < t <= end and len(sample["people"]) == n
+                and (index == 0 or index * step < end)
+                and 0 <= t - min((index + 1) * step, end) < 1,
+                f"{filename} invalid leader sample at {t}")
+        last = t
+        for who, row in enumerate(sample["people"]):
+            if row is None:
+                continue
+            leader = row["leader"]
+            require(type(leader) is int and 0 <= leader < n and leader != who
+                    and row.get("mark_s", t) <= t
+                    and ("mark_s" in row) == ("believed_gap_m" in row)
+                    and ("error_m" in row) == ("mark_s" in row and "actual_gap_m" in row)
+                    and all(math.isfinite(row[k]) and row[k] >= 0
+                            for k in ("actual_gap_m", "believed_gap_m", "error_m") if k in row),
+                    f"{filename} invalid leader record for {who} at {t}")
+
+
 def check_run(run, info, rev, seed, previous):
     pack, name = info["case"].split("/")
     filename = f"{name}.{seed}.json"
@@ -258,7 +286,10 @@ def check_run(run, info, rev, seed, previous):
             f"{filename} has a different window or an incomplete stop")
     require(run["people"] and [p["id"] for p in run["people"]] == list(range(len(run["people"]))),
             f"{filename} has a broken roster")
+    check_leaders(run, filename)
     if previous:
+        require(run.get("leader_every_s") == previous.get("leader_every_s"),
+                "mixed leader sampling intervals")
         require(run["hash"] == previous["hash"] and
                 dict(opts, seed=previous["options"]["seed"]) == previous["options"],
                 "mixed packs or options")
