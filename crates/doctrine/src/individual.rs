@@ -99,6 +99,10 @@ pub(crate) const LIP_NEAR_M: f64 = 3.0;
 /// A man who has not seen his leader for this long has lost him (`follow`, withdrawing), s
 /// (grade D: a minute, as the raid's briefing gives a man who missed the whistle).
 const LEADER_LOST_S: f64 = 60.0;
+/// Movement enough to tell that the group has set off (model estimates).
+const MOVED_OFF_M: f64 = 10.0;
+/// Gap left on catching up to the last known position.
+const CATCH_UP_GAP_M: f64 = 25.0;
 /// A friendly vehicle in the line of fire (`friend_vehicle_in_line`): marks this fresh, s, and
 /// the half width of a hull with a margin, m (grade D: a tank is 2.5-4 m wide).
 const FRIEND_VEHICLE_AGE_S: f64 = 30.0;
@@ -383,6 +387,8 @@ pub struct Individual {
     treated: Vec<(PersonId, f64)>,
     approaching: Option<PersonId>,
     bound_dest: Option<(i64, V2)>,
+    /// First fresh position of this leader during the current advance.
+    advance_anchor: Option<(PersonId, V2)>,
     last_watch: Option<Option<(f64, f64)>>,
     /// Allow unaimed assault fire while moving this step.
     pub(crate) assault_fire: bool,
@@ -529,6 +535,7 @@ impl Individual {
             treated: Vec::new(),
             approaching: None,
             bound_dest: None,
+            advance_anchor: None,
             last_watch: None,
             assault_fire: false,
             reports_in: Vec::new(),
@@ -806,6 +813,7 @@ impl Individual {
             self.fire_perm = None;
             self.shifted = false;
             self.bound_dest = None;
+            self.advance_anchor = None;
             self.on_obj = false;
             self.clear_dir = None;
             self.clear_last = None;
@@ -1002,6 +1010,11 @@ impl Individual {
                 if trigger_met(o, obs, &self.codes) => Some(to),
             _ => None,
         });
+        if advancing_to.is_none() || !matches!(self.mode, Mode::Bounding { .. })
+            || self.advance_anchor.is_some_and(|(id, _)| Some(id) != bv.unit_leader)
+        {
+            self.advance_anchor = None;
+        }
         Sit {
             advancing_to,
             under_fire: last_fire_age <= 3.0,
@@ -1028,6 +1041,7 @@ impl Individual {
                 if !matches!(self.mode, Mode::Bounding { .. }) {
                     self.mode = Mode::Bounding { since: t };
                     self.bound_dest = None;
+                    self.advance_anchor = None;
                 }
             }
             Command::FollowMe => {
@@ -1789,7 +1803,7 @@ impl Individual {
         // No orders yet and the leader where he was: the unit is in place; hold, do not close on him.
         if order.is_none() && !hurry && obs.billet.echelon != Echelon::Platoon {
             let anchor = *self.leader_anchor.get_or_insert(lp);
-            if lp.dist(anchor) > 10.0 {
+            if lp.dist(anchor) > MOVED_OFF_M {
                 self.leader_moved = true;
             }
             // The man I dress on, perceived, has moved off: the unit is going, and I go with it on
@@ -1803,7 +1817,7 @@ impl Individual {
                 if Self::in_touch(obs, sit, a) {
                     if let Some(p) = sit.friend_pos(obs, a) {
                         let anc = *self.ahead_anchor.get_or_insert((a, p));
-                        if anc.0 == a && anc.1.dist(p) > 10.0 {
+                        if anc.0 == a && anc.1.dist(p) > MOVED_OFF_M {
                             self.leader_moved = true;
                         }
                     }
@@ -2093,6 +2107,24 @@ impl Individual {
         true
     }
 
+    /// Did I see this leader make progress on this journey before losing
+    /// contact? A single old position, a future order and a sideways move
+    /// are not evidence that the group left. Never extrapolate a position.
+    fn lost_moving_leader(&mut self, obs: &Observation, sit: &Sit, since: Time, lp: V2, goal: V2) -> bool {
+        let Some(id) = obs.billet.unit_leader else { return false };
+        if sit.advancing_to != Some(goal) { return false }
+        let mark = obs.belief.friend(id);
+        let current = sit.saw_friends.iter().any(|f| f.0 == id);
+        if current || mark.is_some_and(|f| f.at >= since && obs.t - f.at <= TOUCH_S) {
+            self.advance_anchor.get_or_insert((id, lp));
+            return false;
+        }
+        mark.is_some_and(|f| f.status == FriendStatus::Ok && obs.t - f.at > LEADER_LOST_S)
+            && self.advance_anchor.is_some_and(|(who, start)| {
+                who == id && start.dist(goal) - lp.dist(goal) > MOVED_OFF_M
+            })
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn bound(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, since: Time, lp: V2, heading: f64, k: usize) {
         let me = obs.me;
@@ -2119,11 +2151,23 @@ impl Individual {
                 // A lower-priority destination must still satisfy the higher-priority
                 // rule on arrival. Otherwise each step across the boundary immediately
                 // reverses the last one, even with a stationary leader and objective.
-                let limit = lp.dist(obj) + self.doc.base_displace_m;
+                // The usual gap can exceed the distance at which we lost
+                // touch. Close only to the usual catch-up point, then wait
+                // for new information. The same boundary applies to local
+                // alternatives so they cannot immediately undo the trip.
+                let regroup = self.lost_moving_leader(obs, sit, since, lp, obj);
+                let gap = self.doc.base_displace_m;
+                let limit = lp.dist(obj) + if regroup { gap.min(CATCH_UP_GAP_M + SPOT_M) } else { gap };
                 let in_reach = |p: V2| p.dist(obj) <= limit;
                 if dist > limit {
-                    let to = lp + (me.pos - lp).norm() * 25.0;
-                    plan.go(to, Pace::Rush, 70, "base of fire: displacing forward behind the assault");
+                    let to = lp + (me.pos - lp).norm() * CATCH_UP_GAP_M;
+                    if regroup && dist <= lp.dist(obj) + gap {
+                        if !self.interrupted(obs, sit) {
+                            plan.go(to, Pace::Quick, 50, "lost touch: closing on the leader's last known position");
+                        }
+                    } else {
+                        plan.go(to, Pace::Rush, 70, "base of fire: displacing forward behind the assault");
+                    }
                     return;
                 }
                 let station = self.gun_slot(obs, sit, heading).filter(|&g| in_reach(g));

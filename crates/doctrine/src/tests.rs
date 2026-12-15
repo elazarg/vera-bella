@@ -889,6 +889,64 @@ fn lower_priority_moves_cannot_undo_catching_up() {
     assert!(step(26.0, limit_y + 0.5, leader_y - 20.0).unwrap().y < limit_y);
 }
 
+fn separated_steps(trigger: Trigger) -> impl FnMut(f64, f64, FriendMark, u64, bool) -> Option<V2> {
+    let fx = Fx::new();
+    let mut billet = squad_billet(Billet::Scout, false);
+    let mut ind = Individual::new(billet.role, us());
+    let obj = V2::new(500.0, 900.0);
+    move |t, y, mark, oid, start| {
+        let me = me_at(12, V2::new(500.0, y), None);
+        let mut belief = Belief::default();
+        belief.orders.push(order(oid, 1, Task::Assault { obj }, trigger.clone()));
+        billet.unit_leader = Some(mark.who);
+        let command = [heard(oid, mark.who.0, t, Content::Command(Command::Advance))];
+        belief.friends.push(mark);
+        let obs = Observation { t, me: &me, percepts: &[], inbox: if start { &command } else { &[] },
+            belief: &belief, billet: &billet, map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        let mut plan = util::Plan::default();
+        ind.tasking(&obs, &sit, &mut plan);
+        first_move(&ind.finish(&obs, &sit, plan))
+    }
+}
+
+#[test]
+fn lost_contact_closes_only_on_observed_progress_and_stops_there() {
+    let mut step = separated_steps(Trigger::Now);
+    let lead = |t, y| friend(10, V2::new(500.0, y), t, FriendStatus::Ok);
+    assert_eq!(step(10.0, 500.0, lead(10.0, 505.0), 1, true), None);
+    assert_eq!(step(35.0, 500.0, lead(35.0, 565.0), 1, false), None);
+    assert_eq!(step(95.0, 500.0, lead(35.0, 565.0), 1, false), None);
+    let to = step(95.5, 500.0, lead(35.0, 565.0), 1, false).unwrap();
+    assert_eq!(to, V2::new(500.0, 540.0));
+    // A fresh update takes precedence, even before reaching the old place.
+    assert_eq!(step(97.0, 510.0, lead(97.0, 565.0), 1, false), None);
+    assert_eq!(step(160.0, 510.0, lead(97.0, 565.0), 1, false), Some(to));
+    for t in [175.0, 200.0, 3600.0] {
+        assert_eq!(step(t, to.y, lead(97.0, 565.0), 1, false), None);
+    }
+}
+
+#[test]
+fn lost_contact_does_not_invent_a_departure_or_carry_it_into_another_journey() {
+    let here = friend(10, V2::new(500.0, 500.0), 10.0, FriendStatus::Ok);
+    let ahead = friend(10, V2::new(500.0, 560.0), 30.0, FriendStatus::Ok);
+    let mut step = separated_steps(Trigger::Now);
+    step(30.0, 500.0, ahead.clone(), 1, true);
+    assert_eq!(step(100.0, 500.0, ahead.clone(), 1, false), None);
+    for (trigger, last, oid) in [
+        (Trigger::AtTime(120.0), ahead.clone(), 1),
+        (Trigger::Now, friend(11, ahead.pos, 30.0, FriendStatus::Ok), 1),
+        (Trigger::Now, friend(10, ahead.pos, 30.0, FriendStatus::Pinned), 1),
+        (Trigger::Now, ahead.clone(), 2),
+    ] {
+        let mut step = separated_steps(trigger);
+        step(10.0, 500.0, here.clone(), 1, true);
+        step(30.0, 500.0, ahead.clone(), 1, false);
+        assert_eq!(step(100.0, 500.0, last, oid, oid == 2), None);
+    }
+}
+
 fn station_steps() -> impl FnMut(f64, V2, &Belief, Option<V2>) -> Option<V2> {
     let fx = Fx::new();
     let billet = squad_billet(Billet::Rifleman, false);
