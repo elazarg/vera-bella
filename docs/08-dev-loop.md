@@ -230,6 +230,15 @@ Two modes, chosen automatically:
 `--mode text|state` forces one. Results are stored (§6), so the reference side is free after the
 first call.
 
+### Comparing initial position briefings
+
+`rb briefings --scenario march --seed 1` counts initial position records and the bytes
+reserved in their vectors for the three possible scopes. Add `--compare --limit 3000`
+to run all three in memory and print the first differing controller requests, reasons
+or active orders. An empty request list still counts as a decision. Use the
+[briefing study](60-briefings.md) for the paired runs, a case where movement changes
+despite identical speech, and the limits of the memory measurement.
+
 ## 4. Tests
 
 - `tools/test.sh [cargo flags] [-- test flags]` builds as `cargo test --release` and runs every

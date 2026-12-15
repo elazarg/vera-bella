@@ -213,6 +213,12 @@ arrival cue neither give nor receive these positions. Later arrivals learn throu
 observations. The briefing leaves the roster, roles and starting orders alone. It gives
 each person a memory at the starting time, with no automatic updates.
 
+Use `rb briefings --scenario NAME --seed 1 --compare` to find the first choice affected
+by the scope. See [the paired exercises](60-briefings.md) for an example. Terrain is a
+separate assumption. With `believed_maps = true` in `[map]`, everyone knows the starting
+map and learns later edits in order. Missing one can delay knowledge of later changes.
+By default controllers read current terrain.
+
 Each file holds one scenario and its keys sit at the top level. Every table is checked for
 unknown keys. Lengths are in metres, times in seconds, points are `[x, y]` with +y as north,
 and every point must lie on the map.
@@ -240,6 +246,7 @@ seeds = 1
 [map]
 size_m = [600, 1600]         # width (x), depth (y)
 cell_m = 4                   # grid spacing (4 is usual)
+# believed_maps = true       # learn logged edits through observations and reports
 relief = "open_field"        # micro-relief: "open_field" (rb-core RELIEF_OPEN_FIELD) or metres; default none
 # walls_block = false        # walls block movement by default: men route to gaps or climb, at the
                              # wall's own Wall::climb_s; false only with a reason (docs/36 §10):
