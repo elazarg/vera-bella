@@ -1913,10 +1913,9 @@ impl Individual {
                             station = false;
                             (to, "lost touch: going on by the route to find the file", false)
                         }
-                        Some(Err(at)) if me.pos.dist(at) > TOUCH_CLOSE_M => {
-                            station = false;
-                            (at, "lost touch: closing up to where I last saw the man ahead", false)
-                        }
+                        // A remembered station is still a station. Only the
+                        // explicit route above supersedes a local interruption.
+                        Some(Err(at)) if me.pos.dist(at) > TOUCH_CLOSE_M => (at, "lost touch: closing up to where I last saw the man ahead", false),
                         Some(Err(_)) => {
                             plan.stay(30, "lost touch: halted where I last saw the man ahead");
                             plan.set_posture(30, Posture::Kneeling);
@@ -1931,7 +1930,7 @@ impl Individual {
         let tolerance = if settle { 1.0 } else { 0.6 * d.min(5.0) };
         // A station on a neighbour can move. Wait through a momentary
         // interruption, then follow as soon as the two places cease to
-        // overlap. A route or a lost neighbour still calls for travel.
+        // overlap. Resuming the ordered route still calls for travel.
         let pause = if fight.is_some() {
             self.hold_adjustment(obs, sit, slot)
         } else {

@@ -982,6 +982,24 @@ fn a_nearby_station_can_wait_but_a_moving_group_is_still_followed() {
 }
 
 #[test]
+fn a_remembered_station_can_wait_without_delaying_the_ordered_route() {
+    let mut step = station_steps();
+    let mut belief = Belief::default();
+    let to = V2::new(500.0, 800.0);
+    let last = V2::new(500.0, 300.0);
+    let local = last + V2::new(7.0, 0.0);
+    belief.orders.push(order(1, 1, Task::Move { to, formation: Formation::Wedge, pace: Pace::Walk }, Trigger::Now));
+    for id in 10..14 { belief.friends.push(friend(id, last, 0.0, FriendStatus::Ok)); }
+    assert_eq!(step(10.0, local, &belief, None), Some(last));
+    assert_eq!(step(11.0, last, &belief, Some(local)), Some(local));
+    assert_eq!(step(11.5, local, &belief, None), None);
+    assert_eq!(step(15.0, local, &belief, None), Some(last));
+    // After a minute out of touch the ordered route replaces the stale mark.
+    assert_eq!(step(69.5, last, &belief, Some(local)), Some(local));
+    assert_eq!(step(70.0, local, &belief, None), Some(to));
+}
+
+#[test]
 fn an_interrupted_approach_does_not_report_arrival() {
     use crate::squad::Phase;
     let fx = Fx::new();
