@@ -140,7 +140,7 @@ pub(super) fn install(r: &mut Run, relay: bool) -> Vec<Place> {
             // The attached platoon remains parked during direct service.
             // Its ten bays must leave the through lanes open in either exercise.
             Role::Shuttle => {
-                let bays = [744., 750., 756., 771., 794., 799., 804., 809., 814., 844.];
+                let bays = [744., 749., 754., 759., 794., 799., 804., 809., 814., 844.];
                 V2::new(bays[n as usize], RELAY + 15.)
             }
             Role::Watch => base + V2::new(0., 3. * n),
