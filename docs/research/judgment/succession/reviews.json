@@ -1,0 +1,23 @@
+{
+  "revision": "670ca0f5f812ceecff1bc248055443efe3913865",
+  "cases": [
+    {
+      "case": "1944/la-fiere",
+      "sha256": "b356437f9892512af48596ef3ec1d5cfa34f7c8aaf9c669e785a9b13ffc27ac9",
+      "reviews": [
+        {
+          "reviewer": "witness",
+          "judgment": "concerns",
+          "reason": "In seeds 10 and 12 person 62 walks 268 and 310 m between 300 and 1,800 s in strips under 14 m long and 4 cm wide, ending within 1.1 m of the starting point without a change in active orders. The precision and persistence are hard to explain. The same person stays put in seeds 7 and 11. A handover in seed 12 looks sensible. After 86 goes down around 68 s, 88 and 89 both list 87 by 120 s. The three then stay put from 300 s onward while 87 keeps sending messages. In the same interval person 123 closes from 542 to 237 m from the bridge.",
+          "limits": "Slow movement fits the flooded surroundings. Repeated short journeys in the yard are possible. The packet lacks message contents and movement intent."
+        },
+        {
+          "reviewer": "continuity",
+          "judgment": "concerns",
+          "reason": "Person 62 repeatedly retraces a narrow strip in seeds 10 and 12 without new addressed messages or a change of orders after 300 s. In seed 12 person 165 still places 164 about 199 m away from 300 to 1,800 s despite a gap of 1.3 m. A similar error in seed 7 clears by 600 s. The contrast between two people in seed 11 makes sense. Person 118 has accurate information on 110 by 1,200 s and closes to 44 m by the end. Wounded 119 retains a position from 214 s as the actual gap grows to 420 m.",
+          "limits": "The packet lacks the words exchanged and the exact routes. It cannot establish whether someone acted on an outdated location."
+        }
+      ]
+    }
+  ]
+}

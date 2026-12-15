@@ -2,6 +2,11 @@
 
 15 December 2026 · Simulation 59e6966 (`git show 59e69666b0c4cc7cb8cf83b07f866d0d9a1f9895`) · [Individual judgments and evidence hashes](reviews.json) · [Review tool](../../../tools/battle-review)
 
+**[Who heard the change of command at La Fière?](succession/README.md)** ·
+An older wound report overrode a clear announcement of leadership.
+Four reruns show how the assignment reached the group and where
+reviewers still have concerns.
+
 **[What people knew when they stopped](contact/README.md)** · A group
 still placed its leader less than 70 m away after the actual gap exceeded
 900 m. The follow-up includes fresh seeds on both Kommerscheidt maps.

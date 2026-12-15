@@ -197,6 +197,8 @@ one. Their leader, 125, has only the original assignment. The last
 recorded reason for 126 is keeping a place in formation. Their estimate
 of the gap to 125 is accurate to the recorded precision (7.59 m). A
 change to how people recover from stale information would miss this case.
+The [follow-up on the handover](../succession/README.md) traces both
+messages back to person 120 and an earlier report from 125.
 
 We also rechecked [the three original examples of pacing](../decisions/README.md).
 In the same windows, Kommerscheidt person 170 in seed 5 covers 463 m

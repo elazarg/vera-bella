@@ -168,8 +168,15 @@ felt, what his senses delivered, the messages that reached him, his beliefs, and
 built from the briefed roster (units, their succession lists and roles) and his beliefs. Who
 leads another unit, which of its men can still act, and which runners are within call come from
 his friend marks and from the successions reported to him; a successor's first report upward is
-"I have command" (`Report::Command`). Whether he himself leads follows the kernel's succession
-rule, which waits for his own belief that those before him are out. The action menu is part of
+"I have command" (`Report::Command`). If the speaker previously reported being wounded,
+listeners who understand the later claim can still recognize that person as leader of the
+named unit. They remember the wound. The reports are compared by when they were spoken,
+so a delayed message or a fresh sighting of the same person cannot reverse their order.
+A subsequent wound report or seeing the speaker down can change the decision again.
+See [the La Fière handover](research/judgment/succession/README.md).
+
+The kernel's succession rule determines whether a person takes command.
+It waits until that person believes those ahead of them are out. The action menu is part of
 the observation too: an act is a request (§6.2), and a refusal reveals only what he could see (a
 runner within call; comrades within 40 m, believed ones beyond). The check is a pair of worlds
 that differ in one remote fact: his observations and choices must be identical until something

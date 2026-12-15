@@ -2,6 +2,10 @@
 
 ## New evidence
 
+* [Who heard the change of command at La Fière?](judgment/succession/README.md)
+  follows a wounded leader's report through two matched runs and checks
+  the revised behavior with two additional seeds.
+
 * [What did the people who stayed behind know?](judgment/contact/README.md)
   compares remembered leader positions with the same people's actual
   positions. Follow two groups through a loss of contact and see how
