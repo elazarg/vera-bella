@@ -334,11 +334,11 @@ impl Sim {
                     None => { b.mines.push(MineMark { a: at, b: at, half_w: r_m, at: t, cue: MineCue::Told, at_only: false }); self.wake[to.0 as usize] = true; }
                 }
             }
+            // Record the line as understood. A report does not grant the sender's
+            // map, which may even have changed while the message was in transit.
             Content::Report(Report::Lane { a, b, half_w }) => {
                 let bl = &mut self.w.person_mut(to).belief;
                 if !bl.lanes.iter().any(|l| l.a.dist(a) < 2.0 && l.b.dist(b) < 2.0) { bl.lanes.push(LaneMark { a, b, half_w, at: t }); self.wake[to.0 as usize] = true; }
-                // what the teller knows of the wire (its gaps) he now knows (believed maps)
-                if let Some(bm) = self.believed.as_mut() { let k = bm.known(r.msg.sender.0 as usize); bm.credit(to.0 as usize, k); }
             }
             _ => {}
         }

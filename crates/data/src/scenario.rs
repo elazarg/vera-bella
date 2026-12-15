@@ -221,7 +221,7 @@ pub struct MapDef {
     pub obstacles: Vec<Obstacle>,
     /// The `kind` of each wire belt (`[wire.<kind>]` of the pack; docs/20 §2), by belt.
     pub wire_kinds: Vec<Option<String>>,
-    /// Controllers read believed maps (rb-core `believed`): a gap is known once seen or told.
+    /// Controllers share the starting map and learn subsequent edits independently.
     pub believed_maps: bool,
     /// Gaps cut through walls of a material after every wall is placed.
     pub gaps: Vec<Gap>,

@@ -150,8 +150,10 @@ pub fn terrain(m: &MapDef) -> Terrain {
     t.roofs.extend(m.roofs.iter().cloned());
     t.excavations.extend(m.excavations.iter().cloned());
     t.obstacles.extend(m.obstacles.iter().cloned());
-    crate::scenario_eng::wire(&mut t, m);
     for g in &m.gaps { t.cut_gaps(g.material, &g.at, g.width_m); }
+    // Map authoring is complete. Only subsequent changes require evidence.
+    crate::scenario_eng::wire(&mut t, m);
+    t.rules.believed_maps = m.believed_maps;
     t
 }
 
@@ -413,6 +415,9 @@ fn give_sub(w: &mut World, u: UnitId, s: &SubunitDef) {
 pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let era = pack::current();
     let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
+    // Some authored features depend on where the roster starts. They too
+    // belong to the common starting map, even when far from the reader.
+    w.terrain.rules.believed_maps = false;
     w.initial_positions = def.initial_positions;
     w.sides = era.sides.iter().map(|a| SideInfo { name: a.name.into() }).collect();
     if let Some(v) = def.wind { w.wind = v; }
@@ -579,6 +584,7 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
         let k = cue_of(&mut w, a, label);
         rb_core::arrival::Arrivals::hold(&mut w, label, k, &men, &pls);
     }
+    w.terrain.rules.believed_maps = terrain.rules.believed_maps;
     w
 }
 

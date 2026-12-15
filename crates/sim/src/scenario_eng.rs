@@ -8,9 +8,8 @@ use rb_core::{PersonId, Rng, Side, World, V2};
 use rb_data::scenario::{MapDef, ScenarioDef};
 
 /// Fill each belt's wire (`WireSpec`) from its kind (`[wire.<kind>]` of the pack): depth and
-/// pass speed unless the file gave them; the believed-maps rule.
+/// pass speed unless the file gave them.
 pub fn wire(t: &mut Terrain, m: &MapDef) {
-    if m.believed_maps { t.rules.believed_maps = true; }
     let era = pack::current();
     for (o, k) in t.obstacles.iter_mut().zip(&m.wire_kinds) {
         let Some(k) = k else { continue };

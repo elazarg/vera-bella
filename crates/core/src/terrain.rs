@@ -109,7 +109,7 @@ impl HedgeWood {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Wall {
     pub a: V2,
     pub b: V2,
@@ -386,7 +386,7 @@ pub enum ExcavationKind { Foxhole, Trench, MgPit, GunPit }
 
 /// A dug position. Its outline is a centre line (`trace`) with a width: one point makes a round
 /// pit, two or more a slot or a trench (a zig-zag trace gives traverses).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Excavation {
     pub kind: ExcavationKind,
     trace: Vec<V2>,
@@ -539,12 +539,12 @@ pub struct Terrain {
     pub nx: usize,
     pub ny: usize,
     /// Ground height above datum at grid nodes, m.
-    pub height_m: Vec<f32>,
+    pub height_m: Raster<f32>,
     /// Vegetation height above ground per cell, m.
-    pub veg_height_m: Vec<f32>,
+    pub veg_height_m: Raster<f32>,
     /// Optical extinction coefficient of the vegetation per cell, 1/m. Transmittance through
     /// a path of length L inside vegetation is exp(-k L). Open field ~0; crops ~0.05; dense wood ~0.15.
-    pub veg_extinction: Vec<f32>,
+    pub veg_extinction: Raster<f32>,
     pub walls: Vec<Wall>,
     /// Dug positions (foxholes, trenches, weapon pits). Empty on ground without fieldworks, where
     /// every query below behaves exactly as it did before excavations existed.
@@ -568,14 +568,13 @@ pub struct Terrain {
     pub sight_version: u64,
     /// Rules of the map; all off by default (men walk through walls, controllers read truth).
     pub rules: TerrainRules,
-    /// Changes made through the mutation API, each with the features as they were before it.
-    /// Kept only when `rules.believed_maps` is on (a believed map is truth with the changes a man
-    /// has not perceived undone: `Terrain::as_known`).
+    /// One starting feature set and the edits made through the mutation API.
+    /// Kept only with `rules.believed_maps`. Personal maps replay the observed subset.
     pub changes: Vec<Change>,
     /// Going of the vegetation per cell (`Going`): 0 none given (read from the optics, as before
     /// going existed: `Going::from_optics`), k > 0 the entry `goings[k - 1]`. Empty when no cell
     /// has any (every cell 0).
-    pub going: Vec<u8>,
+    pub going: Raster<u8>,
     pub goings: Vec<Going>,
     /// Damage done to walls (structures, docs/14 §12): one record per spot struck, the
     /// equivalent contact charge accumulated there. Empty until something strikes a wall with
@@ -726,16 +725,10 @@ pub struct Features {
     pub obstacles: Vec<Obstacle>,
 }
 
-/// One change of the features: the version it made, where it happened (for who could see it)
-/// and the features before it.
-#[derive(Clone, Debug)]
-pub struct Change {
-    pub version: u64,
-    /// Feature and sight versions advance independently.
-    pub sight_version_before: u64,
-    pub at: V2,
-    pub before: Box<Features>,
-}
+mod history;
+mod raster;
+pub use history::Change;
+pub use raster::Raster;
 
 // ------------------------------------------------------------------ obstacles
 //
@@ -748,7 +741,7 @@ pub struct Change {
 
 /// A straight belt of obstacle from `a` to `b`, `depth_m` deep across the line (centred on it),
 /// with gaps: (distance of the gap's centre along the line from `a`, width), m.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Obstacle {
     pub a: V2,
     pub b: V2,
@@ -847,7 +840,7 @@ impl Terrain {
     /// cutting wire). Returns whether any belt was cut.
     pub fn cut_obstacles(&mut self, at: V2, width: f64) -> bool {
         if !self.obstacles.iter().any(|o| o.covers(at) && !o.in_gap(at)) { return false }
-        self.mutate(at, Touch::Obstacles, |t| {
+        self.edit_at(at, Touch::Obstacles, move |t| {
             for o in t.obstacles.iter_mut() {
                 if !o.covers(at) || o.in_gap(at) { continue }
                 let (s, _) = o.frame(at);
@@ -898,7 +891,7 @@ impl Terrain {
     pub fn flat(width_m: f64, height_m: f64, cell_m: f64) -> Terrain {
         let nx = (width_m / cell_m).ceil() as usize + 1;
         let ny = (height_m / cell_m).ceil() as usize + 1;
-        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![], going: vec![], goings: vec![], wall_damage: vec![], hedge: HedgeWood::FIELD, loopholes: vec![], roofs: vec![] }
+        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny].into(), veg_height_m: vec![0.0; nx * ny].into(), veg_extinction: vec![0.0; nx * ny].into(), walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![], going: vec![].into(), goings: vec![], wall_damage: vec![], hedge: HedgeWood::FIELD, loopholes: vec![], roofs: vec![] }
     }
     pub fn width_m(&self) -> f64 { (self.nx - 1) as f64 * self.cell_m }
     pub fn depth_m(&self) -> f64 { (self.ny - 1) as f64 * self.cell_m }
@@ -964,7 +957,7 @@ impl Terrain {
     /// Set the going of the cell at grid node (i, j) (scenario builders): its index in `goings`
     /// (added if new).
     pub fn set_going(&mut self, k: usize, g: Going) {
-        if self.going.is_empty() { self.going = vec![0; self.nx * self.ny]; }
+        if self.going.is_empty() { self.going = vec![0; self.nx * self.ny].into(); }
         let gi = match self.goings.iter().position(|x| *x == g) { Some(i) => i, None => { assert!(self.goings.len() < 255, "too many kinds of going"); self.goings.push(g); self.goings.len() - 1 } };
         self.going[k] = (gi + 1) as u8;
     }
@@ -1194,7 +1187,7 @@ impl Terrain {
     /// within 1 m of it (gates, firing ports cut through hedges).
     pub fn cut_gaps(&mut self, material: Material, at: &[V2], width: f64) {
         for &p in at {
-            self.mutate(p, Touch::Walls, |tr| {
+            self.edit_at(p, Touch::Walls, move |tr| {
                 let mut out = Vec::new();
                 for w in std::mem::take(&mut tr.walls) {
                     let (d, t) = crate::geom::point_segment(p, w.a, w.b);
@@ -1215,7 +1208,7 @@ impl Terrain {
     /// under 0.05 m is removed (a clean gap). One change of the features.
     pub fn lower_span(&mut self, at: V2, along: V2, half_m: f64, height_m: f64, spread_m: f64) {
         let along = along.norm();
-        self.mutate(at, Touch::Walls, |tr| {
+        self.edit_at(at, Touch::Walls, move |tr| {
             let mut out = Vec::with_capacity(tr.walls.len() + 2);
             for w in std::mem::take(&mut tr.walls) {
                 let len = w.a.dist(w.b);
@@ -1239,7 +1232,7 @@ impl Terrain {
     /// in its place, within the line's extent (structures, docs/14 §12). One change.
     pub fn rubble_span(&mut self, at: V2, along: V2, half_m: f64, height_m: f64, spread_m: f64) {
         let along = along.norm();
-        self.mutate(at, Touch::Walls, |tr| {
+        self.edit_at(at, Touch::Walls, move |tr| {
             let mut out = Vec::with_capacity(tr.walls.len() + 2);
             let (mut lo, mut hi, mut heap): (f64, f64, Option<Wall>) = (f64::INFINITY, f64::NEG_INFINITY, None);
             for w in std::mem::take(&mut tr.walls) {
@@ -1284,26 +1277,14 @@ impl Terrain {
 // ------------------------------------------------------------------ mutation API
 //
 // Everything that changes walls, excavations or obstacle belts during a run goes through
-// `mutate`: it bumps `version` (and `sight_version` unless only obstacles change), re-indexes the
-// walls, and with `rules.believed_maps` logs the features as they were. Nothing here runs unless
-// something mutates: a map built once and left alone keeps version 0.
+// the helpers in `history`. They update versions and indexes and, with `rules.believed_maps`,
+// record the edit for personal maps. A map built once and left alone keeps version 0.
 
 /// Which features a mutation touches.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Touch { Walls, Excavations, Obstacles }
 
 impl Terrain {
-    /// Apply `f` to the features as one change at `at`.
-    pub fn mutate(&mut self, at: V2, touch: Touch, f: impl FnOnce(&mut Terrain)) {
-        if self.rules.believed_maps {
-            let before = Box::new(self.features());
-            self.changes.push(Change { version: self.version + 1, sight_version_before: self.sight_version, at, before });
-        }
-        f(self);
-        self.version += 1;
-        if touch != Touch::Obstacles { self.sight_version += 1; }
-        if touch == Touch::Walls { self.reindex_walls(); }
-    }
     /// A copy of the features.
     pub fn features(&self) -> Features {
         Features { walls: self.walls.clone(), excavations: self.excavations.clone(), obstacles: self.obstacles.clone() }
@@ -1311,8 +1292,7 @@ impl Terrain {
     /// Add a wall (built, or found to be there); its index.
     pub fn add_wall(&mut self, w: Wall) -> usize {
         let at = w.a.lerp(w.b, 0.5);
-        self.mutate(at, Touch::Walls, |t| t.walls.push(w));
-        self.walls.len() - 1
+        self.append_feature(at, Touch::Walls, |t| &mut t.walls, w)
     }
     /// Remove wall `i` (demolished); later walls move down one index.
     pub fn remove_wall(&mut self, i: usize) -> Wall {
@@ -1329,8 +1309,7 @@ impl Terrain {
     /// Add an excavation (dug during the run); its index.
     pub fn add_excavation(&mut self, e: Excavation) -> usize {
         let at = e.trace()[0];
-        self.mutate(at, Touch::Excavations, |t| t.excavations.push(e));
-        self.excavations.len() - 1
+        self.append_feature(at, Touch::Excavations, |t| &mut t.excavations, e)
     }
     /// Remove excavation `i` (filled in).
     pub fn remove_excavation(&mut self, i: usize) -> Excavation {
@@ -1347,8 +1326,7 @@ impl Terrain {
     /// Add an obstacle belt (wire put out); its index.
     pub fn add_obstacle(&mut self, o: Obstacle) -> usize {
         let at = o.a.lerp(o.b, 0.5);
-        self.mutate(at, Touch::Obstacles, |t| t.obstacles.push(o));
-        self.obstacles.len() - 1
+        self.append_feature(at, Touch::Obstacles, |t| &mut t.obstacles, o)
     }
     /// Remove obstacle belt `i` (cleared).
     pub fn remove_obstacle(&mut self, i: usize) -> Obstacle {
@@ -1362,32 +1340,6 @@ impl Terrain {
         self.mutate(at, Touch::Obstacles, |t| f(&mut t.obstacles[i]));
     }
 
-    /// The map as a man who knows only the first `known` logged changes believes it: truth with
-    /// the features as they were before change `known` (and so without any later change, seen
-    /// or not: a man is credited with a change only once he knows every earlier one). The
-    /// truth itself when he knows them all.
-    pub fn as_known(&self, known: usize) -> Option<Terrain> {
-        let c = self.changes.get(known)?;
-        let mut t = self.clone_rasters();
-        t.walls = c.before.walls.clone();
-        t.excavations = c.before.excavations.clone();
-        t.obstacles = c.before.obstacles.clone();
-        t.version = c.version - 1;
-        t.sight_version = c.sight_version_before;
-        t.index_walls();
-        Some(t)
-    }
-    /// A controller sees features and their versions. The world retains the edit log
-    /// and internal accounting, including when the reader knows every change.
-    pub(crate) fn personal_map(&self, known: usize) -> Terrain {
-        if let Some(t) = self.as_known(known) { return t }
-        let mut t = self.clone_rasters();
-        t.walls = self.walls.clone();
-        t.excavations = self.excavations.clone();
-        t.obstacles = self.obstacles.clone();
-        t.wall_grid = self.wall_grid.clone();
-        t
-    }
     fn clone_rasters(&self) -> Terrain {
         Terrain { cell_m: self.cell_m, nx: self.nx, ny: self.ny, height_m: self.height_m.clone(), veg_height_m: self.veg_height_m.clone(), veg_extinction: self.veg_extinction.clone(),
             walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![], going: self.going.clone(), goings: self.goings.clone(), wall_damage: vec![], hedge: self.hedge, loopholes: self.loopholes.clone(), roofs: self.roofs.clone() }
@@ -1491,7 +1443,7 @@ mod mutation_tests {
         t.add_obstacle(Obstacle { a: V2::new(0.0, 20.0), b: V2::new(100.0, 20.0), depth_m: 5.0, pass_speed_mps: 0.1, gaps: vec![], wire: None });
         t.add_wall(stone(V2::new(10.0, 50.0), V2::new(90.0, 50.0)));
         for (known, versions) in [(0, (0, 0)), (1, (1, 0)), (2, (2, 1))] {
-            let map = t.personal_map(known);
+            let map = t.personal_map(|i| i < known);
             assert_eq!((map.version, map.sight_version), versions);
             assert!(map.changes.is_empty());
         }

@@ -211,30 +211,35 @@ fn a_briefing_has_a_scope_and_excludes_people_still_to_arrive() {
     assert!(briefing(NoPositions, true, false).iter().all(Vec::is_empty));
 }
 
+#[derive(Debug, PartialEq)]
+struct MapNote {
+    walls: Vec<(V2, V2)>,
+    versions: (u64, u64),
+    history: usize,
+    acts: Vec<Act>,
+}
+struct MapReader(Arc<Mutex<Vec<MapNote>>>);
+impl Controller for MapReader {
+    fn kind(&self) -> &'static str { "map reader" }
+    fn step(&mut self, obs: &Observation) -> Vec<Act> {
+        let map = obs.map;
+        let walls = map.walls.iter().map(|w| (w.a, w.b)).collect();
+        let acts = if map.walls.iter().any(|w| w.a.y > 300.0) { vec![Act::Stop] } else { vec![] };
+        self.0.lock().unwrap().push(MapNote {
+            walls, versions: (map.version, map.sight_version), history: map.changes.len(), acts: acts.clone(),
+        });
+        acts
+    }
+}
+
+fn partition(x: f64, y: f64) -> Wall {
+    Wall { a: V2::new(x, y), b: V2::new(x + 4.0, y), height_m: 1.0, thickness_m: 0.1, material: Material::Earth }
+}
+
 /// A map reader waits for a new feature to appear on their own map. Compare
 /// both visible geometry and bookkeeping accessible to any controller.
 #[test]
 fn a_remote_map_edit_is_private_until_the_reader_visits() {
-    #[derive(Debug, PartialEq)]
-    struct Note {
-        walls: Vec<(V2, V2)>,
-        versions: (u64, u64),
-        history: usize,
-        acts: Vec<Act>,
-    }
-    struct Reader(Arc<Mutex<Vec<Note>>>);
-    impl Controller for Reader {
-        fn kind(&self) -> &'static str { "map reader" }
-        fn step(&mut self, obs: &Observation) -> Vec<Act> {
-            let map = obs.map;
-            let walls = map.walls.iter().map(|w| (w.a, w.b)).collect();
-            let acts = if map.walls.iter().any(|w| w.a.y > 300.0) { vec![Act::Stop] } else { vec![] };
-            self.0.lock().unwrap().push(Note {
-                walls, versions: (map.version, map.sight_version), history: map.changes.len(), acts: acts.clone(),
-            });
-            acts
-        }
-    }
     let visit = |prior: bool, remote: bool| {
         let mut w = relay_world();
         w.terrain.rules.believed_maps = true;
@@ -243,10 +248,7 @@ fn a_remote_map_edit_is_private_until_the_reader_visits() {
         sim.policy.enabled = false;
         sim.rates.enabled = false;
         let notes = Arc::new(Mutex::new(vec![]));
-        sim.seat(PersonId(1), Box::new(Reader(notes.clone())));
-        let partition = |x, y| Wall {
-            a: V2::new(x, y), b: V2::new(x + 4.0, y), height_m: 1.0, thickness_m: 0.1, material: Material::Earth,
-        };
+        sim.seat(PersonId(1), Box::new(MapReader(notes.clone())));
         if prior { sim.w.terrain.add_wall(partition(232.0, 105.0)); }
         sim.step();
         if remote { sim.w.terrain.add_wall(partition(380.0, 370.0)); }
@@ -270,4 +272,156 @@ fn a_remote_map_edit_is_private_until_the_reader_visits() {
         assert_eq!(seen.acts, [Act::Stop]);
         assert_eq!(seen.history, 0, "a personal map must not expose the observer's edit log");
     }
+}
+
+#[test]
+fn learning_a_local_edit_does_not_depend_on_an_unseen_earlier_edit() {
+    let run = |remote: bool| {
+        let mut w = relay_world();
+        w.terrain.rules.believed_maps = true;
+        let ctrls = rb_sim::default_controllers(&w);
+        let mut sim = Sim::new(w, rb_sim::default_models(), ctrls);
+        sim.policy.enabled = false;
+        sim.rates.enabled = false;
+        let notes = Arc::new(Mutex::new(vec![]));
+        sim.seat(PersonId(1), Box::new(MapReader(notes.clone())));
+        if remote { sim.w.terrain.add_wall(partition(380.0, 370.0)); }
+        let local = sim.w.terrain.add_wall(partition(232.0, 105.0));
+        sim.step();
+        sim.w.terrain.alter_wall(local, |w| w.b.x += 1.0);
+        for _ in 0..5 { sim.step(); }
+        let nearby = std::mem::take(&mut *notes.lock().unwrap());
+        sim.w.person_mut(PersonId(1)).pos = V2::new(382.0, 368.0);
+        for _ in 0..5 { sim.step(); }
+        let visited = notes.lock().unwrap().pop().unwrap();
+        (nearby, visited)
+    };
+    let (baseline, plain) = run(false);
+    let (hidden, learned) = run(true);
+    assert_eq!(baseline.len(), 2);
+    assert_eq!(baseline[0].walls, [(V2::new(232.0, 105.0), V2::new(236.0, 105.0))]);
+    assert_eq!(baseline[1].walls[0].1.x, 237.0);
+    assert_eq!(baseline, hidden, "an unrelated earlier change affected the reader's map");
+    assert!(plain.acts.is_empty());
+    assert_eq!(learned.acts, [Act::Stop]);
+    assert_eq!(learned.walls.len(), 2);
+    assert_eq!(learned.versions, (3, 3));
+}
+
+#[test]
+fn a_delayed_report_conveys_its_content_without_the_senders_map() {
+    use rb_core::c2::{Addressee, Channel, Message, Received, Reception};
+    use rb_core::ports::{CommsModel, Delivery};
+    struct Delayed(Option<Delivery>);
+    impl CommsModel for Delayed {
+        fn emit(&mut self, _: &rb_core::World, _: Message) {}
+        fn step(&mut self, w: &mut rb_core::World, _: f64) -> Vec<Delivery> {
+            if w.tick < 10 { return vec![] }
+            self.0.take().into_iter().collect()
+        }
+    }
+    let run = |extra: bool| {
+        let mut w = relay_world();
+        w.terrain.rules.believed_maps = true;
+        let sender = PersonId(0);
+        let receiver = PersonId(1);
+        w.person_mut(sender).pos = V2::new(382.0, 368.0);
+        let content = Content::Report(Report::Lane {
+            a: V2::new(380.0, 365.0), b: V2::new(380.0, 375.0), half_w: 1.0,
+        });
+        let msg = Message {
+            id: rb_core::MsgId(99), sequence: 0, sender, sender_side: Side(0),
+            channel: Channel::Voice { shout: false }, to: Addressee::Person(receiver),
+            content: content.clone(), emitted_at: 0.0, origin: w.person(sender).pos, duration_s: 1.0,
+        };
+        let received = Received { msg, at: 1.0, quality: Reception::Clear, understood: content };
+        let mut models = rb_sim::default_models();
+        models.comms = Box::new(Delayed(Some(Delivery { receiver, received })));
+        let ctrls = rb_sim::default_controllers(&w);
+        let mut sim = Sim::new(w, models, ctrls);
+        sim.eng.on = true;
+        sim.policy.enabled = false;
+        sim.rates.enabled = false;
+        let notes = Arc::new(Mutex::new(vec![]));
+        sim.seat(receiver, Box::new(MapReader(notes.clone())));
+        sim.seat(sender, Box::new(MapReader(Default::default())));
+        sim.step();
+        if extra { sim.w.terrain.add_wall(partition(370.0, 368.0)); }
+        for _ in 0..9 { sim.step(); }
+        assert!(sim.w.person(receiver).belief.lanes.is_empty());
+        sim.step();
+        let lanes = &sim.w.person(receiver).belief.lanes;
+        assert_eq!(lanes.len(), 1);
+        assert_eq!((lanes[0].a, lanes[0].b, lanes[0].at), (V2::new(380.0, 365.0), V2::new(380.0, 375.0), 1.0));
+        let observations = std::mem::take(&mut *notes.lock().unwrap());
+        assert_eq!(observations.len(), 3);
+        observations
+    };
+    assert_eq!(run(false), run(true));
+}
+
+#[test]
+fn equally_many_observations_can_mean_different_maps_but_share_the_ground() {
+    use rb_core::believed::BelievedMaps;
+    let mut w = relay_world();
+    w.terrain.rules.believed_maps = true;
+    w.person_mut(PersonId(1)).pos = V2::new(382.0, 368.0);
+    w.person_mut(PersonId(2)).pos = V2::new(204.0, 100.0);
+    let mut views = BelievedMaps::default();
+    let t = &mut w.terrain;
+    t.index_walls();
+    let local = partition(201.0, 103.0);
+    let remote = partition(380.0, 370.0);
+    t.add_wall(local.clone());
+    t.add_wall(remote.clone());
+    views.update(t, &w.persons);
+    let here = views.map_for(0, t);
+    let there = views.map_for(1, t);
+    assert_eq!(here.walls, [local]);
+    assert_eq!(there.walls, [remote]);
+    assert_eq!((here.version, there.version), (1, 1));
+    assert!(std::ptr::eq(here, views.map_for(2, t)));
+    assert!(!std::ptr::eq(here, there));
+    for map in [here, there] {
+        assert_eq!(t.height_m.as_ptr(), map.height_m.as_ptr());
+        assert_eq!(t.veg_height_m.as_ptr(), map.veg_height_m.as_ptr());
+        assert_eq!(t.veg_extinction.as_ptr(), map.veg_extinction.as_ptr());
+    }
+    eprintln!("{} x {} cells, {} bytes of shared height and vegetation data", t.nx, t.ny,
+              (t.height_m.len() + t.veg_height_m.len() + t.veg_extinction.len()) * size_of::<f32>());
+    // The same two readers converge after each visits the other site.
+    w.persons[0].pos = V2::new(382.0, 368.0);
+    w.persons[1].pos = V2::new(200.0, 100.0);
+    views.update(t, &w.persons);
+    assert!(std::ptr::eq(views.map_for(0, t), views.map_for(1, t)));
+    assert_eq!(views.map_for(0, t).walls, t.walls);
+    assert_eq!(views.map_for(2, t).walls.len(), 1);
+}
+
+#[test]
+fn the_authored_starting_map_precedes_the_first_private_edit() {
+    use rb_data::scenario::Gap;
+    let pack = rb_data::builtin("1944").unwrap();
+    let (path, table) = pack.scenarios.iter().find(|(path, _)| path == "scenarios/relay2.toml").unwrap();
+    let mut def = rb_data::scenario::parse(pack, path, table).unwrap();
+    def.map.believed_maps = true;
+    let mut wall = partition(370.0, 370.0);
+    wall.b.x = 397.0;
+    def.map.walls.push(wall);
+    let door = |x| Gap { material: Material::Earth, at: vec![V2::new(x, 370.0)], width_m: 1.0 };
+    def.map.gaps.push(door(375.0));
+    def.map.late_gaps.push(door(390.0));
+    let terrain = rb_sim::scenario_data::terrain(&def.map);
+    assert!(terrain.changes.is_empty());
+    let mut w = rb_sim::scenario_data::world(&def, &Default::default(), &terrain);
+    assert!(w.terrain.rules.believed_maps);
+    assert!(w.terrain.changes.is_empty());
+    let initial = w.terrain.walls.clone();
+    assert_eq!(initial.len(), 3);
+    w.terrain.add_wall(partition(380.0, 368.0));
+    assert_eq!(w.terrain.changes.len(), 1);
+    let mut views = rb_core::believed::BelievedMaps::default();
+    views.update(&w.terrain, &w.persons);
+    assert_eq!(views.map_for(1, &w.terrain).walls, initial);
+    assert_eq!(views.known(1), 0);
 }

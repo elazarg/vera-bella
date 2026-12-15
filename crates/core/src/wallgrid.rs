@@ -43,7 +43,7 @@ pub struct WallGrid {
 /// it can use (its own nodes and the next row/column), and the highest vegetation top where the
 /// vegetation has nonzero extinction (as `rb_senses` Clearance).
 #[derive(Clone, Debug, Default)]
-struct BlockTops { nx: usize, ny: usize, cell_m: f64, bx: usize, by: usize, inv_cell: f64, top: Vec<f64> }
+struct BlockTops { nx: usize, ny: usize, cell_m: f64, bx: usize, by: usize, inv_cell: f64, top: std::sync::Arc<[f64]> }
 const BLOCK: usize = 8;
 
 impl BlockTops {
@@ -64,7 +64,7 @@ impl BlockTops {
                 if i % BLOCK == 0 && j % BLOCK == 0 && bi > 0 && bj > 0 { put(bi - 1, bj - 1, g); }
             }
         }
-        BlockTops { nx: t.nx, ny: t.ny, cell_m: t.cell_m, bx, by, inv_cell: 1.0 / t.cell_m, top }
+        BlockTops { nx: t.nx, ny: t.ny, cell_m: t.cell_m, bx, by, inv_cell: 1.0 / t.cell_m, top: top.into() }
     }
     fn valid(&self, t: &Terrain) -> bool { !self.top.is_empty() && self.nx == t.nx && self.ny == t.ny && self.cell_m == t.cell_m }
     #[inline]
@@ -197,6 +197,11 @@ impl WallGrid {
 impl Terrain {
     /// (Re)build the wall index. Call after changing `walls` (the kernel does at start).
     pub fn index_walls(&mut self) { let bt = BlockTops::build(self); self.wall_grid = WallGrid::build(&self.walls); self.wall_grid.blocks = bt; }
+    /// Build an index for personal features on the same fixed ground.
+    pub(crate) fn index_personal_walls(&mut self, source: &Terrain) {
+        self.wall_grid = WallGrid::build(&self.walls);
+        self.wall_grid.blocks = source.wall_grid.blocks.clone();
+    }
     /// Re-index the walls after they changed, keeping the ground and vegetation tops (the
     /// mutation API, `Terrain::mutate`, calls it).
     pub fn reindex_walls(&mut self) { let bt = std::mem::take(&mut self.wall_grid.blocks); self.wall_grid = WallGrid::build(&self.walls); self.wall_grid.blocks = bt; }
