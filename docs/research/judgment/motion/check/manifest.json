@@ -1,0 +1,17 @@
+{
+  "revision": "6c9db3a53eefb8cd4a22d9a78e1e0e47810ea71a",
+  "cases": [
+    {
+      "case": "1944/kommerscheidt",
+      "sha256": "16f07d930dae8e835e3b7af2e6e3c1ca0bd9f93a3c4396a94c726f5b684b8054"
+    },
+    {
+      "case": "1944/kommerscheidt-real",
+      "sha256": "e8affb068a5ce719c14bfce9b5a3e503590e0cef5b7a93ad5d7394f1bbdcd4a9"
+    },
+    {
+      "case": "1944/la-fiere",
+      "sha256": "49fc7ca3e8b5d06d9ef6ed45b2f084eebceda60b539812c28c9d0a8231fd4a1b"
+    }
+  ]
+}

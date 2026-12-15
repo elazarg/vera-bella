@@ -8,6 +8,9 @@ problem in all three examples we checked. The replay understated it.
 Two earlier concerns about communication and much wider trips now look less
 troubling. Both reviewers for each case still have concerns overall.
 
+The [follow-up investigation](../motion/README.md) traced the causes,
+fixed the original examples and checked six matched runs for other cases.
+
 ## Three checks independent of replay compression
 
 Each row compares the same person and time window. The replay column sums

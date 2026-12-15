@@ -1,0 +1,59 @@
+{
+  "revision": "3eae244bc11290a6b574ae3beade38be41a7acd1",
+  "cases": [
+    {
+      "case": "1944/kommerscheidt",
+      "sha256": "fc63c34de9abbee073624bb1b786561bb2d9383c248f3374399f8e6bed871759",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "In seed 10 people 140, 172 and 174 now travel 95, 148 and 127 m from 1,800 to 3,600 s and settle. In seed 5 person 125 stays steady and travels 1,406 m inside 22 by 81 m for 0.99 m net. Person 126 travels 1,093 m in 17 by 71 m. In seed 10 person 159 travels 578 m inside 1.6 by 48 m for 0.83 m net.",
+          "limits": "Two seeds and summary measurements leave the exact routes, purposes and causes open."
+        },
+        {
+          "reviewer": "plausibility",
+          "judgment": "concerns",
+          "reason": "The extreme examples in seed 10 have cleared. In seed 5 person 170 stays put. Person 140 falls back at 1,827 s and steadies at 2,282 s, but even the replay records 480 m inside 2.8 by 8.5 m over the last ten minutes. Person 125 ends a 1,406 m journey less than a metre from the start. Later addressed orders repeat earlier adoptions.",
+          "limits": "The longer movements have plausible explanations. The records do not establish why the short ones repeat."
+        }
+      ]
+    },
+    {
+      "case": "1944/kommerscheidt-real",
+      "sha256": "36e58ae2ce9cfa9263df59c90346c498b6ce941b5a35330080c6044efc857b75",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "In both seeds people 168–170 and 178–180 adopt clear orders by 34.5 s, remain well and steady and cover zero metres from 600 to 3,600 s about 1,080 m away. Person 171 adopts the same message as 168–170. In seed 4 that person closes from 748 m at 600 s to 21 m at 2,400 s. In seed 10 they go down at 1,782 s.",
+          "limits": "Individual duties could explain the repeated split. The terrain alone cannot establish that."
+        },
+        {
+          "reviewer": "plausibility",
+          "judgment": "positive",
+          "reason": "In seed 4 person 156 pauses 341 m away from 1,500 through 2,100 s, communicates and reaches 63 m by 2,700 s. In seed 10 they adopt clear messages at 1,112.5 and 1,264.5 s, receive a garbled one at 1,422.5 s and remain 403 m away from 1,500 s. Person 142 travels 670 m for 603 m net in seed 10. Broad behavior looks plausible.",
+          "limits": "Person 0 still paces 325 and 398 m in a narrow strip. People 178–180 stay put from 600 s in both runs, possibly due to an early order. These two hours give limited evidence."
+        }
+      ]
+    },
+    {
+      "case": "1944/la-fiere",
+      "sha256": "c3fd2cab24d947c2ba854db746210d5a94e84dcf5d1df1359c8502da2ee77d30",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "Person 15 in seed 7 now covers 33 m. Person 117 falls back at 1,451 s and steadies at 1,542 s. Crew member 164 passes within 2 m of the marker while the closest recorded walker stays 265 m away. In seed 10 people 127 and 128 adopt at 18.5 s, remain well and cover zero metres from 300 to 1,800 s about 605 and 571 m away.",
+          "limits": "Flooding and individual duties could account for some delays. The smaller repetitive movements still raise questions."
+        },
+        {
+          "reviewer": "interpretation",
+          "judgment": "concerns",
+          "reason": "In seed 7 person 15 now covers 33 m but the replay shows 175 m in 0.1 by 10.6 m for person 81 from 1,200 to 1,500 s. In seed 10 steady person 62 travels 289 m inside 0.05 by 13.4 m. Person 77 covers another 178 m in a narrow strip during the final ten minutes. In seed 7 person 61's wider reversals coincide with falling back and recovering. Person 150 receives a garbled order at 363 s and adopts a clear repeat at 1,338 s.",
+          "limits": "Two runs cannot establish prevalence. The records leave the purpose of the short trips open."
+        }
+      ]
+    }
+  ]
+}

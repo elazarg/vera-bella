@@ -1,0 +1,59 @@
+{
+  "revision": "33344c65b2c8143bd91129031bb3ece5f62efe64",
+  "cases": [
+    {
+      "case": "1944/kommerscheidt",
+      "sha256": "89d3130697d0b554e4ddaad7ab88883cd030f2b320b082145f195b3de0d85004",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "In seed 10 person 140 gets from 868 m off at 300 s to 51 m at 1,800 s. The next half hour contains 3,537 m of travel in a 12 by 22 m box. People 172 and 174 also cover over 3 km each. Seed 5 has a more convincing contrast. Person 174 travels 72.5 m almost directly before going down by 1,978 s, while 172 starts falling back at 2,204 s.",
+          "limits": "Tick data rules out replay sampling as the sole cause. It omits the actual sequence of turns and motives."
+        },
+        {
+          "reviewer": "plausibility",
+          "judgment": "concerns",
+          "reason": "In seed 10 the replay retains only about 163 m of person 140's 3,537 m in the second half. In seed 5 person 170 reaches 23 m from the marker at 2,100 s but later covers 422 m within 9.3 by 7.9 m in the 2,700–3,300 s replay. Person 112's earlier change to falling back at 2,336 s and recovery at 3,011 s look coherent. Later order receipts repeat previous adoptions.",
+          "limits": "The summaries cannot distinguish corrections from deliberate trips, or determine the cause."
+        }
+      ]
+    },
+    {
+      "case": "1944/kommerscheidt-real",
+      "sha256": "6742e2ef39a5038a483a66a6f4268ef4fb398e9f7c8ad5a55e592cdfd1b1a9dd",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "In both seeds 168–170 and 178–180 adopt clear messages early, remain well and steady and do not move between 600 and 3,600 s. Person 171 adopts the same message as the first group and gets within 40 m of the marker by 2,100 s in seed 4. In seed 10 that person dies at 1,776 s. Person 1 travels 2,636 m in 28 by 45 m in seed 10, compared with no travel in seed 4.",
+          "limits": "Some duties could call for staying in place. Modern terrain and missing assignment details limit interpretation."
+        },
+        {
+          "reviewer": "plausibility",
+          "judgment": "concerns",
+          "reason": "In seed 4 person 156 adopts two orders at 1,044 and 1,172 s and people 162 and 164 follow ten seconds after each. In seed 10 at 1,122.5 s person 159 receives a garbled message while 161 and 165 adopt clear copies. The movement of 1 in seed 10 and the 839 m recorded for 142 within 4.0 by 6.2 m between 2,100 and 3,600 s are much harder to credit.",
+          "limits": "The two records cannot attribute the problem to terrain or explain the purpose of the trips. Replays may omit turns."
+        }
+      ]
+    },
+    {
+      "case": "1944/la-fiere",
+      "sha256": "4f1dbe555e857cf1c310699792d2cf7f7daf9e0f97303b6c276c478574d4b6bd",
+      "reviews": [
+        {
+          "reviewer": "sequence",
+          "judgment": "concerns",
+          "reason": "In seed 7 person 15 stays steady after 306 s but travels 1,003 m in a 1.8 by 2.4 m area from 300 s to 1,800 s. In seed 10 person 22 travels 224.5 m within 6.6 by 6.7 m. The difference in person 117's progress looks credible, closing from 564 m to 194 m in seed 7 but down at 1,280 s in seed 10.",
+          "limits": "Slow wading could explain delays. The observations cannot establish purpose or whether people stayed aboard."
+        },
+        {
+          "reviewer": "interpretation",
+          "judgment": "concerns",
+          "reason": "In seed 7 the replay captures just 321 m of person 15's 1,003 m from 300 to 1,800 s with no new active order. In seed 10 person 22 remains steady from 347 s yet travels 224 m in a small area. Other people do settle. In seed 7 people 31 and 65 are stationary from 300 s. In seed 10 at 1,031.5 s person 92 adopts message 242 while 97 receives it garbled and records no adoption.",
+          "limits": "A confined track alone cannot distinguish deliberate pacing from a defect. Two runs give little evidence of prevalence."
+        }
+      ]
+    }
+  ]
+}

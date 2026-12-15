@@ -2,7 +2,11 @@
 
 15 December 2026 · Simulation 59e6966 (`git show 59e69666b0c4cc7cb8cf83b07f866d0d9a1f9895`) · [Individual judgments and evidence hashes](reviews.json) · [Review tool](../../../tools/battle-review)
 
-**[Latest review and direct measurements](decisions/README.md)** · The new
+**[Movement fixes and matched reruns](motion/README.md)** · The three
+original examples cleared. Two rounds of agent review found other short
+loops and raised questions about prolonged stops.
+
+**[Decision review and direct measurements](decisions/README.md)** · The new
 records explain some apparently strange returns and repeated messages. They
 also confirm a problem with short trips at Kommerscheidt and La Fière.
 

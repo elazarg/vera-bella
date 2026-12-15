@@ -2,6 +2,10 @@
 
 ## New evidence
 
+* [Why people kept walking back and forth](judgment/motion/README.md)
+  traces conflicting destinations and reversals at obstacles. Two rounds
+  of agent review and six matched reruns show which problems remain.
+
 * [A long journey or the same few steps?](judgment/decisions/README.md)
   connects messages to prior decisions and compares the replay with positions
   measured every simulation tick. In one run a person covers 5.67 km

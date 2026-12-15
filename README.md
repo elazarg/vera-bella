@@ -15,9 +15,11 @@ whether people behave sensibly across multiple seeds. Either side can lose.
 The [first six reviews](docs/research/judgment/README.md) led to a
 [closer look at three cases](docs/research/judgment/recheck/README.md).
 Both reviewers found the prebriefed Brécourt episode credible. The
-[latest review](docs/research/judgment/decisions/README.md) covers both
-Kommerscheidt maps and La Fière. Direct measurements confirm repeated
-travel within a few metres. Seven of 22 held-out cases have had a review.
+[direct measurements](docs/research/judgment/decisions/README.md) revealed people
+walking kilometres in a few metres at Kommerscheidt and La Fière.
+[Movement fixes and six reruns](docs/research/judgment/motion/README.md)
+cleared the three original examples. Reviewers still question shorter
+repeated trips and long stops. Seven of 22 held-out cases have had a review.
 The [battalion project review](docs/64-project-review.md) explains the earlier issues
 with run identity, observation windows and service records.
 
