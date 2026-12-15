@@ -182,6 +182,11 @@ docs/23 §1): heard within 20 m, seen with a sight line, placed where they spoke
 before, every comrade within 60 m (150 m upright) was given with his true position and fall
 whatever the sight line.
 
+With [personal maps](61-personal-maps.md) enabled, the shared starting layout, observations
+of later edits and reports about places are distinct sources. Learning about one place
+must leave unrelated places unchanged. In particular, delivery of an old message cannot
+grant knowledge the speaker acquired in the meantime.
+
 ### 6.2 Three layers inside one person
 
 | Layer | Owned by | Examples |

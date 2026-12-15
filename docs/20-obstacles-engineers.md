@@ -19,9 +19,10 @@ keep their pass speed and are cut by every shell, as in docs/06).
 
 - **Wire** is terrain: `Obstacle` with an optional `WireSpec` (kind, height, catch chance,
   freeing time, cutting rate, lane width). Gaps are terrain mutations (`Terrain::alter_obstacle`),
-  so with `[map] believed_maps = true` (set by any belt with a kind) each man's map has the gaps
-  he has seen (in view within 200 m, docs/01 believed maps) or been told of (a lane report
-  credits him with what the teller knew).
+  so with `believed_maps = true` in `[map]` each person's map includes the starting geometry
+  and the later changes they observed. A report adds a separate `LaneMark` with the route
+  as understood. The listener receives no other part of the sender's map. See the
+  [paired observations](61-personal-maps.md).
 - **Mines** are not terrain. They live in `World::eng.mines` (position, type, field, state)
   and are never in an observation. What a man knows is `Belief::mines` (`MineMark`: a strip or a
   disc, and the cue: a sign read, a blast perceived, a mine found, told) and `Belief::lanes`

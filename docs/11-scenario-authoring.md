@@ -216,8 +216,10 @@ each person a memory at the starting time, with no automatic updates.
 Use `rb briefings --scenario NAME --seed 1 --compare` to find the first choice affected
 by the scope. See [the paired exercises](60-briefings.md) for an example. Terrain is a
 separate assumption. With `believed_maps = true` in `[map]`, everyone knows the starting
-map and learns later edits in order. Missing one can delay knowledge of later changes.
-By default controllers read current terrain.
+map, including openings placed during setup. People learn later edits independently.
+A report can supply a description of a path while leaving the listener's own observations
+unchanged. See the [map tests and assumptions](61-personal-maps.md). By default controllers
+read current terrain.
 
 Each file holds one scenario and its keys sit at the top level. Every table is checked for
 unknown keys. Lengths are in metres, times in seconds, points are `[x, y]` with +y as north,
@@ -246,7 +248,7 @@ seeds = 1
 [map]
 size_m = [600, 1600]         # width (x), depth (y)
 cell_m = 4                   # grid spacing (4 is usual)
-# believed_maps = true       # learn logged edits through observations and reports
+# believed_maps = true       # learn later edits by observation, keep reports separate
 relief = "open_field"        # micro-relief: "open_field" (rb-core RELIEF_OPEN_FIELD) or metres; default none
 # walls_block = false        # walls block movement by default: men route to gaps or climb, at the
                              # wall's own Wall::climb_s; false only with a reason (docs/36 §10):
@@ -570,8 +572,8 @@ crossing = { from = [0, 190], to = [400, 190], side = "us", share = 0.5 }   # to
 
 [[map.wire]]
 kind = "double_apron"        # a kind of the pack's engineering.toml: depth, crossing time, catching,
-                             # cutting; depth_m / pass_speed_mps default to the kind's. Any belt
-                             # with a kind turns on believed maps (gaps are learnt by sight or word)
+                             # cutting; depth_m / pass_speed_mps default to the kind's.
+                             # Set believed_maps explicitly in [map] to use personal maps.
 from = [0, 84]
 to = [400, 84]
 
@@ -592,7 +594,7 @@ role = "Engineer"            # the pack's engineer role (billet trait `engineer`
 tools = { "Bangalore torpedo" = 1, "wire cutters" = 1 }   # tools of the pack; their mass is carried
 ```
 
-`[map] believed_maps = true` turns believed maps on without wire.
+The `believed_maps` option in `[map]` is independent of the kinds of features on it.
 
 ### 2.5 What the men carry: `load`
 

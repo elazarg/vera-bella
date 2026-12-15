@@ -39,6 +39,8 @@ The [project review and work plan](docs/59-project-review.md) covers how the sim
 what the saved results support, and the boundaries between a scenario and a person's beliefs.
 The [briefing study](docs/60-briefings.md) shows how changing one person's starting
 information can change a decision even when the spoken words stay the same.
+The [personal map exercises](docs/61-personal-maps.md) ask what someone can infer
+about a room that changed before they arrived.
 
 ## Run and watch a scenario
 

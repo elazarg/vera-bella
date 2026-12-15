@@ -48,7 +48,7 @@ The paired [map reader test](../crates/sim/tests/observations.rs) runs two copie
 
 The personal map now keeps the feature and sight counters from the last known state and omits internal history, including when the reader is fully up to date. The test compares geometry, counters, log length and requests, then moves the reader to the site. Only the reader who encounters the partition requests a stop. It repeats with an earlier known edit. A [separate test](../crates/core/src/terrain.rs) covers a feature change that leaves the sight counter unchanged.
 
-Two limitations matter. Scenarios still supply current terrain by default. With believed maps enabled, a person learns edits in order, so one missed edit can delay learning an unrelated later one. The cache can also hold a full copy of the terrain arrays for each distinct state in use. A useful next test would place a second, clearly visible change after an unseen one and track what the reader should learn about each place independently.
+At this revision a missed edit could still delay learning a later one elsewhere, and each distinct state could retain a full copy of the terrain arrays. The [follow-up on independent map observations](61-personal-maps.md) reproduces the first failure, separates reports from direct evidence and measures the shared storage. Scenarios still supply current terrain by default.
 
 ## Reproduction
 
