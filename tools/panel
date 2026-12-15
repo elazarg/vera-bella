@@ -976,7 +976,7 @@ def cmd_heldout(argv):
 NOT_READING = {"label", "lo", "hi", "source", "grade", "quote", "why", "role", "points_at", "comment", "note", "pack"}
 # A band reads the run's outcome (its battle's main event, from the metric alone, no judgement):
 # shown first in a scenario's row; nothing is weighted by it.
-OUTCOME_METRICS = ("attacker_wins", "defender_holds", "outcome_share", "attacker_success")
+OUTCOME_METRICS = ("attacker_wins", "attacker_fails", "defender_holds", "outcome_share", "attacker_success")
 
 
 def reading(b):

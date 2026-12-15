@@ -45,8 +45,27 @@ class AuditTests(unittest.TestCase):
                              {"ready history": (7, 9), "ready drill": (6, 11),
                               "wip history": (15, 103), "wip drill": (2, 3)})
             self.assertEqual(parts["ready history"]["family_fit"], 9)
-            self.assertEqual(parts["wip history"]["outcome_statuses"], {"met": 3, "miss": 7})
-            self.assertEqual(sum(g["outcomes"] for g in parts.values()), 10)
+            self.assertEqual(parts["wip history"]["outcome_statuses"], {"met": 3, "miss": 8})
+            self.assertEqual(parts["ready history"]["outcome_statuses"], {"met": 1})
+            self.assertEqual(sum(g["outcomes"] for g in parts.values()), 12)
+            self.assertEqual(new["summary"]["held_out_without_outcomes"]["statuses"],
+                             {"met": 32, "miss": 69, "undefined": 13})
+            results = [r for r in new["checks"] if r["outcome"] and r["role"] == "held_out"]
+            self.assertEqual(len({r["case"] for r in results}), 11)
+            self.assertEqual(sum(r["simulation_sample"]["count"] == 0 for r in results), 8)
+            self.assertTrue(all(r["simulation_sample"]["exact_95"][0] < .5 <
+                                r["simulation_sample"]["exact_95"][1] for r in results))
+
+    def test_seed_intervals_and_uncertain_denominators(self):
+        self.assertAlmostEqual(audit.exact_interval(0, 4)[1], 0.6023646356)
+        self.assertAlmostEqual(audit.exact_interval(4, 4)[0], 0.3976353644)
+        self.assertAlmostEqual(audit.exact_interval(2, 10)[0], 0.0252107263)
+        self.assertAlmostEqual(audit.exact_interval(2, 10)[1], 0.5560954623)
+        self.assertIsNone(audit.outcome_sample(dict(precision="rounded", value=0.0, runs=4)))
+        self.assertIsNone(audit.outcome_sample(dict(precision="full", value=0.333, runs=4)))
+        self.assertIsNone(audit.outcome_sample(dict(precision="full", value=None, runs=4)))
+        with self.assertRaises(ValueError):
+            audit.exact_interval(5, 4)
 
     def test_seed_contributions_reproduce_the_band(self):
         b = dict(metric="event_time", label="arrival", scenario="demo", lo=0, hi=10)

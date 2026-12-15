@@ -81,7 +81,19 @@ The [saved panel](panel/heldout-71847c4.json) comes from `71847c4`, four seeds e
 | Unfinished drills | 2 | 3 | 1 | 2 | 0 | 0 |
 | **Total** | **30** | **126** | **36** | **77** | **13** | **16** |
 
-**106 of 126 checks concern unfinished work.** All ten whole-scenario outcome checks are among them, and three met their ranges. All nine ready historical checks share a family with recorded fitting. Four scenarios alone contribute 55 checks. A single overall pass rate would give those cases substantial weight and obscure the lack of independent evidence on ready cases. More seeds reduce simulation noise while leaving the historical sample unchanged.
+**106 of 126 checks concern unfinished work.** The original review overlooked two `attacker_fails` checks. Counting those gives 12 whole-scenario outcome checks in 11 cases. One ready case and three unfinished checks met their ranges. All nine ready historical checks share a family with recorded fitting. Four scenarios alone contribute 55 checks. A single overall pass rate would give those cases substantial weight and obscure the lack of independent evidence on ready cases.
+
+### A famous result can be unusual
+
+The historical result tells us one way an episode ended. Selection for fame can favor surprises. Neither that fact nor the selection process tells us the most probable result under a reconstruction. A simulator that usually produces a different winner might be credible. The useful question is which parts of the record it can explain given the information available at the start.
+
+The [audit](../tools/panel_audit.py) now separates whole-scenario outcomes from the other checks. Among the other 114 held-out checks, 32 met the authored range, 69 missed and 13 were undefined. They too need review for exposure and measurement. No historical ranges, labels or scores were changed.
+
+Of the 12 named outcomes, eight occurred in zero of four runs and four occurred in all four. The two Agincourt checks use the same four runs. One asks whether the attacker failed, the other whether the defender held. A failed attack need not imply a successful defense under the model's end rules. Keep both definitions visible and count the case once when discussing coverage.
+
+Under independent draws at fixed settings, the two-sided 95% [exact binomial interval](https://www.stat.ethz.ch/R-manual/R-devel/library/stats/html/binom.test.html) is 0–60.2% for 0/4 and 39.8–100% for 4/4. All twelve include one half. These intervals describe **simulation sampling uncertainty** for each named event. Historical uncertainty also involves who was present, who knew what, which episodes were recorded, and how the model represents people. Running more seeds addresses only the sampling issue. The audit omits intervals when it cannot recover an integer count from a full-precision share.
+
+For a new case, specify the event window and at least one measurable intermediate observation before scoring. Preserve the alternatives that could reasonably have happened. Use a majority threshold only when there is separate evidence for a frequency. When an outcome is rare in runs, check whether plausible starting conditions can produce it and whether the reported reasons and chronology make sense. Resist tuning a scenario until its famous result becomes typical.
 
 At `b1f8c9f`, the register omitted seven held-out cases covering 24 checks, plus three fitted cases covering nine checks. The [updated register](panel/families.toml) retains the previous names alongside the actual pack and scenario names for Merville, Lechaeum and La Haye Sainte. It adds the missing drills and conservatively groups three related CDEC exercises. This changes family accounting while leaving every saved measurement, range and role intact. The panel now has 25 held-out families. Sixteen held-out checks have a family link to fitting, including drills. Absence of such a link cannot establish independence.
 

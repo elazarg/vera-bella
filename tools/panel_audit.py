@@ -270,6 +270,49 @@ def readiness_summary(held):
     return result
 
 
+def exact_interval(k, n):
+    """Two-sided 95% Clopper-Pearson interval for independent seed outcomes."""
+    require(type(n) is int and type(k) is int and n > 0 and 0 <= k <= n, "invalid event count")
+
+    def lower(hits):
+        if hits == 0:
+            return 0.0
+        if hits == n:
+            return 0.025 ** (1 / n)
+        # Invert P(X >= hits) = .025. On this side of the mode terms decrease.
+        log_choose = math.lgamma(n + 1) - math.lgamma(hits + 1) - math.lgamma(n - hits + 1)
+        lo, hi = 0.0, hits / n
+        for _ in range(52):
+            p = (lo + hi) / 2
+            term = math.exp(log_choose + hits * math.log(p) + (n - hits) * math.log1p(-p))
+            total = term
+            for j in range(hits, n):
+                term *= (n - j) * p / ((j + 1) * (1 - p))
+                if total + term == total:
+                    break
+                total += term
+            if total < 0.025:
+                lo = p
+            else:
+                hi = p
+        return (lo + hi) / 2
+
+    return lower(k), 1 - lower(n - k)
+
+
+def outcome_sample(row):
+    """Use only full-precision binary shares with a recoverable run count."""
+    if row.get("precision") != "full" or row.get("value") is None:
+        return None
+    n, share = row["runs"], row["value"]
+    require(type(n) is int and n > 0 and 0 <= share <= 1, "invalid outcome share")
+    k = round(share * n)
+    if abs(k - share * n) > 1e-7:
+        return None
+    low, high = exact_interval(k, n)
+    return dict(count=k, runs=n, exact_95=[low, high])
+
+
 def report(rows):
     held = [r for r in rows if r["role"] == "held_out"]
     groups = {"held_out": held, "fitted": [r for r in rows if r["role"] == "fitted"]}
@@ -287,6 +330,16 @@ def report(rows):
         absent = counts["unrun"] + counts["failed"] + counts["missing"]
         print(f"{name:30} {s['checks']:6} {s['cases']:6} {s['families']:8} {result:>20}  {absent:6}  {len(s['complete']):3}  {rate}")
     print("Held-out checks by selection:", dict(Counter(r["selection"] for r in held)))
+    other = summarize([r for r in held if not r["outcome"]])
+    print(f"Excluding whole-scenario outcomes: {other['checks']} checks, {dict(other['statuses'])}.")
+    samples = [r for r in held if r.get("simulation_sample")]
+    if samples:
+        print("Named outcomes in the simulation (95% exact intervals across independent seeds).")
+        print("An observed historical result does not imply a majority threshold. Cases can repeat.")
+        for r in samples:
+            s = r["simulation_sample"]
+            lo, hi = s["exact_95"]
+            print(f"  {r['case']} {r['metric']}  {s['count']}/{s['runs']}  [{lo:.1%}, {hi:.1%}]")
     readiness = readiness_summary(held)
     print("Held-out checks by scenario status and section at the measured revision:")
     print(f"{'group':30}  cases checks  met/miss/undefined  absent  family fit  outcomes met/total")
@@ -326,7 +379,8 @@ def report(rows):
     if overlap_only:
         print("Packs whose registered historical held-out checks all share a fitted family:",
               ", ".join(overlap_only))
-    return dict(groups=stats, paired_families=shared, paired_gap=gap, recurring_misses=repeated,
+    return dict(groups=stats, held_out_without_outcomes=other,
+                paired_families=shared, paired_gap=gap, recurring_misses=repeated,
                 family_coverage=coverage, readiness=readiness)
 
 
@@ -356,6 +410,8 @@ def main(argv, bands_of, outcome_metrics=()):
         key = row["case"]
         row.update(cases.get(key, dict(readiness="unknown", section="unknown")))
         row["outcome"] = row["metric"] in outcome_metrics
+        if row["outcome"]:
+            row["simulation_sample"] = outcome_sample(row)
         if row["role"] in ("fitted", "held_out") and row["selection"] == "unregistered":
             missing[key] += 1
     absent = sorted({row["case"] for row in rows} - cases.keys())
