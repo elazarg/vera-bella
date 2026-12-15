@@ -18,12 +18,39 @@ From the repository root, run `python3 -m http.server -d render 8000` and open [
 | 10 s | The first reply reaches the leader. | The leader can now distinguish a confirmed instruction from an unanswered one. |
 | 15.5 s and 18 s | The second listener adopts the second instruction and the reply reaches the leader. | The two clocks differ again. |
 
-The [scenario](../data/eras/1944/scenarios/relay2.toml) is authored. The [recording](../render/examples/relay2.json) comes from a clean source archive of `b1f8c9f`, seed 1, pack hash `5cf1857f3844d286`. The [chapter choices](../render/examples/index.json) are editorial. The exercise tests the communication contract. It contributes no historical observation.
+The [scenario](../data/eras/1944/scenarios/relay2.toml) is authored. The [recording](../render/examples/relay2.json) uses seed 1. Rebuilding on `797f81e` reproduced the archived `b1f8c9f` recording apart from the build identifier. The [chapter choices](../render/examples/index.json) are editorial. The exercise tests the communication contract. It contributes no historical observation.
 
-To make a self-contained copy with Python and no generated gallery, run the following command. The resulting file opens directly in a WebGL 2 browser.
+## One transfer, two ending times
+
+Open [When is the transfer complete?](http://localhost:8000/?gallery=examples/index.json&scene=drill-team-patient-transfer). The camera follows the practice patient. Compare the **Set down** chapter with the end of playback. The [recording](../render/examples/transfer.json) uses seed 2.
+
+| Time | What to look for | Where the time comes from |
+|---|---|---|
+| [3 s](http://localhost:8000/?gallery=examples/index.json&scene=drill-team-patient-transfer&t=3) | The bearers can request pickup. The patient is still resting. | The [exercise author](../data/eras/1944/scenarios/drill-team-patient-transfer.toml) set the earliest request time. |
+| [3.5 s](http://localhost:8000/?gallery=examples/index.json&scene=drill-team-patient-transfer&t=3.5) | Two pickup records share one patient. | The recorded `care` intervals begin together. The [viewer](../render/js/care.js) also draws the hands reaching before pickup. |
+| [12 s](http://localhost:8000/?gallery=examples/index.json&scene=drill-team-patient-transfer&t=12) | The pair walks with a shared load. | The [exercise controller](../crates/sim/src/drills/care.rs) assigns both people their destinations. The time selected for inspection is editorial. |
+| [28 s](http://localhost:8000/?gallery=examples/index.json&scene=drill-team-patient-transfer&t=28) | Both bearers release. The task is physically complete. | Both recorded intervals end on this tick. |
+| [29 s](http://localhost:8000/?gallery=examples/index.json&scene=drill-team-patient-transfer&t=29) | The exercise can now declare arrival. | The next [whole-second check](../crates/sim/src/experiment.rs) after the release verifies [delivery and rest](../crates/sim/src/scenario_data.rs). |
+| [33 s](http://localhost:8000/?gallery=examples/index.json&scene=drill-team-patient-transfer&t=33) | The recording ends. | The author allowed four more seconds after the end rule was met. |
+
+The five seconds between setdown and the end are one second to the next check plus four seconds of continued observation. Counting all five as work would overstate transfer time. The [exercise notes](research/support.md) distinguish the source for equipment mass, the assumed course and the animation choices. The exercise leaves reception by a waiting team and any subsequent queue outside the simulation.
+
+### Replaying both exercises
+
+The two files share the native `fast` build `797f81ea545b` and 1944 pack `5cf1857f3844d286`. From the repository root, make a self-contained copy with the following command. Open it in a WebGL 2 browser and use **G** to switch exercises.
 
 ```sh
-python3 -B tools/viewer-offline --manifest render/examples/index.json relay2.json --out /tmp/relay.html
+python3 -B tools/viewer-offline --manifest render/examples/index.json relay2.json transfer.json --out /tmp/exercises.html
+```
+
+To check the recordings with the pinned `rb` binary, regenerate them outside the gallery. The separate manifest preserves the chapter choices. The [fixture tests](../tools/test_viewer_stage.py) check the recorded times against those choices.
+
+```sh
+mkdir -p out/examples
+RB_WIP=1 rb replay --scenario relay2 --seed 1 --hz 1 --no-legacy --thin 6 --out out/examples/relay2.json
+RB_WIP=1 rb replay --scenario drill-team-patient-transfer --seed 2 --limit 90 --hz 1 --no-legacy --thin 6 --out out/examples/transfer.json
+cmp render/examples/relay2.json out/examples/relay2.json
+cmp render/examples/transfer.json out/examples/transfer.json
 ```
 
 ## What runs today
@@ -90,7 +117,7 @@ The following order keeps the current historical focus. Each item has a concrete
 | Priority and area | Next deliverable | Decision check |
 |---|---|---|
 | 1 · Perception and data | Follow up the [briefing and map pilot](60-briefings.md) with two unrelated edits in different places and a message about just one of them. | Can a person learn the second edit while remaining unaware of the first? Account for the cost of keeping separate maps. |
-| 2 · Viewer and authoring | Add two guided cases beside the relay, one disputed reconstruction and one support handover. Include a short transcript, the source behind each assumption and a link to the relevant time. | A newcomer can explain one choice, name the evidence available then and identify an uncertain premise. The gallery can be rebuilt without losing chapter choices. |
+| 2 · Viewer and authoring | Add a disputed reconstruction beside the relay and practice transfer. Distinguish evidence from each witness, the author's decisions and what the simulation produces. | A newcomer can explain one choice, name the evidence available then and identify an uncertain premise. The gallery can be rebuilt without losing chapter choices. |
 | 3 · Research | Freeze one question on a consecutive record series. Agree on missing cases, a simple baseline and an independent outcome key before running it. | A second reader can reproduce the score and identify any advantage of the detailed model. If it adds none, publish that result. |
 | 4 · Organization and scale | Add one layer of responsibility. Compare a quiet march, an active encounter and a support queue, with stable identities and a report moving up the hierarchy. | Account for every person, handover and wait. Report peak memory, simulated seconds per second, seeds per CPU-hour, viewer startup and seek time. Compare a fixed history and a complete run. |
 | 5 · Player role, when resumed | Hand one person in the relay to a player for one choice, then return control to the AI. | A scripted replay of the same inputs gives the same history. The player sees only evidence available at the decision. |
@@ -106,6 +133,6 @@ For maintenance, attach each experimental switch to a question, a comparison and
 
 A clean source archive of `b1f8c9f` and the edited build produced identical parsed replay records apart from `meta.build` for `relay`, `relay2` and `drill-team-patient-transfer`, seeds 1 through 4. Repeating all twelve on the edited build matched again. These comparisons used native `fast` builds, the normal scenario horizons, `--hz 1 --no-legacy --thin 6` and `RB_WIP=1`. The archived example uses those options. The earlier review used a separate recording from `b53ba3e`.
 
-The Rust suite passed with 426 tests and five ignored. Two tests that shared one process-wide setting initially interfered when run together. They now serialize that setting within the test binary. All eight built-in packs loaded. The Python tooling and four research suites passed 75 tests in total. The browser checks cover chapter selection, playback, transport and the offline copy. For shared-machine builds follow the [development loop](08-dev-loop.md). The small source checks are in [the relay tests](../crates/sim/tests/relay.rs), [viewer packaging tests](../tools/test_viewer_stage.py) and [browser test](../tools/test-loading.mjs).
+After the follow-up on 15 December the Rust suite passed with 431 tests and five ignored. Two tests that shared one process-wide setting initially interfered when run together. They now serialize that setting within the test binary. All eight built-in packs loaded. The Python tooling and four research suites passed 77 tests in total. The browser checks cover chapter selection, playback, transport and the offline copy. For shared-machine builds follow the [development loop](08-dev-loop.md). The small source checks are in [the relay tests](../crates/sim/tests/relay.rs), [viewer packaging tests](../tools/test_viewer_stage.py) and [browser test](../tools/test-loading.mjs).
 
 These checks establish behavior on the sampled runs. The old historical panel was audited from saved data. It was not rerun on the edited engine, and the historical sources have not been independently adjudicated. The default map still supplies current terrain unless believed maps are enabled. None of the 115 scenario files at the reviewed revision enabled that option. Treat an observer overlay and a future restricted player view as separate interfaces.

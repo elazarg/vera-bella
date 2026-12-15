@@ -16,8 +16,13 @@ const gauss = (a, b) => Math.sqrt(-2 * Math.log(Math.max(1e-6, a))) * Math.cos(6
 const rgb = (c, k = 1, a = 1) => `rgba(${Math.round(clamp(c[0] * k, 0, 255))},${Math.round(clamp(c[1] * k, 0, 255))},${Math.round(clamp(c[2] * k, 0, 255))},${a})`;
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const fmtT = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
+// Trace events, chapter labels and the paused clock share the kernel's tenth-second ticks.
+function fmtTick(t) {
+  const ticks = Math.max(0, Math.round(t * 10)), fraction = ticks % 10;
+  return fmtT(ticks / 10) + (fraction ? '.' + fraction : '');
+}
 function bsearch(arr, stride, n, t) { // first record index with arr[k*stride] > t
   let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m * stride] <= t) lo = m + 1; else hi = m; } return lo;
 }
 
-export { bsearch, clamp, fbm, fmtT, gauss, h2, h3, lerp, mix3, rgb, smooth, vnoise };
+export { bsearch, clamp, fbm, fmtT, fmtTick, gauss, h2, h3, lerp, mix3, rgb, smooth, vnoise };

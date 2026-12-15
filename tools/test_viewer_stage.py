@@ -13,18 +13,49 @@ TOOLS = Path(__file__).resolve().parent
 
 
 class ViewerStageTest(unittest.TestCase):
+    def test_guided_examples_match_the_recordings(self):
+        examples = TOOLS.parent / "render/examples"
+        manifest = json.loads((examples / "index.json").read_bytes())
+        self.assertEqual(manifest["total_bytes"], sum(e["bytes"] for e in manifest["entries"]))
+        for entry in manifest["entries"]:
+            with self.subTest(file=entry["file"]):
+                raw = (examples / entry["file"]).read_bytes()
+                replay = json.loads(raw)
+                meta = replay["meta"]
+                self.assertEqual(entry["bytes"], len(raw))
+                for field in ("build", "seed", "scenario"):
+                    self.assertEqual(entry[field], meta[field])
+                self.assertEqual(manifest["build"], meta["build"])
+                self.assertEqual(entry["pack"], {"id": meta["pack"], "hash": meta["pack_hash"]})
+                self.assertEqual(manifest["hz"], meta["hz"])
+                self.assertEqual(manifest["thin_s"], meta["options"]["thin_s"])
+                self.assertEqual(entry["duration_s"], replay["duration"])
+                self.assertEqual(entry["outcome"], replay["outcome"])
+                self.assertEqual([s["strength"] for s in entry["sides"]],
+                                 [sum(p["side"] == i for p in replay["persons"]) for i in range(len(meta["sides"]))])
+
+    def test_guided_transfer_follows_the_shared_patient_through_release(self):
+        examples = TOOLS.parent / "render/examples"
+        manifest = json.loads((examples / "index.json").read_bytes())
+        entry = next(e for e in manifest["entries"] if e["scenario"] == "drill-team-patient-transfer")
+        replay = json.loads((examples / entry["file"]).read_bytes())
+        a, b = replay["care"]
+        self.assertNotEqual(a["carrier"], b["carrier"])
+        for row in (a, b):
+            self.assertEqual((row["patient"], row["pickup_s"], row["release_s"]), (2, 3.5, 28))
+        cues = [entry["opening"], *entry["opening"]["chapters"]]
+        self.assertEqual([c["time_s"] for c in cues], [3, a["pickup_s"], 12, a["release_s"]])
+        self.assertTrue(all(c["paused"] and c["follow"] == a["patient"] for c in cues))
+        self.assertEqual(replay["duration"], 33)
+
     def test_guided_relay_is_self_contained(self):
         import base64
         import re
         examples = TOOLS.parent / "render/examples"
         manifest = json.loads((examples / "index.json").read_bytes())
-        entry, = manifest["entries"]
+        entry = next(e for e in manifest["entries"] if e["file"] == manifest["featured"])
         raw = (examples / entry["file"]).read_bytes()
         replay = json.loads(raw)
-        self.assertEqual(entry["bytes"], len(raw))
-        for field in ("build", "seed", "scenario"):
-            self.assertEqual(entry[field], replay["meta"][field])
-        self.assertEqual(entry["pack"]["hash"], replay["meta"]["pack_hash"])
         opening = entry["opening"]
         cues = [opening, *opening["chapters"]]
         self.assertEqual([(c["trace"], c["time_s"], c["paused"]) for c in cues],

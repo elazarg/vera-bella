@@ -76,7 +76,7 @@ tl.addEventListener('keydown', e => {
   set({ tNow: clamp(time, 0, M.duration) });
 });
 $('play').onclick = () => togglePlay();
-function togglePlay() { if (!M) return; if (!playing && tNow >= M.duration - 0.1) set({ tNow: 0 }); set({ playing: !playing }); $('play').textContent = playing ? '❚❚ Pause' : '▶ Play'; }
+function togglePlay() { if (!M) return; if (!playing && tNow >= M.duration) set({ tNow: 0 }); set({ playing: !playing }); $('play').textContent = playing ? '❚❚ Pause' : '▶ Play'; }
 const speedMenu = $('speed-menu'), speedButtons = [...document.querySelectorAll('[data-speed]')], customSpeed = new Option();
 speedButtons.forEach(b => b.onclick = () => setSpeed(+b.dataset.speed));
 speedMenu.onchange = () => setSpeed(+speedMenu.value);

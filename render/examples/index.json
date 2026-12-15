@@ -30,13 +30,13 @@
         }
       ],
       "title": "Who heard the order?",
-      "subtitle": "Voice relay · recorded at b1f8c9f",
+      "subtitle": "Voice relay · three accounts",
       "description": "Two people hear the same instruction. Compare the three accounts at 0:08, then read the replies.",
       "file": "relay2.json",
       "bytes": 26387,
       "duration_s": 145.0,
       "outcome": "AttackerTookObjective",
-      "build": "b1f8c9fe2aa5",
+      "build": "797f81ea545b",
       "pack": {
         "id": "1944",
         "hash": "5cf1857f3844d286"
@@ -83,11 +83,92 @@
         "trace": 0,
         "paused": true
       }
+    },
+    {
+      "scenario": "drill-team-patient-transfer",
+      "section": "drill",
+      "group": "Casualty care",
+      "kind": "training drill",
+      "status": "wip",
+      "variant": "",
+      "seed": 2,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "When is the transfer complete?",
+      "subtitle": "Two bearers · one practice patient",
+      "description": "Why wait five seconds after setdown?",
+      "file": "transfer.json",
+      "bytes": 3882,
+      "duration_s": 33.0,
+      "outcome": "AttackerTookObjective",
+      "build": "797f81ea545b",
+      "pack": {
+        "id": "1944",
+        "hash": "5cf1857f3844d286"
+      },
+      "opening": {
+        "time_s": 3,
+        "label": "Ready",
+        "follow": 2,
+        "zoom": 68,
+        "markers": false,
+        "rot": 0.25,
+        "speed": 1,
+        "paused": true,
+        "chapters": [
+          {
+            "time_s": 3.5,
+            "label": "Lift",
+            "follow": 2,
+            "zoom": 68,
+            "markers": false,
+            "rot": 0.25,
+            "speed": 1,
+            "paused": true
+          },
+          {
+            "time_s": 12,
+            "label": "Carry",
+            "follow": 2,
+            "zoom": 68,
+            "markers": false,
+            "rot": 0.25,
+            "speed": 1,
+            "paused": true
+          },
+          {
+            "time_s": 28,
+            "label": "Set down",
+            "follow": 2,
+            "zoom": 68,
+            "markers": false,
+            "rot": 0.25,
+            "speed": 1,
+            "paused": true
+          }
+        ]
+      }
     }
   ],
   "featured": "relay2.json",
-  "total_bytes": 26387,
-  "build": "b1f8c9fe2aa5",
+  "total_bytes": 30269,
+  "build": "797f81ea545b",
   "packs": [
     {
       "id": "1944",

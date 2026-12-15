@@ -542,7 +542,8 @@ A cue with `trace` set to a valid zero-based person index opens that person's or
 It can be combined with a fixed camera so several chapters show the same instant from
 different accounts. Set `paused: true` on each cue that should wait for the reader.
 The beginning button still plays from zero. Explicit playback and selection URL parameters
-take precedence on initial load. See the [guided relay](examples/index.json).
+take precedence on initial load. Chapter buttons and the paused clock show tenths
+of a second when needed. See the [guided relay and practice transfer](examples/index.json).
 
 An entry may also include `film: {file, speed, cue_s, label}` for a recording of the source
 scene. The film path is relative to the manifest. `speed` gives the simulation seconds per

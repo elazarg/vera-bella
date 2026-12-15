@@ -9,7 +9,7 @@ import { openLive } from './live.js';
 import { selectFilm } from './film.js';
 import { BV } from './beliefs.js';
 import { M, SCENE, Selection, TER, loadToken, set, tNow } from './state.js';
-import { clamp, fmtT, lerp } from './math.js';
+import { clamp, fmtTick, lerp } from './math.js';
 import { decode } from './decode.js';
 import { PS, openingCenter, personAt, sampleAt } from './query.js';
 import { cam, centerGround } from './camera.js';
@@ -119,11 +119,11 @@ function configureOpening(opening, initial) {
     if (Number.isFinite(cue.speed) && cue.speed > 0) setSpeed(cue.speed);
     if (play && cue.paused !== true) togglePlay();
   };
-  watch.textContent = (opening.label || 'Watch moment') + ' · ' + fmtT(opening.time_s);
+  watch.textContent = (opening.label || 'Watch moment') + ' · ' + fmtTick(opening.time_s);
   watch.onclick = () => startAt(opening.time_s, true, opening);
   for (const cue of Array.isArray(opening.chapters) ? opening.chapters.filter(valid) : []) {
     const button = document.createElement('button');
-    button.textContent = (cue.label || 'Jump') + ' · ' + fmtT(cue.time_s);
+    button.textContent = (cue.label || 'Jump') + ' · ' + fmtTick(cue.time_s);
     button.onclick = () => startAt(cue.time_s, true, cue);
     chapters.append(button);
   }

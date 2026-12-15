@@ -189,6 +189,36 @@ const script = `(async () => {
   set({ tNow: state.M.duration, playing: false });
   await frame();
   result.completed = document.getElementById('outcome').textContent === 'Completed';
+  const transfer = guide.entries.find(e => e.scenario === 'drill-team-patient-transfer');
+  if (!await L.openReplay('examples/' + transfer.file)) throw Error('transfer fixture failed to open');
+  const { careAt } = await import('./js/care.js');
+  const carrying = async (t, expected, released = 0) => {
+    await frame();
+    const actual = careAt(state.M.care, state.tNow);
+    // The pose list also includes people reaching for or letting go of the handles.
+    // Only the team attached to patient 2 is carrying the load.
+    return state.tNow === t && !state.playing && cam.follow === 2 && state.Selection.id === -1 &&
+      (actual.teams.get(2)?.length ?? 0) === expected && actual.attached.size === (expected ? 1 : 0) &&
+      actual.released.size === released;
+  };
+  const steps = document.querySelectorAll('#watchChapters button');
+  result.transfer = [await carrying(3, 0)];
+  steps[0].click();
+  result.transfer.push(await carrying(3.5, 2));
+  result.tick = steps[0].textContent.includes('0:03.5') && document.getElementById('clock').textContent === '0:03.5';
+  steps[1].click(); result.transfer.push(await carrying(12, 2));
+  steps[2].click(); result.transfer.push(await carrying(28, 0, 2));
+  result.transfer.push(document.getElementById('outcome').textContent !== 'Completed');
+  set({ tNow: state.M.duration - 0.1 });
+  await frame();
+  result.lastTick = document.getElementById('outcome').textContent !== 'Completed';
+  document.getElementById('play').click();
+  result.lastTick &&= state.playing && state.tNow > 0;
+  set({ tNow: state.M.duration, playing: false });
+  await frame();
+  result.transfer.push(document.getElementById('outcome').textContent === 'Completed');
+  document.getElementById('play').click();
+  result.lastTick &&= state.playing && state.tNow === 0;
   return JSON.stringify(result);
 })()`;
 const r = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true });
@@ -212,6 +242,9 @@ const checks = [
   ['a timestamp leaves the opening description intact', res.relayDescription],
   ['beginning starts playback from zero', res.began],
   ['relay ends with the exercise label', res.completed],
+  ['transfer follows one patient from pickup to release and distinguishes the later ending', res.transfer.every(Boolean)],
+  ['chapter and paused clock both display the half-second pickup', res.tick],
+  ['completion and restart wait for the last tick', res.lastTick],
 ];
 let ok = true;
 for (const [what, pass] of checks) { console.log(`${pass ? 'ok  ' : 'FAIL'} ${what}`); ok &&= pass; }

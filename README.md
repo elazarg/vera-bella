@@ -24,12 +24,21 @@ Two people heard the order. Which one adopted it, and when could the leader know
 Choose **Replies** to see the confirmations. The recording is an observer view, with
 separate lines for what the speaker knows and what the observer can verify.
 
-To take the same example offline, run
-`python3 tools/viewer-offline --manifest render/examples/index.json relay2.json --out /tmp/relay.html`
-and open the resulting file in a browser.
+Press **G** for the [two-bearer exercise](http://localhost:8000/?gallery=examples/index.json&scene=drill-team-patient-transfer).
+Follow the practice patient through the lift and setdown. Why does the exercise continue
+after both bearers let go? The [walkthrough](docs/59-project-review.md#one-transfer-two-ending-times)
+links each time to a recorded event or an authored rule.
+
+To take both examples offline, run the following command and open the resulting file in a browser.
+
+```sh
+python3 tools/viewer-offline --manifest render/examples/index.json relay2.json transfer.json --out /tmp/exercises.html
+```
 
 The [project review and work plan](docs/59-project-review.md) covers how the simulator works,
 what the saved results support, and the boundaries between a scenario and a person's beliefs.
+The [briefing study](docs/60-briefings.md) shows how changing one person's starting
+information can change a decision even when the spoken words stay the same.
 
 ## Run and watch a scenario
 

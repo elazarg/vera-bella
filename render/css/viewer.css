@@ -197,6 +197,8 @@ button:focus-visible, select:focus-visible, #tl:focus-visible, .file:focus-withi
 
 @media (max-width:920px) {
   :root { --bar-height:88px; }
+  #brief:has(#watchChapters button) .replay-kicker { display:none; }
+  #brief:has(#watchChapters button) #runnav { margin-top:3px; padding-top:3px; }
   #bar { grid-template-areas:"timeline timeline" "playback view"; grid-template-columns:auto minmax(0, 1fr); grid-template-rows:37px minmax(0, 1fr); gap:3px 8px; }
   #tl { height:37px; }
 }
