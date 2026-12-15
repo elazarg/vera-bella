@@ -47,7 +47,7 @@ gzip -dc docs/research/judgment/1944/la-fiere.json.gz | python3 -m json.tool | l
 tools/battle-review list
 ```
 
-For a new round, choose the cases, observation window and seeds before reading results. Start with a clean release binary built at the chosen revision using the [development loop](../../08-dev-loop.md). The example below uses a standalone binary and La Fière's 1,800 seconds. Use the window printed by `list` for other cases. Supply the corresponding `--pack DIR` to both simulation commands for packs outside the built-in list.
+For a new round, choose the cases, observation window and seeds before reading results. Start with a clean release binary built at the chosen revision using the [development loop](../../08-dev-loop.md). The example below uses a standalone binary and La Fière's 1,800 seconds. Use the window printed by `list` for other cases. For packs outside the built-in list, supply the corresponding `--pack DIR`.
 
 ```sh
 rev=$(git rev-parse HEAD)
@@ -55,13 +55,14 @@ rb=target/release/rb
 out=$(mktemp -d)
 for seed in 1 2 3
 do
-    "$rb" chronology --scenario la-fiere --limit 1800 --seed "$seed" > "$out/la-fiere.$seed.json"
-    "$rb" replay --scenario la-fiere --limit 1800 --seed "$seed" --no-legacy --hz 1 --thin 10 \
-        --out "$out/replay-la-fiere.$seed.json"
+    "$rb" chronology --scenario la-fiere --limit 1800 --seed "$seed" --no-legacy --hz 1 --thin 10 \
+        --replay-out "$out/replay-la-fiere.$seed.json" > "$out/la-fiere.$seed.json"
 done
 tools/battle-review --rev "$rev" packet 1944/la-fiere --input "$out" --replays "$out" \
     --seeds 1 2 3 --out "$out/round"
 ```
+
+From `9e2300b`, both records can come from one execution. On older builds run `chronology` without the replay flags and run `replay` separately with the same scenario, limit and seed, using `--out` in place of `--replay-out`.
 
 The tool also accepts chronologies alone. Give each reviewer the packet and the scenario notes at its revision, withholding earlier opinions. Ask for a qualitative judgment using the packet prompt. Ask them to look for evidence against their first impression. If later behavior is important, supply the replay samples before drawing a conclusion. Record separate signed-by-name opinions in a new `reviews.json` following the [example](reviews.json), including the SHA-256 of the uncompressed JSON printed by the tool. Run `status` against the round. The tool prepares and verifies evidence locally. It neither calls a model service nor infers an opinion.
 
@@ -71,4 +72,8 @@ The tool also accepts chronologies alone. Give each reviewer the packet and the 
 * `runs[].samples` uses five-minute intervals and the actual stop, indexed by person ID within each sample. `sample_columns` names the fields. The two distances are rounded metres from the first sampled position and from the scenario marker. They cannot establish the path taken or the person's intent. The [replay format](../../../render/SCHEMA.md) describes the compressed tracks and status codes. Null marks someone absent from the track at that time.
 * Status is sampled at the endpoint. Activity counts cover the interval since the preceding sample, including the right endpoint. The first includes time zero. Addressed receipts include broadcasts, partial and garbled messages. The trace retains overheard orders only. Adoptions at zero include instructions already held. An active order change can include clearing an order.
 * The [later packets](recheck/README.md) also separate recipients, message quality and orders. They include distance travelled along the recorded path and the nearest recorded distance to the marker. Read fields by name from each packet's `sample_columns`. The original packets retain the first eight fields.
+* From `185ad10`, each sample's `states` records each person's first appearance and subsequent changes of condition or nerve. Read the array using `state_columns`. The time is the replay observation, which can lag the simulation event. Travel is cumulative since the first recorded position.
+* `traffic` groups messages by **send time** and original content. `sent`, `received` and `received_clear` count distinct messages sent, reaching at least one addressee and reaching at least one clearly, respectively. A receipt can arrive in a later interval up to the run's stop. Quality totals count individual addressed receipts. The per-person sample counts receipts by **receipt time**. Short commands differ from numbered orders. Reports exclude replies. Content the export cannot identify remains unknown.
+* From `6a5cae1`, `orders` lists addressed receipts of numbered orders by receipt time. `first_prior_s` is the earliest earlier adoption of that order ID by that person. It does not establish that the order is still active. `adopted_from_message_s` links an adoption to that specific recipient, order and message. Null means there is no matching event.
+* `extent` bounds the recorded positions of each person in the interval. `extent_columns` lists the minimum and maximum offsets in each axis from that person's first position. Include both interval boundaries. To combine intervals take the smallest minimum and largest maximum for each axis. These bounds reveal trips within a small area even when endpoint distances change little.
 * Each packet keeps first-event data, effective options, build, pack hash, stop rule and time, source file references, measurement hints and input digests. The large raw replays can be regenerated from the recorded revision. The tool checks matching experimental settings and stops. It cannot certify the source material or the reviewers' reasoning.
