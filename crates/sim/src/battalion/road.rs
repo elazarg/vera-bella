@@ -53,7 +53,7 @@ impl Controller for Driver {
 }
 
 // Exercise geometry and kinematics. Cases travel as a manifest, not as additional staff.
-fn ambulance() -> PlatformType {
+pub(super) fn ambulance() -> PlatformType {
     let p = |v, unit| Param::new(v, unit, Grade::D, "Unarmed service exercise, assumed");
     let seat = |role, y| SlotType {
         role,

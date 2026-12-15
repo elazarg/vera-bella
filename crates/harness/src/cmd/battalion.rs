@@ -2,6 +2,7 @@
 //! Cargo manifests, rosters and undelivered slips never feed the desk.
 use super::{Command, Group};
 use crate::{build, devtools::die, export::json_str};
+use battalion::field::{self, Detail, Exercise};
 use rb_sim::battalion::{self, Link, Run, Variant, CLOSE, INITIAL, LOAD, RELIEF, STEP};
 use std::fmt::{Display, Write};
 
@@ -13,6 +14,8 @@ pub const CMD: Command = Command {
                                                     normal, messengers, no-dispatch, half-fleet, detailed,
                                                     loan (full fleet), half-loan (half fleet)
   rb battalion --variant loan|half-loan --moving    drive the borrowed ambulance on ordinary vehicle ticks
+  rb battalion --field CASE [--seed N] [--timetable]  field detachments, HQ, stores and transport together
+                                                    reserve, loan, direct, relay, no-dispatch
   rb battalion --compare [--loans]                  original five shifts × seeds 1–32, optionally with
                                                     both loan conditions, one JSON ledger per line
 ",
@@ -22,6 +25,7 @@ fn main(args: &[String]) {
     let mut args = args[1..].iter();
     let mut loans = false;
     let mut moving = false;
+    let (mut field, mut timetable) = (None, false);
     let (mut seed, mut variant, mut compare) = (None, None, false);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -41,13 +45,36 @@ fn main(args: &[String]) {
                         .unwrap_or_else(|| die(CMD.help)),
                 );
             }
+            "--field" if field.is_none() => {
+                let name = args.next().unwrap_or_else(|| die(CMD.help));
+                field = Some(
+                    Exercise::ALL
+                        .into_iter()
+                        .find(|x| x.name() == name)
+                        .unwrap_or_else(|| die(CMD.help)),
+                );
+            }
+            "--timetable" if !timetable => timetable = true,
             "--moving" if !moving => moving = true,
             "--compare" if !compare => compare = true,
             "--loans" if !loans => loans = true,
             _ => die(CMD.help),
         }
     }
-    if (loans && !compare) || (moving && !variant.is_some_and(Variant::lends)) {
+    if let Some(exercise) = field {
+        if compare || moving || loans || variant.is_some() {
+            die(CMD.help)
+        }
+        let detail = if timetable {
+            Detail::Timetable
+        } else {
+            Detail::Entity
+        };
+        let trace = field::run(seed.unwrap_or(1), exercise, detail);
+        println!("{}", ledger(&trace.run, false, Some(&trace)));
+        return;
+    }
+    if timetable || (loans && !compare) || (moving && !variant.is_some_and(Variant::lends)) {
         die(CMD.help)
     }
     if compare {
@@ -56,7 +83,7 @@ fn main(args: &[String]) {
         }
         for i in 1..=32 {
             for v in Variant::ALL.into_iter().filter(|v| loans || !v.lends()) {
-                println!("{}", ledger(&battalion::run(i, v), false));
+                println!("{}", ledger(&battalion::run(i, v), false, None));
             }
         }
     } else {
@@ -66,7 +93,7 @@ fn main(args: &[String]) {
         } else {
             battalion::run(seed, variant)
         };
-        println!("{}", ledger(&r, moving));
+        println!("{}", ledger(&r, moving, None));
     }
 }
 
@@ -86,7 +113,7 @@ fn array<T>(items: &[T], mut row: impl FnMut(&T) -> String) -> String {
     s
 }
 
-fn ledger(r: &Run, moving: bool) -> String {
+fn ledger(r: &Run, moving: bool, field: Option<&field::Record>) -> String {
     let mut s = String::new();
     write!(s,r#"{{"build":{},"seed":{},"variant":"{}","step":{STEP},"close":{CLOSE},"relief":{RELIEF},"load":{LOAD},"initial":{INITIAL:?}"#,json_str(&build()),r.world.seed,r.variant.name()).unwrap();
     let units = array(&r.world.units, |u| {
@@ -145,9 +172,43 @@ fn ledger(r: &Run, moving: bool) -> String {
     } else if moving {
         s.push_str(r#","journey":null"#);
     }
+    if let Some(f) = field {
+        let places = array(&f.places, |place| {
+            let p = place.start;
+            let occupants = place
+                .vehicle
+                .map(|id| {
+                    r.world.platforms[id.0 as usize]
+                        .crew
+                        .iter()
+                        .map(|v| v.unwrap().0)
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            format!(
+                r#"{{"start":[{},{}],"vehicle":{},"seats":{:?}}}"#,
+                p.x,
+                p.y,
+                opt(place.vehicle.map(|v| v.0)),
+                occupants
+            )
+        });
+        let legs = array(&f.legs, |l| {
+            let points = array(&l.points, |p| format!("[{:.2},{:.2}]", p.x, p.y));
+            format!(
+                r#"{{"duty":{},"start":{},"to":[{},{}],"stop":{},"points":{points}}}"#,
+                l.duty,
+                l.start,
+                l.to.x,
+                l.to.y,
+                opt(l.stopped)
+            )
+        });
+        write!(s,r#","field":{{"case":"{}","detail":"{:?}","tick_s":{},"ticks":{},"watches":{:?},"places":{places},"legs":{legs}}}"#,f.exercise.name(),f.detail,r.world.dt,r.world.tick,f.watches).unwrap();
+    }
     let reports = array(&r.reports, |p| {
         let a = p.reading;
-        let extra = if r.loan.is_some() {
+        let extra = if r.loan.is_some() || field.is_some() {
             format!(
                 r#","awaitingRide":{},"promised":{}"#,
                 a.awaiting_ride, a.promised
@@ -174,7 +235,7 @@ fn ledger(r: &Run, moving: bool) -> String {
         )
     });
     let duties = array(&r.duties, |d| {
-        let extra = if r.loan.is_some() {
+        let extra = if r.loan.is_some() || field.is_some() {
             format!(
                 r#","office":{},"transferTo":{}"#,
                 d.office,

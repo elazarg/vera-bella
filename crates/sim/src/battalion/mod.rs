@@ -4,6 +4,7 @@
 //! one crew. Each crew owns at most one assignment at any point in time.
 mod couriers;
 mod desk;
+pub mod field;
 mod links;
 mod loan;
 pub use loan::{Loan, Request, BORROWER, LENDER, TRANSFER};
@@ -77,6 +78,9 @@ pub enum Role {
     Intake,
     Ambulance,
     Clear,
+    /// Attached field parties outside the battalion establishment.
+    Aid,
+    Shuttle,
 }
 
 #[derive(Debug, PartialEq)]
@@ -186,45 +190,9 @@ fn run_jobs(seed: u64, variant: Variant, jobs: VecDeque<(u32, usize)>) -> Run {
 
 fn simulate(seed: u64, variant: Variant, mut jobs: VecDeque<(u32, usize)>, moving: bool) -> Run {
     let mut vehicle: Option<road::Vehicle> = None;
-    let mut w = empty_world(seed, Terrain::flat(2000., 2000., 25.), pack::catalogue());
-    w.dt = STEP as f64;
-    let mut crews = roster::build(&mut Builder::new(&mut w));
-    // Availability belongs to a particular vehicle in its original roster.
-    if matches!(variant, Variant::HalfFleet | Variant::HalfLoan) {
-        for home in 0..CLEAR {
-            for crew in crews
-                .iter_mut()
-                .filter(|c| c.role == Role::Ambulance && c.home == home)
-                .skip(5)
-            {
-                crew.enabled = false;
-            }
-        }
-    }
-    let mut walkers = (variant == Variant::Detailed).then(|| couriers::Couriers::new(&w, &crews));
-    let mut shift = Shift {
-        sequences: vec![0; w.persons.len()],
-        run: Run {
-            world: w,
-            variant,
-            loan: variant.lends().then(Loan::default),
-            crews,
-            duties: vec![],
-            reports: vec![],
-            cases: vec![],
-            frames: vec![],
-            journey: None,
-        },
-        at: 0,
-        stock: INITIAL,
-        received: [0; 4],
-        pickup: Default::default(),
-        service: Default::default(),
-        rides: Default::default(),
-        watch: [0; 5],
-        desk: Default::default(),
-        comms: Default::default(),
-    };
+    let mut shift = setup(seed, variant);
+    let mut walkers = (variant == Variant::Detailed)
+        .then(|| couriers::Couriers::new(&shift.run.world, &shift.run.crews));
     for t in (0..=CLOSE).step_by(STEP as usize) {
         shift.at = t;
         shift.run.world.t = t as f64;
@@ -275,6 +243,47 @@ fn simulate(seed: u64, variant: Variant, mut jobs: VecDeque<(u32, usize)>, movin
     shift.run
 }
 
+fn setup(seed: u64, variant: Variant) -> Shift {
+    let mut w = empty_world(seed, Terrain::flat(2000., 2000., 25.), pack::catalogue());
+    w.dt = STEP as f64;
+    let mut crews = roster::build(&mut Builder::new(&mut w));
+    // Availability belongs to a particular vehicle in its original roster.
+    if matches!(variant, Variant::HalfFleet | Variant::HalfLoan) {
+        for home in 0..CLEAR {
+            for crew in crews
+                .iter_mut()
+                .filter(|c| c.role == Role::Ambulance && c.home == home)
+                .skip(5)
+            {
+                crew.enabled = false;
+            }
+        }
+    }
+    Shift {
+        sequences: vec![0; w.persons.len()],
+        run: Run {
+            world: w,
+            variant,
+            loan: variant.lends().then(Loan::default),
+            crews,
+            duties: vec![],
+            reports: vec![],
+            cases: vec![],
+            frames: vec![],
+            journey: None,
+        },
+        at: 0,
+        stock: INITIAL,
+        received: [0; 4],
+        pickup: Default::default(),
+        service: Default::default(),
+        rides: Default::default(),
+        watch: [0; 5],
+        desk: Default::default(),
+        comms: Default::default(),
+    }
+}
+
 impl Shift {
     fn ready(&self, c: usize) -> bool {
         let crew = &self.run.crews[c];
@@ -308,8 +317,12 @@ impl Shift {
             self.run.crews[crew].role == Role::Runner && self.run.variant == Variant::Detailed;
         let turn = (!detailed).then_some(self.at + out);
         self.run.crews[crew].active = Some(self.run.duties.len());
-        for &id in &cases {
-            self.run.cases[id].times.push(self.at);
+        // Attached parties retain their own duty stamps. The service
+        // ledger records one transport interval through any relay.
+        if !matches!(self.run.crews[crew].role, Role::Aid | Role::Shuttle) {
+            for &id in &cases {
+                self.run.cases[id].times.push(self.at);
+            }
         }
         self.run.duties.push(Duty {
             crew,
@@ -422,41 +435,56 @@ impl Shift {
                     p.pos = pos;
                 }
             }
-            let Some(d) = duty else { continue };
-            let handover = if crew.role == Role::Bearer {
-                d.end
-            } else {
-                d.turn
-            };
-            if handover == Some(self.at) {
-                for &id in &d.cases {
-                    self.run.cases[id].times.push(self.at);
-                    match crew.role {
-                        Role::Bearer => self.service[office].push_back(id),
-                        Role::Intake => self.rides[office].push_back(id),
-                        Role::Ambulance => self.service[CLEAR].push_back(id),
-                        Role::Clear => {}
-                        _ => unreachable!(),
-                    }
-                }
-                if let Some(i) = d.paper {
-                    let paper = &mut self.run.reports[i];
-                    if crew.role == Role::Truck {
-                        let dest = paper.reading.company;
-                        self.stock[dest] += LOAD;
-                        self.received[dest] += LOAD;
-                    } else {
-                        paper.arrived = Some(self.at);
-                        paper.accepted = self.desk.file(i, paper.reading);
-                    }
+            self.settle(c, None);
+        }
+    }
+
+    /// Same custody and release rules on either clock. A receiving
+    /// platoon can take the intact manifest for the second leg.
+    fn settle(&mut self, c: usize, relay: Option<&mut VecDeque<Vec<usize>>>) {
+        let crew = &self.run.crews[c];
+        let Some(i) = crew.active else { return };
+        let d = &self.run.duties[i];
+        let office = crew.office;
+        let handover = if crew.role == Role::Bearer {
+            d.end
+        } else {
+            d.turn
+        };
+        if handover == Some(self.at) && crew.role != Role::Aid {
+            if crew.role == Role::Ambulance && !d.cases.is_empty() {
+                if let Some(q) = relay {
+                    q.push_back(d.cases.clone());
+                    return;
                 }
             }
-            if Some(self.at) == d.end {
-                if let Some(target) = d.transfer_to {
-                    self.run.crews[c].office = target;
+            for &id in &d.cases {
+                self.run.cases[id].times.push(self.at);
+                match crew.role {
+                    Role::Bearer => self.service[office].push_back(id),
+                    Role::Intake => self.rides[office].push_back(id),
+                    Role::Ambulance | Role::Shuttle => self.service[CLEAR].push_back(id),
+                    Role::Clear => {}
+                    _ => unreachable!(),
                 }
-                self.run.crews[c].active = None;
             }
+            if let Some(i) = d.paper {
+                let paper = &mut self.run.reports[i];
+                if crew.role == Role::Truck {
+                    let dest = paper.reading.company;
+                    self.stock[dest] += LOAD;
+                    self.received[dest] += LOAD;
+                } else {
+                    paper.arrived = Some(self.at);
+                    paper.accepted = self.desk.file(i, paper.reading);
+                }
+            }
+        }
+        if Some(self.at) == d.end {
+            if let Some(target) = d.transfer_to {
+                self.run.crews[c].office = target;
+            }
+            self.run.crews[c].active = None;
         }
     }
 
