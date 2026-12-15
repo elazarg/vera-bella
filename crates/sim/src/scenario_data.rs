@@ -105,7 +105,7 @@ pub fn scenario(def: &'static ScenarioDef, pack: &'static Pack) -> Scenario {
         terrain: Arc::new(move || terrain(&def.map)),
         build: Arc::new(move |cfg: &ScenarioConfig, t: &Terrain| world(def, cfg, t)),
         kind: kind(o.kind), attacker: Side(o.attacker), objective: o.objective, pack: pack.id.as_str(),
-        casualty_transfer: def.casualty_transfer,
+        casualty_transfer: def.casualty_transfer, course: def.course,
         ends: (!o.ends.is_empty()).then(|| Arc::new(o.ends.clone())), run_on_s: o.run_on_s,
         gallery_limit_s: def.gallery_limit_s.unwrap_or(DEFAULT_LIMIT_S), gallery_hz: def.gallery_hz, gallery_seeds: def.gallery_seeds,
     }
@@ -748,6 +748,9 @@ pub fn end_rule(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<us
         }
     };
     ends.iter().position(|e| {
+        if sc.course.is_some() && e.result == "attacker_took_objective" && !sim.grounds.as_ref().is_some_and(|g| g.finished()) {
+            return false;
+        }
         if sc.casualty_transfer.is_some() && e.result == "attacker_took_objective" && !sim.casualty_transfer_delivered() {
             return false;
         }

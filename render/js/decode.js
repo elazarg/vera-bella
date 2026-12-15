@@ -5,6 +5,7 @@ import { decodeEngineering } from './engineering.js';
 import { decodeHorses } from './horses.js';
 import { decodeBeliefs } from './beliefs.js';
 import { decodeMoments } from './moments.js';
+import { decodeGrounds, courseEvents } from './grounds.js';
 import { decodeAirlift, serviceTicker } from './airlift.js';
 import { decodeCare } from './care.js';
 
@@ -92,6 +93,8 @@ function decode(d, terrain) {
   M.care = decodeCare(d, M);
   M.airlift = decodeAirlift(d.airlift, M.np);
   if (M.airlift) M.serviceTicker = serviceTicker(M.airlift, M.care);
+  M.grounds = decodeGrounds(d.grounds, M.np);
+  if (M.grounds) M.serviceTicker = courseEvents(M.grounds).concat(M.serviceTicker || []).sort((a,b) => a.t-b.t);
   // Vehicles (additive, docs/14): static records and their 1 s pose samples.
   M.platforms = d.platforms || []; M.ptrack = d.ptrack || []; M.pshotsRaw = d.pshots || []; M.pstatRaw = d.pstat || []; M.ptaskRaw = d.ptask || [];
   M.pgunRaw = d.pgun || []; // towed guns' state (docs/21 §8; js/atguns.js)

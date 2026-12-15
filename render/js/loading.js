@@ -72,6 +72,16 @@ async function loadJSON(obj, initial, token, opening) {
     const B = cam.zoom < 0.2 && forcesBox(s0); // the whole map is under 0.2 px a metre: several kilometres
     if (B && (B[2] - B[0]) * (B[3] - B[1]) < 0.5 * TER.w * TER.h) fit(...B);
   }
+  // Frame the whole course for standalone files and the "Beginning" button.
+  if (M.grounds) {
+    const stations = M.grounds.lanes.flatMap(l => l.stations);
+    const ys = stations.flatMap(a => [a.start[1],a.line[1]]), lo = Math.min(...ys), hi = Math.max(...ys);
+    const x = M.airlift ? (M.airlift.pad[0]+stations[0].start[0])/2 :
+      (stations[0].start[0]+stations.at(-1).start[0])/2;
+    cam.yaw = cam.yawTarget = cam.yaw0 = 0;
+    centerGround(x,(lo+hi)/2);
+    cam.zoom = Math.min(30, cam.W/30, cam.H*.65/(hi-lo+6));
+  }
   set({ tNow: 0 });
   configureOpening(opening, initial);
   if (initial) applyParams();
@@ -115,7 +125,7 @@ function configureOpening(opening, initial) {
       centerGround(cue.x, cue.y);
     }
     const zoom = time === 0 && cam.follow < 0 ? start.zoom : cue.zoom;
-    if (Number.isFinite(zoom)) cam.zoom = cam.zoomT = clamp(zoom, cam.minZoom, cam.maxZoom);
+    if (Number.isFinite(zoom)) cam.zoom = cam.zoomT = clamp(M.grounds ? Math.min(zoom,cam.W/26,cam.H/24) : zoom, cam.minZoom, cam.maxZoom);
     if (Number.isFinite(cue.speed) && cue.speed > 0) setSpeed(cue.speed);
     if (play && cue.paused !== true) togglePlay();
   };

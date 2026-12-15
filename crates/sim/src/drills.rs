@@ -40,6 +40,7 @@ use rb_core::{PersonId, Rng, Side, UnitId, V2};
 use std::collections::BTreeMap;
 
 pub(crate) mod care;
+pub mod grounds;
 
 /// A training-field drill: a scenario of section `Drill`, whatever its name (a copy of a drill
 /// file under another name is the same drill).

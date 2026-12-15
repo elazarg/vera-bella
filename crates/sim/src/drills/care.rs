@@ -74,14 +74,7 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyT
         stations.push((assistant.id, aid_post - offset));
         // The roster format requires equipment entries. The team exercise starts without them.
         for who in [bearer, assistant.id, patient] {
-            let kit = &mut sim.w.person_mut(who).kit;
-            kit.weapon = None;
-            kit.second = None;
-            kit.grenades = 0;
-            kit.smoke_grenades = 0;
-            kit.load.crew_ammo_kg = 0.0;
-            kit.load.mates_ammo_kg = 0.0;
-            kit.carried_kg = kit.load.equipment_kg + kit.load.role_kg;
+            unarm(sim, who);
         }
     }
     let p = sim.w.person_mut(patient);
@@ -97,4 +90,15 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyT
         });
     }
     sim.assign_casualty_transfer(stations, patient, aid_post, transfer.litter_kg, transfer.airlift);
+}
+
+pub(super) fn unarm(sim: &mut Sim, who: PersonId) {
+    let kit = &mut sim.w.person_mut(who).kit;
+    kit.weapon = None;
+    kit.second = None;
+    kit.grenades = 0;
+    kit.smoke_grenades = 0;
+    kit.load.crew_ammo_kg = 0.0;
+    kit.load.mates_ammo_kg = 0.0;
+    kit.carried_kg = kit.load.equipment_kg + kit.load.role_kg;
 }

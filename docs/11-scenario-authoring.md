@@ -775,6 +775,41 @@ are finite nonnegative seconds, with positive travel, loading and delay duration
 requests and must sum to at most one. See the [exercise notes](63-air-ambulance.md)
 for the remaining authored timings and the effect on the end rule.
 
+### 2.9 Training grounds
+
+Copy a [shuttle](../data/eras/1944/scenarios/drill-ground-shuttle.toml),
+[relay](../data/eras/1944/scenarios/drill-ground-relay.toml) or
+[dispatch](../data/eras/1944/scenarios/drill-ground-dispatch.toml) file. These
+are unarmed exercises. The existing roster reader requires equipment entries.
+Setup clears them before the first tick. Use two written-out teams on the
+same side, present from the start. Keep the participant order fixed. Omit
+position overrides, jitter, conditional membership and subunits.
+
+Set the top-level `course` before any tables. The objective y coordinate gives
+the north end of the lanes. The author supplies level, unobstructed ground.
+Leave more than 3 m between parallel lanes.
+
+| Course | First team | Second team |
+|---|---|---|
+| `shuttle` | One runner 20 m south of the turn | Same |
+| `pack` | Same course with 12 kg extra | Same |
+| `relay` | Three runners 48, 32 and 16 m south of the finish | Same |
+| `dispatch` | The three people and flight from §2.8 | Two runners 32 and 16 m south of the finish |
+
+In both relays the second runner starts 0.9 m east of the first runner's
+line so they can stand together. The third returns to the first x coordinate.
+Each runs straight north. Each pair must stop on their respective marks within
+0.45 m for one continuous second. In dispatch the request is released at the
+later of `request_s` and the card finish. Keep the exercise completion and
+time limit rules in the examples. The former also requires all cards home
+and, in dispatch, hospital receipt.
+
+The controller receives a local briefing. `--variant emergency` gives each
+runner the instruction to wait for green. `--variant paint` independently
+enables a three-second hold at each amber crossing. These flags have no
+course effect outside these exercises. See the [protocol and recorded
+runs](research/grounds/README.md).
+
 ## 3. Formulas
 
 `height` and each vegetation `where` are formulas in `x` and `y`, evaluated at every grid

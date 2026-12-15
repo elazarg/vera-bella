@@ -10,6 +10,19 @@ and reports, and compare many runs. The kernel has a controller hook for a human
 player client is planned. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
+## Try the training grounds
+
+Run `python3 -m http.server -d render 8000` and open
+[Field day](http://localhost:8000/?gallery=examples/grounds/index.json).
+Press **Play from start**. Race four lengths, add a pack, pass a relay card
+or coordinate runners, bearers and an air ambulance. Click a runner to see
+their briefing, checkpoint time and paint tags.
+
+Try **Relay** with **Paint on**, then switch **Practice** to **Emergency**.
+Watch what happens between the signal board and the line. The buttons switch
+between recorded runs of the same seed. Run `rb grounds --runs 16` for the
+[paired comparisons and findings](docs/research/grounds/README.md).
+
 ## Watch the air ambulance
 
 Two bearers carry a practice patient to a landing pad. Sometimes the helicopter waits

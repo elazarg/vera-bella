@@ -1,0 +1,77 @@
+# Fictional field day. The exercise removes roster equipment at setup.
+course = "relay"
+order = 403
+status = "wip"
+title = "Card relay"
+subtitle = "Field day · Two teams"
+section = "drill"
+group = "Training grounds"
+summary = "Three runners each take the card 16 m."
+look_for = "Watch both partners hold the line for one second before the card changes hands."
+
+[gallery]
+limit_s = 90
+
+[map]
+size_m = [56, 76]
+cell_m = 2
+
+[[force]]
+side = "us"
+name = "Coral"
+echelon = "team"
+at = [22, 12]
+facing = "north"
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 carbine"
+at = [22, 12]
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [22.9, 28]
+
+[[force.man]]
+role = "Medic"
+weapon = "M1 carbine"
+at = [22, 44]
+
+[[force]]
+side = "us"
+name = "Blue"
+echelon = "team"
+at = [32, 12]
+facing = "north"
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 carbine"
+at = [32, 12]
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [32.9, 28]
+
+[[force.man]]
+role = "Medic"
+weapon = "M1 carbine"
+at = [32, 44]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [27, 60]
+
+[[outcome.end]]
+label = "All lanes complete"
+result = "attacker_took_objective"
+run_on_s = 2
+at_rest = { side = "attacker", after_s = 0 }
+
+[[outcome.end]]
+label = "Course incomplete"
+result = "time_limit"
+time_up = true

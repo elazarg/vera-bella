@@ -1,0 +1,57 @@
+# Fictional field day. The exercise removes roster equipment at setup.
+course = "shuttle"
+order = 401
+status = "wip"
+title = "Shuttle run"
+subtitle = "Field day · Four lengths"
+section = "drill"
+group = "Training grounds"
+summary = "Two runners turn three times over four 20 m lengths."
+look_for = "Compare the light when the runner stops with its colour when they cross."
+
+[gallery]
+limit_s = 90
+
+[map]
+size_m = [56, 76]
+cell_m = 2
+
+[[force]]
+side = "us"
+name = "Coral"
+echelon = "team"
+at = [22, 12]
+facing = "north"
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [22, 12]
+
+[[force]]
+side = "us"
+name = "Blue"
+echelon = "team"
+at = [32, 12]
+facing = "north"
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [32, 12]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [27, 32]
+
+[[outcome.end]]
+label = "All lanes complete"
+result = "attacker_took_objective"
+run_on_s = 2
+at_rest = { side = "attacker", after_s = 0 }
+
+[[outcome.end]]
+label = "Course incomplete"
+result = "time_limit"
+time_up = true

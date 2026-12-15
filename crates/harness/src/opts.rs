@@ -19,6 +19,7 @@ variant flags: --scenario NAME|all --quality SIDE=trained|green|veteran --varian
           tables test (1944: no_bar, no_mg). 1944 aliases: --us-green --us-veteran --ger-green
           --ger-veteran (--quality 0=/1=), --no-bar --no-mg (--variant no_bar / no_mg).
           --variant formation_perception enables experimental formation observations.
+          Training grounds accept --variant emergency and --variant paint independently.
           Work-in-progress scenarios (Status::Wip) run by name; RB_WIP=1 lists them in `all`.";
 
 /// The command table of this process (the binary's, `crate::dispatch`), for the usage text.
@@ -209,8 +210,10 @@ pub fn select_pack(a: &Opts) {
     if !a.cfg.variants.is_empty() {
         let era = rb_sim::pack::current();
         let known = era.variant_flags();
+        let ground = rb_sim::scenario::find(&a.scenario).is_some_and(|sc| sc.course.is_some());
         for v in a.cfg.variants.iter().filter(|v| {
             v.as_str() != rb_sim::experiment::FORMATION_PERCEPTION_VARIANT && !known.contains(&v.as_str())
+                && !(ground && matches!(v.as_str(), rb_sim::drills::grounds::WARNING | rb_sim::drills::grounds::PAINT))
         }) {
             eprintln!("note: variant {v:?} is named by no organisation table of pack {} (known: {})", era.pack.id, known.join(", "));
         }

@@ -45,6 +45,9 @@ impl Experiment {
         if let Some(transfer) = self.sc.casualty_transfer {
             crate::drills::care::setup(&mut sim, self.sc.attacker, self.sc.objective, transfer);
         }
+        if let Some(course) = self.sc.course {
+            crate::drills::grounds::setup(&mut sim, course, &self.cfg);
+        }
         sim
     }
 

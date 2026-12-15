@@ -71,6 +71,8 @@ impl Sim {
 
     pub(super) fn airlift_step(&mut self) {
         if self.care.flight.is_none() { return }
+        // In a dispatch exercise the signed card must reach the desk first.
+        if self.grounds.as_ref().is_some_and(|g| !g.finished()) { return }
         let ready = self.at_post();
         let flight = self.care.flight.as_mut().unwrap();
         let start = flight.events.len();

@@ -16,6 +16,7 @@ const COMMANDS: &[&Command] = &[
     &cmd::scale::CMD,
     &cmd::aid_station::CMD,
     &cmd::embark::CMD,
+    &cmd::grounds::CMD,
     &cmd::pigeon_post::CMD,
     &cmd::formation_day::CMD,
     &cmd::probe::CMD,

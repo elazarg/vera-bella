@@ -1,4 +1,5 @@
 // UI: HUD, timeline, minimap, inspect panel, overlay labels, picking.
+import { drawCourse, laneAt, runnerRows } from './grounds.js';
 import { flightAt, flightStatus } from './airlift.js';
 import { BIO, LOOK, M, SCENE, Selection, TER, playing, showMarkers, speed, tNow } from './state.js';
 import { drawVehicleOverlay, drawVehiclesMinimap, vehicleInfo, vehicleInspect, vehicleTally } from './vehicles.js';
@@ -12,7 +13,7 @@ import { figureScale } from './frame.js';
 import { horseRows, uformAt } from './horses.js';
 import { engPersonRows } from './engineering.js';
 import { courierRows, drawCouriers, drawRiderGlyphs, prettyRunner } from './messages.js';
-import { beliefRows, drawBeliefOverlay } from './beliefs.js';
+import { beliefView, beliefRows, drawBeliefOverlay } from './beliefs.js';
 import { drawMomentMarks, renderMoments } from './moments.js';
 
 const $ = id => document.getElementById(id);
@@ -35,6 +36,11 @@ function setKicker(status = M?.meta.status) {
   const m = txt.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?=[^.]*\b1[5-9]\d\d\b)/);
   const season = m ? MONTH_SEASON[m[1]] : BIO.season;
   const era = M.airlift ? 'Rescue exercise' : [LOOK.E.label, season].filter(Boolean).join(' · ');
+  if (M.grounds) {
+    const g = M.grounds, briefing = g.lanes[0].stations[0].briefing;
+    $('kick').textContent = 'Field day · ' + briefing + (g.paint ? ' · Paint' : ' · Timed') + ' · Exercise replay';
+    return;
+  }
   $('kick').innerHTML = `${M?.session ? 'Live · WebAssembly · ' : '<span class="replay-kicker">After-action replay · </span>'}${esc(era)}${status === 'wip' ? ' · <b class="wip">Work in progress</b>' : ' · Ready for the viewer'}`;
 }
 function setupUI() {
@@ -155,7 +161,7 @@ function drawMinimap() {
     mg.beginPath(); mg.moveTo(x,y-7); mg.lineTo(x+5,y+5); mg.lineTo(x,y+3);
     mg.lineTo(x-5,y+5); mg.closePath(); mg.fill(); mg.stroke();
   }
-  if (M.meta.objective) { // objective: a brass diamond
+  if (M.meta.objective && !M.grounds) { // objective: a brass diamond
     const [ox, oy] = M.meta.objective, x = X(ox), y = Y(oy);
     mg.strokeStyle = 'rgba(0,0,0,.6)'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(x, y - 5); mg.lineTo(x + 5, y); mg.lineTo(x, y + 5); mg.lineTo(x - 5, y); mg.closePath(); mg.stroke();
     mg.strokeStyle = '#d8b765'; mg.lineWidth = 1.5; mg.stroke(); mg.lineWidth = 1;
@@ -176,6 +182,15 @@ function hourOfDay(t) {
   const hm = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   return zoned ? `${hm} UT${off >= 0 ? '+' : '−'}${Math.abs(off)}` : `${hm} local mean`;
 }
+function courseTally() {
+  const g = M.grounds;
+  return g.lanes.map((_,i) => {
+    const s = laneAt(g,i,tNow);
+    const state = s.penalty ? 'Hold ' + s.penalty.toFixed(1) + ' s' : s.done ? s.work.toFixed(1) + ' kJ' : tNow >= M.duration ? 'Incomplete' : s.label;
+    const score = g.paint ? s.tags.length + (s.tags.length === 1 ? ' tag' : ' tags') : s.amber + ' amber';
+    return `<div class="force"><div class="side" style="color:${s.color}"><i style="background:${s.color}"></i>${s.name}</div><div class="n metrics"><b>${s.elapsed.toFixed(1)} s</b><span>${state}</span><span>${score}</span></div></div>`;
+  }).join('');
+}
 function updateHUD() {
   $('clock').textContent = playing ? fmtT(tNow) : fmtTick(tNow);
   const tod = hourOfDay(tNow), te = $('tod'); if (te) { te.textContent = tod; te.title = tod ? 'Time of day at the place (from the replay\'s sun: longitude, date and UT)' : ''; }
@@ -185,8 +200,9 @@ function updateHUD() {
   const c = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]];
   for (let i = 0; i < M.np; i++) { personAt(M, i, s0, s1, fr, st); const r = c[M.persons[i].side]; r[0]++; if (st.status === 3) r[3]++; else if (st.status === 2) r[2]++; else { r[1]++; if (st.status === 1) r[4]++; if (st.nerve >= 1) r[5]++; if (st.nerve === 4) r[6]++; if (st.nerve === 3) r[7]++; } }
   const vehicles = vehicleTally(tNow);
-  const html = M.airlift ? flightStatus(M.airlift, M.care, tNow).map((label,i) =>
-    `<div class="force"><div class="side" style="color:var(--brass)">${i ? 'Patient' : 'Flight'}</div><div class="n"><b>${esc(label)}</b></div></div>`).join('') : c.map(([total, active, down, dead, wounded, pinned, fallingBack, routed], s) => {
+  const service = M.airlift ? flightStatus(M.airlift, M.care, tNow).map((label,i) =>
+    `<div class="force"><div class="side" style="color:var(--brass)">${i ? 'Patient' : 'Flight'}</div><div class="n"><b>${esc(label)}</b></div></div>`).join('') : '';
+  const html = M.grounds ? courseTally() + service : service || c.map(([total, active, down, dead, wounded, pinned, fallingBack, routed], s) => {
     const color = rgb(SIDES[s].marker), side = esc(M.meta.sides?.[s] || SIDES[s].name);
     const [fielded, lost] = vehicles[s];
     if (!total && !fielded) return '';
@@ -265,6 +281,7 @@ function updateInspect(s0, s1, fr) {
   let fired = 0; { const ts = M.shotsBy[i]; let lo = 0, hi = ts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] <= tNow) lo = m + 1; else hi = m; } if (lo > 0) fired = M.roundsBy[i][lo - 1]; }
   // a fixed set of rows: nothing appears or goes as the battle runs
   const rows = [
+    ...(M.grounds ? runnerRows(M.grounds,i,tNow) : []),
     ['Side', M.meta.sides?.[P.side] || SIDES[P.side].name], ['Unit', unit || '—'],
     ['Role', (spaced(P.billet) || '—') + (leads ? ' · leads' : ''), leads ? 'lead' : ''], ['Weapon', WCLASS[P.wclass] || P.wclass || '—'], ['Model', P.weapon || '—'],
     ['Condition', STATUS[st.status] + (st.ooa ? ' · out of action' : ''), st.status >= 2 ? 'bad' : st.status === 1 ? 'warn' : ''],
@@ -375,6 +392,9 @@ function drawOverlay() {
   const dpr = Math.min(2, devicePixelRatio || 1), W = ov.clientWidth, H = ov.clientHeight;
   if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
   og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, W, H);
+  if (M.grounds && !beliefView()) {
+    drawCourse(og,M,tNow,(x,y) => project(x,y,groundZ(x,y)),cam.zoom,1.8*Math.cos(TUNE.pitch)*cam.zoom*figureScale());
+  }
   // labels for selected / hovered
   for (const i of [Selection.id, Selection.hover]) {
     if (i < 0 || !M.screen) continue;
@@ -386,7 +406,7 @@ function drawOverlay() {
     og.fillStyle = '#ece3cc'; og.textAlign = 'center'; og.fillText(txt, x, y - 3); og.textAlign = 'left';
   }
   // objective: a brass diamond on a short staff where the scenario puts it
-  if (M.meta.objective && !M.airlift) {
+  if (M.meta.objective && !M.airlift && !M.grounds) {
     const [ox, oy] = M.meta.objective, [x, y0] = project(ox, oy, groundZ(ox, oy)), y = y0 - 18;
     if (x > -20 && x < W + 20 && y0 > -20 && y0 < H + 20) {
       og.strokeStyle = 'rgba(20,16,10,.7)'; og.lineWidth = 3; og.beginPath(); og.moveTo(x, y0); og.lineTo(x, y + 6); og.stroke();

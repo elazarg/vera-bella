@@ -20,8 +20,8 @@ const PACE = new Set(['walk', 'trot', 'canter', 'gallop', '']);
 const STATE_TEXT = { halted: 'halts', recoil: 'recoils', recoiling: 'falls back', rally: 'rallies', retire: 'retires', retiring: 'retires', checked: 'is checked', square: 'is in square', square_forming: 'forms square', charge: 'charges' };
 const FIRST = { sight: 'first sight of the enemy', shot: 'first shot', hit: 'first hit on the enemy', casualty: 'first man down', rout: 'first man routed', surrender: 'gives himself up', knocked_out: 'vehicle knocked out' };
 // colour of a kind's mark (sRGB)
-const COL = { sight: [214, 214, 200], shot: [226, 196, 120], hit: [232, 150, 96], casualty: [214, 90, 72], rout: [190, 120, 220], surrender: [130, 170, 220], knocked_out: [240, 70, 50], unit: [236, 200, 90], report: [239, 230, 207], care: [123, 205, 169] };
-const LEGEND = { sight: 'first sight', shot: 'first shot', hit: 'first hit', casualty: 'first down', rout: 'routed', surrender: 'surrender', knocked_out: 'knock-out', unit: 'unit state', report: 'report', care: 'patient transfer' };
+const COL = { course: [255, 144, 117], sight: [214, 214, 200], shot: [226, 196, 120], hit: [232, 150, 96], casualty: [214, 90, 72], rout: [190, 120, 220], surrender: [130, 170, 220], knocked_out: [240, 70, 50], unit: [236, 200, 90], report: [239, 230, 207], care: [123, 205, 169] };
+const LEGEND = { course: 'course', sight: 'first sight', shot: 'first shot', hit: 'first hit', casualty: 'first down', rout: 'routed', surrender: 'surrender', knocked_out: 'knock-out', unit: 'unit state', report: 'report', care: 'patient transfer' };
 
 function decodeMoments(model, d) {
   const sideName = s => model.meta.sides?.[s] || `Side ${s + 1}`;
@@ -53,6 +53,7 @@ function decodeMoments(model, d) {
     L.push({ t: r.t, kind: 'unit', unit, side: model.units?.[unit]?.side ?? 0, who: -1, veh: -1, x: null, y: null, text: `${unitName(unit)} ${STATE_TEXT[r.state] || r.state}` });
   }
   for (const e of model.events) if (e.kind === 'report') L.push({ t: e.t, kind: 'report', who: e.a, veh: -1, x: null, y: null, text: e.text });
+  if (model.grounds) L.push(...model.serviceTicker.filter(e => e.kind === 'course'));
   if (model.airlift) {
     const [x,y] = model.airlift.pad;
     for (const [t,phase] of model.airlift.events) {

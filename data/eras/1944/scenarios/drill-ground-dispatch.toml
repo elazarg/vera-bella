@@ -1,0 +1,104 @@
+# Fictional field day. The exercise removes roster equipment at setup.
+course = "dispatch"
+order = 404
+status = "wip"
+title = "Joint dispatch"
+subtitle = "Field day · Relay and air ambulance"
+section = "drill"
+group = "Training grounds"
+summary = "A relay delivers the request for a practice airlift while two bearers move a patient."
+look_for = "Can the runners deliver the card before the litter reaches the pad? Follow the transfer to receipt."
+
+[gallery]
+limit_s = 100
+
+[casualty_transfer]
+bearer = "Medic"
+assistant = "Guide"
+# Straight aluminium litter, about 15 lb. docs/research/support.md
+litter_kg = 6.8
+patient = "Rifleman"
+# Give the replay time to show the patient before pickup.
+pickup_at_s = 3
+
+# One draw per request. All probabilities and times are exercise inputs.
+[casualty_transfer.airlift]
+request_s = 4
+travel_s = 5
+load_s = 6
+delay_s = 18
+delay_probability = 0.35
+cancel_probability = 0.2
+turnaround_s = 30
+
+[points]
+aid_post = [32, 44]
+
+[map]
+size_m = [64, 88]
+cell_m = 2
+
+[[map.vegetation]]
+label = "edge of the wood"
+where = "x < 12"
+kind = "forest"
+
+[[map.vegetation]]
+label = "field lane"
+where = "abs(y - 10) < 2"
+kind = "road"
+
+[[force]]
+side = "us"
+name = "Aid detail"
+echelon = "team"
+at = [32, 20]
+facing = "north"
+
+[[force.man]]
+role = "Medic"
+weapon = "M1 carbine"
+at = [32, 18.9]
+
+[[force.man]]
+role = "Guide"
+weapon = "M1 carbine"
+at = [32, 21.1]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+at = [32, 20]
+
+[[force]]
+side = "us"
+name = "Dispatch"
+echelon = "team"
+at = [44, 12]
+facing = "north"
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 carbine"
+at = [44, 12]
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [44.9, 28]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = "aid_post"
+
+[[outcome.end]]
+label = "Patient received off site"
+result = "attacker_took_objective"
+run_on_s = 2
+at_rest = { side = "attacker", after_s = 0 }
+
+[[outcome.end]]
+label = "Handover incomplete"
+result = "time_limit"
+time_up = true

@@ -1,0 +1,57 @@
+# Fictional field day. The exercise removes roster equipment at setup.
+course = "pack"
+order = 402
+status = "wip"
+title = "Loaded shuttle"
+subtitle = "Field day · Extra load"
+section = "drill"
+group = "Training grounds"
+summary = "The same four lengths with 12 kg added to each pack."
+look_for = "Compare each runner’s time and energy with their unladen run."
+
+[gallery]
+limit_s = 90
+
+[map]
+size_m = [56, 76]
+cell_m = 2
+
+[[force]]
+side = "us"
+name = "Coral"
+echelon = "team"
+at = [22, 12]
+facing = "north"
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [22, 12]
+
+[[force]]
+side = "us"
+name = "Blue"
+echelon = "team"
+at = [32, 12]
+facing = "north"
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [32, 12]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [27, 32]
+
+[[outcome.end]]
+label = "All lanes complete"
+result = "attacker_took_objective"
+run_on_s = 2
+at_rest = { side = "attacker", after_s = 0 }
+
+[[outcome.end]]
+label = "Course incomplete"
+result = "time_limit"
+time_up = true

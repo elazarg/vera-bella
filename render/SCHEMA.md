@@ -50,6 +50,7 @@ counter-clockwise.
 | `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession). Additive: `formation: "skirmish"` on a unit extended as a skirmish screen (a light company in open order ahead of its battalion, docs/07 §11.8; its men stand apart in pairs, out of the ranks); absent for every other unit. Additive (V5): `army`, the pack's army id the unit fights in (its side's army, or an allied army: rb-core `Unit::army`), the key of `meta.look.army` |
 | `moments` | 3 | additive (V5): what happened, from the run's record: see [Moments](#moments-v5) |
 | `care` | 3 | additive: casualty carry associations with pickup and release times, see [Casualty carry](#casualty-carry) |
+| `grounds` | 3 | Optional [field day](#training-grounds) stations and clock records |
 | `airlift` | 3 | Optional [patient transport](#air-ambulance) log and local flight track |
 | `persons[i]` | 1+2 | `{name, side, unit, billet}`. v2 adds `weapon` (catalogue name), `wclass` (`Rifle Carbine Smg Lmg Gpmg Pistol Grenade None`) and `leader` (billet is a leader billet) |
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
@@ -501,6 +502,31 @@ An interval may also carry `litter: true`. When two active carriers of the same 
 
 A centred litter with two simultaneous grips and releases and a recorded 2.2 m span supports a rigid translation in the viewer. The patient and both bearers share one axis. When exactly this pair is recorded and the three positions remain aligned, the viewer also draws the resting bed on the ground before pickup and after setdown. This extra display time does not extend the recorded attachment intervals. Staggered joins, manual handoffs and older off-centre records use the original poses. See the [practice transfer](../docs/research/support.md).
 
+
+## Training grounds
+
+The optional observer object `grounds` is identical in a recorded replay and
+in a run of `rb grounds --json`. A missing object leaves older replays alone.
+
+* `course` is `Shuttle`, `Pack`, `Relay` or `Dispatch`. `paint` enables tag scoring.
+  `start_s` is the start signal on the absolute replay clock. `penalty_s` is a duration.
+* Each item in `lanes` has ordered `stations`, one per leg. A station supplies
+  a zero-based `runner` index into `persons`, ground points `start`, `board`
+  and `line` in metres, the person's `briefing` (`Practice` or `Emergency`)
+  and `offset_ds`. The board is amber when the absolute decisecond tick plus
+  that offset, modulo `period_ds`, is below `amber_ds`.
+* Lane `records` are ordered triples `[absolute_seconds,zero_based_leg,mark]`.
+  `Start` grants the leg. `Board` is the stop and `Resume` the decision to move.
+  `Clear` or `Colour` scores the crossing, with `Tag` on a scored paint mark.
+  `Exchange` starts a handover. `Interrupted` resets it. `Pass` transfers the card.
+  `Finish` includes any last hold. Keep the order at equal times.
+* Lane `finish_s` is the absolute finish time or null. Subtract `start_s` to
+  score. `work_kj` sums the active runners' energy on crossed legs. The viewer
+  reveals it at finish and reconstructs tags from the records at the playhead.
+  A dispatch finish releases the request. Read `airlift` for the outcome of the flight.
+
+A paired gallery can include `course`, `briefing` and `paint` on each entry.
+The viewer matches those fields and `seed` when switching one factor.
 
 ## Air ambulance
 

@@ -1,6 +1,7 @@
 // Replay browser: the gallery manifest's replays on shelves a newcomer can read (real battles,
 // typical actions, small fights, training and tests), era filter, search, and stepping through
 // scenarios and through the seeds (runs) of one scenario.
+import { courses } from './grounds.js';
 import { CAT, ERA_INFO, KIND_SEC } from './catalogue.js';
 import { M } from './state.js';
 import { manifestBiome } from './state.js';
@@ -201,6 +202,21 @@ function galKey(k) {
 }
 // The title plate: what is being watched (the gallery's title and place line, else the
 // catalogue's, else the scenario name) and which run of it, with seed stepping when there are more.
+// A paired field day gallery can jump directly to the same seed with one factor changed.
+function courseControls(entry) {
+  if (!entry?.course || !M.grounds) return '';
+  const {course,briefing,paint,seed} = entry;
+  const button = (label, c, b, p, title, active) => {
+    const index = GAL.entries.findIndex(e => e.course === c && e.briefing === b && e.paint === p && e.seed === seed);
+    if (index < 0) return '';
+    return `<button type="button" data-entry="${index}" title="${title}" aria-pressed="${active ?? (index === GAL.cur)}">${label}</button>`;
+  };
+  return courses.map(c => button(c,c,briefing,paint,'Watch ' + c)).join('') +
+    '<span class="divider"></span>' +
+    button('Practice',course,'Practice',paint,'Resume after each stop') +
+    button('Emergency',course,'Emergency',paint,'Wait for green at the board') +
+    button('Paint ' + (paint ? 'on' : 'off'),course,briefing,!paint,'Toggle paint scoring',paint);
+}
 function describeCurrent() {
   if (!M) return;
   const e = GAL.entries[GAL.cur], c = e ? e.cat : CAT[M.scenario];
@@ -214,7 +230,12 @@ function describeCurrent() {
   setKicker(e?.status ?? M.meta.status);
   const runs = e ? runsOf(GAL.cur) : [], k = runs.indexOf(GAL.cur), seed = M.meta.seed;
   const nav = $('runnav');
-  if (runs.length > 1) {
+  const controls = courseControls(e);
+  nav.classList.toggle('grounds', !!controls);
+  if (controls) {
+    nav.innerHTML = controls;
+    nav.title = 'Matched runs · seed ' + e.seed;
+  } else if (runs.length > 1) {
     nav.innerHTML = `<button data-run="-1" title="previous run of this scenario (,)">◀</button><span>Run ${k + 1} of ${runs.length} · seed ${esc(String(seed ?? e.seed ?? '?'))}</span><button data-run="1" title="next run of this scenario (.)">▶</button>`;
     nav.title = 'The same scenario run again with another random seed';
   } else { nav.innerHTML = seed !== undefined ? `<span>Seed ${esc(String(seed))}</span>` : ''; nav.title = ''; }
@@ -252,6 +273,11 @@ $('galSearch').oninput = e => { GAL.q = e.target.value; renderGallery(); };
 $('galSearch').onkeydown = e => { if (e.key === 'Escape') { if (e.target.value) { e.target.value = ''; GAL.q = ''; renderGallery(); } else toggleGallery(false); e.stopPropagation(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); galKey(e.key.toLowerCase()); } };
 $('gal').onclick = () => toggleGallery(); $('galClose').onclick = () => toggleGallery(false);
 $('galPrev').onclick = () => stepScenario(-1); $('galNext').onclick = () => stepScenario(1);
-$('runnav').onclick = e => { const b = e.target.closest('button'); if (b) stepRun(+b.dataset.run); };
+$('runnav').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.entry !== undefined) {
+    const i = +b.dataset.entry;
+    if (i !== GAL.cur) openReplay(GAL.entries[i].src, { history: 'push' });
+  } else stepRun(+b.dataset.run); };
 
 export { GAL, describeCurrent, galKey, renderGallery, setupGallery, stepRun, stepScenario, toggleGallery };

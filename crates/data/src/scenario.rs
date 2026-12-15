@@ -74,9 +74,20 @@ pub struct ScenarioDef {
     pub platforms: Vec<PlatformDef>,
     /// Explicit participant assignments for a casualty-transfer drill.
     pub casualty_transfer: Option<CasualtyTransfer>,
+    pub course: Option<Course>,
     pub outcome: OutcomeDef,
     /// Minefields and the measured crossing (docs/20 §6).
     pub eng: EngDef,
+}
+
+/// Timed unarmed courses. Each lane is one written-out unit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Course { Shuttle, Pack, Relay, Dispatch }
+impl Course {
+    pub fn runners(self) -> usize {
+        match self { Self::Shuttle | Self::Pack => 1, Self::Relay => 3, Self::Dispatch => 2 }
+    }
+    pub fn length_m(self) -> f64 { if self.runners() == 1 { 20.0 } else { 16.0 } }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1771,7 +1782,7 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], cues: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "initial_positions", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue"], ctx);
+    c.only(t, &["name", "order", "status", "initial_positions", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue", "course"], ctx);
     // The gallery reads this copy from the source table.
     let _ = c.ok(opt_str(t, "look_for", ctx));
     let r = parse_in(&mut c, path, t);
@@ -1930,8 +1941,53 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         } else { None };
         Some(CasualtyTransfer { bearer, assistant, litter_kg, patient, pickup_at_s, airlift })
     } else { None };
+    let course = opt_str(t, "course", ctx)?.map(|key| {
+        let kind = match key {
+            "shuttle" => Course::Shuttle, "pack" => Course::Pack,
+            "relay" => Course::Relay, "dispatch" => Course::Dispatch,
+            _ => return err("course: expected shuttle, pack, relay or dispatch"),
+        };
+        let joint = kind == Course::Dispatch;
+        if section != "drill" || outcome.kind != "exercise" || !platforms.is_empty() || !fires.is_empty()
+            || !cues.is_empty() || !eng.minefields.is_empty() || forces.len() != 2
+            || !outcome.ends.iter().any(|e| e.result == "attacker_took_objective")
+            || joint != casualty_transfer.is_some() || (joint && casualty_transfer.and_then(|x| x.airlift).is_none())
+            || !outcome.ends.iter().any(|e| e.when == [Cond::TimeUp] && e.result == "time_limit")
+        {
+            return err("course: expected two drill teams, exercise end rules with a time limit and an airlift only for dispatch");
+        }
+        for (i, f) in forces.iter().enumerate() {
+            let count = if joint && i == 0 { 3 } else { kind.runners() };
+            if !matches!(f.body, Body::Custom { .. }) || f.side != outcome.attacker || f.arrive.is_some()
+                || f.men.len() != count || !f.subunits.is_empty() || !f.place.is_empty()
+                || f.men.iter().any(|m| m.only.is_some() || m.unless.is_some() || m.jitter.is_some()) {
+                return err(format!("course: team {} requires {count} fixed, unconditional participants", i+1));
+            }
+            if joint && i == 0 {
+                let c = casualty_transfer.unwrap();
+                if c.litter_kg <= 0.0 || !f.men.iter().all(|m| m.role == c.patient || m.role == c.bearer || Some(m.role) == c.assistant) {
+                    return err("course: the first dispatch team must carry the practice litter");
+                }
+                continue;
+            }
+            let step = kind.length_m();
+            let start = f.men[0].at;
+            if (start.y + step * count as f64 - outcome.objective.y).abs() > 0.001 ||
+                f.men.iter().enumerate().any(|(j, m)| {
+                    // Stand side by side to pass the card. Each runner keeps their own x.
+                    let offset = V2::new(if j % 2 == 1 { 0.9 } else { 0.0 }, step * j as f64);
+                    !m.at.dist_le(start + offset, 0.001)
+                }) {
+                return err(format!("course: team {} requires {step} m lengths north to the objective row and a 0.9 m offset east for the second runner", i+1));
+            }
+        }
+        if !joint && forces[0].men[0].at.dist_le(forces[1].men[0].at, 3.0) {
+            return err("course: provide separate lanes");
+        }
+        Ok(kind)
+    }).transpose()?;
     Ok(ScenarioDef {
-        path, name, order, ready, initial_positions, title,
+        course, path, name, order, ready, initial_positions, title,
         subtitle: c.ok(opt_str(t, "subtitle", ctx)).flatten().unwrap_or(""),
         section,
         group: c.ok(opt_str(t, "group", ctx)).flatten().unwrap_or(""),
@@ -1951,6 +2007,21 @@ pub fn all(pack: &'static Pack) -> Vec<Result<ScenarioDef>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn course_requires_fixed_separate_lanes_and_an_end_rule() {
+        let pack = crate::builtin("1944").unwrap();
+        let src = include_str!("../../../data/eras/1944/scenarios/drill-ground-relay.toml");
+        for (old, new) in [
+            ("relay", "unknown"), ("[22.9, 28]", "[22, 28]"), ("[22", "[32"),
+            ("role = \"Medic\"", "role = \"Medic\"\nunless = \"absent\""),
+            ("attacker_took_objective", "time_limit"),
+        ] {
+            let table = Box::leak(Box::new(crate::toml::parse(&src.replace(old, new)).unwrap()));
+            let e = parse(pack, "scenarios/test.toml", table).unwrap_err().0;
+            assert!(e.contains("course"), "{e}");
+        }
+    }
 
     #[test]
     fn practice_airlift_input_is_checked() {

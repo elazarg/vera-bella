@@ -9,6 +9,7 @@ use rb_sim::scenario::Quality;
 mod belief;
 pub mod era_meta;
 mod engineering;
+mod grounds;
 pub mod look;
 mod moments;
 pub mod replay;

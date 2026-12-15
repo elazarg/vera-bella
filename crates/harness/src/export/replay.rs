@@ -529,8 +529,7 @@ impl Recorder {
         bel.write(&mut s);
         // What happened, from the run's record (`super::moments`; render/SCHEMA.md `moments`).
         s.push_str(&super::moments::moments_json(w, &sim.stats));
-        s.push_str(&care_json(&w.log.events, sim.litter_patient()));
-        if let Some(flight) = sim.airlift() { write_airlift(&mut s, flight); }
+        write_exercise(&mut s, sim);
         write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(&scenario), esc(&summary), sim.w.t).unwrap();
         s
     }
@@ -552,6 +551,12 @@ fn vtarget(sim: &rb_sim::Sim, k: usize) -> (&'static str, Option<(&'static str, 
         },
     }).filter(|x| !x.0.is_empty());
     (why, t)
+}
+
+pub(crate) fn write_exercise(s: &mut String, sim: &rb_sim::Sim) {
+    s.push_str(&care_json(&sim.w.log.events, sim.litter_patient()));
+    if let Some(flight) = sim.airlift() { write_airlift(s, flight); }
+    if let Some(g) = sim.grounds.as_deref() { super::grounds::write_grounds(s, g); }
 }
 
 /// Observer record of the local flight and actual service transitions.
