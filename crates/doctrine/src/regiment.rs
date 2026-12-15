@@ -90,14 +90,50 @@ const WORD_M: f64 = 12.0;
 /// The attacking colonel keeps this far behind the centre of the men he sees, m.
 const BEHIND_M: f64 = 12.0;
 
+/// A one-shot notice for each worsening stock level. Without either an
+/// allocation or stock there is no account to report on. Keep an assigned
+/// empty balance distinct from that case, including at the first reading.
+#[derive(Default)]
+struct StockNotices {
+    opening: Option<u32>,
+    reported: u8,
+}
+
+impl StockNotices {
+    fn observe(&mut self, capacity: u32, count: u32, low: f64) -> Option<f64> {
+        if capacity == 0 && count == 0 {
+            return None;
+        }
+        let start = *self.opening.get_or_insert(count.max(1));
+        let level = if count == 0 { 2 } else if count as f64 <= low { 1 } else { 0 };
+        if level <= self.reported {
+            return None;
+        }
+        self.reported = level;
+        Some(count as f64 / start as f64)
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn stock_reports_require_an_account_and_keep_real_shortages() {
+    let mut shelf = StockNotices::default();
+    assert_eq!(shelf.observe(0, 0, 3.), None);
+    assert_eq!(shelf.observe(10, 10, 3.), None);
+    assert_eq!(shelf.observe(10, 3, 3.), Some(0.3));
+    assert_eq!(shelf.observe(10, 1, 3.), None);
+    assert_eq!(shelf.observe(10, 0, 3.), Some(0.));
+    assert_eq!(shelf.observe(10, 0, 3.), None);
+    assert_eq!(StockNotices::default().observe(10, 0, 3.), Some(0.));
+    assert_eq!(StockNotices::default().observe(10, 2, 3.), Some(1.));
+}
+
 /// A man of a formed body under the regimental rules.
 pub struct Regimental {
     inner: Formed,
     doc: Arc<DoctrineParams>,
     role: Billet,
-    /// His cartridges at his first step, and the level he has called (0 none, 1 low, 2 out).
-    start_rounds: Option<u32>,
-    called: u8,
+    notices: StockNotices,
     /// An officer's belief: the share left as each of his men called it, and as each
     /// subordinate unit's officer reported it.
     men: Vec<(PersonId, f64)>,
@@ -134,7 +170,7 @@ pub struct Regimental {
 
 impl Regimental {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Regimental {
-        Regimental { inner: Formed::new(role, doc.clone()), doc, role, start_rounds: None, called: 0, men: vec![], subs: vec![], reported: (-1e9, 1.0),
+        Regimental { inner: Formed::new(role, doc.clone()), doc, role, notices: Default::default(), men: vec![], subs: vec![], reported: (-1e9, 1.0),
             words: vec![], charged: false, gave_up: false, last_push: 0.0, advancing: true, push_fallen: 0, fallen_now: 0, halted: false, pushed: false, post: None, seen: vec![], centre: vec![], enemy_at: -1e9, reason: "", cmd: Default::default(), attack_dir: None }
     }
 
@@ -187,12 +223,10 @@ impl Regimental {
     fn call(&mut self, obs: &Observation) -> Option<Act> {
         if self.role != Billet::Rifleman { return None }
         let have = obs.me.loaded + obs.me.spare;
-        let start = *self.start_rounds.get_or_insert(have.max(1));
-        let level = if have == 0 { 2 } else if (have as f64) <= self.rules().call_rounds { 1 } else { 0 };
-        if level <= self.called { return None }
-        self.called = level;
-        self.reason = if level == 2 { "calls: no cartridges" } else { "calls for cartridges" };
-        Some(Self::shout(Addressee::Unit(obs.billet.unit), Content::Report(Report::Ammo { fraction: have as f64 / start as f64 })))
+        let low = self.rules().call_rounds;
+        let fraction = self.notices.observe(obs.me.capacity, have, low)?;
+        self.reason = if have == 0 { "calls: no cartridges" } else { "calls for cartridges" };
+        Some(Self::shout(Addressee::Unit(obs.billet.unit), Content::Report(Report::Ammo { fraction })))
     }
 
     /// An officer under a superior: reports his command's cartridges when they are short, again
