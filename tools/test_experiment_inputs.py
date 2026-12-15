@@ -76,8 +76,7 @@ class ExperimentInputs(unittest.TestCase):
             pending.write_text(json.dumps(dict(opts=opts, t0=0, jobs=[job], skipped=[],
                                                heldout={"packs": ["example"]})))
             rec = {"state": "running"}
-            with patch.dict(panel, job_record=lambda jid: (rec, ""), show=lambda _: None,
-                            heldout_score=lambda _: None), patch("subprocess.run"), patch("builtins.print"):
+            with patch.dict(panel, job_record=lambda jid: (rec, ""), show=lambda _: None), patch("subprocess.run"), patch("builtins.print"):
                 with self.assertRaises(SystemExit):
                     collect(str(pending))
                 self.assertTrue(pack.exists() and pending.exists())

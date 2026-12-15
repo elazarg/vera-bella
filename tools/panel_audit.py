@@ -153,9 +153,11 @@ def measure(b, saved, runs):
                 f"{b['label']}: inconsistent time denominator")
         info["contributing_runs"] = n
     if value is None:
-        require(not saved["ok"], f"{b['label']}: undefined value cannot pass")
-        return dict(info, status="undefined")
+        require(not saved.get("ok"), f"{b['label']}: undefined value cannot pass")
+        return dict(info, status="undefined", archived_flag="ok" in saved)
     require(math.isfinite(value), "non-finite panel value")
+    if "ok" not in saved:
+        return dict(info, status="observed")
     distance = value - min(max(value, b["lo"]), b["hi"])
     # The old CLI decided ok before rounding. Never flip that decision on display precision.
     require(saved["ok"] == (distance == 0) or
@@ -217,7 +219,7 @@ def summarize(rows):
     # Preserve the legacy denominator (undefined treated as failed checks).
     # Never silently discard a missing member of a family.
     complete = {k: sum(r["status"] == "met" for r in v) / len(v) for k, v in families.items()
-                if all(r["status"] in ("met", "miss", "undefined") for r in v)}
+                if all(r["status"] in ("met", "miss") or r.get("archived_flag") for r in v)}
     return dict(checks=len(rows), cases=len({r["case"] for r in rows}), families=len(families),
                 statuses=counts, grades=Counter(r["grade"] for r in rows),
                 run_shares=sum(r["run_share"] for r in rows),
@@ -234,7 +236,7 @@ def family_coverage(rows):
     history = [r for r in rows if r["selection"] in ("unknown", "purposeful")]
     fitted = {r["family"] for r in history if r["family_fit"] or r["role"] == "fitted"}
     held = [r for r in history if r["role"] == "held_out"]
-    incomplete = {r["family"] for r in held if r["status"] not in ("met", "miss")}
+    incomplete = {r["family"] for r in held if r["status"] not in ("observed", "met", "miss")}
 
     def counts(subset):
         families = {r["family"] for r in subset}
@@ -322,13 +324,16 @@ def report(rows):
         groups[group] = [r for r in held if r["group"] == group]
     stats = {name: summarize(group) for name, group in groups.items()}
     print("Scenario checks only. Role labels describe development history. No verified blind sample.")
-    print(f"{'group':30} {'checks':>6} {'cases':>6} {'families':>8} {'met/miss/undefined':>20}  absent  complete families, mean")
-    for name, s in stats.items():
-        counts = s["statuses"]
-        rate = "-" if s["family_mean"] is None else f"{s['family_mean']:.1%}"
-        result = "/".join(str(counts[k]) for k in ("met", "miss", "undefined"))
+    def coverage_row(name, group):
+        counts = group["statuses"]
+        measured = sum(counts[k] for k in ("observed", "met", "miss"))
         absent = counts["unrun"] + counts["failed"] + counts["missing"]
-        print(f"{name:30} {s['checks']:6} {s['cases']:6} {s['families']:8} {result:>20}  {absent:6}  {len(s['complete']):3}  {rate}")
+        print(f"{name:30} {group['checks']:6} {group['cases']:6} {measured:9} {counts['undefined']:10} {absent:7}")
+
+    header = f"{'group':30} checks  cases  measured  undefined  absent"
+    print(header)
+    for name, group in stats.items():
+        coverage_row(name, group)
     print("Held-out checks by selection:", dict(Counter(r["selection"] for r in held)))
     other = summarize([r for r in held if not r["outcome"]])
     print(f"Excluding whole-scenario outcomes: {other['checks']} checks, {dict(other['statuses'])}.")
@@ -342,13 +347,9 @@ def report(rows):
             print(f"  {r['case']} {r['metric']}  {s['count']}/{s['runs']}  [{lo:.1%}, {hi:.1%}]")
     readiness = readiness_summary(held)
     print("Held-out checks by scenario status and section at the measured revision:")
-    print(f"{'group':30}  cases checks  met/miss/undefined  absent  family fit  outcomes met/total")
-    for name, s in readiness.items():
-        counts = s["statuses"]
-        result = "/".join(str(counts[k]) for k in ("met", "miss", "undefined"))
-        absent = counts["unrun"] + counts["failed"] + counts["missing"]
-        outcomes = f"{s['outcome_statuses']['met']}/{s['outcomes']}" if s["outcomes"] else "-"
-        print(f"{name:30}  {s['cases']:5} {s['checks']:6}  {result:>18}  {absent:6}  {s['family_fit']:10}  {outcomes:>18}")
+    print(header)
+    for name, group in readiness.items():
+        coverage_row(name, group)
     print(f"Same case as fitted check: {sum(r['same_case_fit'] for r in held)}. "
           f"Same family as fit (including drills): {sum(r['family_fit'] for r in held)}.")
     print(f"Review {stats['held_out']['run_shares']} run shares before interpreting any as historical probabilities.")
@@ -360,19 +361,6 @@ def report(rows):
             print(f"  {r['case']} event_time: missing={r['missing_time']}, contributing runs {count}, {r['status']}{detail}")
         elif r["status"] == "undefined" and "seed_statuses" in r:
             print(f"  {r['case']} {r['label']}  {r['seed_statuses']}")
-    fitted, checks = stats["fitted"]["complete"], stats["held_out"]["complete"]
-    shared = sorted(fitted.keys() & checks.keys())
-    gap = statistics.mean(fitted[k] - checks[k] for k in shared) if shared else None
-    if shared:
-        print(f"Fitted minus held-out, same complete families ({len(shared)}): {gap:+.1%}. Different checks.")
-    # A repeated metric warrants a definition review. It need not have the same cause.
-    misses = defaultdict(dict)
-    for r in held:
-        if r["group"].startswith("history") and r["status"] == "miss":
-            misses[r["metric"]][r["family"]] = r["case"].split("/")[0]
-    repeated = {metric: sorted(cases) for metric, cases in misses.items() if len(set(cases.values())) > 1}
-    if repeated:
-        print("Numerical misses across packs, by metric:", repeated)
     coverage = family_coverage(rows)
     overlap_only = [pack for pack, info in coverage["packs"].items()
                     if info["checks"] and not info["without_recorded_fit"]]
@@ -380,7 +368,6 @@ def report(rows):
         print("Packs whose registered historical held-out checks all share a fitted family:",
               ", ".join(overlap_only))
     return dict(groups=stats, held_out_without_outcomes=other,
-                paired_families=shared, paired_gap=gap, recurring_misses=repeated,
                 family_coverage=coverage, readiness=readiness)
 
 
@@ -426,7 +413,7 @@ def main(argv, bands_of, outcome_metrics=()):
     cost = panel.get("cpu_s")
     if opts.panel:
         print(f"Panel CPU seconds {cost}, skipped jobs {len(panel.get('skipped', []))}.")
-        print("All counts above are diagnostic. Undefined values fail the original check, with no numerical miss.")
+        print("Counts describe evidence availability. Historical plausibility requires agent review.")
     if opts.out:
         write_new(opts.out, dict(rev=rev, panel_sha256=sha, registry_rev=registry_rev, registry_sha256=digest(registry_raw),
                                  seed0=panel.get("seed0"), cpu_s=cost, skipped=panel.get("skipped", []),

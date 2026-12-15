@@ -11,12 +11,34 @@ pub fn q(v: &[f64], p: f64) -> f64 {
     f[((f.len() - 1) as f64 * p).round() as usize]
 }
 
+/// A stop describes the observation window. Use the actual triggering rule even
+/// at the bell, where time alone cannot distinguish a decision from a deadline.
+pub(crate) fn observation(r: &RunSummary, reference: Option<f64>) -> &'static str {
+    if r.rec.run_on_cut { "follow_up_cut" }
+    else if r.rec.deadline_rule {
+        if reference.is_some_and(|limit| r.duration_s < limit) { "short_deadline" } else { "deadline" }
+    }
+    else if r.outcome == rb_sim::stats::Outcome::Inactive { "inactive" }
+    else { "rule" }
+}
+
 pub fn report(name: &str, rs: &[RunSummary]) {
     let n = rs.len() as f64;
     println!("== {name}: {} runs", rs.len());
     let mut outcomes: BTreeMap<String, usize> = BTreeMap::new();
     for r in rs { *outcomes.entry(format!("{:?}", r.outcome)).or_default() += 1; }
     for (k, v) in &outcomes { println!("  {k:<22} {:5.1}%", 100.0 * *v as f64 / n); }
+    let mut stops = BTreeMap::<_, Vec<_>>::new();
+    for r in rs {
+        if let Some(t) = r.rec.end_met_s {
+            stops.entry((r.rec.end_rule.as_str(), observation(r, None))).or_default().push((t, r.duration_s));
+        }
+    }
+    for ((label, kind), times) in stops {
+        let median = |f: fn(&(f64, f64)) -> f64| q(&times.iter().map(f).collect::<Vec<_>>(), 0.5);
+        println!("  {label} · {kind} × {} · median event {} s · median stop {} s",
+            times.len(), median(|x| x.0), median(|x| x.1));
+    }
     let col = |f: &dyn Fn(&RunSummary) -> f64| -> (f64, f64, f64) { let v: Vec<f64> = rs.iter().map(f).collect(); (q(&v, 0.1), q(&v, 0.5), q(&v, 0.9)) };
     let line = |label: &str, f: &dyn Fn(&RunSummary) -> f64| { let (a, b, c) = col(f); println!("  {label:<34} p10 {a:9.1}  median {b:9.1}  p90 {c:9.1}"); };
     line("duration (s)", &|r| r.duration_s);

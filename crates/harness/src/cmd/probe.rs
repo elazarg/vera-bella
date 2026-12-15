@@ -1,6 +1,6 @@
 //! `rb probe --seed N --out ID@T`: a person's beliefs next to the truth at time T.
 use super::{Command, Group};
-use crate::opts::{experiment, scenarios, sim_opts, usage};
+use crate::opts::{experiment, scenario, sim_opts, usage};
 
 pub const CMD: Command = Command { name: "probe", group: Group::Sim, run: main, help:
 "  rb probe  [--seed N] --out ID@T                   a person's beliefs next to the truth at time T
@@ -12,7 +12,7 @@ fn main(args: &[String]) {
     let spec = a.out.clone().unwrap_or_else(|| usage());
     let (who, at) = spec.split_once('@').unwrap_or_else(|| usage());
     let (who, at): (u32, f64) = (who.parse().unwrap(), at.parse().unwrap());
-    let sc = &scenarios(&a)[0];
+    let sc = &scenario(&a);
     let e = experiment(&a, sc, a.cfg.seed);
     let mut sim = e.sim(&(sc.terrain)(), true);
     while sim.w.t < at { e.step(&mut sim); }

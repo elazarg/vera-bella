@@ -1,17 +1,17 @@
 //! Running the seeds of a command: one run, a batch on the worker pool, and the scenarios of
 //! other era packs in child processes (one pack per process, rb-sim `pack`).
-use crate::opts::{experiment, scenarios, Opts};
+use crate::opts::{experiment, scenario, Opts};
 use rb_sim::scenario::Scenario;
 use rb_sim::stats::RunSummary;
 use std::io::Write;
 
 pub fn run_one(o: &Opts, seed: u64, verbose: bool) -> (rb_sim::Sim, RunSummary) {
-    let sc = &scenarios(o)[0];
+    let sc = &scenario(o);
     experiment(o, sc, seed).run(&(sc.terrain)(), verbose && !o.quiet, o.profile)
 }
 
 /// Run seeds in parallel on all cores; results in seed order.
-pub fn batch(o: &Opts) -> Vec<RunSummary> { batch_sc(o, &scenarios(o)[0]) }
+pub fn batch(o: &Opts) -> Vec<RunSummary> { batch_sc(o, &scenario(o)) }
 
 pub fn batch_sc(o: &Opts, sc: &Scenario) -> Vec<RunSummary> {
     let threads = crate::pool::threads();

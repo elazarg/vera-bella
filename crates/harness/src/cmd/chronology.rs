@@ -2,7 +2,7 @@
 //! boundaries and the ordinary event log. No historical times enter the kernel.
 use super::{Command, Group};
 use crate::export::{json_str, options_json};
-use crate::opts::{experiment, scenarios, sim_opts};
+use crate::opts::{experiment, scenario, sim_opts};
 use rb_core::{events::Event, UnitId, World, V2};
 use std::fmt::Write;
 
@@ -150,7 +150,7 @@ fn main(args: &[String]) {
     {
         crate::devtools::die("chronology takes one scenario and one seed")
     }
-    let sc = &scenarios(&o)[0];
+    let sc = &scenario(&o);
     let e = experiment(&o, sc, o.cfg.seed);
     let mut sim = e.sim(&(sc.terrain)(), true);
     let mut observer = Observer::new(&sim.w);

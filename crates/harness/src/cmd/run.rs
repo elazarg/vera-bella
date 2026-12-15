@@ -1,6 +1,6 @@
 //! `rb run`: one engagement, its summary and timeline.
 use super::{Command, Group};
-use crate::opts::{experiment, scenarios, sim_opts};
+use crate::opts::{experiment, scenario, sim_opts};
 use crate::{build, export::options_json, mem, report::report, runner::run_one};
 use rb_core::events::Event;
 
@@ -11,8 +11,9 @@ pub const CMD: Command = Command { name: "run", group: Group::Sim, run: main, he
 
 fn main(args: &[String]) {
     let (a, _) = sim_opts(args);
+    let exp = experiment(&a, &scenario(&a), a.cfg.seed);
     println!("# build {}", build());
-    println!("# options-json {}", options_json(&a, &experiment(&a, &scenarios(&a)[0], a.cfg.seed), false));
+    println!("# options-json {}", options_json(&a, &exp, false));
     let (sim, r) = run_one(&a, a.cfg.seed, true);
     if a.log { timeline(&sim); }
     report(&format!("seed {}", r.seed), &[r.clone()]);

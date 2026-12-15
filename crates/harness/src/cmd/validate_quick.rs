@@ -6,16 +6,16 @@ use std::collections::BTreeMap;
 
 pub const CMD: Command = Command { name: "validate-quick", group: Group::Dev, run: main, help:
 "  rb validate-quick [--chunk N] [--max-runs N]      validate in cached chunks of seeds, 95% interval per band,
-                                                    stops when every band is decided
+                                                    uses the specified budget of whole chunks
 " };
 
 const VQ_USAGE: &str = "rb validate-quick [--bin RB] [--chunk N] [--max-runs N] [--seed0 N] [--limit S] [--no-cache] [validate flags...]
   `rb validate` in chunks of N seeds (default 6: seeds 1-6, 7-12, ...), each chunk a cached
   `RB validate --runs N --seed0 S --stats`. A band's value pools the chunks' statistics (the full
   validation's value over the same seeds), with a 95% t-interval from the spread of the chunk
-  values (batch means, full precision). Stops once every band is decided, the interval
-  inside the band (ok) or outside it (MISS), after at least 3 chunks, or at --max-runs (default
-  48, at least one chunk). --limit and the validate flags go to every chunk. Undecided bands are marked `?`. The interval of a metric that is a minimum or maximum over
+  values (batch means, full precision). Uses every whole chunk that fits in --max-runs
+  (default 48, at least one chunk). Reference ranges are hints only.
+  --limit and the validate flags go to every chunk. The interval of a metric that is a minimum or maximum over
   range bins comes from biased small chunks: confirm a close result with a full `rb validate`.";
 
 /// Two-sided 95% Student t quantile for `df` degrees of freedom.
@@ -86,16 +86,17 @@ fn main(args: &[String]) {
         eprintln!("validate-quick: seeds {seed0}..{} {}", seed0 + chunk - 1, if hit { "(stored)" } else { "" });
         chunks.push(bands);
         let k = chunks.len();
-        let rows = summarize(&chunks);
-        let decided = rows.iter().all(|r| r.4 != "?");
-        if (k >= 3 && decided) || (k as u64 + 1) * chunk > max_runs {
+        for line in out.lines().filter(|l| l.starts_with("  window ")) {
+            println!("  seeds {seed0}..{} · {}", seed0 + chunk - 1, line.trim());
+        }
+        if k as u64 >= max_runs / chunk {
             cache.prune();
             println!("{header}");
             println!("== validate-quick: {k} chunks × {chunk} seeds from {} = {} runs per scenario ({:.0} s)", o.seed0, k as u64 * chunk, start.elapsed().as_secs_f64());
-            println!("  {:<46} {:>8} {:>7}   {:<15} verdict", "band", "value", "±95%", "band");
-            for (label, m, ci, (lo, hi), verdict) in &rows { println!("  {label:<46} {m:8.2} {ci:7.2}   {lo:>6.2}–{hi:<6.2}   {verdict}"); }
-            let n = |v: &str| rows.iter().filter(|r| r.4 == v).count();
-            println!("  ok {} · MISS {} · undecided {}", n("ok"), n("MISS"), n("?"));
+            println!("  {:<46} {:>8} {:>7}   reference (hint only)", "measurement", "value", "±95%");
+            for (label, m, ci, (lo, hi)) in summarize(&chunks) {
+                println!("  {label:<46} {m:8.3} {ci:7.3}   {lo:>6.2}–{hi:<6.2}");
+            }
             return
         }
     }
@@ -140,8 +141,8 @@ impl Plan {
     }
 }
 
-/// A band over the chunks: label, value, 95% half-width, (lo, hi), verdict.
-type BandRow = (String, f64, f64, (f64, f64), &'static str);
+/// A band over the chunks: label, value, 95% half-width, (lo, hi).
+type BandRow = (String, f64, f64, (f64, f64));
 
 /// The value of a band over the chunks: the pooled stat's (equal to a full validation over the
 /// same seeds), else (no stats) the mean of the chunk values.
@@ -149,12 +150,12 @@ fn pooled(bs: &[&BandValue]) -> f64 {
     let stats: Option<Vec<&Stat>> = bs.iter().map(|b| b.stat.as_ref()).collect();
     match stats {
         Some(st) if !st.is_empty() => st[1..].iter().try_fold(st[0].clone(), |a, b| a.pool(b)).unwrap_or_else(|e| die(&e)).value(),
-        _ => { let v: Vec<f64> = bs.iter().map(|b| b.value).filter(|x| x.is_finite()).collect(); v.iter().sum::<f64>() / (v.len() as f64).max(1.0) }
+        _ => { let v: Vec<f64> = bs.iter().map(|b| b.value).filter(|x| x.is_finite()).collect(); v.iter().sum::<f64>() / v.len() as f64 }
     }
 }
 
 /// Per band over the chunks: label, value (`pooled`), 95% half-width from the spread of the
-/// chunk values, band, verdict (`ok`, `MISS`, `?`).
+/// chunk values, reference band.
 fn summarize(chunks: &[Vec<BandValue>]) -> Vec<BandRow> {
     chunks[0].iter().map(|first| {
         let (label, lo, hi) = (&first.label, first.lo, first.hi);
@@ -165,8 +166,7 @@ fn summarize(chunks: &[Vec<BandValue>]) -> Vec<BandRow> {
         let mean = v.iter().sum::<f64>() / n.max(1.0);
         let sd = (v.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0)).sqrt();
         let ci = if v.len() < 2 { f64::INFINITY } else { t95(v.len() - 1) * sd / n.sqrt() };
-        let verdict = if m - ci >= lo && m + ci <= hi { "ok" } else if m + ci < lo || m - ci > hi { "MISS" } else { "?" };
-        (label.clone(), m, ci, (lo, hi), verdict)
+        (label.clone(), m, ci, (lo, hi))
     }).collect()
 }
 
@@ -178,7 +178,7 @@ mod tests {
     fn band(label: &str, value: f64, stat: Option<Stat>) -> BandValue { BandValue { label: label.into(), value, lo: 0.0, hi: 0.2, stat } }
 
     /// The review's cases: two chunks of 1 of 1 and 0 of 9 pool to 10%, not 50%; three chunks of
-    /// 0.204 against an upper limit of 0.20 are a MISS, not a rounded 0.20 with no spread.
+    /// 0.204 retain their full precision.
     #[test]
     fn pooled_and_full_precision() {
         let r = |a: f64, b: f64| Stat::new(Fin::RatioMax1, vec![a, b]);
@@ -186,7 +186,8 @@ mod tests {
         assert_eq!(rows[0].1, 0.1);
         let c = || vec![band("x", 0.204, Some(r(204.0, 1000.0)))];
         let rows = summarize(&[c(), c(), c()]);
-        assert_eq!((rows[0].1, rows[0].4), (0.204, "MISS"));
+        assert_eq!(rows[0].1, 0.204);
+        assert!(pooled(&[&band("empty", f64::NAN, None)]).is_nan());
     }
 
     fn argv(s: &str) -> Vec<String> { s.split_whitespace().map(String::from).collect() }

@@ -2,7 +2,7 @@
 //! the sampled unit leader is the kernel's acting leader, and a receipt of a reply carries its
 //! kind as the receiver understood it, not as it was sent.
 use super::{replay::replay_run, trace::trace_json};
-use crate::opts::{experiment, parse, scenarios};
+use crate::opts::{experiment, parse, scenario};
 use rb_core::c2::{Addressee, Channel, Content, Message, Report};
 use rb_core::events::Event;
 use rb_core::ports::CommsModel;
@@ -52,7 +52,7 @@ fn sampled_leader_follows_succession() {
 #[test]
 fn clear_and_garbled_receipts_of_one_reply_differ() {
     let (o, _) = parse(&args(&["--scenario", "drill-squad-us", "--seed", "1"]));
-    let sc = &scenarios(&o)[0];
+    let sc = &scenario(&o);
     let mut sim = experiment(&o, sc, 1).sim(&(sc.terrain)(), true);
     let (a, b) = (PersonId(0), PersonId(1));
     assert_eq!(sim.w.person(a).side, sim.w.person(b).side);

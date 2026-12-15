@@ -14,7 +14,7 @@ const FLAGS_HELP: &str = "era pack: every scenario names its pack (data/eras/<id
           --pack DIR read the pack from a directory (it stands in for the built-in pack of its id)
           With --scenario all (batch, facing), and always for validate and gallery, with no --era/--pack,
           the scenarios of each further pack run in a child process (rb ... --era ID), one pack per process.
-variant flags: --scenario NAME|all --quality SIDE=trained|green|veteran --variant NAME --no-whistles --no-lod --limit SECONDS
+variant flags: --scenario NAME --quality SIDE=trained|green|veteran --variant NAME --no-whistles --no-lod --limit SECONDS
           SIDE: 0, 1 or an army id (us, german, british, french); --variant: a flag the organisation
           tables test (1944: no_bar, no_mg). 1944 aliases: --us-green --us-veteran --ger-green
           --ger-veteran (--quality 0=/1=), --no-bar --no-mg (--variant no_bar / no_mg).
@@ -159,20 +159,34 @@ pub fn experiment(o: &Opts, sc: &Scenario, seed: u64) -> Experiment {
 }
 
 /// One-line summary of the effective options for text output.
-pub fn options_line(o: &Opts) -> String {
+pub fn options_line(o: &Opts, exp: &Experiment) -> String {
     let c = &o.cfg;
     // (the older text for sides 0 and 1 and the 1944 flags; other variants appended)
     let others: Vec<&str> = c.variants.iter().map(String::as_str).filter(|v| *v != "no_bar" && *v != "no_mg").collect();
     format!("scenario {} · runs {} from seed {} · limit {} s · US {} · German {} · no-bar {} · no-mg {} · no-whistles {} · lod {}{}",
-        o.scenario, o.runs, o.seed0, c.time_limit_s, quality_name(&c.quality[0]), quality_name(&c.quality[1]), c.variant("no_bar"), c.variant("no_mg"), c.no_whistles, !o.no_lod,
+        o.scenario, o.runs, o.seed0, c.time_limit_s, quality_name(&c.quality[0]), quality_name(&c.quality[1]), c.variant("no_bar"), c.variant("no_mg"), c.no_whistles, exp.lod,
         if others.is_empty() { String::new() } else { format!(" · variants {}", others.join(",")) })
 }
 
 /// The scenarios of a command: one by name, or with `--scenario all` every registry scenario of
 /// the pack in use (the others run in child processes, `run_other_packs`).
 pub fn scenarios(o: &Opts) -> Vec<Scenario> {
-    if o.scenario == "all" { return rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect() }
-    vec![rb_sim::scenario::find(&o.scenario).unwrap_or_else(|| {
+    if o.scenario != "all" { return vec![scenario(o)] }
+    let list: Vec<_> = rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect();
+    if list.is_empty() {
+        eprintln!("no registry scenarios in pack {} for --scenario all (name a scenario explicitly)", rb_sim::pack::current().pack.id);
+        std::process::exit(2)
+    }
+    list
+}
+
+/// Commands producing a single record must resolve exactly the scenario they advertise.
+pub fn scenario(o: &Opts) -> Scenario {
+    if o.scenario == "all" {
+        eprintln!("this command needs one named scenario, got --scenario all");
+        std::process::exit(2)
+    }
+    let sc = rb_sim::scenario::find(&o.scenario).unwrap_or_else(|| {
         let scoped = o.era.is_some() || o.pack.is_some();
         let listed = |s: &Scenario| !scoped || rb_sim::pack::in_use(s);
         let ready = rb_sim::scenario::ready().into_iter().filter(listed).map(|s| s.name).collect::<Vec<_>>();
@@ -180,7 +194,12 @@ pub fn scenarios(o: &Opts) -> Vec<Scenario> {
         // (on a line of its own: `rb fingerprint` reads the line above as the list to run)
         let wip: Vec<&str> = rb_sim::scenario::all().into_iter().filter(listed).filter(|s| s.status == rb_sim::scenario::Status::Wip).map(|s| s.name).collect();
         if !wip.is_empty() { eprintln!("work in progress (by name only): {}", wip.join(", ")); }
-        std::process::exit(2) })]
+        std::process::exit(2) });
+    if !rb_sim::pack::in_use(&sc) {
+        eprintln!("scenario {} belongs to pack {}, select a scenario in pack {} with --scenario NAME", sc.name, sc.pack, rb_sim::pack::current().pack.id);
+        std::process::exit(2)
+    }
+    sc
 }
 
 /// Select the era pack before anything is built (docs/06 §3.1): `--pack DIR`, else `--era ID`,

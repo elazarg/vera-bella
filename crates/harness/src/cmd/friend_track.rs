@@ -4,7 +4,7 @@
 //! patrol, docs/26 "who actually knows where the rest of the patrol is?"). Reads the simulation
 //! only; changes no result.
 use super::{Command, Group};
-use crate::opts::{experiment, own_flag, scenarios, sim_opts_with};
+use crate::opts::{experiment, own_flag, scenario, sim_opts_with};
 use rb_core::belief::ContactSource;
 
 pub const CMD: Command = Command { name: "friend-track", group: Group::Sim, run: main, help:
@@ -28,7 +28,7 @@ fn main(args: &[String]) {
     let every = num("--every", 30.0);
     let side = num("--side", 0.0) as u8;
     let fresh = num("--fresh", 30.0);
-    let sc = &scenarios(&a)[0];
+    let sc = &scenario(&a);
     let e = experiment(&a, sc, a.cfg.seed);
     let mut sim = e.sim(&(sc.terrain)(), true);
     println!("# friend-track {} seed {} side {side} every {every} s fresh < {fresh} s (errors m; times m:ss)", sc.name, a.cfg.seed);

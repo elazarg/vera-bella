@@ -9,10 +9,12 @@ pub const CMD: Command = Command { name: "batch", group: Group::Sim, run: main, 
 
 fn main(args: &[String]) {
     let (a, _) = sim_opts(args);
+    let selected = scenarios(&a);
+    let exp = experiment(&a, &selected[0], a.seed0);
     println!("# build {}", build());
-    println!("# options {}", options_line(&a));
-    println!("# options-json {}", options_json(&a, &experiment(&a, &scenarios(&a)[0], a.seed0), true));
-    for sc in scenarios(&a) {
+    println!("# options {}", options_line(&a, &exp));
+    println!("# options-json {}", options_json(&a, &exp, true));
+    for sc in selected {
         let start = std::time::Instant::now();
         let rs = batch_sc(&a, &sc);
         let wall = start.elapsed().as_secs_f64();

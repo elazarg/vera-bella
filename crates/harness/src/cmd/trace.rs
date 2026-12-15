@@ -2,7 +2,7 @@
 //! beliefs.
 use super::{Command, Group};
 use crate::export::trace::{addressee_name, channel_name};
-use crate::opts::{experiment, scenarios, sim_opts};
+use crate::opts::{experiment, scenario, sim_opts};
 use crate::{build, export::options_json};
 use rb_core::events::Event;
 use std::collections::BTreeMap;
@@ -15,7 +15,7 @@ pub const CMD: Command = Command { name: "trace", group: Group::Sim, run: main, 
 fn main(args: &[String]) {
     let (a, _) = sim_opts(args);
     println!("# build {}", build());
-    let sc = &scenarios(&a)[0];
+    let sc = &scenario(&a);
     let e = experiment(&a, sc, a.cfg.seed);
     println!("# options-json {}", options_json(&a, &e, false));
     let (sim, r) = e.run(&(sc.terrain)(), true, false);

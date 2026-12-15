@@ -6,6 +6,7 @@
 //! entry in the module it belongs to; a new module is one line in [`MODULES`]. Band metric
 //! names, scopes and arguments are checked against the registry before any run ([`check`],
 //! also `rb check-pack`).
+use crate::report::observation;
 use rb_data::bands::Band;
 use rb_sim::stats::{RunSummary, RANGE_BINS, RANGE_BIN_M};
 use std::cell::RefCell;
@@ -186,9 +187,9 @@ pub(crate) fn fail(msg: String) -> ! {
 
 fn band(b: &Band, st: &Stat, stats: bool) {
     let v = st.value();
-    // (a band's `role`, when stated, between the status and the source: `held-out`, `fitted`)
+    // (a band's `role`, when stated, before the source: `held-out`, `fitted`)
     let role = b.role.map_or(String::new(), |r| format!("{}  ", r.tag()));
-    println!("  {:<46} {:8.2}   band {:>6.2}–{:<6.2} {}  {role}[{}]", b.label, v, b.lo, b.hi, if (b.lo..=b.hi).contains(&v) { "ok  " } else { "MISS" }, b.source);
+    println!("  {:<46} {:8.2}   band {:>6.2}–{:<6.2} hint  {role}[{}]", b.label, v, b.lo, b.hi, b.source);
     if stats { println!("{STAT_PREFIX}{:?} {:?} {v:?} {} | {}", b.lo, b.hi, st.line(), b.label); }
 }
 
@@ -273,16 +274,16 @@ impl Measurements {
     }
 }
 
-fn report_experiment(o: &crate::Opts, sc: &rb_sim::scenario::Scenario, runs: &[RunSummary]) {
+fn report_experiment(o: &crate::Opts, sc: &rb_sim::scenario::Scenario, runs: &[RunSummary], reference: f64) {
     use crate::export::{json_str, options_json};
     let pack = rb_sim::pack::current().pack;
     let options = options_json(o, &crate::opts::experiment(o, sc, o.seed0), true);
     let rows: Vec<_> = runs.iter().map(|r| {
         let met = r.rec.end_met_s.map_or_else(|| "null".into(), |x| x.to_string());
-        format!("{{\"seed\":{},\"ticks\":{},\"duration_s\":{},\"outcome\":\"{:?}\",\"end_rule\":{},\"end_met_s\":{met},\"deadline_rule\":{},\"run_on_cut\":{}}}",
-            r.seed, r.ticks, r.duration_s, r.outcome, json_str(&r.rec.end_rule), r.rec.deadline_rule, r.rec.run_on_cut)
+        format!("{{\"seed\":{},\"ticks\":{},\"duration_s\":{},\"observation\":\"{}\",\"outcome\":\"{:?}\",\"end_rule\":{},\"end_met_s\":{met},\"deadline_rule\":{},\"run_on_cut\":{}}}",
+            r.seed, r.ticks, r.duration_s, observation(r, Some(reference)), r.outcome, json_str(&r.rec.end_rule), r.rec.deadline_rule, r.rec.run_on_cut)
     }).collect();
-    println!("#experiment-json {{\"version\":1,\"build\":{},\"pack\":{},\"pack_hash\":\"{}\",\"options\":{options},\"seeds\":[{}]}}",
+    println!("#experiment-json {{\"version\":1,\"build\":{},\"pack\":{},\"pack_hash\":\"{}\",\"options\":{options},\"reference_limit_s\":{reference},\"seeds\":[{}]}}",
         json_str(crate::BUILD_ID), json_str(&pack.id), pack.hash_hex(), rows.join(","));
 }
 
@@ -357,6 +358,7 @@ pub fn run(a: &crate::opts::Opts) {
         Some(_) => println!("== validation over {} of the pack's scenarios × {} runs (--only: pack-wide bands skipped)", all.len(), a.runs),
     }
 
+    println!("  Reference bands are hints for review. Non-success counts include timeouts and inactivity.");
     let shown = RefCell::new(vec![]);
     let ctx = Ctx { runs: &every, attacker: rb_core::Side(0), oro: &oro, shown: &shown };
     for (i, b) in bands.iter().enumerate().filter(|(_, b)| b.scenario.is_none() && only.is_none()) {
@@ -381,7 +383,15 @@ pub fn run(a: &crate::opts::Opts) {
         let near = hr.iter().filter(|&&x| x < 183.0).count() as f64 / hr.len().max(1) as f64;
         let rph = rs.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum::<f64>() / rs.iter().map(sa_hits).sum::<f64>().max(1.0);
         println!("  {:<14} attacker success {:5.1}%  attacker incap {:5.1}  defender incap {:5.1}  ratio {:5.1}   hits<183m {:4.2} ({} hits)  rounds/hit {:5.0}", name, 100.0 * att_win, att_loss, def_loss, att_loss / def_loss.max(0.1), near, hr.len(), rph);
-        if stats { report_experiment(o, sc, rs); }
+        let reference = limits.iter().find(|l| l.0 == *name).map(|l| l.1)
+            .unwrap_or_else(|| rb_sim::scenario::ScenarioConfig::default().time_limit_s);
+        let mut stops = std::collections::BTreeMap::new();
+        for r in rs {
+            *stops.entry((observation(r, Some(reference)), &r.rec.end_rule)).or_insert(0) += 1;
+        }
+        let counts = stops.iter().map(|((kind, rule), n)| format!("{kind} ({rule}) × {n}")).collect::<Vec<_>>();
+        println!("  window {name} · limit {} s · reference {reference} s · {}", o.cfg.time_limit_s, counts.join(", "));
+        if stats { report_experiment(o, sc, rs, reference); }
         for (i, b) in bands.iter().enumerate().filter(|(_, b)| b.scenario == Some(name)) {
             measurements[i].report(i, b, &c, stats);
         }

@@ -7,7 +7,7 @@
 //! happened in both. Subtracting first would turn every unmatched arrival into a NaN and drop
 //! it, so half the coarse runs missing their arrival could read as no difference.
 use super::{Command, Group};
-use crate::{opts::{scenarios, sim_opts, Opts}, runner::batch};
+use crate::{opts::{scenario, sim_opts, Opts}, runner::batch};
 use rb_sim::stats::RunSummary;
 use std::collections::BTreeMap;
 
@@ -116,7 +116,7 @@ pub fn run(a: &Opts) {
     let mut fine = a.clone(); fine.no_lod = true;
     let (ra, rb) = (batch(a), batch(&fine));
     println!("== fidelity consistency, {} paired seeds (coarse-enabled minus all-fine)", ra.len());
-    let exercise = scenarios(a)[0].kind == rb_sim::scenario::Kind::Exercise;
+    let exercise = scenario(a).kind == rb_sim::scenario::Kind::Exercise;
     let (lines, ok) = check(&ra, &rb, exercise);
     for l in lines { println!("{l}"); }
     let (ca, cb): (f64, f64) = (ra.iter().map(|r| r.cpu_s).sum(), rb.iter().map(|r| r.cpu_s).sum());

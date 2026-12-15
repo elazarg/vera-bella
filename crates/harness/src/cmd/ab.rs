@@ -1,6 +1,6 @@
 //! `rb ab`: A vs B on common random numbers (the same seeds), within one build.
 use super::{Command, Group};
-use crate::opts::{options_line, sim_opts, usage};
+use crate::opts::{experiment, options_line, scenario, sim_opts, usage};
 use crate::{build, report::report, runner::batch};
 use rb_sim::stats::RunSummary;
 
@@ -18,9 +18,11 @@ fn main(args: &[String]) {
     // before any seed runs: `select_pack` exits if B would need another pack in this process.
     crate::opts::select_pack(&b);
     let mut b = b; b.runs = a.runs; b.seed0 = a.seed0;
+    let header = |o| options_line(o, &experiment(o, &scenario(o), o.seed0));
+    let (ha, hb) = (header(&a), header(&b));
     println!("# build {}", build());
-    println!("# A options {}", options_line(&a));
-    println!("# B options {}", options_line(&b));
+    println!("# A options {}", ha);
+    println!("# B options {}", hb);
     let ra = batch(&a); let rb = batch(&b);
     report("A", &ra); report("B", &rb);
     // Paired differences on common random numbers.

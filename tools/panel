@@ -9,41 +9,17 @@ measured before and after on every battle with `panel diff`.
   tools/panel collect FILE.json.pending    wait for a submitted panel's jobs again (after an interruption)
   tools/panel audit [FILE.json] [--rev REV] [--registry-rev REV] [--strict-families] [--out NEW.json]
                                            audit families, selection and measurement at one revision, no jobs
-  tools/panel study --help                 record forecasts and score one outcome per family (docs/52)
+  tools/panel study --help                 separate preregistered forecast research (docs/52)
   tools/panel show FILE.json [--all]       print the matrix of a saved panel (--all: every band)
-  tools/panel diff A.json B.json [--all]   what moved from A to B (values, band status, rates;
-                                           a band whose range was edited is marked BAND)
-  tools/panel rescore FILE.json [--out N] [--rev REV] [--drop-gone]
-                                           a saved panel's values against the band ranges (and roles) as they stand now
-                                           (--rev: as they stood at REV; --drop-gone: leave out bands no file has now)
+  tools/panel diff A.json B.json [--all]   compare measured values, windows and references
   tools/panel heldout [SOURCE] [--runs N] [--seed0 S] [--packs P,..] [--plan [--pool-cpus C]] [--cut NAME=S,..] [--force] [--max-job-min M] [--out FILE]
-                                           the held-out score of every pack (docs/38 §14.4): every scenario that
-                                           carries a band with role = "held_out", wip ones included (RB_WIP=1), packs
-                                           not built in run from their directory at the revision (--pack); the score
-                                           by pack and by points_at. Stored as docs/panel/heldout-REV.json
-                                           (with --with, heldout-REV-with-UNIQUE.json).
-                                           --plan prints the scenarios and the CPU estimate (N runs and 2 runs) and
-                                           runs nothing; --pool-cpus C adds the wall on a pool of C cpus (jobs of 4
-                                           cpus, longest first); --cut NAME=S runs that scenario to S s only (bands
-                                           of later events read nothing: a cheaper, partial score). Each held-out score is also split by what the
-                                           model had seen of the battle (docs/38 §15.2).
-  tools/panel report [FILE.json|REV ...] [--rev REV] [--role held_out|fitted|all] [--history] [--latest]
-                                           the score per battle beside the score per band (docs/38 §16.2): a row
-                                           per scenario (its outcome band first, bands met / read, the bands with
-                                           no value named as such), a line per pack, the three tiers with each
-                                           battle counted once; stored panels rescored to the bands at --rev
-                                           (default the working tree): a band whose reading changed since the
-                                           panel's revision is "re-read", neither met nor missed. --history: one
-                                           row per stored panel (default all of docs/panel); --latest: the
-                                           latest stored value of each band, one table.
+                                           collect held-out measurements including work in progress
+                                           --plan estimates cost without running. --cut NAME=S shortens a run.
+  tools/panel report FILE.json [...]       show each saved panel with all its measurements
+  tools/battle-review --help               prepare multi-seed evidence for independent LLM reviews
 
-Roles (docs/38 §12): "bands met" is also split by each band's `role` in validation.toml:
-held-out (set blind from a source; nothing tuned against it), fitted (a parameter was chosen with
-its value in view), unstated (no role key). validate prints the role after a band's status; a
-panel saved before roles existed shows every band unstated until it is rescored.
-After the totals, `show`, `run`, `diff` (for B) and `rescore` list the held-out bands missed, grouped
-by the mechanism each miss points at: a band's `points_at = "..."` key in the pack's file, else
-docs/panel/points-at.toml (for bands in files the panel's owner does not edit); "(not said)" last.
+Reference ranges are hints. Role labels describe fitting history. Neither determines plausibility.
+Saved panels retain their own revision, ranges and seed selection. No automatic regrading.
 
 SOURCE, passed to tools/rbq: --rev REV (resolved to a commit at the start, so every job runs the
 same code while others commit; default HEAD) | --with FILE... (HEAD plus your files).
@@ -62,10 +38,7 @@ scenario whose job would take over --max-job-min (10) minutes of wall at its cpu
 if the whole panel is over --budget-cpu-min (default 60; 0: none), the costliest scenarios of
 --long-s (120) CPU-s a run or more are cut to 2 runs, costliest first, until it fits or none is left. --dry-run prints the plan and the estimate, submits nothing.
 
-Noise: validate prints pooled statistics, not per-seed values, so `diff` estimates noise only where it
-honestly can: share-of-runs bands and attacker success (binomial, sd = sqrt(p(1-p)/n) with the
-pooled p of both sides; flagged '*' when |change| > 2 sd; paired seeds make this conservative).
-Everything else is printed as numbers. Python 3 standard library only.
+Python 3 standard library only.
 """
 import glob
 import io
@@ -86,10 +59,7 @@ RBQ_HOME = os.path.expanduser(os.environ.get("RBQ_HOME", "~/.cache/rbq"))
 PACKS = ["1944", "1916", "napoleonic", "1863", "1973"]
 DEFAULT_RUN_S = 60.0
 
-BAND = re.compile(r"^  (.+?)\s+(\S+)   band\s+(\S+)–(\S+)\s+(ok|MISS)\s+(?:(held-out|fitted)\s+)?\[(.*)\]\s*$")
-# A band's `role` (validation.toml, docs/38 §12): held_out (set blind from a source, nothing tuned
-# against it), fitted (a parameter was chosen with its value in view), absent (not stated).
-ROLES = (("held_out", "held-out"), ("fitted", "fitted"), (None, "unstated"))
+BAND = re.compile(r"^  (.+?)\s+(\S+)   band\s+(\S+)–(\S+)\s+(hint|ok|MISS)\s+(?:(held-out|fitted)\s+)?\[(.*)\]\s*$")
 SUMMARY = re.compile(r"^  (\S+)\s+attacker success\s+(\S+)%\s+attacker incap\s+(\S+)\s+defender incap\s+(\S+)\s+ratio\s+(\S+)\s+hits<183m\s+(\S+) \((\d+) hits\)\s+rounds/hit\s+(\S+)\s*$")
 HEADER = re.compile(r"^== validation over (\d+) .*× (\d+) runs")
 
@@ -165,7 +135,9 @@ def parse_validate(text):
         m = BAND.match(line)
         if m:
             b = {"label": m.group(1).strip(), "value": jnum(num(m.group(2))), "lo": num(m.group(3)), "hi": num(m.group(4)),
-                 "ok": m.group(5) == "ok", "role": m.group(6).replace("-", "_") if m.group(6) else None, "source": m.group(7)}
+                 "role": m.group(6).replace("-", "_") if m.group(6) else None, "source": m.group(7)}
+            if m.group(5) != "hint":  # Preserve the recorded flag for archive audits only.
+                b["ok"] = m.group(5) == "ok"
             (cur["bands"] if cur else out["pack_wide"]).append(b)
     return out
 
@@ -463,6 +435,10 @@ def collect(pending):
         meta = {"job": j["job"], "state": rec.get("state"), "exit": rec.get("exit"), "cached": bool(rec.get("cached")),
                 "wall_s": rec.get("wall"), "cpu_s": cpu, "remote": rec.get("remote"), "note": j["note"]}
         parsed = parse_validate(out)
+        # Also accept jobs submitted with older versions of rb.
+        for group in [parsed["pack_wide"], *(v["bands"] for v in parsed["scenarios"].values())]:
+            for band in group:
+                band.pop("ok", None)
         if parsed["pack_wide"]:
             res["pack_wide"][j["pack"]] = parsed["pack_wide"]
         if not parsed["scenarios"]:
@@ -473,7 +449,6 @@ def collect(pending):
     show(res)
     if st.get("heldout"):
         res["heldout"] = st["heldout"]
-        heldout_score(res)
     out = o["out"] or pending[: -len(".pending")]
     with open(out, "w") as f:
         json.dump(res, f, indent=1)
@@ -497,165 +472,93 @@ def fmt(x, w=6, p=2):
     return f"{x:{w}.{p}f}"
 
 
+def window(row):
+    exp = row.get("experiment")
+    if not exp:
+        return "stop records unavailable"
+    limit = exp["options"]["time_limit_s"]
+    reference = exp.get("reference_limit_s", "?")
+    seeds = ", ".join(f"{r['seed']} {r['duration_s']:g}s {r.get('observation', '')} {r['end_rule']}"
+                      for r in exp["seeds"])
+    return f"limit {limit:g}s · reference {reference}s · seeds {seeds}"
+
+
+def measurements(bands):
+    for b in bands:
+        role = b.get("role") or "unstated"
+        value = fmt(b["value"], 0, 5) if b["value"] is not None else "undefined"
+        n = f" · n={b['mean_n']}" if "mean_n" in b else ""
+        print(f"    {role} · {b['label']}  {value}{n}  (reference {b['lo']:g}–{b['hi']:g})")
+
+
 def show(res, every=False):
-    src = res.get("rev") or f"HEAD {str(res.get('head'))[:12]} + {' '.join(res.get('with') or [])}"
-    print(f"\npanel {str(src)[:40]}  runs {res['runs']} seed0 {res['seed0']}  ({res.get('created')}; "
-          f"{(res.get('cpu_s') or 0) / 60:.1f} CPU-min, {(res.get('wall_s') or 0) / 60:.1f} min wall)")
-    print(f"  {'pack':<10} {'scenario':<26} {'runs':>4} {'bands':>6}  {'att.win':>7} {'att.inc':>7} {'def.inc':>7}  missed (value / band)")
-    tot_ok = tot = 0
+    print(f"Panel {res.get('rev') or res.get('with')} · reference ranges are hints for review")
     for s in res["scenarios"]:
-        bs = s["bands"]
-        ok = sum(b["ok"] for b in bs)
-        tot_ok, tot = tot_ok + ok, tot + len(bs)
-        sm = s.get("summary") or {}
-        if s.get("summary") is None:
-            miss = f"NO RESULT (job {s.get('job')} {s.get('state')}, exit {s.get('exit')})"
-        else:
-            miss = "; ".join(f"{short(b['label'], s['scenario'])} {fmt(b['value'], 0)} [{b['lo']:g}-{b['hi']:g}]" for b in bs if not b["ok"])
-        note = f" ({s['runs']} runs)" if s["runs"] != res["runs"] else ""
-        print(f"  {s['pack']:<10} {s['scenario']:<26} {s['runs']:>4} {ok:>2}/{len(bs):<3}  {fmt(sm.get('attacker_success'), 7)} {fmt(sm.get('attacker_incap'), 7, 1)} {fmt(sm.get('defender_incap'), 7, 1)}  {miss}{note}")
+        print(f"  {s['pack']}/{s['scenario']} · {s['runs']} runs · {s.get('state', '?')} · {window(s)}")
         if every:
-            for b in bs:
-                print(f"      {'ok  ' if b['ok'] else 'MISS'} {b['label'][:70]:<70} {fmt(b['value'], 8)}  [{b['lo']:g}, {b['hi']:g}]")
-    for x in res.get("skipped") or []:
-        print(f"  {x['pack']:<10} {x['scenario']:<26} {x['note']}")
-    for p, bs in (res.get("pack_wide") or {}).items():
-        ok = sum(b["ok"] for b in bs)
-        tot_ok, tot = tot_ok + ok, tot + len(bs)
-        print(f"  {p:<10} {'(pack-wide bands)':<26} {'':>4} {ok:>2}/{len(bs):<3}  " + "; ".join(f"{b['label'][:40]} {fmt(b['value'], 0)} [{b['lo']:g}-{b['hi']:g}]" for b in bs if not b["ok"]))
-    print(f"  bands met: {tot_ok} of {tot}   ({split(all_bands(res))})")
-    held_out_missed([(s["scenario"], s["bands"]) for s in res["scenarios"]] + [(None, bs) for bs in (res.get("pack_wide") or {}).values()])
+            measurements(s["bands"])
+    for pack, bands in (res.get("pack_wide") or {}).items():
+        print(f"  {pack} · {len(bands)} pack-wide measurements")
+        if every:
+            measurements(bands)
+    for s in res.get("skipped", []):
+        print(f"  skipped {s['pack']}/{s['scenario']} · {s['note']}")
 
 
-def all_bands(res):
-    return [b for s in res["scenarios"] for b in s["bands"]] + [b for bs in (res.get("pack_wide") or {}).values() for b in bs]
-
-
-def split(bands):
-    """'held-out a of b, fitted c of d, unstated e of f' (a band without a role is unstated)."""
-    out = []
-    for key, name in ROLES:
-        bs = [b for b in bands if b.get("role") == key]
-        out.append(f"{name} {sum(b['ok'] for b in bs)} of {len(bs)}")
-    return ", ".join(out)
-
-
-def points_at_map():
-    """(scenario, label) -> the mechanism a band's miss points at: the band's own `points_at` key
-    in a pack's validation files, else docs/panel/points-at.toml ([[band]] scenario, label,
-    points_at: for bands in files the panel's owner does not edit). docs/38 §13."""
-    import tomllib
-    out = {}
-    side = os.path.join(REPO, "docs/panel/points-at.toml")
-    if os.path.exists(side):
-        for b in tomllib.load(open(side, "rb")).get("band", []):
-            out[(b.get("scenario"), b["label"])] = b["points_at"]
-    for f in sorted(glob.glob(os.path.join(REPO, "data/eras/*/*.toml"))):
-        for b in tomllib.load(open(f, "rb")).get("band", []):
-            if isinstance(b, dict) and "points_at" in b and "label" in b:
-                out[(b.get("scenario"), b["label"])] = b["points_at"]
-    return out
-
-
-def held_out_missed(groups):
-    """After the totals: the held-out bands missed, grouped by the mechanism each points at
-    (`points_at`), so a reader sees what the misses ask for. `groups`: [(scenario, bands)]."""
-    pa = points_at_map()
-    held = [(name, b) for name, bs in groups for b in bs if b.get("role") == "held_out"]
-    miss = [(name, b) for name, b in held if not b["ok"]]
-    if not held:
-        return
-    print(f"  held-out bands missed: {len(miss)} of {len(held)}, by the mechanism the miss points at (points_at):")
-    by = {}
-    for name, b in miss:
-        by.setdefault(pa.get((name, b["label"]), "(not said)"), []).append((name, b))
-    for mech in sorted(by, key=lambda m: (m == "(not said)", -len(by[m]), m)):
-        print(f"    {mech} ({len(by[mech])})")
-        for name, b in by[mech]:
-            print(f"        {str(name or '(pack-wide)'):<26} {short(b['label'], name or '')[:52]:<52} {fmt(b['value'], 8)}  [{b['lo']:g}, {b['hi']:g}]")
-
-
-def short(label, scenario):
-    for pre in (scenario + ": ",):
-        if label.lower().startswith(pre.lower()):
-            label = label[len(pre):]
-    return label if len(label) <= 44 else label[:43] + "…"
-
-
-def binomial(label):
-    l = label.lower()
-    return "share of runs" in l or "(share of runs)" in l
+def read_panel(path):
+    with open(path) as f:
+        return json.load(f)
 
 
 def cmd_show(argv):
     if not argv:
         die("panel show FILE.json [--all]")
-    show(json.load(open(argv[0])), "--all" in argv)
+    show(read_panel(argv[0]), "--all" in argv)
+
+
+def cmd_report(argv):
+    if not argv or any(arg.startswith("-") for arg in argv):
+        die("panel report FILE.json [...] shows recorded measurements. Use battle-review for judgments.")
+    for path in argv:
+        show(read_panel(path), every=True)
 
 
 def cmd_diff(argv):
-    files = [a for a in argv if not a.startswith("--")]
+    files = [a for a in argv if a != "--all"]
     if len(files) != 2:
         die("panel diff A.json B.json [--all]")
     every = "--all" in argv
-    A, B = (json.load(open(f)) for f in files)
-    ka = {(s["pack"], s["scenario"]): s for s in A["scenarios"]}
-    kb = {(s["pack"], s["scenario"]): s for s in B["scenarios"]}
-    print(f"panel diff  A {A.get('rev') or A.get('with')}  ->  B {B.get('rev') or B.get('with')}")
-    if (A["runs"], A["seed0"]) != (B["runs"], B["seed0"]):
-        print(f"  note: runs/seed0 differ (A {A['runs']}/{A['seed0']}, B {B['runs']}/{B['seed0']}): not paired seeds")
-    print("  '*': change over 2 binomial sd (share-of-runs values only); others: numbers, no noise estimate")
-    flips = moved = band_flips = 0
-    for k in list(ka) + [k for k in kb if k not in ka]:
-        a, b = ka.get(k), kb.get(k)
-        if not a or not b:
-            print(f"  {k[0]:<10} {k[1]:<26} only in {'B' if b else 'A'}")
+    a, b = map(read_panel, files)
+    print(f"Panel {a.get('rev') or a.get('with')} → {b.get('rev') or b.get('with')}")
+    if (a["runs"], a["seed0"]) != (b["runs"], b["seed0"]):
+        print("  Different run counts or seed ranges")
+
+    def index(panel):
+        rows = {f"{s['pack']}/{s['scenario']}": s for s in panel["scenarios"]}
+        for pack, bands in (panel.get("pack_wide") or {}).items():
+            rows[f"{pack}/*"] = dict(bands=bands)
+        return rows
+
+    def values(row):
+        result = {name: fmt(value, 0, 4) for name, value in (row.get("summary") or {}).items()}
+        for band in row["bands"]:
+            result[band["label"]] = f"{band['value']} (reference {band['lo']:g}–{band['hi']:g})"
+        return result
+
+    left, right = index(a), index(b)
+    for case in sorted(left.keys() | right.keys()):
+        if case not in left or case not in right:
+            print(f"  {case} only in {'B' if case in right else 'A'}")
             continue
-        lines = []
-        n = min(a["runs"], b["runs"])
-        sa, sb = a.get("summary") or {}, b.get("summary") or {}
-        for key, lab in (("attacker_success", "attacker success"), ("attacker_incap", "attacker incap"), ("defender_incap", "defender incap")):
-            va, vb = sa.get(key), sb.get(key)
-            if va != vb:
-                flag = noise_flag(va, vb, n) if key == "attacker_success" else " "
-                lines.append(f"    {flag} {lab:<60} {fmt(va, 8)} -> {fmt(vb, 8)}")
-        bb = {x["label"]: x for x in b["bands"]}
-        for x in a["bands"]:
-            y = bb.get(x["label"])
-            if not y:
-                lines.append(f"      {x['label'][:60]:<60} only in A")
-                continue
-            if x["value"] == y["value"] and x["ok"] == y["ok"] and (x["lo"], x["hi"]) == (y["lo"], y["hi"]) and not every:
-                continue
-            st = "" if x["ok"] == y["ok"] else (" MISS -> ok" if y["ok"] else " ok -> MISS")
-            # A band whose range was edited between the two files: say so, and count a status
-            # change the old range would not have given as the band's, not the model's.
-            band = ""
-            if (x["lo"], x["hi"]) != (y["lo"], y["hi"]):
-                band = f"   BAND [{x['lo']:g}, {x['hi']:g}] -> [{y['lo']:g}, {y['hi']:g}]"
-                if st and y["value"] is not None and (x["lo"] <= y["value"] <= x["hi"]) == x["ok"]:
-                    band += " (the status change is the band's)"
-                    band_flips += 1
-            flips += bool(st)
-            moved += x["value"] != y["value"]
-            flag = noise_flag(x["value"], y["value"], n) if binomial(x["label"]) else " "
-            lines.append(f"    {flag} {short(x['label'], k[1])[:60]:<60} {fmt(x['value'], 8)} -> {fmt(y['value'], 8)}  [{y['lo']:g}, {y['hi']:g}]{st}{band}")
-        for y in b["bands"]:
-            if y["label"] not in {x["label"] for x in a["bands"]}:
-                lines.append(f"      {y['label'][:60]:<60} only in B")
-        ok_a, ok_b = sum(x["ok"] for x in a["bands"]), sum(x["ok"] for x in b["bands"])
-        if lines or every:
-            runs = "" if a["runs"] == b["runs"] else f"   RUNS {a['runs']} -> {b['runs']}: different seeds, not a like-for-like change"
-            print(f"  {k[0]:<10} {k[1]:<26} bands {ok_a}/{len(a['bands'])} -> {ok_b}/{len(b['bands'])}{runs}")
-            print("\n".join(lines))
-    print(f"  {moved} band values moved, {flips} band status changes" + (f", {band_flips} of them from an edited band range" if band_flips else ""))
-    ba, bb_ = all_bands(A), all_bands(B)
-    print(f"  bands met: A {sum(b['ok'] for b in ba)} of {len(ba)} -> B {sum(b['ok'] for b in bb_)} of {len(bb_)}")
-    for key, name in ROLES:
-        xa, xb = [b for b in ba if b.get("role") == key], [b for b in bb_ if b.get("role") == key]
-        print(f"    {name:<9} A {sum(b['ok'] for b in xa)} of {len(xa)} -> B {sum(b['ok'] for b in xb)} of {len(xb)}")
-    print("  B:")
-    held_out_missed([(s["scenario"], s["bands"]) for s in B["scenarios"]] + [(None, bs) for bs in (B.get("pack_wide") or {}).values()])
+        x, y = left[case], right[case]
+        before, after = values(x), values(y)
+        if "runs" in x:
+            for row, dest in ((x, before), (y, after)):
+                dest["sample"] = f"{row['runs']} runs · {row.get('state')} · {window(row)}"
+        for key in sorted(before.keys() | after.keys()):
+            old, new = before.get(key, "absent"), after.get(key, "absent")
+            if every or old != new:
+                print(f"  {case} · {key}  {old} → {new}")
 
 
 def band_files(rev=None):
@@ -705,101 +608,6 @@ def band_files(rev=None):
 def bands_of(files):
     """[(pack id, band dict)] of parsed pack files (bands with a label and a range)."""
     return [(path.split("/")[2], b) for path, d in files for b in (d.get("band") or []) if isinstance(b, dict) and "label" in b and "lo" in b]
-
-
-def cmd_rescore(argv):
-    """Stored values against the ranges in the packs' validation.toml as they stand now (or at --rev)."""
-    files = [a for a in argv if not a.startswith("--")]
-    out = argv[argv.index("--out") + 1] if "--out" in argv else None
-    rev = argv[argv.index("--rev") + 1] if "--rev" in argv else None
-    drop = "--drop-gone" in argv
-    for x in (out, rev):
-        if x in files:
-            files.remove(x)
-    if len(files) != 1:
-        die("panel rescore FILE.json [--out NEW.json] [--rev REV] [--drop-gone]")
-    P = json.load(open(files[0]))
-    now, roles = {}, {}
-    for _, b in bands_of(band_files(rev)):
-        now[(b.get("scenario"), b["label"])] = (float(b["lo"]), float(b["hi"]))
-        roles[(b.get("scenario"), b["label"])] = b.get("role")
-    changed = gone = 0
-    groups = [(s["scenario"], s["bands"]) for s in P["scenarios"]] + [(None, bs) for bs in (P.get("pack_wide") or {}).values()]
-    for name, bs in groups:
-        keep = []
-        for b in bs:
-            r = now.get((name, b["label"]))  # labels repeat across scenarios
-            if r is not None:
-                b["role"] = roles.get((name, b["label"]))
-            nm = name or "(pack-wide)"
-            if r is None:
-                print(f"  {nm:<26} {b['label'][:60]:<60} no band of this label now: {'left out' if drop else 'kept'}")
-                gone += 1
-                if not drop:
-                    keep.append(b)
-                continue
-            keep.append(b)
-            name_ = nm
-            if r == (b["lo"], b["hi"]):
-                continue
-            ok = b["value"] is not None and r[0] <= b["value"] <= r[1]
-            st = "" if ok == b["ok"] else (" MISS -> ok" if ok else " ok -> MISS")
-            print(f"  {name_:<26} {short(b['label'], name_)[:56]:<56} {fmt(b['value'], 8)}  [{b['lo']:g}, {b['hi']:g}] -> [{r[0]:g}, {r[1]:g}]{st}")
-            b["lo"], b["hi"], b["ok"] = r[0], r[1], ok
-            changed += 1
-        bs[:] = keep
-    tot = sum(len(bs) for _, bs in groups)
-    okn = sum(b["ok"] for _, bs in groups for b in bs)
-    at = f"at {rev}" if rev else "now"
-    print(f"  {changed} band ranges differ, {gone} bands gone{' (left out)' if drop else ''}; under the ranges {at}: {okn} of {tot} bands met   ({split([b for _, bs in groups for b in bs])}; roles as the files state them {at})")
-    print(f"  held-out by what the model had seen of the battle at {rev or 'the working tree'} (docs/38 §15.2): {tier_split(groups, battle_tiers(rev))}")
-    held_out_missed(groups)
-    if out:
-        P["rescored"] = f"values of this file against the band ranges of {('commit ' + rev) if rev else 'the working tree at rescoring'}" + (", bands gone left out" if drop else "")
-        json.dump(P, open(out, "w"), indent=1)
-        print(f"  written {out}")
-    return 0
-
-
-# ---------------------------------------------------------------- heldout: the held-out score of every pack
-TIERS = (("unseen", "no fitted band on the battle"), ("seen", "a fitted band on the battle"), ("drill", "drill"))
-
-
-def battle_tiers(rev=None):
-    """scenario -> tier of its held-out bands (docs/38 §15.2): "drill" (a drill, or a family of
-    selection "drill" in docs/panel/families.toml); "seen" (its battle, the family of
-    docs/panel/families.toml or else the scenario alone, carries a `fitted` band on any member at
-    `rev`: the battle was in view when something was fitted); else "unseen" (no band of the battle
-    is fitted; general rules may still have been built with its runs in view, docs/38 §15.1)."""
-    import tomllib
-    fam_file = os.path.join(REPO, "docs/panel/families.toml")
-    of = {}
-    if os.path.exists(fam_file):
-        for k, v in (tomllib.load(open(fam_file, "rb")).get("family") or {}).items():
-            for m in v.get("members") or []:
-                of[m.split("/", 1)[-1]] = (k, v.get("selection"))
-    bands = bands_of(band_files(rev))
-    fam = lambda sc: of.get(sc, (sc, None))[0]
-    fitted = {fam(b.get("scenario")) for _, b in bands if b.get("role") == "fitted"}
-    out = {}
-    for _, b in bands:
-        sc = b.get("scenario")
-        if sc is None:
-            continue
-        sel = of.get(sc, (sc, None))[1]
-        out[sc] = "drill" if sel == "drill" or sc.startswith("drill-") else ("seen" if fam(sc) in fitted else "unseen")
-    return out
-
-
-def tier_split(groups, tiers):
-    """'no fitted band on the battle a of b, a fitted band on the battle c of d, drill e of f' over the
-    held-out bands of [(scenario, bands)]."""
-    out = []
-    for key, name in TIERS:
-        bs = [b for sc, bands in groups for b in bands if b.get("role") == "held_out" and tiers.get(sc, "unseen") == key]
-        out.append(f"{name} {sum(b['ok'] for b in bs)} of {len(bs)}")
-    return ", ".join(out)
-
 
 
 def heldout_scenarios(o):
@@ -864,7 +672,7 @@ def heldout_plan(o):
                 c, frm = c * min(1.0, cut / limits[name]), frm + f"; cut to {cut:.0f} of {limits[name]:.0f} s"
             j = {"pack": p, "scenario": name, "held_out": n, "builtin": p in builtin, "per_run": c if c is not None else DEFAULT_RUN_S,
                  "est_from": frm if c is not None else f"unknown, {DEFAULT_RUN_S:.0f} s assumed", "runs": o["runs"], "note": "", "cut": cut}
-            # (no fewer runs for a long scenario, as `run` gives it: a score is over the same seeds;
+            # (no fewer runs for a long scenario, as `run` gives it: use the same seeds;
             # a job whose wall would pass the cap is left out unless --force)
             if math.ceil(j["runs"] / min(j["runs"], 4)) * j["per_run"] > limit_s and not o["force"]:
                 j["note"] = f"SKIPPED: ~{math.ceil(j['runs'] / min(j['runs'], 4)) * j['per_run'] / 60:.0f} min wall, over the {o['max_job_min']:.0f}-min job cap (--force runs it)"
@@ -969,306 +777,8 @@ def cmd_heldout(argv):
     return collect(pending)
 
 
-# ---------------------------------------------------------------- report: the score per battle beside the score per band
-
-# Keys of a band that say what it is and how it is judged, not what it reads: a band whose other
-# keys differ between two revisions is read differently (a corrected metric, a key added).
-NOT_READING = {"label", "lo", "hi", "source", "grade", "quote", "why", "role", "points_at", "comment", "note", "pack"}
-# A band reads the run's outcome (its battle's main event, from the metric alone, no judgement):
-# shown first in a scenario's row; nothing is weighted by it.
+# For the inventory and sampling intervals, independent of historical judgment.
 OUTCOME_METRICS = ("attacker_wins", "attacker_fails", "defender_holds", "outcome_share", "attacker_success")
-
-
-def reading(b):
-    return json.dumps({k: v for k, v in b.items() if k not in NOT_READING}, sort_keys=True, default=str)
-
-
-def families():
-    """scenario -> its battle (docs/panel/families.toml; else the scenario itself)."""
-    import tomllib
-    f = os.path.join(REPO, "docs/panel/families.toml")
-    of = {}
-    if os.path.exists(f):
-        for k, v in (tomllib.load(open(f, "rb")).get("family") or {}).items():
-            for m in v.get("members") or []:
-                of[m.split("/", 1)[-1]] = k
-    return of
-
-
-_FILES = {}
-
-
-def bands_at(rev):
-    """{(scenario, label): band dict} at `rev` (None: the working tree), cached."""
-    if rev not in _FILES:
-        _FILES[rev] = {(b.get("scenario"), b["label"]): b for _, b in bands_of(band_files(rev))}
-    return _FILES[rev]
-
-
-def _commit(x):
-    """The full hash of a revision named in a panel ("9d36863", "9d36863 9d3686339208 (build ...)"), or None."""
-    tok = str(x or "").split()[:1]
-    if not tok or not re.fullmatch(r"[0-9a-f]{7,40}", tok[0]):
-        return None
-    r = subprocess.run(["git", "-C", REPO, "rev-parse", "--verify", "-q", tok[0] + "^{commit}"], capture_output=True, text=True)
-    return r.stdout.strip() or None
-
-
-def load_panel(path):
-    """A stored panel as {"rev", "created", "scenarios": [...]}, or None. Besides the files `heldout`
-    writes, reads the job files the agents store by hand ({"what", "rev", "jobs": {key: {"args",
-    "source", "bands": [{label, value, band, status, role}]}}}, e.g. G5's g5-*.json): one row per job
-    with bands, named by its key; each row's revision is its job's source when that is a commit
-    (else the file's), so a re-read band is found per job."""
-    try:
-        P = json.load(open(path))
-    except (OSError, ValueError):
-        return None
-    if "scenarios" in P:
-        return P
-    if not isinstance(P.get("jobs"), dict):
-        return None
-    frev = _commit(P.get("rev"))
-    r = subprocess.run(["git", "-C", REPO, "log", "-1", "--format=%cI", "--", os.path.relpath(path, REPO)], capture_output=True, text=True)
-    out = {"rev": frev, "head": str(P.get("rev"))[:12], "with": [os.path.basename(path)], "runs": "per job",
-           "created": r.stdout.strip()[:16].replace("T", " ") or None, "scenarios": []}
-    for key, j in P["jobs"].items():
-        if not j.get("bands"):
-            continue
-        a = j.get("args") or []
-        sc = next((a[i + 1] for i, x in enumerate(a[:-1]) if x in ("--only", "--scenario")), None)
-        pk = next((os.path.basename(a[i + 1].rstrip("/")) for i, x in enumerate(a[:-1]) if x == "--pack"), "?")
-        runs = next((a[i + 1] for i, x in enumerate(a[:-1]) if x == "--runs"), None)
-        if not sc:
-            continue
-        if pk == "?":  # (the built-in pack: named by the pack whose bands the scenario has)
-            pk = next((pid for pid, bd in bands_of(band_files(None)) if bd.get("scenario") == sc), "?")
-        bands = [{"label": b["label"], "value": b.get("value")} for b in j["bands"]]
-        out["scenarios"].append({"pack": pk, "scenario": sc, "variant": key, "runs": runs, "rev": _commit(j.get("source")) or frev,
-                                 "summary": {}, "bands": bands})
-    return out
-
-
-def rescored(P, rev):
-    """The panel's scenario bands against the bands at `rev`: each band gets its role, range and
-    status there, and `state`: "met" / "missed" (a value, judged by the range at rev), "none" (no
-    value: the metric gave none, NaN), "reread" (the band's reading changed between the panel's
-    revision and rev: its stored value is of another measurement, so it is neither met nor
-    missed in this currency), "gone" (no band of that label at rev: left out)."""
-    now = bands_at(rev)
-    rows = []
-    for s in P["scenarios"]:
-        srev = s.get("rev", P.get("rev"))
-        then = bands_at(srev) if srev else None
-        out = []
-        for b in s["bands"]:
-            key = (s["scenario"], b["label"])
-            nb = now.get(key)
-            if nb is None:
-                continue
-            ob = then.get(key) if then is not None else None
-            lo, hi = float(nb["lo"]), float(nb["hi"])
-            v = b.get("value")
-            if ob is not None and reading(ob) != reading(nb):
-                st = "reread"
-            elif v is None:
-                st = "none"
-            else:
-                st = "met" if lo <= v <= hi else "missed"
-            out.append({"label": b["label"], "value": v, "lo": lo, "hi": hi, "role": nb.get("role"), "state": st,
-                        "outcome": nb.get("metric") in OUTCOME_METRICS})
-        rows.append({"pack": s["pack"], "scenario": s["scenario"], "variant": s.get("variant"), "runs": s.get("runs"), "no_result": s.get("summary") is None, "bands": out})
-    return rows
-
-
-def tally(bands):
-    """'met/read' and the bands with no value, over `bands`."""
-    met = sum(b["state"] == "met" for b in bands)
-    read = sum(b["state"] in ("met", "missed") for b in bands)
-    return met, read, sum(b["state"] == "none" for b in bands), sum(b["state"] == "reread" for b in bands)
-
-
-def fmt_tally(t, nv=True):
-    met, read, none, rr = t
-    s = f"{met}/{read}"
-    if nv and none:
-        s += f" +{none} no value"
-    if nv and rr:
-        s += f" +{rr} re-read"
-    return s
-
-
-def miss_width(b):
-    """How far a missed band's value is outside its range, in band widths (None if met or no value)."""
-    if b["state"] != "missed":
-        return None
-    w = max(b["hi"] - b["lo"], 1e-9)
-    return (b["lo"] - b["value"]) / w if b["value"] < b["lo"] else (b["value"] - b["hi"]) / w
-
-
-def report_one(P, rev, role, tiers, fam, rows=None):
-    rows = rows if rows is not None else rescored(P, rev)
-    src = P.get("rev") or f"HEAD {str(P.get('head'))[:12]} + {' '.join(P.get('with') or [])}"
-    print(f"\nscore per battle: {str(src)[:12]}  runs {P.get('runs')}  ({P.get('created')}); bands of {rev[:12] if rev else 'the working tree'}, role {role}")
-    print("  cells: bands met / bands read (with a value); 'no value': the metric gave none (never met or missed);")
-    print("  're-read': the band's reading changed since this panel's revision (its stored value is another measurement)")
-    print(f"  {'pack':<14} {'scenario':<28} {'tier':<7} {'runs':>4}  {'outcome band(s)':<26} {'met/read':<22} {'share':>5}")
-    sel = lambda bs: [b for b in bs if (b["role"] == role if role != "all" else True)]
-    by_pack, by_tier, battles = {}, {}, {}
-    for r in rows:
-        bs = sel(r["bands"])
-        if not bs:
-            continue
-        t = tally(bs)
-        tier = tiers.get(r["scenario"], "unseen")
-        outs = [b for b in bs if b["outcome"]]
-        oc = ", ".join(("met" if b["state"] == "met" else "MISS" if b["state"] == "missed" else b["state"]) + (f" {b['value']:.2f}" if b["value"] is not None else "") for b in outs) or "-"
-        far = [b for b in outs if (miss_width(b) or 0) > 1.0]
-        share = f"{t[0] / t[1]:.2f}" if t[1] else "  -"
-        flag = "  outcome missed by more than its width" if far else ""
-        if r["no_result"]:
-            flag += "  NO RESULT (the job failed)"
-        name = r["scenario"] + (f" [{r['variant']}]" if r.get("variant") else "")
-        print(f"  {r['pack']:<14} {name[:28]:<28} {tier:<7} {r['runs'] or '':>4}  {oc[:26]:<26} {fmt_tally(t):<22} {share:>5}{flag}")
-        by_pack.setdefault(r["pack"], []).extend(bs)
-        by_tier.setdefault(tier, []).extend(bs)
-        battles.setdefault((tier, fam.get(r["scenario"], r["scenario"])), []).extend(bs)
-    for p, bs in by_pack.items():
-        bt = [k for k in battles if any(fam.get(r["scenario"], r["scenario"]) == k[1] for r in rows if r["pack"] == p)]
-        print(f"  {p:<14} {'(pack)':<28} {'':<7} {'':>4}  {'':<26} {fmt_tally(tally(bs)):<22} {(lambda t: f'{t[0] / t[1]:.2f}' if t[1] else '  -')(tally(bs)):>5}  {len(bt)} battle(s)")
-    allb = [b for bs in by_pack.values() for b in bs]
-    print(f"  all: bands {fmt_tally(tally(allb))}")
-    names = dict(TIERS)
-    for key, name in TIERS:
-        bs = by_tier.get(key) or []
-        bat = {k: v for k, v in battles.items() if k[0] == key}
-        shares = [tally(v)[0] / tally(v)[1] for v in bat.values() if tally(v)[1]]
-        each = f"; each battle once (mean of its share met): {statistics.mean(shares):.2f} over {len(shares)} battle(s) with a value" if shares else ""
-        print(f"    {names[key]:<30} bands {fmt_tally(tally(bs))}{each}")
-    return rows
-
-
-def report_history(paths, rev, role, tiers, fam):
-    print(f"\nstored panels in one currency: bands of {rev[:12] if rev else 'the working tree'}, role {role}; cells met/read (+ no value, + re-read)")
-    print(f"  {'panel':<38} {'created':<17} " + " ".join(f"{n[:26]:<28}" for _, n in TIERS) + " each battle once, all tiers (battles)")
-    for p in paths:
-        P = load_panel(p)
-        if P is None:
-            continue
-        rows = rescored(P, rev)
-        sel = [(r, [b for b in r["bands"] if (b["role"] == role if role != "all" else True)]) for r in rows]
-        cells, shares = [], []
-        for key, _ in TIERS:
-            bs = [b for r, bs in sel if tiers.get(r["scenario"], "unseen") == key for b in bs]
-            cells.append(fmt_tally(tally(bs)) if bs else "-")
-        bat = {}
-        for r, bs in sel:
-            bat.setdefault(fam.get(r["scenario"], r["scenario"]), []).extend(bs)
-        shares = [tally(v)[0] / tally(v)[1] for v in bat.values() if tally(v)[1]]
-        each = f"{statistics.mean(shares):.2f} ({len(shares)})" if shares else "-"
-        print(f"  {os.path.basename(p)[:38]:<38} {str(P.get('created'))[:16]:<17} " + " ".join(f"{c:<28}" for c in cells) + f" {each}")
-
-
-def latest(paths, rev):
-    """One panel of the latest stored value of each band (by the panel's `created`), each band
-    with the revision it came from: the score as it stands before a new run."""
-    out = {"rev": None, "with": None, "runs": "mixed", "created": "latest of " + str(len(paths)) + " panels", "scenarios": []}
-    best = {}
-    for p in paths:
-        P = load_panel(p)
-        if P is None:
-            continue
-        for r in rescored(P, rev):
-            if r.get("variant"):
-                continue  # (a job file's rows: pack copies with switches set by hand, not the packs' model)
-            for b in r["bands"]:
-                k = (r["pack"], r["scenario"], b["label"])
-                if k not in best or str(P.get("created")) >= best[k][0]:
-                    best[k] = (str(P.get("created")), b)
-    scen = {}
-    for (pack, sc, _), (_, b) in best.items():
-        scen.setdefault((pack, sc), []).append(b)
-    return scen
-
-
-def cmd_report(argv):
-    """tools/panel report [FILE.json|REV ...] [--rev REV] [--role held_out|fitted|all] [--history] [--latest]"""
-    rev = argv[argv.index("--rev") + 1] if "--rev" in argv else None
-    role = argv[argv.index("--role") + 1] if "--role" in argv else "held_out"
-    args = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] not in ("--rev", "--role"))]
-    if rev:
-        r = subprocess.run(["git", "-C", REPO, "rev-parse", rev], capture_output=True, text=True)
-        if r.returncode:
-            die(f"no commit {rev}")
-        rev = r.stdout.strip()
-    paths = []
-    for a in args:
-        if os.path.exists(a):
-            paths.append(a)
-            continue
-        hits = sorted(glob.glob(os.path.join(REPO, "docs/panel", f"*{a[:7]}*.json")))
-        if not hits:
-            die(f"no stored panel for {a} (a file, or a revision with a docs/panel/*REV*.json)")
-        paths += hits
-    if not paths or "--history" in argv and not args:
-        paths = paths or sorted((p for p in glob.glob(os.path.join(REPO, "docs/panel", "*.json")) if load_panel(p)),
-                                key=lambda p: str(load_panel(p).get("created")))
-    tiers, fam = battle_tiers(rev), families()
-    if "--history" in argv:
-        report_history(paths, rev, role, tiers, fam)
-        return 0
-    if "--latest" in argv:
-        scen = latest(paths, rev)
-        # (a panel-shaped view: each band already rescored; printed through the same table)
-        P = {"rev": None, "head": "latest", "with": [f"{len(paths)} panels"], "runs": "", "created": "latest value of each band"}
-        rows = [{"pack": pack, "scenario": sc, "runs": None, "no_result": False, "bands": bs} for (pack, sc), bs in sorted(scen.items())]
-        report_one(P, rev, role, tiers, fam, rows)
-        seen = {(r["scenario"], b["label"]) for r in rows for b in r["bands"]}
-        never = {}
-        for path, d in band_files(rev):
-            for b in d.get("band") or []:
-                if isinstance(b, dict) and "label" in b and "lo" in b and b.get("scenario") and (b.get("role") == role or role == "all") \
-                        and (b["scenario"], b["label"]) not in seen:
-                    never.setdefault((path.split("/")[2], b["scenario"]), []).append(b["label"])
-        if never:
-            print(f"  {sum(len(v) for v in never.values())} {role} bands of the files have no stored value in any of these panels:")
-            for (pack, sc), ls in sorted(never.items()):
-                print(f"    {pack:<14} {sc:<30} {len(ls)}")
-        return 0
-    for p in paths:
-        P = load_panel(p)
-        if P is None:
-            die(f"{p}: not a stored panel")
-        report_one(P, rev, role, tiers, fam)
-    return 0
-
-
-def heldout_score(res):
-    """The held-out score by pack, then the held-out misses by points_at (the same runs' fitted
-    and unstated bands beside it)."""
-    print("\nBand checks by pack (role labels only, related cases and drills included).")
-    print("Use tools/panel audit FILE.json for family overlap and coverage.")
-    packs = res.get("heldout", {}).get("packs") or sorted({s["pack"] for s in res["scenarios"]})
-    th = tm = 0
-    for p in packs:
-        bs = [b for s in res["scenarios"] if s["pack"] == p for b in s["bands"]]
-        h = [b for b in bs if b.get("role") == "held_out"]
-        sk = [x for x in res.get("skipped") or [] if x["pack"] == p]
-        th, tm = th + len(h), tm + sum(b["ok"] for b in h)
-        print(f"  {p:<10} held-out {sum(b['ok'] for b in h):>2} of {len(h):<3}  ({split(bs)})" + (f"   {len(sk)} scenario(s) skipped" if sk else ""))
-    print(f"  all        held-out {tm} of {th}")
-    tiers = battle_tiers(res.get("rev") or "HEAD")
-    print(f"  held-out by what the model had seen of the battle (docs/38 §15.2): {tier_split([(s['scenario'], s['bands']) for s in res['scenarios']], tiers)}")
-    for p in packs:
-        print(f"    {p:<12} {tier_split([(s['scenario'], s['bands']) for s in res['scenarios'] if s['pack'] == p], tiers)}")
-
-
-def noise_flag(va, vb, n):
-    if va is None or vb is None or n < 1:
-        return " "
-    p = (va + vb) / 2
-    sd = math.sqrt(max(p * (1 - p), 0.25 / n) / n) * math.sqrt(2)
-    return "*" if abs(vb - va) > 2 * sd else " "
 
 
 def main():
@@ -1286,7 +796,7 @@ def main():
     if argv and argv[0] == "diff":
         return cmd_diff(argv[1:])
     if argv and argv[0] == "rescore":
-        return cmd_rescore(argv[1:])
+        die("Automatic rescoring retired. Use panel report FILE.json and tools/battle-review.")
     if argv and argv[0] == "heldout":
         return cmd_heldout(argv[1:])
     if argv and argv[0] == "report":

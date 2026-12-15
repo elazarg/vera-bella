@@ -1,6 +1,6 @@
 //! The replay JSON for the viewers (render/SCHEMA.md): `rb replay`, `rb gallery`.
 use super::{era_meta::era_meta, options_json};
-use crate::opts::{experiment, scenarios, Opts};
+use crate::opts::{experiment, scenario, Opts};
 use crate::BUILD_ID;
 use rb_core::events::Event;
 use rb_sim::stats::Outcome;
@@ -196,7 +196,7 @@ pub fn replay(o: &Opts) -> String { replay_run(o).0 }
 
 /// `replay`, also returning the finished simulation and its outcome (for `rb gallery`).
 pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
-    let sc = &scenarios(o)[0];
+    let sc = &scenario(o);
     // (a drill is watched man by man: `Experiment::resolve` turns its Element tier off)
     let e = experiment(o, sc, o.cfg.seed);
     let mut sim = e.sim(&(sc.terrain)(), true);

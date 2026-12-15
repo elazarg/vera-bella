@@ -4,7 +4,7 @@
 //! received, with what it carried (docs/30: the information side of the model, results that say
 //! how a fact got there, docs/18 §7).
 use super::{Command, Group};
-use crate::opts::{experiment, own_flag, scenarios, sim_opts_with};
+use crate::opts::{experiment, own_flag, scenario, sim_opts_with};
 use rb_core::events::Event;
 
 pub const CMD: Command = Command { name: "belief-track", group: Group::Sim, run: main, help:
@@ -21,7 +21,7 @@ fn deg(h: Option<f64>) -> String { h.map_or("-".into(), |h| format!("{:.0}", (90
 fn main(args: &[String]) {
     let (a, _) = sim_opts_with(args, OWN);
     let every: f64 = own_flag(&a, "--every").map_or(120.0, |s| s.parse().unwrap_or_else(|_| crate::opts::usage()));
-    let sc = &scenarios(&a)[0];
+    let sc = &scenario(&a);
     let e = experiment(&a, sc, a.cfg.seed);
     let mut sim = e.sim(&(sc.terrain)(), true);
     println!("# belief-track {} seed {} every {every} s (bearings: compass degrees the body goes toward; times m:ss)", sc.name, a.cfg.seed);
