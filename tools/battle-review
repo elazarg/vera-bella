@@ -2,7 +2,7 @@
 """Prepare held-out behavior records for LLMs. Never infer a verdict from a run."""
 import argparse
 from bisect import bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 import gzip
 import json
 import math
@@ -23,7 +23,10 @@ anomalies, and what remains unobserved. Seek contrary examples. Either side can 
 Reference ranges and historical outcomes are context only. Give a reasoned qualitative
 judgment for the case, cite specific seeds and times, and state the limits of your evidence."""
 COLUMNS = ["distance_from_first_sample_m", "distance_from_scenario_marker_m", "status",
-           "sent", "addressed_receipts", "overheard", "orders_adopted", "active_order_changes"]
+           "sent", "addressed_receipts", "overheard", "orders_adopted", "active_order_changes",
+           "personal_receipts", "unit_receipts", "broadcast_receipts", "order_receipts",
+           "clear_receipts", "partial_receipts", "garbled_receipts", "orders_sent",
+           "reason_changes", "redirected_receipts", "initial_marker_m", "nearest_recorded_marker_m", "track_length_m"]
 
 
 def catalogue(rev):
@@ -52,6 +55,54 @@ def options(run):
     return {k: v for k, v in run["options"].items() if k not in ("hz", "thin_s", "no_legacy")}
 
 
+def activity(replay):
+    """Join each addressed receipt to its actual envelope, including broadcasts.
+
+    Several people can receive the same message. Count the sender once and
+    each recipient once per logged receipt. A new instruction, a reception
+    and the controller selecting an order are three distinct events.
+    """
+    events = defaultdict(list)
+    messages = {}
+    for m in replay["msgs"]:
+        require(m["id"] not in messages, "duplicate message ID")
+        messages[m["id"]] = m
+        sent = ["sent"]
+        if m["order"] is not None:
+            sent.append("orders_sent")
+        events[m["from"]].append((m["t"], sent))
+    other = {"adopt": "orders_adopted", "active": "active_order_changes", "reason": "reason_changes"}
+    for t, kind, who, mid, value, detail, *_ in replay["trace"]:
+        if kind in other:
+            events[who].append((t, [other[kind]]))
+        elif kind == "recv":
+            require(detail in ("o", "a") and value in (0, 1, 2), "unknown reception")
+            if detail == "o":
+                events[who].append((t, ["overheard"]))
+                continue
+            require(mid in messages, f"receipt without message {mid}")
+            m = messages[mid]
+            to = m["to"]
+            if to == "All":
+                destination = "broadcast_receipts"
+            elif to.startswith("U") and to[1:].isdigit():
+                destination = "unit_receipts"
+            elif to == f"P{who}":
+                destination = "personal_receipts"
+            else:
+                # A runner can deliver to the successor while retaining the
+                # original name on the message (Sim::runners).
+                require(to.startswith("P") and to[1:].isdigit() and m.get("ch", "").startswith("runner:"),
+                        f"misaddressed message {mid}")
+                destination = "redirected_receipts"
+            quality = ("clear_receipts", "partial_receipts", "garbled_receipts")[value]
+            received = ["addressed_receipts", destination, quality]
+            if m["order"] is not None:
+                received.append("order_receipts")
+            events[who].append((t, received))
+    return events
+
+
 def snapshots(run, replay):
     """Sample delta-coded tracks as specified in render/SCHEMA.md, including the last tick."""
     meta, frames = replay["meta"], replay["frames2"]
@@ -74,37 +125,47 @@ def snapshots(run, replay):
             track = tracks[who]
             x, y = track[-1][1:3] if track else (0, 0)
             status = "out" if packed & (1 << 17) else ("well", "wounded", "down", "dead")[(packed >> 2) & 3]
-            track.append((frame["t"], x + dx, y + dy, status))
-    events = defaultdict(list)
-    for m in replay["msgs"]:
-        events[m["from"]].append((m["t"], 3))
-    for t, kind, who, _, _, detail, *_ in replay["trace"]:
-        if kind in ("recv", "adopt", "active"):
-            events[who].append((t, {"recv": 4 if detail == "a" else 5, "adopt": 6, "active": 7}[kind]))
+            # Distance along the exported polyline. Sparse tracks can hide
+            # turns between keys. Ignore the absolute coordinates at entry.
+            length = track[-1][4] + math.hypot(dx, dy) / 10 if track else 0.0
+            track.append((frame["t"], x + dx, y + dy, status, length))
+    events = activity(replay)
     for who, track in enumerate(tracks):
         if not track:
             continue
         stamps = [r[0] for r in track]
         require(stamps == sorted(stamps), "unsorted track")
         first = (track[0][1]/10, track[0][2]/10)
-        last = -1
+        initial = math.dist(first, meta["objective"])
+        last, previous_length, previous_distance = -1, 0.0, initial
         for sample in samples:
             t = sample["t"]
             j = bisect_right(stamps, t) - 1
             if j < 0:
                 continue
-            at, x, y, status = track[j]
+            at, x, y, status, length = track[j]
             if "track_err_m" in meta and j + 1 < len(track):
-                then, nx, ny, _ = track[j+1]
+                then, nx, ny, _, next_length = track[j+1]
                 frac = (t - at) / (then - at)
                 x, y = x + frac * (nx-x), y + frac * (ny-y)
+                length += frac * (next_length - length)
             pos = (x/10, y/10)
-            row = [round(math.dist(pos, first)), round(math.dist(pos, meta["objective"])), status, 0, 0, 0, 0, 0]
-            for when, col in events[who]:
+            counts = Counter()
+            for when, fields in events[who]:
                 if last < when <= t:
-                    row[col] += 1
+                    counts.update(fields)
+            distance = math.dist(pos, meta["objective"])
+            # Include both boundaries and every retained key between them.
+            # A trip out and back can otherwise disappear between samples.
+            nearest = min(previous_distance, distance)
+            for k in range(bisect_right(stamps, last), j + 1):
+                _, px, py, _, _ = track[k]
+                nearest = min(nearest, math.dist((px/10, py/10), meta["objective"]))
+            row = [round(math.dist(pos, first)), round(distance), status]
+            row.extend(counts[name] for name in COLUMNS[3:-3])
+            row.extend([round(initial), round(nearest), round(length - previous_length, 1)])
             sample["people"][who] = row
-            last = t
+            last, previous_length, previous_distance = t, length, distance
     return samples
 
 

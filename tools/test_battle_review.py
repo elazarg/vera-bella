@@ -88,12 +88,43 @@ class Packets(unittest.TestCase):
                       stop=run["stop"], outcome=run["end"], persons=[{}],
                       frames2=[dict(t=0, p=[0, 100, 0, 0, 0, 0]),
                                dict(t=600, p=[0, 200, 0, 0, 4, 0])],
-                      msgs=[{"from": 0, "t": 300}], trace=[[301, "recv", 0, 1, 0, "a"]])
+                      msgs=[{"from": 0, "t": 300, "id": 1, "order": None, "to": "All"}], trace=[[301, "recv", 0, 1, 0, "a"]])
         a, b = review["snapshots"](run, replay)
         self.assertEqual(a["people"][0][:5], [10, 10, "well", 1, 0])
         self.assertEqual(b["people"][0][:5], [20, 0, "wounded", 0, 1])
+        self.assertEqual([a["people"][0][-1], b["people"][0][-1]], [10, 10])
+        self.assertEqual(b["people"][0][8:15], [0, 0, 1, 0, 1, 0, 0])
+        # A return to the starting point has zero displacement but a nonzero path.
+        replay["frames2"].insert(1, dict(t=150, p=[0, 100, 0, 0, 0, 0]))
+        replay["frames2"].insert(2, dict(t=300, p=[0, -100, 0, 0, 0, 0]))
+        row = review["snapshots"](run, replay)[0]["people"][0]
+        self.assertEqual(row[0], 0)
+        self.assertEqual(row[-3:], [20, 10, 20])
+        self.assertEqual(len(row), len(review["COLUMNS"]))
         replay["meta"]["seed"] = 1
         self.assertRaises(ValueError, review["snapshots"], run, replay)
+
+    def test_envelope_scope_quality_and_order_are_independent(self):
+        from collections import Counter
+        messages = [{"id": i, "order": 80 if i == 1 else None, "to": to, "t": 0, "from": 3}
+                    for i, to in enumerate(["All", "U7", "P2"])]
+        trace = [[1, "recv", 2, i, i, "a"] for i in range(3)]
+        trace.extend([[1, "recv", 4, 0, 0, "a"], [1, "recv", 4, 1, 0, "o"]])
+        events = review["activity"](dict(msgs=messages, trace=trace))
+        def tally(who):
+            return Counter(label for _, labels in events[who] for label in labels)
+        self.assertEqual(tally(2), dict(addressed_receipts=3, personal_receipts=1, unit_receipts=1,
+                         broadcast_receipts=1, order_receipts=1, clear_receipts=1, partial_receipts=1,
+                         garbled_receipts=1))
+        self.assertEqual(tally(3), dict(sent=3, orders_sent=1))
+        self.assertEqual(tally(4), dict(addressed_receipts=1, broadcast_receipts=1,
+                                       clear_receipts=1, overheard=1))
+        relay = dict(messages[2], to="P1", ch="runner:9")
+        events = review["activity"](dict(msgs=messages[:2] + [relay], trace=trace))
+        self.assertEqual(tally(2)["redirected_receipts"], 1)
+        self.assertEqual(tally(2)["personal_receipts"], 0)
+        for invalid in [messages[:2], messages + messages[:1], messages[:2] + [dict(messages[2], to="P1")]]:
+            self.assertRaises(ValueError, review["activity"], dict(msgs=invalid, trace=trace))
 
     def test_reviews_bind_separate_opinions_to_evidence(self):
         raw = json.dumps(self.packet()).encode()
