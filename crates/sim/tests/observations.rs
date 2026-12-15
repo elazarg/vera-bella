@@ -355,7 +355,98 @@ fn a_delayed_report_conveys_its_content_without_the_senders_map() {
         assert_eq!((lanes[0].a, lanes[0].b, lanes[0].at), (V2::new(380.0, 365.0), V2::new(380.0, 375.0), 1.0));
         let observations = std::mem::take(&mut *notes.lock().unwrap());
         assert_eq!(observations.len(), 3);
+        // On arrival the listener finds a partition across the reported line.
+        // Keep both observations and the original report as understood.
+        sim.w.terrain.add_wall(partition(378.0, 370.0));
+        sim.w.person_mut(receiver).pos = V2::new(382.0, 368.0);
+        for _ in 0..5 { sim.step(); }
+        let visit = notes.lock().unwrap().pop().unwrap();
+        assert!(visit.walls.contains(&(V2::new(378.0, 370.0), V2::new(382.0, 370.0))));
+        assert_eq!(visit.walls.len(), 1 + extra as usize);
+        let claims = &sim.w.person(receiver).belief.lanes;
+        assert_eq!(claims.len(), 1);
+        assert_eq!((claims[0].a, claims[0].b, claims[0].at), (V2::new(380.0, 365.0), V2::new(380.0, 375.0), 1.0));
         observations
+    };
+    assert_eq!(run(false), run(true));
+}
+
+#[test]
+fn a_late_arrival_cannot_infer_a_temporary_partition_from_map_counters() {
+    use rb_core::believed::BelievedMaps;
+    let visit = |temporary: bool| {
+        let mut w = relay_world();
+        let t = &mut w.terrain;
+        t.rules.believed_maps = true;
+        let mut views = BelievedMaps::default();
+        let here = V2::new(382.0, 368.0);
+        let away = w.persons[1].pos;
+        let partition = partition(378.0, 370.0);
+        w.persons[0].pos = here;
+        if temporary { t.add_wall(partition.clone()); }
+        views.update(t, &w.persons);
+        w.persons[0].pos = away;
+        if temporary { t.remove_wall(0); }
+        w.persons[1].pos = here;
+        views.update(t, &w.persons);
+        let absent = views.map_for(0, t);
+        assert_eq!(absent.walls.len(), temporary as usize);
+        let snapshot = |map: &rb_core::terrain::Terrain| {
+            (map.walls.clone(), map.version, map.sight_version, map.changes.len())
+        };
+        let arrival = snapshot(views.map_for(1, t));
+        w.persons[0].pos = here;
+        views.update(t, &w.persons);
+        let witness = views.map_for(0, t);
+        assert!(witness.walls.is_empty());
+        assert_eq!((witness.version, witness.sight_version), if temporary { (2, 2) } else { (0, 0) });
+        assert_eq!(snapshot(views.map_for(1, t)), arrival);
+        // Both now see an identical lasting change. It must not reveal the earlier one.
+        t.add_wall(partition);
+        views.update(t, &w.persons);
+        (arrival, snapshot(views.map_for(1, t)))
+    };
+    assert_eq!(visit(false), visit(true));
+}
+
+#[test]
+fn seeing_an_empty_site_leaves_the_destination_unknown() {
+    use rb_core::believed::BelievedMaps;
+    let run = |relocated: bool| {
+        let mut w = relay_world();
+        let t = &mut w.terrain;
+        t.rules.believed_maps = true;
+        let old = partition(198.0, 103.0);
+        let new = partition(378.0, 370.0);
+        t.walls.push(old.clone());
+        t.index_walls();
+        let mut views = BelievedMaps::default();
+        let start = w.persons[0].pos;
+        let destination = V2::new(382.0, 368.0);
+        w.persons[1].pos = destination;
+        w.persons[2].pos = V2::new(20.0, 380.0);
+        // Relocation has two sites. A change in place would have just one.
+        t.remove_wall(0);
+        if relocated { t.add_wall(new.clone()); }
+        views.update(t, &w.persons);
+        let here = views.map_for(0, t);
+        assert!(here.walls.is_empty());
+        let departure = (here.version, here.sight_version, here.changes.len());
+        // Nothing at the destination identifies the new partition as the old one.
+        let there = views.map_for(1, t);
+        assert_eq!(there.walls[0], old);
+        assert_eq!(there.walls.len(), 1 + relocated as usize);
+        if relocated { assert_eq!(there.walls[1], new); }
+        assert_eq!(views.map_for(2, t).walls, [old]);
+        w.persons[0].pos = destination;
+        w.persons[1].pos = start;
+        views.update(t, &w.persons);
+        for reader in [0, 1] {
+            let map = views.map_for(reader, t);
+            assert_eq!(map.walls, t.walls);
+            assert_eq!(map.version, 1 + relocated as u64);
+        }
+        departure
     };
     assert_eq!(run(false), run(true));
 }

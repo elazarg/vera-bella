@@ -708,8 +708,8 @@ pub struct TerrainRules {
     /// Walls block movement (docs/09 WP 3.2): a man routes to a gap or climbs, at the cost of
     /// `Wall::climb_s` (kernel `movement`, `crate::nav`). Off: he walks through walls.
     pub walls_block: bool,
-    /// Controllers read a believed map, truth minus the changes their man has not perceived
-    /// (`crate::believed`). Off: they read the true map.
+    /// Controllers read the starting map updated by personal observations
+    /// (`crate::believed`). When disabled, they read the current world.
     pub believed_maps: bool,
     /// Walls take damage (structures, docs/14 §12): HE bursts, shots and vehicles pushing
     /// through hole, breach or bring down sections. Off: walls are indestructible except for

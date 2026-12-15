@@ -165,7 +165,8 @@ impl Terrain {
         (known < self.changes.len()).then(|| self.personal_map(|i| i < known))
     }
 
-    /// Build a history-free map. Counters count personal evidence only.
+    /// Reconstruct without the log, counting selected edits for historical
+    /// queries. Before exposure to controllers, `View` counts visible changes.
     pub(crate) fn personal_map(&self, knows: impl Fn(usize) -> bool) -> Terrain {
         let mut map = self.clone_rasters();
         if let Some(first) = self.changes.first() {
