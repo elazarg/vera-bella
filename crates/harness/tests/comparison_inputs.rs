@@ -108,3 +108,34 @@ fn validation_keeps_drill_options_and_evidence_in_seed_order() {
         assert!(row.find(r#""seed":12,"#).unwrap() < row.find(r#""seed":13,"#).unwrap());
     }
 }
+
+#[test]
+fn listener_answers_two_sources_differently_from_two_voices() {
+    let witnesses = |args: &[&str]| {
+        let run = Command::new(env!("CARGO_BIN_EXE_rb"))
+            .arg("witnesses").args(args).env("RB_SIM_THREADS", "1").output().unwrap();
+        assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+        String::from_utf8(run.stdout).unwrap()
+    };
+    let text = witnesses(&["--seed", "1"]);
+    assert_eq!(text.matches("listener saw partition = false").count(), 3, "{text}");
+    let (retelling, rest) = text.split_once("Independent").unwrap();
+    let (independent, recheck) = rest.split_once("Recheck").unwrap();
+    for case in [retelling, independent, recheck] {
+        assert!(case.contains("3.5 s  speaker 0 sent at 0.0 s   Blocked   witness 0 at 0.0 s"), "{case}");
+        assert!(case.contains("7.0 s  speaker 1 sent at 3.5 s"), "{case}");
+        assert!(case.contains("at 7.0 s   heard at 9.5 s"), "{case}");
+    }
+    assert!(retelling.contains("sent at 3.5 s   Blocked   witness 0 at 0.0 s"));
+    assert!(retelling.contains("blocked=1 clear=0 disputed=0   sayagain"));
+    assert!(independent.contains("sent at 3.5 s   Blocked   witness 1 at 0.0 s"));
+    assert!(independent.contains("blocked=2 clear=0 disputed=0   ack"));
+    assert!(recheck.contains("sent at 3.5 s   Clear   witness 1 at 3.5 s"));
+    assert!(recheck.contains("blocked=1 clear=1 disputed=0   sayagain"));
+    let json = witnesses(&["--json", "--seed", "2"]);
+    let html = witnesses(&["--seed", "2", "--html"]);
+    assert!(json.contains(r#""seed":"2""#));
+    assert_eq!(json.matches(r#""delivered":9.5"#).count(), 3);
+    assert!(html.contains(&json.trim().replace('<', r"\u003c")));
+    assert!(!html.contains("WITNESS_RECORDS"));
+}

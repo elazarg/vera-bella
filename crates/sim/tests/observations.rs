@@ -13,6 +13,7 @@ use rb_core::c2::{Content, Report};
 use rb_core::control::{Act, Controller, Observation};
 use rb_core::events::Event;
 use rb_core::org::{Billet, Echelon};
+use rb_core::ports::{CommsModel, Delivery};
 use rb_core::terrain::{Material, Terrain, Wall};
 use rb_core::{PersonId, Side, UnitId, V2};
 use rb_sim::scenario::{empty_world, Builder, Quality};
@@ -143,17 +144,57 @@ fn relay_world() -> rb_core::World {
     (sc.build)(&Default::default(), &(sc.terrain)())
 }
 
+struct OneDelivery(Option<Delivery>);
+impl CommsModel for OneDelivery {
+    fn emit(&mut self, _: &rb_core::World, _: rb_core::c2::Message) {}
+    fn step(&mut self, _: &mut rb_core::World, _: f64) -> Vec<Delivery> {
+        self.0.take().into_iter().collect()
+    }
+}
+
+#[test]
+fn place_memory_uses_only_the_source_and_description_that_survived_delivery() {
+    use rb_core::belief::places::{PlaceClaim, PlaceState, Source, Witnesses};
+    use rb_core::c2::{Addressee, Channel, Message, Received, Reception};
+
+    let site = V2::new(200.0, 104.0);
+    let run = |original, heard, quality| {
+        let w = relay_world();
+        let receiver = PersonId(2);
+        let msg = Message {
+            id: rb_core::MsgId(24), sequence: 0, sender: PersonId(1), sender_side: Side(0),
+            channel: Channel::Voice { shout: false }, to: Addressee::Person(receiver),
+            content: Content::Report(Report::Place(original)), emitted_at: -2.0,
+            origin: w.person(PersonId(1)).pos, duration_s: 2.0,
+        };
+        let received = Received { msg, at: 0.0, quality, understood: Content::Report(Report::Place(heard)) };
+        let mut models = rb_sim::default_models();
+        models.comms = Box::new(OneDelivery(Some(Delivery { receiver, received })));
+        let ctrls = rb_sim::default_controllers(&w);
+        let mut sim = Sim::new(w, models, ctrls);
+        sim.policy.enabled = false;
+        sim.step();
+        sim.w.person(receiver).belief.places.clone()
+    };
+    let first = PlaceClaim { at: site, state: PlaceState::Clear,
+        source: Some(Source { witness: PersonId(0), observed_at: -8.0 }) };
+    let second = PlaceClaim { at: V2::ZERO, state: PlaceState::Blocked,
+        source: Some(Source { witness: PersonId(1), observed_at: -4.0 }) };
+    let heard = PlaceClaim { source: None, ..first };
+    let a = run(first, heard, Reception::Partial);
+    assert_eq!(a, run(second, heard, Reception::Partial));
+    assert_eq!(a.at(site).next().unwrap().claim, heard);
+    assert_eq!(a.witnesses(site), Witnesses::default());
+    assert!(run(second, heard, Reception::Garbled).is_empty());
+    let relayed = run(first, first, Reception::Clear);
+    let saved = relayed.at(site).next().unwrap();
+    assert_eq!(saved.claim, first);
+    assert_eq!((saved.speaker, saved.sent_at, saved.received_at), (PersonId(1), -2.0, 0.0));
+}
+
 #[test]
 fn different_originals_with_the_same_receipt_leave_the_same_decision() {
     use rb_core::c2::{Addressee, Channel, Message, Received, Reception};
-    use rb_core::ports::{CommsModel, Delivery};
-    struct OneDelivery(Option<Delivery>);
-    impl CommsModel for OneDelivery {
-        fn emit(&mut self, _: &rb_core::World, _: Message) {}
-        fn step(&mut self, _: &mut rb_core::World, _: f64) -> Vec<Delivery> {
-            self.0.take().into_iter().collect()
-        }
-    }
     let observe = |code, origin| {
         let w = relay_world();
         let receiver = PersonId(1);
@@ -311,7 +352,6 @@ fn learning_a_local_edit_does_not_depend_on_an_unseen_earlier_edit() {
 #[test]
 fn a_delayed_report_conveys_its_content_without_the_senders_map() {
     use rb_core::c2::{Addressee, Channel, Message, Received, Reception};
-    use rb_core::ports::{CommsModel, Delivery};
     struct Delayed(Option<Delivery>);
     impl CommsModel for Delayed {
         fn emit(&mut self, _: &rb_core::World, _: Message) {}

@@ -3,6 +3,8 @@ use crate::c2::Order;
 use crate::data::WeaponClass;
 use crate::{PersonId, Side, Time, V2};
 
+pub mod places;
+
 /// Opaque handle for something perceived. Controllers must treat it as a label only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ContactKey(pub u32);
@@ -119,6 +121,8 @@ pub struct Belief {
     pub elements: Vec<ElementMark>,
     /// Recent group sightings and reports, with their original observation times.
     pub formations: Vec<FormationMark>,
+    /// What other people said about a place, kept apart from the holder's own map.
+    pub places: places::PlaceReports,
     /// Orders this person holds (as received, possibly incomplete).
     pub orders: Vec<Order>,
     /// Time of the last incoming fire noticed.
@@ -192,6 +196,7 @@ impl std::fmt::Debug for Belief {
         d.field("contacts", &self.contacts).field("friends", &self.friends).field("elements", &self.elements).field("orders", &self.orders)
             .field("under_fire_at", &self.under_fire_at).field("threat_bearing", &self.threat_bearing).field("situation", &self.situation).field("incoming", &self.incoming);
         if !self.formations.is_empty() { d.field("formations", &self.formations); }
+        if !self.places.is_empty() { d.field("places", &self.places); }
         if !self.vehicles.is_empty() { d.field("vehicles", &self.vehicles); }
         if !self.commands.is_empty() { d.field("commands", &self.commands); }
         if !self.mines.is_empty() { d.field("mines", &self.mines); }

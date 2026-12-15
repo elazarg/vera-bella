@@ -634,7 +634,13 @@ fn receive(w: &World, msg: &Message, r: PersonId, rng: &mut Rng) -> Outcome {
             if rp.side == msg.sender_side { return o }
             // Language barrier: the enemy gets at most the gist, and only close by.
             match o {
-                Outcome::Got(Reception::Clear, _) if src.dist(dst) < ENEMY_UNDERSTAND_M.v() => Outcome::Got(Reception::Partial, msg.content.clone()),
+                Outcome::Got(Reception::Clear, _) if src.dist(dst) < ENEMY_UNDERSTAND_M.v() => {
+                    let gist = match msg.content {
+                        Content::Report(Report::Place(_)) => partial(&msg.content, rng),
+                        _ => msg.content.clone(),
+                    };
+                    Outcome::Got(Reception::Partial, gist)
+                }
                 Outcome::Got(Reception::Partial, c) if src.dist(dst) < ENEMY_UNDERSTAND_M.v() => Outcome::Got(Reception::Partial, c),
                 Outcome::Got(Reception::Garbled, c) => Outcome::Got(Reception::Garbled, c),
                 Outcome::Got(..) => Outcome::Got(Reception::Garbled, garble(&msg.content, rng)),
@@ -814,6 +820,7 @@ fn hand_signal(w: &World, msg: &Message, r: PersonId, src: V3, dst: V3, rng: &mu
 ///   fire control lost (fire_at_will reverts to false, the conservative default: hold fire unless
 ///   fired upon); or a location misheard (positions displaced, 1 sd 20 m).
 /// * Contact report: position displaced (1 sd 30 m). Enemy bearing: ±0.3 rad (1 sd).
+/// * For a place report, the listener misses the witness and observation time.
 /// * Other short content is kept as sent.
 fn partial(c: &Content, rng: &mut Rng) -> Content {
     match c {
@@ -838,6 +845,9 @@ fn partial(c: &Content, rng: &mut Rng) -> Content {
             mark.size = rb_core::belief::ApparentSize::Unclear;
             mark.motion = rb_core::ports::RelDir::None;
             Content::Report(Report::Formation(mark))
+        }
+        Content::Report(Report::Place(claim)) => {
+            Content::Report(Report::Place(rb_core::belief::places::PlaceClaim { source: None, ..*claim }))
         }
         Content::Command(Command::Enemy { bearing }) => Content::Command(Command::Enemy { bearing: bearing + rng.gauss(0.0, 0.3) }),
         // "Grenade!" heard, the throw half seen: where it goes is known roughly (1 sd 5 m).
@@ -870,6 +880,10 @@ fn garble(c: &Content, rng: &mut Rng) -> Content {
                 count: if rng.chance(0.5) { count + 1 } else { count.saturating_sub(1).max(1) },
                 side: *side, observed_at: *observed_at,
             },
+            // The site was recognizable but neither the description nor its source survived.
+            Report::Place(claim) => Report::Place(rb_core::belief::places::PlaceClaim {
+                at: claim.at, state: rb_core::belief::places::PlaceState::Unclear, source: None,
+            }),
             Report::Position { at } => Report::Position { at: jitter(*at, 80.0, rng) },
             Report::Casualties { wounded, killed } => Report::Casualties { wounded: *killed, killed: *wounded },
             Report::Ammo { .. } => Report::Ammo { fraction: rng.f64() },

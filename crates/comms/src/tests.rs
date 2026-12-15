@@ -39,6 +39,26 @@ fn any(_: Reception) -> bool { true }
 fn get_down() -> Content { Content::Command(Command::GetDown) }
 
 #[test]
+fn repeating_a_partly_heard_claim_does_not_recover_its_source() {
+    use rb_core::belief::places::{PlaceClaim, PlaceState, Source};
+    let at = V2::new(12.0, 22.0);
+    let named = Content::Report(Report::Place(PlaceClaim {
+        at, state: PlaceState::Blocked, source: Some(Source { witness: PersonId(0), observed_at: 0.0 }),
+    }));
+    let mut rng = Rng::stream(1, &[]);
+    let heard = partial(&named, &mut rng);
+    assert_eq!(heard, Content::Report(Report::Place(PlaceClaim { at, state: PlaceState::Blocked, source: None })));
+    assert_eq!(garble(&named, &mut rng), Content::Report(Report::Place(PlaceClaim { at, state: PlaceState::Unclear, source: None })));
+    assert_eq!((named.words(), heard.words()), (7, 4));
+    let mut w = pair(2.0, 7);
+    let repeated = msg(&w, 5, 0, shout(), Addressee::Person(PersonId(1)), heard.clone());
+    let out = run(&mut FieldComms::new(), &mut w, repeated);
+    let receipt = out.iter().find(|d| d.receiver == PersonId(1)).unwrap().received.receipt();
+    assert_eq!(receipt.quality, Reception::Clear);
+    assert_eq!(receipt.understood, heard);
+}
+
+#[test]
 fn shout_reach_quiet_countryside() {
     let near = frac(50.0, shout(), get_down(), false, |_| {}, clear);
     let far = frac(150.0, shout(), get_down(), false, |_| {}, clear);

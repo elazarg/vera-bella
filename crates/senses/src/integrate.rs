@@ -638,6 +638,9 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
         }
         match &r.understood {
             Content::Report(rep) => match *rep {
+                Report::Place(_) if sender != my_id => {
+                    b.places.hear(&r.receipt());
+                }
                 Report::Formation(mut mark) if sender != my_id
                     && r.quality != rb_core::c2::Reception::Garbled
                     && (0.0..=rb_core::belief::FORMATION_MEMORY_S).contains(&(t - mark.observed_at)) =>
