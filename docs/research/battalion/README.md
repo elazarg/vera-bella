@@ -1,6 +1,10 @@
 # Two hours on duty
 
-**The battalion support exercise passed its [five checks](protocol.md). Broad battalion coverage remains open.**
+**The battalion support exercise passed its [five checks](protocol.md).**
+The subsequent [field demonstration](../field/README.md) reaches the organization
+and field support milestone with the full staff, outside field parties, supply
+trucks and two levels of movement detail. The account below describes the earlier shift.
+
 A single medical battalion can now run a shift with four companies, eleven platoons
 and 460 people. Its headquarters can be wrong for minutes at a time. All companies
 draw on the same store. A change at one office can delay work at another.
@@ -196,7 +200,10 @@ The [succession test](../../../crates/sim/tests/succession.rs) checks who
 believes command has passed to them. Existing saved gallery headers retain
 their original labels.
 
-## What would close the next gap?
+## The next gap at the time of this study
+
+The [single-vehicle check](movement.md) and [full field comparison](../field/README.md)
+subsequently tested the proposals below.
 
 The loan now preserves identity, responsibility, reports and open trips in
 the service exercise. Reproduce it in an ordinary scenario with individual

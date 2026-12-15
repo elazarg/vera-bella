@@ -44,7 +44,7 @@ The [terminal record](../../../render/SCHEMA.md) separates three questions. Did 
 
 [The borrowed ambulance](../battalion/movement.md) carried the same eight cases for A. The two clocks agreed on who took responsibility and when the desk heard about it. They disagreed on the return to C by **220 seconds**. The total number of completions hid changes to 24 case histories and six reports.
 
-That closes the three comparisons. Broad battalion coverage remains open. One physically simulated vehicle carrying a manifest in a service exercise provides limited evidence about several services working together in an independent setting.
+That closes the three comparisons. The subsequent [field exercise](../field/README.md) extends this check to the whole medical battalion and reaches the organization and field support milestone. One physically simulated vehicle carrying a manifest in a service exercise provides limited evidence about several services working together in an independent setting.
 
 ## Reproduce
 

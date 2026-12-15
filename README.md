@@ -21,7 +21,29 @@ apparent result of a scenario.
 Run `python3 -B docs/research/review/review.py --out /tmp/vera-review` and open
 `/tmp/vera-review/report.html` to explore the saved runs and historical checks.
 
-## Follow a medical battalion
+## Follow the battalion watch
+
+At minute 60 the new officer receives a book of old commitments. In one
+exercise a truck leaves immediately. In another the officer waits, even
+though the reported queue is longer. The [field replay and results](docs/research/field/README.md)
+show why. Compare the desk's signed reports with actual stocks and follow
+all 45 vehicles in a shared simulation of 460 staff and 56 attached people.
+
+This reaches the battalion milestone for organization and field support.
+The exercise uses synthetic demand and unarmed field parties. Its historical
+checks cover two medical formations.
+
+```sh
+cargo build --locked --release -p rb-harness --bin rb
+target/release/rb battalion --field direct --seed 1 --timetable > /tmp/direct.json
+python3 -B docs/research/field/study.py --out /tmp/field
+```
+
+The timetable command gives one quick ledger. The study runs the full
+comparison and builds `/tmp/field/report.html`. Start at **Relief** and
+change **Direct service** to **Transfer station**.
+
+## Follow the earlier medical shift
 
 When the relief takes over at minute 60, a borrowed ambulance is still on
 the road. Follow crew 90 back to its own company or replay the same shift

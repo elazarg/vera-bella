@@ -2,6 +2,12 @@
 
 ## New evidence
 
+* [A battalion on one field clock](field/README.md) reaches the organization
+  and field support milestone. All 516 people and 45 vehicles share the field.
+  The same relief officer can send a different consignment when the movement
+  clock changes. Compare the original and compact fields before interpreting
+  any difference in completed jobs.
+
 * [The shore watch](shore/README.md) tests the change of responsibility in
   a second setting. On 26 of 64 shifts messages were in transit at relief.
   A transferred register preserved every passenger time.

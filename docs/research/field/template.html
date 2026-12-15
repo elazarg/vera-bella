@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief at the medical battalion · Vera Bella</title>
+<style>
+:root{--ink:#183937;--muted:#4d6664;--teal:#00685e;--paper:#f6f3eb;--edge:#d6dcd0;--amber:#ac461f}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1270px;padding:30px 34px 55px}
+header,.controls,.flex,.legend,.player{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.flex{justify-content:space-between}
+.eyebrow,caption,label,summary{font-weight:750;font-size:11px;text-transform:uppercase;letter-spacing:.11em;text-align:left}
+.eyebrow{color:var(--teal)}
+h1,h2,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:500}
+h1{font-size:clamp(32px,3.4vw,50px);letter-spacing:-.035em;line-height:1.16;margin:6px 0}
+h2{font-size:25px}
+header p,.caption,small{font-size:13px;color:var(--muted)}
+button,select{color:var(--ink);background:#fcfcf6;border:1px solid #aebfb6;border-radius:7px;padding:9px 11px;cursor:pointer;font:600 14px system-ui}
+button:hover,select:hover{background:#eef3ec}
+select{display:block;min-width:147px;margin-top:5px}
+label{color:var(--muted)}
+.player{margin:24px 0 14px;padding:13px 16px;border-radius:10px;background:var(--ink);color:white;gap:10px}
+#play{background:#e8da94;border:0;min-width:80px}#clock{min-width:68px;font:600 23px ui-monospace,monospace}
+#range{flex:1;accent-color:#e7d888;min-width:150px;cursor:pointer}
+.player button+button{background:#305651;color:white;border-color:#78918c}
+.player button+button:hover{background:#48756d}
+.grid{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(320px,1fr);gap:14px;margin-bottom:14px}
+.card,details{padding:18px 20px;border:1px solid var(--edge);background:#fffef9;border-radius:12px;min-width:0}
+#watch{color:var(--teal);font-weight:650}
+canvas{display:block;width:100%;margin:8px 0;border-radius:8px;background:#edf2e9}
+.legend{font-size:12px;gap:6px 15px;color:var(--muted)}
+.legend b{display:inline-block;width:11px;height:11px;background:var(--c);margin:0 5px 0 0;border-radius:3px;vertical-align:-1px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:17px;padding-top:12px;border-top:1px solid var(--edge)}
+.stats strong{display:block;font-size:25px;letter-spacing:-.02em}
+.stats span{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:9px 0}
+td,th{padding:7px 5px;border-bottom:1px solid var(--edge);text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+caption{color:var(--teal);margin-top:6px}
+.highlight{color:var(--amber);font-weight:bold}
+.story{margin-top:15px;border-left:3px solid #ce8463;background:#f6efe5;padding:12px 14px;font-size:14px}
+.story h3{font-size:15px;margin:0 0 5px}
+#receipt{font-size:13px;line-height:1.6}
+.stack{display:flex;width:100%;margin:12px 0 15px;overflow:hidden;height:12px;border-radius:5px;background:#eef0e7}
+.segments{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 14px}
+.segment{display:flex;align-items:center;gap:7px;font-size:13px}
+.segment b{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.segment strong{margin-left:auto;font-size:16px}
+#caseNote{margin-top:12px}
+summary{cursor:pointer;color:var(--teal)}
+details{margin:16px 0}details p,p.caption{margin-top:8px}
+.scroll{overflow:auto}footer{color:var(--muted);font-size:13px}
+a{color:var(--teal)}
+@media(max-width:980px){main{padding:19px 16px}.grid{grid-template-columns:1fr}.card{padding:15px}.controls{gap:9px}.player{margin-top:16px}.controls label{flex:1}.controls select{width:100%}}
+@media(max-width:560px){main{padding:16px 10px}.player{padding:12px 10px;gap:8px}.controls{width:100%}.controls select{padding:9px 5px;min-width:130px;font-size:13px}#range{order:5;flex-basis:100%}.player button{font-size:13px;padding:8px}#play{min-width:60px}#clock{font-size:19px;min-width:59px}.segments{grid-template-columns:repeat(2,1fr)}.stats strong{font-size:21px}.stats{grid-template-columns:1fr 1fr}.card{padding:13px}.grid{gap:10px}.flex{gap:4px}.legend{gap:5px 11px}h2{font-size:23px}td,th{padding:6px 3px}}
+</style>
+<main>
+<header>
+<div>
+<div class="eyebrow">Vera Bella &nbsp; / &nbsp; Field exercise &nbsp; 01</div>
+<h1>Relief at the medical battalion</h1>
+<p>460 battalion staff &nbsp;·&nbsp; 56 attached personnel &nbsp;·&nbsp; 45 vehicles &nbsp;·&nbsp; Two hours</p>
+</div>
+<div class="controls">
+<label>Arrangement<select id="exercise">
+<option value="relay">Transfer station</option>
+<option value="direct" selected>Direct service</option>
+<option value="no-dispatch">No HQ deliveries</option>
+<option value="loan">One crew on loan</option>
+<option value="reserve">Crew held back</option>
+</select></label>
+<label>Movement<select id="mode"><option value="entity">Individual</option><option value="timetable">Timetable</option></select></label>
+</div>
+</header>
+<div class="player">
+<button id="play">Play</button><output id="clock" for="range">01:00</output>
+<input id="range" aria-label="Minutes into the exercise" type="range" min="0" max="120" value="60">
+<button data-at="0">Start</button><button data-at="60">Relief</button><button data-at="120">Close</button>
+</div>
+<div id="loading" role="status">Reading the local ledgers…</div>
+<div id="view" hidden>
+<div class="grid">
+<section class="card">
+<div class="flex"><h2>Field movement</h2><small id="watch"></small></div>
+<canvas width="1520" height="656" id="map" aria-label="Staff and vehicles moving from field posts to clearing"></canvas>
+<div class="legend">
+<span><b style="--c:#177464"></b>Field &amp; bearers</span><span><b style="--c:#295c9c"></b>Collecting</span>
+<span><b style="--c:#934b8c"></b>Onward</span><span><b style="--c:#bb531c"></b>Supply</span>
+<span><b style="--c:#26483e"></b>Station staff</span><span><b style="--c:#a8b6ac"></b>Off duty</span>
+</div>
+<p class="caption">One mark per crew. A ring follows any crew on loan. The diagram widens the lanes for visibility.</p>
+<div class="stats" id="stats"></div>
+</section>
+<section class="card">
+<h2>What HQ knows</h2>
+<p class="caption">Observer stock is the actual count. HQ sees the signed count in the latest report it received. The age runs from observation.</p>
+<table>
+<thead><tr><th>Station</th><th>Observer</th><th>HQ copy</th><th>Age</th></tr></thead>
+<tbody id="slips"></tbody>
+</table>
+<p id="receipt"></p>
+<div class="story" id="story"></div>
+</section>
+</div>
+<div class="grid">
+<section class="card">
+<div class="flex"><h2>Where the cases are</h2><small id="opened"></small></div>
+<div id="stack" class="stack"></div><div id="segments" class="segments"></div>
+<p class="caption" id="caseNote"></p>
+</section>
+<section class="card">
+<h2>By collecting company</h2>
+<table><thead><tr><th>Origin</th><th>Opened</th><th>Still open</th><th>Done</th></tr></thead><tbody id="companies"></tbody></table>
+<small>All counts describe the current minute. Cases are exercise jobs with no clinical outcomes.</small>
+</section>
+</div>
+<details open>
+<summary>The decision at minute 60</summary>
+<p id="decision"></p>
+</details>
+<details open>
+<summary>At closing across the paired workloads</summary>
+<p class="caption">Compare the selected arrangement with its control under the same movement rules. Waiting includes every case still in the relevant queue at closing. Each hour counts one case waiting for one hour.</p>
+<div class="scroll"><table><thead><tr><th>Arrangement</th><th>Seed</th><th>Opened</th><th>Ride wait, h</th><th>Transfer wait, h</th><th>Free crews, h</th><th>Finished</th></tr></thead><tbody id="compare"></tbody></table></div>
+</details>
+<footer id="foot"></footer>
+</div>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), range=el('range'), exercise=el('exercise'), mode=el('mode');
+const fmt=t=>[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(v=>String(v).padStart(2,'0')).join(':');
+const labels=['A','B','C','Clearing','HQ'];
+let data, p, tracks, tasks, through, timer;
+const colour={Aid:'#177464',Bearer:'#177464',Truck:'#bb531c',Ambulance:'#295c9c',Shuttle:'#934b8c'};
+const status=['At field posts','Collecting','At station','In intake','Awaiting ride','First leg','At clearing','In clearing','Finished','At transfer','Onward leg'];
+const palette=['#ae633a','#c59245','#d4aa55','#967343','#cf6041','#295c9c','#45878b','#2c726f','#174942','#9b789a','#854182'];
+function stop(){clearInterval(timer);timer=null;el('play').textContent='Play'}
+function seek(m){range.value=m;render()}
+function choose(){
+ stop();p=data.examples[exercise.value+'-'+mode.value];
+ tracks=p.crews.map(()=>[]);tasks=p.crews.map(()=>[]);through=p.cases.map(()=>({}));
+ for(const l of p.field.legs)tracks[p.duties[l.duty].crew].push(l);
+ for(const d of p.duties){
+   tasks[d.crew].push(d);
+   for(const i of d.cases)through[i][p.crews[d.crew].role]=d;
+ }
+ const key=exercise.value,control={loan:'reserve',reserve:'loan',direct:'relay',relay:'direct','no-dispatch':'relay'}[key];
+ const rows=data.rows.filter(r=>r.mode.toLowerCase()==mode.value && (r.case==key||r.case==control) && (key!='no-dispatch'||r.seed==1));
+ rows.sort((a,b)=>a.seed-b.seed || a.case.localeCompare(b.case));
+ el('compare').innerHTML=rows.map(r=>'<tr'+(r.case==key?' style="background:#eaf0e8"':'')+'><td>'+exercise.querySelector('[value="'+r.case+'"]').textContent+'</td><td>'+r.seed+'</td><td>'+r.opened+'</td>'+[r.ride_wait_s,r.relay_wait_s,r.free_s].map(t=>'<td>'+(t/3600).toFixed(1)+'</td>').join('')+'<td>'+r.complete+'</td></tr>').join('');
+ const slip=p.reports[p.frames[60].papers[3]];
+ const prior=p.duties.filter(d=>d.paper!=null && p.reports[d.paper].company==3 && d.start<3600).length*p.load;
+ const pending=prior-slip.received;
+ const choice=p.duties.find(d=>d.paper!=null && d.start==3600);
+ const target=32+slip.waiting;
+ const context='The outgoing watch filed the '+fmt(slip.at)+' clearing report. It showed '+slip.stock+' units left and '+slip.waiting+' cases waiting. The incoming watch counted '+pending+' units already sent but unconfirmed. ';
+ el('decision').textContent=key=='no-dispatch'?'The new watch still has reports and all the stores at headquarters. Dispatch has been deliberately withheld for both watches.':context+'Against a target of '+target+' units including the reserve, that left a shortfall of '+Math.max(0,target-pending-slip.stock)+'. '+(choice?'The new watch sent crew '+choice.crew+' to '+labels[p.reports[choice.paper].company]+' on report '+choice.paper+'.':'The new watch made no new dispatch that minute.')+' Switch movement models or arrangements at the same minute to compare decisions.';
+ el('foot').textContent='Seed 1 replay · '+data.rows[0].layout+' layout · '+p.field.ticks.toLocaleString()+' clock steps · '+p.build+'. The December 1944 accounts describe the arrangements. All timings, placements and demand here are synthetic. Station handling between bays takes no time.';
+ render();
+}
+function draw(t){
+ const ctx=el('map').getContext('2d'),wide=data.rows[0].layout=='wide';
+ const coords=([a,b])=>[30+(b-305)*.53,55+(a-(wide?320:655))*(wide?.37:1.16)];
+ const text=(s,x,y,c='#355d51',font='600 14px system-ui')=>{ctx.fillStyle=c;ctx.font=font;ctx.fillText(s,x,y)};
+ const line=(a,b,c,width=1)=>{ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()};
+ ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,760,328);
+ for(let i=0;i<760;i+=34)line([i,0],[i,328],'#dfe8de');
+ for(let i=0;i<328;i+=34)line([0,i],[760,i],'#dfe8de');
+ const relay=['relay','no-dispatch'].includes(exercise.value);
+ const offices=p.field.watches[0].map(id=>p.field.places[id].start);
+ for(const i of [0,1,2]){
+   const [,y]=coords(offices[i]);
+   line([85,y],[710,y],'#d2e0d6',32);
+   line([85,y],[710,y],'#fffefa',1.3);
+   text(labels[i],28,y+6,'#376457','bold 19px Georgia');
+ }
+ for(const [y,x,w] of [[425,64,46],[565,76,58],[1600,65,58],...(relay?[[920,78,48]]:[])]){
+    const [a]=coords([760,y]);ctx.fillStyle='#dae4ce';ctx.fillRect(a-w/2,x,w,304-x);
+ }
+ for(const [s,x] of [['POSTS',59],['COLLECT',142],[relay?'TRANSFER':'DIRECT',322],['CLEARING',646]])text(s,x,28);
+ const [hx,hy]=coords(offices[4]);text('HQ',hx-(wide?35:45),hy+5);
+ const dots=[];
+ for(const [i,c] of p.crews.entries()){
+   const leg=tracks[i].findLast(l=>l.start<=t);
+   const pos=leg?leg.points[Math.min(leg.points.length-1,(t-leg.start)/10)]:p.field.places[i].start;
+   const [x,y]=coords(pos), d=tasks[i].findLast(r=>r.start<=t),active=d && (d.end==null||d.end>t);
+   const loan=i==p.loan?.crew;
+   dots.push({x,y,role:c.role,active,loan,weight:loan?3:active?(colour[c.role]?2:1):0});
+ }
+ for(const {x,y,role,active,loan} of dots.sort((a,b)=>a.weight-b.weight)){
+   const motor=['Shuttle','Ambulance','Truck'].includes(role);
+   if(loan){ctx.beginPath();ctx.strokeStyle='#b13e13';ctx.lineWidth=2.5;ctx.arc(x,y,10,0,7);ctx.stroke()}
+   ctx.fillStyle=active?(colour[role]||'#26483e'):'#a8b6ac';
+   ctx.beginPath();
+   if(motor)ctx.rect(x-5,y-2.4,10,4.8);else ctx.arc(x,y,active?3:2.3,0,7);
+   ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=.8;ctx.stroke();
+ }
+}
+function note(t){
+ const l=p.loan, h=l?.crew;
+ if(l){
+   const d=tasks[h].filter(r=>r.transferTo!==null), rides=tasks[h].filter(r=>r.cases.length && r.start<=t);
+   let msg=t<l.requests[0].sent?'Company A has five crews available. C holds its crews at home.':t<l.accepted?'HQ has sent a request to C.':t<d[0].end?'The crew is on the way to A.':t<d[1].start?'The crew works for A. The relief must honour any open trip.':t<d[1].end?'The last trip is over. The crew is returning to C.':'The crew returned to C at '+fmt(d[1].end)+'.';
+   return '<h3>Crew '+h+' · C to A</h3>'+msg+' It has taken '+rides.reduce((n,r)=>n+r.cases.length,0)+' cases for A.';
+ }
+ const inherited=p.duties.filter(d=>d.paper!=null && p.reports[d.paper].at<3600 && d.turn>=3600);
+ const delivery=inherited.find(d=>d.start>=3600)||inherited[0];
+ if(!delivery)return '<h3>HQ dispatch withheld</h3>The companies continue using their initial stores. Reports still arrive, but no supply trucks leave HQ.';
+ const r=p.reports[delivery.paper];
+ return '<h3>Delivery trace · '+labels[r.company]+'</h3>Report '+delivery.paper+' was written at '+fmt(r.at)+' and received at '+fmt(r.arrived)+'. Crew '+delivery.crew+' left at '+fmt(delivery.start)+' and delivered 16 units at '+fmt(delivery.turn)+'.<br><b>Now · '+(t<r.at?'Awaiting report':t<r.arrived?'On the way to HQ':t<delivery.start?'Filed':t<delivery.turn?'Load on the road':'Delivered')+'</b>';
+}
+function render(){
+ const m=+range.value,t=60*m,f=p.frames[m];
+ el('clock').textContent=fmt(t).slice(0,5);
+ el('watch').textContent=(m<60?'First':'Second')+' watch · Officer '+f.officer;
+ draw(t);
+ el('slips').innerHTML=f.papers.map((id,i)=>{
+   const r=p.reports[id];
+   return '<tr><td>'+labels[i]+'</td><td>'+f.stock[i]+'</td><td class="'+(r && r.stock!=f.stock[i]?'highlight':'')+'">'+(r?r.stock:'—')+'</td><td>'+(r?(t-r.at)/60+' min':'—')+'</td></tr>';
+ }).join('');
+ el('receipt').textContent=f.stock[4]+' units at HQ · '+f.road+' in transit. A dash means no report has arrived.';
+ el('story').innerHTML=note(t);
+ const counts=[...f.stages,0,0], origins=[[0,0],[0,0],[0,0]], total=f.stages.reduce((a,b)=>a+b);
+ for(const [i,c] of p.cases.entries()){
+   const ts=c.times, w=through[i], o=origins[c.company];
+   if(ts[0]<=t)o[0]++;if(ts[8]<=t)o[1]++;
+   if(['relay','no-dispatch'].includes(exercise.value) && w.Ambulance?.turn!=null && w.Ambulance.turn<=t && !(ts[6]<=t)){
+     counts[5]--;counts[w.Shuttle?.start<=t?10:9]++;
+   }
+ }
+ el('companies').innerHTML=origins.map(([n,d],i)=>'<tr><td>'+labels[i]+'</td><td>'+n+'</td><td>'+(n-d)+'</td><td>'+d+'</td></tr>').join('');
+ el('opened').textContent=total+' opened · '+(total-counts[8])+' unfinished';
+ const order=[0,1,2,3,4,5,...(['relay','no-dispatch'].includes(exercise.value)?[9,10]:[]),6,7,8];
+ el('stack').innerHTML=order.map(i=>'<div style="width:'+100*counts[i]/Math.max(1,total)+'%;background:'+palette[i]+'"></div>').join('');
+ el('segments').innerHTML=order.map(i=>'<div class="segment"><b style="background:'+palette[i]+'"></b>'+status[i]+'<strong>'+counts[i]+'</strong></div>').join('');
+ el('stats').innerHTML=[[f.onDuty,'People on duty'],[counts[4],'Awaiting ride'],[counts[6],'At clearing'],[counts[8],'Finished']].map(([v,s])=>'<div><strong>'+v+'</strong><span>'+s+'</span></div>').join('');
+ el('caseNote').textContent=order.length==11?'Loads stay together at transfer. Only an arrival at main clearing counts as a delivery.':'First leg runs from collection to main clearing. The crew remains busy during its return.';
+}
+async function start(){
+ const bytes=Uint8Array.from(atob('__LEDGERS__'),c=>c.charCodeAt(0));
+ data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ el('loading').hidden=true; el('view').hidden=false; choose();
+ exercise.onchange=mode.onchange=choose;
+ range.oninput=()=>{stop();render()};
+ for(const b of document.querySelectorAll('[data-at]'))b.onclick=()=>{stop();seek(b.dataset.at)};
+ el('play').onclick=()=>{if(timer)return stop();if(+range.value===120)seek(0);el('play').textContent='Pause';timer=setInterval(()=>{seek(+range.value+1);if(+range.value>=120)stop()},460)};
+}
+start().catch(e=>{el('loading').hidden=false;el('loading').textContent='Could not open the replay. '+e.message});
+</script>
+</html>

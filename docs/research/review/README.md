@@ -145,7 +145,7 @@ I also reviewed the saved [register workload replay](../rvh/README.md), [externa
 
 ## Where to stop next
 
-**The battalion milestone remains open.** Eleven cases have a single root with over 500 people below or at it. Maida reaches 802. A root is a group with no declared parent. Neither a label nor the number of people demonstrates continuing responsibility across companies. The medical exercise demonstrates the strongest set of those interactions in one setting.
+**The battalion milestone was open at this review.** The subsequent [field comparison](../field/README.md) meets the organization and field support criteria. Eleven cases have a single root with over 500 people below or at it. Maida reaches 802. A root is a group with no declared parent. Neither a label nor the number of people demonstrates continuing responsibility across companies. The medical exercise demonstrates the strongest set of those interactions in one setting.
 
 The [completed follow-up](recheck.md) used the three comparisons proposed here.
 
