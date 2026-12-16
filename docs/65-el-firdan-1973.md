@@ -805,7 +805,7 @@ None of these is corrected yet. Until they are, the Valley's bands read as in th
 El Firdan's tank duel is not to be believed in either direction.
 
 
-## 65.18 The defects corrected (2026-12-16, in progress)
+## 65.18 The defects corrected (2026-12-16)
 
 Four parallel pieces of work on the defects of 65.13-65.17 and the investigations behind them,
 each a general rule with its source; El Firdan is re-run after them.
@@ -1267,3 +1267,39 @@ operator's eye is a kneeling man's 1.0 m; the 9S415's periscope sight is not mod
 raise the eye some tenths of a metre over a parapet; no figure reached). Ground remains the
 largest single cause of lost sight at El Firdan (the investigation: 38 % of the rampart missiles'
 flight time), as designed.
+
+### 65.18.5 El Firdan with all four corrections (2026-12-16)
+
+`RB_WIP=1 rb validate --pack data/eras/1973-sinai --only el-firdan --runs 4` at `eb3c6d07`
+(engine of `61aa0779`; the four pieces of 65.18.1-65.18.4 together), 2.0 min of wall time;
+every run ended by its rule with the defence holding. Against the last four-seed reading with
+the gate removed and nothing else changed (65.17, 65.18.4's "before"):
+
+| Band (held out) | Band | Before the corrections | All four |
+|---|---|---|---|
+| Battalion 113 reaches the bridge | 0-0.05 | 0.00 | 0.00 (met) |
+| Israeli tanks knocked out or left (of 21) | 12-18 | 6.75 | **8.00** |
+| Israeli crewmen captured | 2-8 | 0 | **0** |
+| Israeli crewmen hit or broken (of 84) | 30-75 | 6.50 | **10.0** |
+
+Of 82 men hit on both sides, 30 were killed (0.37). The tank duel is no longer the
+start-line shoot of 65.17.2: the first shot falls at about 100 s and 300 m (65.18.1), the
+Egyptian tanks fire back and lose about 6 of 20, and the rampart missile teams launch only at
+tanks their operators see (65.18.4).
+
+What still holds the three bands low, in the order of its weight (none of it is moved to meet
+a band; each is a general rule still missing or a figure still unsourced):
+
+1. Too few tanks are lost: 8 of 21 against 14-18. The gunnery agent's open items (ledger U6-U11):
+   `bracket_keep` 0.5 a seen round (T) against TRADOC Bulletin 8's 13 rounds for an even
+   chance at 1,500 m, and the chance by eye still 2-10 times the digest's beyond 2 km. Neither
+   bears on missiles and RPGs, which do most of the killing here; where the added missile hits
+   of 65.18.4 went is not traced.
+2. No prisoners: the crews bail out 200-290 m from the nearest Egyptian, and no rule sends a
+   holding force out to take the crews of vehicles knocked out in front of it (65.18.3,
+   candidate rule 1; it needs its own source).
+3. Crewmen hit follow the tanks lost (about 1.25 a tank); the wounds themselves are now
+   sourced by agent (65.18.2).
+
+The encounter stays `wip`.
+
