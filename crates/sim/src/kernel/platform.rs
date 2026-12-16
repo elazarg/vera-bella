@@ -611,13 +611,12 @@ impl Sim {
         pm.destroyed = true; pm.burning.get_or_insert(t); pm.move_to = None; pm.speed = 0.0;
         self.w.log.push(Event::PlatformState { t, platform: pid, what: "destroyed (ammunition exploded)".into() });
         let crew: Vec<PersonId> = self.w.platform(pid).crew.iter().flatten().copied().filter(|&c| self.w.aboard_of(c).is_some() && !self.w.person(c).body.dead).collect();
+        // one blast each (rb-effects body AIS_BLAST; was three 3 kJ burns off the grenade table)
         for c in crew {
-            for _ in 0..3 {
-                let shooter = by.unwrap_or(c);
-                let hit = rb_core::ports::Hit { shooter, victim: c, region: [Region::Thorax, Region::Head, Region::Abdomen][rng.u64() as usize % 3], mechanism: Mechanism::Burn, energy_j: 3000.0, velocity: 0.0, range_m: 0.0 };
-                self.w.log.push(Event::Hit { t, shooter, victim: c, region: hit.region, energy_j: hit.energy_j, range_m: 0.0 });
-                self.models.body.apply_hit(&mut self.w, &hit, rng);
-            }
+            let shooter = by.unwrap_or(c);
+            let hit = rb_core::ports::Hit { shooter, victim: c, region: [Region::Thorax, Region::Head, Region::Abdomen][rng.u64() as usize % 3], mechanism: Mechanism::Blast, energy_j: 3000.0, velocity: 0.0, range_m: 0.0 };
+            self.w.log.push(Event::Hit { t, shooter, victim: c, region: hit.region, energy_j: hit.energy_j, range_m: 0.0 });
+            self.models.body.apply_hit(&mut self.w, &hit, rng);
         }
     }
 
@@ -641,12 +640,14 @@ impl Sim {
             self.loose_dirty = true;
             self.models.body.apply_hit(&mut self.w, h, rng);
         }
-        let ty = self.w.platform_type(pid).clone();
-        for &(c, fire) in &aft.components { self.disable(pid, c, fire, &format!("{} hit", ty.components[c].name)); }
+        // The hit is on the record before what it sets off, so a fire or explosion it causes is
+        // put down to its firer (`fire_cause`), not to the victims (docs/65 §65.18.2).
         let rec = PlatformHit { t, by: s.shooter, round: rname, at: s.local, part: s.part, face: s.face, plate_mm: d.plate_mm, obliquity: d.obliquity, los_mm: d.los_mm, pen_mm: d.pen_mm,
             perforated: d.perforated, range_m: s.range_m, nearest: aft.nearest, effects: aft.notes.clone() };
+        { let pm = self.w.platform_mut(pid); if pm.hits.len() < 200 { pm.hits.push(rec); } }
+        let ty = self.w.platform_type(pid).clone();
+        for &(c, fire) in &aft.components { self.disable(pid, c, fire, &format!("{} hit", ty.components[c].name)); }
         let pm = self.w.platform_mut(pid);
-        if pm.hits.len() < 200 { pm.hits.push(rec); }
         // A range target is called knocked out at its first perforation (the umpire's rule).
         if pm.target && d.perforated && !pm.knocked_out {
             pm.knocked_out = true;
