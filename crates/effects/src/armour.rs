@@ -173,7 +173,13 @@ pub fn aftermath(w: &World, s: &PlatformStrike, d: &Defeat, rng: &mut Rng) -> Af
     let reach = if kind == RoundKind::Heat { 0.15 } else { 0.05 + calibre * 1e-3 };
     for (slot, who, c) in &seats {
         let (dist, along) = ray_point(entry, dir, *c);
-        if along < ty.hull.length_m && dist < CREW_RADIUS_M + reach { out.wounds.push(wound(*who, core_e, Mechanism::Fragment, rng)); out.notes.push(format!("shot struck {}", ty.slots[*slot].role.name())); }
+        // Through his body (the line within his radius): struck by the shot or the jet itself
+        // (body AIS_SHOT); within `reach` outside it, grazed by what flies with it (a heavy
+        // fragment, as before; docs/65 §65.18.2).
+        if along < ty.hull.length_m && dist < CREW_RADIUS_M + reach {
+            let mech = if dist < CREW_RADIUS_M { Mechanism::Shot } else { Mechanism::Fragment };
+            out.wounds.push(wound(*who, core_e, mech, rng)); out.notes.push(format!("shot struck {}", ty.slots[*slot].role.name()));
+        }
     }
     for (i, c, r) in &comps {
         let (dist, along) = ray_point(entry, dir, *c);

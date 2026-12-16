@@ -342,6 +342,36 @@ fn wounds_by_region() {
     assert!(matches!(w.log.events[0], Event::Wounded { who: PersonId(1), region: Region::ArmR, .. }));
 }
 
+/// Severity follows the wounding agent inside a vehicle (docs/65 §65.18.2): a man struck in the
+/// trunk by a shot or jet is mostly killed, the ammunition exploding round him mostly kills, a
+/// burn does not bleed and seldom puts him down at once.
+#[test]
+fn wounds_by_agent_inside_a_vehicle() {
+    let w0 = test_world();
+    let body = RegionalBody::new();
+    let n = 2000;
+    let with = |region, mechanism, energy_j| Hit { mechanism, ..hit(region, energy_j) };
+    let [shot_dead, blast_dead, burn_bled, burn_down] = par_count(n, |i| {
+        let mut rng = Rng::stream(22, &[i]);
+        let mut w = w0.clone();
+        body.apply_hit(&mut w, &with(Region::Thorax, Mechanism::Shot, 20000.0), &mut rng);
+        let shot = w.persons[1].body.dead as i32;
+        let mut w = w0.clone();
+        body.apply_hit(&mut w, &with(Region::Abdomen, Mechanism::Blast, 3000.0), &mut rng);
+        let blast = w.persons[1].body.dead as i32;
+        let mut w = w0.clone();
+        body.apply_hit(&mut w, &with(Region::LegL, Mechanism::Burn, 200.0), &mut rng);
+        let b = &w.persons[1].body;
+        [shot, blast, b.wounds.iter().any(|wd| wd.bleed_ml_s > 0.0) as i32, (!b.dead && w.persons[1].is_casualty()) as i32]
+    });
+    let f = |k: i32| k as f64 / n as f64;
+    println!("shot thorax dead {:.2} blast dead {:.2} burn bled {:.2} burn down {:.2}", f(shot_dead), f(blast_dead), f(burn_bled), f(burn_down));
+    assert!(f(shot_dead) > 0.7);
+    assert!(f(blast_dead) > 0.75);
+    assert_eq!(burn_bled, 0);
+    assert!(f(burn_down) < 0.3);
+}
+
 #[test]
 fn bleeding_kills_and_dressing_helps_limbs() {
     let body = RegionalBody::new();

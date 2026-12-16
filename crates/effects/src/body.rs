@@ -68,6 +68,44 @@ const AIS_FRAG: [[f64; 6]; 7] = [
     [0.60, 0.35, 0.05, 0.00, 0.00, 0.00],
     [0.50, 0.40, 0.09, 0.01, 0.00, 0.00],
 ];
+/// P(AIS = 1..6) for a man struck by the projectile itself or a shaped-charge jet, by region
+/// class (`Mechanism::Shot`; docs/65 §65.18.2). Grade D, from the agent and the AIS dictionary
+/// (AAAM, AIS 1990/2005; memory): an armour-piercing shot of 2-20 kJ or a jet through the head,
+/// neck or trunk crushes or transects what it meets (AIS 6, 5 where it passes the edge of the
+/// abdomen or pelvis); through a limb it takes it off (traumatic amputation: arm AIS 3, leg above
+/// the knee AIS 4, with the femoral vessels AIS 5). Before 2026-12-16 these men drew from the
+/// grenade-fragment table (AIS_FRAG) and 1 in 90 died at once.
+const AIS_SHOT: [[f64; 6]; 7] = [
+    [0.00, 0.00, 0.00, 0.00, 0.05, 0.95],
+    [0.00, 0.00, 0.00, 0.00, 0.10, 0.90],
+    [0.00, 0.00, 0.00, 0.05, 0.20, 0.75],
+    [0.00, 0.00, 0.00, 0.10, 0.40, 0.50],
+    [0.00, 0.00, 0.05, 0.25, 0.40, 0.30],
+    [0.00, 0.00, 0.40, 0.50, 0.10, 0.00],
+    [0.00, 0.00, 0.10, 0.60, 0.30, 0.00],
+];
+/// Energy below which a shot or jet strikes with less than its full effect, J (a jet's
+/// residual, a spent core): one AIS step less with chance up to 0.8 as for the other tables.
+/// Grade D (a jet's residual through a hull is put at 2 kJ in rb-effects `armour`).
+const SHOT_E_REF_J: f64 = 2000.0;
+/// P(AIS = 1..6) for a man inside a vehicle when its ammunition explodes around him
+/// (`Mechanism::Blast`), any region. Grade D. Such a man "dies or is terribly burned" (the rule's
+/// own statement, docs/14 §7): a propellant and filler explosion in a closed compartment, the
+/// turret lifted off, is not survived except by chance. Before 2026-12-16 three 3 kJ burns from
+/// the grenade-fragment table killed 7 % at once (docs/65 §65.18.2).
+const AIS_BLAST: [f64; 6] = [0.00, 0.00, 0.00, 0.05, 0.10, 0.85];
+/// P(AIS = 1..6) of one burn in a burning vehicle (`Mechanism::Burn`), any region. AIS of a
+/// burn is set by the body surface burnt (AIS dictionary, memory, unverified: 2nd-3rd degree
+/// under 10 % TBSA 1, 10-19 % 2, 20-29 % 3, 30-39 % 4, 40-89 % 5, 90 % and over 6). Shape:
+/// Israeli tank crews 1973, about a fifth of the burns minor (Shafir, Nili and Kedem, Isr J Med
+/// Sci 20, 1984, pp. 311-313, abstract as indexed; grade C): AIS 1-2 0.21; the rest grade D.
+/// A trapped man burns again and again (the kernel's hazard): the dead of a burning tank are
+/// the men who could not get out (the same study, 1982: 47 % of the burnt tank crewmen burnt
+/// to death, "all" with other injuries that kept them from escaping; C).
+const AIS_BURN: [f64; 6] = [0.08, 0.13, 0.27, 0.24, 0.23, 0.05];
+/// Immediate incapacitation by a burn, by AIS 1..6. Grade D: burns hurt but seldom stop a man
+/// from climbing out (the 1982 finding above: those burnt to death were held by other wounds).
+const INCAP_BURN: [f64; 6] = [0.00, 0.00, 0.05, 0.15, 0.30, 1.00];
 /// Bleeding band (ml/s, sampled log-uniformly) by class and AIS 1..6. Grade D estimate.
 ///
 /// Torso and neck AIS 4 (revised, grade D): AIS 4 ("severe") must stay clearly less lethal
@@ -229,6 +267,10 @@ impl RegionalBody {
         let c = class(region) as usize;
         let (table, eref) = match mechanism {
             Mechanism::Bullet => (&AIS_BULLET[c], P::BULLET_E_REF.v()),
+            Mechanism::Shot => (&AIS_SHOT[c], SHOT_E_REF_J),
+            // the agent alone sets these: no energy rule
+            Mechanism::Burn => return sample_ais(&AIS_BURN, rng),
+            Mechanism::Blast => return sample_ais(&AIS_BLAST, rng),
             _ => (&AIS_FRAG[c], P::FRAG_E_REF.v()),
         };
         let mut ais = sample_ais(table, rng);
@@ -250,7 +292,11 @@ impl RegionalBody {
         let c = class(hit.region);
         let (mut lo, mut hi) = BLEED[c as usize][ais as usize - 1];
         if ais == 3 && matches!(c, Class::Arm | Class::Leg) && rng.chance(P::MAJOR_VESSEL_P.v()) { lo = 5.0; hi = 15.0; }
-        let bleed = lo * (hi / lo).powf(rng.f64());
+        let mut bleed = lo * (hi / lo).powf(rng.f64());
+        // A burn does not bleed: the plasma it weeps (~0.1 ml/s for 40 % of the body, Parkland's
+        // 4 ml/kg/% a day) tells over hours, not in a fight (grade B physiology).
+        let burn = hit.mechanism == Mechanism::Burn;
+        if burn { bleed = 0.0 }
         p.body.wounds.push(Wound { region: hit.region, mechanism: hit.mechanism, ais, bleed_ml_s: bleed, haemostasis: 0.0, inflicted_at: t, energy_j: hit.energy_j, dressed: false });
         let mut events = vec![Event::Wounded { t, who: p.id, region: hit.region, ais }];
 
@@ -269,9 +315,12 @@ impl RegionalBody {
         // Functional capacity loss.
         let caps = &mut p.body.capacities;
         let a = ais as usize - 1;
-        let (g, f) = GAIT[c as usize][a.min(4)];
-        caps.gait = caps.gait.min(g);
-        caps.mobility *= f;
+        // (a burn leaves his legs working: INCAP_BURN alone puts him down)
+        if !burn {
+            let (g, f) = GAIT[c as usize][a.min(4)];
+            caps.gait = caps.gait.min(g);
+            caps.mobility *= f;
+        }
         match hit.region {
             Region::LegL | Region::LegR | Region::Pelvis => {}
             Region::ArmL => caps.arm_left *= [0.8, 0.4, 0.1, 0.0, 0.0][a.min(4)],
@@ -285,9 +334,9 @@ impl RegionalBody {
         }
 
         // Immediate incapacitation.
-        if rng.chance(INCAP[c as usize][a]) {
+        if rng.chance(if burn { INCAP_BURN[a] } else { INCAP[c as usize][a] }) {
             let b = &mut p.body;
-            if matches!(c, Class::Head | Class::Neck) || (matches!(c, Class::Thorax | Class::Abdomen | Class::Pelvis) && ais >= 4) {
+            if !burn && (matches!(c, Class::Head | Class::Neck) || (matches!(c, Class::Thorax | Class::Abdomen | Class::Pelvis) && ais >= 4)) {
                 b.consciousness = Consciousness::Unconscious;
             } else if b.consciousness == Consciousness::Alert {
                 b.consciousness = Consciousness::Impaired;
@@ -385,7 +434,8 @@ impl BodyModel for RegionalBody {
                 b.blood_ml -= rate * dt;
                 // Clotting closes the remaining open fraction: (1 - haemostasis) decays with tau.
                 if tau.is_finite() { wd.haemostasis = 1.0 - (1.0 - wd.haemostasis) * (-dt / tau).exp() }
-                if wd.ais == 5 { ais5 += 1 }
+                // (a burn's death is burn shock over hours: not in this hazard)
+                if wd.ais == 5 && wd.mechanism != Mechanism::Burn { ais5 += 1 }
             }
             b.blood_ml = b.blood_ml.max(0.0);
             let loss = b.blood_loss_fraction();

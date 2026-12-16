@@ -11,8 +11,14 @@ impl Region {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mechanism { Bullet, Fragment, Blunt, Blade,
-    /// Burns (a vehicle on fire, docs/14): wound tables of fragments at M1.
-    Burn }
+    /// Burns (a vehicle on fire, docs/14): rb-effects `body` AIS_BURN; no bleeding.
+    Burn,
+    /// Struck by the projectile itself or a shaped-charge jet (inside a vehicle it has gone
+    /// through, docs/13 §4.1): rb-effects `body` AIS_SHOT.
+    Shot,
+    /// The blast and flash of a vehicle's own ammunition exploding around the men inside:
+    /// rb-effects `body` AIS_BLAST.
+    Blast }
 
 #[derive(Clone, Debug)]
 pub struct Wound {

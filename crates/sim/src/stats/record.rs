@@ -285,7 +285,7 @@ impl Record {
 }
 
 fn cause_of(m: Mechanism, burst: u8) -> u8 {
-    match m { Mechanism::Bullet => 0, Mechanism::Fragment => if burst == UNKNOWN { 3 } else { burst }, Mechanism::Blade => 4, Mechanism::Blunt => 5, Mechanism::Burn => 6 }
+    match m { Mechanism::Bullet => 0, Mechanism::Fragment => if burst == UNKNOWN { 3 } else { burst }, Mechanism::Blade => 4, Mechanism::Blunt => 5, Mechanism::Burn | Mechanism::Blast => 6, Mechanism::Shot => if burst == UNKNOWN { 3 } else { burst } }
 }
 
 /// The record of the run in `w` (marks only: the track comes from the run's `Tracker`).
