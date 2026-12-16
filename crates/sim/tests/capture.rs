@@ -1,5 +1,5 @@
 //! The captor's half of being taken (rb-sim `kernel/capture.rs`, docs/65 §65.18.3): a man who
-//! cannot walk is taken by an able enemy within reach unless a friend of his is as near.
+//! cannot walk is taken by an able enemy within reach once no friend of his is at hand.
 use rb_core::body::Gait;
 use rb_core::control::{Act, Controller, Observation};
 use rb_core::events::Event;
@@ -50,6 +50,6 @@ fn helpless_man_is_taken_by_an_enemy_at_his_side() {
     assert!(sim.w.log.events.iter().any(|e| matches!(e, Event::Surrendered { who, .. } if *who == hurt)));
     let (sim, hurt) = run(30.0, 200.0);
     assert!(!sim.w.person(hurt).out_of_action, "the enemy has not reached him");
-    let (sim, hurt) = run(5.0, 3.0);
-    assert!(!sim.w.person(hurt).out_of_action, "a friend is nearer");
+    let (sim, hurt) = run(5.0, 20.0);
+    assert!(!sim.w.person(hurt).out_of_action, "a friend is still at hand: the ground is not the enemy's");
 }
