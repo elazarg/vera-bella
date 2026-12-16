@@ -843,6 +843,30 @@ Wounds inside a vehicle by the wounding agent (agent W, 2026-12-16; docs/65 §65
 | W-F6 | rb-sim `BURN_RATE_S` 0.03/s for any fire inside | not by what burns (propellant vs fuel) | T (singling-lite) | none for the rates | open |
 | W-F7 | check: crew killed or wounded per vehicle lost, burnt / not burnt; killed share | 1944 US pooled after: killed share 0.38, burnt 3.6 / unburnt 1.8 a tank | C | Dupuy, *Attrition* pp. 80-81 (1.28 / 0.78); docs/13 §4.2 (~38 % killed, British, unverified) | fitting check; El Firdan held out |
 
+Missile launch and guidance by the operator's own sight; two dust faults (agent M, 2026-12-16;
+docs/65 §65.18.4, docs/66 §1.1):
+
+| ID | Where | Value | Grade | Source | State |
+|---|---|---|---|---|---|
+| M-F1 | rb-sim `fire_mount` and rb-doctrine `GunDrill`: launch and target choice of a guided missile | on the believed contact of the man ordering fire, whatever the operator saw; now only at a target the operator himself sees (`guided::operator_sees`; `GunView::operator_sees`) | A (the rule) | FM 100-2-3: "the operator must observe both missile and target" (docs/42 §2.2) | corrected (wrong on its face); every pack with missiles |
+| M-F2 | rb-sim `guided`: the sight test of the flight | one ray to the centre of what shows, light x smoke >= `SEE_MIN` 0.1; now the vehicle senses' keep-in-view test (`platform_senses::sees_vehicle`: terrain > `KEEP_TR` 0.1 to the top or hull middle, the sight finding it through smoke over `SMOKE_OPAQUE` 0.05) | D (thresholds, as before) | the senses' own | corrected (two tests made one) |
+| M-F3 | rb-sim `guided`: the target unseen | the line froze, the offset still followed the hidden target's true place; now he flies at his reckoning (the last line carried across at the crossing speed he last judged), steering onto it if he sees the flare, else holding his hand's rate | D (the law) | FM 100-2-3 (above) | corrected (the operator was fed what he could not see) |
+| M-F4 | rb-sim `guided`: the end of a flight flown unseen | at `TERMINAL_M` short of the range last seen; now of the target's true range (the missile flies on) | geometry | - | corrected |
+| M-F5 | rb-sim `guided`: the operator sees the missile's flare | terrain and smoke along eye to missile >= 0.1 (`SEE_MIN`) | D | none (the flare is bright; the threshold is the point test's) | new |
+| M-F6 | rb-sim `scenario_data`: the scrape of a dug-in guided-missile launcher | the launcher's size + 0.5 m about it (1.6 m for the 9P111), spoil as a ring 0.9 m wide (0.05 m for the 9K11); was the towed gun's 6 m pit and 0.25 m parapet | geometry / D (0.5 m) | TRADOC Bulletin 2 pp. 8-10 (operator up to 15 m from the rails) | corrected (a gun pit for a suitcase launcher hid the field from its operator) |
+| M-F7 | rb-sim `weather::raise_dust`: where a puff is dropped | the rear by heading (ahead of a vehicle reversing); now its trailing end | geometry | - | corrected (a defect) |
+| M-F8 | rb-core `SmokeCloud::depth_along`: a cloud whose centre lies beyond a segment's end | counted as half a cloud beside the line at that distance; now the Gaussian's share of the chord on the segment (unchanged when the centre projects onto it) | geometry | - | corrected (a defect; every smoke and dust cloud, every pack) |
+| M-F9 | rb-sim `weather` `DUST_PER_M` 12 m^2/m, `DUST_STEP_M` 8 m; rb-effects `DUST_HEIGHT0` (full height at once) | one emission for every vehicle, speed and soil; fresh dust at full height; puffs 8 m apart at sigma 3 m (the target's own depth swings 1.5-4.5) | D | none (docs/42 §1 holds weather dust only; EPA AP-42 §13.2.2 and the Army's COMBIC model not read) | open: wants a source |
+
+Giving up and being taken (C-F, docs/65 §65.18.3; code constants, no pack key):
+
+| ID | Where | Value | Grade | Source | State |
+|---|---|---|---|---|---|
+| C-F1 | `data/eras/1973-sinai/validation.toml`, El Firdan's prisoners band: `side_count` attacker `surrendered` (was `prisoners_taken`, which counts the defender's men) | band unchanged, 2-8 | B | Gawrych p. 49; Hizayon report p. 18 | measurement fix: before, the band read the Egyptians who gave up |
+| C-F2 | rb-doctrine `Individual::give_up`: no Defend order needed; in the open any man shaken, broken, falling back or with nothing to fight with gives up to an enemy he sees within `CLOSE_ASSAULT_ENEMY_M` (10 m, unchanged); in a work only the defender is trapped; `tank_on_me` stays with the defender. rb-doctrine `Soldier::step`: a bailed-out crewman reaches `give_up` before the bail-out drill | no new number | B/C (rule) / D (10 m, FM 21-100 1941) | docs/42 §20: SR99 p. 58, SJ48 p. 283, ROW89 p. 589 | general, on everywhere |
+| C-F3 | rb-sim `kernel/capture.rs`: a casualty (cannot act or walk) on foot, or in a knocked-out vehicle neither burning nor a wreck with no able man aboard, is taken when an able enemy on foot is within `CAPTURE_REACH_M` and no able man of his side within `CAPTURE_HELD_M`; read every `CAPTURE_PERIOD_S` | 10 m · 30 m · 5 s | D · D · D | the enemy at his side (FM 21-100 1941 bays); the enemy "in the position or at grenade range of it" (docs/42 §20.4 `enemy_in_position_m` 30, 15-50); wounded counted among the taken (ROW89 p. 589, docs/42 §20.1) | general, on everywhere |
+| C-F4 | rb-harness `attacker_loss_share` (was incapacitated + surrendered), `kwc` and `attacker_kwc_share` (were killed + wounded + surrendered): a prisoner counted twice; now incapacitated alone, and killed + wounded + `taken_unhurt` (new rb-sim `SideSummary` field) | no number | — | — | measurement fix |
+
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
 `tools/panel --rev 6ec2661 --runs 4 --seed0 1`: 28 jobs, 109.6 CPU-minutes (remote jobs counted

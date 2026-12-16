@@ -921,4 +921,100 @@ per tank lost the Israeli killed went 0.35 -> 0.77.
 
 ### 65.18.4 Missile launch and guidance by the operator's own sight; two dust faults
 
-(in progress)
+From the read-only investigation of why the rampart's 9M14 teams hit almost nothing beyond
+1.2 km (ten of twelve rampart missiles launched at a tank the operator himself could not see;
+two blind from the start behind the launcher's own parapet, by 5 cm). Ledger M-F1-M-F9 (docs/28
+§8u); the mechanism's own write-up docs/66 §1.1.
+
+**The rules as they were, and why each is wrong for any army.**
+
+1. *Launch on another man's report.* `fire_mount` launched at the believed contact of the man
+   ordering fire; the operator, 10 m behind the rails (TRADOC Bulletin 2: "up to 15 meters"),
+   was never asked whether he saw it. An MCLOS missile is flown by eye: "the operator must
+   observe both missile and target and guide the one towards the other" (FM 100-2-3, docs/42
+   §2.2, A). The team's leader also chose the nearest tank he knew of, whether or not his
+   operator could see it.
+2. *Two sight tests.* In flight the operator "saw" by one ray to the centre of what shows of the
+   tank, light and smoke together at least 0.1; the vehicle senses (every crewman's and
+   infantryman's sight of a vehicle) use the top and the hull middle, terrain over 0.05 to
+   acquire and 0.1 to keep, and the sight's own threshold in smoke. One man's eye, two answers.
+3. *The operator fed what he cannot see.* Unseen, the line froze at the last place seen, but the
+   offset subtracted the hidden tank's true place while his hand "held the last rate": the miss
+   was the tank's crossing speed times the time unseen, whatever the tank did (#14 slid 50 m to
+   one side).
+4. *The flight ended at the stale range.* Unseen, the terminal ray was cast 30 m short of the
+   range last seen: #18 ended 95 m short of a tank 11 m off its line. A missile flies on until
+   it strikes something or its wire runs out.
+5. *A gun pit for a suitcase.* Every dug-in served weapon got the towed gun's pit (FM 5-15: 6 m
+   across, 0.25 m parapet). For a 0.6 m launcher whose operator sits 10 m behind it, the far
+   parapet stood in his line of sight; kneeling on the rampart's back slope he cleared the crest
+   by 0.2 m and the parapet not at all.
+6. *Dust ahead of a reversing tank.* The puff was dropped at the hull rear by heading.
+7. *Smoke beyond a line's end counted as if beside it.* `depth_along` clamped the cloud's place
+   to the segment: a cloud centred past the end counted as half a cloud beside the line at that
+   distance. A tank driving at the viewer was dimmed to T 0.28 by its own dust behind it. This
+   is in rb-core and touches every smoke and dust cloud of every pack.
+
+**Corrections** (all general; none fitted).
+
+1-2. One test, `guided::operator_sees`, from the operator's own eye, at launch (refused "the
+   operator cannot see the target"), for the team's target (`GunView::operator_sees`: the tanks
+   of the leader's belief his operator sees) and every tick of the flight: for a vehicle the
+   vehicle senses' keep-in-view test (`platform_senses::sees_vehicle`, the same code path);
+   for a point, terrain and smoke at least 0.1.
+3. Unseen, he flies at his reckoning: the last line carried across at the crossing speed he last
+   judged. If he still sees the missile's flare (a point test eye to missile) he steers it onto
+   that line by the same law; if not, his hand holds its rate and the offset from that line
+   holds. His tracking error wanders either way.
+4. Unseen, the flight ends `TERMINAL_M` short of the target's true range: the missile goes on
+   past the reckoned point and meets the tank or misses it there.
+5. A launcher whose round is guided gets a scrape of its own size, 0.5 m about it (1.6 m for the
+   9P111), its spoil a ring 0.9 m wide by volume (0.05 m). The towed guns' pits are unchanged.
+6. The puff goes at the trailing end: the front when reversing.
+7. The cloud is integrated along the segment from its distance to the line and the share of its
+   chord between the end points (`erf` of each end's signed distance); for a centre projecting
+   onto the segment the value is bit for bit the old one.
+
+**Tests** (`crates/sim/tests/guided.rs`, `crates/effects/src/smoke_tests.rs`): no launch from a
+team under dense smoke while a team in clear air launches; a tank driving straight away while
+its operator is blinded is reached at its true range (seeds 1-4); a cloud 2 sigma past a line's
+end gives 0.023 of a full chord (was 0.068). The old drift test (blinded from 8 s, at most 3 of
+12 hit) now holds its smoke as laid: left to spread and thin, the screen let the operator see the
+tank again in the last seconds under the one test (smoke over 0.05, where the flight's own test
+wanted 0.1), and he brought 6 of 12 back.
+
+**Before and after** (engine `3a862b28` with and without these changes, the same pack):
+
+| Reading | Band | Before | After |
+|---|---|---|---|
+| drill-atgm-range, `--runs 24`: hits per missile at 500 / 1,000 / 1,500 / 2,000 / 2,950 m | see docs/66 §4.1 | 0.26 / 0.81 / 0.84 / 0.90 / 0.85 | identical |
+| drill-atgm-range: perforations at 1,000 / 2,950 m; hull down at 1,500 m | | 0.80 / 0.82; 0.36 | identical |
+| El Firdan, 4 seeds: Battalion 113 reaches the bridge | 0-0.05 | 0.00 | 0.00 |
+| El Firdan: Israeli tanks knocked out or left (of 21) | 12-18 | 6.75 | 6.75 |
+| El Firdan: Israeli crewmen captured | 2-8 | 0.00 | 0.00 |
+| El Firdan: Israeli crewmen hit or broken (of 84) | 30-75 | 6.50 | 9.75 |
+
+The trials' drill is unchanged to the digit: in clear air on a range the operator sees what he is
+ordered to fire at, and the flight laws only differ unseen. At El Firdan the missiles hit
+more often (`rb run --log`, seeds 1 and 2, the engine of `12640a34` with and without):
+
+| Seed | Missiles launched, before / after | Hits, before / after | Rampart teams: hits of launched, before / after |
+|---|---|---|---|
+| 1 | 23 / 25 | 5 / 10 | 0 of 4 / 3 of 8 |
+| 2 | 30 / 29 | 10 / 12 | 3 of 8 / 4 of 13 |
+
+Pooled, 15 hits of 53 missiles (0.28) before and 22 of 54 (0.41) after; the rampart teams 3 of 12
+and 7 of 21. A team now holds its missile until its operator sees a tank, so it launches later
+and at a seen tank. The bands hardly move (tanks knocked out 6.75 -> 6.75; crewmen hit or broken
+6.50 -> 9.75): the missiles' added hits fall on tanks already hit or are not perforations that
+stop a tank, and the bands' gap is still that of 65.16-65.17 (the tanks' fire and the
+artillery).
+
+**Still open.** Dust emission has no source (M-F9): one figure for every vehicle, speed and soil;
+fresh dust at full height from the start; puffs 8 m apart at sigma 3 m, so a tank's own trail
+swings in depth 1.5-4.5 every 1.3 s. Nothing in docs/42 measures vehicle dust (EPA AP-42 §13.2.2
+and the Army's COMBIC are named but unread); these stay as they are until a source is read. The
+operator's eye is a kneeling man's 1.0 m; the 9S415's periscope sight is not modelled (it would
+raise the eye some tenths of a metre over a parapet; no figure reached). Ground remains the
+largest single cause of lost sight at El Firdan (the investigation: 38 % of the rampart missiles'
+flight time), as designed.
