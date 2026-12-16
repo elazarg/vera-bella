@@ -18,6 +18,7 @@ lanzerath = { selection="unknown", members=["1944/lanzerath", "1944/lanzerath-re
 omaha = { selection="unknown", members=["1944/omaha-dog-white"] }
 singling = { selection="unknown", members=["1944/singling", "1944/singling-lite"] }
 valley = { selection="unknown", members=["1973/valley-of-tears", "1973/valley-of-tears-crisis"] }
+firdan = { selection="purposeful", members=["1973-sinai/el-firdan"] }
 goose-green = { selection="purposeful", members=["1982/goose-green-darwin-hill"] }
 easting = { selection="unknown", members=["1991/eagle-troop-73-easting"] }
 hougoumont = { selection="unknown", members=["napoleonic/hougoumont-1815", "napoleonic/hougoumont-1815-wall"] }

@@ -480,3 +480,75 @@ out of sight of a tank on either rampart at any one place. The canal zone is re-
 
 C5-C7 have no metric in the harness: they are read by hand from the first runs and reported
 with them. Egyptian losses have no band (65.6: not reached).
+
+## 65.13 First result (2026-12-16; recorded unchanged)
+
+One run, seed 1, of the scenario and bands as committed in `b6d4e0a8`, on the engine of
+`670ca0f5` (no Rust changed): `RB_WIP=1 rb replay --pack "$(tools/stage-pack
+data/eras/1973-sinai)" --scenario el-firdan --seed 1`, 5.5 min of wall time for 1,800 s. The
+four-seed `rb validate` read-out has not been run yet (about 25 min); the figures below are read
+from this one run's record.
+
+**What happened.**
+
+| Time | Event |
+|---|---|
+| 0 s | 21 tanks at the east edge, moving west at about 6 m/s |
+| 103 s | C Company's machine guns open on men of the south flank platoons seen at 250-550 m; the Egyptians fired on answer with small arms from 126 s |
+| 175 s | the first tank is within 600 m of the trench line (the cue for the defence to open fire) |
+| 220 s | A Company 3 stops with a broken track, hit by rifle fire at 400 m (see finding 3) |
+| 243-292 s | 8 RPG-7 hits at 26-228 m, 7 of them through the armour; A Company 1, 4, 6, 7 and B Company 6 are knocked out between 274 and 308 s, all in the centre trench line, 1.5-1.6 km from the canal |
+| 278-284 s | one T-55 on the east rampart is knocked out by two 105 mm APDS rounds at 1,590 m (three such rounds were fired in the whole run) |
+| 288 s | the third tank is knocked out: the order to pull back |
+| 507-572 s | the 15 tanks still running are back at the east edge |
+| to 1,800 s | the run goes to its limit (finding 5) |
+
+**The 20 Egyptian tanks on the ramparts never fired a round.**
+
+**Against the claims.**
+
+| # | Claim (band) | Seed 1 | |
+|---|---|---|---|
+| C1 | does not reach the bridge (0-0.05) | no tank nearer than 1.5 km | met |
+| C2 | tanks knocked out or left (12-18) | 5 knocked out and 1 immobilised and left: 6 of 21 | **missed, low** |
+| C3 | crewmen captured (2-8) | none in the event log | **missed** |
+| C4 | crewmen hit (30-75) | 19 down (13 of them dead) and 4 routed: 23 | **missed, low** |
+| C5 | losses within 10 min of the fire opening (0.6-1.0) | 5 of 5 within 3 min of the first fire | met |
+| C6 | nearest approach to the canal (1,000-3,000 m) | 1,511 m (A Company 5) | met |
+| C7 | fire opening to the last tank leaving (300-1,800 s) | 126 s to 572 s: 446 s | met |
+| C8 | losses by weapon (no band) | all 5 by RPG-7 at 26-145 m; tank guns none | reported |
+
+Egyptian losses: 1 tank of 20; 13 infantrymen down (9 dead) of 348, most of them RPG gunners
+hit by the tanks' machine guns.
+
+**Findings (nothing was changed to meet a band).**
+
+1. **The rampart tanks are silent because of a key fitted on the Golan.** The Egyptian doctrine
+   takes the base pack's Syrian tank doctrine, whose `ap_min_p` (0.55: a crew opens on armour
+   only when it judges a first-round hit at least that likely) was fitted on the Valley of Tears,
+   where attacking Syrian tanks closed to under 1 km. A T-55 at 1.5-2.2 km judges its chance
+   below that and holds its fire for the whole run. The record has "scores of enemy tanks"
+   firing from both ramparts at those ranges ([ADAN] pp. 136, 140). This is what a held-out
+   encounter is for: the fitted rule does not carry over from tanks attacking to tanks firing
+   from prepared positions. General mechanisms to weigh, none built: a range known from a
+   prepared position (a range card) raising both the judged and the true first-round chance;
+   fire by platoon on order at long range. Until one is built and sourced, the model has no
+   tank-gun fire at 1-3 km in this defence.
+2. **The whole loss is the RPG-7 at under 150 m.** Only the tanks that drove onto the centre
+   trench line were hit; the others, 300 m or more from any foxhole, were untouched and drove
+   home. With no missiles, no artillery and silent tank guns, the 300-3,000 m band is empty: the
+   loss is low in the direction 65.12 expected, and this is the gap the wire-guided missile
+   (second build) and finding 1 have to fill, not the RPG count.
+3. **A rifle bullet broke a Centurion's track at 400 m** (A Company 3, 220 s: "track_right_front
+   hit" after AKM hits). 269 small-arms hits on tanks were logged in the run. Suspect as a
+   mobility kill; logged for the armour rules, not changed here.
+4. **The tanks saw the flank infantry first.** Men of the south flank platoons were seen in
+   their shallow foxholes at 250-550 m and machine-gunned 70 s before the leading tanks reached
+   the trench line, so the "sack" was not silent. [BRIK] does say they saw "infantry right,
+   infantry left" before the fire opened; whether the Egyptians were that visible is the
+   scenario's (foxholes without camouflage on open sand), not sourced either way.
+5. **The scenario's end rule did not hold**: the immobilised tank of finding 3 still counts as
+   in action, so the run went to its limit. A fault of the scenario file's rule, corrected with
+   the second build; it changes no figure above.
+6. **No crewman was captured**, though 5 crews bailed out among the trenches.
+
