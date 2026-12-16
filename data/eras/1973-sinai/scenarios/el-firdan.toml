@@ -44,6 +44,11 @@
 # 20 T-55 on the ramparts, 10 on each bank ("scores of enemy tanks opened fire from the ramparts
 # and barriers on both sides of the canal", [ADAN] p. 140; ~120 tanks in the division's sector,
 # he.wikipedia after Adan, C; range for the window 12-36; the type is not established).
+# Wire-guided missiles (the second build, docs/65 §65.14): 12 man-pack 9K11 Malyutka teams with
+# four missiles each ([SHAZ] pp. 258, 261: 36 in the division and 36 more for the crossing, so
+# 36-72; pro rata over the division's front 11-22 in the window, and thickened at the point of
+# attack by an unknown amount). Operators `trained` (the trials' "skilled operator" is
+# `veteran`; the Egyptian gunners' training is not in a source reached).
 #
 # Two inputs come from the record, not from doctrine, and are not fitted (docs/65 §65.9):
 # - the defender holds his fire until the tanks are in the kill zone (cue "tanks in the kill
@@ -54,8 +59,9 @@
 #   out; "being hit and set afire one after another", [ADAN] p. 139; the count is D).
 #
 # Abstracted (each D): the Egyptian artillery (heavy in every account; its numbers were not
-# reached, and observed fire is not built: docs/65 §65.9); wire-guided missiles (the first build
-# has none: docs/65 §65.7, docs/66); recoilless guns, 85 mm guns and SU-100s; radio jamming; the
+# reached, and observed fire is not built: docs/65 §65.9); recoilless guns, 85 mm guns and
+# SU-100s; any Israeli drill against the missile (none is in the record of 8 October: [GAW]
+# p. 20; the rules are queued in docs/66 §6); radio jamming; the
 # flank battalions (142 halted, 430 did not advance); the weather (no source: light northerly
 # wind, dusty ground).
 #
@@ -69,7 +75,7 @@ title = "El Firdan: a tank battalion in the kill zone"
 subtitle = "Suez Canal, Sinai · 8 October 1973"
 section = "history"
 group = "Sinai 1973"
-summary = "8 Oct 1973: 21 Israeli Centurions charge the Egyptian 2nd Infantry Division's bridgehead at the Firdan bridge; infantry with RPG-7s in foxholes and tanks on the canal ramparts hold their fire"
+summary = "8 Oct 1973: 21 Israeli Centurions charge the Egyptian 2nd Infantry Division's bridgehead at the Firdan bridge; infantry with RPG-7s in foxholes, Malyutka missile teams and tanks on the canal ramparts hold their fire"
 wind = [1, -2]
 sun = { lat = 30.6635, lon = 32.351, date = "1973-10-08", time = "14:15", utc_offset_h = 2, north_deg = 0 }
 
@@ -3794,6 +3800,262 @@ grenades = 2
 at = [3209, 568]
 foxhole_cover_m = 0.0
 
+# Wire-guided missiles: 12 man-pack 9K11 teams of three, four missiles each (header: the count
+# and the places are D). Four on the east-bank barrier between the tanks, four on the plain
+# 0.8 km behind the trench line, two behind each flank; those on the plain on the highest
+# ground within 150 m of their place.
+[[platform]]
+label = "Malyutka team, rampart 1"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [388, 389]
+facing = { toward = [2750, 1500] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [388, 389]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, rampart 2"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [502, 945]
+facing = { toward = [2750, 1500] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [502, 945]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, rampart 3"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [616, 1501]
+facing = { toward = [2750, 1500] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [616, 1501]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, rampart 4"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [730, 2057]
+facing = { toward = [2750, 1500] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [730, 2057]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, centre 1"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [1389, 1100]
+facing = { toward = [3900, 1100] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [1389, 1100]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, centre 2"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [1430, 1300]
+facing = { toward = [3900, 1300] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [1430, 1300]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, centre 3"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [1422, 1820]
+facing = { toward = [3900, 1700] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [1422, 1820]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, centre 4"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [1494, 2170]
+facing = { toward = [3900, 2050] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [1494, 2170]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, north flank 1"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [2500, 2550]
+facing = { toward = [2750, 1500] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [2500, 2550]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, north flank 2"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [2990, 2770]
+facing = { toward = [2750, 1500] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [2990, 2770]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, south flank 1"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [2770, 450]
+facing = { toward = [2750, 1500] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [2770, 450]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[platform]]
+label = "Malyutka team, south flank 2"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [2960, 230]
+facing = { toward = [2750, 1500] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = [2960, 230]
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
 # Battalion 113: 20 Sho't Kal, three companies abreast in line, 70 m between tanks ("wide
 # dispersal", [RAB]; the interval is D), already moving west at the east edge; the brigade
 # commander's tank at the rear. Reservists, in action since 6 October ([BRIK]); crew quality as the
@@ -4215,11 +4477,18 @@ result = "attacker_took_objective"
 vehicles_near = { side = "attacker", within_m = 300, at_least = 3 }
 
 # The attack is over when no Israeli tank still in action is left west of the east edge
-# (3,250 m from the bridge is x ~3,870).
+# (3,250 m from the bridge is x ~3,870), or, after 15 minutes, when none is within 1.2 km of
+# the bridge (a tank immobilised on the plain but still manned does not keep the run going:
+# docs/65 §65.13, finding 5).
 [[outcome.end]]
 result = "defender_held"
 after_s = 240
 vehicles_clear = { side = "attacker", within_m = 3250 }
+
+[[outcome.end]]
+result = "defender_held"
+after_s = 900
+vehicles_clear = { side = "attacker", within_m = 1200 }
 
 [[outcome.end]]
 result = "time_limit"

@@ -1,0 +1,4239 @@
+# el-firdan-no-missiles: El Firdan, east bank of the Suez Canal, afternoon of 8 October 1973. Tank Battalion 113
+# (Lt Col Assaf Yaguri, Brigade 217, 162nd Division) charges west across the sand plain toward the
+# Firdan bridges and strongpoint Hizayon, into the bridgehead of the Egyptian 2nd Infantry
+# Division (docs/65-el-firdan-1973.md: the dossier, the claims and the claim record). VARIANT: the first build, without the missile teams (docs/65 §65.13).
+#
+# What and when: from the battalion's entry at the east edge of the window, already moving
+# (about 14:15 local, UTC+2), until its survivors are back past that edge. 20 Sho't Kal in three
+# companies abreast ([HIZ] p. 18 and [BRIK]: 20 tanks; [RAB]: "three companies abreast") with the
+# brigade commander's tank at the rear ([ADAN] p. 140; [RAB]); no infantry, artillery or air
+# ([ADAN] p. 161; [HIZ] p. 18). The sources' outcome: fire was held until the tanks were 1.5-2.5 km
+# from the canal, most of the battalion was hit "within minutes" (12-18 tanks), the commander and
+# three men were captured, four tanks came back ([ADAN] p. 140; [GAW] p. 49; [HIZ] p. 18).
+# Plausibility, not re-enactment (docs/12 §1): orders and decisions come from what the men and
+# crews can know; no scripted results.
+#
+# Sources (grades: docs/65 §65.2): [HIZ] IDF History Department, "Strongpoint Hizayon" (A);
+# [GAW] Gawrych, Leavenworth Papers 21 (1996) (B); [ADAN] Adan, On the Banks of the Suez (1980) (B);
+# [RAB] Rabinovich, The Yom Kippur War (2004) (B/C); [BRIK] Brik, own account (D); [SHAZ] Shazly,
+# The Crossing of the Suez (1980) (B/D). Held back to test the result: the morning attack of
+# Battalion 19 (Adini) on the same ground, not built yet (docs/65 §65.10).
+#
+# Ground: SRTM 1 arc-second elevation, 4 x 3 km, map x east and y north, [0, 0] at 30.64997 N
+# 32.33013 E (terrain/el-firdan.toml, cut by tools/dem-crop and re-levelled along the canal by
+# tools/gen/1973-el-firdan/gen.py). SRTM was flown in 2000: it shows the canal as widened in
+# 1975-80 with its spoil banks, so within 500 m of the canal's centre line the ground is set
+# level (2.7 m above the sea) and blended back to SRTM by 900 m; the New Suez Canal of 2015,
+# 1.1 km east of the old one, is not in it. Authored on top (`height`, [[map.water]],
+# [[map.wall]]): the canal 190 m wide on the modern centre line ([SHAZ] p. 7: 195-220 yards; the
+# 1973 centre line may lie up to ~60 m west of it, D); the Israeli sand barrier on the east bank
+# 18 m high ([SHAZ] p. 8: "60 feet"), drawn 66 m through its base with a 12 m top (sand does not
+# stand on the 20-25 m base of Shazly's diagram; D); the Egyptian rampart on the west bank 24 m
+# high (not measured in any source reached: taken high enough for a tank on it to see the plain
+# over the east-bank barrier, as [ADAN] pp. 136, 140 has tanks firing from both banks; D); a
+# 1.3 m parapet in front of each tank on a rampart (hull down; D). Roads (Lexicon, Haviva), the
+# two Egyptian bridges and the strongpoint's works are not drawn: the course of none is fixed to
+# better than 0.5-1.5 km (docs/65 §65.3), and no vehicle reaches them in the sources.
+#
+# The Egyptian side is an estimate at this scale (docs/65 §65.4: no source reached counts men or
+# weapons at the point of attack; D throughout). Drawn from the layout the sources give ([GAW]
+# p. 49: a "killing zone" between the two forward brigades, the mechanised brigade behind it;
+# [ADAN] p. 140: trenches about 1,500 m from the canal; [BRIK]: "infantry right, infantry left"):
+# six infantry platoons in foxholes across the axis about 1.6 km from the canal, three on each
+# flank farther east, 348 men with 36 RPG-7 (one a squad; [SHAZ] p. 258 allows up to two), and
+# 20 T-55 on the ramparts, 10 on each bank ("scores of enemy tanks opened fire from the ramparts
+# and barriers on both sides of the canal", [ADAN] p. 140; ~120 tanks in the division's sector,
+# he.wikipedia after Adan, C; range for the window 12-36; the type is not established).
+# Wire-guided missiles (the second build, docs/65 §65.14): 12 man-pack 9K11 Malyutka teams with
+# four missiles each ([SHAZ] pp. 258, 261: 36 in the division and 36 more for the crossing, so
+# 36-72; pro rata over the division's front 11-22 in the window, and thickened at the point of
+# attack by an unknown amount). Operators `trained` (the trials' "skilled operator" is
+# `veteran`; the Egyptian gunners' training is not in a source reached).
+#
+# Two inputs come from the record, not from doctrine, and are not fitted (docs/65 §65.9):
+# - the defender holds his fire until the tanks are in the kill zone (cue "tanks in the kill
+#   zone": an Israeli within 600 m of the centre of the trench line, which puts the leading tanks
+#   about 2 km from the canal; the sources give 1.5 km, 2.5 km and 3 km). A man with an RPG-7
+#   still fires at a tank within his launcher's range, and a crew fired on fires back;
+# - the attacker is ordered back once tanks are burning (cue "tanks burning": three knocked
+#   out; "being hit and set afire one after another", [ADAN] p. 139; the count is D).
+#
+# Abstracted (each D): the Egyptian artillery (heavy in every account; its numbers were not
+# reached, and observed fire is not built: docs/65 §65.9); recoilless guns, 85 mm guns and
+# SU-100s; any Israeli drill against the missile (none is in the record of 8 October: [GAW]
+# p. 20; the rules are queued in docs/66 §6); radio jamming; the
+# flank battalions (142 halted, 430 did not advance); the weather (no source: light northerly
+# wind, dusty ground).
+#
+# Written by tools/gen/1973-el-firdan/gen.py: change the generator, not this file.
+# Claims table and claim record: docs/65-el-firdan-1973.md, frozen before the first run.
+
+name = "el-firdan-no-missiles"
+order = 20
+status = "wip"
+title = "El Firdan: a tank battalion in the kill zone"
+subtitle = "Suez Canal, Sinai · 8 October 1973"
+section = "history"
+group = "Sinai 1973"
+summary = "8 Oct 1973: 21 Israeli Centurions charge the Egyptian 2nd Infantry Division's bridgehead at the Firdan bridge; infantry with RPG-7s in foxholes and tanks on the canal ramparts hold their fire (no missiles: the first build)"
+wind = [1, -2]
+sun = { lat = 30.6635, lon = 32.351, date = "1973-10-08", time = "14:15", utc_offset_h = 2, north_deg = 0 }
+
+[gallery]
+limit_s = 1500
+seeds = 1
+
+# No source gives the weather (docs/65 §65.3): dust is in every account, so the ground is dusty
+# (vehicles raise it); the wind a light northerly (D).
+[weather]
+ground = "dusty"
+
+[points]
+bridge = [627, 1250]
+kill_zone = [2150, 1500]
+
+[map]
+size_m = [4000, 3000]
+cell_m = 5
+relief = "open_field"
+height_file = "terrain/el-firdan.toml"
+# The ramparts on both banks (header): east 18 m with a 12 m top, west 24 m.
+height = "18 * max(0, min(1, min((((x - 166 - 0.2053 * y) * 0.9796) - 110) / 18, (176 - ((x - 166 - 0.2053 * y) * 0.9796)) / 36))) + 24 * max(0, min(1, min((0 - ((x - 166 - 0.2053 * y) * 0.9796) - 110) / 24, (194 + ((x - 166 - 0.2053 * y) * 0.9796)) / 48)))"
+
+[[map.water]]
+label = "Suez Canal"
+polygon = [[69, 0], [263, 0], [879, 3000], [685, 3000]]
+depth_m = 14
+
+# Tanks on the ramparts, 10 on each bank (header: the count and the type are D).
+[[map.wall]]
+label = "parapet"
+from = [358, 246]
+to = [360, 254]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 1"
+type = "T-55"
+side = "egypt"
+at = [354, 250]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [415, 524]
+to = [417, 532]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 2"
+type = "T-55"
+side = "egypt"
+at = [411, 528]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [473, 802]
+to = [474, 810]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 3"
+type = "T-55"
+side = "egypt"
+at = [468, 806]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [530, 1080]
+to = [531, 1088]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 4"
+type = "T-55"
+side = "egypt"
+at = [525, 1084]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [587, 1358]
+to = [588, 1366]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 5"
+type = "T-55"
+side = "egypt"
+at = [582, 1362]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [644, 1636]
+to = [645, 1644]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 6"
+type = "T-55"
+side = "egypt"
+at = [639, 1640]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [701, 1914]
+to = [702, 1922]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 7"
+type = "T-55"
+side = "egypt"
+at = [697, 1918]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [758, 2192]
+to = [760, 2200]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 8"
+type = "T-55"
+side = "egypt"
+at = [754, 2196]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [815, 2470]
+to = [817, 2478]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 9"
+type = "T-55"
+side = "egypt"
+at = [811, 2474]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [872, 2748]
+to = [874, 2756]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "East rampart 10"
+type = "T-55"
+side = "egypt"
+at = [868, 2752]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [107, 386]
+to = [109, 394]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 1"
+type = "T-55"
+side = "egypt"
+at = [103, 390]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [165, 664]
+to = [166, 672]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 2"
+type = "T-55"
+side = "egypt"
+at = [160, 668]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [222, 942]
+to = [223, 950]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 3"
+type = "T-55"
+side = "egypt"
+at = [217, 946]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [279, 1220]
+to = [280, 1228]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 4"
+type = "T-55"
+side = "egypt"
+at = [274, 1224]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [336, 1498]
+to = [337, 1506]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 5"
+type = "T-55"
+side = "egypt"
+at = [331, 1502]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [393, 1776]
+to = [394, 1784]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 6"
+type = "T-55"
+side = "egypt"
+at = [389, 1780]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [450, 2054]
+to = [451, 2062]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 7"
+type = "T-55"
+side = "egypt"
+at = [446, 2058]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [507, 2332]
+to = [509, 2340]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 8"
+type = "T-55"
+side = "egypt"
+at = [503, 2336]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [564, 2610]
+to = [566, 2618]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 9"
+type = "T-55"
+side = "egypt"
+at = [560, 2614]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[map.wall]]
+label = "parapet"
+from = [621, 2888]
+to = [623, 2896]
+height_m = 1.3
+thickness_m = 2.0
+material = "earth"
+
+[[platform]]
+label = "West rampart 10"
+type = "T-55"
+side = "egypt"
+at = [617, 2892]
+facing = { toward = "kill_zone" }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "defend"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+# The infantry (header). Centre: the mechanised brigade's forward companies across the axis,
+# about 1.6 km from the canal. Flanks: the inner ends of the two forward brigades.
+[[force]]
+label = "Centre 1 Platoon"
+side = "egypt"
+name = "Centre 1 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [2110, 1000]
+facing = { toward = [3900, 1000] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2085, 997]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2085, 1003]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 1 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 906]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2109, 913]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 917]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2110, 924]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 930]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 936]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 943]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 948]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 954]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 1 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 975]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2108, 983]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2108, 989]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2111, 994]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1000]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1005]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 1013]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 1018]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1023]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 1 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1046]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2112, 1051]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1058]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2108, 1065]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1069]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1077]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2108, 1081]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1088]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1095]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "Centre 2 Platoon"
+side = "egypt"
+name = "Centre 2 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [2190, 1200]
+facing = { toward = [3900, 1200] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2165, 1197]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2165, 1203]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 2 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1107]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2189, 1112]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1118]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2189, 1123]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1130]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2188, 1136]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1141]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 1148]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1155]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 2 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1176]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2191, 1182]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1187]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2190, 1193]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1199]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1205]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2188, 1212]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1217]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2188, 1225]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 2 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1245]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2190, 1252]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 1258]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2191, 1264]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1269]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 1276]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1282]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1289]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 1295]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "Centre 3 Platoon"
+side = "egypt"
+name = "Centre 3 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [2110, 1400]
+facing = { toward = [3900, 1400] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2085, 1397]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2085, 1403]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 3 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1306]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2109, 1312]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1318]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2109, 1323]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1331]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 1335]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1342]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1348]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1355]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 3 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1376]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2110, 1382]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1388]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2112, 1395]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1401]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1406]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1413]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1417]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1423]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 3 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 1446]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2108, 1451]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1458]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2111, 1464]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1470]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 1476]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1482]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1489]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1493]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "Centre 4 Platoon"
+side = "egypt"
+name = "Centre 4 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [2190, 1600]
+facing = { toward = [3900, 1600] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2165, 1597]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2165, 1603]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 4 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1506]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2190, 1512]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1518]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2190, 1524]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 1530]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1535]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1542]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1547]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1554]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 4 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1575]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2191, 1582]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1589]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2190, 1594]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 1599]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1606]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1612]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1619]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 1624]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 4 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1647]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2189, 1653]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1658]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2190, 1664]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1670]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1675]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1681]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1687]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1693]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "Centre 5 Platoon"
+side = "egypt"
+name = "Centre 5 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [2110, 1800]
+facing = { toward = [3900, 1800] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2085, 1797]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2085, 1803]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 5 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1706]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2109, 1712]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2108, 1718]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2109, 1724]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1730]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2108, 1736]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 1742]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1748]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 1754]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 5 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1776]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2112, 1781]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1788]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2109, 1794]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1800]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2109, 1807]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1813]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1817]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1825]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 5 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1846]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2109, 1852]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1857]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2110, 1863]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1870]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1876]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2111, 1881]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2110, 1887]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2112, 1894]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "Centre 6 Platoon"
+side = "egypt"
+name = "Centre 6 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [2190, 2000]
+facing = { toward = [3900, 2000] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2165, 1997]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2165, 2003]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 6 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2188, 1907]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2189, 1911]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1918]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2189, 1924]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2188, 1931]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2190, 1935]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2188, 1941]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 1949]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 1955]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 6 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 1977]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2188, 1983]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 1989]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2189, 1994]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 2000]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 2006]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 2012]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 2017]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 2023]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Centre 6 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 2046]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2191, 2051]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2189, 2057]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2191, 2065]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 2070]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 2076]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 2082]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2191, 2088]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2192, 2094]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "North flank 1 Platoon"
+side = "egypt"
+name = "North flank 1 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [2900, 2400]
+facing = { toward = [3500, 1500] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2884, 2419]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2889, 2422]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North flank 1 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2821, 2348]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2825, 2352]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2831, 2355]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2837, 2358]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2842, 2360]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2848, 2364]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2850, 2369]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2857, 2370]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2861, 2375]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North flank 1 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2881, 2385]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2885, 2391]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2890, 2395]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2895, 2398]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2902, 2399]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2905, 2402]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2911, 2406]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2915, 2408]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2919, 2415]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North flank 1 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2937, 2427]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2943, 2427]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2949, 2431]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2953, 2435]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2957, 2440]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2963, 2442]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2969, 2445]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2973, 2449]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2978, 2453]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "North flank 2 Platoon"
+side = "egypt"
+name = "North flank 2 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [3100, 2425]
+facing = { toward = [3500, 1500] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3087, 2447]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3093, 2449]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North flank 2 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3013, 2387]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3019, 2390]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3025, 2391]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3030, 2394]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3035, 2396]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3040, 2401]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3047, 2401]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3052, 2405]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3058, 2405]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North flank 2 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3077, 2415]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3083, 2417]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3089, 2422]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3094, 2423]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3100, 2423]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3105, 2429]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3111, 2430]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3118, 2431]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3123, 2434]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North flank 2 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3142, 2444]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3147, 2447]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3153, 2447]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3158, 2452]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3163, 2453]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3170, 2455]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3175, 2458]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3180, 2458]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3186, 2463]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "North flank 3 Platoon"
+side = "egypt"
+name = "North flank 3 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [3300, 2450]
+facing = { toward = [3500, 1500] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3292, 2474]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3298, 2475]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North flank 3 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3207, 2432]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3213, 2430]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3219, 2431]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3225, 2436]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3231, 2436]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3237, 2435]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3242, 2439]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3250, 2439]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3256, 2439]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North flank 3 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3277, 2444]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3281, 2448]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3290, 2446]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3294, 2448]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3299, 2448]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3307, 2450]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3312, 2454]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3317, 2454]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3325, 2453]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North flank 3 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3346, 2460]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3350, 2461]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3357, 2464]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3361, 2465]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3368, 2462]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3375, 2464]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3380, 2468]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3386, 2467]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3391, 2471]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "South flank 1 Platoon"
+side = "egypt"
+name = "South flank 1 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [2900, 600]
+facing = { toward = [3500, 1500] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2889, 578]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2884, 581]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "South flank 1 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2977, 547]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2973, 551]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2969, 556]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2965, 559]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2959, 561]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2953, 565]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2947, 566]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2944, 572]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2938, 575]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "South flank 1 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2921, 587]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2914, 589]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2909, 593]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2906, 598]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2900, 601]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2894, 604]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2891, 607]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2884, 609]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2880, 614]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "South flank 1 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2862, 624]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [2857, 628]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2852, 632]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [2847, 634]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2841, 639]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2836, 643]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2831, 645]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2827, 650]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [2821, 651]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "South flank 2 Platoon"
+side = "egypt"
+name = "South flank 2 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [3100, 575]
+facing = { toward = [3500, 1500] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3093, 551]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3087, 553]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "South flank 2 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3186, 538]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3182, 540]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3176, 543]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3170, 543]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3163, 546]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3159, 548]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3154, 553]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3148, 554]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3142, 558]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "South flank 2 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3122, 564]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3117, 569]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3110, 569]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3105, 572]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3100, 574]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3095, 577]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3089, 581]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3083, 582]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3078, 582]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "South flank 2 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3057, 591]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3052, 597]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3047, 596]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3041, 602]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3036, 603]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3029, 604]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3023, 606]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3019, 611]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3014, 613]
+foxhole_cover_m = 0.0
+
+[[force]]
+label = "South flank 3 Platoon"
+side = "egypt"
+name = "South flank 3 Platoon"
+echelon = "platoon"
+formation = "line"
+at = [3300, 550]
+facing = { toward = [3500, 1500] }
+quality = "trained"
+briefed = true
+
+[[force.orders]]
+task = "defend"
+fire_at_will = false
+
+[[force.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3298, 525]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3292, 526]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "South flank 3 Platoon, 1 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3393, 531]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3385, 531]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3379, 532]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3375, 536]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3368, 536]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3362, 538]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3358, 539]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3352, 539]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3345, 540]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "South flank 3 Platoon, 2 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3323, 544]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3318, 544]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3311, 546]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3305, 547]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3299, 548]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3294, 553]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3289, 552]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3282, 553]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3276, 553]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "South flank 3 Platoon, 3 Squad"
+formation = "line"
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3254, 559]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "RPD"
+spare = 200
+grenades = 2
+at = [3250, 560]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3243, 564]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+grenades = 2
+at = [3237, 562]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3232, 565]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3225, 565]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3221, 568]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3213, 570]
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+grenades = 2
+at = [3209, 568]
+foxhole_cover_m = 0.0
+
+# Battalion 113: 20 Sho't Kal, three companies abreast in line, 70 m between tanks ("wide
+# dispersal", [RAB]; the interval is D), already moving west at the east edge; the brigade
+# commander's tank at the rear. Reservists, in action since 6 October ([BRIK]); crew quality as the
+# base pack's Israeli crews (D). Commanders head out, as the base pack's.
+[[platform]]
+label = "C Company 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 835]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [559, 918]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 835]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "C Company 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 905]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [566, 952]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 905]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "C Company 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 975]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [573, 988]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 975]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "C Company 4"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 1045]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [580, 1022]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1045]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "C Company 5"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 1115]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [587, 1058]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1115]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "C Company 6"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 1185]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [594, 1092]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1185]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "C Company 7"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 1255]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [602, 1128]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1255]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "B Company 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 1325]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [609, 1162]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1325]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "B Company 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 1395]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [616, 1198]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1395]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "B Company 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 1465]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [623, 1232]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1465]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "B Company 4"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 1535]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [630, 1268]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1535]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "B Company 5"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 1605]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [638, 1302]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1605]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "B Company 6"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 1675]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [645, 1338]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1675]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "A Company 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 1745]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [652, 1372]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1745]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "A Company 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 1815]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [659, 1408]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1815]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "A Company 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 1885]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [666, 1442]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1885]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "A Company 4"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 1955]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [674, 1478]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1955]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "A Company 5"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 2025]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [681, 1512]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 2025]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "A Company 6"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3800, 2095]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [688, 1548]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 2095]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "A Company 7"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3820, 2165]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [695, 1582]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 2165]
+on_cue = "tanks burning"
+
+[[platform]]
+label = "Brigade commander"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3970, 1500]
+facing = "west"
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+
+[[platform.orders]]
+task = "assault"
+obj = [627, 1250]
+
+[[platform.orders]]
+task = "withdraw"
+to = [3990, 1500]
+on_cue = "tanks burning"
+
+[[cue]]
+name = "tanks in the kill zone"
+near = { side = "israel", at = "kill_zone", within_m = 600 }
+
+[[cue]]
+name = "tanks burning"
+knocked_out = { side = "israel", at_least = 3 }
+
+[outcome]
+kind = "attack"
+attacker = "israel"
+objective = "bridge"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 300, at_least = 3 }
+
+# The attack is over when no Israeli tank still in action is left west of the east edge
+# (3,250 m from the bridge is x ~3,870), or, after 15 minutes, when none is within 1.2 km of
+# the bridge (a tank immobilised on the plain but still manned does not keep the run going:
+# docs/65 §65.13, finding 5).
+[[outcome.end]]
+result = "defender_held"
+after_s = 240
+vehicles_clear = { side = "attacker", within_m = 3250 }
+
+[[outcome.end]]
+result = "defender_held"
+after_s = 900
+vehicles_clear = { side = "attacker", within_m = 1200 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

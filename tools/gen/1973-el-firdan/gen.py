@@ -6,7 +6,8 @@
       (RAW: the crop of `tools/dem-crop --fetch --lat 30.6635 --lon 32.351 --width-m 4000
        --depth-m 3000 --spacing-m 30 --rotation-deg 0`; the canal zone is re-levelled here)
 
-Variants: --name N, --title-note TEXT, --saggers (docs/66: the 9K11 teams of the second build).
+Variants: --name N, --title-note TEXT, --no-missiles (the first build, docs/65 §65.13: without
+the 9K11 teams of docs/66).
 """
 import argparse, math, random, re
 
@@ -14,7 +15,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--out')
 ap.add_argument('--name', default='el-firdan')
 ap.add_argument('--title-note', default='')
-ap.add_argument('--saggers', action='store_true')
+ap.add_argument('--no-missiles', action='store_true')
 ap.add_argument('--terrain-from')
 ap.add_argument('--terrain-out')
 a = ap.parse_args()
@@ -72,6 +73,9 @@ w = L.append
 HDR = open(__file__.replace('gen.py', 'header.toml')).read()
 w(HDR.replace('@NAME@', a.name).replace('@NOTE@', a.title_note))
 
+SUMMARY = ("8 Oct 1973: 21 Israeli Centurions charge the Egyptian 2nd Infantry Division's bridgehead at the Firdan bridge; "
+           + ("infantry with RPG-7s in foxholes and tanks on the canal ramparts hold their fire (no missiles: the first build)" if a.no_missiles
+              else "infantry with RPG-7s in foxholes, Malyutka missile teams and tanks on the canal ramparts hold their fire"))
 U = f'((x - {X0:g} - {K} * y) * {C:.4f})'
 EAST = f'18 * max(0, min(1, min(({U} - 110) / 18, (176 - {U}) / 36)))'
 WEST = f'24 * max(0, min(1, min((0 - {U} - 110) / 24, (194 + {U}) / 48)))'
@@ -88,7 +92,7 @@ title = "El Firdan: a tank battalion in the kill zone"
 subtitle = "Suez Canal, Sinai · 8 October 1973"
 section = "history"
 group = "Sinai 1973"
-summary = "8 Oct 1973: 21 Israeli Centurions charge the Egyptian 2nd Infantry Division's bridgehead at the Firdan bridge; infantry with RPG-7s in foxholes and tanks on the canal ramparts hold their fire"
+summary = "{SUMMARY}"
 wind = [1, -2]
 sun = {{ lat = 30.6635, lon = 32.351, date = "1973-10-08", time = "14:15", utc_offset_h = 2, north_deg = 0 }}
 
@@ -214,9 +218,61 @@ for k in range(3):
 for k in range(3):
     platoon(f'South flank {k + 1} Platoon', 2900 + 200 * k, 600 - 25 * k, (3500, 1500))
 
-if a.saggers:
-    # The second build (docs/66): 9K11 teams. Placed by gen.py once the launcher is in the base pack.
-    raise SystemExit('--saggers: not built yet (docs/66)')
+# --- The 9K11 Malyutka teams (second build, docs/65 §65.14; docs/66) ---------------------------
+def ground():
+    import os
+    src = open(os.path.join(os.path.dirname(__file__), '../../../data/eras/1973-sinai/terrain/el-firdan.toml')).read()
+    head, body = src.split('heights = [', 1)
+    nx = int(re.search(r'^nx = (\d+)', head, re.M).group(1)); cell = float(re.search(r'^cell_m = ([\d.]+)', head, re.M).group(1))
+    vals = [float(v) for v in re.findall(r'-?\d+(?:\.\d+)?', body.split('\n', 1)[1].split(']')[0])]
+    return lambda x, y: vals[min(len(vals) // nx - 1, max(0, round(y / cell))) * nx + min(nx - 1, max(0, round(x / cell)))]
+
+
+def rise(g, x, y, r=150):
+    """A team sites itself on the highest ground near its place (30 m samples within r)."""
+    best = max(((g(x + dx, y + dy), -abs(dx) - abs(dy), x + dx, y + dy) for dx in range(-r, r + 1, 30) for dy in range(-r, r + 1, 30) if dx * dx + dy * dy <= r * r))
+    return best[2], best[3]
+
+
+def sagger(label, p, toward):
+    w(f'''[[platform]]
+label = "{label}"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = {P(p)}
+facing = {{ toward = {P(toward)} }}
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+
+# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+[[platform.orders]]
+task = "support_by_fire"
+pos = {P(p)}
+target = "kill_zone"
+fire_at_will = false
+
+[[platform.orders]]
+task = "defend"
+on_cue = "tanks in the kill zone"
+''')
+
+
+if not a.no_missiles:
+    w('''# Wire-guided missiles: 12 man-pack 9K11 teams of three, four missiles each (header: the count
+# and the places are D). Four on the east-bank barrier between the tanks, four on the plain
+# 0.8 km behind the trench line, two behind each flank; those on the plain on the highest
+# ground within 150 m of their place.''')
+    g = ground()
+    MOUTH = (2750, 1500)
+    for k in range(4):
+        sagger(f'Malyutka team, rampart {k + 1}', at_u(139, 389 + 556 * k), MOUTH)
+    for k, y in enumerate((1100, 1300, 1700, 2050)):
+        sagger(f'Malyutka team, centre {k + 1}', rise(g, *at_u(830, y)), (3900, y))
+    for k, (x, y) in enumerate(((2650, 2550), (3050, 2650))):
+        sagger(f'Malyutka team, north flank {k + 1}', rise(g, x, y), MOUTH)
+    for k, (x, y) in enumerate(((2650, 450), (3050, 350))):
+        sagger(f'Malyutka team, south flank {k + 1}', rise(g, x, y), MOUTH)
 
 # --- Israel --------------------------------------------------------------------------------
 IQ = 'quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }'
@@ -274,11 +330,18 @@ result = "attacker_took_objective"
 vehicles_near = { side = "attacker", within_m = 300, at_least = 3 }
 
 # The attack is over when no Israeli tank still in action is left west of the east edge
-# (3,250 m from the bridge is x ~3,870).
+# (3,250 m from the bridge is x ~3,870), or, after 15 minutes, when none is within 1.2 km of
+# the bridge (a tank immobilised on the plain but still manned does not keep the run going:
+# docs/65 §65.13, finding 5).
 [[outcome.end]]
 result = "defender_held"
 after_s = 240
 vehicles_clear = { side = "attacker", within_m = 3250 }
+
+[[outcome.end]]
+result = "defender_held"
+after_s = 900
+vehicles_clear = { side = "attacker", within_m = 1200 }
 
 [[outcome.end]]
 result = "time_limit"

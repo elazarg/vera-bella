@@ -552,3 +552,36 @@ hit by the tanks' machine guns.
    the second build; it changes no figure above.
 6. **No crewman was captured**, though 5 crews bailed out among the trenches.
 
+## 65.14 Second build: the missile teams (frozen 2026-12-16, before its first run)
+
+The wire-guided missile is now a general mechanism of the engine (docs/66, commit `421f8706`):
+flown tick by tick under its operator's control, fitted on the 1975 trial figures on a firing
+range (`drill-atgm-range`) and on nothing from this battle. The scenario `el-firdan` now has
+the missile teams; the first build is kept as the variant `el-firdan-no-missiles`. The bands and
+claims of 65.12 are unchanged.
+
+**Added to the scenario (all D):**
+
+| Input | Taken | Range the sources allow |
+|---|---|---|
+| 9K11 Malyutka man-pack teams in the window | 12, four missiles each (48) | 36-72 launchers in the division ([SHAZ] pp. 258, 261); pro rata 11-22 in the window, thickened at the point of attack by an unknown amount |
+| Where | 4 on the east-bank barrier between the tanks ([RAB]: "missile and tank fire erupted from the rampart across the canal and from the rampart on the Israeli side"); 4 on the plain 0.8 km behind the trench line; 2 behind each flank; those on the plain on the highest ground within 150 m | not in any source |
+| Operators | `trained` (8 months) | the trials' "skilled operator" is `veteran` (12); the Egyptian gunners' training is not in a source reached |
+| Fire discipline | sited to cover the kill zone, fire held until armour reaches it or the defence's cue (the same cue as the others) | 65.9 |
+
+**Not added**: any Israeli reaction to the missiles (none is in the record of 8 October; the
+countermeasure rules are queued in docs/66 §6, so the tanks neither see a missile coming nor
+turn away from it); the missile's 500 m minimum range and its operator's exposure to the tanks'
+machine guns are in the mechanism.
+
+**Scenario fault of the first build corrected**: a second end rule (after 15 min, no Israeli
+tank still in action within 1.2 km of the bridge), so that an immobilised tank does not keep the
+run going (65.13, finding 5). No other change; the rampart tanks' opening rule (finding 1) is
+left as it is.
+
+**What the builder expects, written before the run** (a guess, not a band): the missiles reach
+the tanks the RPGs could not, so more are lost than the first build's 6, most of the added
+losses at 1-2.5 km and during the withdrawal (15 tanks reversing 1.5 km in the open for four
+minutes); something like 9-15 of 21. Fewer if the rise-and-fall of the plain hides the tanks
+from the teams on the ground, or if the tanks' machine guns pin the operators.
+
