@@ -359,10 +359,10 @@ cap of docs/27 §2; see the speed gap below.
 
 Seed 1 in detail: first German shot at 233 s (a Pak 36 at Lislet at 145 m); the Germans' guns hit
 R35s 130 times at a median 145 m (p10 86, p90 252 m) with **no perforation**; the French guns fired
-170 rounds and their MAC 31s 1,315 bursts. The 2e Cie reached the Lislet bridge in about 10 min;
+170 rounds and their MAC 31s 1,315 bursts. The 2e Cie ended at the south end of the Lislet bridge;
 the 1re Cie entered Montcornet by 10-20 min and three of its tanks reached the Serre bridge at
-about 27-30 min; the 3e Cie sat at its point 700 m in, as ordered. Ended at the time limit, the
-attacker short of its 5 % floor of nothing: no side broke.
+about 27-30 min; the 3e Cie sat at its point 700 m in, as ordered. Ended at the time limit; neither side
+broke.
 
 **Reading.** The R35's armour holds as the 24e BCC's record says ("les blindages résistent bien
 sauf aux coups tirés à très faible distance"): the Pak 36 table ([LW]: 35 mm at 100 m at 30°)
