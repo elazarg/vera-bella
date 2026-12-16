@@ -478,3 +478,21 @@ killed the 24e's tanks), now without the trapped tanks muddying it.
 `f2f94c61`), its gallery index entry repointed; the old file name is a link to it, so saved links
 open the new run. Checked with tools/shot.mjs at 20:00 (the 1re Cie at the Serre bridge, the 2e at
 Lislet) and through the old name.
+
+**Panel** (`tools/panel run --rev f2f94c61 --runs 4`, `docs/panel/montcornet-gaps-f2f94c61.json`;
+`tools/panel diff` against `docs/panel/firdan-after-e25db45e.json`; between the two only this
+work changed the engine). Only battles with vehicles moved; **no band moved into or out of
+range**:
+
+| Battle | Band | before | after | |
+|---|---|---|---|---|
+| la-fiere | French tanks lost (1.5-3) | 2.25 | 2.75 | in, in |
+| la-fiere | range of the first US round to strike a tank (25-60 m) | 86.05 | 86.05 | out, out |
+| singling | US mediums lost (0-2) | 3.75 | 3.00 | out, out |
+| singling | German AFVs lost (0.5-2); US men incapacitated (5-20); crewmen hit per tank lost (1.5-3.5); gave themselves up (5-40); lost to infantry AT (0-0.25) | 1.25; 13.25; 1.93; 12.25; 0.20 | 1.50; 9.50; 1.75; 16.75; 0.11 | in, in |
+| valley-of-tears (2 runs after, 4 before: the panel's CPU budget) | Israeli tanks knocked out (5-15); exchange (2-6) | 5.0; 6.0 | 5.5; 5.45 | in, in |
+| valley-of-tears | median / nearest Israeli perforation range (300-915; 0-46 m) | 2,102; 730 | 2,086; 1,375 | out, out |
+
+Kommerscheidt moved in its unbanded counts only (hits 916 -> 883). The Napoleonic battles were not
+in the reference panel; Hougoumont's job was stopped at the 30-minute cap (its speed is unchanged:
+200 s of seed 1 took 448 s before and 446 s after).

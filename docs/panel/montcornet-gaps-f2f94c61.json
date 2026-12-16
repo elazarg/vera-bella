@@ -1,0 +1,5461 @@
+{
+ "rev": "f2f94c6192687f1852aa556e59ab5a39164614e7",
+ "with": null,
+ "runs": 4,
+ "seed0": 1,
+ "limit": null,
+ "created": "2026-12-16 18:41:33",
+ "skipped": [
+  {
+   "pack": "napoleonic",
+   "scenario": "quatre-bras-1815-69th",
+   "note": "SKIPPED: one run ~21 CPU-min, over the 10-min job cap (--force to run it)"
+  }
+ ],
+ "wall_s": 2600.9017119407654,
+ "cpu_s": 12137.660000000002,
+ "scenarios": [
+  {
+   "pack": "1944",
+   "scenario": "hedgerow",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 8.8,
+    "defender_incap": 1.5,
+    "ratio": 5.8,
+    "hits_lt183m": 0.28,
+    "hits": 79,
+    "rounds_per_hit": 244.0
+   },
+   "bands": [],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "hedgerow",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "wall held at the time limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "wall held at the time limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "wall held at the time limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "wall held at the time limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9148,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 10.17,
+   "cpu_s": 40.68,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "bocage",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 15.0,
+    "defender_incap": 20.2,
+    "ratio": 0.7,
+    "hits_lt183m": 0.98,
+    "hits": 189,
+    "rounds_per_hit": 39.0
+   },
+   "bands": [],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "bocage",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9150,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 9.23,
+   "cpu_s": 36.92,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "counterattack",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 5.8,
+    "defender_incap": 6.5,
+    "ratio": 0.9,
+    "hits_lt183m": 0.95,
+    "hits": 82,
+    "rounds_per_hit": 469.0
+   },
+   "bands": [],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "counterattack",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9151,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 8.88,
+   "cpu_s": 35.52,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "lanzerath",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 35.5,
+    "defender_incap": 3.2,
+    "ratio": 10.9,
+    "hits_lt183m": 0.53,
+    "hits": 272,
+    "rounds_per_hit": 134.0
+   },
+   "bands": [
+    {
+     "label": "lanzerath: frontal assaults fail",
+     "value": 1.0,
+     "lo": 0.8,
+     "hi": 1.0,
+     "role": "fitted",
+     "source": "docs/03 V1: three frontal attacks failed",
+     "fin": "one-minus-ratio"
+    },
+    {
+     "label": "lanzerath: attacker/defender losses",
+     "value": 10.923076923076923,
+     "lo": 4.0,
+     "hi": 100.0,
+     "role": "fitted",
+     "source": "docs/03 V1: Wijers 92 German vs ~15 US over the whole day",
+     "fin": "means-ratio"
+    },
+    {
+     "label": "lanzerath: US incapacitated in the frontal phase (mean)",
+     "value": 3.25,
+     "lo": 0.0,
+     "hi": 1.0,
+     "role": "held_out",
+     "source": "Della-Giustina, MIPB 1996: 'Only one soldier had been wounded' before the dusk flank move (which the scenario leaves out); every other loss came at the end (docs/38 \u00a73.3)",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "lanzerath",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9147,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 25.44,
+   "cpu_s": 101.76,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "singling",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 9.5,
+    "defender_incap": 52.2,
+    "ratio": 0.2,
+    "hits_lt183m": 0.83,
+    "hits": 282,
+    "rounds_per_hit": 15.0
+   },
+   "bands": [
+    {
+     "label": "singling: the village is not cleared",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.3,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: village half taken, the west and north never cleared",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: US mediums lost (of 7)",
+     "value": 3.0,
+     "lo": 0.0,
+     "hi": 2.0,
+     "role": "fitted",
+     "source": "Small Unit Actions (1946), Singling: of the five tanks lost over the day only Farese's (p. 187) fell soon after entry; Hauptman's and Hayward's around noon to early afternoon (pp. 201-202, 208), Goble's later, Gray's after 1400 (pp. 205-207); first hour 1 of 14, half scale 0.5. ALTERNATIVE: keep 1-4 and run the scenario over the day",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: German AFVs lost (of 3)",
+     "value": 1.5,
+     "lo": 0.5,
+     "hi": 2.0,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: 1-4 (2 Panthers, 1 SP crew driven out), halved",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: share of vehicles lost to infantry AT",
+     "value": 0.1111111111111111,
+     "lo": 0.0,
+     "hi": 0.25,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: few or none to Panzerfaust (the source mentions none); the bazooka drove one SP crew out",
+     "fin": "ratio-max1"
+    },
+    {
+     "label": "singling: US men incapacitated",
+     "value": 9.5,
+     "lo": 5.0,
+     "hi": 20.0,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: 10-40 (22 historically, 6 killed), halved",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: Germans who gave themselves up",
+     "value": 16.75,
+     "lo": 5.0,
+     "hi": 40.0,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.1: 10-80 when US infantry and tanks reach the houses (56 historically), halved",
+     "fin": "ratio"
+    },
+    {
+     "label": "singling: US crewmen hit per US tank lost",
+     "value": 1.75,
+     "lo": 1.5,
+     "hi": 3.5,
+     "role": "fitted",
+     "source": "Small Unit Actions (1946) pp. 187, 201-202, 205, 206-207: crewmen hit in the five US tanks lost 3, 1, 4, 2, 2 = 12, 2.4 a tank (docs/38 \u00a73.5); the US side alone, which the two-sided crew band mixes with the German",
+     "fin": "ratio-max1"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "singling",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9145,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 34.15,
+   "cpu_s": 136.6,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "kommerscheidt",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 35.5,
+    "defender_incap": 85.8,
+    "ratio": 0.4,
+    "hits_lt183m": 0.49,
+    "hits": 883,
+    "rounds_per_hit": 35.0
+   },
+   "bands": [
+    {
+     "label": "kommerscheidt: the village holds",
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "role": "fitted",
+     "source": "docs/13 \u00a76.2: held that day (lost on 7 November)",
+     "fin": "one-minus-ratio"
+    },
+    {
+     "label": "kommerscheidt: German tanks lost (of 5)",
+     "value": 1.75,
+     "lo": 1.0,
+     "hi": 5.0,
+     "role": "fitted",
+     "source": "Three Battles pp. 307-309: 'at least five' attacked; five claimed: three by the Shermans from the rise (claims), Fleig's Panther at 200-300 yd, one bombed by a P-47 and finished by a bazooka (the air is left out); none by artillery",
+     "fin": "ratio"
+    },
+    {
+     "label": "kommerscheidt: US tanks lost (of 3)",
+     "value": 2.25,
+     "lo": 0.0,
+     "hi": 1.0,
+     "role": "fitted",
+     "source": "MacDonald & Mathews, Three Battles (CMH 1952) p. 309: at least five German tanks knocked out 'without losing one of their own three'; one loss allowed for a single case",
+     "fin": "ratio"
+    },
+    {
+     "label": "kommerscheidt: median range of US rounds through German armour, m",
+     "value": 284.13118567216486,
+     "lo": 183.0,
+     "hi": 274.0,
+     "role": "held_out",
+     "source": "MacDonald and Mathews, Three Battles (CMH 1952) p. 308: Fleig's Panther 'At a range of 200 to 300 yards' (183-274 m), the one range the text gives for the US kills of the afternoon (docs/38 \u00a73.6); grade C for taking one duel as the median",
+     "fin": "quantile"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "kommerscheidt",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 3600,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 3600,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 36000,
+      "duration_s": 3600,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 3600,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 36000,
+      "duration_s": 3600,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 3600,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 36000,
+      "duration_s": 3600,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 3600,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 36000,
+      "duration_s": 3600,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 3600,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9142,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 67.79,
+   "cpu_s": 271.16,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "la-fiere",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 10.5,
+    "defender_incap": 35.0,
+    "ratio": 0.3,
+    "hits_lt183m": 0.44,
+    "hits": 330,
+    "rounds_per_hit": 53.0
+   },
+   "bands": [
+    {
+     "label": "la-fiere: the bridge holds",
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "role": "held_out",
+     "source": "docs/21 \u00a76: Marshall, Night Drop; Dolan's letter (1959): held on 6 June (and through 9 June)",
+     "fin": "one-minus-ratio"
+    },
+    {
+     "label": "la-fiere: French tanks lost (of 3)",
+     "value": 2.75,
+     "lo": 1.5,
+     "hi": 3.0,
+     "role": "fitted",
+     "source": "Dolan to Gavin, 23 Mar 1959 (Ryan papers, Ohio Univ., box 7 f. 52): three tanks, two burned by the bazookas, the last by the 57 mm; Ruppenthal, Utah Beach to Cherbourg (CMH 1947) p. 39: two tanks, both destroyed by the bazooka-covered road block. The band spans both",
+     "fin": "ratio"
+    },
+    {
+     "label": "la-fiere: range of the first US round to strike a tank, m (mean)",
+     "value": 86.05111674374882,
+     "lo": 25.0,
+     "hi": 60.0,
+     "role": "held_out",
+     "source": "Dolan to Gavin, 23 March 1959 (Cornelius Ryan papers, Ohio Univ., box 7 f. 52) letter pp. 4-6: the bazooka teams rose 'When the lead tank was about 40 or 50 yards away from the bridge'; 'The first tank received several direct hits' (docs/38 \u00a73.7): 37-46 m from the bridge; 25-60 m because the teams' places at the bridge are not given",
+     "fin": "mean",
+     "mean_n": 4
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "la-fiere",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9146,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 26.12,
+   "cpu_s": 104.48,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "brecourt",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 7.0,
+    "defender_incap": 7.8,
+    "ratio": 0.9,
+    "hits_lt183m": 0.85,
+    "hits": 178,
+    "rounds_per_hit": 64.0
+   },
+   "bands": [
+    {
+     "label": "brecourt: attacker takes the position",
+     "value": 0.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "role": "fitted",
+     "source": "docs/03 V2: guns 1-3 taken by Winters' group (one witness, medium)",
+     "fin": "ratio"
+    },
+    {
+     "label": "brecourt: US incapacitated (of 13)",
+     "value": 7.0,
+     "lo": 1.0,
+     "hi": 5.0,
+     "role": "fitted",
+     "source": "docs/39 \u00a75: Winters' group (the scenario leaves Speirs' party out): Halls and Hill killed, Wynn wounded (battlefieldtravels; Wikipedia after Ambrose and Alexander); Winters 2004: 'the loss of only one man'. The old 4 killed, 2 wounded include Speirs' three at gun 4 (Houck, a D Co man killed, a D Co man wounded)",
+     "fin": "ratio"
+    },
+    {
+     "label": "brecourt: German incapacitated (of 53)",
+     "value": 7.75,
+     "lo": 15.0,
+     "hi": 40.0,
+     "role": "fitted",
+     "source": "docs/03 V2: ~20 killed, 12 captured (Wikipedia infobox, D)",
+     "fin": "ratio"
+    },
+    {
+     "label": "brecourt: defender/attacker losses",
+     "value": 1.1071428571428572,
+     "lo": 2.0,
+     "hi": 15.0,
+     "role": "fitted",
+     "source": "docs/03 V2: ~32 German vs 6 US",
+     "fin": "means-ratio"
+    },
+    {
+     "label": "brecourt: Germans who gave themselves up (mean)",
+     "value": 3.5,
+     "lo": 3.0,
+     "hi": 12.0,
+     "role": "held_out",
+     "source": "12 prisoners for the whole action, Speirs' party at gun 4 included (docs/39; docs/38 \u00a73.4, \u00a711.2): 12 is the ceiling for Winters' group; the split between the parties is an estimate (the 3 of bands-proposed-2 for brecourt-real)",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "brecourt",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "defender_held",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 9300,
+      "duration_s": 930,
+      "observation": "rule",
+      "outcome": "AttackerBroken",
+      "end_rule": "attacker_broken",
+      "end_met_s": 930,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 9670,
+      "duration_s": 967,
+      "observation": "rule",
+      "outcome": "AttackerBroken",
+      "end_rule": "attacker_broken",
+      "end_met_s": 967,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "defender_held",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9152,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 8.93,
+   "cpu_s": 35.72,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "meeting",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 3.8,
+    "defender_incap": 4.5,
+    "ratio": 0.8,
+    "hits_lt183m": 0.3,
+    "hits": 69,
+    "rounds_per_hit": 243.0
+   },
+   "bands": [],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "meeting",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "TimeLimit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "TimeLimit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "TimeLimit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "TimeLimit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9149,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 10.5,
+   "cpu_s": 42.0,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "omaha-dog-white",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 4.0,
+    "defender_incap": 5.0,
+    "ratio": 0.8,
+    "hits_lt183m": 0.37,
+    "hits": 51,
+    "rounds_per_hit": 108.0
+   },
+   "bands": [
+    {
+     "label": "omaha-dog-white: a gap blown in the wire on the road",
+     "value": 1.0,
+     "lo": 0.7,
+     "hi": 1.0,
+     "role": "held_out",
+     "source": "Omaha Beachhead (CMH 1945) pp. 55-61: Lambert's Bangalore, fired by Schwartz, made the gap",
+     "fin": "ratio"
+    },
+    {
+     "label": "omaha-dog-white: men hurt by mines",
+     "value": 0.25,
+     "lo": 0.0,
+     "hi": 0.5,
+     "role": "held_out",
+     "source": "Omaha Beachhead (CMH 1945) p. 61: progress 'slowed by fear of mines', no mine casualty mentioned for Company C (the signed field of pp. 99-103 was the Rangers': 'German warning signs enabled the Rangers to avoid a minefield')",
+     "fin": "ratio"
+    },
+    {
+     "label": "omaha-dog-white: time for half the platoon to reach the bluff foot, s",
+     "value": 932.075,
+     "lo": 600.0,
+     "hi": 1800.0,
+     "role": "fitted",
+     "source": "C/116th interview / Omaha Beachhead: moved off the wall ~0750, ~10 min in the trenches past the road, on the bluff by ~0810-0820 (grade C)",
+     "fin": "mean",
+     "mean_n": 4
+    },
+    {
+     "label": "omaha-dog-white: platoon incapacitated (of ~44), wall to crest",
+     "value": 4.0,
+     "lo": 0.0,
+     "hi": 6.0,
+     "role": "fitted",
+     "source": "Omaha Beachhead p. 62: 'Company C had taken only half-a-dozen casualties after leaving the sea wall' (the company, ~180); p. 61: Lambert killed at the wire, the first man through the gap shot down; a platoon's share ~1-2. The road/marsh split is the C/116th interview's, not the book's",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "omaha-dog-white",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 3600,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 3600,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 11590,
+      "duration_s": 1159,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 1159,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 14810,
+      "duration_s": 1481,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 1481,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 31060,
+      "duration_s": 3106,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 3106,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 13640,
+      "duration_s": 1364,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 1364,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9153,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 7.34,
+   "cpu_s": 29.36,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "relay",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "relay",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 1460,
+      "duration_s": 146,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 146,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 1510,
+      "duration_s": 151,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 151,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 1450,
+      "duration_s": 145,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 145,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 1450,
+      "duration_s": 145,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 145,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9166,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 4.74,
+   "cpu_s": 18.96,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "relay2",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "relay2",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 1450,
+      "duration_s": 145,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 145,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 1490,
+      "duration_s": 149,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 149,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 1440,
+      "duration_s": 144,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 144,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 1440,
+      "duration_s": 144,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "AttackerTookObjective",
+      "end_met_s": 144,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9163,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 5.75,
+   "cpu_s": 23.0,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "approach",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.2,
+    "defender_incap": 0.0,
+    "ratio": 2.5,
+    "hits_lt183m": 0.0,
+    "hits": 2,
+    "rounds_per_hit": 126.0
+   },
+   "bands": [],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "approach",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "DefenderHeld",
+      "end_rule": "DefenderHeld",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9155,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 6.05,
+   "cpu_s": 24.2,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "march",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "march",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "TimeLimit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "TimeLimit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "TimeLimit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "TimeLimit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9157,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 6.4,
+   "cpu_s": 25.6,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-wire-cutters",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-wire-cutters: time to a cut lane through a 3 m double apron, s",
+     "value": 304.55,
+     "lo": 180.0,
+     "hi": 600.0,
+     "role": "held_out",
+     "source": "docs/20 \u00a72: 1-3 man-minutes a metre of belt by hand (estimate, D), plus the approach",
+     "fin": "mean",
+     "mean_n": 4
+    },
+    {
+     "label": "drill-wire-cutters: share of the squad through the wire",
+     "value": 0.75,
+     "lo": 0.8,
+     "hi": 1.0,
+     "role": "held_out",
+     "source": "a drill without enemy: the squad goes through the lane (eed8fb9, set before any run)",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "drill-wire-cutters",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 3820,
+      "duration_s": 382,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 382,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 4390,
+      "duration_s": 439,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 439,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 3940,
+      "duration_s": 394,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 394,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 3840,
+      "duration_s": 384,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 384,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9162,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 6.74,
+   "cpu_s": 26.96,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-wire-bangalore",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-wire-bangalore: time to a gap in a double apron 60 m off, s",
+     "value": 83.0,
+     "lo": 60.0,
+     "hi": 240.0,
+     "role": "held_out",
+     "source": "docs/20 \u00a76: approach ~40 s, placing 20-60 s, fuse ~15 s (FM 5-250 / OSI as quoted; times D)",
+     "fin": "mean",
+     "mean_n": 4
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "drill-wire-bangalore",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 2390,
+      "duration_s": 239,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 239,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 2430,
+      "duration_s": 243,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 243,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 1940,
+      "duration_s": 194,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 194,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 1910,
+      "duration_s": 191,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 191,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9165,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 4.71,
+   "cpu_s": 18.84,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-mine-lane",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.75,
+    "attacker_incap": 0.2,
+    "defender_incap": 0.0,
+    "ratio": 2.5,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-mine-lane: time to a swept lane through 40 m of marked field, s",
+     "value": 1946.9500000000003,
+     "lo": 900.0,
+     "hi": 2700.0,
+     "role": "held_out",
+     "source": "docs/20 \u00a75: 100-200 m2/h a detector team (C/D) over a 1.5 m x 40 m lane: 18-36 min, plus finds. A TEAM's rate (docs/42 \u00a726.3: doctrinal lane rates are for a party; FM 5-34 T.19 detector with probing 9.3-13.5 m2 a man-hour, 11 men ~100-150 m2/h, agrees): the drill must field a team; with one engineer it is not this quantity (docs/38 \u00a715.4, T4 2026-12-13; range unchanged)",
+     "fin": "mean",
+     "mean_n": 4
+    },
+    {
+     "label": "drill-mine-lane: the squad through the swept lane and at rest",
+     "value": 0.75,
+     "lo": 0.75,
+     "hi": 1.0,
+     "role": "fitted",
+     "source": "training-field drill: the squad passes the lane its engineer has swept (docs/20 \u00a76); a regression guard (docs/31 \u00a77.1: success 1.0 -> 0.5 went unflagged), not a calibration band",
+     "fin": "ratio"
+    },
+    {
+     "label": "drill-mine-lane: men hurt by mines (a marked field, a swept lane)",
+     "value": 0.25,
+     "lo": 0.0,
+     "hi": 0.3,
+     "role": "fitted",
+     "source": "docs/20 \u00a74: a swept, taped lane was walked without loss as a rule",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "drill-mine-lane",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 3600,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 3600,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 36000,
+      "duration_s": 3600,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 3600,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 28070,
+      "duration_s": 2807,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 2807,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 19830,
+      "duration_s": 1983,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 1983,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 19840,
+      "duration_s": 1984,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 1984,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9156,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 5.74,
+   "cpu_s": 22.96,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-mine-blunder",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.75,
+    "attacker_incap": 1.0,
+    "defender_incap": 0.0,
+    "ratio": 10.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 4.0
+   },
+   "bands": [
+    {
+     "label": "drill-mine-blunder: men hurt by mines walking into an unmarked field",
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 4.0,
+     "role": "held_out",
+     "source": "docs/20 \u00a73: P(meet) = 1 - exp(-rho w L) ~0.2 a man for 40 m of this field; the first blast stops the rest (FM 5-31, 1943)",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "drill-mine-blunder",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 1270,
+      "duration_s": 127,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 127,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 1040,
+      "duration_s": 104,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 104,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 760,
+      "duration_s": 76,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 76,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9161,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 6.37,
+   "cpu_s": 25.48,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-mine-probe-path",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-mine-probe-path: time for a lane party of 11 to probe a footpath 100 m through a marked field, s",
+     "value": 6561.65,
+     "lo": 5340.0,
+     "hi": 7340.0,
+     "role": "fitted",
+     "source": "FM 5-34 (1962) Table 19 p. 70: 16-22 man-hours per 100 m of footpath 'by probing', 'average conditions of visibility and moderate enemy activity' (docs/42 \u00a726.1, \u00a726.5 test 4): the lane of ~102 m (the field and a metre either side) by 11 men, 1.48-2.04 h. B for 1944 (a 1962 manual)",
+     "fin": "mean",
+     "mean_n": 4
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "drill-mine-probe-path",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 10800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 10800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 66680,
+      "duration_s": 6668,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 6668,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 66660,
+      "duration_s": 6666,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 6666,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 66660,
+      "duration_s": 6666,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 6666,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 66660,
+      "duration_s": 6666,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 6666,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9158,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 7.08,
+   "cpu_s": 28.32,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-supp-trial-105",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "men of the pair put down per 105 mm burst at 35 m (2 x share)",
+     "value": 0.0,
+     "lo": 1.34,
+     "hi": 2.0,
+     "role": "fitted",
+     "source": "BRYSON Table I p. III-C-23 (Fort Sill symposium 1979, DTIC ADA081134), 105 mm howitzer: P(S) = 0.5 at 118 (DAR), 91 (SUPEX I/II), 51 m (SUPEX III); 0.9 at 55, 46, 21 m; docs/42 \u00a719.1",
+     "fin": "mean",
+     "mean_n": 101,
+     "evidence": {
+      "version": 1,
+      "band": 58,
+      "metric": "event_count",
+      "label": "men of the pair put down per 105 mm burst at 35 m (2 x share)",
+      "seeds": [
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 25
+       },
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 30
+       },
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 26
+       },
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 20
+       }
+      ]
+     }
+    },
+    {
+     "label": "men of the pair put down per 105 mm burst at 85 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.54,
+     "hi": 1.34,
+     "role": "fitted",
+     "source": "BRYSON Table I p. III-C-23 (Fort Sill symposium 1979, DTIC ADA081134), 105 mm howitzer: P(S) = 0.5 at 118 (DAR), 91 (SUPEX I/II), 51 m (SUPEX III); 0.9 at 55, 46, 21 m; docs/42 \u00a719.1",
+     "fin": "mean",
+     "mean_n": 113,
+     "evidence": {
+      "version": 1,
+      "band": 59,
+      "metric": "event_count",
+      "label": "men of the pair put down per 105 mm burst at 85 m (2 x share)",
+      "seeds": [
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 22
+       },
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 29
+       },
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 31
+       },
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 31
+       }
+      ]
+     }
+    },
+    {
+     "label": "men of the pair put down per 105 mm burst at 200 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.44,
+     "role": "fitted",
+     "source": "BRYSON Table I p. III-C-23 (Fort Sill symposium 1979, DTIC ADA081134), 105 mm howitzer: P(S) = 0.5 at 118 (DAR), 91 (SUPEX I/II), 51 m (SUPEX III); 0.9 at 55, 46, 21 m; docs/42 \u00a719.1",
+     "fin": "mean",
+     "mean_n": 115,
+     "evidence": {
+      "version": 1,
+      "band": 60,
+      "metric": "event_count",
+      "label": "men of the pair put down per 105 mm burst at 200 m (2 x share)",
+      "seeds": [
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 33
+       },
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 23
+       },
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 33
+       },
+       {
+        "scenario": "drill-supp-trial-105",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 26
+       }
+      ]
+     }
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "drill-supp-trial-105",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9167,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 4.67,
+   "cpu_s": 18.68,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-supp-volume-105",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 15.0
+   },
+   "bands": [
+    {
+     "label": "share of men down under 7.5 rounds of 105 mm a minute on 500 m, at 300 s",
+     "value": 0.0,
+     "lo": 0.3,
+     "hi": 0.75,
+     "role": "held_out",
+     "source": "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 \u00a719.1 (4)",
+     "fin": "mean",
+     "mean_n": 4,
+     "evidence": {
+      "version": 1,
+      "band": 61,
+      "metric": "share_at",
+      "label": "share of men down under 7.5 rounds of 105 mm a minute on 500 m, at 300 s",
+      "seeds": [
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       }
+      ]
+     }
+    },
+    {
+     "label": "share of men down under 20 rounds of 105 mm a minute on 500 m, at 300 s",
+     "value": 0.025,
+     "lo": 0.75,
+     "hi": 1.0,
+     "role": "held_out",
+     "source": "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 \u00a719.1 (4)",
+     "fin": "mean",
+     "mean_n": 4,
+     "evidence": {
+      "version": 1,
+      "band": 62,
+      "metric": "share_at",
+      "label": "share of men down under 20 rounds of 105 mm a minute on 500 m, at 300 s",
+      "seeds": [
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 3,
+        "value": 0.1,
+        "status": "observed",
+        "numerator": 0.1,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       }
+      ]
+     }
+    },
+    {
+     "label": "share of men down under 7.5 rounds of 105 mm a minute on 500 m, at 500 s",
+     "value": 0.0,
+     "lo": 0.3,
+     "hi": 0.75,
+     "role": "held_out",
+     "source": "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 \u00a719.1 (4)",
+     "fin": "mean",
+     "mean_n": 4,
+     "evidence": {
+      "version": 1,
+      "band": 63,
+      "metric": "share_at",
+      "label": "share of men down under 7.5 rounds of 105 mm a minute on 500 m, at 500 s",
+      "seeds": [
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       }
+      ]
+     }
+    },
+    {
+     "label": "share of men down under 20 rounds of 105 mm a minute on 500 m, at 500 s",
+     "value": 0.0,
+     "lo": 0.75,
+     "hi": 1.0,
+     "role": "held_out",
+     "source": "BRYSON Table II p. III-C-23 (DTIC ADA081134): 105 mm How, 500 m front, 5-10 rounds/min for 50 %, 15-25 for 90 %; docs/42 \u00a719.1 (4)",
+     "fin": "mean",
+     "mean_n": 4,
+     "evidence": {
+      "version": 1,
+      "band": 64,
+      "metric": "share_at",
+      "label": "share of men down under 20 rounds of 105 mm a minute on 500 m, at 500 s",
+      "seeds": [
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-supp-volume-105",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       }
+      ]
+     }
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "drill-supp-volume-105",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9159,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 4.95,
+   "cpu_s": 19.8,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1944",
+   "scenario": "drill-supp-trial-pass",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.2,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 1,
+    "rounds_per_hit": 35176.0
+   },
+   "bands": [
+    {
+     "label": "men of the pair put down per .30 MG burst passing at 6 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.74,
+     "hi": 1.18,
+     "role": "fitted",
+     "source": "KUBALA p. 2-9 and ALLEN (Fort Sill symposium 1979, DTIC ADA081134): M60 P(S) = 0.5 at 6 m, 0.9 under 1 m (A = 89.556, B = 5.395); range of d50 3-10 m, docs/42 \u00a719.4; P at 6 m 0.37-0.59",
+     "fin": "mean",
+     "mean_n": 2534,
+     "evidence": {
+      "version": 1,
+      "band": 65,
+      "metric": "event_count",
+      "label": "men of the pair put down per .30 MG burst passing at 6 m (2 x share)",
+      "seeds": [
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 635
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 634
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 633
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 632
+       }
+      ]
+     }
+    },
+    {
+     "label": "men of the pair put down per .30 MG burst passing at 30 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.15,
+     "hi": 0.6,
+     "role": "fitted",
+     "source": "ALLEN's M60 fit (DTIC ADA081134): P(S) 0.20 at 30 m (docs/42 \u00a719.1 (3)); with d50 3-10 m, slope 5.4: 0.07-0.30",
+     "fin": "mean",
+     "mean_n": 2534,
+     "evidence": {
+      "version": 1,
+      "band": 66,
+      "metric": "event_count",
+      "label": "men of the pair put down per .30 MG burst passing at 30 m (2 x share)",
+      "seeds": [
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 635
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 634
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 633
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 632
+       }
+      ]
+     }
+    },
+    {
+     "label": "men of the pair put down per .50 burst passing at 25 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.88,
+     "hi": 1.12,
+     "role": "fitted",
+     "source": "BRYSON Table I p. III-C-23 (DTIC ADA081134), M2: P(S) = 0.5 at 24 (DAR), 26 m (SUPEX); 0.9 at 5, 8 m; curves through each column: 0.49-0.51 at 25 m, +-0.05",
+     "fin": "mean",
+     "mean_n": 2170,
+     "evidence": {
+      "version": 1,
+      "band": 67,
+      "metric": "event_count",
+      "label": "men of the pair put down per .50 burst passing at 25 m (2 x share)",
+      "seeds": [
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 544
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 539
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 544
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 543
+       }
+      ]
+     }
+    },
+    {
+     "label": "men of the pair put down per .50 burst passing at 50 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.46,
+     "hi": 0.72,
+     "role": "fitted",
+     "source": "BRYSON Table I (DTIC ADA081134), M2, curves through each column's d50 and d90: 0.28-0.31 at 50 m (ALLEN's fit 0.31), +-0.05",
+     "fin": "mean",
+     "mean_n": 2170,
+     "evidence": {
+      "version": 1,
+      "band": 68,
+      "metric": "event_count",
+      "label": "men of the pair put down per .50 burst passing at 50 m (2 x share)",
+      "seeds": [
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 544
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 539
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 544
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 543
+       }
+      ]
+     }
+    },
+    {
+     "label": "men of the pair put down per .50 burst passing at 100 m (2 x share)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.38,
+     "role": "fitted",
+     "source": "BRYSON Table I (DTIC ADA081134), M2, curves through each column's d50 and d90: 0.04-0.14 at 100 m (ALLEN's fit 0.13), +0.05",
+     "fin": "mean",
+     "mean_n": 2170,
+     "evidence": {
+      "version": 1,
+      "band": 69,
+      "metric": "event_count",
+      "label": "men of the pair put down per .50 burst passing at 100 m (2 x share)",
+      "seeds": [
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 544
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 539
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 544
+       },
+       {
+        "scenario": "drill-supp-trial-pass",
+        "seed": 4,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 543
+       }
+      ]
+     }
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1944",
+    "pack_hash": "662bfacad9da2992",
+    "options": {
+     "scenario": "drill-supp-trial-pass",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9160,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 4.72,
+   "cpu_s": 18.88,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1916",
+   "scenario": "raid-1916",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 20.5,
+    "defender_incap": 25.5,
+    "ratio": 0.8,
+    "hits_lt183m": 1.0,
+    "hits": 285,
+    "rounds_per_hit": 8.0
+   },
+   "bands": [
+    {
+     "label": "raid ends with the party back out (share of runs)",
+     "value": 0.75,
+     "lo": 0.5,
+     "hi": 1.0,
+     "role": "fitted",
+     "source": "Nicholson, CEF 1914-1919 (1962), original pp. 122-125: the 7th Bn withdrew 'At the end of twenty minutes'; the 5th Bn's half failed at the wire and withdrew the same night",
+     "fin": "ratio"
+    },
+    {
+     "label": "prisoners taken per raid (mean)",
+     "value": 14.25,
+     "lo": 1.0,
+     "hi": 15.0,
+     "role": "fitted",
+     "source": "Nicholson: 12 prisoners (7th Bn), 0 (5th Bn, the same night); 47 of 63 British raids 'succeeded', Dec 1915-May 1916",
+     "fin": "ratio"
+    },
+    {
+     "label": "raiders incapacitated or taken (mean share)",
+     "value": 0.3942307692307692,
+     "lo": 0.0,
+     "hi": 0.25,
+     "role": "fitted",
+     "source": "Petite Douve 1915: 1-2 of ~65 (7th Bn); raids with heavier losses were common (D)",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1916",
+    "pack_hash": "faf787e507f47416",
+    "options": {
+     "scenario": "raid-1916",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "TimeLimit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 14770,
+      "duration_s": 1477,
+      "observation": "rule",
+      "outcome": "Withdrew",
+      "end_rule": "Withdrew",
+      "end_met_s": 1477,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 15270,
+      "duration_s": 1527,
+      "observation": "rule",
+      "outcome": "Withdrew",
+      "end_rule": "Withdrew",
+      "end_met_s": 1527,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 16330,
+      "duration_s": 1633,
+      "observation": "rule",
+      "outcome": "Withdrew",
+      "end_rule": "Withdrew",
+      "end_met_s": 1633,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9154,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 7.07,
+   "cpu_s": 28.28,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1916",
+   "scenario": "drill-wire-shelling-1916",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.5,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-wire-shelling-1916: lanes cut in 100 m of belt by 600 rounds of 18-pdr HE",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 1.0,
+     "role": "held_out",
+     "source": "Monash files, artillery notes, June 1916 (AWM rcdig0000613-5; unofficial): HE 'practically no effect' on wire; docs/42 \u00a74.1: 18-pdr HE before the No. 106 fuze 0-0.2 m2 a round, so 600 rounds clear at most ~120 m2, about one lane through a 10-yd belt (docs/38 \u00a711.4). 5-6 rounds a yard is the SHRAPNEL rate. ALTERNATIVE: fire shrapnel in the drill and band it from that rate",
+     "fin": "ratio"
+    },
+    {
+     "label": "drill-wire-shelling-1916: share of the section through the belt",
+     "value": 0.84375,
+     "lo": 0.75,
+     "hi": 1.0,
+     "role": "held_out",
+     "source": "a drill without enemy: lanes are cut and found",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1916",
+    "pack_hash": "faf787e507f47416",
+    "options": {
+     "scenario": "drill-wire-shelling-1916",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 17580,
+      "duration_s": 1758,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 1758,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 16990,
+      "duration_s": 1699,
+      "observation": "rule",
+      "outcome": "AttackerTookObjective",
+      "end_rule": "through and at rest",
+      "end_met_s": 1699,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9164,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 5.21,
+   "cpu_s": 20.84,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "maida-1806",
+   "runs": 2,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 174.0,
+    "defender_incap": 10.0,
+    "ratio": 17.4,
+    "hits_lt183m": 1.0,
+    "hits": 625,
+    "rounds_per_hit": 4.0
+   },
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "lo": 0.6,
+     "hi": 1.0,
+     "role": "fitted",
+     "source": "one historical case; Muir: well-handled lines usually won the firefight (docs/07 \u00a77 N1)",
+     "fin": "ratio-max1"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.2,
+     "role": "fitted",
+     "source": "Bunbury p. 245, Oman p. 57, Fortescue p. 347; Guthrie \u00a723: no bayonet wounds at Maida",
+     "fin": "ratio-max1"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.5,
+     "lo": 2.0,
+     "hi": 4.0,
+     "role": "fitted",
+     "source": "three volleys in Oman p. 54 and Fortescue p. 347",
+     "fin": "mean",
+     "mean_n": 2
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.40681613147709,
+     "lo": 90.0,
+     "hi": 150.0,
+     "role": "fitted",
+     "source": "Fortescue vol. V p. 347: 115 yd (105 m); Oman, Studies (1929) p. 54: 150 yd (137 m); the band spans both",
+     "fin": "mean",
+     "mean_n": 2
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 26.0974842094487,
+     "lo": 10.0,
+     "hi": 35.0,
+     "role": "fitted",
+     "source": "20-30 yd (Oman, Fortescue); Reynier's 15 paces (Oman p. 54)",
+     "fin": "mean",
+     "mean_n": 2
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.07468354430379746,
+     "lo": 0.03,
+     "hi": 0.15,
+     "role": "fitted",
+     "source": "51 of ~694 (7%), Oman p. 70 table",
+     "fin": "mean",
+     "mean_n": 2
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.286783042394015,
+     "lo": 0.15,
+     "hi": 0.35,
+     "role": "fitted",
+     "source": "Oman, Studies (1929) p. 57: 427 killed or wounded of 1,810 (strength: table p. 71, not p. 72), counted at a muster a month later, pursuit included",
+     "fin": "mean",
+     "mean_n": 2
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 7.796610169491525,
+     "lo": 4.0,
+     "hi": 20.0,
+     "role": "fitted",
+     "source": "~427 : 51, ~8:1 (Oman pp. 62, 70, 72)",
+     "fin": "ratio-max1"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "napoleonic",
+    "pack_hash": "d7235dd1579dadeb",
+    "options": {
+     "scenario": "maida-1806",
+     "seed0": 1,
+     "runs": 2,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 2430,
+      "duration_s": 243,
+      "observation": "rule",
+      "outcome": "AttackerBroken",
+      "end_rule": "AttackerBroken",
+      "end_met_s": 243,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 2780,
+      "duration_s": 278,
+      "observation": "rule",
+      "outcome": "AttackerBroken",
+      "end_rule": "AttackerBroken",
+      "end_met_s": 278,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9137,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 225.06,
+   "cpu_s": 450.12,
+   "remote": "worker-1",
+   "note": "runs 4->2 (panel over 60 CPU-min)"
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "hougoumont-1815",
+   "runs": 4,
+   "summary": null,
+   "bands": [],
+   "job": 9144,
+   "state": "cancelled",
+   "exit": -15,
+   "cached": false,
+   "wall_s": 1805.6,
+   "cpu_s": 7222.4,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "hougoumont-1815-wall",
+   "runs": 2,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 146.5,
+    "defender_incap": 28.5,
+    "ratio": 5.1,
+    "hits_lt183m": 1.0,
+    "hits": 673,
+    "rounds_per_hit": 12.0
+   },
+   "bands": [
+    {
+     "label": "French get into the garden (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.1,
+     "role": "fitted",
+     "source": "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: stopped by the fire from the loop-holes and platforms; 'Not venturing upon an escalade'",
+     "fin": "ratio"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.2,
+     "role": "fitted",
+     "source": "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: no escalade; a fire fight from the hedge and trees, the wall 'about 30 yards distant from' the hedge",
+     "fin": "ratio-max1"
+    },
+    {
+     "label": "attacker killed and wounded, share (20 min)",
+     "value": 0.4476744186046512,
+     "lo": 0.05,
+     "hi": 0.4,
+     "role": "fitted",
+     "source": "Siborne ch. X p. 378: the fire 'laid prostrate the leading Files'; no figure; Maida's 24% as a scale; estimate",
+     "fin": "mean",
+     "mean_n": 2
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 10.365384615384615,
+     "lo": 2.0,
+     "hi": 30.0,
+     "role": "fitted",
+     "source": "Siborne ch. X p. 378: the French fired 'at fearful odds, with opponents so well concealed by the wall'; no figure; estimate",
+     "fin": "ratio-max1"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "napoleonic",
+    "pack_hash": "d7235dd1579dadeb",
+    "options": {
+     "scenario": "hougoumont-1815-wall",
+     "seed0": 1,
+     "runs": 2,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 12000,
+      "duration_s": 1200,
+      "observation": "rule",
+      "outcome": "DefenderHeld",
+      "end_rule": "defender_held",
+      "end_met_s": 1200,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 12000,
+      "duration_s": 1200,
+      "observation": "rule",
+      "outcome": "DefenderHeld",
+      "end_rule": "defender_held",
+      "end_met_s": 1200,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9136,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 408.74,
+   "cpu_s": 817.48,
+   "remote": "worker-1",
+   "note": "runs 4->2 (panel over 60 CPU-min)"
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "quatre-bras-1815",
+   "runs": 2,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 36.5,
+    "defender_incap": 103.5,
+    "ratio": 0.4,
+    "hits_lt183m": 0.99,
+    "hits": 339,
+    "rounds_per_hit": 5.0
+   },
+   "bands": [
+    {
+     "label": "quatre-bras-1815: the 42nd breaks (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.4,
+     "role": "fitted",
+     "source": "the 42nd formed its rallying square and held (Siborne 1894 pp. 159-161; Anton pp. 191-195); one case",
+     "fin": "ratio-max1"
+    },
+    {
+     "label": "quatre-bras-1815: 42nd killed and wounded, share",
+     "value": 0.12647554806070826,
+     "lo": 0.03,
+     "hi": 0.4,
+     "role": "fitted",
+     "source": "Siborne 3rd ed. (1848) App. XXIII p. 555: 42nd 288 killed and wounded for the whole day (0.49 of 589, 0.55 of App. VI's 526); no source splits the lancers' onset from the later artillery, skirmishers and cuirassiers (pp. 80-84); the slice's share is an estimate",
+     "fin": "mean",
+     "mean_n": 2
+    },
+    {
+     "label": "quatre-bras-1815: a colour of the 42nd taken (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.4,
+     "role": "fitted",
+     "source": "the 42nd kept its colours (Siborne)",
+     "fin": "ratio-max1"
+    },
+    {
+     "label": "quatre-bras-1815: 42nd taken prisoner, share",
+     "value": 0.12310286677908938,
+     "lo": 0.0,
+     "hi": 0.01,
+     "role": "held_out",
+     "source": "Siborne 3rd ed. (1848) App. XXIII p. 555: the 42nd killed 45, wounded 243, 'none missing'; the lancers inside the square were 'bayoneted or taken prisoners' (p. 79). The top, 1 % (~5 men), only for a man the return may count as wounded",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "napoleonic",
+    "pack_hash": "d7235dd1579dadeb",
+    "options": {
+     "scenario": "quatre-bras-1815",
+     "seed0": 1,
+     "runs": 2,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9138,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 367.26,
+   "cpu_s": 734.52,
+   "remote": "worker-1",
+   "note": "runs 4->2 (panel over 60 CPU-min)"
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "drill-cavalry-square",
+   "runs": 2,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 85.5,
+    "defender_incap": 17.0,
+    "ratio": 5.0,
+    "hits_lt183m": 1.0,
+    "hits": 437,
+    "rounds_per_hit": 7.0
+   },
+   "bands": [
+    {
+     "label": "drill-cavalry-square: most of the battalion in square at once",
+     "value": 1.0,
+     "lo": 0.6,
+     "hi": 1.0,
+     "role": "fitted",
+     "source": "the battalion forms square with 300 m of warning (docs/22 \u00a74); the officers and drummers inside are not counted, ~0.15 of strength",
+     "fin": "mean",
+     "mean_n": 2
+    },
+    {
+     "label": "drill-cavalry-square: the square breaks (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.2,
+     "role": "fitted",
+     "source": "Oman, History of the Peninsular War V (1914) pp. 477-478: squares charged home mostly held; Garcia Hernandez broken by a falling horse; Quatre Bras: the 42nd's square penetrated and held (Siborne 3rd ed. p. 79; McEween, Waterloo Letters pp. 376-377)",
+     "fin": "mean",
+     "mean_n": 2,
+     "evidence": {
+      "version": 1,
+      "band": 2,
+      "metric": "side_broke",
+      "label": "drill-cavalry-square: the square breaks (share of runs)",
+      "seeds": [
+       {
+        "scenario": "drill-cavalry-square",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       },
+       {
+        "scenario": "drill-cavalry-square",
+        "seed": 2,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 1
+       }
+      ]
+     }
+    },
+    {
+     "label": "drill-cavalry-square: men ridden down per man of the battalion",
+     "value": 0.004201680672268907,
+     "lo": 0.0,
+     "hi": 0.05,
+     "role": "fitted",
+     "source": "a steady square's faces are not ridden over (docs/22 \u00a73); a few men at corners or as it closes; estimate",
+     "fin": "ratio"
+    },
+    {
+     "label": "drill-cavalry-square: horses killed by fire per horseman",
+     "value": 0.22445255474452555,
+     "lo": 0.02,
+     "hi": 0.4,
+     "role": "fitted",
+     "source": "Beamish, History of the KGL II p. 85: Garcia Hernandez 67 horses killed, 46 wounded, of ~770 present (Oman V p. 481): 0.09 killed, against squares two of which broke; fire at 80 and 20 yd (Oman V p. 477). Waterloo returns not checked",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "napoleonic",
+    "pack_hash": "d7235dd1579dadeb",
+    "options": {
+     "scenario": "drill-cavalry-square",
+     "seed0": 1,
+     "runs": 2,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 7140,
+      "duration_s": 714,
+      "observation": "rule",
+      "outcome": "AttackerBroken",
+      "end_rule": "attacker_broken",
+      "end_met_s": 714,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 8630,
+      "duration_s": 863,
+      "observation": "rule",
+      "outcome": "AttackerBroken",
+      "end_rule": "attacker_broken",
+      "end_met_s": 863,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9141,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 249.89,
+   "cpu_s": 499.78,
+   "remote": "worker-1",
+   "note": "runs 4->2 (panel over 60 CPU-min)"
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "drill-cavalry-line",
+   "runs": 2,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 62.5,
+    "defender_incap": 104.0,
+    "ratio": 0.6,
+    "hits_lt183m": 1.0,
+    "hits": 601,
+    "rounds_per_hit": 5.0
+   },
+   "bands": [
+    {
+     "label": "drill-cavalry-line: men ridden down per man of the battalion",
+     "value": 0.7086834733893558,
+     "lo": 0.05,
+     "hi": 0.6,
+     "role": "fitted",
+     "source": "a battalion caught forming square is ridden through (the 69th at Quatre Bras, Siborne p. 178; the 3rd Buffs at Albuera); estimate",
+     "fin": "ratio"
+    },
+    {
+     "label": "drill-cavalry-line: battalion killed and wounded, share",
+     "value": 0.334733893557423,
+     "lo": 0.05,
+     "hi": 0.6,
+     "role": "fitted",
+     "source": "Oman, History of the Peninsular War IV (1911), Albuera appendix: the Buffs 464 K+W of 755 (0.61), 179 missing; Colborne's three broken battalions 779 K+W of 1,648 (0.47); the 69th at Quatre Bras 152 of 516-533 (0.28-0.29; Siborne 3rd ed. p. 555)",
+     "fin": "mean",
+     "mean_n": 2
+    },
+    {
+     "label": "drill-cavalry-line: battalion taken prisoner, share",
+     "value": 0.1988795518207283,
+     "lo": 0.0,
+     "hi": 0.25,
+     "role": "fitted",
+     "source": "Oman, History of the Peninsular War IV (1911), Albuera appendix: the Buffs, caught in line by lancers, 179 missing of 755 (0.24); Colborne's three broken battalions 1,190 killed, wounded or captured of 1,568, 779 of them K+W (0.25 taken); the 69th at Quatre Bras none missing (Siborne 3rd ed. p. 555)",
+     "fin": "ratio"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "napoleonic",
+    "pack_hash": "d7235dd1579dadeb",
+    "options": {
+     "scenario": "drill-cavalry-line",
+     "seed0": 1,
+     "runs": 2,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 18000,
+      "duration_s": 1800,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 1800,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 7200,
+      "duration_s": 720,
+      "observation": "rule",
+      "outcome": "AttackerBroken",
+      "end_rule": "attacker_broken",
+      "end_met_s": 720,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9140,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 249.5,
+   "cpu_s": 499.0,
+   "remote": "worker-1",
+   "note": "runs 4->2 (panel over 60 CPU-min)"
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "drill-square-forming",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-square-forming: half the battalion in square, s from start",
+     "value": 50.375,
+     "lo": 30.0,
+     "hi": 150.0,
+     "role": "fitted",
+     "source": "~100 s for a battalion from line (French 1791 drill, cited second-hand, docs/22 \u00a71); the horse is seen at once (250-700 m), so from the start; estimate",
+     "fin": "mean",
+     "mean_n": 4
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "napoleonic",
+    "pack_hash": "d7235dd1579dadeb",
+    "options": {
+     "scenario": "drill-square-forming",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 1800,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 1800,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 3000,
+      "duration_s": 300,
+      "observation": "rule",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 300,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 3000,
+      "duration_s": 300,
+      "observation": "rule",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 300,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 3000,
+      "duration_s": 300,
+      "observation": "rule",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 300,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 3000,
+      "duration_s": 300,
+      "observation": "rule",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 300,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9143,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 54.93,
+   "cpu_s": 219.72,
+   "remote": "worker-1",
+   "note": ""
+  },
+  {
+   "pack": "1973",
+   "scenario": "valley-of-tears",
+   "runs": 2,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 23.0,
+    "defender_incap": 3.5,
+    "ratio": 6.6,
+    "hits_lt183m": 0.0,
+    "hits": 1,
+    "rounds_per_hit": 60.0
+   },
+   "bands": [
+    {
+     "label": "Valley of Tears: Israeli defence holds",
+     "value": 1.0,
+     "lo": 0.75,
+     "hi": 1.0,
+     "role": "fitted",
+     "source": "Herzog, The War of Atonement (1975), pp. 112-113: the Syrians withdrew after the arrival of Ben-Hanan's force; Bar-Joseph, The 1973 Yom Kippur War, The Second Stage; held in most seeds, not every one (the margin was narrow)",
+     "fin": "ratio"
+    },
+    {
+     "label": "Valley of Tears: Israeli tanks knocked out",
+     "value": 5.5,
+     "lo": 5.0,
+     "hi": 15.0,
+     "role": "fitted",
+     "source": "Herzog (1975) pp. 111, 113: ~15 tanks under Kahalani at the crisis, 7 left at the end; Rabinovich, The Yom Kippur War (2004) pp. 296-301; mapped onto the slice's 28 Centurions (D)",
+     "fin": "ratio"
+    },
+    {
+     "label": "Valley of Tears: Syrian tanks knocked out",
+     "value": 30.0,
+     "lo": 20.0,
+     "hi": 45.0,
+     "role": "fitted",
+     "source": "Herzog (1975) p. 113: some 30 Syrian tanks destroyed by Ben-Hanan's force, ~260 tanks in the valley after the battle; Asher with Hammel, Duel for the Golan (1987) pp. 232-234; of the slice's 60 (D)",
+     "fin": "ratio"
+    },
+    {
+     "label": "Valley of Tears: Syrian tanks lost per Israeli tank lost",
+     "value": 5.454545454545454,
+     "lo": 2.0,
+     "hi": 6.0,
+     "role": "fitted",
+     "source": "Herzog (1975) pp. 111-113 (the 9th: ~15 to 7 Israeli tanks, ~30 Syrian by Ben-Hanan alone); Rabinovich (2004) pp. 296-301; the battle of 6-9 Oct. ~260 Syrian tanks against 60-80 Israeli hit (Herzog p. 113, as commonly summarised); D",
+     "fin": "means-ratio"
+    },
+    {
+     "label": "Valley of Tears: median Israeli gun perforation range (m)",
+     "value": 2086.0298158906776,
+     "lo": 300.0,
+     "hi": 915.0,
+     "role": "fitted",
+     "source": "Rabinovich, The Yom Kippur War (2004), the 9th: the Syrian tanks 50-1,000 yards off (46-914 m) when the Israelis opened fire; tanks hit at 40-50 yd; a median above 914 m would put half the kills beyond the furthest tank. Herzog p. 111 (250-500 yd from the ramps) not reached; the 1.8 km of p. 79 is 6 October",
+     "fin": "quantile"
+    },
+    {
+     "label": "Valley of Tears: nearest Israeli gun perforation range (m)",
+     "value": 1375.1920383801219,
+     "lo": 0.0,
+     "hi": 46.0,
+     "role": "fitted",
+     "source": "Rabinovich, The Yom Kippur War (2004), the 9th: Ben-Hanan 'saw a T-55 heading towards him just fifty yards away'; a tank set ablaze 'just forty yards' off: the nearest kill at 50 yd (46 m) or less (docs/38 \u00a76)",
+     "fin": "quantile"
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1973",
+    "pack_hash": "fef593cbb08b5788",
+    "options": {
+     "scenario": "valley-of-tears",
+     "seed0": 1,
+     "runs": 2,
+     "time_limit_s": 720,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": true,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 720,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 6640,
+      "duration_s": 664,
+      "observation": "rule",
+      "outcome": "AttackerBroken",
+      "end_rule": "attacker_broken",
+      "end_met_s": 664,
+      "deadline_rule": false,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 5760,
+      "duration_s": 576,
+      "observation": "rule",
+      "outcome": "AttackerBroken",
+      "end_rule": "attacker_broken",
+      "end_met_s": 576,
+      "deadline_rule": false,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9139,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 257.26,
+   "cpu_s": 514.52,
+   "remote": "worker-1",
+   "note": "runs 4->2 (panel over 60 CPU-min)"
+  },
+  {
+   "pack": "1973",
+   "scenario": "drill-atgm-range",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "Missile range: hits per missile, exposed tank at 1,000 m",
+     "value": 0.625,
+     "lo": 0.65,
+     "hi": 0.97,
+     "role": "fitted",
+     "source": "TRADOC Bulletin 1 (1975), DTIC ADA392784, p. 11: 'hit probabilities for a skilled operator are better than 80%'; TRADOC Bulletin 2 (1975) p. 12: stationary, fully exposed M60A1 at 1,000-3,000 m (docs/42 \u00a72.2); read with --runs 24: 96 missiles a lane, sd ~0.04",
+     "fin": "mean",
+     "mean_n": 16,
+     "evidence": {
+      "version": 1,
+      "band": 12,
+      "metric": "event_count",
+      "label": "Missile range: hits per missile, exposed tank at 1,000 m",
+      "seeds": [
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 1,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 2,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 3,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 4,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       }
+      ]
+     }
+    },
+    {
+     "label": "Missile range: hits per missile, exposed tank at 1,500 m",
+     "value": 0.75,
+     "lo": 0.65,
+     "hi": 0.97,
+     "role": "fitted",
+     "source": "TRADOC Bulletin 1 (1975), DTIC ADA392784, p. 11: 'hit probabilities for a skilled operator are better than 80%'; TRADOC Bulletin 2 (1975) p. 12: stationary, fully exposed M60A1 at 1,000-3,000 m (docs/42 \u00a72.2); read with --runs 24: 96 missiles a lane, sd ~0.04",
+     "fin": "mean",
+     "mean_n": 16,
+     "evidence": {
+      "version": 1,
+      "band": 13,
+      "metric": "event_count",
+      "label": "Missile range: hits per missile, exposed tank at 1,500 m",
+      "seeds": [
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 1,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 2,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 3,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 4,
+        "value": 1,
+        "status": "observed",
+        "numerator": 4,
+        "denominator": 4
+       }
+      ]
+     }
+    },
+    {
+     "label": "Missile range: hits per missile, exposed tank at 2,000 m",
+     "value": 0.875,
+     "lo": 0.65,
+     "hi": 0.97,
+     "role": "fitted",
+     "source": "TRADOC Bulletin 1 (1975), DTIC ADA392784, p. 11: 'hit probabilities for a skilled operator are better than 80%'; TRADOC Bulletin 2 (1975) p. 12: stationary, fully exposed M60A1 at 1,000-3,000 m (docs/42 \u00a72.2); read with --runs 24: 96 missiles a lane, sd ~0.04",
+     "fin": "mean",
+     "mean_n": 16,
+     "evidence": {
+      "version": 1,
+      "band": 14,
+      "metric": "event_count",
+      "label": "Missile range: hits per missile, exposed tank at 2,000 m",
+      "seeds": [
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 1,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 2,
+        "value": 1,
+        "status": "observed",
+        "numerator": 4,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 3,
+        "value": 1,
+        "status": "observed",
+        "numerator": 4,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 4,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       }
+      ]
+     }
+    },
+    {
+     "label": "Missile range: hits per missile, exposed tank at 2,950 m",
+     "value": 0.875,
+     "lo": 0.65,
+     "hi": 0.97,
+     "role": "fitted",
+     "source": "TRADOC Bulletin 1 (1975), DTIC ADA392784, p. 11: 'hit probabilities for a skilled operator are better than 80%'; TRADOC Bulletin 2 (1975) p. 12: stationary, fully exposed M60A1 at 1,000-3,000 m (docs/42 \u00a72.2); read with --runs 24: 96 missiles a lane, sd ~0.04",
+     "fin": "mean",
+     "mean_n": 16,
+     "evidence": {
+      "version": 1,
+      "band": 15,
+      "metric": "event_count",
+      "label": "Missile range: hits per missile, exposed tank at 2,950 m",
+      "seeds": [
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 1,
+        "value": 1,
+        "status": "observed",
+        "numerator": 4,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 2,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 3,
+        "value": 1,
+        "status": "observed",
+        "numerator": 4,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 4,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       }
+      ]
+     }
+    },
+    {
+     "label": "Missile range: perforations per missile, exposed tank at 1,000 m",
+     "value": 0.5625,
+     "lo": 0.6,
+     "hi": 0.97,
+     "role": "fitted",
+     "source": "TRADOC Bulletin 2 (1975), DTIC ADA392783, p. 12: 'The probability of a first round kill against a stationary, fully exposed M60A1 tank at ranges from 1000 to 3000 meters is over 60%' (docs/42 \u00a72.2); the range target is knocked out at its first perforation, so the model's kill is its perforation (docs/66 \u00a73)",
+     "fin": "mean",
+     "mean_n": 16,
+     "evidence": {
+      "version": 1,
+      "band": 16,
+      "metric": "event_count",
+      "label": "Missile range: perforations per missile, exposed tank at 1,000 m",
+      "seeds": [
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 1,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 2,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 3,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 4,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       }
+      ]
+     }
+    },
+    {
+     "label": "Missile range: perforations per missile, exposed tank at 2,950 m",
+     "value": 0.8125,
+     "lo": 0.6,
+     "hi": 0.97,
+     "role": "fitted",
+     "source": "TRADOC Bulletin 2 (1975), DTIC ADA392783, p. 12: 'The probability of a first round kill against a stationary, fully exposed M60A1 tank at ranges from 1000 to 3000 meters is over 60%' (docs/42 \u00a72.2); the range target is knocked out at its first perforation, so the model's kill is its perforation (docs/66 \u00a73)",
+     "fin": "mean",
+     "mean_n": 16,
+     "evidence": {
+      "version": 1,
+      "band": 17,
+      "metric": "event_count",
+      "label": "Missile range: perforations per missile, exposed tank at 2,950 m",
+      "seeds": [
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 1,
+        "value": 1,
+        "status": "observed",
+        "numerator": 4,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 2,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 3,
+        "value": 1,
+        "status": "observed",
+        "numerator": 4,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 4,
+        "value": 0.75,
+        "status": "observed",
+        "numerator": 3,
+        "denominator": 4
+       }
+      ]
+     }
+    },
+    {
+     "label": "Missile range: hits per missile, exposed tank at 500 m (the minimum range)",
+     "value": 0.375,
+     "lo": 0.15,
+     "hi": 0.6,
+     "role": "fitted",
+     "source": "TRADOC Bulletin 2 (1975) p. 12: 'At close ranges its effectiveness falls off rapidly' (A, qualitative); the minimum range 500 m, captured 500-800 m out (docs/42 \u00a72.1); the figure D",
+     "fin": "mean",
+     "mean_n": 16,
+     "evidence": {
+      "version": 1,
+      "band": 18,
+      "metric": "event_count",
+      "label": "Missile range: hits per missile, exposed tank at 500 m (the minimum range)",
+      "seeds": [
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 1,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 2,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 3,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 4,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       }
+      ]
+     }
+    },
+    {
+     "label": "Missile range: perforations per missile, tank hull down at 1,500 m",
+     "value": 0.25,
+     "lo": 0.2,
+     "hi": 0.45,
+     "role": "held_out",
+     "source": "TRADOC Bulletin 2 (1975) p. 12: 'At 1500 meters it is only half as effective (31%) against tanks in hull defilade' (A); 0.31 kill, or ~0.41 hit at the exposed lanes' kill/hit of 0.75; read with --runs 24 (96 missiles, sd ~0.05)",
+     "fin": "mean",
+     "mean_n": 16,
+     "evidence": {
+      "version": 1,
+      "band": 19,
+      "metric": "event_count",
+      "label": "Missile range: perforations per missile, tank hull down at 1,500 m",
+      "seeds": [
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 1,
+        "value": 0,
+        "status": "observed",
+        "numerator": 0,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 2,
+        "value": 0.5,
+        "status": "observed",
+        "numerator": 2,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 3,
+        "value": 0.25,
+        "status": "observed",
+        "numerator": 1,
+        "denominator": 4
+       },
+       {
+        "scenario": "drill-atgm-range",
+        "seed": 4,
+        "value": 0.25,
+        "status": "observed",
+        "numerator": 1,
+        "denominator": 4
+       }
+      ]
+     }
+    }
+   ],
+   "experiment": {
+    "version": 1,
+    "build": "f2f94c619268",
+    "pack": "1973",
+    "pack_hash": "fef593cbb08b5788",
+    "options": {
+     "scenario": "drill-atgm-range",
+     "seed0": 1,
+     "runs": 4,
+     "time_limit_s": 300,
+     "us_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "ger_quality": {
+      "name": "trained",
+      "hold_mrad": 0.8,
+      "training_months": 8,
+      "proficiency": 0.6,
+      "cohesion": 0.6
+     },
+     "no_bar": false,
+     "no_mg": false,
+     "quality": [
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      },
+      {
+       "name": "trained",
+       "hold_mrad": 0.8,
+       "training_months": 8,
+       "proficiency": 0.6,
+       "cohesion": 0.6
+      }
+     ],
+     "variants": [],
+     "no_whistles": false,
+     "lod": false,
+     "umpire": null,
+     "hz": 2,
+     "no_legacy": false,
+     "thin_s": 0
+    },
+    "reference_limit_s": 300,
+    "seeds": [
+     {
+      "seed": 1,
+      "ticks": 3000,
+      "duration_s": 300,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 300,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 2,
+      "ticks": 3000,
+      "duration_s": 300,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 300,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 3,
+      "ticks": 3000,
+      "duration_s": 300,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 300,
+      "deadline_rule": true,
+      "run_on_cut": false
+     },
+     {
+      "seed": 4,
+      "ticks": 3000,
+      "duration_s": 300,
+      "observation": "deadline",
+      "outcome": "TimeLimit",
+      "end_rule": "time_limit",
+      "end_met_s": 300,
+      "deadline_rule": true,
+      "run_on_cut": false
+     }
+    ]
+   },
+   "job": 9168,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 6.28,
+   "cpu_s": 25.12,
+   "remote": "worker-1",
+   "note": ""
+  }
+ ],
+ "pack_wide": {}
+}
