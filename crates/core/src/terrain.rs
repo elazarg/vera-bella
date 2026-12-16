@@ -558,6 +558,13 @@ pub struct Terrain {
     /// Obstacles to movement that do not stop sight or fire (barbed-wire entanglements). Empty
     /// on ground without them, where movement is exactly as before obstacles existed.
     pub obstacles: Vec<Obstacle>,
+    /// Depth of standing water at each grid node, m (`[[map.water]]`; the ground height there is
+    /// the water's surface). Empty on maps without water. Read by the replay export only: the
+    /// kernel reads water through `going` and the edges of deep water.
+    pub water_m: Vec<f32>,
+    /// Bridge decks (`[[map.bridge]]`): centre line from, to and width, m. Their cells are a road
+    /// (`going`); kept here for the replay export.
+    pub bridges: Vec<(V2, V2, f64)>,
     /// Feature version: bumped by every change made through the mutation API (`add_wall`,
     /// `remove_wall`, `alter_wall`, the same for excavations and obstacles, `cut_gaps`,
     /// `cut_obstacles`). Caches of anything derived from features key on it. Pushing to the
@@ -891,7 +898,7 @@ impl Terrain {
     pub fn flat(width_m: f64, height_m: f64, cell_m: f64) -> Terrain {
         let nx = (width_m / cell_m).ceil() as usize + 1;
         let ny = (height_m / cell_m).ceil() as usize + 1;
-        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny].into(), veg_height_m: vec![0.0; nx * ny].into(), veg_extinction: vec![0.0; nx * ny].into(), walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![], going: vec![].into(), goings: vec![], wall_damage: vec![], hedge: HedgeWood::FIELD, loopholes: vec![], roofs: vec![] }
+        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny].into(), veg_height_m: vec![0.0; nx * ny].into(), veg_extinction: vec![0.0; nx * ny].into(), walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![], going: vec![].into(), goings: vec![], wall_damage: vec![], hedge: HedgeWood::FIELD, loopholes: vec![], roofs: vec![], water_m: vec![], bridges: vec![] }
     }
     pub fn width_m(&self) -> f64 { (self.nx - 1) as f64 * self.cell_m }
     pub fn depth_m(&self) -> f64 { (self.ny - 1) as f64 * self.cell_m }
@@ -1342,7 +1349,7 @@ impl Terrain {
 
     fn clone_rasters(&self) -> Terrain {
         Terrain { cell_m: self.cell_m, nx: self.nx, ny: self.ny, height_m: self.height_m.clone(), veg_height_m: self.veg_height_m.clone(), veg_extinction: self.veg_extinction.clone(),
-            walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![], going: self.going.clone(), goings: self.goings.clone(), wall_damage: vec![], hedge: self.hedge, loopholes: self.loopholes.clone(), roofs: self.roofs.clone() }
+            walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![], going: self.going.clone(), goings: self.goings.clone(), wall_damage: vec![], hedge: self.hedge, loopholes: self.loopholes.clone(), roofs: self.roofs.clone(), water_m: self.water_m.clone(), bridges: self.bridges.clone() }
     }
 
     /// The speed limit walls put on a man at `p` heading `dir` (None: any heading), m/s, with

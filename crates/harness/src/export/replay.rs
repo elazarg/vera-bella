@@ -68,6 +68,23 @@ pub fn scene_header(o: &Opts, e: &rb_sim::experiment::Experiment, sim: &rb_sim::
         s.pop();
         s.push_str("],");
     }
+    // v2 (additive): standing water and bridge decks, written only on maps that have them.
+    // `water` is the depth at every grid node of terrain2 in dm, run-length coded as
+    // [value, run, ...] (the ground height there is the water's surface). See render/SCHEMA.md.
+    if !t.water_m.is_empty() {
+        s.push_str("\"water\":{\"depth_dm\":[");
+        let vals: Vec<i64> = t.water_m.iter().map(|&d| (d as f64 * 10.0).round() as i64).collect();
+        let mut k = 0;
+        while k < vals.len() { let v = vals[k]; let mut n = 1; while k + n < vals.len() && vals[k + n] == v { n += 1; } write!(s, "{v},{n},").unwrap(); k += n; }
+        s.pop();
+        s.push_str("]},");
+    }
+    if !t.bridges.is_empty() {
+        s.push_str("\"bridges\":[");
+        for (a, b, wd) in &t.bridges { write!(s, "{{\"a\":[{:.2},{:.2}],\"b\":[{:.2},{:.2}],\"width_m\":{:.2}}},", a.x, a.y, b.x, b.y, wd).unwrap(); }
+        s.pop();
+        s.push_str("],");
+    }
     {
         let w = &sim.w;
         let sides: Vec<String> = w.sides.iter().map(|x| format!("\"{}\"", esc(&x.name))).collect();

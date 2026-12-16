@@ -47,6 +47,8 @@ counter-clockwise.
 | `terrain2` | 2 | full-resolution rasters, see below |
 | `excavations` | 2 | dug positions (foxholes, trenches, weapon pits), see below. Additive: absent in older v2 files, and empty on maps without fieldworks |
 | `obstacles` | 2 | obstacle belts (wire), see below. Additive: present only on maps that have them |
+| `water` | 2 | `{depth_dm: [value, run, ...]}`: standing water depth at every node of `terrain2`, dm, run-length coded as `veg_h_dm`; the ground height there is the water's surface. Additive: present only on maps with `[[map.water]]` |
+| `bridges` | 2 | `[{a:[x,y], b:[x,y], width_m}]`: bridge decks, centre line and width. Additive: present only on maps with `[[map.bridge]]` |
 | `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession). Additive: `formation: "skirmish"` on a unit extended as a skirmish screen (a light company in open order ahead of its battalion, docs/07 §11.8; its men stand apart in pairs, out of the ranks); absent for every other unit. Additive (V5): `army`, the pack's army id the unit fights in (its side's army, or an allied army: rb-core `Unit::army`), the key of `meta.look.army` |
 | `moments` | 3 | additive (V5): what happened, from the run's record: see [Moments](#moments-v5) |
 | `care` | 3 | additive: casualty carry associations with pickup and release times, see [Casualty carry](#casualty-carry) |

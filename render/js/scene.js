@@ -354,9 +354,15 @@ function buildAlbedo(feat) {
       }
       const wr = wear(x, y) * (1 - forest * 0.6);
       if (wr > 0.01) c = mix3(c, B.snow ? [178, 180, 186] : mix3(B.dry, B.soil, B.mud ? 0.8 : 0.45 + 0.3 * crop), wr * (B.snow ? 0.6 : 0.5));
-      const detail = 0.95 + 0.10 * n3, o = (py * W + px) * 4;
+      // standing water (schema `water`): a wet margin, then the surface, darker with depth
+      const wd = t.water ? vegBil(x, y, t.water) : 0, wet = smooth(0.05, 0.35, wd), dry = 1 - wet;
+      if (wd > 0.01) {
+        c = mix3(c, [90, 80, 62], smooth(0.01, 0.1, wd) * 0.6);
+        c = mix3(c, mix3([92, 118, 108], [34, 66, 84], smooth(0.3, 6, wd)).map(ch => ch * (0.94 + 0.12 * n2)), wet);
+      }
+      const detail = wet > 0.5 ? 1 : 0.95 + 0.10 * n3, o = (py * W + px) * 4;
       D[o] = c[0] * detail; D[o + 1] = c[1] * detail; D[o + 2] = c[2] * detail; D[o + 3] = 255;
-      MT[o] = clamp(wr * 300, 0, 255); MT[o + 1] = crop * 255; MT[o + 2] = forest * 255; MT[o + 3] = B.mud ? clamp((fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) - 0.5) * 900, 0, 255) * (1 - forest) : 0;
+      MT[o] = clamp(wr * 300, 0, 255) * dry; MT[o + 1] = crop * 255 * dry; MT[o + 2] = forest * 255 * dry; MT[o + 3] = B.mud ? clamp((fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) - 0.5) * 900, 0, 255) * (1 - forest) * dry : 0;
     }
   }
   g.putImageData(img, 0, 0);
@@ -364,6 +370,7 @@ function buildAlbedo(feat) {
   g.lineCap = 'round';
   // wall contact: trampled soil / shade along every wall
   for (const w of t.walls) {
+    if (w.mat === 'Water') continue; // the edge of deep water: a line no man crosses, nothing to see
     const [ax, ay] = P(w.ax, w.ay), [bx, by] = P(w.bx, w.by);
     const isHedge = w.mat === 'Hedge';
     g.strokeStyle = B.snow ? (isHedge ? 'rgba(120,120,110,0.25)' : 'rgba(110,100,90,0.18)') : (isHedge ? 'rgba(46,40,24,0.35)' : 'rgba(60,52,36,0.28)');
@@ -398,6 +405,19 @@ function buildAlbedo(feat) {
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, 2.6 * ppm, 0, 7); g.fill();
     gr = g.createRadialGradient(x, y, 0, x, y, 0.75 * ppm); gr.addColorStop(0, 'rgba(14,11,8,1)'); gr.addColorStop(0.8, 'rgba(26,20,14,0.95)'); gr.addColorStop(1, 'rgba(26,20,14,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, 0.75 * ppm, 0, 7); g.fill();
+  }
+  // bridge decks (schema `bridges`): the deck, its kerbs and the joints across it
+  for (const b of t.bridges || []) {
+    const [ax, ay] = P(b.ax, b.ay), [bx, by] = P(b.bx, b.by), L = Math.hypot(bx - ax, by - ay); if (L < 1) continue;
+    const ux = (bx - ax) / L, uy = (by - ay) / L, hw = b.w / 2 * ppm;
+    g.lineCap = 'butt';
+    g.strokeStyle = 'rgba(20,24,26,0.45)'; g.lineWidth = (b.w + 1.6) * ppm; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+    g.strokeStyle = B.snow ? 'rgb(150,148,140)' : 'rgb(104,100,88)'; g.lineWidth = b.w * ppm; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+    g.strokeStyle = 'rgba(52,50,44,0.9)'; g.lineWidth = Math.max(1, 0.35 * ppm);
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(ax - uy * hw * s * 0.92, ay + ux * hw * s * 0.92); g.lineTo(bx - uy * hw * s * 0.92, by + ux * hw * s * 0.92); g.stroke(); }
+    g.lineWidth = Math.max(1, 0.12 * ppm);
+    for (let q = 6 * ppm; q < L; q += 6 * ppm) { const cx = ax + ux * q, cy = ay + uy * q; g.beginPath(); g.moveTo(cx - uy * hw, cy + ux * hw); g.lineTo(cx + uy * hw, cy - ux * hw); g.stroke(); }
+    g.lineCap = 'round';
   }
   cv.mat = { data: MT, W, H };
   return cv;
@@ -544,6 +564,7 @@ function buildWalls(scen) {
   for (const w of walls) {
     const dx = w.bx - w.ax, dy = w.by - w.ay, L = Math.hypot(dx, dy); if (L < 0.05) continue;
     if (/wire/i.test(w.mat)) { scen.wire.push(w); continue; }
+    if (w.mat === 'Water') continue; // the edge of deep water: drawn by the water itself
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     // the pack's look for the material (meta.look.wall, js/look.js) before the material itself
     const wl = w.parapet ? null : wallLook(w.mat), ws = wl?.shape;

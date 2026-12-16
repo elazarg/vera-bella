@@ -97,13 +97,21 @@ size_m = [4000, 3000]
 cell_m = 5
 relief = "open_field"
 height_file = "terrain/el-firdan.toml"
-# The ramparts on both banks (header): east 18 m with a 12 m top, west 24 m.
-height = "18 * max(0, min(1, min((((x - 166 - 0.2053 * y) * 0.9796) - 110) / 18, (176 - ((x - 166 - 0.2053 * y) * 0.9796)) / 36))) + 24 * max(0, min(1, min((0 - ((x - 166 - 0.2053 * y) * 0.9796) - 110) / 24, (194 + ((x - 166 - 0.2053 * y) * 0.9796)) / 48)))"
+# The ramparts on both banks (header): east 18 m with a 12 m top, west 24 m; the canal's water
+# 2.2 m below the banks.
+height = "18 * max(0, min(1, min((((x - 166 - 0.2053 * y) * 0.9796) - 110) / 18, (176 - ((x - 166 - 0.2053 * y) * 0.9796)) / 36))) + 24 * max(0, min(1, min((0 - ((x - 166 - 0.2053 * y) * 0.9796) - 110) / 24, (194 + ((x - 166 - 0.2053 * y) * 0.9796)) / 48))) - 2.2 * max(0, min(1, (100 - abs(((x - 166 - 0.2053 * y) * 0.9796))) / 5))"
 
 [[map.water]]
 label = "Suez Canal"
 polygon = [[69, 0], [263, 0], [879, 3000], [685, 3000]]
 depth_m = 14
+
+# One of the two Egyptian bridges by Hizayon (site and width D; see the generator).
+[[map.bridge]]
+label = "Egyptian bridge"
+from = [321, 1271]
+to = [525, 1229]
+width_m = 6.5
 
 # Tanks on the ramparts, 10 on each bank (header: the count and the type are D).
 [[map.wall]]

@@ -80,6 +80,18 @@ U = f'((x - {X0:g} - {K} * y) * {C:.4f})'
 EAST = f'18 * max(0, min(1, min(({U} - 110) / 18, (176 - {U}) / 36)))'
 WEST = f'24 * max(0, min(1, min((0 - {U} - 110) / 24, (194 + {U}) / 48)))'
 BRIDGE = at_u(200, 1250)            # the east end of the crossing by Hizayon: the attack's objective
+# The water's surface 2.2 m below the banks (the canal zone is levelled at 2.7 m above the sea:
+# the surface about 0.5 m above it; D, no source reached gives the 1973 freeboard), the bank a
+# 5 m slope down to the water's edge. The ground in a water cell is the water's surface (rb-core
+# `Terrain::water_m`); the bed is not drawn (no man or vehicle enters the canal).
+CANAL = f'2.2 * max(0, min(1, (100 - abs({U})) / 5))'
+# One of the two Egyptian bridges by Hizayon ([HIZ] p. 14, [RAB]), drawn at the crossing whose
+# east end is the objective: square across the canal, its ends on the strips between the water's
+# edge and the ramparts' toes. Site within the 1.5 km of docs/65 §65.3 (D); the deck 6.5 m wide,
+# a heavy pontoon bridge's roadway (D: no source reached gives the type or the width).
+BR_C, BR_D = at_u(0, 1250), (C, -K * C)
+BR_A = (BR_C[0] - 104 * BR_D[0], BR_C[1] - 104 * BR_D[1])
+BR_B = (BR_C[0] + 104 * BR_D[0], BR_C[1] + 104 * BR_D[1])
 ZONE = (2150, 1500)                 # centre of the trench line across the axis
 P = lambda p: f'[{round(p[0])}, {round(p[1])}]'
 x0, x1 = xc(0), xc(3000)
@@ -114,13 +126,21 @@ size_m = [4000, 3000]
 cell_m = 5
 relief = "open_field"
 height_file = "terrain/el-firdan.toml"
-# The ramparts on both banks (header): east 18 m with a 12 m top, west 24 m.
-height = "{EAST} + {WEST}"
+# The ramparts on both banks (header): east 18 m with a 12 m top, west 24 m; the canal's water
+# 2.2 m below the banks.
+height = "{EAST} + {WEST} - {CANAL}"
 
 [[map.water]]
 label = "Suez Canal"
 polygon = [[{x0 - hw:.0f}, 0], [{x0 + hw:.0f}, 0], [{x1 + hw:.0f}, 3000], [{x1 - hw:.0f}, 3000]]
 depth_m = 14
+
+# One of the two Egyptian bridges by Hizayon (site and width D; see the generator).
+[[map.bridge]]
+label = "Egyptian bridge"
+from = {P(BR_A)}
+to = {P(BR_B)}
+width_m = 6.5
 ''')
 
 # --- Egypt ---------------------------------------------------------------------------------

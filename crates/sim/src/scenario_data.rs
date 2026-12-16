@@ -137,7 +137,11 @@ pub fn terrain(m: &MapDef) -> Terrain {
             }
             // Water over whatever grows there: men wade at its depth (rb-core `wade_foot`).
             for (a, d) in &m.water {
-                if a.holds(x, y) { t.set_going(k, rb_core::terrain::Going { ground: rb_core::terrain::wade_foot(*d).max(0.05), ..rb_core::terrain::Going::OPEN }); }
+                if a.holds(x, y) {
+                    t.set_going(k, rb_core::terrain::Going { ground: rb_core::terrain::wade_foot(*d).max(0.05), ..rb_core::terrain::Going::OPEN });
+                    if t.water_m.is_empty() { t.water_m = vec![0.0; t.nx * t.ny]; }
+                    t.water_m[k] = *d as f32;
+                }
             }
             // A bridge's deck over it: a road (docs/11 §2.6).
             for (a, b, wd) in &m.bridges {
@@ -146,6 +150,7 @@ pub fn terrain(m: &MapDef) -> Terrain {
         }}
     }
     t.walls.extend(m.walls.iter().cloned());
+    t.bridges.extend(m.bridges.iter().copied());
     t.loopholes.extend(m.loopholes.iter().copied());
     t.roofs.extend(m.roofs.iter().cloned());
     t.excavations.extend(m.excavations.iter().cloned());
