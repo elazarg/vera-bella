@@ -20,7 +20,7 @@ pub const METRICS: &[Metric] = &[
     // Killed, wounded and captured of the attacker, share of strength (mean over runs).
     Metric { name: "attacker_kwc_share", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| {
         let a = c.att();
-        mean(c.runs.iter().map(|r| { let s = &r.sides[a]; (s.killed + s.wounded + s.surrendered) as f64 / s.strength.max(1) as f64 }).collect())
+        mean(c.runs.iter().map(|r| { let s = &r.sides[a]; (s.killed + s.wounded + s.taken_unhurt) as f64 / s.strength.max(1) as f64 }).collect())
     } },
     // Share of runs in which the defender charged: its men made bayonet thrusts or took at least
     // CHARGE_PRISONERS prisoners (a defender standing in his line takes none: a broken man gives

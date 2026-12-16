@@ -15,9 +15,10 @@ pub const METRICS: &[Metric] = &[
     Metric { name: "attacker_defender_losses", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::MeansRatio, vec![incap(c, c.att()), incap(c, c.def()), n(c)]) },
     Metric { name: "defender_attacker_losses", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::MeansRatio, vec![incap(c, c.def()), incap(c, c.att()), n(c)]) },
     // raids (`Kind::Raid`): mean prisoners taken (defenders who gave themselves up), mean share
-    // of the raiders incapacitated or taken, share of runs ending with the raiders back out
+    // of the raiders incapacitated or taken (`incapacitated` counts the taken: once each), share
+    // of runs ending with the raiders back out
     Metric { name: "prisoners_taken", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.runs.iter().map(|r| r.sides[c.def()].surrendered as f64).sum::<f64>(), n(c)]) },
-    Metric { name: "attacker_loss_share", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| { let ai = c.att(); Stat::new(Fin::Ratio, vec![c.runs.iter().map(|r| (r.sides[ai].incapacitated + r.sides[ai].surrendered) as f64 / r.sides[ai].strength.max(1) as f64).sum::<f64>(), n(c)]) } },
+    Metric { name: "attacker_loss_share", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| { let ai = c.att(); Stat::new(Fin::Ratio, vec![c.runs.iter().map(|r| r.sides[ai].incapacitated as f64 / r.sides[ai].strength.max(1) as f64).sum::<f64>(), n(c)]) } },
     // vehicles (docs/14): mean knocked out per run of the attacker's and the defender's, mean
     // share of all vehicles knocked out by infantry anti-tank weapons, mean crewmen incapacitated
     // per vehicle knocked out (both sides)

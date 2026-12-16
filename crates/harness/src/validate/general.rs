@@ -61,7 +61,7 @@ const COUNTS: &[(&str, fn(&SideSummary) -> usize)] = &[
     ("kw", |s| s.killed + s.wounded),
     ("incapacitated", |s| s.incapacitated),
     ("surrendered", |s| s.surrendered),
-    ("kwc", |s| s.killed + s.wounded + s.surrendered),
+    ("kwc", |s| s.killed + s.wounded + s.taken_unhurt),
 ];
 
 /// The band's `side` as attacker or defender.

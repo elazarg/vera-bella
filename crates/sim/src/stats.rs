@@ -134,13 +134,17 @@ pub struct SideSummary {
     pub strength: usize,
     pub killed: usize,
     pub wounded: usize,
-    /// Unable to fight at the end (dead, unconscious, immobile).
+    /// Unable to fight at the end (dead, unconscious, immobile, or a prisoner).
     pub incapacitated: usize,
     pub broken: usize,
     pub rounds: u64,
     pub hits: u64,
     /// Men who gave themselves up (`Event::Surrendered`): prisoners of the other side.
     pub surrendered: usize,
+    /// Men out of the fight as prisoners (gave up or were taken) and alive and unwounded at the
+    /// end: the taken who are in neither `killed` nor `wounded`, so that killed + wounded +
+    /// taken_unhurt counts each man once (a wounded prisoner is in `wounded` and `surrendered`).
+    pub taken_unhurt: usize,
     /// Nerve over the run (docs/10), from the `NerveChange` events.
     pub nerve: NerveSummary,
 }
@@ -256,6 +260,7 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         s.strength += 1;
         if p.body.dead { s.killed += 1 } else if p.body.is_wounded() { s.wounded += 1 }
         if p.is_casualty() { s.incapacitated += 1 }
+        if p.out_of_action && !p.body.dead && !p.body.is_wounded() { s.taken_unhurt += 1 }
         if p.nerve.state.routed() { s.broken += 1 }
     }
     for i in 0..2 { sides[i].rounds = stats.rounds[i].iter().sum(); sides[i].hits = stats.hits[i].iter().sum(); }
