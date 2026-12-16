@@ -1,0 +1,59 @@
+# Egyptian Army, October 1973: the army record and the infantry platoon (docs/65 §65.4).
+
+[army.egypt]
+name = "Egypt"
+doctrine = "egypt"
+# Soviet-pattern grenades, as the base's Syrian army (F-1, RDG-2 smoke): the Egyptian army of
+# 1973 was Soviet-equipped (its division's weapons in [SHAZ] p. 258 are Soviet types: Malyutka,
+# RPG, B-10/B-11, BMP; C for the pattern, D for the grenade types).
+grenade = "F-1"
+smoke = "RDG-2"
+
+# An infantry platoon, 1973. No source reached gives the Egyptian platoon man by man (docs/65
+# §65.11): this is the Soviet-pattern rifle platoon as commonly described (FM 100-2-3, The Soviet
+# Army: Troops, Organization and Equipment, 1984, read secondhand: a squad of 9-10 with one RPG-7
+# and one light machine gun, three squads to a platoon; C for the pattern, D for Egypt in 1973).
+# A headquarters of two and three squads of nine: squad leader, RPD gunner and his No. 2, RPG-7
+# gunner and his No. 2, four riflemen (AKM).
+# RPG-7s: one a squad. [SHAZ] p. 258 gives an infantry division 535 RPGs; over its 243 rifle
+# squads (9 battalions x 27) that is up to two a squad if every launcher were in a rifle squad:
+# the range is 1-2 a squad, and this table takes the pattern's one (D).
+# Rounds: the gunner's 2 and his No. 2's 3 grenades, as the Soviet pattern is commonly described
+# (D), all held by the gunner here (the model passes belts, not grenades, between a pair).
+# AKM 120 rounds (four magazines), RPD 300 (three drums), two grenades a man (D).
+[unit.egypt_infantry_platoon]
+army = "egypt"
+name = "Platoon"
+echelon = "platoon"
+source = "Soviet-pattern rifle platoon as commonly described (FM 100-2-3, 1984, read secondhand; C); Egypt 1973 and the counts D (docs/65 §65.4)"
+
+[unit.egypt_infantry_platoon.hq]
+behind_m = 25.0
+first_m = -3.0
+step_m = 6.0
+jitter_m = 1.0
+grenades = 2
+members = [
+    { role = "PlatoonLeader", weapon = "AKM", spare = 90 },
+    { role = "PlatoonSergeant", weapon = "AKM", spare = 90 },
+]
+
+[unit.egypt_infantry_platoon.squads]
+names = ["1 Squad", "2 Squad", "3 Squad"]
+echelon = "squad"
+spacing_m = 70.0
+formation = "line"
+place_interval_m = 6.0
+jitter_m = 1.0
+grenades = 2
+members = [
+    { role = "SquadLeader", weapon = "AKM", spare = 90 },
+    { role = "AutoRifleman", weapon = "RPD", spare = 200 },
+    { role = "AsstAutoRifleman", weapon = "AKM", spare = 90 },
+    { role = "Grenadier", weapon = "RPG-7", spare = 4 },
+    { role = "Rifleman", weapon = "AKM", spare = 90 },
+    { role = "Rifleman", weapon = "AKM", spare = 90 },
+    { role = "Rifleman", weapon = "AKM", spare = 90 },
+    { role = "Rifleman", weapon = "AKM", spare = 90 },
+    { role = "Rifleman", weapon = "AKM", spare = 90 },
+]

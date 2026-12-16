@@ -1,0 +1,26 @@
+# Weapons the 1973 pack lacks. Everything else is the base's entry (pack.toml).
+
+# RPD: the Soviet-pattern squad light machine gun, 7.62 x 39 mm from a 100-round belt in a drum,
+# the squad automatic weapon of the Egyptian infantry in 1973 beside the AKM. Engineering figures
+# as commonly published (Hogg and Weeks, Military Small Arms of the 20th Century, 7th ed., 2000:
+# 735 m/s, 650-750 rounds/min, 7.4 kg empty), cited from memory: D. Bullet, ballistic coefficient
+# and cartridge are the AKM's (the same M43 round); dispersion and intervals follow the base's
+# belt-fed entries (estimate).
+[[weapon]]
+name = "RPD"
+class = "lmg"
+bullet_kg = 0.0079
+muzzle_v = { value = 735.0, unit = "m/s", grade = "D", source = "RPD, 520 mm barrel, M43 ball: 735 m/s as commonly published (Hogg and Weeks 2000), from memory" }
+bc_g1 = 0.30
+dispersion_mrad = 0.60
+capacity = 100
+cyclic_rpm = { value = 700.0, unit = "rounds/min", grade = "D", source = "650-750 rounds/min as commonly published (Hogg and Weeks 2000), from memory" }
+min_interval_s = 0.3
+reload_s = { value = 7.0, unit = "s", grade = "D", source = "change the drum and lay the belt; taken as the base's PKM (estimate)" }
+mass_kg = { value = 7.4, unit = "kg", grade = "D", source = "7.4 kg empty as commonly published (Hogg and Weeks 2000), from memory" }
+automatic = true
+bipod = true
+report_db = 158.0
+battle_zero_m = 300.0
+calibre_mm = 7.62
+cartridge_kg = { value = 0.0163, unit = "kg", grade = "C", source = "7.62x39 mm M43 cartridge ~16.3 g (the base's AKM)" }

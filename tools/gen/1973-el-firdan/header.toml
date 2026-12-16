@@ -1,0 +1,63 @@
+# @NAME@: El Firdan, east bank of the Suez Canal, afternoon of 8 October 1973. Tank Battalion 113
+# (Lt Col Assaf Yaguri, Brigade 217, 162nd Division) charges west across the sand plain toward the
+# Firdan bridges and strongpoint Hizayon, into the bridgehead of the Egyptian 2nd Infantry
+# Division (docs/65-el-firdan-1973.md: the dossier, the claims and the claim record).@NOTE@
+#
+# What and when: from the battalion's entry at the east edge of the window, already moving
+# (about 14:15 local, UTC+2), until its survivors are back past that edge. 20 Sho't Kal in three
+# companies abreast ([HIZ] p. 18 and [BRIK]: 20 tanks; [RAB]: "three companies abreast") with the
+# brigade commander's tank at the rear ([ADAN] p. 140; [RAB]); no infantry, artillery or air
+# ([ADAN] p. 161; [HIZ] p. 18). The sources' outcome: fire was held until the tanks were 1.5-2.5 km
+# from the canal, most of the battalion was hit "within minutes" (12-18 tanks), the commander and
+# three men were captured, four tanks came back ([ADAN] p. 140; [GAW] p. 49; [HIZ] p. 18).
+# Plausibility, not re-enactment (docs/12 §1): orders and decisions come from what the men and
+# crews can know; no scripted results.
+#
+# Sources (grades: docs/65 §65.2): [HIZ] IDF History Department, "Strongpoint Hizayon" (A);
+# [GAW] Gawrych, Leavenworth Papers 21 (1996) (B); [ADAN] Adan, On the Banks of the Suez (1980) (B);
+# [RAB] Rabinovich, The Yom Kippur War (2004) (B/C); [BRIK] Brik, own account (D); [SHAZ] Shazly,
+# The Crossing of the Suez (1980) (B/D). Held back to test the result: the morning attack of
+# Battalion 19 (Adini) on the same ground, not built yet (docs/65 §65.10).
+#
+# Ground: SRTM 1 arc-second elevation, 4 x 3 km, map x east and y north, [0, 0] at 30.64997 N
+# 32.33013 E (terrain/el-firdan.toml, cut by tools/dem-crop and re-levelled along the canal by
+# tools/gen/1973-el-firdan/gen.py). SRTM was flown in 2000: it shows the canal as widened in
+# 1975-80 with its spoil banks, so within 500 m of the canal's centre line the ground is set
+# level (2.7 m above the sea) and blended back to SRTM by 900 m; the New Suez Canal of 2015,
+# 1.1 km east of the old one, is not in it. Authored on top (`height`, [[map.water]],
+# [[map.wall]]): the canal 190 m wide on the modern centre line ([SHAZ] p. 7: 195-220 yards; the
+# 1973 centre line may lie up to ~60 m west of it, D); the Israeli sand barrier on the east bank
+# 18 m high ([SHAZ] p. 8: "60 feet"), drawn 66 m through its base with a 12 m top (sand does not
+# stand on the 20-25 m base of Shazly's diagram; D); the Egyptian rampart on the west bank 24 m
+# high (not measured in any source reached: taken high enough for a tank on it to see the plain
+# over the east-bank barrier, as [ADAN] pp. 136, 140 has tanks firing from both banks; D); a
+# 1.3 m parapet in front of each tank on a rampart (hull down; D). Roads (Lexicon, Haviva), the
+# two Egyptian bridges and the strongpoint's works are not drawn: the course of none is fixed to
+# better than 0.5-1.5 km (docs/65 §65.3), and no vehicle reaches them in the sources.
+#
+# The Egyptian side is an estimate at this scale (docs/65 §65.4: no source reached counts men or
+# weapons at the point of attack; D throughout). Drawn from the layout the sources give ([GAW]
+# p. 49: a "killing zone" between the two forward brigades, the mechanised brigade behind it;
+# [ADAN] p. 140: trenches about 1,500 m from the canal; [BRIK]: "infantry right, infantry left"):
+# six infantry platoons in foxholes across the axis about 1.6 km from the canal, three on each
+# flank farther east, 348 men with 36 RPG-7 (one a squad; [SHAZ] p. 258 allows up to two), and
+# 20 T-55 on the ramparts, 10 on each bank ("scores of enemy tanks opened fire from the ramparts
+# and barriers on both sides of the canal", [ADAN] p. 140; ~120 tanks in the division's sector,
+# he.wikipedia after Adan, C; range for the window 12-36; the type is not established).
+#
+# Two inputs come from the record, not from doctrine, and are not fitted (docs/65 §65.9):
+# - the defender holds his fire until the tanks are in the kill zone (cue "tanks in the kill
+#   zone": an Israeli within 600 m of the centre of the trench line, which puts the leading tanks
+#   about 2 km from the canal; the sources give 1.5 km, 2.5 km and 3 km). A man with an RPG-7
+#   still fires at a tank within his launcher's range, and a crew fired on fires back;
+# - the attacker is ordered back once tanks are burning (cue "tanks burning": three knocked
+#   out; "being hit and set afire one after another", [ADAN] p. 139; the count is D).
+#
+# Abstracted (each D): the Egyptian artillery (heavy in every account; its numbers were not
+# reached, and observed fire is not built: docs/65 §65.9); wire-guided missiles (the first build
+# has none: docs/65 §65.7, docs/66); recoilless guns, 85 mm guns and SU-100s; radio jamming; the
+# flank battalions (142 halted, 430 did not advance); the weather (no source: light northerly
+# wind, dusty ground).
+#
+# Written by tools/gen/1973-el-firdan/gen.py: change the generator, not this file.
+# Claims table and claim record: docs/65-el-firdan-1973.md, frozen before the first run.

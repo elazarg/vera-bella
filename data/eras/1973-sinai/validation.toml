@@ -1,0 +1,50 @@
+# Bands for el-firdan (docs/65 §65.10, §65.12): set blind from the sources and frozen in the
+# claim record before the first run (`role = "held_out"`, docs/27 §1). A band is a tripwire, not
+# a target: never narrowed to the model or moved to meet it. The Egyptian side of the scenario is
+# an estimate at this scale (docs/65 §65.4), so a band missed may be the scenario's inputs as
+# much as the model: docs/65 §65.12 lists them.
+
+[[run_limit]]
+scenario = "el-firdan"
+limit_s = 1500
+source = "Scenario gallery duration: the charge, the fight and the withdrawal in reverse (docs/65 §65.5: losses 'within minutes', withdrawal over 2.5 km)"
+
+[[band]]
+scenario = "el-firdan"
+metric = "attacker_wins"
+label = "El Firdan: Battalion 113 reaches the bridge (share of runs)"
+lo = 0.0
+hi = 0.05
+source = "IDF History Department, Strongpoint Hizayon p. 18; Adan, On the Banks of the Suez p. 140; Gawrych, Leavenworth Papers 21 p. 49: the battalion was stopped 1.5-2.5 km from the canal and withdrew"
+grade = "B"
+role = "held_out"
+
+[[band]]
+scenario = "el-firdan"
+metric = "attacker_vehicles_lost"
+label = "El Firdan: Israeli tanks knocked out or left on the field (of 21)"
+lo = 12
+hi = 18
+source = "Adan p. 140: 'within minutes fourteen tanks were hit'; Gawrych p. 49: eighteen destroyed; Rabinovich: 14 of 18 did not return; Hizayon report p. 18 n. 2: 8 of 23 left (15)"
+grade = "B"
+role = "held_out"
+
+[[band]]
+scenario = "el-firdan"
+metric = "prisoners_taken"
+label = "El Firdan: Israeli crewmen captured"
+lo = 2
+hi = 8
+source = "Gawrych p. 49: 'Yaguri and three other soldiers were captured'; Hizayon report p. 18: 4 fell prisoner, the battalion commander among them"
+grade = "B"
+role = "held_out"
+
+[[band]]
+scenario = "el-firdan"
+metric = "attacker_incapacitated"
+label = "El Firdan: Israeli crewmen hit or broken (of 84)"
+lo = 30
+hi = 75
+source = "killed 32 (Gawrych p. 49) to 36 (Brik); the wounded are in no source reached, so the upper end is the crews of the 18 tanks lost; D for the mapping"
+grade = "D"
+role = "held_out"

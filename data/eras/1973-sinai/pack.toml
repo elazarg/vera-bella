@@ -1,0 +1,29 @@
+# Era pack 1973-sinai: Israeli armour against the Egyptian infantry bridgeheads on the east bank of
+# the Suez Canal, October 1973. First encounter: El Firdan, 8 October 1973, the 162nd Division's
+# counterattack on the 2nd Infantry Division's bridgehead (dossier and claim record:
+# docs/65-el-firdan-1973.md). A held-out test of the armour and infantry anti-tank rules built on
+# 1944 and Golan battles (docs/27 §1.1): unsupported tanks against dug-in infantry with RPG-7s,
+# tanks on the canal ramparts and, as a second build, wire-guided missiles.
+#
+# Main sources (grades in the entries; docs/65 §65.2 has the full list):
+#   [HIZ] IDF General Staff, History Department, "Strongpoint Hizayon" (report of the time; A).
+#   [GAW] G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory, Leavenworth
+#     Papers 21 (CSI, 1996) (B).
+#   [ADAN] A. Adan, On the Banks of the Suez (1980) (B). [RAB] A. Rabinovich, The Yom Kippur War
+#     (2004) (B/C). [BRIK] Y. Brik, company commander in Bn 113, own account (D).
+#   [SHAZ] S. el Shazly, The Crossing of the Suez (1980) (B/D).
+#
+# Stands on the 1973 pack (docs/06 §3.10): every weapon, round, vehicle, role, load, physique,
+# default, model parameter and doctrine key not stated in this pack's files is the 1973 pack's
+# entry, with its grade and source. Stated here: one weapon the base lacks (the RPD), the
+# Egyptian army with its infantry platoon, two doctrine names with the keys a source gives.
+#
+# NOT REGISTERED as a built-in pack (data/eras/packs.toml): run it with `--pack data/eras/1973-sinai`.
+
+id = "1973-sinai"
+title = "Israeli armour and Egyptian infantry, Suez Canal 1973"
+version = 1
+base = "1973"
+
+# Side 0 the attacker (Israel), side 1 the defender (Egypt).
+sides = ["israel", "egypt"]

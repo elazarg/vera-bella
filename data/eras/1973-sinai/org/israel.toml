@@ -1,0 +1,8 @@
+# Israel Defense Forces, October 1973: the army record. The slice has tanks only ("without
+# infantry, without artillery", [ADAN] p. 161): vehicles are the base's, crews by seat.
+
+[army.israel]
+name = "Israel"
+doctrine = "israel"
+grenade = "M26"
+smoke = "M18 smoke"

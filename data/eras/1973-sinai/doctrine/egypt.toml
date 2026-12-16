@@ -1,0 +1,13 @@
+# Egyptian doctrine, October 1973: Soviet pattern, as the base's Syrian doctrine (`parent`; a
+# Soviet-equipped army, [SHAZ] p. 258; D for carrying the Syrian keys over), key by key with
+# its grades and sources. Stated here only what a source gives for this army.
+
+[doctrine.egypt]
+parent = "1973:syria"
+name = "Egypt 1973"
+
+# Infantry against tanks. The RPG-7 was one of the two main tank killers of the crossing
+# infantry, "effective at maximum ranges of ... 325 yards" ([GAW] p. 20: about 300 m, the
+# launcher's range against a moving tank). The base's figure (90 m) is the 1944 bazooka's.
+[doctrine.egypt.anti_tank]
+at_fire_m = { value = 300.0, unit = "m", grade = "C", source = "Gawrych, The 1973 Arab-Israeli War (1996) p. 20: the RPG-7 effective to 325 yards (~300 m)" }

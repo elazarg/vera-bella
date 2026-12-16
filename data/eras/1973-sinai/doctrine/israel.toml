@@ -1,0 +1,7 @@
+# Israeli doctrine in the Sinai, October 1973: the base's Israeli doctrine unchanged (`parent`).
+# What differed on 8 October was the force (tanks without infantry, mortars or artillery, [GAW]
+# p. 20, [ADAN] p. 161), not a doctrine key a source gives.
+
+[doctrine.israel]
+parent = "1973:israel"
+name = "Israel 1973 (Sinai)"
