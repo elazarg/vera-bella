@@ -1,0 +1,52 @@
+# Weapons the 1944 base lacks, for the French tank crews of May 1940 (docs/67 §67.6). Everything
+# else is the base's entry (pack.toml `[take]`).
+
+# MAC Mle 1931 "Reibel": the French tank and fortress machine gun, 7.5 x 54 mm MAS from a 150-round
+# side-mounted pan; the coaxial and hull gun of the R35, D2 and B1 bis (en.wikipedia.org/wiki/
+# MAC_Mle_1931 and /wiki/Char_B1, read 2026-12-16: "7.5 mm Châtellerault M 1931" in the B1's hull
+# and turret; C). Ballistics as the 7.5 x 54 mm Mle 1929C ball (9 g at ~820 m/s for the FM 24/29
+# light machine gun; the Reibel's longer barrel a little faster: C/D). Appended in this pack, so no
+# base weapon id moves.
+[[weapon]]
+name = "MAC 31"
+class = "gpmg"
+calibre_mm = { value = 7.5, unit = "mm", grade = "A", source = "nominal calibre of the 7.5x54 mm MAS cartridge" }
+bullet_kg = { value = 0.009, unit = "kg", grade = "C", source = "7.5x54 mm Mle 1929C ball, 9 g (en.wikipedia.org/wiki/7.5x54mm_French, as commonly quoted)" }
+muzzle_v = { value = 830.0, unit = "m/s", grade = "D", source = "Mle 1929C ball ~820 m/s from the FM 24/29; the Reibel's 600 mm barrel a little faster (estimate)" }
+bc_g1 = { value = 0.45, unit = "lb/in2", grade = "D", source = "pointed boat-tail 9 g bullet (estimate, between the base's MG 34 0.58 and a short ball)" }
+dispersion_mrad = 0.60
+capacity = 150   # 150-round pan of the MAC 31 (en.wikipedia.org/wiki/MAC_Mle_1931; C)
+cyclic_rpm = { value = 750.0, unit = "rounds/min", grade = "C", source = "MAC 31 cyclic rate ~750 rounds/min (en.wikipedia.org/wiki/MAC_Mle_1931); the 'C' version for tanks; D for the exact figure" }
+min_interval_s = 0.3
+reload_s = { value = 6.0, unit = "s", grade = "D", source = "change the pan (as the base's MG 34 belt; estimate)" }
+mass_kg = { value = 11.2, unit = "kg", grade = "D", source = "MAC 31C ~11-12 kg without its pan, as commonly quoted, not read" }
+automatic = true
+bipod = true
+report_db = 162.0
+battle_zero_m = 200.0
+tracer_ratio = { value = 0.2, source = "tracer share as the base's belt-fed guns (D)" }
+rounds_per_stoppage = { value = 2000, source = "estimate (as the base's MG 34)" }
+cartridge_kg = { value = 0.024, unit = "kg", grade = "D", source = "7.5x54 mm MAS round ~24 g (estimate)" }
+
+# MAS Mle 1935A: the French officers' and vehicle crews' pistol of 1940, 7.65 mm Longue, 8 rounds
+# (en.wikipedia.org/wiki/Modèle_1935_pistol, not read: 0.73 kg, 8-round
+# magazine, 345 m/s, as commonly quoted; C/D). The tank crews' personal weapon (D: some crews still had
+# the Mle 1892 revolver).
+[[weapon]]
+name = "Pistolet Mle 1935A"
+class = "pistol"
+calibre_mm = { value = 7.65, unit = "mm", grade = "A", source = "7.65x20 mm Longue" }
+bullet_kg = { value = 0.0055, unit = "kg", grade = "C", source = "7.65 mm Longue, 85 gr (5.5 g), as commonly quoted" }
+muzzle_v = { value = 345.0, unit = "m/s", grade = "C", source = "7.65 mm Longue from the 1935A, ~345 m/s, as commonly quoted" }
+bc_g1 = { value = 0.10, unit = "lb/in2", grade = "D", source = "short round-nosed pistol bullet (estimate)" }
+dispersion_mrad = { value = 1.5, unit = "mrad", grade = "D", source = "service pistol (estimate, as the 1916 pack's pistols)" }
+capacity = 8   # 8-round magazine, as commonly quoted (C)
+cyclic_rpm = 0.0
+min_interval_s = 0.4
+reload_s = 4.0
+mass_kg = { value = 0.73, unit = "kg", grade = "C", source = "0.73 kg, as commonly quoted" }
+automatic = false
+bipod = false
+report_db = 150.0
+battle_zero_m = 25.0
+cartridge_kg = { value = 0.011, unit = "kg", grade = "D", source = "estimate" }

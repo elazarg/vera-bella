@@ -1,0 +1,7 @@
+# German doctrine, May 1940: the base's 1944 German doctrine (`parent`), key by key with its
+# grades and sources. No key of its own: the anti-tank gun's fire discipline is the gun's own
+# data (`gun.open_fire_m`, platforms.toml) and no 1940 manual figure that differs was read.
+
+[doctrine.germany]
+parent = "1944:german"
+name = "Germany 1940"

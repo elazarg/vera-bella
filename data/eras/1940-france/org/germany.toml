@@ -1,0 +1,9 @@
+# German Army, May 1940: the army record (docs/67 §67.4). The slice has gun detachments and men of
+# the rear services written out man by man in the scenario (no organisation table: no German
+# platoon of 1940 was read; the base's 1944 platoon has the MG 42, not yet issued in 1940).
+
+[army.germany]
+name = "Germany"
+doctrine = "germany"
+grenade = "M24"
+smoke = "Nb.Hgr. 39"

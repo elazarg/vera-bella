@@ -1,0 +1,383 @@
+# Vehicles, guns and rounds of the 1940-france pack (docs/67 §67.6), in the base's layout
+# (data/eras/1944/platforms.toml has the conventions: frames, plates, components, seats, mounts).
+# The 37 mm SA 18 rounds of the R35 are the base's entries (taken in pack.toml).
+#
+# Sources and grades (docs/67 §67.2):
+#   [WPB1] en.wikipedia.org/wiki/Char_B1, read 2026-12-16 (C): weight, armour, speed, fuel, guns,
+#     ammunition, the one-man turret, the hull gun laid by the driver.
+#   [WPD2] en.wikipedia.org/wiki/Char_D2, read 2026-12-16 (C).
+#   [WPPAK] en.wikipedia.org/wiki/3.7_cm_Pak_36, read 2026-12-16 (C).
+#   [WPFLAK] en.wikipedia.org/wiki/2_cm_Flak_30/38/Flakvierling, read 2026-12-16 (C).
+#   [LW] littlewars.se/french1940/gundata.html, read 2026-12-16: penetration of French and German
+#     guns against homogeneous plate at 30 deg from the vertical, mostly the German Wa Prüf tests
+#     of 1941 on captured French guns and the German service figures; the individual reports are
+#     not named (D for any one row; used because it gives both sides' guns on one criterion).
+#   Positions of seats, mounts and components: scaled from drawings, D throughout.
+#
+# Crew of the French tanks, as data (no code names a vehicle): the commander of the B1 bis, D2 and
+# R35 is alone in a one-man cast turret (APX4, APX-R) and lays, loads and fires its gun and the
+# coaxial MAC 31 himself ("The commander, alone in the turret, not only had to command the tank,
+# but also to aim and load the gun", [WPB1]): his seat is the gun's operator and loader and his
+# eye is the only one in the turret. The B1's 75 mm in the hull has "a limited traverse of only
+# one degree to the left or the right" and "was laid onto target by the driver (provided with
+# the gun sight)" ([WPB1]): the driver is its operator, a loader in the hull serves it, and the
+# hull is slewed to lay it (the kernel's rule for a hull gun beside a turret, docs/12 §7).
+# Radios: ER 51 in the B1 bis ([WPB1]), ER 52 in the D2 ([WPD2]), none in most R35 (docs/67
+# §67.6): the format has no radio set per vehicle (doctrine `call_armour` is per army): a gap,
+# docs/67 §67.11.
+
+# ---------------------------------------------------------------------------------------- rounds
+[[round]]
+name = "47 mm SA 35 APC Mle 1935"
+kind = "ap"
+calibre_mm = 47
+mass_kg = 1.72
+muzzle_v = 660.0
+bc_g1 = 0.7
+pen_mm = [[100, 39], [500, 33], [1000, 26], [1500, 20]]
+pen_ref_deg = 30
+obliquity_exp = 1.2
+obliquity_exp_high = 1.6
+ricochet_deg = 60
+filler_kg = 0.0
+report_db = 176
+grade = "D"
+source = "[LW] 47 SA 35 APC 35, 660 m/s, 39/33/26/20 mm at 100/500/1,000/1,500 m, 30 deg (German test); the French figure 40 mm at 400 m, 30 deg; mass 1.72 kg as commonly quoted (D); bc_g1 D"
+
+[[round]]
+name = "47 mm SA 35 HE Mle 1932"
+kind = "he"
+calibre_mm = 47
+mass_kg = 1.41
+muzzle_v = 590.0
+bc_g1 = 0.6
+pen_mm = [[0, 8]]
+filler_kg = 0.14
+report_db = 176
+frag = { count = 250, mass_median_kg = 0.003, mass_logsd = 1.1, v0_mps = 1200, decay_m = 45, e_max_j = 2500, burst_height_m = 0.3, radius_m = 35 }
+grade = "D"
+source = "47 mm HE for the SA 35 (~1.4 kg, ~140 g filler), as commonly quoted, not read; fragments scaled between the base's 37 mm and 75 mm HE (D)"
+
+[[round]]
+name = "75 mm SA 35 APHE Mle 1910M"
+kind = "ap"
+calibre_mm = 75
+mass_kg = 6.4
+muzzle_v = 470.0
+bc_g1 = 1.0
+pen_mm = [[100, 41], [500, 38], [1000, 35], [1500, 32], [2000, 30]]
+pen_ref_deg = 30
+obliquity_exp = 1.0
+obliquity_exp_high = 1.4
+ricochet_deg = 65
+filler_kg = 0.08
+report_db = 180
+grade = "D"
+source = "[LW] 75 SA 35 APHE mle 10M, 470 m/s, 41/38/35/32/30 mm at 100-2,000 m, 30 deg; mass 6.4 kg as commonly quoted (D); [WPB1]: 'about seven' of the 74 rounds were APHE"
+
+[[round]]
+name = "75 mm SA 35 HE Mle 1915"
+kind = "he"
+calibre_mm = 75
+mass_kg = 5.55
+muzzle_v = 470.0
+bc_g1 = 1.0
+pen_mm = [[0, 15]]
+filler_kg = 0.65
+report_db = 180
+frag = { count = 700, mass_median_kg = 0.004, mass_logsd = 1.2, v0_mps = 1400, decay_m = 60, e_max_j = 4000, burst_height_m = 0.3, radius_m = 60 }
+grade = "D"
+source = "75 mm HE shell of the Mle 1897 family (~5.5 kg, ~0.65 kg melinite) from the short SA 35 at ~470 m/s ([LW] for the velocity of its AP); fragments as the base's 75 mm HE M48 (D)"
+
+[[round]]
+name = "3.7 cm Pzgr. (Pak 36)"
+kind = "ap"
+calibre_mm = 37
+mass_kg = 0.685
+muzzle_v = 745.0
+bc_g1 = 0.5
+pen_mm = [[100, 35], [500, 29], [1000, 22], [1500, 20]]
+pen_ref_deg = 30
+obliquity_exp = 1.2
+obliquity_exp_high = 1.6
+ricochet_deg = 60
+filler_kg = 0.013
+report_db = 176
+grade = "C"
+source = "[WPPAK] Pzgr. 0.685 kg at 745 m/s; [LW] 35/29/22/20 mm at 100/500/1,000/1,500 m, 30 deg (the same criterion as the French guns' rows; [WPPAK]'s 'revised' table gives 49/40/30/23 mm at its own angle); bc_g1 and filler D"
+
+[[round]]
+name = "3.7 cm Sprgr. 18 (Pak 36)"
+kind = "he"
+calibre_mm = 37
+mass_kg = 0.625
+muzzle_v = 745.0
+bc_g1 = 0.45
+pen_mm = [[0, 5]]
+filler_kg = 0.044
+report_db = 176
+frag = { count = 120, mass_median_kg = 0.002, mass_logsd = 1.1, v0_mps = 1100, decay_m = 40, e_max_j = 1500, burst_height_m = 0.3, radius_m = 25 }
+grade = "D"
+source = "3.7 cm Sprgr. 18 ~0.62 kg, ~44 g filler, as commonly quoted, not read; fragments as the base's 37 mm SA 18 HE (D)"
+
+[[round]]
+name = "2 cm Pzgr. (Flak 30)"
+kind = "ap"
+calibre_mm = 20
+mass_kg = 0.148
+muzzle_v = 800.0
+bc_g1 = 0.25
+pen_mm = [[100, 20], [500, 14], [1000, 9]]
+pen_ref_deg = 30
+obliquity_exp = 1.2
+obliquity_exp_high = 1.6
+ricochet_deg = 60
+report_db = 170
+grade = "C"
+source = "[WPFLAK] Panzergranatpatrone L'spur mit Zerleger 148 g at 800 m/s; [LW] the same round from the 2 cm KwK 30/38 (780 m/s): 20/14/9 mm at 100/500/1,000 m (angle not stated there; taken as its table's 30 deg, D)"
+
+[[round]]
+name = "2 cm Sprgr. (Flak 30)"
+kind = "he"
+calibre_mm = 20
+mass_kg = 0.115
+muzzle_v = 900.0
+bc_g1 = 0.2
+pen_mm = [[0, 3]]
+filler_kg = 0.0063
+report_db = 170
+frag = { count = 40, mass_median_kg = 0.001, mass_logsd = 1.0, v0_mps = 900, decay_m = 20, e_max_j = 600, burst_height_m = 0.3, radius_m = 8 }
+grade = "C"
+source = "[WPFLAK] Sprenggranatpatrone L'spur mit Zerleger 115 g, 6.2-6.4 g PETN, 900 m/s; fragments D"
+
+# ---------------------------------------------------------------------------------------- tanks
+# Char B1 bis: 31.5 t; 6.37 m long, 2.58 m wide over the side armour, 2.79 m high; 60 mm maximum,
+# 55 mm at the sides ([WPB1]); front, rear, turret and roof split D (APX4 cast turret 56 mm as
+# commonly quoted). 25 km/h on roads, 307 bhp; 400 L in three tanks, about 180 km ([WPB1]).
+# Cross-country speed D (the infobox's 21 km/h is the B1's best; ~14 km/h taken). Trench 2.75 m
+# as commonly quoted (D). Crew 4: the commander in the turret, the driver (75 mm layer and the
+# fixed hull MAC 31), the 75 mm loader, the radio operator ([WPB1]; seat named bow_gunner, it
+# has no gun: the format's billets, docs/12 §7). Ammunition: 74 rounds of 75 mm of which ~7
+# APHE, 72 of 47 mm (the split APC/HE D), 5,250 MG rounds ([WPB1]).
+[[platform]]
+name = "Char B1 bis"
+class = "tank"
+grade = "C"
+source = "[WPB1] mass, size, armour maximum and sides, speed, fuel, guns, loads, crew duties; split of the armour by face, cross-country speed and positions D"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): as the base's 1944 tanks (fitted on drill-tank-gunnery, docs/13 §2.4, docs/14 §6.2); French 1940 sights not separately sourced (D)", fit_on = ["drill-tank-gunnery"] }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "as the base's tanks (estimate)" }
+hull = { length_m = 6.37, width_m = 2.58, height_m = 1.75, clearance_m = 0.45 }
+turret = { length_m = 1.45, width_m = 1.4, height_m = 0.85, ring_x_m = 0.55 }
+mobility = { road_mps = 6.9, cross_mps = 3.9, reverse_mps = 1.5, turn_deg_s = 12, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.4, mass_t = 31.5, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.5, fuel = { capacity_l = 400, road_l_km = 2.2, cross_l_km = 4.0, idle_l_h = 10 }, trench_m = 2.75 }
+plates = [
+  { part = "hull", face = "front", mm = 60, slope_deg = 20 },
+  { part = "hull", face = "side", mm = 55, slope_deg = 0 },
+  { part = "hull", face = "rear", mm = 55, slope_deg = 10 },
+  { part = "hull", face = "top", mm = 25 },
+  { part = "hull", face = "bottom", mm = 20 },
+  { part = "turret", face = "front", mm = 56, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "side", mm = 46, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 46, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "top", mm = 30 },
+]
+components = [
+  { name = "ammo_75", kind = "ammo", part = "hull", at = [1.6, -0.6, 1.0], radius_m = 0.45, p_kill = 1.0, p_fire = 0.5 },
+  { name = "ammo_47", kind = "ammo", part = "hull", at = [0.6, 0.6, 1.0], radius_m = 0.4, p_kill = 1.0, p_fire = 0.4 },
+  { name = "fuel_left", kind = "fuel", part = "hull", at = [-1.6, 0.9, 1.0], radius_m = 0.5, p_kill = 1.0, p_fire = 0.5 },
+  { name = "fuel_right", kind = "fuel", part = "hull", at = [-1.6, -0.9, 1.0], radius_m = 0.5, p_kill = 1.0, p_fire = 0.5 },
+  { name = "engine", kind = "engine", part = "hull", at = [-1.9, 0.0, 1.1], radius_m = 0.7, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [-2.8, 0.0, 0.9], radius_m = 0.5, p_kill = 0.5 },
+  { name = "gun_breech_47", kind = "main_gun", part = "turret", at = [0.25, 0.0, 0.35], radius_m = 0.2, p_kill = 0.5 },
+  { name = "gun_breech_75", kind = "main_gun", part = "hull", at = [2.0, -0.6, 1.2], radius_m = 0.3, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.3, 1.1, 0.5], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.1, 0.4], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.3, 1.1, 0.5], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.3, -1.1, 0.5], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.1, 0.4], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.3, -1.1, 0.5], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "cupola", kind = "optics", part = "turret", at = [-0.2, 0.0, 0.9], radius_m = 0.15, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.2, 0.0, -0.35], eye = [0.0, 0.0, 0.65], hatch = true, eye_open_z = 3.1, exit_s = 9, ports = [[0, 30, 1.0], [0, 8, 2.0]] },
+  { role = "driver", part = "hull", seat = [2.2, 0.35, 0.9], eye = [2.6, 0.35, 1.75], hatch = true, exit_s = 9, ports = [[0, 20, 1.0], [0, 6, 2.0]] },
+  { role = "loader", part = "hull", seat = [1.3, -0.5, 0.8], eye = [1.3, -0.5, 1.6], hatch = false, exit_s = 12, ports = [[-90, 15, 1.0]] },
+  { role = "bow_gunner", part = "hull", seat = [0.6, 0.5, 0.8], eye = [0.6, 0.5, 1.6], hatch = false, exit_s = 12, ports = [[90, 15, 1.0]] },
+]
+mounts = [
+  { name = "47 mm SA 35", part = "turret", at = [0.8, 0.05, 0.35], operator = "commander", loader = "commander", gun = { rounds = [["47 mm SA 35 APC Mle 1935", 50], ["47 mm SA 35 HE Mle 1932", 22]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.4, elev_deg = [-18, 20] },
+  { name = "coax MAC 31", part = "turret", at = [0.75, -0.15, 0.35], operator = "commander", mg = { weapon = "MAC 31", rounds = 2600 }, dispersion_mrad = 1.0 },
+  { name = "75 mm SA 35", part = "hull", at = [3.1, -0.6, 1.25], arc_deg = 1, operator = "driver", loader = "loader", gun = { rounds = [["75 mm SA 35 APHE Mle 1910M", 7], ["75 mm SA 35 HE Mle 1915", 67]], load_s = 6.0, lay_s = 5.0 }, dispersion_mrad = 0.5, elev_deg = [-15, 25] },
+  { name = "hull MAC 31", part = "hull", at = [3.1, 0.45, 1.3], arc_deg = 1, operator = "driver", mg = { weapon = "MAC 31", rounds = 2650 }, dispersion_mrad = 3.0 },
+]
+
+# Char D2: 19.75 t; 5.46 x 2.22 x 2.66 m; 40 mm plate; 150 hp, 23 km/h; 352 L, 100 km; crew 3, the
+# commander alone in the turret as gunner and loader; second series with the 47 mm SA 35 in the
+# APX4 turret, 108 rounds; a fixed hull MAC 31 and a coaxial one; ER 52 radio ([WPD2]). Which
+# series the 345e CACC had is not established here (D: the SA 35 taken). Cross-country speed,
+# trench and positions D.
+[[platform]]
+name = "Char D2"
+class = "tank"
+grade = "C"
+source = "[WPD2] mass, size, armour, speed, fuel, range, crew duties, gun, load, MGs, radio; split of the armour by face, cross-country speed and positions D"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "as the base's 1944 tanks (fitted on drill-tank-gunnery); French 1940 sights not separately sourced (D)", fit_on = ["drill-tank-gunnery"] }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "as the base's tanks (estimate)" }
+hull = { length_m = 5.46, width_m = 2.22, height_m = 1.65, clearance_m = 0.4 }
+turret = { length_m = 1.45, width_m = 1.4, height_m = 0.85, ring_x_m = 0.3 }
+mobility = { road_mps = 6.4, cross_mps = 3.6, reverse_mps = 1.5, turn_deg_s = 15, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.4, mass_t = 19.75, moving_db = 108, idle_db = 92, breach = { hedge = 12.0 }, push_wall_m2 = 0.35, fuel = { capacity_l = 352, road_l_km = 3.5, cross_l_km = 5.5, idle_l_h = 7 }, trench_m = 2.2 }
+plates = [
+  { part = "hull", face = "front", mm = 40, slope_deg = 25 },
+  { part = "hull", face = "side", mm = 40, slope_deg = 0 },
+  { part = "hull", face = "rear", mm = 40, slope_deg = 10 },
+  { part = "hull", face = "top", mm = 20 },
+  { part = "hull", face = "bottom", mm = 15 },
+  { part = "turret", face = "front", mm = 56, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "side", mm = 46, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 46, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "top", mm = 30 },
+]
+components = [
+  { name = "ammo", kind = "ammo", part = "hull", at = [0.6, -0.5, 0.9], radius_m = 0.45, p_kill = 1.0, p_fire = 0.4 },
+  { name = "fuel", kind = "fuel", part = "hull", at = [-1.4, 0.6, 0.9], radius_m = 0.5, p_kill = 1.0, p_fire = 0.5 },
+  { name = "engine", kind = "engine", part = "hull", at = [-1.7, -0.2, 1.0], radius_m = 0.6, p_kill = 0.5, p_fire = 0.15 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [-2.4, 0.0, 0.8], radius_m = 0.45, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.25, 0.0, 0.35], radius_m = 0.2, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [1.8, 0.95, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-1.8, 0.95, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [1.8, -0.95, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-1.8, -0.95, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "cupola", kind = "optics", part = "turret", at = [-0.2, 0.0, 0.9], radius_m = 0.15, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.2, 0.0, -0.35], eye = [0.0, 0.0, 0.65], hatch = true, eye_open_z = 3.0, exit_s = 9, ports = [[0, 30, 1.0], [0, 8, 2.0]] },
+  { role = "driver", part = "hull", seat = [1.7, 0.4, 0.8], eye = [2.0, 0.4, 1.55], hatch = true, exit_s = 9, ports = [[0, 20, 1.0]] },
+  { role = "bow_gunner", part = "hull", seat = [1.0, -0.45, 0.8], eye = [1.2, -0.45, 1.5], hatch = false, exit_s = 11, ports = [[0, 15, 1.0]] },
+]
+mounts = [
+  { name = "47 mm SA 35", part = "turret", at = [0.8, 0.05, 0.35], operator = "commander", loader = "commander", gun = { rounds = [["47 mm SA 35 APC Mle 1935", 60], ["47 mm SA 35 HE Mle 1932", 48]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.4, elev_deg = [-18, 20] },
+  { name = "coax MAC 31", part = "turret", at = [0.75, -0.15, 0.35], operator = "commander", mg = { weapon = "MAC 31", rounds = 2000 }, dispersion_mrad = 1.0 },
+  { name = "hull MAC 31", part = "hull", at = [2.7, -0.45, 1.25], arc_deg = 1, operator = "driver", mg = { weapon = "MAC 31", rounds = 1500 }, dispersion_mrad = 3.0 },
+]
+
+# Renault R35, in French service: the base's captured "Renault R35 (f)" (same hull, plates,
+# seats; data/eras/1944/platforms.toml, grade C/D there) with its own MAC 31 coaxial gun in place
+# of the base's MG 34 stand-in. Two men: the commander alone in the APX-R turret lays, loads and
+# fires the 37 mm SA 18 and the MAC 31; the driver drives. No radio in most R35 of 1940 (gap,
+# above). Rounds as the base's (42 AP, 58 HE).
+[[platform]]
+name = "Renault R35"
+class = "tank"
+grade = "C"
+source = "en.wikipedia.org/wiki/Renault_R35 (mass, size, speeds, crew, gun) as the base's R35 (f); MAC 31 coaxial gun as the R35's armament ([WPB1] for the MAC 31 in French tanks); plate split and positions D"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "as the base's 1944 tanks (fitted on drill-tank-gunnery); French 1940 sights not separately sourced (D)", fit_on = ["drill-tank-gunnery"] }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "as the base's tanks (estimate)" }
+hull = { length_m = 4.02, width_m = 1.87, height_m = 1.05, clearance_m = 0.35 }
+turret = { length_m = 1.35, width_m = 1.3, height_m = 0.73, ring_x_m = 0.2 }
+mobility = { road_mps = 5.6, cross_mps = 3.0, reverse_mps = 1.5, turn_deg_s = 20, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.5, mass_t = 10.6, moving_db = 104, idle_db = 88, breach = { hedge = 15.0 }, fuel = { capacity_l = 166, road_l_km = 1.2, cross_l_km = 2.0, idle_l_h = 4 }, trench_m = 1.6 }
+plates = [
+  { part = "hull", face = "front", mm = 40, slope_deg = 30, quality = 0.9 },
+  { part = "hull", face = "side", mm = 40, slope_deg = 0, quality = 0.9 },
+  { part = "hull", face = "rear", mm = 32, slope_deg = 20, quality = 0.9 },
+  { part = "hull", face = "top", mm = 25 },
+  { part = "hull", face = "bottom", mm = 10 },
+  { part = "turret", face = "front", mm = 40, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "side", mm = 40, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 40, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "top", mm = 25 },
+]
+components = [
+  { name = "ammo", kind = "ammo", part = "hull", at = [0.2, -0.5, 0.7], radius_m = 0.35, p_kill = 1.0, p_fire = 0.4 },
+  { name = "fuel", kind = "fuel", part = "hull", at = [-1.2, 0.5, 0.8], radius_m = 0.45, p_kill = 1.0, p_fire = 0.5 },
+  { name = "engine", kind = "engine", part = "hull", at = [-1.3, -0.2, 0.85], radius_m = 0.5, p_kill = 0.5, p_fire = 0.15 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [1.5, 0.0, 0.7], radius_m = 0.4, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.2, 0.0, 0.35], radius_m = 0.2, p_kill = 0.5 },
+  { name = "track_left", kind = "track", part = "hull", at = [0.0, 0.8, 0.4], radius_m = 0.6, p_kill = 0.3, external = true },
+  { name = "track_right", kind = "track", part = "hull", at = [0.0, -0.8, 0.4], radius_m = 0.6, p_kill = 0.3, external = true },
+  { name = "cupola", kind = "optics", part = "turret", at = [-0.3, 0.0, 0.8], radius_m = 0.12, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.2, 0.0, -0.35], eye = [0.0, 0.0, 0.6], hatch = true, eye_open_z = 2.55, exit_s = 8, ports = [[0, 30, 1.0], [0, 8, 1.5]] },
+  { role = "driver", part = "hull", seat = [1.1, 0.35, 0.6], eye = [1.4, 0.35, 1.25], hatch = true, exit_s = 8, ports = [[0, 25, 1.0]] },
+]
+mounts = [
+  { name = "37 mm SA 18 L/21", part = "turret", at = [0.75, 0.05, 0.35], operator = "commander", loader = "commander", gun = { rounds = [["37 mm APX SA 18 AP", 42], ["37 mm SA 18 HE", 58]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.6 },
+  { name = "coax MAC 31", part = "turret", at = [0.7, -0.15, 0.35], operator = "commander", mg = { weapon = "MAC 31", rounds = 2400 }, dispersion_mrad = 1.0 },
+]
+
+# ----------------------------------------------------------------------------- German guns
+# 3.7 cm Pak 36: 327 kg in action ([WPPAK]; it also gives 432 kg), 1.17 m high, 1.65 m wide,
+# 30 deg traverse either side, -5/+25 deg, crew 5 (commander, gunner, loader, two ammunition
+# numbers), 13 rounds/min ([WPPAK]). Shield ~5 mm (D). The base's gun conventions (docs/21).
+[[platform]]
+name = "3.7 cm Pak 36"
+class = "gun"
+grade = "C"
+source = "[WPPAK] mass, height, width, traverse, elevation, crew, rate; shield, posts, box and components D (docs/21 §1)"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "as the base's guns (fitted on drill-tank-gunnery)", fit_on = ["drill-tank-gunnery"] }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "as the base's guns (estimate)" }
+hull = { length_m = 1.0, width_m = 1.65, height_m = 0.9, clearance_m = 0.25 }
+mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 0.327, moving_db = 0, idle_db = 0 }
+plates = [
+  { part = "hull", face = "front", mm = 5, slope_deg = 20 },
+  { part = "hull", face = "side", mm = 8 },
+  { part = "hull", face = "rear", mm = 8 },
+  { part = "hull", face = "top", mm = 5 },
+  { part = "hull", face = "bottom", mm = 5 },
+]
+components = [
+  { name = "gun_breech", kind = "main_gun", part = "hull", at = [-0.25, 0.0, 0.75], radius_m = 0.2, p_kill = 0.6 },
+  { name = "recoil_system", kind = "main_gun", part = "hull", at = [0.25, 0.0, 0.7], radius_m = 0.15, p_kill = 0.5 },
+  { name = "sight", kind = "optics", part = "hull", at = [-0.1, 0.3, 0.9], radius_m = 0.08, p_kill = 0.5, external = true },
+  { name = "barrel", kind = "main_gun", part = "hull", at = [1.1, 0.0, 0.75], radius_m = 0.06, p_kill = 0.3, external = true },
+  { name = "wheel_left", kind = "track", part = "hull", at = [-0.1, 0.75, 0.35], radius_m = 0.35, p_kill = 0.3, external = true },
+  { name = "wheel_right", kind = "track", part = "hull", at = [-0.1, -0.75, 0.35], radius_m = 0.35, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "hull", seat = [-1.1, 0.75, 0.5], eye = [-1.1, 0.75, 1.0], exit_s = 1 },
+  { role = "gunner", part = "hull", seat = [-0.8, 0.4, 0.5], eye = [-0.8, 0.4, 0.95], exit_s = 1 },
+  { role = "loader", part = "hull", seat = [-0.8, -0.4, 0.5], eye = [-0.8, -0.4, 0.95], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-1.8, -0.8, 0.5], eye = [-1.8, -0.8, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-2.4, 0.8, 0.5], eye = [-2.4, 0.8, 1.0], exit_s = 1 },
+]
+mounts = [
+  { name = "3.7 cm Pak 36 L/45", part = "hull", at = [1.7, 0.0, 0.75], arc_deg = 30, operator = "gunner", loader = "loader", gun = { rounds = [["3.7 cm Pzgr. (Pak 36)", 40], ["3.7 cm Sprgr. 18 (Pak 36)", 20]], load_s = 3.5, lay_s = 2.5 }, dispersion_mrad = 0.4 },
+]
+gun = { crew_full = 5, min_men = 2, emplace_s = 30, limber_s = 30, shift_deg_s = 6.0, dug_sink_m = 0.25, conceal_open = 0.15, conceal_dug = 0.1, conceal_camo = 0.03, blast_mult = 20, blast_s = 4, open_fire_m = 600, effective_m = 1000 }
+
+# 2 cm Flak 30 on its ground platform: 450 kg ([WPFLAK]), crew 5, 280 rounds/min cyclic, 120
+# practical, 20-round box ([WPFLAK]). Fired at ground targets here. The format's gun mount fires
+# aimed single rounds: the practical rate (one round in 0.5 s) stands for its bursts, the box
+# changes are left out (gap, docs/67 §67.11). No shield on the Flak 30 of 1940 in [WPFLAK]
+# ("not mentioned"; a thin shield taken, D).
+[[platform]]
+name = "2 cm Flak 30"
+class = "gun"
+grade = "C"
+source = "[WPFLAK] mass, crew, rates, magazine; shield, posts, box and components D (docs/21 §1)"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "as the base's guns (fitted on drill-tank-gunnery)", fit_on = ["drill-tank-gunnery"] }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "as the base's guns (estimate)" }
+hull = { length_m = 1.2, width_m = 1.6, height_m = 1.2, clearance_m = 0.3 }
+mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 0.45, moving_db = 0, idle_db = 0 }
+plates = [
+  { part = "hull", face = "front", mm = 4 },
+  { part = "hull", face = "side", mm = 4 },
+  { part = "hull", face = "rear", mm = 4 },
+  { part = "hull", face = "top", mm = 4 },
+  { part = "hull", face = "bottom", mm = 4 },
+]
+components = [
+  { name = "gun_breech", kind = "main_gun", part = "hull", at = [0.0, 0.0, 1.0], radius_m = 0.2, p_kill = 0.6 },
+  { name = "sight", kind = "optics", part = "hull", at = [-0.2, 0.3, 1.2], radius_m = 0.08, p_kill = 0.5, external = true },
+  { name = "barrel", kind = "main_gun", part = "hull", at = [0.9, 0.0, 1.0], radius_m = 0.05, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "hull", seat = [-1.4, 0.8, 0.5], eye = [-1.4, 0.8, 1.0], exit_s = 1 },
+  { role = "gunner", part = "hull", seat = [-0.4, 0.0, 0.6], eye = [-0.4, 0.0, 1.2], exit_s = 1 },
+  { role = "loader", part = "hull", seat = [0.0, -0.6, 0.5], eye = [0.0, -0.6, 1.1], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-1.4, -0.8, 0.5], eye = [-1.4, -0.8, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-2.0, 0.0, 0.5], eye = [-2.0, 0.0, 1.0], exit_s = 1 },
+]
+mounts = [
+  { name = "2 cm Flak 30", part = "hull", at = [1.2, 0.0, 1.0], arc_deg = 180, operator = "gunner", loader = "loader", gun = { rounds = [["2 cm Pzgr. (Flak 30)", 100], ["2 cm Sprgr. (Flak 30)", 140]], load_s = 0.5, lay_s = 2.0 }, dispersion_mrad = 0.8 },
+]
+gun = { crew_full = 5, min_men = 2, emplace_s = 60, limber_s = 60, shift_deg_s = 30.0, dug_sink_m = 0.2, conceal_open = 0.2, conceal_dug = 0.1, conceal_camo = 0.03, blast_mult = 10, blast_s = 3, open_fire_m = 800, effective_m = 1200 }

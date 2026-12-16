@@ -1,0 +1,9 @@
+# French doctrine, May 1940: the base's 1944 US doctrine (`parent`; a Western army of the period,
+# D for carrying its keys over), key by key with its grades and sources. No key of its own yet:
+# none was read for the 1940 French tank or infantry drill at this scale (docs/67 §67.11). One
+# difference that matters is equipment, not drill: most R35 had no radio, while the base's
+# `tank.call_armour` (enemy armour called on the net) is per army (gap, docs/67 §67.11).
+
+[doctrine.france]
+parent = "1944:us"
+name = "France 1940"

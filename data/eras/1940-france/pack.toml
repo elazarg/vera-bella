@@ -1,0 +1,48 @@
+# Era pack 1940-france: French armour and the German rear services in the Battle of France, May
+# 1940. First encounter: Montcornet, 17 May 1940, the R35 companies of de Gaulle's 4e DCR at
+# Lislet and Montcornet (dossier and claim record: docs/67-montcornet-1940.md). A held-out test of
+# the armour and anti-tank-gun rules built on 1944, 1973 and 1991 battles (docs/27 §1.1): light
+# tanks without infantry against small anti-tank guns in villages; the one-man turret as data.
+#
+# Main sources (grades in the entries; docs/67 §67.2 has the full list):
+#   [WPB1], [WPD2], [WPPAK], [WPFLAK] en.wikipedia "Char B1", "Char D2", "3.7 cm Pak 36", "2 cm
+#     Flak 30/38/Flakvierling", read 2026-12-16 (C).
+#   [LW] littlewars.se "French 1940 gun data": penetration of both sides' guns at 30 deg (D per row).
+#   The base's R35 (f) (data/eras/1944/platforms.toml) for the R35's hull.
+#
+# Stands on the 1944 pack (docs/06 §3.10): every role, load, physique, default, model parameter
+# and doctrine key not stated in this pack's files is the 1944 pack's entry, with its grade and
+# source. Stated here: two weapons (MAC 31, Mle 1935A pistol), ten rounds, five vehicles and guns
+# (Char B1 bis, Char D2, Renault R35, 3.7 cm Pak 36, 2 cm Flak 30), two armies, two doctrine names.
+#
+# NOT REGISTERED as a built-in pack (data/eras/packs.toml): run it with `--pack data/eras/1940-france`.
+
+id = "1940-france"
+title = "French armour and German rear elements, France 1940"
+version = 1
+base = "1944"
+
+# The army of each scenario side, by side index (armies are the pack's own: org/).
+sides = ["france", "germany"]
+
+# The base's organisation tables, formed and mounted bodies of armies this pack does not field
+# (an army is never inherited).
+[drop]
+unit = ["german_platoon", "us_platoon"]
+doctrine = ["us", "german"]
+
+# The catalogues in type-id order. Small arms: the base's German rifle, sub-machine gun and MG 34
+# (all in German service in 1940: the MG 42 came in 1942), this pack's MAC 31 and pistol for the
+# French crews. Grenades: the base's US Mk II as a class stand-in for the French F1 (a fragmentation
+# grenade of the same pattern; D) and the German M24. Rounds: the base's 37 mm SA 18 of the R35 and
+# this pack's (platforms.toml). Vehicles and guns: this pack's only. No artillery munitions, tools
+# or mines: the slice has none (docs/67 §67.7).
+[take]
+weapon = ["Kar 98k", "MP 40", "MG 34", "MAC 31", "Pistolet Mle 1935A"]
+throwable = ["Mk II", "M24", "M8 HC", "Nb.Hgr. 39"]
+round = ["37 mm APX SA 18 AP", "37 mm SA 18 HE", "47 mm SA 35 APC Mle 1935", "47 mm SA 35 HE Mle 1932", "75 mm SA 35 APHE Mle 1910M", "75 mm SA 35 HE Mle 1915", "3.7 cm Pzgr. (Pak 36)", "3.7 cm Sprgr. 18 (Pak 36)", "2 cm Pzgr. (Flak 30)", "2 cm Sprgr. (Flak 30)"]
+platform = ["Char B1 bis", "Char D2", "Renault R35", "3.7 cm Pak 36", "2 cm Flak 30"]
+munition = []
+shell_cut = []
+tool = []
+mine = []

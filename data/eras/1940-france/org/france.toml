@@ -1,0 +1,10 @@
+# French Army, May 1940: the army record (docs/67 §67.4). The slice has tank crews only: vehicles
+# are this pack's (platforms.toml), crews by seat, armed with the Mle 1935A pistol.
+
+[army.france]
+name = "France"
+doctrine = "france"
+# The French F1 defensive grenade is not in the catalogue: the base's US Mk II, a fragmentation
+# grenade of the same pattern, stands in (D); the smoke grenade likewise (unused in the slice).
+grenade = "Mk II"
+smoke = "M8 HC"
