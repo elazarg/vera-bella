@@ -670,8 +670,9 @@ impl Crew {
         // every enemy tank it knows of the same chance: it engages one only while the rounds it
         // judges an even chance of a hit to take (`FoeAssessment::rounds_even`, the bracket
         // closing on each round seen) are within its armour-piercing rounds left over the enemy
-        // armour it faces; at a tank firing on it (its gun on us, seen or heard firing within
-        // `hatch_shut_s`), within all it has left
+        // armour it faces, and with the range closing (it comes on, or we do) only for an even
+        // chance with the first round: the chance is better for waiting; at a tank firing on it
+        // (its gun on us, seen or heard firing within `hatch_shut_s`), within all it has left
         // (grade C for the practice, D for the form: no figure is set).
         let ap_left: f64 = v.mounts.iter().filter(|m| m.gun).map(|m| {
             let ap = |k: RoundKind| matches!(k, RoundKind::Ap | RoundKind::Apcr | RoundKind::Heat);
@@ -695,7 +696,12 @@ impl Crew {
                 let ph = fa.map_or(1.0, |f| f.p_hit);
                 let even = fa.map_or(1.0, |f| f.rounds_even);
                 let firing_on_us = on_us && t - c.last_fired < td.hatch_shut_s;
-                let budget = if firing_on_us { ap_left } else { ap_left / faced };
+                // The range closing (it comes on toward us, or our orders take us toward it): the
+                // chance will be better for waiting, so he holds for an even chance with the first
+                // round (`rounds_even` 1).
+                let comes_on = c.moving && V2::from_angle(c.heading).dot((v.pos - c.pos).norm()) > 0.5;
+                let we_go_on = order.as_ref().is_some_and(|o| match o.task { Task::Assault { obj } => (obj - v.pos).dot(c.pos - v.pos) > 0.0, Task::Move { to, .. } => (to - v.pos).dot(c.pos - v.pos) > 0.0, _ => false });
+                let budget = if firing_on_us { ap_left } else if comes_on || we_go_on { 1.0 } else { ap_left / faced };
                 (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible, we_beat, front, c.heading, ph, even <= budget.max(1.0))
             })
             .filter(|x| x.1 < td.ap_range_m && x.8 >= td.ap_min_p && !hold_fire)
