@@ -29,9 +29,14 @@ source = "Adan p. 140: 'within minutes fourteen tanks were hit'; Gawrych p. 49: 
 grade = "B"
 role = "held_out"
 
+# side_count, not prisoners_taken: prisoners_taken counts the defender's men taken, and the
+# men taken here are the attacker's (C-F1, docs/65 §65.18.3; before, this band read the
+# Egyptians who gave themselves up).
 [[band]]
 scenario = "el-firdan"
-metric = "prisoners_taken"
+metric = "side_count"
+side = "attacker"
+what = "surrendered"
 label = "El Firdan: Israeli crewmen captured"
 lo = 2
 hi = 8

@@ -3020,14 +3020,33 @@ impl Individual {
         if !me.nerve.stressed() && !disarmed {
             return false;
         }
-        // (a man holding a position: an attacker who has broken into the work and loses his nerve
-        // goes back the way he came, the broken reflex)
+        // The order does not decide whether a man can be taken: any man on foot whose nerve has
+        // gone (or who has nothing to fight with), with an enemy on him and no way out, gives
+        // himself up, an attacker or a crewman who has bailed out as much as a man holding a
+        // post (docs/65 §65.18.3). Before, only a man on a Defend order could: the crewmen of
+        // the tanks knocked out at El Firdan lay routed in the open with Egyptians 1-10 m from
+        // them for two or three minutes and never gave up, where the record has four taken
+        // (docs/65 §65.10 row 8). Sources: the overrun remnant "will then have to surrender or
+        // withdraw under the most hazardous circumstances" (SR99 p. 58, docs/42 §20.2, B);
+        // passive surrender, men "waiting to be overrun" (SJ48 p. 283, A/B); unless they could
+        // withdraw, twice as many surrendered as were killed (ROW89 p. 589, B). What the order
+        // still decides: the way out. A man holding a work gets away only along it
+        // (`withdraw_route`); an attacker who has broken into a work and loses his nerve goes
+        // back the way he came, over the parapet (the broken reflex), so in a work only the
+        // defender is trapped. In the open no one gets away from an enemy within
+        // CLOSE_ASSAULT_ENEMY_M who sees him (a man who rises and runs at grenade range is shot
+        // down: the "most hazardous circumstances" of SR99). A tank on him (`tank_on_me`) is
+        // kept to the man holding a house or a hole, as before (Singling; docs/23 §4): a
+        // tank cannot take a man, and an attacker in the open goes to ground or back from it.
         let in_position = matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. }));
-        if !in_position {
-            return false;
+        let Some(enemy) = self.enemy_on_me(obs).or_else(|| if in_position { Self::tank_on_me(obs) } else { None }) else { return false };
+        if !me.capacities.can_walk() {
+            return true;
         }
-        let Some(enemy) = self.enemy_on_me(obs).or_else(|| Self::tank_on_me(obs)) else { return false };
-        !me.capacities.can_walk() || !in_cut(obs.map, me.pos) || self.withdraw_route(obs, enemy).is_none()
+        if in_cut(obs.map, me.pos) {
+            return in_position && self.withdraw_route(obs, enemy).is_none();
+        }
+        true
     }
 
     /// Has his post's leader given the word to give the post up (a `Task::Word` "surrender" to

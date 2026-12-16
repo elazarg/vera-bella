@@ -24,6 +24,7 @@ mod suppress;
 mod care;
 mod supply;
 mod arrival;
+mod capture;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
 use rb_core::belief::{ContactKey, FriendStatus};
@@ -429,6 +430,8 @@ impl Sim {
         self.toc(Stage::Physiology, t0);
         let t0 = self.tic();
         self.succession();
+        // the helpless men the enemy has reached are taken (docs/65 §65.18.3)
+        self.captures();
         self.toc(Stage::Succession, t0);
         let t0 = self.tic();
         if tick % self.periods.element == 0 { crate::fidelity::element_step(self, dt * self.periods.element as f64); }

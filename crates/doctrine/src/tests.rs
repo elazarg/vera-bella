@@ -2245,6 +2245,29 @@ fn post_leader_gives_the_post_up_and_his_men_follow_the_word() {
     assert!(acts.contains(&Act::Surrender), "{acts:?}");
 }
 
+/// Giving up whatever the order (docs/65 §65.18.3): an attacker in the open whose nerve has
+/// gone, with an enemy he sees within grenade range, gives himself up; not with the enemy at
+/// 30 m, and not while steady.
+#[test]
+fn shaken_man_in_the_open_gives_up_to_an_enemy_on_him_whatever_his_order() {
+    let fx = Fx::new();
+    let run = |enemy_m: f64, nerve: NerveState| {
+        let mut c = controller_for(Billet::Rifleman, us());
+        let mut me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+        me.nerve = nerve;
+        me.posture = Posture::Prone;
+        let billet = squad_billet(Billet::Rifleman, false);
+        let mut belief = Belief::default();
+        belief.orders.push(order(5, 1, Task::Assault { obj: V2::new(500.0, 600.0) }, Trigger::Now));
+        belief.contacts.push(enemy(7, V2::new(500.0, 300.0 + enemy_m), 10.0, true, true));
+        fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet).contains(&Act::Surrender)
+    };
+    assert!(run(6.0, NerveState::Broken), "routed, enemy on him in the open");
+    assert!(run(6.0, NerveState::Shaken), "shaken, enemy on him in the open");
+    assert!(!run(30.0, NerveState::Broken), "the enemy is not on him");
+    assert!(!run(6.0, NerveState::Steady), "steady: he fights");
+}
+
 /// Launchers against works (docs/31 §10.5): a rifleman with a slung shoulder launcher, under
 /// fire from an enemy he sees firing out of a trench 120 m off, takes the launcher up, aims and
 /// fires it at him; not at a man in the open, not with enemy armour about, not within 15 m, and

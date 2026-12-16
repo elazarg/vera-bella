@@ -331,7 +331,15 @@ impl Controller for Soldier {
             self.log.note(obs.t, self.crew.why);
             return acts;
         }
-        if self.crew.bailed.is_some() {
+        if self.crew.bailed.is_some() && obs.vehicle.is_none() {
+            // A crewman on foot is a man on foot: with the enemy on him, his nerve gone or
+            // nothing to fight with, and no way out, he gives himself up before the drill sends
+            // him crawling (Individual::give_up; docs/65 §65.18.3).
+            let sit = self.individual.assess(obs);
+            if self.individual.give_up(obs, &sit) {
+                self.log.note(obs.t, "bailed out: giving up");
+                return vec![Act::Surrender];
+            }
             if let Some(acts) = self.crew.bailed_out(obs) { self.log.note(obs.t, self.crew.why); return acts; }
         }
         // wire, mines and engineer work (docs/20)
