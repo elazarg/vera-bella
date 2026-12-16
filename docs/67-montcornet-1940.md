@@ -331,3 +331,71 @@ Observations that could challenge the claims: R35s stopped short of the villages
 none lost, or the battalion destroyed (C3); R35s pierced at 500 m and more by the Pak 36 (C5,
 and a sign the pen tables or the R35's armour are wrong); R35s refusing the bridges or unable to
 route through the villages (a scenario fault, to be named, not fitted).
+
+## 67.13 First result (recorded unchanged, 2026-12-16)
+
+**Before the first result: a scenario fault, fixed without touching a band.** The first seed-1 run
+(build `b8c24bbc`) crawled: about 0.03 simulated s per wall s once the pioneers were deployed. Cut
+by halves on a scratch copy: removing the buildings or the German pioneers restored the speed;
+removing only the 15 Germans whose positions fell **inside** an OSM building outline did too.
+osm-crop writes each building as closed `[[map.wall]]` segments without a door, so those men were
+sealed in boxes (the likely cost: a route search to an unreachable goal, repeated). The generator
+now steps a man or gun out of any outline toward the enemy (commit `8e38c9e1`, 22 positions moved
+by 2-24 m; bands, forces and orders unchanged). Everything below is on `8e38c9e1`.
+
+**Runs**: seed 1 alone (`rb run --seed 1 --limit 2400`), then `validate --only montcornet --runs 4`
+on the staged pack. Seed 1 took 45 min of wall time on one core (0.89 simulated s per wall s); the
+four-seed validate took 26 min on four cores of the laptop pool. Both exceed the 10-minute job
+cap of docs/27 §2; see the speed gap below.
+
+| # | Claim | Band | 4 seeds | Seed 1 | Verdict |
+|---|---|---|---|---|---|
+| C1 | R35s reach the Serre bridge | 0.3-1.0 of runs | **0.75** | yes (3 tanks at the bridge from 30 min) | in band |
+| C2 | R35s reach the Lislet bridge | 0.5-1.0 | **1.00** | yes (8 tanks at the south end) | in band |
+| C3 | R35s lost | 3-12 | **1.0** (mean) | 0 | **fails, low** |
+| C4 | French crewmen lost | 2-16 | **2.75** | 2 killed, 1 wounded (commanders in open hatches, Kar 98k) | in band |
+| C5 | median perforation range on an R35 | 0-300 m | **201 m** (few perforations: about 1 a run) | none | in band, thin |
+| C6 | German losses | not judged | 31.0 incapacitated of 136 (mean) | 31 (25 killed), 4 of 8 guns silenced, 5 surrendered | reported |
+
+Seed 1 in detail: first German shot at 233 s (a Pak 36 at Lislet at 145 m); the Germans' guns hit
+R35s 130 times at a median 145 m (p10 86, p90 252 m) with **no perforation**; the French guns fired
+170 rounds and their MAC 31s 1,315 bursts. The 2e Cie reached the Lislet bridge in about 10 min;
+the 1re Cie entered Montcornet by 10-20 min and three of its tanks reached the Serre bridge at
+about 27-30 min; the 3e Cie sat at its point 700 m in, as ordered. Ended at the time limit, the
+attacker short of its 5 % floor of nothing: no side broke.
+
+**Reading.** The R35's armour holds as the 24e BCC's record says ("les blindages résistent bien
+sauf aux coups tirés à très faible distance"): the Pak 36 table ([LW]: 35 mm at 100 m at 30°)
+against the R35's 40 mm cast plates perforates only rarely, and only close. That is why C3 fails
+low, and it is the expected direction (§67.12: German tanks, 88s, mines and aircraft left out; the
+record's 7 covers the whole action to about 15:00). The C3 failure is **not** a reason to change
+the Pak 36 or the R35 armour: both stand on their own sources. It says the slice is missing what
+killed the 24e's tanks, which the sources do not name (§67.10).
+
+**Unreasonable behaviour found, with causes (candidates, nothing fixed here)**:
+
+1. **Tanks stopped against house walls.** Of the 1re Cie, 7 of 10 R35 stop in Montcornet between
+   10 and 27 min and never move again; each stopped tank's centre lies 0.0-1.5 m from an OSM
+   building wall (an R35 is 1.87 m wide), and their last movement reason before the halt is
+   "drive" or "wait: infantry lead in close country", then nothing. The tanks drove up against
+   building outlines that are closed walls without gaps, then stayed. Candidate cause: the vehicle
+   route and the wall collision disagree about the 7,063 building walls (to trace in the
+   kernel's vehicle movement; not traced here).
+2. **Tanks wait for infantry that is not there.** The R35s show "wait: infantry lead in close
+   country" 276 times (crates/doctrine/src/tank.rs ~1023); the French side has **no** infantry.
+   `our_infantry` (tank.rs ~332) counts every friend more than 4 m from a *believed* friendly
+   vehicle position, so the crews of other tanks, when the belief about their tank lags its
+   motion, count as infantry. A general rule, not a 1940 one: any all-tank force waits on its own
+   crews.
+3. **Vehicle-hit events name the wrong weapon.** About 6,300 hits on the Pak and Flak shields are
+   logged as "Commander (Pistolet Mle 1935A)": `platform_strike` (crates/sim/src/kernel/platform.rs
+   ~676) takes a bullet's name from the shooter's personal weapon, not the mount (here the MAC 31
+   coaxial). Labels only; the hit statistics by weapon class are right (gpmg 68 %).
+4. **Speed.** 0.89 simulated s per wall s with the buildings, 25 without (same scenario, seed 1,
+   300 s): the 7,063 building walls cost a factor of about 25. A full run is 45 min on one core.
+5. **The viewer's header says "1944"** for this replay (`look.bases = ["1944"]`, no year known for
+   the `1940-france` era): a label, in render/, not touched here.
+
+**Recording**: `render/gallery/montcornet-s1.g1797437618-3758677.json` (9.4 MB, seed 1, 40 min), entry
+added to the gallery index; checked with tools/shot.mjs at 20:00 (the R35s in Montcornet and at
+Lislet, the four bridges and the rivers drawn).
