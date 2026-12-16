@@ -58137,13 +58137,13 @@ order = { task = "defend", pos = [2530, 940], fire_at_will = false }
 label = "Pak 36, Lislet 4"
 type = "3.7 cm Pak 36"
 side = "germany"
-at = [2250, 1420]
+at = [2251, 1400]
 facing = { toward = [2262, 1000] }
 dug_in = true
 camouflaged = true
 crew_weapon = "Kar 98k"
 quality = "trained"
-order = { task = "defend", pos = [2250, 1420], fire_at_will = false }
+order = { task = "defend", pos = [2251, 1400], fire_at_will = false }
 
 # Montcornet: "des éléments du 59 Flak-bataillon" ([CdM], C): four 2 cm Flak 30 (D) on the south
 # edge of the town, laid for ground targets.
@@ -58187,13 +58187,13 @@ order = { task = "defend", pos = [1800, 1660], fire_at_will = false }
 label = "2 cm Flak, Montcornet 4"
 type = "2 cm Flak 30"
 side = "germany"
-at = [2080, 1840]
+at = [2080, 1826]
 facing = { toward = [2080, 0] }
 dug_in = true
 camouflaged = true
 crew_weapon = "Kar 98k"
 quality = "trained"
-order = { task = "defend", pos = [2080, 1840], fire_at_will = false }
+order = { task = "defend", pos = [2080, 1826], fire_at_will = false }
 
 # Montcornet: "la 3e compagnie du 666e Pionier-bataillon" ([CdM], C; the number unverified):
 # three platoons (D) along the south edge of the town, between the Flak guns.
@@ -58501,7 +58501,7 @@ role = "PlatoonLeader"
 weapon = "MP 40"
 spare = 160
 grenades = 2
-at = [1630, 1725]
+at = [1630, 1719]
 foxhole_cover_m = 0.0
 
 [[force.man]]
@@ -58522,7 +58522,7 @@ role = "SquadLeader"
 weapon = "MP 40"
 spare = 160
 grenades = 2
-at = [1548, 1700]
+at = [1548, 1692]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58530,7 +58530,7 @@ role = "MgGunner"
 weapon = "MG 34"
 spare = 900
 grenades = 2
-at = [1552, 1700]
+at = [1552, 1688]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58538,7 +58538,7 @@ role = "MgAssistant"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1558, 1699]
+at = [1559, 1681]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58546,7 +58546,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1563, 1701]
+at = [1564, 1677]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58554,7 +58554,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1568, 1699]
+at = [1569, 1679]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58562,7 +58562,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1573, 1698]
+at = [1573, 1682]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58570,7 +58570,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1577, 1701]
+at = [1577, 1687]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58578,7 +58578,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1582, 1699]
+at = [1583, 1683]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58586,7 +58586,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1588, 1698]
+at = [1588, 1682]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58594,7 +58594,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1593, 1701]
+at = [1594, 1687]
 foxhole_cover_m = 0.0
 
 [[force.subunit]]
@@ -58623,7 +58623,7 @@ role = "MgAssistant"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1617, 1698]
+at = [1617, 1678]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58631,7 +58631,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1623, 1698]
+at = [1623, 1684]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58639,7 +58639,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1627, 1700]
+at = [1627, 1688]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58647,7 +58647,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1632, 1700]
+at = [1632, 1692]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58655,7 +58655,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1638, 1700]
+at = [1638, 1698]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58708,7 +58708,7 @@ role = "MgAssistant"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1677, 1701]
+at = [1677, 1697]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]
@@ -58716,7 +58716,7 @@ role = "Rifleman"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [1682, 1699]
+at = [1682, 1697]
 foxhole_cover_m = 0.0
 
 [[force.subunit.man]]

@@ -146,15 +146,53 @@ to = [{c[0] + half * nx:.1f}, {c[1] + half * ny:.1f}]
 width_m = {width:g}
 ''')
 
+COVER = cover_entries()
 w(BEGIN)
-w(cover_entries())
+w(COVER)
 w(END + '\n')
+
+# The buildings' outlines (osm-crop writes each as closed `[[map.wall]]` segments with no door):
+# no man or gun is placed inside one (a man sealed in a box: the first run of 2026-12-16 hung on
+# them, docs/67 §67.13).
+OUTLINES = {}
+for m in re.finditer(r'label = "building \((OSM [a-z]+ \d+)\)"\nfrom = \[([-\d.]+), ([-\d.]+)\]\nto = \[([-\d.]+), ([-\d.]+)\]', COVER):
+    OUTLINES.setdefault(m.group(1), []).append(tuple(float(v) for v in m.groups()[1:]))
+
+
+def in_building(p, margin=1.5):
+    for segs in OUTLINES.values():
+        if not any(min(s[0], s[2]) - 30 < p[0] < max(s[0], s[2]) + 30 and min(s[1], s[3]) - 30 < p[1] < max(s[1], s[3]) + 30 for s in segs[:1]):
+            continue
+        c = False
+        for x0, y0, x1, y1 in segs:
+            if (y0 > p[1]) != (y1 > p[1]) and p[0] < x0 + (p[1] - y0) * (x1 - x0) / (y1 - y0):
+                c = not c
+            dx, dy = x1 - x0, y1 - y0
+            l2 = dx * dx + dy * dy or 1e-9
+            t = max(0, min(1, ((p[0] - x0) * dx + (p[1] - y0) * dy) / l2))
+            if math.hypot(x0 + t * dx - p[0], y0 + t * dy - p[1]) < margin:
+                return True
+        if c:
+            return True
+    return False
+
+
+def outside(p, toward):
+    """p, or the first point clear of every building stepping 2 m toward `toward` (the enemy)."""
+    d = (toward[0] - p[0], toward[1] - p[1])
+    n = math.hypot(*d) or 1.0
+    for k in range(60):
+        q = (p[0] + 2 * k * d[0] / n, p[1] + 2 * k * d[1] / n)
+        if not in_building(q):
+            return q
+    return p
 
 # --- Germany ---------------------------------------------------------------------------------
 GQ = 'quality = "trained"'
 
 
 def gun(label, typ, p, facing):
+    p = outside(p, facing)
     w(f'''[[platform]]
 label = "{label}"
 type = "{typ}"
@@ -182,7 +220,9 @@ for k, p in enumerate(((1180, 1960), (1460, 1720), (1800, 1660), (2080, 1840))):
 SQUAD = [('SquadLeader', 'MP 40', 160), ('MgGunner', 'MG 34', 900), ('MgAssistant', 'Kar 98k', 60)] + [('Rifleman', 'Kar 98k', 60)] * 7
 
 
-def man(k, role, weapon, spare, p):
+def man(k, role, weapon, spare, p, toward=None):
+    if toward:
+        p = outside(p, toward)
     w(f'''[[{k}]]
 role = "{role}"
 weapon = "{weapon}"
@@ -214,14 +254,14 @@ briefed = true
 [[force.orders]]
 task = "defend"
 ''')
-    man('force.man', 'PlatoonLeader', 'MP 40', 160, (cx - 25 * f[0], cy - 25 * f[1]))
-    man('force.man', 'PlatoonSergeant', 'Kar 98k', 60, (cx - 25 * f[0] + 6 * s[0], cy - 25 * f[1] + 6 * s[1]))
+    man('force.man', 'PlatoonLeader', 'MP 40', 160, (cx - 25 * f[0], cy - 25 * f[1]), toward)
+    man('force.man', 'PlatoonSergeant', 'Kar 98k', 60, (cx - 25 * f[0] + 6 * s[0], cy - 25 * f[1] + 6 * s[1]), toward)
     for sq in range(3):
         w(f'[[force.subunit]]\nname = "{label}, {sq + 1}. Gruppe"\nformation = "line"\nbriefed = true\n')
         for i, (role, wp, spare) in enumerate(SQUAD):
             along = (sq - 1) * 60 + (i - 4.5) * 5 + rng.uniform(-1, 1)
             fwd = rng.uniform(-2, 2)
-            man('force.subunit.man', role, wp, spare, (cx + along * s[0] + fwd * f[0], cy + along * s[1] + fwd * f[1]))
+            man('force.subunit.man', role, wp, spare, (cx + along * s[0] + fwd * f[0], cy + along * s[1] + fwd * f[1]), toward)
 
 
 w('''# Montcornet: "la 3e compagnie du 666e Pionier-bataillon" ([CdM], C; the number unverified):
