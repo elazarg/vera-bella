@@ -804,3 +804,24 @@ makes it so, in the order of its weight:
 None of these is corrected yet. Until they are, the Valley's bands read as in the table and
 El Firdan's tank duel is not to be believed in either direction.
 
+
+## 65.18 The defects corrected (2026-12-16, in progress)
+
+Four parallel pieces of work on the defects of 65.13-65.17 and the investigations behind them,
+each a general rule with its source; El Firdan is re-run after them.
+
+### 65.18.1 Tank gunnery: range error, observed rounds, ammunition, back-off, firing points (U1-U5)
+
+(in progress)
+
+### 65.18.2 Wounds inside a perforated or exploding vehicle
+
+(in progress)
+
+### 65.18.3 Giving up and being taken
+
+(in progress)
+
+### 65.18.4 Missile launch and guidance by the operator's own sight; two dust faults
+
+(in progress)
