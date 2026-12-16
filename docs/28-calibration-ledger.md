@@ -869,6 +869,18 @@ Giving up and being taken (C-F, docs/65 §65.18.3; code constants, no pack key):
 | C-F3 | rb-sim `kernel/capture.rs`: a casualty (cannot act or walk) on foot, or in a knocked-out vehicle neither burning nor a wreck with no able man aboard, is taken when an able enemy on foot is within `CAPTURE_REACH_M` and no able man of his side within `CAPTURE_HELD_M`; read every `CAPTURE_PERIOD_S` | 10 m · 30 m · 5 s | D · D · D | the enemy at his side (FM 21-100 1941 bays); the enemy "in the position or at grenade range of it" (docs/42 §20.4 `enemy_in_position_m` 30, 15-50); wounded counted among the taken (ROW89 p. 589, docs/42 §20.1) | general, on everywhere |
 | C-F4 | rb-harness `attacker_loss_share` (was incapacitated + surrendered), `kwc` and `attacker_kwc_share` (were killed + wounded + surrendered): a prisoner counted twice; now incapacitated alone, and killed + wounded + `taken_unhurt` (new rb-sim `SideSummary` field) | no number | — | — | measurement fix |
 
+### 8v. Montcornet 1940: four engine gaps of the first run (2026-12-16; docs/67 §67.14)
+
+Commits `c33de920` (speed) and `f2f94c61` (behaviour). No pack number changed; no band moved.
+
+| ID | Where | What was wrong | Correction | Grade | State |
+|---|---|---|---|---|---|
+| MC1 | rb-sim `platform_move`: the wall test of a moving hull | only the front's path was tested; a hull pivoting at a corner swung its front past a wall it cannot cross, then drove its centre in after it (Montcornet seed 1: 7 R35s ever inside an OSM building outline, 6 ended there) | a wall it cannot cross (`WallPass::Block`) between the hull's centre and its front (next step, + 0.3 m) stops it; stopped so with its place within half its length + 1.5 m beyond, it has arrived | geometry (no new number; 1.5 m the arrival distance already used) | corrected; every pack with vehicles and walls |
+| MC2 | rb-doctrine `tank::our_infantry` | a comrade more than 4 m from a *believed* friendly vehicle counted as infantry, so the crews of other tanks did whenever the belief of their tank lagged it: an all-tank force waited "for the infantry lead in close country" (276 such waits in seed 1; the French side had none) | a comrade last perceived in or on a vehicle (`PersonCues::aboard`, set with every friend percept; `FriendMark::aboard`) is crew, never infantry | rule (wrong on its face) | corrected; every pack |
+| MC3 | rb-sim `platform_strike`: the round's name of a bullet with no terminal data | the shooter's personal weapon (a mount's MAC 31 logged as the commander's Pistolet Mle 1935A) | the weapon that fired it (`PlatformStrike::weapon`) | label | corrected; labels only |
+| MC4 | rb-core `nav`: the foot route graph on a map where walls block | rebuilt (nodes, and an n x n memo filled with NaN) at every terrain version, and each route costed 2n walks across the map; on 7,063 building walls a run went 0.14 simulated s per wall s in its first two minutes | graph kept while the walls are unchanged (`Terrain::walls_gen`); route search costs a walk only when it could matter (lower bound = length); blocked walks settled by an early-exit cell walk | speed, results unchanged (120 s of seed 1: summary identical) | corrected |
+| MC5 | rb-sim `walls`: a man's route replanned at every terrain version | replanned when a trench was dug anywhere | replanned when the walls change (the route depends on nothing else) | rule | corrected (results may move by replan timing) |
+
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
 `tools/panel --rev 6ec2661 --runs 4 --seed0 1`: 28 jobs, 109.6 CPU-minutes (remote jobs counted

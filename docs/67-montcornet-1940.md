@@ -399,3 +399,82 @@ killed the 24e's tanks, which the sources do not name (§67.10).
 **Recording**: `render/gallery/montcornet-s1.g1797437618-3758677.json` (9.4 MB, seed 1, 40 min), entry
 added to the gallery index; checked with tools/shot.mjs at 20:00 (the R35s in Montcornet and at
 Lislet, the four bridges and the rivers drawn).
+
+## 67.14 Second result: four engine gaps of §67.13 corrected (2026-12-16)
+
+§67.13 stays as recorded. The owner approved correcting the four engine faults it named (items
+1-4); item 5 (the viewer's "1944") is the viewer's and is left. Nothing in the pack, the scenario
+or the bands was changed. Ledger: docs/28 §8v (MC1-MC5).
+
+**What each correction did** (commits `c33de920`, `f2f94c61`):
+
+1. *Tanks shut in houses* (MC1). Traced in the seed-1 recording: the stopped R35s were not against
+   the walls but **inside** the building outlines (a point-in-polygon test: 6 of the 30 R35s ended
+   inside one, 7 were inside one at some time). rb-sim's hull test looked only at the path of the
+   hull's front over the next step. A tank turning at a house corner swung its front past the
+   wall line (a rotation, not tested), and its centre then followed the front through; once inside,
+   every way out crossed a wall and the tank stayed. Now a wall it cannot cross
+   (`WallPass::Block`) lying between the hull's centre and its front stops the hull as the front's
+   own wall does, so the centre never passes such a wall; and a hull stopped by one with its place
+   within half its length + 1.5 m beyond has arrived (it was trying for ever to put its centre on
+   a point a wall's thickness away). The route planner was not the cause and is unchanged (its
+   legs are tested for the centre, which now holds). General: every pack with vehicles and walls.
+2. *Waiting for infantry that is not there* (MC2). `our_infantry` counted every comrade more than
+   4 m from a believed friendly vehicle, so another tank's crew counted whenever the belief of that
+   tank lagged it. A friend percept now carries whether the man is in or on a vehicle
+   (`PersonCues::aboard`, set with every percept: a man is where his vehicle is), the friend mark
+   keeps it (`FriendMark::aboard`), and a comrade last perceived aboard is crew, never infantry.
+   General: every pack.
+3. *Wrong weapon on vehicle hits* (MC3). A bullet with no terminal data is recorded under the
+   weapon that fired it (`PlatformStrike::weapon`), not the firer's own weapon. Labels only.
+4. *Speed* (MC4, MC5). Profiled (`rb run --profile`, then stack samples): 99.7 % of the time was
+   the foot routes of the men (`rb_core::nav`), not the tanks. The scenario's walls block
+   movement, so every man whose straight walk met a wall searched a visibility graph of every wall
+   end (some 10,000 nodes on 7,063 walls). The graph and its n x n memo were rebuilt whenever the
+   terrain's version moved (a trench dug anywhere), and every search costed the walk from the man
+   to all nodes and from all nodes to his goal, each a test along a line across the town. Now the
+   graph is kept while the walls are unchanged (`Terrain::walls_gen`, the wall index's build),
+   the search costs a walk only when it could matter (a walk is never shorter than its length:
+   the same nodes are taken in the same order), and a blocked walk is settled by an early-exit
+   walk of the index's cells from its start. A man's route is replanned when the walls change, not
+   when a trench is dug elsewhere (MC5: this one can move results by the timing of replans; the
+   rest cannot). Same machine, seed 1, the first 120 s: **849 s -> 86 s** of wall time (0.14 ->
+   1.40 simulated s per wall s), the run's summary identical line for line. The whole 40 minutes
+   of seed 1 took 11.9 min on a laptop worker core (the first result's validate: about 26 min a
+   seed on the same worker). The 120 s are the slowest stretch; the routes are still the largest
+   cost (open: a route graph local to the man, not the whole town).
+
+**Seed 1 after** (recorded by `rb gallery`, build `f2f94c61`), against §67.13's seed 1:
+
+| | §67.13 seed 1 | after |
+|---|---|---|
+| R35 inside a building outline at the end / ever | 6 / 7 | **0 / 0** |
+| "wait: infantry lead in close country" (task records) | 276 | **0** |
+| hits on vehicles labelled with the commander's pistol | 865 (of the first 200 a vehicle) | **0**; "MAC 31" 471 |
+| 1re Cie at the Serre bridge at the end | 3 | **6** (3 more on overwatch 700 m short, 1 halted firing) |
+| 2e Cie | south end of the Lislet bridge | the same |
+| German gun hits on R35s, median range | 130, 145 m | 228, 247 m |
+| C1 Serre bridge reached | yes | yes |
+| C2 Lislet bridge reached | yes | yes |
+| C3 R35s lost (3-12) | 0 | **1** (2e Cie 2, a Pak 36 perforation at 122 m) |
+| C4 French crewmen lost (2-16) | 3 (2 killed, 1 wounded) | 1 (1 killed, 1 wounded; 1 incapacitated) |
+| C5 median perforation range (0-300 m) | none | 122 m |
+| German incapacitated (not judged) | 31 | 31 (18 killed, 16 wounded) |
+
+**Four seeds**: the approved `validate --only montcornet --runs 4` ran on four local cores and was
+stopped at the 30-minute job cap without a result (local cores, contended; the same work on the
+laptop worker would take about 12-15 min). The four-seed verdicts of the second result are
+therefore **not recorded**; seed 1 above is the only reading. Request: the validate on the laptop
+pool (about 50 CPU-min).
+
+**Reading.** The three behaviour faults are gone from seed 1: no tank enters a house, none waits
+for infantry, and the labels name the MAC 31. With the tanks no longer trapped, the 1re Cie puts
+twice as many tanks at the Serre bridge, the German guns engage them more (228 hits against 130)
+and from farther (median 247 m), and one R35 is pierced (at 122 m, close, as the record says).
+C3 is still low on seed 1 (1 lost against 3-12): §67.13's reading stands (the slice lacks what
+killed the 24e's tanks), now without the trapped tanks muddying it.
+
+**Recording**: `render/gallery/montcornet-s1.g1797443926-3993519.json` (7.3 MB, seed 1, 40 min, build
+`f2f94c61`), its gallery index entry repointed; the old file name is a link to it, so saved links
+open the new run. Checked with tools/shot.mjs at 20:00 (the 1re Cie at the Serre bridge, the 2e at
+Lislet) and through the old name.
