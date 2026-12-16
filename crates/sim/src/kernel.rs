@@ -19,6 +19,7 @@ pub mod platform_route;
 mod platform_senses;
 pub mod weather;
 pub mod atgun;
+mod guided;
 mod suppress;
 mod care;
 mod supply;
@@ -408,6 +409,8 @@ impl Sim {
         self.toc(Stage::Movement, t0);
         let t0 = self.tic();
         self.detonations();
+        // Guided missiles in flight (docs/66), after the vehicles have moved.
+        if !self.w.missiles.is_empty() { self.missiles_step(dt); }
         if !self.w.fires.is_empty() { self.area_fire(); }
         self.engineering(dt);
         self.toc(Stage::Detonations, t0);

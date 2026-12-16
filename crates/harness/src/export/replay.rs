@@ -503,6 +503,7 @@ impl Recorder {
                 Event::PlatformState { t, platform, what } => Some((*t, format!("{}: {}", w.platforms[platform.0 as usize].name, what), "vehicle", None, None)),
                 Event::Dismounted { t, who, platform } => Some((*t, format!("{} gets out of {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
                 Event::RunOver { t, platform, who } => Some((*t, format!("{} run over by {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
+                Event::Missile { t, serial, platform, by, what, .. } => Some((*t, format!("{} missile #{serial}: {what}", w.platforms[platform.0 as usize].name), "vehicle", Some(*by), None)),
                 // Horses (docs/22): kernel notes "horse: ...", events2 kind "horse".
                 Event::Note { t, who, text } if text.starts_with("horse: ") => Some((*t, format!("{}: {}", who.map_or(String::new(), name), &text[7..]), "horse", *who, None)),
                 Event::WallDamaged { t, at, state, open_m } => Some((*t, format!("wall {} at ({:.0}, {:.0}), {:.1} m open", rb_core::terrain::wall_state_name(*state), at.x, at.y, open_m), "wall", None, None)),
@@ -522,6 +523,7 @@ impl Recorder {
         let (msgs, reasons, trace) = super::trace::trace_json_with(w, &orders0, &bel.reports);
         write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
         if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}],\"ptask\":[{}],\"pgun\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(","), ptask.join(","), pgun.join(",")).unwrap(); }
+        if !w.missiles.done.is_empty() || !w.missiles.flying.is_empty() { write!(s, ",\"missiles\":[{}]", missiles_json(w)).unwrap(); }
         if !w.riders.is_empty() { write!(s, ",{},\"hstat\":[{}],\"uform\":[{}]", horses_json(w), hstat.join(","), uform.join(",")).unwrap(); }
         else if !uform.is_empty() { write!(s, ",\"uform\":[{}]", uform.join(",")).unwrap(); }
         // field engineering (docs/20 §8): wire, gaps, caught men, known minefields, mines, lanes
@@ -716,4 +718,21 @@ fn platforms_json(w: &rb_core::World, ptrack: &[String]) -> String {
     s.pop();
     write!(s, "],\"ptrack\":[{}]", ptrack.join(",")).unwrap();
     s
+}
+
+/// Guided missiles' flights (docs/66 §1; render/SCHEMA.md `missiles`): flown ones, then any still in
+/// flight at the end ("in flight", ended at the end, its last place).
+fn missiles_json(w: &rb_core::world::World) -> String {
+    use rb_core::guided::{MissileFlight, MissileTarget};
+    let esc = super::json_esc;
+    let p3 = |v: rb_core::geom::V3| format!("[{:.1},{:.1},{:.2}]", v.x, v.y, v.z);
+    let flying = w.missiles.flying.iter().map(|m| MissileFlight { serial: m.serial, platform: m.platform, mount: m.mount, operator: m.operator, round: w.catalogue.round(m.round).name,
+        target: m.target, launched: m.launched, from: m.from, track: m.track.clone(), ended: w.t, end: m.pos, how: "in flight", lost: m.lost });
+    w.missiles.done.iter().cloned().chain(flying).map(|f| {
+        let target = match f.target { MissileTarget::Platform(p) => format!("[\"v\",{}]", p.0), MissileTarget::Point(a) => format!("[\"a\",{:.1},{:.1}]", a.x, a.y) };
+        let track: Vec<String> = f.track.iter().map(|(t, p)| format!("[{:.2},{:.1},{:.1},{:.2}]", t, p.x, p.y, p.z)).collect();
+        let lost = f.lost.map_or("null".to_string(), |(t, why)| format!("[{:.2},\"{}\"]", t, esc(why)));
+        format!("{{\"serial\":{},\"platform\":{},\"mount\":{},\"operator\":{},\"round\":\"{}\",\"target\":{},\"launched\":{:.2},\"from\":{},\"track\":[{}],\"ended\":{:.2},\"end\":{},\"how\":\"{}\",\"lost\":{}}}",
+            f.serial, f.platform.0, f.mount, f.operator.0, esc(f.round), target, f.launched, p3(f.from), track.join(","), f.ended, p3(f.end), f.how, lost)
+    }).collect::<Vec<_>>().join(",")
 }

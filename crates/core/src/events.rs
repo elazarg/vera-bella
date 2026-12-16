@@ -69,6 +69,10 @@ pub enum Event {
     WallDamaged { t: Time, at: V2, state: u8, open_m: f64 },
     /// A vehicle drove over a man who could not get out of its way.
     RunOver { t: Time, platform: crate::platform::PlatformId, who: PersonId },
+    /// A guided missile (docs/66): launched, its control lost ("control lost: <why>"), and how
+    /// it ended ("hit", "miss", "ground", "wall"); `serial` its number in the run, `by` its
+    /// operator, `at` where it was.
+    Missile { t: Time, serial: u32, platform: crate::platform::PlatformId, by: PersonId, what: &'static str, at: crate::geom::V3 },
 }
 
 #[derive(Clone, Debug, Default)]

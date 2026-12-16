@@ -351,6 +351,9 @@ impl Sim {
         let Some(op) = served.map(|s| s.1).or(pl.crew[mt.operator]).filter(|&o| able(self.w.person(o)) && (served.is_some() || self.w.aboard_of(o).is_some())) else { return self.refuse(who, "nobody at the gun") };
         if self.w.person(op).nerve.state == NerveState::Broken { return self.refuse(who, "gunner broken") }
         let Some((aim2, h, _target_pl)) = self.mount_aim(who, at) else { return self.refuse(who, "unknown contact") };
+        // A guided missile (docs/66, `kernel/guided`): one in flight per operator; flown, not led.
+        let guided = matches!(mt.armament, Armament::Gun { .. }) && pl.mounts[m].loaded.or(round).is_some_and(|r| self.w.catalogue.round(r).guidance.is_some());
+        if guided && self.w.missiles.guiding(pid, m as u8) { return self.refuse(who, "guiding a missile") }
         let g0 = self.w.ground_at(pl.pos);
         let muzzle = { let x = pl.to_world(&ty, mt.part, mt.at); V3::new(x.x, x.y, x.z + g0) };
         // A vehicle seen moving (docs/21 §2): the layer tracks it in his sight while he lays (its
@@ -361,7 +364,7 @@ impl Sim {
         // a gun aimed at where the vehicle was last perceived, up to a second behind: 0 hits in
         // 40 rounds of Pak 40 and 57 mm at tanks crossing at 600-700 m (drill-atgun-column).
         let aim2 = match _target_pl {
-            Some(tp) if self.w.person(who).belief.vehicle(platform_key(tp)).is_some_and(|v| v.visible) && self.w.platform(tp).speed.abs() > 0.5 => {
+            Some(tp) if !guided && self.w.person(who).belief.vehicle(platform_key(tp)).is_some_and(|v| v.visible) && self.w.platform(tp).speed.abs() > 0.5 => {
                 let tpl = self.w.platform(tp);
                 let vel = V2::from_angle(tpl.heading) * tpl.speed;
                 let mv = match &mt.armament { Armament::Gun { .. } => pl.mounts[m].loaded.or(round).map_or(700.0, |r| self.w.catalogue.round(r).muzzle_v.v()), Armament::Mg { weapon, .. } => self.w.catalogue.weapon(*weapon).muzzle_v.v() };
@@ -375,6 +378,11 @@ impl Sim {
         let h = match _target_pl { Some(tp) => { let tpl = self.w.platform(tp); let e = exposed(&self.w, muzzle, aim2, Some(self.w.catalogue.platform(tpl.ty))); if e.0 { e.3 } else { h } } None => h };
         let bearing = (aim2 - muzzle.xy()).angle();
         let range = aim2.dist(muzzle.xy());
+        if guided {
+            let gd = self.w.catalogue.round(pl.mounts[m].loaded.or(round).unwrap()).guidance.unwrap();
+            if range < gd.min_m.v() { return self.refuse(who, "inside the missile's minimum range") }
+            if range > gd.max_m.v() { return self.refuse(who, "beyond the missile's range") }
+        }
         // The gun's vertical limits from the pitched hull (docs/24 §7).
         if !within_elev(&self.w, &ty, mt, pl.pos, muzzle, aim2.with_z(self.w.ground_at(aim2) + h)) { return self.refuse(who, "beyond the gun's elevation or depression") }
         // The turret must be on the bearing (it is ordered round); a hull mount within its arc.
@@ -451,6 +459,7 @@ impl Sim {
         let range_est = range * (1.0 + ms.range_err).max(0.3);
         let aim = aim2.with_z(self.w.ground_at(aim2) + h);
         let loader_f = if let Some(s) = served { s.2 / self.w.person(op).body.capacities.weapon_handling().max(0.3) } else { match mt.loader.and_then(|l| pl.crew[l]) { Some(l) if able(self.w.person(l)) && self.w.aboard_of(l).is_some() => 1.0 / self.w.person(l).body.capacities.weapon_handling().max(0.3), _ => 2.5 } };
+        if let (true, Some(r)) = (guided, rid) { return self.launch_missile(op, pid, m, r, _target_pl, aim2, muzzle, &ty) }
         let req = MountShot { shooter: op, platform: pid, weapon: weapon.clone(), weapon_id: wid, muzzle, aim, range_est_m: range_est, sd_mrad: sd, rounds: n, burst_step_mrad: 1.0, impact_fuze: kind == Some(RoundKind::He) };
         let mut rng = self.rng(&[tag::PLATFORM, self.w.tick, pid.0 as u64, m as u64]);
         let t0 = self.tic();

@@ -430,7 +430,29 @@ pub struct RoundType {
     pub frag: Option<FragSpec>,
     pub report_db: Param,
     pub weapon: Option<WeaponTypeId>,
+    /// A guided missile (docs/66): flown by the kernel tick by tick under its operator's control
+    /// (rb-sim `kernel/guided`) at `muzzle_v`, not resolved as a ray at the shot. None: a round.
+    pub guidance: Option<Guidance>,
 }
+
+/// How a wire-guided missile is steered (docs/66): MCLOS, the operator flies the missile onto
+/// the target with a joystick watching both; SACLOS, he keeps his sight on the target and the
+/// set steers the missile onto his line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GuidanceKind { Mclos, Saclos }
+impl GuidanceKind {
+    pub fn name(self) -> &'static str { match self { GuidanceKind::Mclos => "mclos", GuidanceKind::Saclos => "saclos" } }
+    pub fn from_name(s: &str) -> Option<GuidanceKind> { [GuidanceKind::Mclos, GuidanceKind::Saclos].into_iter().find(|k| k.name() == s) }
+}
+
+/// The operator-in-the-loop model of a guided missile (docs/66 §2), per axis (across the line
+/// of sight and in height): launched off his line with an offset of sd `sd_gather_m`, brought
+/// onto it with time constant `settle_s` (below `min_m` it cannot be gathered and is not fired);
+/// then held on it with a stationary error of sd `sd_settled_m`, correlated over `response_s`;
+/// he steers toward where he sees the target `response_s` late, leading by his running estimate
+/// of its crossing speed, which lags by `lead_s`. `max_m`: the wire's length.
+#[derive(Clone, Copy, Debug)]
+pub struct Guidance { pub kind: GuidanceKind, pub min_m: Param, pub max_m: Param, pub sd_settled_m: Param, pub sd_gather_m: Param, pub settle_s: Param, pub response_s: Param, pub lead_s: Param }
 impl RoundType {
     /// Penetration at range `r`, mm, against a plate at `pen_ref_deg`.
     pub fn pen_at(&self, r: f64) -> f64 {

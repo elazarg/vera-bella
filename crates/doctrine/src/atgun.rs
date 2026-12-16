@@ -145,7 +145,7 @@ impl GunDrill {
                 let fa = v.foes.iter().find(|f| f.key == c.key);
                 let beat = fa.is_none_or(|f| if front { f.we_beat_front } else { f.we_beat_side });
                 (r, c.key, c.pos, c.heading, front, beat)
-            }).filter(|x| x.0 < g.effective_m).collect();
+            }).filter(|x| x.0 < g.effective_m && x.0 >= g.min_m).collect();
         // Spotted: we fired and the enemy answers (fire on us, a tank's gun turned on us). Every
         // man of the detachment judges it from what he perceives.
         let fired_lately = t - g.last_fired < SPOTTED_AFTER_FIRE_S;
@@ -182,6 +182,13 @@ impl GunDrill {
         // German Pak the same: positions changed "as soon as an attack has been repelled",
         // Intelligence Bulletin, Feb. 1944; grade C for the practice, D for the figure).
         if gun_on_us { self.threatened_at = Some(t); }
+        // A missile in flight (docs/66): its operator does nothing but guide it until it strikes
+        // (Sagger: "the gunner keeps tracking the target until the missile impacts"; docs/42 §2.1),
+        // and the detachment neither shifts nor moves the launcher meanwhile.
+        if g.guiding {
+            if v.role == rb_core::platform::SlotRole::Gunner { self.why = "gun: guiding the missile"; return Some(vec![]) }
+            if leads { self.commanding = true; self.why = "gun: missile in flight"; self.target = None; return Some(vec![]) }
+        }
         let shelled = obs.belief.under_fire_at.into_iter().chain(self.threatened_at).any(|u| t - u < COVER_LULL_S);
         if self.spotted_at.is_some() && shelled && target.is_none() && matches!(g.mode, GunMode::InAction | GunMode::Limbering { .. }) {
             self.commanding = leads;

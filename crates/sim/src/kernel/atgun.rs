@@ -100,10 +100,14 @@ pub fn gun_view(w: &World, id: PersonId) -> Option<VehicleView> {
     let srv = servers(w, pl);
     let crew: Vec<(SlotRole, bool)> = ty.slots.iter().map(|s| (s.role, false)).collect();
     let in_action = gs.mode == GunMode::InAction && pl.slew_to.is_none();
-    let mounts = ty.mounts.iter().zip(&pl.mounts).map(|(m, s)| MountView {
+    // A missile launcher (docs/66): the shortest range of its missiles, and its operator guiding one.
+    let min_m = ty.mounts.iter().filter_map(|m| match &m.armament { Armament::Gun { rounds, .. } => Some(rounds), _ => None }).flatten()
+        .filter_map(|r| w.catalogue.round(r.0).guidance.map(|g| g.min_m.v())).fold(0.0, f64::max);
+    let guiding = (0..ty.mounts.len()).any(|m| w.missiles.guiding(pid, m as u8));
+    let mounts = ty.mounts.iter().zip(&pl.mounts).enumerate().map(|(k, (m, s))| MountView {
         name: m.name, gun: matches!(m.armament, Armament::Gun { .. }), turret: false, operator: m.operator as u8, operator_able: !srv.is_empty(),
         loaded: s.loaded, stowed: s.stowed.iter().map(|&(r, n)| (r, w.catalogue.round(r).kind, n)).collect(), belt: s.belt,
-        ready: w.t >= s.ready_at && in_action, arc: Some((pl.heading, m.arc_half)), head_out: false, usable: in_action && !srv.is_empty(),
+        ready: w.t >= s.ready_at && in_action && !w.missiles.guiding(pid, k as u8), arc: Some((pl.heading, m.arc_half)), head_out: false, usable: in_action && !srv.is_empty(),
     }).collect();
     let post = post_pos(w, pl, ty, id);
     let me = w.person(id);
@@ -114,7 +118,7 @@ pub fn gun_view(w: &World, id: PersonId) -> Option<VehicleView> {
         turretless: true, reversing: false, foes: super::platform::assess_foes(w, id, pl, ty),
         gun: Some(GunView { mode: gs.mode, dug_in: gs.dug_in, shifting: pl.slew_to.is_some(), pushing: gs.pushing, servers: srv.len() as u8,
             crew_full: spec.crew_full as u8, min_men: spec.min_men as u8, arc_half: ty.mounts.first().map_or(0.0, |m| m.arc_half), post, at_post: me.pos.dist(post) <= POST_REACH_M,
-            open_fire_m: spec.open_fire_m.v(), effective_m: spec.effective_m.v(), last_fired: pl.last_fired }) })
+            open_fire_m: spec.open_fire_m.v(), effective_m: spec.effective_m.v(), last_fired: pl.last_fired, min_m, guiding }) })
 }
 
 /// Rolling resistance coefficient of the ground at `p`: by its way, softer ground and brush more.

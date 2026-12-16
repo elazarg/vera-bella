@@ -182,7 +182,12 @@ pen_mm = [[0, 400]]
 filler_kg = 2.6
 report_db = 160
 grade = "C"
-source = "[Zaloga] 9M14 Malyutka (AT-3 Sagger): 10.9 kg, ~115 m/s cruise, 500-3,000 m, ~400 mm (as commonly published); flown as a guided missile (mount `guided`), not as a ballistic round"
+source = "[Zaloga] 9M14 Malyutka (AT-3 Sagger): 10.9 kg, ~115 m/s cruise, 500-3,000 m, ~400 mm (as commonly published); flown as a guided missile (`guidance`, rb-sim kernel/guided, docs/66), not as a ballistic round. Cruise 115 m/s gives 26 s to 3,000 m: FM 100-2-3 (1991) '25 seconds to 3,000 meters', TRADOC Bulletin 2 (1975) p. 5 '27' (A, docs/42 §2.2)"
+# The operator in the loop (docs/66 §2; docs/42 §2): MCLOS, the gunner flies the missile onto the
+# target with a joystick watching both. sd_settled_m fitted on the trials' hit rate of a skilled
+# operator at 1-3 km (TRADOC Bulletin 1 p. 11, "better than 80%"); settle_s on their fall-off at
+# close range with the kill still over 60 % at 1,000 m (TRADOC Bulletin 2 p. 12); the rest D.
+guidance = { kind = "mclos", min_m = { value = 500.0, unit = "m", grade = "A", source = "TRADOC Bulletin 2 (1975) and FM 100-2-3 (1991): minimum range 500 m, the missile captured 500-800 m out (docs/42 §2.1)" }, max_m = { value = 3000.0, unit = "m", grade = "A", source = "TRADOC Bulletin 2 (1975) p. 5; FM 100-2-3 (1991): 3,000 m (docs/42 §2.1)" }, sd_settled_m = { value = 0.8, unit = "m", grade = "D", source = "fitted (docs/66 §3, docs/28): a skilled operator's error held on the line, 1 sd per axis, so that a stationary, fully exposed tank front is hit ~0.8 at 1-3 km (TRADOC Bulletin 1, 1975, p. 11: 'hit probabilities for a skilled operator are better than 80%', A); the same number gives ~0.35 against the turret of a tank hull down (held out: TRADOC Bulletin 2 p. 12, 31 % kill at 1,500 m)" }, sd_gather_m = { value = 15.0, unit = "m", grade = "D", source = "scatter of the missile off the rails before the operator has it on his line (the missile climbs off the rails and is brought down onto it), 1 sd per axis; estimate (docs/66 §2)" }, settle_s = { value = 1.8, unit = "s", grade = "D", source = "fitted (docs/66 §3): time constant of the gather, so that hits fall to ~0.4 at 500 m and are ~0.8 from 1,000 m (TRADOC Bulletin 2 p. 12: 'At close ranges its effectiveness falls off rapidly', first-round kill 'over 60%' from 1,000 m; A for the shape)" }, response_s = { value = 0.5, unit = "s", grade = "D", source = "the operator's effective delay in compensatory tracking, ~0.3-0.5 s (McRuer and Jex, A Review of Quasi-Linear Pilot Models, IEEE Trans. HFE-8, 1967, as commonly cited); the upper end for a joystick watching both missile and target" }, lead_s = { value = 1.5, unit = "s", grade = "D", source = "the lag of the operator's running estimate of the target's crossing speed; estimate, so that a violent turn in the last few seconds throws the missile off (TRADOC Bulletin 2 p. 25, docs/42 §2.1, qualitative A)" } }
 
 [[round]]
 name = "PG-7V"
@@ -445,3 +450,42 @@ mounts = [
   { name = "73 mm 2A28", part = "turret", at = [0.75, 0.0, 0.2], operator = "gunner", loader = "gunner", gun = { rounds = [["73 mm HEAT PG-15V", 40]], load_s = 8.0, lay_s = 4.0 }, dispersion_mrad = 1.0 , elev_deg = [-4, 33] },
   { name = "coax PKT", part = "turret", at = [0.7, -0.2, 0.2], operator = "gunner", mg = { weapon = "PKT", rounds = 2000 }, dispersion_mrad = 1.0 , elev_deg = [-4, 33] },
 ]
+
+# 9K11 Malyutka man-pack team (the "suitcase Sagger"; Egyptian and Syrian infantry, 1973): a team
+# of three on foot; the gunner sits with the 9S415 control box and its periscope sight up to 15 m
+# from the launch rails ("Up to 15 METERS away from a suitcase SAGGER Launcher", TRADOC Bulletin 2
+# pp. 8-10, A) and flies one missile at a time ("Successive missiles can be fired and tracked
+# within five seconds of the previous missile's impact", ibid.); four missiles laid out on their
+# 9P111 launchers take 12-15 min to set up, one about 5 (TB2 p. 10, A): in a prepared position
+# they start set up (in action). Served on foot as a towed gun is (docs/21): the box is the
+# launcher case, the posts are the team's places, the mount's arc the sector the rails are laid
+# to; `gun` holds its fire discipline (`effective_m` the missile's reach). The commanders of the
+# trials "almost never" saw the launch (TB2 p. 13, as paraphrased in docs/42 §2.1): a small
+# signature. Positions and boxes D.
+[[platform]]
+name = "9K11 Malyutka (man-pack)"
+class = "gun"
+grade = "D"
+source = "TRADOC Bulletin 2 (1975) pp. 8-13 (team, control box distance, firing cycle, set-up times; A); layout, boxes and signature D (docs/66)"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, skill_ref_months = 12.0, skill_exp = 0.5, grade = "D", source = "the missile's operator: lead_err (his error judging a crossing target's speed, a share of the lead) as the gun layer's, docs/21 §2 (D); his tracking noise x (12 / his months of training)^0.5: the trials' 'skilled operator' (TRADOC Bulletin 1 p. 11) taken as 12 months, the exponent an estimate (FM 100-2-3: MCLOS 'requires extensive training and constant practice', A, qualitative); the range and laying figures are not used (the 1944 values)" }
+hull = { length_m = 0.6, width_m = 0.5, height_m = 0.25, clearance_m = 0.05 }
+mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 0.06, moving_db = 0, idle_db = 0 }
+plates = [
+  { part = "hull", face = "front", mm = 2 },
+  { part = "hull", face = "side", mm = 2 },
+  { part = "hull", face = "rear", mm = 2 },
+  { part = "hull", face = "top", mm = 2 },
+  { part = "hull", face = "bottom", mm = 2 },
+]
+components = [
+  { name = "launch_rail", kind = "main_gun", part = "hull", at = [0.0, 0.0, 0.2], radius_m = 0.3, p_kill = 0.5, external = true },
+]
+slots = [
+  { role = "commander", part = "hull", seat = [-3.0, -2.0, 0.5], eye = [-3.0, -2.0, 1.0], exit_s = 1 },
+  { role = "gunner", part = "hull", seat = [-10.0, 4.0, 0.5], eye = [-10.0, 4.0, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-2.0, 2.0, 0.5], eye = [-2.0, 2.0, 1.0], exit_s = 1 },
+]
+mounts = [
+  { name = "9P111 launch rails", part = "hull", at = [0.1, 0.0, 0.25], arc_deg = 30, operator = "gunner", gun = { rounds = [["9M14 Malyutka", 4]], load_s = 5.0, lay_s = 5.0 }, dispersion_mrad = 0.0 },
+]
+gun = { crew_full = 3, min_men = 1, emplace_s = 300, limber_s = 120, shift_deg_s = 1.0, dug_sink_m = 0.2, conceal_open = 0.1, conceal_dug = 0.05, conceal_camo = 0.02, blast_mult = 3, blast_s = 3, open_fire_m = 3000, effective_m = 3000 }

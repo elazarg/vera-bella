@@ -22,6 +22,7 @@ pub mod events;
 pub mod world;
 pub mod ports;
 pub mod platform;
+pub mod guided;
 pub mod mount;
 pub mod engineering;
 pub mod sun;

@@ -51,6 +51,7 @@ counter-clockwise.
 | `moments` | 3 | additive (V5): what happened, from the run's record: see [Moments](#moments-v5) |
 | `care` | 3 | additive: casualty carry associations with pickup and release times, see [Casualty carry](#casualty-carry) |
 | `grounds` | 3 | Optional [field day](#training-grounds) stations and clock records |
+| `missiles` | 3 | additive (docs/66): guided missiles' flights, present only when the run had any; see [platforms and ptrack](#platforms-and-ptrack-v3-additive-docs14-platformsmd) |
 | `airlift` | 3 | Optional [patient transport](#air-ambulance) log and local flight track |
 | `persons[i]` | 1+2 | `{name, side, unit, billet}`. v2 adds `weapon` (catalogue name), `wclass` (`Rifle Carbine Smg Lmg Gpmg Pistol Grenade None`) and `leader` (billet is a leader billet) |
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
@@ -431,6 +432,24 @@ it; `last_fired` the time of its last round (−1 none): draw the muzzle flash a
 from the muzzle brake for ~5 s after it (its shots are also in `pshots`); `pushing` 1 while the
 men push it by hand (draw them at the trail and wheels); `slew_to` the bearing the trail is being
 swung to (null if not).
+
+`missiles` (guided missiles, docs/66 §1; additive, written only when the run had any) =
+`[{serial, platform, mount, operator, round, target, launched, from, track, ended, end, how, lost}, …]`
+in launch order, then any still flying at the end: `platform` the launcher's index in
+`platforms` (for a man-pack team a `gun` platform: the launch rails; the operator is the person
+`operator`, who sits up to 15 m away and holds the wire's other end at the control box),
+`mount` its mount, `round` the missile's round name, `target` `["v", k]` a vehicle or
+`["a", x, y]` a point, `launched` the time it left the rails at `from` = `[x, y, z]` (z m above
+datum), `track` = `[[t, x, y, z], …]` its place every 0.5 s from the launch to the end (the
+last sample is `end`), `ended` when and `end` where it ended, `how` "hit" (struck a vehicle),
+"miss" (passed the target and struck beyond), "ground", "wall" or "in flight", and `lost` =
+`[t, why]` when its operator lost control ("control lost: operator pinned", "… fell back",
+"… broke", "… down", "… left his post", "… wire run out") or null. Draw the missile along
+`track` (interpolated) between `launched` and `ended`, its wire from `from` to it (the wire
+pays out behind it and lies on the ground), the flash at `from` and the burst at `end`. The
+launch is also in `pshots` (round = the missile, aim = the target's place at launch: not the
+missile's path) and its events in `events2` (kind `vehicle`: "launched", "control lost: …",
+and how it ended).
 
 `pshots`, `pstat`, `ptask`, the shot targets, `slots`, `mounts` and the hit obliquity were added later (still v3, additive);
 without them the viewer takes the crew from `crew`, hatches shut, parts working.

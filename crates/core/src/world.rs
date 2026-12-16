@@ -331,6 +331,9 @@ pub struct World {
     /// Units and vehicles not on the field until a cue, and orders given on one (rb-core
     /// `arrival`, docs/11 §2.7). Empty in most scenarios, and then nothing looks at it.
     pub arrivals: crate::arrival::Arrivals,
+    /// Guided missiles in flight and flown (rb-core `guided`, docs/66). Empty in every scenario
+    /// without them, and then nothing looks at it.
+    pub missiles: crate::guided::Missiles,
 }
 impl World {
     pub fn person(&self, id: PersonId) -> &Person { &self.persons[id.0 as usize] }

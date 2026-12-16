@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 93 |
-| sourced | 144 |
-| queued | 93 |
+| general | 96 |
+| sourced | 145 |
+| queued | 94 |
 | suspect | 44 |
-| **total** | **374** |
+| **total** | **379** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 137 of 374.)
+Queued and suspect together: 138 of 379.)
 
 The ten rows most likely to be overfit (ID links to the row below; brought up to date by G5 on
 2026-12-13 from that day's evidence: docs/57, docs/06 §3.14, docs/38 §15.2):
@@ -776,6 +776,20 @@ Rules behind switches, off in every pack (measured in docs/22 §10.5: CAV_CONFOR
 | H28 | rb-doctrine `cavalry` `CAV_DISMOUNT` and `[doctrine.<id>.cavalry.dismount]` (at_m, hold_every, holder, led_back_m, word, mount_word) | switch + table; in no pack | A (one in four, No. 3) / D (led_back_m: no yardage in any source) | YMRT12 ss. 108, 149-150; CDR16 pars. 421-431, 728 | none | off; no pack has the table | queued |
 | H29 | horse physiology at the gallop (the Waler's CP above its 6.7 m/s with 135 kg) | no change | D | Schott 2007 (160 km at 4.2 m/s); Eaton 1995 (1-3 min above VO2max); YMRT12, CDR16, AM23 (paces, 'not over long distances') | none | — | sourced (consistent: no correction; the Beersheba pace is the pack's gallop_m, R3) |
 | H30 | rb-sim kernel `cavalry` `CAV_JUMP` (switch in rb-doctrine `cavalry`): JUMP_BROAD_M 2.4 m, JUMP_HIGH_M 0.9 m, JUMP_FALL_P 0.01 | 3 keys + switch | C (the jump: CDR16 par. 288, a training limit) / D (the fall: Beersheba anecdote, AWM) | CDR16 par. 288; Dengate (12th LH) quoted by the AWM | none | off | queued |
+
+### 8s. Wire-guided missiles (2026-12-16; docs/66)
+
+The 9M14 Malyutka's `guidance` table and the 9K11 man-pack team (data/eras/1973/platforms.toml),
+fitted on the 1975 trial figures through `drill-atgm-range` (24 seeds, 96 missiles a lane) before
+any battle used them; the hull-down lane is held out. The kernel's own constants are in docs/12 §7.
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| D1 | `1973` round `9M14 Malyutka` `guidance.sd_settled_m`: the settled operator's lateral and vertical tracking error at the target, 1 sd | 0.8 m | D | TRADOC Bulletins 1 and 2 (1975): hit rate 0.80-0.90 at 1,000-3,000 m against a stationary tank | drill-atgm-range seeds 1-24 (fitted lanes 1,000-2,950 m: 0.84-0.86 against 0.83-0.84 expected) | 1973 (every guided round) | general (fitted on the trials it is judged by: re-check on a battle) |
+| D2 | `1973` round `9M14 Malyutka` `guidance.settle_s`, `sd_gather_m`: the gathering after launch (missile brought onto the line of sight) | 1.8 s, 15 m | D | TB2 (1975): inside 500 m the operator rarely gathers the missile (the dead zone); Soviet manuals give 500 m minimum | drill-atgm-range 500 m lane (0.30, band 0.15-0.6) | 1973 | general (shape fitted) |
+| D3 | `1973` round `9M14 Malyutka` `guidance.response_s`, `lead_s` | 0.5 s, 1.5 s | D | McRuer and Jex 1967 (human operator delay and lead); TB2 p. 25 (a violent turn in the last seconds throws the missile off) | not fitted; tested by the turn test (crates/sim/tests/guided.rs) | 1973 | general |
+| D4 | rb-sim kernel `guided` `operator_k`: tracking error x (1 + 0.5 suppression, at most 3) x the gunnery skill factor / weapon handling; control lost when the operator is pinned, falls back, breaks, is hit or leaves his post | switch-free rule | D | TB2 p. 26; CIA SR IR 75-16 p. 16 (fire at the launch point to spoil the guidance) | none (tested by the control-lost test) | every guided round | queued (no battle has measured it) |
+| D5 | `drill-atgm-range` hull-down lane: perforations per missile | band 0.2-0.45 | A | TB1/TB2: hull-down hit rate about half that of the exposed tank | held out: 0.40 at 24 seeds; the berm height (2.2 m) was set to the hull top after the first runs (2.4 m covered part of the turret: 0.27) | drill | sourced (scenario fix, not a fit: docs/66 §4.1) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 

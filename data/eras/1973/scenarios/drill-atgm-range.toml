@@ -1,0 +1,294 @@
+# drill-atgm-range: training field for the wire-guided missile (docs/66): six lanes side by side,
+# each a 9K11 Malyutka man-pack team of skilled operators (`quality = "veteran"`: 12 months, the
+# launcher's reference skill) against four Centurion range targets (no crew; knocked out at the
+# first perforation, the umpire's rule) standing fully exposed, front on to the team, at 500, 1,000, 1,500,
+# 2,000 and 2,950 m, and in the sixth lane at 1,500 m hull down behind a berm (turret showing).
+# Ridges 40 m high between the lanes keep each team on its own targets. The team fires its four
+# missiles (one in flight at a time, the next within 5 s of the impact): four first-round
+# samples per lane per run. The anchors are the 1975 trials (TRADOC Bulletins 1 and 2, docs/42
+# §2.2): a skilled operator hits a stationary, fully exposed tank "better than 80%" at 1-3 km,
+# kills it "over 60%", half as well (31 %) hull down at 1,500 m, falling off "rapidly" at close
+# range. Expected values written before the first run, and the results: docs/66 §4.
+# The trials' tank was an M60A1; the pack has the Centurion (front 3.38 m wide, 3.0 m high: the
+# M60A1's 3.63 x 3.27 m), so the anchors are read on a slightly smaller target.
+order = 215
+title = "Missile range: Sagger against exposed and hull-down tanks"
+subtitle = "Six Malyutka teams, Centurion targets at 500-2,950 m and one lane hull down"
+section = "drill"
+group = "Vehicles"
+summary = "Training field: six 9K11 Malyutka man-pack teams each fire four wire-guided missiles at Centurion range targets, fully exposed at 500, 1,000, 1,500, 2,000 and 2,950 m and hull down at 1,500 m"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+# Flat lanes 800 m wide between ridges 40 m high; a berm 2.2 m high, 8 m thick, in front of the
+# hull-down targets of the sixth lane: their hull (top 2.16 m) hidden, the turret showing (hull
+# defilade, as in the trials). (First runs had 2.4 m, which also hid the turret's lowest 0.24 m:
+# docs/66 §4.1.)
+[map]
+size_m = [4800, 3400]
+cell_m = 4
+relief = "open_field"
+height = "40 * exp(-(min(x % 800, 800 - x % 800))^2 / 1800) + 2.2 * (x > 4280 && x < 4520 && y > 1686 && y < 1694)"
+
+[[platform]]
+label = "Team 500 m"
+type = "9K11 Malyutka (man-pack)"
+side = "syria"
+at = [400, 200]
+facing = "north"
+crew_weapon = "AKM"
+quality = "veteran"
+order = { task = "defend", pos = [400, 200], fire_at_will = true }
+
+[[platform]]
+label = "Target 500 m a"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [310, 700]
+facing = { toward = [400, 200] }
+target = true
+
+[[platform]]
+label = "Target 500 m b"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [370, 700]
+facing = { toward = [400, 200] }
+target = true
+
+[[platform]]
+label = "Target 500 m c"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [430, 700]
+facing = { toward = [400, 200] }
+target = true
+
+[[platform]]
+label = "Target 500 m d"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [490, 700]
+facing = { toward = [400, 200] }
+target = true
+
+[[platform]]
+label = "Team 1,000 m"
+type = "9K11 Malyutka (man-pack)"
+side = "syria"
+at = [1200, 200]
+facing = "north"
+crew_weapon = "AKM"
+quality = "veteran"
+order = { task = "defend", pos = [1200, 200], fire_at_will = true }
+
+[[platform]]
+label = "Target 1,000 m a"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1110, 1200]
+facing = { toward = [1200, 200] }
+target = true
+
+[[platform]]
+label = "Target 1,000 m b"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1170, 1200]
+facing = { toward = [1200, 200] }
+target = true
+
+[[platform]]
+label = "Target 1,000 m c"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1230, 1200]
+facing = { toward = [1200, 200] }
+target = true
+
+[[platform]]
+label = "Target 1,000 m d"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1290, 1200]
+facing = { toward = [1200, 200] }
+target = true
+
+[[platform]]
+label = "Team 1,500 m"
+type = "9K11 Malyutka (man-pack)"
+side = "syria"
+at = [2000, 200]
+facing = "north"
+crew_weapon = "AKM"
+quality = "veteran"
+order = { task = "defend", pos = [2000, 200], fire_at_will = true }
+
+[[platform]]
+label = "Target 1,500 m a"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1910, 1700]
+facing = { toward = [2000, 200] }
+target = true
+
+[[platform]]
+label = "Target 1,500 m b"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1970, 1700]
+facing = { toward = [2000, 200] }
+target = true
+
+[[platform]]
+label = "Target 1,500 m c"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2030, 1700]
+facing = { toward = [2000, 200] }
+target = true
+
+[[platform]]
+label = "Target 1,500 m d"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2090, 1700]
+facing = { toward = [2000, 200] }
+target = true
+
+[[platform]]
+label = "Team 2,000 m"
+type = "9K11 Malyutka (man-pack)"
+side = "syria"
+at = [2800, 200]
+facing = "north"
+crew_weapon = "AKM"
+quality = "veteran"
+order = { task = "defend", pos = [2800, 200], fire_at_will = true }
+
+[[platform]]
+label = "Target 2,000 m a"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2710, 2200]
+facing = { toward = [2800, 200] }
+target = true
+
+[[platform]]
+label = "Target 2,000 m b"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2770, 2200]
+facing = { toward = [2800, 200] }
+target = true
+
+[[platform]]
+label = "Target 2,000 m c"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2830, 2200]
+facing = { toward = [2800, 200] }
+target = true
+
+[[platform]]
+label = "Target 2,000 m d"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2890, 2200]
+facing = { toward = [2800, 200] }
+target = true
+
+[[platform]]
+label = "Team 2,950 m"
+type = "9K11 Malyutka (man-pack)"
+side = "syria"
+at = [3600, 200]
+facing = "north"
+crew_weapon = "AKM"
+quality = "veteran"
+order = { task = "defend", pos = [3600, 200], fire_at_will = true }
+
+[[platform]]
+label = "Target 2,950 m a"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3510, 3150]
+facing = { toward = [3600, 200] }
+target = true
+
+[[platform]]
+label = "Target 2,950 m b"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3570, 3150]
+facing = { toward = [3600, 200] }
+target = true
+
+[[platform]]
+label = "Target 2,950 m c"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3630, 3150]
+facing = { toward = [3600, 200] }
+target = true
+
+[[platform]]
+label = "Target 2,950 m d"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [3690, 3150]
+facing = { toward = [3600, 200] }
+target = true
+
+[[platform]]
+label = "Team 1,500 m hull down"
+type = "9K11 Malyutka (man-pack)"
+side = "syria"
+at = [4400, 200]
+facing = "north"
+crew_weapon = "AKM"
+quality = "veteran"
+order = { task = "defend", pos = [4400, 200], fire_at_will = true }
+
+[[platform]]
+label = "Target 1,500 m hull down a"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [4310, 1700]
+facing = { toward = [4400, 200] }
+target = true
+
+[[platform]]
+label = "Target 1,500 m hull down b"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [4370, 1700]
+facing = { toward = [4400, 200] }
+target = true
+
+[[platform]]
+label = "Target 1,500 m hull down c"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [4430, 1700]
+facing = { toward = [4400, 200] }
+target = true
+
+[[platform]]
+label = "Target 1,500 m hull down d"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [4490, 1700]
+facing = { toward = [4400, 200] }
+target = true
+
+[outcome]
+kind = "exercise"
+attacker = "syria"
+objective = [2400, 1700]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

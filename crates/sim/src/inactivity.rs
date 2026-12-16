@@ -39,9 +39,9 @@ pub(crate) fn settled(sim: &mut Sim, sc: &Scenario, limit: f64) -> bool {
         Event::Incapacitated { .. } | Event::Died { .. } | Event::Grenade { .. } |
         Event::Detonation { .. } | Event::Smoke { .. } | Event::OrderAdopted { .. } |
         Event::Succession { .. } | Event::Surrendered { .. } | Event::CasualtyCarry { .. } |
-        Event::WallDamaged { .. }));
+        Event::WallDamaged { .. } | Event::Missile { .. }));
     // Timed arrivals and cued orders are not in the units' order lists until issued.
-    changed |= w.arrivals.pending() || !w.thrown.is_empty() || !w.smoke.is_empty() || w.fires.iter().any(|f| f.end >= w.t)
+    changed |= w.arrivals.pending() || !w.thrown.is_empty() || !w.missiles.is_empty() || !w.smoke.is_empty() || w.fires.iter().any(|f| f.end >= w.t)
         || w.light.change.is_some_and(|c| c.to_s >= w.t)
         || w.light.flares.iter().any(|f| f.until >= w.t)
         || w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, Trigger::AtTime(t) if t >= w.t)));

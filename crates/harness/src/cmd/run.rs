@@ -53,6 +53,7 @@ fn timeline(sim: &rb_sim::Sim) {
             Event::Boarded { t, who, platform, .. } => Some((*t, format!("BOARD   {} into {}", name(*who), w.platforms[platform.0 as usize].name))),
             Event::Dismounted { t, who, platform } => Some((*t, format!("BAIL    {} out of {}", name(*who), w.platforms[platform.0 as usize].name))),
             Event::RunOver { t, platform, who } => Some((*t, format!("RUNOVER {} by {}", name(*who), w.platforms[platform.0 as usize].name))),
+            Event::Missile { t, serial, platform, by, what, at } => Some((*t, format!("MISSILE #{serial} of {} ({}): {what} at ({:.0}, {:.0}, {:.1})", w.platforms[platform.0 as usize].name, name(*by), at.x, at.y, at.z))),
             Event::WallDamaged { t, at, state, open_m } => Some((*t, format!("WALL    {} at ({:.0}, {:.0}), {:.1} m open", rb_core::terrain::wall_state_name(*state), at.x, at.y, open_m))),
             _ => None,
         };

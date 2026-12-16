@@ -61,7 +61,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
     for t in entries(pack, "round")? {
         let name = read::string(t, "name", "round")?;
         let ctx = format!("round {name:?}");
-        read::only(t, &["name", "kind", "calibre_mm", "mass_kg", "muzzle_v", "bc_g1", "pen_mm", "pen_ref_deg", "obliquity_exp", "obliquity_exp_high", "ricochet_deg", "filler_kg", "frag", "report_db", "weapon", "grade", "source"], &ctx)?;
+        read::only(t, &["name", "kind", "calibre_mm", "mass_kg", "muzzle_v", "bc_g1", "pen_mm", "pen_ref_deg", "obliquity_exp", "obliquity_exp_high", "ricochet_deg", "filler_kg", "frag", "report_db", "weapon", "guidance", "grade", "source"], &ctx)?;
         let pv = Prov::of(t, &ctx)?;
         let kind = RoundKind::from_name(read::string(t, "kind", &ctx)?).ok_or_else(|| Error(format!("{ctx}.kind: ap, apcr, heat, he or bullet")))?;
         let mut pen = vec![];
@@ -83,6 +83,23 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
                     decay_m: pv.p(f, "decay_m", "m", &fc)?, e_max_j: pv.p(f, "e_max_j", "J", &fc)?, burst_height_m: pv.p(f, "burst_height_m", "m", &fc)?, radius_m: pv.p(f, "radius_m", "m", &fc)? })
             }
         };
+        // A guided missile (docs/66): `guidance = { kind, min_m, max_m, sd_settled_m, sd_gather_m,
+        // settle_s, response_s, lead_s }`, each number a `{ value, unit, grade, source }` record.
+        let guidance = match t.get("guidance") {
+            None => None,
+            Some(_) => {
+                let g = sub(t, "guidance", &ctx)?;
+                let gc = format!("{ctx}.guidance");
+                read::only(g, &["kind", "min_m", "max_m", "sd_settled_m", "sd_gather_m", "settle_s", "response_s", "lead_s"], &gc)?;
+                let kind = GuidanceKind::from_name(read::string(g, "kind", &gc)?).ok_or_else(|| Error(format!("{gc}.kind: mclos or saclos")))?;
+                let p = |k: &str| read::param(g, k, None, &|_| None, &gc);
+                let gd = Guidance { kind, min_m: p("min_m")?, max_m: p("max_m")?, sd_settled_m: p("sd_settled_m")?, sd_gather_m: p("sd_gather_m")?, settle_s: p("settle_s")?, response_s: p("response_s")?, lead_s: p("lead_s")? };
+                if !(gd.min_m.v() >= 0.0 && gd.max_m.v() > gd.min_m.v() && gd.sd_settled_m.v() >= 0.0 && gd.sd_gather_m.v() >= 0.0 && gd.settle_s.v() > 0.0 && gd.response_s.v() > 0.0 && gd.lead_s.v() > 0.0) {
+                    return err(format!("{gc}: 0 <= min_m < max_m; sd_settled_m, sd_gather_m >= 0; settle_s, response_s, lead_s > 0"))
+                }
+                Some(gd)
+            }
+        };
         if cat.rounds.iter().any(|r| r.name == name) { return err(format!("{ctx}: listed twice")) }
         cat.rounds.push(RoundType {
             name, kind,
@@ -99,6 +116,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
             frag,
             report_db: pv.opt(t, "report_db", "dB SPL @1m", 175.0, &ctx)?,
             weapon,
+            guidance,
         });
     }
     for t in entries(pack, "platform")? {

@@ -210,6 +210,10 @@ pub struct GunView {
     pub effective_m: f64,
     /// When it last fired.
     pub last_fired: crate::Time,
+    /// A guided missile's launcher (docs/66): the shortest range its missile can be gathered
+    /// at, m (0 for a gun), and whether one of its missiles is in flight (its operator guiding).
+    pub min_m: f64,
+    pub guiding: bool,
 }
 
 /// The crew's judgement of an enemy vehicle (docs/14 §3): recognised by type when seen, with
