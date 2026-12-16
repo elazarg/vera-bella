@@ -633,3 +633,77 @@ by its rule at 326 s (78 s of wall time).
    near its place. Suspect (a launcher case and three men lying on a rise against the sky at
    over a kilometre, seen from a moving tank in dust); logged, not changed.
 
+## 65.16 Second build, the teams holding their fire (2026-12-16; recorded unchanged)
+
+Seed 1 of the scenario as committed in `8fff0a52` (the one change from 65.15: the missile
+teams hold their fire until the defence's cue), on the same engine; the run ended by its rule
+at 425 s (107 s of wall time). This is the recording in the viewer's gallery (`el-firdan`),
+beside the first build's (`el-firdan-no-missiles`, the same seed on the same engine: 5 of 21
+tanks knocked out, all by RPG-7 under 150 m).
+
+| Time | Event |
+|---|---|
+| 53.5 s | as in 65.15: C Company 4 destroys the south flank's first launcher at 1,121 m before any missile is fired |
+| 171.5 s | C Company 1 knocked out by an RPG-7 in the hull side at 279 m, passing the south flank |
+| 177.5 s | the leading tanks are within 600 m of the centre of the trench line, 2.1 km from the canal: the cue. Ten teams launch within 8 s |
+| 177-301 s | 31 missiles: 8 hits, every one through the armour; 21 misses; 2 into the ground (one with its wire run out at 3 km) |
+| 195-246 s | A Company 5, 6, 7 and C Company 5, 7 knocked out by missiles |
+| 202 s | the third tank is knocked out: the order to pull back; nearest approach 1,884 m at 206 s |
+| 425 s | the 15 tanks still running are back at the east edge: the defender has held |
+
+| Teams | Range | Missiles | Hits |
+|---|---|---|---|
+| on the flanks (3; the fourth lost before it fired) | 620-1,030 m, flights of 5-9 s | 12 | 7 (one on the neighbour of the tank aimed at) |
+| behind the trench line (3 of 4 fired) | 1,130-1,950 m, 10-17 s | 7 | 1 |
+| on the east-bank barrier (4) | 1,700-3,300 m, 15-29 s | 12 | 0 |
+
+| # | Claim (band) | Seed 1 | |
+|---|---|---|---|
+| C1 | does not reach the bridge (0-0.05) | no tank nearer than 1.9 km | met |
+| C2 | tanks knocked out or left (12-18) | 6 of 21 | **missed, low** |
+| C3 | crewmen captured (2-8) | none | **missed** |
+| C4 | crewmen hit (30-75) | 15 (10 wounded, 5 incapacitated, none killed) | **missed, low** |
+| C5 | losses within 10 min of the fire opening (0.6-1.0) | 6 of 6 within 75 s | met |
+| C6 | nearest approach (1,000-3,000 m) | 1,884 m | met |
+| C7 | fire opening to the last tank leaving (300-1,800 s) | 171 s to 425 s: 254 s | **missed, short** |
+| C8 | losses by weapon (no band) | 5 by missile at 620-1,160 m, 1 by RPG-7 at 279 m, tank guns none | reported |
+
+**Findings.**
+
+1. **With the teams holding, the fire opens where the record puts it** (2.1 km from the canal;
+   65.8 gives 1.5-2.5 km) **and the missile is the main killer** (5 of 6), from the sides of
+   the sack: crossing shots at 0.6-1.0 km with flights of 5-9 s.
+2. **Beyond 1.2 km the missiles hit almost nothing: 1 of 19.** For 8 of the barrier's 12 the
+   missile ended where its operator had last seen the tank, 50-270 m from where the tank then
+   was: he lost sight of it during a flight of 17-24 s. The ground does not hide these tanks
+   from the top of the barrier (checked on the recording's height grid), so what hid them is
+   the dust the tanks raise themselves (`ground = "dusty"`): 21 tanks turning away drag it
+   between themselves and the canal. The dust's density per metre driven is a D-graded
+   constant of the kernel (`weather.rs` `DUST_PER_M`) that no sourced observation at 2 km has
+   tested. The record has missile fire from the barrier taking part in the kill ([RAB], 65.7);
+   this is where the model falls short of it, and that constant is the first thing to check
+   against a source. Not changed.
+3. **The count still misses its band (6 against 12-18) and the fight still ends early.** The
+   order to pull back comes 25 s after the fire opens and the battalion is out of the flank
+   teams' reach within a minute. Of what the record has, this run lacks three things: tank
+   fire from the ramparts (65.13 finding 1: the 20 T-55s again fired nothing), missile hits
+   from the barrier at 2 km and beyond (finding 2), and the artillery (not modelled). Nothing
+   was changed to close the gap.
+4. **Few crewmen are hit**: six tanks perforated and knocked out, 15 of their 24 crewmen hit
+   and none killed, against 32-36 killed in the record. Logged, not examined.
+5. The launcher lost to a tank gun at 53.5 s again (65.15 finding 4).
+
+**Four seeds** (`rb validate --only el-firdan --runs 4`, the same commit and engine; every run
+ended by its rule, the defender holding; 3.5 min of wall time):
+
+| Band (held out) | Band | Mean of 4 | |
+|---|---|---|---|
+| Battalion 113 reaches the bridge (share of runs) | 0-0.05 | 0.00 | in |
+| Israeli tanks knocked out or left (of 21) | 12-18 | 5.00 | **out, low** |
+| Israeli crewmen captured | 2-8 | 0.00 | **out** |
+| Israeli crewmen incapacitated or broken (of 84) | 30-75 | 5.25 | **out, low** |
+
+Seed 1 is not an unlucky draw: the missiles move the kill out to 0.6-1.2 km and make it the
+missile's, but they do not raise it. The encounter stays `wip`, its bands where they were
+frozen, and the gaps are those of findings 2 to 4 above and 65.13 finding 1.
+

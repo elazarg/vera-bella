@@ -791,6 +791,21 @@ any battle used them; the hull-down lane is held out. The kernel's own constants
 | D4 | rb-sim kernel `guided` `operator_k`: tracking error x (1 + 0.5 suppression, at most 3) x the gunnery skill factor / weapon handling; control lost when the operator is pinned, falls back, breaks, is hit or leaves his post | switch-free rule | D | TB2 p. 26; CIA SR IR 75-16 p. 16 (fire at the launch point to spoil the guidance) | none (tested by the control-lost test) | every guided round | queued (no battle has measured it) |
 | D5 | `drill-atgm-range` hull-down lane: perforations per missile | band 0.2-0.45 | A | TB1/TB2: hull-down hit rate about half that of the exposed tank | held out: 0.40 at 24 seeds; the berm height (2.2 m) was set to the hull top after the first runs (2.4 m covered part of the turret: 0.27) | drill | sourced (scenario fix, not a fit: docs/66 §4.1) |
 
+### 8t. The 1973-sinai pack, El Firdan (2026-12-16; docs/65)
+
+Built from the dossier before the first run of `el-firdan`; nothing fitted on it, and nothing
+changed after its runs but two faults of the scenario file (docs/65 §65.14, §65.15). Everything
+not listed is inherited from 1973 with its rows (the Egyptian doctrine is Syria's, fitted on
+Valley of Tears).
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| S1 | `1973-sinai` weapon `RPD`; `unit.egypt_infantry_platoon` (29 men: HQ 2, three squads of 9 with one RPD and one RPG-7) | 2 entries | D | Shazly p. 258 (the weapon types, the division's 535 RPGs); the table from memory of Soviet-pattern organisation, not read | none | 1973-sinai | suspect (no Egyptian table reached) |
+| S2 | `doctrine.egypt.anti_tank.at_fire_m` | 300 m | C | Gawrych, Leavenworth Paper 21, p. 20 (the RPG-7 effective to about 300 m) | none | 1973-sinai | sourced |
+| S3 | `terrain/el-firdan.toml`: SRTM 1" crop, levelled to 11 m within 500 m of the canal and west of it; ramparts by formula, east 18 m, west 24 m | ground | B (SRTM) / D (the west rampart's height, set so that it sees over the east one) | docs/65 §65.5 | none | that scenario | sourced (D: the west rampart) |
+| S4 | `el-firdan`: 20 T-55 on the ramparts, 12 platoons (348 men, 36 RPG-7), 12 Malyutka teams (48 missiles), fire opened when a tank is within 600 m of the trench line's centre, the order to pull back at 3 tanks knocked out | scenario | D (each count and both triggers) | docs/65 §65.12, §65.14 (the ranges the sources allow) | none | that scenario | sourced (D: counts) |
+| S5 | `el-firdan` bands, held out: attacker_wins 0-0.05, attacker_vehicles_lost 12-18, prisoners_taken 2-8, attacker_incapacitated 30-75 | 4 bands | B / B / B / D | docs/65 §65.8, §65.10 | held out; frozen before the first run | that scenario | missed, three of four (docs/65 §65.13, §65.15, §65.16); nothing moved |
+
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
 `tools/panel --rev 6ec2661 --runs 4 --seed0 1`: 28 jobs, 109.6 CPU-minutes (remote jobs counted
