@@ -30,6 +30,8 @@ function decodeTerrain(d) {
     let acc = 0; for (let k = 0; k < n; k++) { acc += t2.h_cm[k]; ter.height[k] = acc / 100; }
     const unrle = (a, scale) => { const out = new Float32Array(n); let k = 0; for (let i = 0; i < a.length; i += 2) { const v = a[i] * scale; for (let j = 0; j < a[i + 1]; j++) out[k++] = v; } return out; };
     ter.vegH = unrle(t2.veg_h_dm, 0.1); ter.vegK = unrle(t2.veg_k_milli, 0.001);
+    // Standing water (schema v2 `water`, additive): depth at every node, m; null on dry maps.
+    ter.water = d.water ? unrle(d.water.depth_dm, 0.1) : null;
   } else { // v1: half-resolution rasters, no vegetation height (guessed from extinction)
     ter.cell = T.cell * 2; ter.nx = T.sx; ter.ny = T.sy;
     ter.height = Float32Array.from(T.height);
@@ -56,6 +58,8 @@ function decodeTerrain(d) {
     kind: e.kind, trace: e.trace, w: e.width_m, depth: e.depth_m, stand: e.stand_depth_m ?? e.depth_m,
     ph: e.parapet_height_m, pw: e.parapet_width_m ?? 0.9, step: !!e.fire_step, cover: e.overhead_cover_m || 0,
   })) : null;
+  // Bridge decks (schema v2 `bridges`, additive): centre line and width.
+  ter.bridges = (d.bridges || []).map(b => ({ ax: b.a[0], ay: b.a[1], bx: b.b[0], by: b.b[1], w: b.width_m }));
   return ter;
 }
 
