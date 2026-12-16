@@ -1303,3 +1303,40 @@ a band; each is a general rule still missing or a figure still unsourced):
 
 The encounter stays `wip`.
 
+### 65.18.6 The four corrections on every battle; the canal drawn (2026-12-16)
+
+`tools/panel --runs 4 --seed0 1 --only-pack 1944,1916,1973,1991` before (`9fef1b99`: the gate
+removed, nothing else) and after (`e25db45e`: 65.18.1-65.18.4), about 48 CPU-min each; saved as
+`docs/panel/firdan-before-9fef1b99.json` and `docs/panel/firdan-after-e25db45e.json`
+(`tools/panel diff` reads them). Ready battles and banded drills only (El Firdan, the Valley's
+crisis slice and 73 Easting are `wip` and left out; no ready 1991 battle moved).
+
+Bands that changed side (none went out):
+
+| Battle: band | Band | Before | After |
+|---|---|---|---|
+| Omaha Dog White: platoon incapacitated, wall to crest | 0-6 | 7.75 | 4.0 (in) |
+| Brécourt: Germans who gave themselves up | 3-12 | 1.25 | 3.5 (in) |
+| Valley of Tears: Israeli tanks knocked out | 5-15 | 2.75 | 5.0 (in) |
+| Valley of Tears: Syrian tanks lost per Israeli | 2-6 | 10.9 | 6.0 (in, at the edge) |
+
+Still out after, moved: Kommerscheidt's median US perforation range 164 -> 284 m (183-274: now
+just above, from below); the Valley's median and nearest Israeli perforation ranges 2,534 ->
+2,102 m and 1,663 -> 730 m (300-915, 0-46); Singling's US mediums lost 5.0 -> 3.75 (0-2); the
+1916 raid's raiders hit or taken 0.36 -> 0.39 (0-0.25), its prisoners 6.25 -> 14.25 (1-15,
+in). Singling's crewmen hit per tank lost reads 1.5 -> 1.93 (1.5-3.5, in throughout): the
+loss 65.18.3 saw at four seeds of its own was not repeated here. Which of the four pieces moved
+Omaha is not separated (the smoke-depth fix of 65.18.4 is the likeliest: the platoon crosses
+under smoke).
+
+**The canal and a bridge drawn.** The viewer drew no water in any replay: water was read only as
+going, and the replay did not carry it. The terrain now keeps the depth of standing water at
+each node and the bridge decks, the replay writes both (render/SCHEMA.md `water`, `bridges`),
+and the viewer paints the water by depth and draws each deck (`716dac47`, `de268565`; this also
+shows Bénouville's canal and the Lechaeum water once their replays are regenerated). In the
+scenario (tools/gen/1973-el-firdan) the canal's surface lies 2.2 m below its banks (D), and one
+of the two Egyptian bridges by Hizayon ([HIZ] p. 14, [RAB]) crosses it at the objective, 6.5 m
+wide (site within the 1.5 km of 65.3; type and width D: no source reached gives them). The
+second bridge is not drawn: its site is no better known. Four seeds after these changes read
+exactly as 65.18.5 (no man or vehicle comes within 1.9 km of the canal).
+
