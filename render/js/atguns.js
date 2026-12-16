@@ -26,12 +26,15 @@ const isGun = v => v && (v.class === 'gun' || !!v.gun);
 // back (rad), style; trail: leg length, spread (rad, each leg off the line in action); barrel:
 // trunnion x, z, length from the trunnion, radius, brake.
 const TYPES = {
+  // a man-pack missile launcher: the open case as its base, the missile on a short rail (no wheels, trail or shield)
+  rail: { rail: true, wheelR: 0.12, axleY: 0.2, axleX: 0, shield: { hw: 0.25, z0: 0.02, z1: 0.42, x: -0.45, lay: 0, style: 'flat' }, trail: { len: 0.01, spread: 0 }, barrel: { x: -0.3, z: 0.36, len: 0.86, r: 0.06, brake: '' } },
   pak40: { wheelR: 0.37, axleY: 0.8, axleX: -0.15, shield: { hw: 0.98, z0: 0.3, z1: 1.2, x: 0.3, lay: 0.35, style: 'pak' }, trail: { len: 3.1, spread: 0.5 }, barrel: { x: -0.55, z: 0.86, len: 3.65, r: 0.052, brake: 'double' } },
   m1_57: { wheelR: 0.4, axleY: 0.78, axleX: -0.1, shield: { hw: 0.9, z0: 0.35, z1: 1.25, x: 0.35, lay: 0.18, style: 'flat' }, trail: { len: 2.9, spread: 0.45 }, barrel: { x: -0.5, z: 0.9, len: 3.0, r: 0.045, brake: '' } },
   m5_3in: { wheelR: 0.48, axleY: 0.86, axleX: -0.2, shield: { hw: 1.05, z0: 0.4, z1: 1.35, x: 0.25, lay: 0.25, style: 'wings' }, trail: { len: 3.6, spread: 0.42 }, barrel: { x: -0.7, z: 1.0, len: 4.2, r: 0.055, brake: 'thread' } },
 };
 function gunType(v) {
   const t = `${v.type} ${v.name}`.toLowerCase();
+  if (/malyutka|sagger|9k11|man-pack/.test(t)) return 'rail'; // a guided missile on its launch rail (docs/66)
   if (/pak ?40|7[.,]5 ?cm/.test(t)) return 'pak40';
   if (/57|6[ -]?(pdr|pounder)/.test(t)) return 'm1_57';
   if (/3[ -]?(in|inch)|m5\b|\bm5/.test(t)) return 'm5_3in';
@@ -48,6 +51,11 @@ function dims(v) {
 // Upper carriage into the hull MeshBuilder H (painted, mat 0). Returns models.js's info record.
 function buildGunModel(H, v) {
   const D = dims(v), S = D.shield, B = D.barrel;
+  if (D.rail) { // the case laid open, its lid standing behind, the rail on a post; the gun tube is the missile
+    H.mat(0); H.box(-0.45, 0.15, -0.25, 0.25, 0, 0.1, P8, 0.01); H.box(-0.48, -0.44, -0.25, 0.25, 0.1, 0.42, P9, 0.01);
+    H.mat(1); H.tube([-0.1, 0, 0.1], [-0.1, 0, 0.3], 0.02, 0.02, 6, STEEL); H.tube([B.x - 0.05, 0, B.z - 0.08], [B.x + B.len, 0, B.z - 0.08], 0.018, 0.018, 6, STEEL);
+    return { gunAt: [B.x, 0, B.z], gun: { len: B.len, r: B.r, brake: B.brake }, hz: {}, hullZ: S.z1, casemate: true, atgun: D };
+  }
   H.mat(0);
   // top carriage: a saddle on the pivot, the cradle on its trunnions
   H.box(-0.55, 0.25, -0.32, 0.32, D.wheelR - 0.05, D.wheelR + 0.12, P8, 0.03);
@@ -123,7 +131,8 @@ function openAt(k, D, r, t) {
 // Lower carriage into mb (world frame: H the gun's hull matrix, 3x4 row-major), per frame.
 // pose: [x, y, heading, ...]; col: paint colour (0-1); returns the depth it sits in its pit.
 function drawCarriage(mb, H, k, v, D, pose, t, col) {
-  const r = gunAt(k, t), open = openAt(k, D, r, t), hd = pose[2];
+  const r = gunAt(k, t); if (D.rail) return r ? r.sink : 0; // a launch rail has no lower carriage
+  const open = openAt(k, D, r, t), hd = pose[2];
   const trail = r && Number.isFinite(r.trail) ? r.trail : hd + Math.PI;
   let rel = trail + Math.PI - hd; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
   mb.set(mul34(H, Rz(rel)));

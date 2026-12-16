@@ -39,6 +39,8 @@ function prep() {
   for (const s of M.pshotsRaw || []) { const [t, k, mount, by, round, fx, fy, ax, ay, tk, tid] = s; if (k < n) X.shots[k].push({ t, mount, by, round, fx, fy, ax, ay, tk: tk || '', tid: tid ?? -1 }); }
   // the commander's task and target (docs/15; absent in older files)
   for (const r of M.ptaskRaw || []) { const [t, k, why, tk, tid, tx, ty] = r; if (k < n) X.task[k].push({ t, why, tk, tid, tx, ty }); }
+  // launches of guided missiles by launcher (replay `missiles`, docs/66): their flight is drawn from its track, not as a shell's tracer
+  X.msl = P.map(() => []); for (const m of M.missiles || []) if (m.platform < n) X.msl[m.platform].push(m.launched);
   P.forEach((v, k) => {
     // records missing (a replay written before pstat): crew from the static list, hatches shut
     if (!X.pst[k].length) X.pst[k].push({ t: 0, speed: 0, crew: v.crew.map(c => c[1]), hatch: v.crew.map(() => 0), comps: v.components.map(() => 'O').join(''), ammo: [] });
@@ -527,8 +529,8 @@ export function buildVehicles(C) {
           const gz = groundZ(px, py), low = j < 3;
           fx.push([px, py, (low ? gz + 0.4 : mz[2]) + u * 1.5, (1.4 + 3.2 * Math.sqrt(u)) * Math.max(1, sc * 0.5), 'puff' + (j % 3), low ? dust : [200, 198, 192], (low ? 0.5 : 0.4) * (1 - u) * Math.min(1, age * 12)]);
         }
-        const flight = range / 800;
-        if (age < flight) { // tracer of the shot (AP tracer burns red)
+        const flight = range / 800, guided = prep().msl[k].some(tm => Math.abs(tm - sh.t) < 0.3);
+        if (age < flight && !guided) { // tracer of the shot (AP tracer burns red)
           const d = age * 800, len = Math.min(d, 22), hx = mz[0] + ux * d, hy = mz[1] + uy * d, tz = lerp(mz[2], groundZ(sh.ax, sh.ay) + 1, d / range);
           lines.push(hx - ux * len, hy - uy * len, tz, 2.6, hx, hy, tz, 0, 1, 0.5, 0.25, 0.95, 0, 0, 0, 0);
         }
@@ -592,6 +594,54 @@ export function buildVehicles(C) {
       if (res === 'perforated') dot(r * 0.4, w * 0.4, [0.05, 0.03, 0.02], 1);
     }
   });
+  buildMissiles(C);
+}
+// Guided missiles (replay `missiles`, render/SCHEMA.md, docs/66): the missile along its recorded
+// track with the flare at its tail and the motor's smoke behind it, the wire it pays out lying
+// on the ground from the launcher, and the burst where it ends. The wire stays for 20 s.
+function missileAt(m, t) {
+  const T = m.track || []; if (!T.length) return m.from;
+  if (t <= T[0][0]) return [T[0][1], T[0][2], T[0][3]];
+  let lo = 1, hi = T.length - 1; while (lo < hi) { const q = (lo + hi) >> 1; if (T[q][0] < t) lo = q + 1; else hi = q; }
+  const a = T[lo - 1], b = T[lo]; if (t >= b[0]) return [b[1], b[2], b[3]];
+  const u = (t - a[0]) / ((b[0] - a[0]) || 1);
+  return [lerp(a[1], b[1], u), lerp(a[2], b[2], u), lerp(a[3], b[3], u)];
+}
+function buildMissiles(C) {
+  const all = M.missiles || []; if (!all.length) return;
+  const { lines, add, fx, A, effS, t, wind } = C, WIRE = [0.78, 0.76, 0.7], up = (x, y, z) => Math.max(z, groundZ(x, y) + 0.3);
+  for (const m of all) {
+    if (t < m.launched) continue;
+    const end = m.ended ?? Infinity, flying = t <= end, after = t - end;
+    if (!flying && after > 20) continue;
+    const p = missileAt(m, Math.min(t, end)), z = up(p[0], p[1], p[2]);
+    const wa = flying ? 0.55 : 0.55 * (1 - after / 20);
+    let px = m.from[0], py = m.from[1], pz = groundZ(px, py) + 0.15;
+    for (const s of m.track || []) {
+      if (s[0] > t) break;
+      const qz = groundZ(s[1], s[2]) + 0.15;
+      lines.push(px, py, pz, 1, s[1], s[2], qz, 0, WIRE[0], WIRE[1], WIRE[2], wa, 0, 0, 0, 0);
+      px = s[1]; py = s[2]; pz = qz;
+    }
+    if (flying) {
+      lines.push(px, py, pz, 1, p[0], p[1], z, 0, WIRE[0], WIRE[1], WIRE[2], wa, 0, 0, 0, 0);
+      const q = missileAt(m, Math.max(m.launched, t - 0.12)), fs = Math.max(1.4, 7 / cam.zoom);
+      lines.push(q[0], q[1], up(q[0], q[1], q[2]), 3, p[0], p[1], z, 0, 1, 0.62, 0.3, 0.95, 0, 0, 0, 0);
+      add.push(p[0], p[1], z, 1, fs, fs, 0.5, 0, A.flash.u0, A.flash.v0, A.flash.u1, A.flash.v1, 1, 0.72, 0.4, 0.95);
+      for (let j = 0; j < 9; j++) {
+        const age = j * 0.3 + ((t * 3.3) % 0.3), tt = t - age; if (tt < m.launched) break;
+        const s = missileAt(m, tt);
+        fx.push([s[0] + wind[0] * age * 0.5, s[1] + wind[1] * age * 0.5, up(s[0], s[1], s[2]) + age * 0.25, 0.6 + age * 1.0, 'puff' + (j % 3), [218, 214, 206], 0.32 * (1 - age / 3)]);
+      }
+    } else if (m.how !== 'in flight' && m.end) {
+      const ez = up(m.end[0], m.end[1], m.end[2]);
+      if (after < 0.2 * effS) { const u = 1 - after / (0.2 * effS), fs = (m.how === 'hit' ? 7 : 4.5) * Math.max(1, 3 / cam.zoom); add.push(m.end[0], m.end[1], ez, 1, fs, fs, 0.5, 0, A.flash.u0, A.flash.v0, A.flash.u1, A.flash.v1, 1, 0.85, 0.6, u); }
+      if (after < 4 * effS) for (let j = 0; j < 5; j++) {
+        const u = after / (4 * effS), r1 = h2(m.serial * 17 + j, 3);
+        fx.push([m.end[0] + (r1 - 0.5) * 4 * u + wind[0] * after * 0.5, m.end[1] + (h2(j, m.serial) - 0.5) * 4 * u + wind[1] * after * 0.5, ez + u * 3, 1.5 + 4 * Math.sqrt(u), 'puff' + (j % 3), m.how === 'hit' ? [70, 66, 60] : BIO.dust, 0.55 * (1 - u)]);
+      }
+    }
+  }
 }
 // An oriented decal: centre, hull axis (c, s), half length a, half width b.
 function decRect(dec, uv, x, y, z, c, s, a, b, alpha, col = [1, 1, 1]) {
