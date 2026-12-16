@@ -983,7 +983,7 @@ fn tracer_seen_far_and_tells_where_fire_goes() {
             assert!(from.dist(w.persons[1].pos) < 100.0 && toward.dist(V2::new(900.0, 600.0)) < 1.0);
             // ... and it moves his threat picture toward where it goes (a friendly line).
             let gun = w.persons[1].pos;
-            w.persons[0].belief.friends.push(rb_core::belief::FriendMark { who: PersonId(1), pos: gun, at: w.t, status: rb_core::belief::FriendStatus::Ok });
+            w.persons[0].belief.friends.push(rb_core::belief::FriendMark { who: PersonId(1), pos: gun, at: w.t, status: rb_core::belief::FriendStatus::Ok, aboard: false });
             s.integrate(&mut w, &out, &[], STEP);
             let st = &w.persons[0].belief.situation;
             assert!(st.threat_at((V2::new(900.0, 600.0) - w.persons[0].pos).angle()) > 0.2);

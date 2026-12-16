@@ -329,11 +329,14 @@ pub(crate) fn in_defile(map: &rb_core::terrain::Terrain, p: V2, dir: V2) -> bool
 
 /// Friendly infantry a vehicle's crew believe in: comrades on foot seen in the last minute
 /// (not men close by a friendly vehicle, its crew), within `range_m` (`coop_range_m`).
+/// A comrade last perceived in or on a vehicle is its crew, never infantry, wherever the
+/// belief puts his vehicle (Montcornet 1940, docs/67 §67.14: an all-tank force waited for "the
+/// infantry", its own crews, whenever the belief of a tank's place lagged its motion).
 pub(crate) fn our_infantry(obs: &Observation, at: V2, range_m: f64) -> Vec<V2> {
     let t = obs.t;
     let friendly_v: Vec<V2> = obs.belief.vehicles.iter().filter(|c| c.side == Some(obs.me.side)).map(|c| c.pos).collect();
     obs.belief.friends.iter()
-        .filter(|f| t - f.at < 60.0 && f.status != rb_core::belief::FriendStatus::Down && f.pos.dist(at) < range_m)
+        .filter(|f| !f.aboard && t - f.at < 60.0 && f.status != rb_core::belief::FriendStatus::Down && f.pos.dist(at) < range_m)
         .filter(|f| !friendly_v.iter().any(|v| v.dist(f.pos) < 4.0) && f.pos.dist(at) > 4.0)
         .map(|f| f.pos).collect()
 }

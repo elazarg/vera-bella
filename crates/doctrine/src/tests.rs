@@ -146,7 +146,7 @@ fn enemy(key: u32, pos: V2, t: f64, visible: bool, firing: bool) -> Contact {
     }
 }
 
-fn friend(who: u32, pos: V2, t: f64, status: FriendStatus) -> FriendMark { FriendMark { who: PersonId(who), pos, at: t, status } }
+fn friend(who: u32, pos: V2, t: f64, status: FriendStatus) -> FriendMark { FriendMark { who: PersonId(who), pos, at: t, status, aboard: false } }
 
 fn order(id: u64, to: u32, task: Task, trigger: Trigger) -> Order {
     Order { id, issuer: PersonId(1), to: UnitId(to), task, trigger, fire_at_will: true, issued_at: 0.0 }

@@ -44,6 +44,8 @@ pub struct FriendMark {
     pub pos: V2,
     pub at: Time,
     pub status: FriendStatus,
+    /// In or on a vehicle when last perceived (its crew): not a man on foot.
+    pub aboard: bool,
 }
 
 /// Where a friendly unit seen as a group (`Percept::SawElement`) was: centre, radius about it,

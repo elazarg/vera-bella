@@ -1877,7 +1877,7 @@ fn seed_friend_marks(w: &mut World) {
         if w.initial_positions == InitialPositions::Organization {
             while let Some(parent) = w.unit(u).parent { u = parent; }
         }
-        groups[u.0 as usize].push(FriendMark { who: p.id, pos: p.pos, at: w.t, status: FriendStatus::Ok });
+        groups[u.0 as usize].push(FriendMark { who: p.id, pos: p.pos, at: w.t, status: FriendStatus::Ok, aboard: w.aboard_of(p.id).is_some() });
     }
     for group in groups {
         for (i, me) in group.iter().enumerate() {

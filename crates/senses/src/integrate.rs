@@ -415,18 +415,19 @@ fn remember_formation(b: &mut Belief, mark: rb_core::belief::FormationMark) {
     }
 }
 
-fn upsert_friend(b: &mut Belief, fidx: &mut [u32], who: PersonId, pos: V2, at: Time, status: Option<FriendStatus>) -> Option<FriendStatus> {
+fn upsert_friend(b: &mut Belief, fidx: &mut [u32], who: PersonId, pos: V2, at: Time, status: Option<FriendStatus>, aboard: Option<bool>) -> Option<FriendStatus> {
     match crate::situation::friend_ix(fidx, &b.friends, who).map(|i| &mut b.friends[i]) {
         Some(f) => {
             let prev = f.status;
             f.pos = pos;
             f.at = at;
             if let Some(s) = status { f.status = s; }
+            if let Some(a) = aboard { f.aboard = a; }
             Some(prev)
         }
         None => {
             if let Some(x) = fidx.get_mut(who.0 as usize) { *x = b.friends.len() as u32; }
-            b.friends.push(FriendMark { who, pos, at, status: status.unwrap_or(FriendStatus::Ok) });
+            b.friends.push(FriendMark { who, pos, at, status: status.unwrap_or(FriendStatus::Ok), aboard: aboard.unwrap_or(false) });
             None
         }
     }
@@ -501,7 +502,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 }
                 let prevs = crate::situation::friend_ix(&nt.fidx, &b.friends, who).map(|i| b.friends[i].status);
                 let status = if down { Some(FriendStatus::Down) } else if prevs == Some(FriendStatus::Down) { Some(FriendStatus::Ok) } else { None };
-                upsert_friend(b, &mut nt.fidx, who, pos, t, status);
+                upsert_friend(b, &mut nt.fidx, who, pos, t, status, Some(friend.aboard));
                 if down && prevs != Some(FriendStatus::Down) && who != my_id { nt.friends_newly_down.push((who, pos)); }
             }
             Percept::HeardShot { bearing, bearing_err, range_est_m, class, key, foe } => {
@@ -634,7 +635,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
         // he was seen or heard since.
         if matches!(r.msg.channel, rb_core::c2::Channel::Voice { .. }) && sender != my_id && r.quality != rb_core::c2::Reception::Garbled {
             let newer = crate::situation::friend_ix(&nt.fidx, &b.friends, sender).is_some_and(|i| b.friends[i].at >= r.msg.emitted_at);
-            if !newer { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.msg.emitted_at, None); }
+            if !newer { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.msg.emitted_at, None, None); }
         }
         match &r.understood {
             Content::Report(rep) => match *rep {
@@ -654,9 +655,9 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                     s.received_at = r.at;
                     b.note_sighting(s);
                 }
-                Report::Position { at } => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, at, r.at, None); } }
-                Report::InPosition => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Ok)); } }
-                Report::Pinned => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned)); } }
+                Report::Position { at } => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, at, r.at, None, None); } }
+                Report::InPosition => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Ok), None); } }
+                Report::Pinned => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned), None); } }
                 // Compare when the two reports were made. Either one can arrive late.
                 Report::Wounded if sender != my_id => {
                     let sent = r.msg.emitted_at;
@@ -667,7 +668,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                     }
                     // A late report must not undo seeing the speaker down.
                     if !b.friend(sender).is_some_and(|f| f.status == FriendStatus::Down) {
-                        upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded));
+                        upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded), None);
                     }
                 }
                 Report::Command { unit } if r.quality != rb_core::c2::Reception::Garbled && sender != my_id => {

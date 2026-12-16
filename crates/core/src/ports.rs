@@ -115,6 +115,9 @@ pub struct PersonCues {
     pub unarmed: bool,
     /// L1: on a horse (docs/22).
     pub mounted: bool,
+    /// In or on a vehicle (its crew or men riding it): a friend's, set whenever he is perceived
+    /// at all (he is where his vehicle is; a comrade knows his tank's crew are in it).
+    pub aboard: bool,
 }
 
 /// Who was seen doing something: a friend by identity, anyone else by contact key.
@@ -243,6 +246,9 @@ pub struct PlatformStrike {
     /// penetration table), or None: a bullet with none (ball: stopped by any armour).
     pub round: Option<crate::platform::RoundTypeId>,
     pub mass_kg: f64,
+    /// The weapon that fired it (a mount's gun or MG, or a man's own weapon): the bullet's name
+    /// in the record when it has no round with terminal data.
+    pub weapon: &'static str,
 }
 
 /// Rounds fired from a vehicle's mount (docs/14): the weapon (a gun's round as a weapon type,

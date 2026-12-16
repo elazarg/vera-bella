@@ -673,7 +673,8 @@ impl Sim {
         let pid = s.platform;
         let d = rb_effects::armour::defeat(&self.w, &s);
         let aft = rb_effects::armour::aftermath(&self.w, &s, &d, rng);
-        let rname = s.round.map_or_else(|| self.w.person(s.shooter).kit.weapon.as_ref().map_or("bullet", |ws| self.w.catalogue.weapon(ws.ty).name), |r| self.w.catalogue.round(r).name);
+        // (the weapon that fired the bullet: a mount's MG, not the layer's own pistol)
+        let rname = s.round.map_or(s.weapon, |r| self.w.catalogue.round(r).name);
         self.w.log.push(Event::PlatformHit { t, platform: pid, by: s.shooter, round: rname, part: s.part, face: s.face, los_mm: d.los_mm, pen_mm: d.pen_mm, perforated: d.perforated, range_m: s.range_m });
         let big = s.round.is_some_and(|r| self.w.catalogue.round(r).calibre_mm >= 20.0);
         if big || d.perforated { self.refine_platform(pid, "hit"); }
@@ -882,6 +883,16 @@ impl Sim {
             self.w.terrain.for_walls_crossing(a, b, |wi, w| {
                 if rb_core::geom::seg_intersect(a, b, w.a, w.b).is_some() && hit.is_none_or(|h| w.height_m > h.1) { hit = Some((wi, w.height_m, w.material)); }
             });
+            // A wall it cannot cross between its centre and its front: the hull would be through
+            // it. The front alone is tested above, and a hull pivoting at a corner swung its
+            // front past a house wall, then drove its centre in after it (Montcornet 1940: five
+            // R35s shut inside OSM building outlines for good, docs/67 §67.14).
+            if hit.is_none_or(|h| super::platform_route::wall_pass(&ty, &self.w.terrain.walls[h.0]) != super::platform_route::WallPass::Block) {
+                let c = pl.pos;
+                self.w.terrain.for_walls_crossing(c, b, |wi, w| {
+                    if super::platform_route::wall_pass(&ty, w) == super::platform_route::WallPass::Block && rb_core::geom::seg_intersect(c, b, w.a, w.b).is_some() { hit = Some((wi, w.height_m, w.material)); }
+                });
+            }
             if let Some((wi, _, mat)) = hit {
                 let pass = super::platform_route::wall_pass(&ty, &self.w.terrain.walls[wi]);
                 if pass == super::platform_route::WallPass::Climb { speed = speed.clamp(-CLIMB_MPS, CLIMB_MPS); next = pl.pos + dir * (speed * dt); }
@@ -915,10 +926,17 @@ impl Sim {
         }
         // A wall it can neither climb nor push through: a way round it, by the nearest passage
         // wide enough (an end of the wall or a gap in its line), to the side of the destination.
+        // Its place lies just beyond the wall in front of it (within the hull's half length and
+        // the arrival distance), with no more waypoints: it is there, against the wall.
         if let (Some(wi), Some(dest)) = (blocked, self.w.platforms[i].move_to) {
             let pos = self.w.platforms[i].pos;
-            let route = self.detour_round(&ty, wi, pos, dest);
-            if !route.is_empty() { self.w.platforms[i].detour = route; }
+            let pm = &self.w.platforms[i];
+            if pm.detour.is_empty() && pm.route.len() <= 1 && pos.dist(dest) < half + 1.5 {
+                let pm = &mut self.w.platforms[i]; pm.move_to = None; pm.reversing = false; pm.route.clear();
+            } else {
+                let route = self.detour_round(&ty, wi, pos, dest);
+                if !route.is_empty() { self.w.platforms[i].detour = route; }
+            }
         }
         // Other vehicles: no two hulls overlap (footprints as discs of half their width along
         // the hull's axis, i.e. capsules).
@@ -1048,13 +1066,14 @@ impl Sim {
         for (end, out) in [(w.a, V2::ZERO - u), (w.b, u)] {
             // The gap beyond this end: to the nearest end of another blocking wall near the line.
             let mut gap = f64::INFINITY;
-            for (j, o) in walls.iter().enumerate() {
-                if j == wi || !blocks(o) { continue }
+            // (an end that counts lies within 60.5 m of this one: the walls near it, by the index)
+            self.w.terrain.for_walls_near(end, 61.0, |j, o| {
+                if j == wi || !blocks(o) { return }
                 for q in [o.a, o.b] {
                     let (along, off) = ((q - end).dot(out), (q - end).dot(u.perp()).abs());
                     if along > -0.5 && along < 60.0 && off < 4.0 { gap = gap.min(along.max(0.0)); }
                 }
-            }
+            });
             if gap < need { continue }
             let c = if gap.is_finite() { end + out * (0.5 * gap) } else { end + out * (0.5 * need + 1.5) };
             let cost = pos.dist(c) + c.dist(dest);

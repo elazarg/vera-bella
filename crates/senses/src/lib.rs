@@ -111,6 +111,8 @@ struct Tgt {
     idle: bool,
     /// On a horse (docs/22).
     mounted: bool,
+    /// In or on a vehicle (docs/14).
+    aboard: bool,
 }
 
 /// One distinct shooter heard this step.
@@ -822,6 +824,7 @@ impl HumanSenses {
                 tracer: firing && self.tracers.contains(&p.id),
                 idle: false,
                 mounted: false,
+                aboard: !w.aboard.is_empty() && w.aboard_of(p.id).is_some(),
             };
             if full { tg.push(x) } else { tg[i] = x }
             let x = &mut tg[i];
@@ -1242,6 +1245,7 @@ impl Look<'_> {
             if pres == 0 { continue }
             // Heard, not seen (docs/37 §1): placed where the ear puts him.
             let pos = if pres == 1 && self.snd.is_some() { heard_place(w, obs, d, r, key_f, t) } else { tgt.pos };
+            let cues = PersonCues { aboard: tgt.aboard, ..cues };
             out.push(Percept::SawFriend { who: PersonId(t as u32), pos, down: tgt.down, cues });
             if refresh && cues.activity == Activity::Throwing {
                 out.push(Percept::SawThrow { by: Sighted::Friend(PersonId(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });

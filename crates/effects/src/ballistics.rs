@@ -659,7 +659,7 @@ impl PointMassBallistics {
                     let sh = s0 + f * ds;
                     if plat.as_ref().is_none_or(|x| sh < x.0) {
                         let v_here = (vel + (v1 - vel) * f).len();
-                        plat = Some((sh, rb_core::ports::PlatformStrike { platform: pl.id, shooter: PersonId(shooter as u32), part, face, local, dir_local: dir, velocity: v_here, range_m: s_done + sh, round: sc_round(w, wt), mass_kg: pr.mass }));
+                        plat = Some((sh, rb_core::ports::PlatformStrike { platform: pl.id, shooter: PersonId(shooter as u32), part, face, local, dir_local: dir, velocity: v_here, range_m: s_done + sh, round: sc_round(w, wt), mass_kg: pr.mass, weapon: wt.name }));
                     }
                 }
             }

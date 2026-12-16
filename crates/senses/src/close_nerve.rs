@@ -88,7 +88,7 @@ mod tests {
     fn enemy(key: u32, pos: V2, t: Time) -> Contact {
         Contact { key: ContactKey(key), pos, err_m: 0.5, last_seen: t, visible: true, side: Some(Side(1)), class: None, last_fired: -1e9, down: false, heard_only: false, source: ContactSource::Seen, mounted: false }
     }
-    fn friend(id: u32, pos: V2, t: Time, status: FriendStatus) -> FriendMark { FriendMark { who: PersonId(id), pos, at: t, status } }
+    fn friend(id: u32, pos: V2, t: Time, status: FriendStatus) -> FriendMark { FriendMark { who: PersonId(id), pos, at: t, status, aboard: false } }
 
     #[test]
     fn front_rank_with_a_rank_behind_is_held() {
