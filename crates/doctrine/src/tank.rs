@@ -670,7 +670,8 @@ impl Crew {
         // every enemy tank it knows of the same chance: it engages one only while the rounds it
         // judges an even chance of a hit to take (`FoeAssessment::rounds_even`, the bracket
         // closing on each round seen) are within its armour-piercing rounds left over the enemy
-        // armour it faces; under fire, at a tank whose gun is on it, within all it has left
+        // armour it faces; at a tank firing on it (its gun on us, seen or heard firing within
+        // `hatch_shut_s`), within all it has left
         // (grade C for the practice, D for the form: no figure is set).
         let ap_left: f64 = v.mounts.iter().filter(|m| m.gun).map(|m| {
             let ap = |k: RoundKind| matches!(k, RoundKind::Ap | RoundKind::Apcr | RoundKind::Heat);
@@ -693,7 +694,8 @@ impl Crew {
                 let threat = on_us && front && fa.is_some_and(|f| f.it_beats_our_front && !f.we_beat_front);
                 let ph = fa.map_or(1.0, |f| f.p_hit);
                 let even = fa.map_or(1.0, |f| f.rounds_even);
-                let budget = if under_fire && on_us { ap_left } else { ap_left / faced };
+                let firing_on_us = on_us && t - c.last_fired < td.hatch_shut_s;
+                let budget = if firing_on_us { ap_left } else { ap_left / faced };
                 (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible, we_beat, front, c.heading, ph, even <= budget.max(1.0))
             })
             .filter(|x| x.1 < td.ap_range_m && x.8 >= td.ap_min_p && !hold_fire)
