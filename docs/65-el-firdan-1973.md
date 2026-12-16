@@ -675,14 +675,15 @@ tanks knocked out, all by RPG-7 under 150 m).
    the sack: crossing shots at 0.6-1.0 km with flights of 5-9 s.
 2. **Beyond 1.2 km the missiles hit almost nothing: 1 of 19.** For 8 of the barrier's 12 the
    missile ended where its operator had last seen the tank, 50-270 m from where the tank then
-   was: he lost sight of it during a flight of 17-24 s. The ground does not hide these tanks
-   from the top of the barrier (checked on the recording's height grid), so what hid them is
-   the dust the tanks raise themselves (`ground = "dusty"`): 21 tanks turning away drag it
-   between themselves and the canal. The dust's density per metre driven is a D-graded
-   constant of the kernel (`weather.rs` `DUST_PER_M`) that no sourced observation at 2 km has
-   tested. The record has missile fire from the barrier taking part in the kill ([RAB], 65.7);
-   this is where the model falls short of it, and that constant is the first thing to check
-   against a source. Not changed.
+   was: he lost sight of it during a flight of 17-24 s. *Corrected 2026-12-16:* this note first
+   said that the ground does not hide these tanks from the top of the barrier and blamed the
+   tanks' dust alone. That check had misread the recording's height grid (it is delta-coded).
+   Read correctly, the plain rises from 11 m at the canal to swells of 20-24 m at 1.4-2.9 km,
+   against a barrier top of 29 m, so the sight lines graze: over each flight the tank's
+   turret top is in view from the launcher for a quarter to all of the time (median about
+   60 %) and its hull middle for 0-65 %. The tanks drive in and out of sight behind the
+   swells, and their own dust (`ground = "dusty"`) lies on the same lines. Both are in play;
+   their shares are examined in 65.17. The swells are SRTM's at 30 m posting, error included.
 3. **The count still misses its band (6 against 12-18) and the fight still ends early.** The
    order to pull back comes 25 s after the fire opens and the battalion is out of the flank
    teams' reach within a minute. Of what the record has, this run lacks three things: tank
