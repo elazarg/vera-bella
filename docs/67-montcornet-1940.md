@@ -1,0 +1,290 @@
+# 67. Montcornet, 17 May 1940
+
+Source dossier for a new encounter: the counter-attack of Colonel Charles de Gaulle's 4e Division
+cuirassée de réserve (4e DCR) from the Laon area north-east toward Montcornet (Aisne), on the
+flank of the German panzer corridor, 17 May 1940. Written 2026-12-16 under the Method of docs/43
+(grades A-D; quotation rules; **written blind to the model**: no simulation of it was run, no
+panel file or validation result was read). Built as El Firdan was (docs/65): a small pack on a
+base, a generated scenario on real ground, bands frozen from the sources before the first run.
+
+**The weak point first.** The French side is good: transcriptions of the war diaries (JMO) of
+the 4e DCR, of the 46e and 2e BCC, the 24e BCC's record as quoted by its historian, and the
+345e CACC company commander's summary, all of the time or close to it (A, through a web
+transcription). The German side was reached only through a French ministry page without notes
+(C) and Guderian's memoir (D): **no German document**, no German gun count except the 88s of
+secondary sources, no German loss return. Positions are known to the village, not to the metre.
+
+## 67.1 Why this encounter, and the slice
+
+A held-out test of **light tanks without infantry against anti-tank guns in villages**, and of
+the armour rules on armour the opposing guns can barely pierce. It is the first 1940 armour
+battle in the project, the first French tanks fighting as French tanks (the 1944 pack holds the
+captured R35 and H39 as German stand-ins) and the first one-man-turret tank fighting as such.
+
+**The day, in brief** (§67.5): 85 tanks left the eastern edge of the Samoussy woods at 04:00-04:30
+on a "reconnaissance offensive" of 25 km to Montcornet, without the 4e BCP (delayed in transit),
+almost without artillery and without radio links to division. The heavy half-brigade (22 B1 bis
+of the 46e BCC, 14 D2 of the 345e CACC) went along the Laon-Montcornet road; six B1 bis bogged in
+the marsh of the Souche, some were dive-bombed past Clermont-les-Fermes, fuel ran low by 11:00,
+and ten B1 bis attacked again at 16:00 toward La Ville-aux-Bois. The light half-brigade went by
+Sissonne: the 24e BCC's R35 companies reached **Lislet and Montcornet "as far as the bridges"
+about noon**, under "heavy and accurate anti-tank fire"; 7 R35 were lost. The division fell back
+after a heavy air attack (about 18:30) and nightfall, with no infantry to hold what it had
+reached.
+
+**Slice: the 24e BCC's R35s at Lislet and Montcornet, about 12:00-12:40 (UTC+1).** The best
+attested part of the day: the battalion's own record (A, quoted), the division's diary (A) and a
+ministry narrative (C) agree on time and place; it has a count of tanks lost (7, A), named dead,
+a statement about the German fire (armour held "except against shots at very short range"), and
+an end point on the ground (the bridges). It is company-to-battalion scale, as El Firdan (30 R35
+and 60 crewmen against about 100 Germans with 8 guns). It needs no air attack (the big Stuka
+attack came at 18:30, against the B1 bis) and no fuel model beyond the engine's. Why not the B1
+bis: their two attacks are A-grade for times and counts, but the German weapon that killed them
+is undetermined (88, 105 or hidden tanks, §67.8), the morning was spent in marsh and air attack
+(not modelled) and the afternoon ended under the Stukas; the slice would be mostly what the
+engine cannot represent. The B1 bis is still built in the pack (§67.6) for a later slice.
+
+In space, a window of **3.6 km (E-W) x 3.0 km (N-S)** with its south-west corner at 49.67505 N,
+3.99129 E: the open plateau south of Lislet and Montcornet, the two villages, the Hurtaut through
+both and the Serre north of Montcornet with its bridge. In time, from the companies' entry at the
+south edge to 40 minutes later (the record does not say when the R35s turned back: about 15:00,
+by fuel and for want of infantry, [FRWP] C; the slice ends before).
+
+## 67.2 Sources and grades
+
+| Key | Source | Reached? | Grade |
+|---|---|---|---|
+| [JMO-DCR] | 4e DCR, Journal des marches et opérations, 16-17 May 1940, transcription on chars-francais.net ("Journaux de marche", id=206) | text | A (war diary, through a transcription) |
+| [HIST-DCR] | "Historique des combats de la 4e Division cuirassée 16 mai-25 juin 1940", same site (id=205) | text | A/B (unit history written soon after) |
+| [JMO-46] | 46e BCC, JMO (id=263) | text | A |
+| [24BCC] | "Le 24e BCC à Montcornet" (id=236): the site's narrative, with passages of the battalion's record in « » | text | A for the quoted record, C for the narrative |
+| [JMO-2] | 2e BCC, JMO (id=197) | text | A |
+| [345] | "Historique sommaire de la 345e compagnie autonome de chars D2 bis", by its commander (id=273) | text | A/D (first person, soon after, undated) |
+| [BRESSON], [KRESS] | Lt Bresson's "journal de route" and Lt Kressmann's recollections, 46e BCC (id=364, 365) | text | D |
+| [CF-tank] | chars-francais.net, individual B1 bis pages (46e BCC order of battle; SAMPIERO CORSO, VAUBAN, BERRY AU BAC) | text | C |
+| [CdM] | Ministère des Armées (DPMA), "16-17 mai 1940. La bataille de Montcornet", Chemins de mémoire (web.archive.org copy of 2026-08-12) | text | C (official site, no notes, visible errors) |
+| [FRWP] | fr.wikipedia "Bataille de Montcornet" (after veterans.fr, Lormier, Tirone, Miquel) | text | C |
+| [ENWP] | en.wikipedia "Battle of Montcornet" (after Forczyk, Case Red, 2017, pp. 195-200) | text | C- |
+| [GUD] | H. Guderian, Erinnerungen eines Soldaten (1960 ed.), pp. 97-99, archive.org | text | D (memoir, 1951) |
+| [DG] | C. de Gaulle, Mémoires de guerre I, L'Appel (Plon 1954), pp. 31-32, archive.org OCR | text (damaged OCR) | D |
+| [AISNE] | Conseil départemental de l'Aisne, "La Bataille de France dans l'Aisne 1939-1940" (booklet, 2019) | text | C |
+| [DEMO], [DUPONT], [HERODOTE] | Le Démocrate special edition 17 May 2020; V. Dupont's speech, Histomag 39-45 no. 98 p. 70; A. Dignat, herodote.net | text | C, C, C/D |
+| [WPB1], [WPD2], [WPR35], [WPPAK], [WPFLAK] | en.wikipedia "Char B1", "Char D2", "Renault R35", "3.7 cm Pak 36", "2 cm Flak 30/38/Flakvierling", read 2026-12-16 | text | C (equipment figures) |
+| [LW] | littlewars.se "French 1940 gun data": penetration of French and German guns at 30 deg, mostly the German Wa Prüf tests of 1941 (reports not named) | text | D per row |
+| [OSM] | OpenStreetMap extract of the window, retrieved 2026-12-16 | data | B for present features, D for 1940 |
+| [SRTM] | SRTM 1" (2000) via the AWS terrain tiles, cut by tools/dem-crop | data | B (±5-10 m; surface heights) |
+| [AST] | sun computed here (low-precision solar series) | computed | B |
+| — | German war diaries of 1. and 10. Panzer-Division, Flak-Bataillon 59, XIX AK | **not reached** | |
+| — | Frieser, Blitzkrieg-Legende; Forczyk, Case Red; Huard, Le colonel de Gaulle et ses blindés (1980); Saint-Martin; Gunsburg; Doughty; de Wailly | **not reached** (no online text) | B |
+| — | veterans.fr "Mythe et réalité" (source of [FRWP]'s 23/14/9/6) | **not reached** (dead link) | C |
+| — | Service historique de la Défense, 34 N JMO images (Mémoire des hommes); Gallica | **not tried** (need a browser) | A |
+
+## 67.3 The ground
+
+**Clocks.** The French diaries' times are taken as **UTC+1** (French summer time, in force from
+February 1940: from memory, not verified, D). German clocks (summer time from 1 April 1940) were
+an hour ahead. All times below are as printed in the French diaries.
+
+**Light** [AST], 49.69 N, 4.02 E, 17 May 1940, UTC+1: sunrise about 05:00 (az 59°); 12:00 az
+162°, alt 59°; 13:00 az 189°, 59°; 15:00 az 235°, 49°; 18:30 az 281°, 16°; sunset about 20:30.
+The R35s attacked north with the sun high behind them. **Weather**: no source reached gives it;
+dive-bombing all day implies flying weather.
+
+**Points** (WGS84; map metres in the slice's frame, [0, 0] = 49.67505 N, 3.99129 E, x east).
+
+| Point | Lat, lon | Map x, y | How fixed | Likely error |
+|---|---|---|---|---|
+| Montcornet (commune) | 49.6964, 4.0181 | ~1,930, 2,380 | Nominatim r153431 | the town is 1 km across |
+| Lislet (commune) | 49.6855, 4.0223 | ~2,240, 1,170 | Nominatim r153120 | 500 m |
+| Serre bridge, Montcornet (the road north) | | 1,709, 2,591 | OSM way 405255005 (primary road bridge) | 20 m; that it is the 1940 bridge: D |
+| Hurtaut bridge, Montcornet (Rue Clemenceau) | | 1,589, 2,225 | OSM way 405255015 | 20 m; D for 1940 |
+| Hurtaut bridge, Lislet (Rue de Montcornet) | | 2,265, 1,352 | OSM way 36863999 | 20 m; D for 1940 |
+| Clermont-les-Fermes (B1 bis losses) | 49.6669, 3.9386 | outside, 4.7 km WSW | Nominatim | |
+| Chivres-en-Laonnois (start of the day's fighting) | 49.6334, 3.8418 | outside, 12 km SW | Nominatim | |
+| Soize (XIX AK HQ, night 16/17 May, [GUD]) | not located | outside, east of Montcornet | [GUD] "Soize ostwärts Montcornet" | |
+
+**The surface.**
+- **The plateau south of the villages**: open arable land, 40-60 m above the valley floor in the
+  window (SRTM: relative heights 0-60 m), falling gently north to the Hurtaut and the Serre. No
+  source describes the crops of 17 May (wheat or beet up to knee height in mid-May is likely,
+  not sourced: not drawn).
+- **The Hurtaut** runs from the south-east through Lislet (west-north-west there) and north-west
+  through Montcornet to the Serre; **the Serre** runs west along the north side of Montcornet.
+  Their widths and depths in 1940 are in no source reached: OSM has them untagged. Taken: the
+  Serre 10 m wide and 1.8 m deep (an obstacle to men and vehicles but at its bridges), the
+  Hurtaut and its mill branch in Montcornet 5 m and 4 m wide, 1.0 m deep, with 1.5 m banks (an
+  obstacle to the R35, whose trench figure is 1.6 m and which cannot climb a 1.5 m bank; men
+  wade): all D.
+- **Bridges**: [24BCC] (A): "Les villages de Lislet et Montcornet sont atteints par nos chars
+  qui y pénètrent jusqu'aux ponts sur la Serre" ("our tanks reach Lislet and Montcornet and push
+  in as far as the bridges on the Serre"). The river at Lislet is the Hurtaut, not the Serre: the
+  record names the larger river for both (the only reading that fits the map). Drawn: the Serre
+  road bridge north of Montcornet, the two Rue Clemenceau bridges over the Hurtaut and its
+  branch, and the Lislet bridge; all at today's sites (D).
+- **The villages**: OSM's buildings of today (some 1,500 in the window, walls of 6 m stone). The
+  housing estates south-east and east of Montcornet and the industrial buildings on its south
+  side are post-war in plan (curving closes), but without a period map they are not removed:
+  the town is drawn larger than in 1940 (D; a gap, §67.11).
+- **Not drawn**: the railway (Laon-Liart, embanked in places), hedges and orchards round the
+  villages (none in OSM), the "mines posées sur la chaussée" of [HIST-DCR] (no count or place).
+
+## 67.4 Forces by sub-unit
+
+**French: 4e DCR (Col. de Gaulle).** [HIST-DCR]: "la 6e demi-brigade de chars lourds (1
+Bataillon de B et 1 Compagnie autonome D 2) sous le commandement du Lieutenant Colonel SUDRES, la
+8e demi-brigade de chars légers (2e et 24e Bataillon de R 35) sous le commandement du
+Lieutenant-Colonel SIMONIN avec le soutien de l'infanterie du 4e B.C.P. (Commandant BERTRAND)".
+
+| Sub-unit | Tanks / men | Type | State | Source |
+|---|---|---|---|---|
+| 46e BCC (Cdt Bescond), 1re and 2e Cies | **22** ("A 4h30, les 22 chars du bataillon partent") of 34 on 10 May | Char B1 bis: 47 mm SA 35 in the one-man APX4 turret, 75 mm SA 35 in the hull laid by the driver | had "exécuté qu'un seul tir au 75" (fired the 75 once) and no company manoeuvres ([HIST-DCR]); 3e Cie (7) arrived at Bucy about 15:00 ([BRESSON]) | JMO-46, CF-tank, HIST-DCR |
+| 345e CACC (Capt. Idée) | **14** ("La compagnie partira avec 14 chars, le 15e n'étant pas prêt") | Char D2 (series not established) | | 345 |
+| **24e BCC** (Cdt Delatour, [CdM]) | **about 34** R35 ([FRWP] C; no primary count); all engaged but Sous-Lt Jeanney's section, holding the Chivres bridge | Renault R35, 37 mm SA 18 | "La 1ère compagnie est en premier échelon à gauche, la 2e en premier échelon à droite et enfin la 3e en réserve" ([24BCC], A); 1re Cie Capt. Penet | 24BCC, FRWP, CdM |
+| 2e BCC (Cdt François), 2e Cie only | **about 15** R35 ([FRWP] C) | R35 | "engagée à 4h15 sur l'axe Maison Bleue, Sissonne, Boncourt, La ville Aux Bois, Lislet"; 1re and 3e Cies still arriving ([JMO-2], A) | JMO-2 |
+| All tanks | **85** ("4h15, 85 chars progressent pour une reconnaissance offensive de 25 km", [AISNE] C; 22 + 14 + ~34 + ~15 = 85) | | | AISNE |
+| 4e BCP (Cdt Bertrand) | a battalion on buses | | "s'étant trouvé retardé dans son transport, ne peut intervenir à temps" ([JMO-DCR], A): **no infantry with the tanks** | JMO-DCR |
+| Artillery | 322e RA, two groups of 75 mm arriving on 17 May ([HIST-DCR]); the 4e Groupe autonome "combattant à pied" ([JMO-DCR]) | | no fire on Montcornet established | HIST-DCR, JMO-DCR |
+| Signals | radios in the tank half-brigades only: "à part les deux demi-brigades de chars, les Unités de la Division sont dépourvues de matériel de transmission" ([HIST-DCR]); B1 bis crews "correspondront en clair" ([JMO-46]); R35 radio not established ("The R35 at first had no radio", [WPR35], uncited; "des pièces manquent sur certains blindés (radio, lunettes de tir...)", [CdM]) | | | |
+| Air | none French reached | | German dive-bombers from the morning: "Dès la sortie de Clermont, des avions ennemis attaquent nos appareils en piqué" ([JMO-46]) | |
+
+Crew of the B1 bis ([KRESS], D): "nous étions 4 hommes par char B : un Sous-Officier 'Pilote'…
+un Caporal-Chef 'Aide-Pilote' chargé d'approvisionner le canon de 75 que le 'Pilote' dirigeait…
+un 'Radio' et un Officier 'Chef de Char'"; the commander "alone in the turret… to aim and load
+the gun" ([WPB1], after Tucker 2004 p. 58, C). The R35 and D2 likewise have the commander alone
+in the turret ([WPD2]; base pack, docs/13).
+
+**German.** Nothing at unit level from a German document.
+
+| Element | What is known | Source |
+|---|---|---|
+| Montcornet garrison | "Le village est défendu par la 3e compagnie du 666e Pionier-bataillon et par des éléments du 59 Flak-bataillon" (the number 666 unverified; no German confirmation) | CdM (C) |
+| Rear services | "Des éléments logistiques de la 1ère Panzer division y sont… stationnés (… Panzer Auflakrungs-Abteilung 90), tout comme une partie de l'état-major du XIXe corps" | CdM (C) |
+| **Lislet** | "une section antichar de Pak 37 renforcée par des Panzer tout juste réparés" | CdM (C) |
+| 88 mm | "quatre canons de 88 mm… déployés comme canons anti-chars vers le sud" (Montcornet); "trois canons de 88" near Marle against the 345e | FRWP (C), CdM (C); **no French war diary names an 88** |
+| Against the 46e | "l'artillerie du 521e bataillon allemand" | CdM (C) |
+| French diaries on the fire | "feu nourri et précis d'armes anti-chars. Les blindages résistent bien sauf aux coups tirés à très faible distance" ([24BCC] quoted record, A); "nombreuses armes anti-chars très bien camouflées", "mines posées sur la chaussée" ([HIST-DCR], A/B); 2e BCC hit by "l'artillerie ennemie et par des antichars… A la suite d'une contre attaque motorisée ennemie, 2 chars sont détruits" ([JMO-2], A) | |
+| 10. Panzer-Division | "les antichars allemands de la 10e Panzerdivision… aucune perte matérielle"; its head at Fraillicourt and Saulces-Monclin on 17 May ([GUD]) | HERODOTE (C/D), GUD (D) |
+| XIX AK | HQ at "Soize ostwärts Montcornet" on the night of 16/17 May; Major Wenck "wurde auf der Rückfahrt von französischen Panzern angeschossen" | GUD (D) |
+
+## 67.5 The sequence with times (UTC+1, as printed)
+
+| Time | Event | Source with quotation |
+|---|---|---|
+| 16 May 19:30; 17 May ~05:30 | Jeanney's R35 section at the Chivres bridge destroys a column of three armoured cars, then a second column: "23 tués dont un officier ; 33 prisonniers ; 18 véhicules" | [24BCC] (C, the site's figures) |
+| 04:00-04:30 | Departure from the "Lisières est des bois de Samoussy. Objectif Montcornet, Heure H = 4 heures" | [JMO-46]; "Le débouché a lieu à 4h15" [HIST-DCR]; 04:00 [345] |
+| morning | 6 B1 bis bog in the marsh ("6 chars B s'enlisent dans une zone marécageuse… 5 pourront être récupérés dans la soirée") | [HIST-DCR] |
+| morning | dive-bombing past Clermont-les-Fermes | [JMO-46] |
+| 11:00 | B1 bis fall back to refuel at Bucy, "après 6 heures et demie de marche, l'essence diminuant" | [JMO-46] |
+| **about 12:00** | **"Vers midi, la 2e compagnie du 24e BCC atteint Lislet"**; R35s "pénètrent vers 12h dans Montcornet" | [CdM] C; [DUPONT] C |
+| (no time) | R35s reach the bridges in Lislet and Montcornet under heavy, accurate anti-tank fire; Capt. Penet's tank lost in Montcornet | [24BCC] A |
+| ~15:00 | the 24e falls back to Boncourt | [FRWP] C (in no primary read) |
+| 16:00 | ten B1 bis attack again from Bucy | [JMO-46] |
+| ~18:15 | Bescond's B1 bis hit on the sprocket, then "un second coup mortel tiré au 88 ou au 105" | [CF-tank] C |
+| ~18:30 | "une violente attaque aérienne qui entraîne des pertes" | [JMO-DCR] A |
+| 18:45 | "l'essence va faire défaut ; quant aux munitions, elles sont à peu près épuisées" | [JMO-46] |
+| ~21:00-22:00 | withdrawal west of Chivres-Sissonne: "La nuit vient, l'infanterie manque pour tenir MONTCORNET et LISLET" | [HIST-DCR]; [JMO-46]; [345] |
+
+## 67.6 The pack: data/eras/1940-france
+
+On the 1944 pack (docs/06 §3.10). It states: two weapons (the MAC 31 machine gun of the French
+tanks, the Mle 1935A pistol of their crews); ten rounds (47 mm SA 35 APC and HE, 75 mm SA 35
+APHE and HE, 3.7 cm Pzgr. and Sprgr., 2 cm Pzgr. and Sprgr.; the R35's 37 mm SA 18 rounds are the
+base's); five vehicles and guns (Char B1 bis, Char D2, Renault R35, 3.7 cm Pak 36, 2 cm Flak 30);
+two armies (France, Germany) and two doctrine names on the base's US and German doctrines with
+no key of their own. It takes from the base the Kar 98k, MP 40, MG 34 (not the MG 42, not issued
+in 1940), the grenades and every default, role, load and parameter. Each number has its value,
+unit, grade and source in the data file. Penetration figures of both sides come from one table
+on one criterion ([LW]: 30 deg, mostly the 1941 Wa Prüf tests; D per row), so the duel is at
+least consistent; the base's 1944 tables use other criteria (docs/21 §1).
+
+**The one-man turret is data, not code.** Each French tank's commander seat is the operator and
+the loader of the turret gun and of the coaxial MG, and the only eye in the turret: he searches,
+lays, loads and commands from one seat, as the base's captured R35 (f) and H39 (f) already do.
+The B1 bis hull 75 mm (±1° in the hull) has the driver as its layer and the "aide-pilote" as its
+loader; the kernel's general rule slews the hull to lay a hull gun beside a turret (docs/12 §7,
+2026-12-09). No code names a French or German vehicle: no line was added to docs/12 §7.
+
+**Gaps of the format met in building it** (§67.11): no radio set per vehicle (B1 bis and D2 had
+sets, most R35 none; `tank.call_armour` is per army); the 2 cm Flak's bursts (the gun mount fires
+aimed single rounds at the practical rate); the B1 bis's radio operator has no billet of his own
+(seated as `bow_gunner` with no gun); no fording depth for vehicles (water over 1.5 m blocks a
+hull, shallower water does not slow it).
+
+## 67.7 What the encounter tests
+
+Existing mechanisms it exercises:
+- Armour defeat on thick cast plate by small guns: 37 mm Pak against 40 mm cast R35 armour (the
+  Pak's 29 mm at 500 m on the 30° criterion): the record says the armour held except at very
+  short range.
+- The one-man turret: a commander who searches, lays and loads alone (as data).
+- Anti-tank guns in a village with a hold-fire distance (`open_fire_m`), concealment and blast.
+- Tanks without infantry in a built-up area; buildings as walls; water and bridges as the
+  only crossings.
+- The R35's weak 37 mm SA 18 against men and guns (HE).
+
+Not in the engine, and how the slice deals with it (none scripted):
+- **Air attack** (dive-bombers): not modelled (docs/12 has no air-to-ground mechanism). The slice
+  is the R35 action around noon; the dive-bombing reached in the sources fell on the B1 bis
+  past Clermont in the morning and on the B1 bis and D2 at 18:30. Left out, said here.
+- **Fuel exhaustion and refuelling** as a reason to turn back (B1 bis "dry in six hours"): the
+  engine burns fuel, but the slice is 40 minutes and starts with full tanks (D: the R35s had been
+  moving since 04:15, 8 hours; their state at noon is in no source).
+- **Mines on the road**: no count or place; left out.
+- **"Panzer tout juste réparés" at Lislet**: types and numbers unknown, and no German tank of 1940
+  is in the pack; left out (the defence is weaker than the record's by them).
+- **88 mm Flak**: in secondary sources only (C), in no French diary; left out of the first build
+  (the defence is weaker by them; a variant if a better source is found).
+- **No infantry to hold** what the tanks reach: as the record (no French infantry in the slice).
+
+## 67.8 What is disputed
+
+- **Tanks engaged by the 24e BCC**: about 34 ([FRWP] C), no primary count; the slice takes 30
+  in three companies of 10 (D).
+- **Who killed the tanks**: "armes anti-chars" and mines in every French diary; 88s in [CdM],
+  [FRWP], [ENWP] (C); aircraft for the D2s ([345]); "88 ou 105" for Bescond.
+- **Prisoners**: 130 ([DG], D) against "une dizaine" ([JMO-DCR], A) and 33 at Chivres ([24BCC]).
+- **Losses**: 23 tanks of 85 ([FRWP] after veterans.fr), 24 ([HERODOTE]); the primaries add up to
+  about 18-20 for the division; the 24e BCC's own figure is 7.
+- **Times**: H-hour 04:00, 04:15 or 04:30; the R35s at Lislet "vers midi" (C only); withdrawal
+  ordered at 16:00 ([DUPONT]) or about 21:00 ([JMO-46], [345], [BRESSON]).
+- **Which river at Lislet**: the record says "ponts sur la Serre" for both villages; Lislet is on
+  the Hurtaut.
+- **The German garrison**: 3./Pionier-Bataillon 666 (unverified number) and Flak-Bataillon 59
+  elements ([CdM] only).
+
+## 67.9 The quantities (24e BCC, the slice)
+
+| Quantity | Value | Source | Quotation | Grade |
+|---|---|---|---|---|
+| R35 of the 24e BCC engaged | ~34 less Jeanney's section | FRWP; 24BCC | | C |
+| R35 lost | **7 destroyed or missing** | 24BCC | "chars détruits ou disparus au cours du combat : 7 chars" | A |
+| R35 lost, 2e BCC (flank, outside the slice) | 2 | JMO-2 | "2 chars sont détruits" | A |
+| Crew of the 24e lost | Penet and his driver not back; Sous-Lt Cramail and Cpl-chef Guily killed; 2 missing: **6** | 24BCC | | A |
+| Where | the bridges of Lislet and Montcornet reached | 24BCC | "jusqu'aux ponts sur la Serre" | A |
+| The German fire | effective only at very short range | 24BCC | "Les blindages résistent bien sauf aux coups tirés à très faible distance" | A (qualitative) |
+| German anti-tank guns at Lislet | a "section" of Pak 36 | CdM | "une section antichar de Pak 37" | C (count not given: a German Pak platoon of 1940 had 3-4 guns, D) |
+| German losses in the slice | **not reached** | | | |
+
+## 67.10 Not reached / gaps in the sources
+
+- German documents of every kind; the German losses at Lislet and Montcornet.
+- The 24e BCC's JMO itself (only quoted passages); its tank count; its company strengths.
+- Positions of the German guns in metres; the layout of Montcornet and Lislet in 1940 (a
+  cadastral or 1:20,000 map of the time).
+- The Serre and Hurtaut in 1940 (width, depth, banks); the bridges' widths.
+- Weather on 17 May 1940; whether the French diaries kept UTC+1 (from memory).
+- R35 radios in the 24e BCC.
+- [GUD]'s "einige 2-cm-Flak" at Holnon wood are of 19 May, not 17 May: not used.
+
+## 67.11 Gaps of the engine (each a candidate, none built here)
+
+- No air-to-ground attack (dive-bombers): the day's heaviest killer of the B1 bis and D2.
+- No radio set per vehicle (the doctrine's `call_armour` is per army).
+- No burst fire for a gun mount (2 cm Flak).
+- No billet for a radio operator.
+- No fording depth for vehicles; no soft ground (the Souche marsh, "6 chars B s'enlisent").
+- No German tank of 1940 in any pack (Pz I, II, 38(t), III, IV of 1940).
+
+## 67.12 The build and the claim record (frozen 2026-12-16, before the first run)
+
+(Written with the scenario and the bands; see below.)
