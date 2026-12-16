@@ -604,7 +604,7 @@ by its rule at 326 s (78 s of wall time).
 | C1 | does not reach the bridge (0-0.05) | no tank nearer than 2.2 km | met |
 | C2 | tanks knocked out or left (12-18) | 5 of 21 | **missed, low** |
 | C3 | crewmen captured (2-8) | none | **missed** |
-| C4 | crewmen hit (30-75) | 6 (5 wounded, 1 incapacitated) | **missed, low** |
+| C4 | crewmen out of action or broken (30-75) | 1 (5 wounded in all, 1 of them out of action) | **missed, low** |
 | C5 | losses within 10 min of the fire opening (0.6-1.0) | 5 of 5 within 90 s | met |
 | C6 | nearest approach (1,000-3,000 m) | 2,243 m | met |
 | C7 | fire opening to the last tank leaving (300-1,800 s) | 83 s to 326 s: 243 s | **missed, short** |
@@ -662,7 +662,7 @@ tanks knocked out, all by RPG-7 under 150 m).
 | C1 | does not reach the bridge (0-0.05) | no tank nearer than 1.9 km | met |
 | C2 | tanks knocked out or left (12-18) | 6 of 21 | **missed, low** |
 | C3 | crewmen captured (2-8) | none | **missed** |
-| C4 | crewmen hit (30-75) | 15 (10 wounded, 5 incapacitated, none killed) | **missed, low** |
+| C4 | crewmen out of action or broken (30-75) | 6 (10 wounded in all, 5 of them out of action; 1 broken; none killed) | **missed, low** |
 | C5 | losses within 10 min of the fire opening (0.6-1.0) | 6 of 6 within 75 s | met |
 | C6 | nearest approach (1,000-3,000 m) | 1,884 m | met |
 | C7 | fire opening to the last tank leaving (300-1,800 s) | 171 s to 425 s: 254 s | **missed, short** |
@@ -690,8 +690,10 @@ tanks knocked out, all by RPG-7 under 150 m).
    fire from the ramparts (65.13 finding 1: the 20 T-55s again fired nothing), missile hits
    from the barrier at 2 km and beyond (finding 2), and the artillery (not modelled). Nothing
    was changed to close the gap.
-4. **Few crewmen are hit**: six tanks perforated and knocked out, 15 of their 24 crewmen hit
-   and none killed, against 32-36 killed in the record. Logged, not examined.
+4. **Few crewmen are hit**: six tanks perforated and knocked out, 10 of their 24 crewmen hit
+   (5 of them out of action) and none killed, against 32-36 killed in the record. Examined in
+   65.17. (*Corrected 2026-12-16:* this line first said 15 hit; the run summary's count of
+   the wounded already includes the incapacitated.)
 5. The launcher lost to a tank gun at 53.5 s again (65.15 finding 4).
 
 **Four seeds** (`rb validate --only el-firdan --runs 4`, the same commit and engine; every run
@@ -707,4 +709,98 @@ ended by its rule, the defender holding; 3.5 min of wall time):
 Seed 1 is not an unlucky draw: the missiles move the kill out to 0.6-1.2 km and make it the
 missile's, but they do not raise it. The encounter stays `wip`, its bands where they were
 frozen, and the gaps are those of findings 2 to 4 above and 65.13 finding 1.
+
+## 65.17 The gaps investigated (2026-12-16)
+
+The owner's instruction after 65.16: "The gunnery rule looks simply incorrect to me. Investigate
+the gaps, and never leave unreasonable behavior just to match the numbers." Each gap of 65.13,
+65.15 and 65.16 was traced to its cause in the code and the data. What was found wrong on its
+face is corrected by a general rule, whatever it does to a band; what a band then reads is
+recorded, and no band moves.
+
+### 65.17.1 The tanks' rule for opening fire (removed)
+
+**The rule as it was.** A tank crew engaged enemy armour only when the drill book's chance of a
+first-round hit (`first_round_ph`: a stationary target, the gun laid from a halt, the range
+estimated) was at least the doctrine's `ap_min_p`: 0.55 for the Syrian doctrine (and so the
+Egyptian and the 1991 Iraqi), 0.65 for the Israeli (and so the 1982 and the 1991 US), 0 in the
+1944 packs. The Israeli figure was moved six times against the Valley of Tears bands (docs/24
+§5-6; ledger T1, already marked suspect).
+
+**Why it is wrong for any army.**
+
+1. *The manuals in the project's own digest say otherwise.* FM 17-12 (1943) sets the limit of
+   armour-piercing fire by range ("Do not use it at ranges over 500 yards for 37-mm and over
+   2,000 yards for 75-mm") and tells the crew to "bracket the target" beyond 1,000 yards
+   (docs/42 §8.2, A). At 2,000 yards the first-round chance of that gun by eye is 0.02-0.08
+   (docs/42 §8.1): the crew is told to open where a first hit is unlikely and to shoot its way
+   on. TRADOC Bulletin 8 (docs/42 §8.2, A): the 1944 medium tank "could fire 13 rounds, and
+   would still have only a 50-50 chance" at 1,500 m.
+2. *The model already corrects the later rounds* (`bracket_keep`: the range error halves with
+   each round at the same target), so a gate on the first round alone refuses fire that the
+   model itself would make effective.
+3. *It is absolute.* Below the gate a crew never fires: not when fired on, not at a tank
+   closing on it, not from a prepared position on an order to open fire. At El Firdan twenty
+   T-55s watched a battalion at 1.9-2.5 km (book chance 0.1-0.3) for the whole fight.
+
+**Removed** from the 1973 Syrian and Israeli and the 1991 Iraqi doctrines (the 1982 and 1991
+US doctrines took it through `parent`): inside its range limit (`ap_range_m`, the manuals'
+form) a crew free to fire opens and ranges by its fall of shot. Four seeds of each battle that
+read the gate, before and after (the engine of `421f8706`):
+
+| Battle, band | Band | Gate in | Gate removed |
+|---|---|---|---|
+| Valley of Tears: Israeli defence holds | 0.75-1.00 | 1.00 | 1.00 |
+| Valley of Tears: Israeli tanks knocked out | 5-15 | 8.75 | **2.75** |
+| Valley of Tears: Syrian tanks knocked out | 20-45 | 23.5 | 30.0 |
+| Valley of Tears: Syrian tanks lost per Israeli | 2-6 | 2.69 | **10.9** |
+| Valley of Tears: median Israeli perforation range | 300-915 m | **1,313** | **2,534** |
+| Valley of Tears: nearest Israeli perforation | 0-46 m | **216** | **1,663** |
+| Valley crisis slice (six bands) | | 4 out | the same 4 out, values within 25 % |
+| 73 Easting (five bands) | | 5 out | the same 5 out, values within 10 % |
+| El Firdan, seed 1: Israeli tanks lost of 21 | 12-18 | **6** | **6** |
+| El Firdan, seed 1: Egyptian tanks lost of 20 | (none) | 0 | 20 |
+
+(Bold: outside its band.) The gate was holding two Valley bands in place and nothing else:
+with it the Valley's two range bands were already out at four seeds, and 73 Easting and the
+crisis slice do not move.
+
+### 65.17.2 What the gate was hiding (open)
+
+With the gate gone the Israeli tanks at El Firdan halt on their start line at 14 s and shoot
+the twenty hull-down T-55s off the ramparts from 3 km in six minutes (545 rounds, 37 hits, all
+through the armour, median range 2,978 m), while the T-55s fire nothing; on the Golan the
+Centurions on the ramps break the attack at a median of 2.5 km. The record has neither. What
+makes it so, in the order of its weight:
+
+1. **Long-range fire is far too good.** The Sho't Kal's range error is 0.15 of the range at
+   every range (0.10 for a 12-month crew), so the model's first-round chance on a 2.3 m
+   target is 0.29-0.35 at 2,000 m, 0.17-0.22 at 2,500 m and 0.11-0.14 at 3,000 m. The
+   digest's figures for the same gun: with the ranging machine gun 0.45 at 1,500 m and "none
+   beyond 1.8 km"; by eye, 0.06 at 2,000 m and 0.01 at 2,500 m (docs/42 §8.1; the digest's
+   own conclusion is that the packs' range errors are those of the best tenth of men). The
+   model is 5 to 20 times too good beyond 2 km on the first round, and then:
+2. **Every round is taken as observed.** The range error halves after each round at the same
+   target at any range, with any round. A sub-calibre shot at 3 km against a turret on a sky
+   line is rarely sensed; nothing in the model asks whether it was.
+3. **No crew counts its ammunition.** Twenty-six rounds a tank in six minutes at 3 km. The
+   Israeli doctrine's own source says of 9 October that "the crews held for the moving targets
+   and fought at 50-900 m": the gate had stood in for that holding. The rule that belongs
+   there is the one the drill regulations give ("fire is opened as soon as it is possible to
+   ... inflict material loss, but this rule must be modified to suit the ammunition supply",
+   docs/42 line 4368): not built.
+4. **A defending tank under fire it cannot answer sits still.** The Syrian doctrine has
+   `shelled_back_m = 0` with the source "not read in the slice (the Syrian tanks attack)", and
+   the Egyptian tanks defend with it: hit from 3 km, beyond their own 2,500 m limit, they
+   neither reply nor reverse off the crest. Backing into dead ground is true of any crew; it
+   is switched on for the Israeli doctrine alone.
+5. **A tank that shifts its firing point may take one it cannot fire from.** `shift_plan`
+   (rb-doctrine `tank`) asks that the new point sees the enemy and has dead ground behind,
+   not that the gun can be laid from it: "West rampart 4" shifted 50 m onto the rampart's
+   back slope and was refused 33 times ("beyond the gun's elevation or depression").
+6. **The attackers saw twenty silent, hull-down tanks at 3 km in their first 14 s.** Whether
+   that is reasonable belongs with the spotting questions of 65.17.7, which are set aside.
+
+None of these is corrected yet. Until they are, the Valley's bands read as in the table and
+El Firdan's tank duel is not to be believed in either direction.
 

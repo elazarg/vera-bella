@@ -16,8 +16,7 @@ whistle = [[1, "OpenFire"], [2, "Advance"], [3, "CeaseFire"], [4, "ShiftFire"], 
 # figures of the 1973 Syrian table (Soviet pattern, FM 100-2-1) where they apply to a defence;
 # the US (parent) values otherwise.
 [doctrine.iraq.tank]
-ap_range_m = { value = 2500.0, unit = "m", grade = "D", source = "as the 1973 Syrian table (data/eras/1973/doctrine/syria.toml): outer limit of the Soviet-pattern tank's direct fire on armour (FM 100-2-1, 1984, read secondhand); within it the judged hit chance (ap_min_p) decides" }
-ap_min_p = { value = 0.55, unit = "1", grade = "D", source = "as the 1973 Syrian table: Soviet gunnery opens on tanks within the gun's direct-fire range (estimate, D; docs/28 T1)" }
+ap_range_m = { value = 2500.0, unit = "m", grade = "D", source = "as the 1973 Syrian table (data/eras/1973/doctrine/syria.toml): outer limit of the Soviet-pattern tank's direct fire on armour (FM 100-2-1, 1984, read secondhand); no least first-round chance inside it (docs/28 T1, removed 2026-12-16)" }
 assault_bound_s = { value = 0.0, unit = "s", grade = "D", source = "not read: the Iraqi vehicles defend" }
 shelled_back_m = { value = 0.0, unit = "m", grade = "D", source = "the Iraqi tanks stayed in their revetments; none is recorded backing off to an alternate position (Krause 1991); estimate" }
 call_armour = { value = 0.0, unit = "1", grade = "D", source = "as the 1973 Syrian table: Soviet-pattern radio discipline, line tanks do not report on the net (FM 100-2-1, 1984, read secondhand); the Iraqi brigade had no observation posts forward and was surprised (Krause 1991; McMaster): practice C/D" }

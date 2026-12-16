@@ -11,7 +11,7 @@ name = "US 1991"
 
 # The tank crew's drill (rb-doctrine `tank`, docs/12 §7a); the keys not stated are 1973's.
 [doctrine.us.tank]
-ap_range_m = { value = 4000.0, unit = "m", grade = "D", source = "M1A1 crews engaged Iraqi armour at 2-3.5 km and more in the ground war with the thermal sight and M829A1 (Zaloga, M1 Abrams, 1993; C practice); outer limit, within it the judged hit chance (ap_min_p) decides (D)" }
+ap_range_m = { value = 4000.0, unit = "m", grade = "D", source = "M1A1 crews engaged Iraqi armour at 2-3.5 km and more in the ground war with the thermal sight and M829A1 (Zaloga, M1 Abrams, 1993; C practice); outer limit (D); no least first-round chance inside it (docs/28 T1, removed 2026-12-16)" }
 assault_bound_s = { value = 900.0, unit = "s", grade = "D", source = "US armour in 1991 fired on the move through the enemy position and did not halt on it: Eagle Troop crested the rise and kept going through the Iraqi line to 74 Easting, the tanks firing on the move (McMaster, Battle of 73 Easting; Krause, CMH 1991; practice C; FM 17-12-1, Tank Combat Tables, 1987: the moving gunnery tables). With assault_halt_s 0 the tank never halts to fire: the bound is the slice (D)" }
 assault_halt_s = { value = 0.0, unit = "s", grade = "D", source = "no halt to fire: the M1A1's stabilised gun and computer fire on the move (as assault_bound_s)" }
 shelled_back_m = { value = 0.0, unit = "m", grade = "D", source = "not read in the slice (the US tanks attack); estimate" }

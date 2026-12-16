@@ -155,7 +155,7 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 
 | ID | Key | 1944 us/german · Israel · Syria | Grade | Source (as given) | Built / fitted on | On / off | State |
 |---|---|---|---|---|---|---|---|
-| T1 | `ap_min_p` (open fire only at a judged first-round chance) | 0 · 0.65 · 0.55 | T · D · D | Israel: "fitted to the kill-range and exchange bands (docs/24 §5-6)"; Syria: placed at the T-62's direct-fire range | valley-of-tears bands | 1973 | suspect (Israel); queued (the rule) |
+| T1 | `ap_min_p` (open fire only at a judged first-round chance) | was 0 · 0.65 · 0.55; **removed 2026-12-16** from the 1973 and 1991 doctrines (0 everywhere) | T · D · D | Israel: "fitted to the kill-range and exchange bands (docs/24 §5-6)"; Syria: placed at the T-62's direct-fire range | valley-of-tears bands | none | **wrong in general, removed** (§8u; docs/65 §65.17.1): it contradicts FM 17-12 (1943) and the model's own bracketing, and it is absolute. The key is still read by rb-doctrine `tank` (default 0) until the code is taken out |
 | T2 | `call_armour` (armour seen called on the net) | 1 · 1 · 0 | C · C · D | Syria: "Soviet-pattern radio discipline: line tanks listen… (FM 100-2-1, read secondhand; Pollack)" | valley-of-tears (docs/24 §6) | Syria off | sourced |
 | T3 | `face_armour_rad` (pivot the hull front to the threat) | 0 · 0.6 · 0.6 | T · D · D | 1944: "turning the front to the threat was taught, FM 17-12, 1943, but is not yet calibrated here" | valley-of-tears | 1973 | queued (1944's own source says it was taught) |
 | T4 | `shelled_back_m` (off the position under shelling) | 0 · 450 · 0 | T · D · D | Israel: "on 9 Oct. the barrage drove the 77th Battalion's tanks back off the ramps… 300-500 yd (Rabinovich)" | the account of the battle being fitted | Israel | queued |
@@ -805,6 +805,25 @@ Valley of Tears).
 | S3 | `terrain/el-firdan.toml`: SRTM 1" crop, levelled to 11 m within 500 m of the canal and west of it; ramparts by formula, east 18 m, west 24 m | ground | B (SRTM) / D (the west rampart's height, set so that it sees over the east one) | docs/65 §65.5 | none | that scenario | sourced (D: the west rampart) |
 | S4 | `el-firdan`: 20 T-55 on the ramparts, 12 platoons (348 men, 36 RPG-7), 12 Malyutka teams (48 missiles), fire opened when a tank is within 600 m of the trench line's centre, the order to pull back at 3 tanks knocked out | scenario | D (each count and both triggers) | docs/65 §65.12, §65.14 (the ranges the sources allow) | none | that scenario | sourced (D: counts) |
 | S5 | `el-firdan` bands, held out: attacker_wins 0-0.05, attacker_vehicles_lost 12-18, prisoners_taken 2-8, attacker_incapacitated 30-75 | 4 bands | B / B / B / D | docs/65 §65.8, §65.10 | held out; frozen before the first run | that scenario | missed, three of four (docs/65 §65.13, §65.15, §65.16); nothing moved |
+
+### 8u. The first-round gate removed; what it hid (2026-12-16; docs/65 §65.17)
+
+`tank.ap_min_p` is gone from the 1973 `syria` and `israel` and the 1991 `iraq` doctrine files (and
+so from every doctrine that took it through `parent`). Readings at four seeds, the engine of
+`421f8706`, gate in -> gate removed: valley-of-tears Israeli tanks knocked out 8.75 -> 2.75 (band
+5-15), exchange 2.69 -> 10.9 (2-6), median perforation range 1,313 -> 2,534 m (300-915), nearest
+216 -> 1,663 m (0-46), defence holds 1.00 -> 1.00, Syrian tanks knocked out 23.5 -> 30.0;
+valley-of-tears-crisis and eagle-troop-73-easting: the same bands out before and after, values
+within 25 % and 10 %. The baseline of §9 and the panel's stored figures for the 1973 and 1991
+families predate this and want a new panel run.
+
+| ID | Where | What is wrong | Evidence | State |
+|---|---|---|---|---|
+| U1 | `gunnery.range_err_sd` of the Sho't Kal (0.15, "fitted", G3) and of every tank, a constant fraction at all ranges | first-round chance 5-20 times the digest's beyond 2 km (model 0.17-0.22 at 2,500 m; docs/42 §8.1: eye 0.01, the ranging MG "none beyond 1.8 km") | docs/65 §65.17.2 item 1 | open: an error law per ranging means with its range limit (docs/42 §8, "for the parameters") |
+| U2 | rb-sim `fire_mount`: `range_err *= bracket_keep` after every round | every round counts as observed at any range and with any round | 37 hits of 545 at 3 km on hull-down turrets (El Firdan, gate removed) | open: correct only on a round whose strike could be seen |
+| U3 | no ammunition economy in rb-doctrine `tank` | 26 rounds a tank in six minutes at 3 km; the gate stood in for "the crews held for the moving targets" | docs/65 §65.17.2 item 3; docs/42 line 4368 (IDR ¶323, 404) | open |
+| U4 | `shelled_back_m` 0 in the Syrian doctrine ("not read in the slice"), inherited by Egypt and Iraq | defending tanks hit from beyond their own range limit neither reply nor leave the crest | El Firdan, gate removed: 20 T-55s knocked out in place | open: the back-off is true of any crew (docs/27 §1.2), on for Israel alone |
+| U5 | rb-doctrine `shift_plan`: a firing point need not allow the gun to be laid | "West rampart 4": 33 refusals "beyond the gun's elevation or depression" after its shift | docs/65 §65.17.2 item 5 | open (a defect) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
