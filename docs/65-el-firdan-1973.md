@@ -812,7 +812,144 @@ each a general rule with its source; El Firdan is re-run after them.
 
 ### 65.18.1 Tank gunnery: range error, observed rounds, ammunition, back-off, firing points (U1-U5)
 
-(in progress)
+Five corrections of the tank crew's gunnery (ledger §8u U1-U11), each a general rule with its
+source, applied to every pack that has what it reads. Code: rb-core `Gunnery::range_err_at` and
+`Ranging`, rb-data `ranging`, rb-sim `kernel::platform` (`strike_seen`, `ph_at`,
+`FoeAssessment::rounds_even`), rb-doctrine `tank` (the ammunition rule, `can_lay`). Commits
+928448b8, 653b4de8, 61aa0779.
+
+**U1. Range error by the means the crew has.** *As it was:* one fraction of the range at every
+range per type (`range_err_sd`: the Sho't Kal 0.15, fitted; the Soviet tanks 0.11, the 1944
+figure), scaled by training with no floor. *Why wrong:* every primary source puts the eye at
+0.21-0.30 of the range, not below 0.20 with training (docs/42 §8.2: Brown 1955, Giordano 1976,
+Ogorkiewicz 1991), and an instrument's error is in metres with its own law and range limit, not a
+fraction. *Correction:* `Gunnery::range_err_at(months, range)`: the eye, `range_err_sd` scaled by
+training but not below `eye_floor`; or, where it reaches and is better, the crew's instrument
+(`ranging = { means, sd_1km_m, exp, frac_floor, max_m }`, an error in metres
+sqrt((floor R)^2 + (sd_1km R_km^exp)^2): a stadiametric sight R^2 with an aspect floor, a ranging
+machine gun ~R to its limit, an optical rangefinder R^2, a laser R^0). Instruments are not scaled
+by training (docs/42 §8.1). It sets the lay's error, the crew's judged chance (`first_round_ph`)
+and the bias of their judgement. *Data (1973):* the Sho't Kal, T-55, T-62 and BMP-1 by eye 0.25
+at 8 months, floor 0.20; the T-55, T-62 and BMP-1 with their stadiametric scales (floor 0.07,
+HEL TM 11-76; 104 m x R_km^2, 0.17 at 1.5 km, Ogorkiewicz), the eye beyond about 2.2 km. The
+Sho't Kal keeps the eye: the pack's own source has no rangefinder on it in 1973 (a ranging machine
+gun, if one was fitted, reaches 1.8 km and changes nothing beyond it). Check: the T-62 with APFSDS
+judges 0.51 at 1,500 m on a 2.3 m tank against TRADOC Bulletin 10's 50-50 (A).
+
+| First-round chance, 2.3 m tank / 0.9 m turret | 1,000 m | 2,000 m | 2,500 m | 3,000 m |
+|---|---|---|---|---|
+| Sho't Kal APDS, before (0.15) | 0.86 / 0.44 | 0.30 / 0.11 | 0.18 / 0.06 | 0.11 / 0.04 |
+| Sho't Kal APDS, now (0.20-0.25) | 0.77-0.82 / 0.36-0.40 | 0.21-0.25 / 0.07-0.09 | 0.12-0.14 / 0.04-0.05 | 0.07-0.09 / 0.02-0.03 |
+| T-55 APHE, before (0.11) | 0.70 / 0.31 | 0.17 / 0.06 | 0.09 / 0.03 | 0.06 / 0.02 |
+| T-55 APHE, now (stadia, eye beyond) | 0.66 / 0.28 | 0.09 / 0.03 | 0.04 / 0.02 | 0.03 / 0.01 |
+| digest, eye, high-velocity gun (docs/42 §8.1) | 0.45 | 0.06 | 0.01 | — |
+
+*Still open:* the model's chance by eye stays 2-10 times the digest's eye row beyond 2 km and
+cannot be brought to it by any range error alone (the fraction that would fit grows from 0.56 at
+1 km to 2.6 at 2.5 km); with the range known (the digest's laser row) the model is within 0.05 of
+it to 2 km and 0.04 over it at 2.5 km. What else falls off so fast at long range in the source
+(sensing, wind, jump, the heavy tail of the eye: one estimate in six over 40 % off, Freedman) is
+not established. The 1944 and 1916 tanks keep 0.11 with no floor ("fitted on drill-tank-gunnery";
+ledger G1, MK1): wrong by the same sources, left for a pass with the 1944 drills and battles.
+
+**U2. The bracket closes only on a round the crew saw strike.** *As it was:* `range_err *=
+bracket_keep` after every round, at any range. *Why wrong:* a correction needs a sensing; the
+gunnery manuals' sensings are over, short, target and lost, and a lost round corrects nothing
+(FM 17-12, 1943, bracketing by the observed fall of shot; FM 6-40; practice C). *Correction:*
+`strike_seen`: from the sight (0.5 m over the muzzle) to a point 1 m over where the round ended
+(its dust or flash; D), not behind the ground or a wall, smoke and dust transmittance above 0.1,
+within the day's visibility; a strike on the vehicle laid on is seen. Rounds over a turret on a
+crest land in the dead ground beyond it and are lost. `MountState::sensed` counts the seen ones.
+
+**U3. An ammunition rule.** *As it was:* none; the first-round gate had stood in for it. *Source:*
+"fire is opened as soon as it is possible to inflict material loss, but this rule must be
+modified to suit the ammunition supply" (Infantry Drill Regulations, 1911, ¶323; docs/42).
+*Correction (no number set):* the crew judges the rounds it would take for an even chance of a
+hit from here, each seen round closing the bracket (`FoeAssessment::rounds_even`, from its
+rounds already seen at that target), and engages enemy armour only while that is within its
+budget: (a) the range closing (the target comes on toward it, or its orders take it toward the
+target): an even chance with the first round (1): the chance is better for waiting; (b) else its
+armour-piercing rounds left over the enemy armour it knows of (seen within 2 min): rounds enough
+for the same chance at each; (c) at a tank seen or heard firing within 30 s with its gun on it:
+all it has left. A target the rule holds fire on is still a threat to back away from. Every pack.
+
+**U4. A Soviet-pattern tank backs off fire it cannot answer.** *As it was:* `shelled_back_m` 0
+in the Syrian table ("not read in the slice"), inherited by the Egyptian. *Correction:* 150 m to
+the first dead ground behind (`shelled_dead_ground` 1), and back up when enemy armour is
+believed within the crew's own direct-fire range (`shelled_armour_m` 2,500 = `ap_range_m`): fire
+it can answer is answered from the position. Sources: docs/27 §1.2 (any crew); FM 100-2-1 (1984)
+ch. 6, read secondhand: main and alternate positions with covered ways (C). The 1944 US table
+(0, "the 1944 fit") and the 1991 Iraqi (0, sourced: they stayed in their revetments) are not
+changed.
+
+**U5. A firing point the gun can be laid from.** `shift_plan` now takes a point only if the gun
+can be laid from it on the three nearest enemy vehicles (`can_lay`: the mount's `elev` from the
+hull pitched on the ground there, as the kernel's `within_elev`; the aim 1 m up, D). The
+refusals "beyond the gun's elevation or depression" at El Firdan: 178 a run before, 0 after.
+
+**Readings, four seeds each** (before: bfe93ddf, the gate removed; after: the same commit with
+these corrections; El Firdan from clean copies of the packs at each):
+
+| Battle, measure | Band | Before | After |
+|---|---|---|---|
+| El Firdan: Battalion 113 reaches the bridge | 0-0.05 | 0.00 | 0.00 |
+| El Firdan: Israeli tanks knocked out or left (of 21) | 12-18 | **5.75** | **7.25** |
+| El Firdan: Israeli crewmen hit or broken (of 84) | 30-75 | **9.25** | **6.75** |
+| El Firdan: Israeli crewmen captured | 2-8 | **0** | **0** |
+| El Firdan (batch, medians): Egyptian tanks knocked out (of 20) | (none) | 19 | 6 |
+| El Firdan: Israeli gun rounds; hits on vehicles; median hit range | (none) | 545; 55; 2,979 m | 188; 7; 2,220 m |
+| El Firdan: Israeli first shot; opening range | (none) | 14 s; 2,979 m | 99.5 s; 293 m (p90 1,133 m) |
+| El Firdan: Egyptian gun rounds; hits; median hit range | (none) | 30; 9; 675 m | 94; 14; 1,110 m |
+| El Firdan: refusals "beyond the gun's elevation or depression" a run | (none) | 178 | 0 |
+| Valley of Tears: Israeli defence holds | 0.75-1 | 1.00 | 1.00 |
+| Valley of Tears: Israeli tanks knocked out | 5-15 | **2.75** | 5.25 |
+| Valley of Tears: Syrian tanks knocked out | 20-45 | 30.0 | 30.0 |
+| Valley of Tears: Syrian lost per Israeli lost | 2-6 | **10.9** | 5.71 |
+| Valley of Tears: median Israeli perforation range | 300-915 m | **2,534** | **1,906** |
+| Valley of Tears: nearest Israeli perforation | 0-46 m | **1,663** | **303** |
+| Valley crisis: defence holds; Israeli lost; Syrian lost; exchange | 0.75-1; 5-15; 20-45; 2-6 | **0.00**; 14.5; **9.75**; **0.67** | **0.00**; 13.75; **11.0**; **0.80** |
+| Valley crisis: median; 10th percentile perforation range | 100-915; 0-300 m | 440; **311** | 544; **323** |
+| 73 Easting: US lost; Iraqi lost; through; first-round range; Iraqi gun rounds | 0-1; 40-61; 0.75-1; 1,000-2,000 m; 2-15 | **15.5**; **36.25**; **0**; **237**; **88** | **16.5**; **37.0**; **0**; **237**; **89** |
+| Singling 1944: US mediums lost (of 7); German AFVs lost | 0-2; 0.5-2 | **5.00**; 1.25 | **4.00**; 1.50 |
+| Singling: US crewmen hit per tank lost; share to infantry AT | 1.5-3.5; 0-0.25 | 1.50; 0.24 | 1.81; 0.14 |
+| Kommerscheidt 1944: US tanks lost (of 3); German tanks lost | 0-1; 1-5 | **2.25**; 1.75 | **1.50**; 2.50 |
+| Kommerscheidt: median range of US perforations | 183-274 m | **164** | **277** |
+
+(Bold: outside its band. Before: El Firdan, the crisis slice and 73 Easting at bfe93ddf; the
+Valley, Singling and Kommerscheidt at 9fef1b99, which differs from it only in the batch report.
+After: the corrections as committed (61aa0779) put on bfe93ddf, so that the other agents' work
+of the same day is not in the difference. El Firdan "after" is from 4 seeds of `batch` and
+`validate`.) The intermediate step without the closing-range clause of U3 (the ammunition share
+alone) left El Firdan almost as before (503 Israeli rounds, 18 Egyptian tanks lost at a median
+2.8 km): at first sight an Israeli crew knows of only a few of the twenty tanks, its share is
+large, and once it has seen its rounds strike, its judged chance closes; the share alone does not
+make a crew advancing on the enemy wait.
+
+**What it does at El Firdan.** The Israeli tanks no longer halt on the start line to duel at 3 km:
+they advance, and the battle's first shot comes at a median of 99.5 s and 293 m (14 s and 2,979 m
+before); they fire 188
+rounds, not 545, and destroy 6 T-55s, not 19; the T-55s fire 94 rounds (30 before) and hit at a
+median 1.1 km. The battalion is still stopped and loses 7.25 tanks (band 12-18): the gap is now on
+the side of too few Israeli losses, where the missiles' and the infantry's share stands (65.18.4,
+65.18.2). **On the Golan** the Centurions open later, losses and the exchange come into their bands,
+the nearest kill comes in from 1.7 km to 300 m; the median perforation range stays out (1.9 km
+against 300-915 m).
+
+**Still open** (not built here, candidates for the generalisation pass):
+1. The long-range chance by eye (U1 above): 2-10 times the digest's beyond 2 km.
+2. `bracket_keep` 0.5 a seen round, every pack (grade T, "bracketing FM 17-12"): TRADOC Bulletin 8
+   (1975, A) has the Second World War medium tank "13 rounds, and would still have only a 50-50
+   chance" at 1,500 m, Korea 3, the mid-1970s 1; the model's 1944 tank has an even chance in
+   about two rounds there. The halving after a sensing is the likeliest reason the median kill
+   range on the Golan stays at 1.9 km: once two rounds are seen, a crew's chance at 2 km is that
+   of a rangefinder. Measure against drill-tank-gunnery before changing it.
+3. The 1944 and 1916 eye (0.11, no floor) and the stadiametric scale's bias on a target smaller
+   than the 2.7 m it is set for (a hull-down tank read as two or three times its range).
+4. The Soviet-pattern crews' back-off: whether the T-55s now leave the rampart under fire from
+   beyond 2,500 m was not traced run by run (the Israelis no longer fire from there); the 1944
+   US 0 is the base's "1944 fit".
+
+The bands do not move; those still out are open gaps (§8u).
 
 ### 65.18.2 Wounds inside a perforated or exploding vehicle
 
