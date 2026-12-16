@@ -241,20 +241,53 @@ pub struct Gunnery { pub range_err_sd: Param, pub bracket_keep: Param, pub lead_
     /// figures above are those of a gunner of `skill_ref_months` of training; another's range
     /// error and laying error are × (ref / his months)^`skill_exp`. `skill_exp` 0 (the default):
     /// the same for every crew.
-    pub skill_ref_months: f64, pub skill_exp: Param }
+    pub skill_ref_months: f64, pub skill_exp: Param,
+    /// The least eye-estimate error training reaches (1 sd, a fraction of the range): the
+    /// skill law above stops here (Ogorkiewicz 1991 p. 169: "in general, not below 20 per cent";
+    /// docs/42 §8.2). 0: no floor (the packs before 2026-12-16).
+    pub eye_floor: Param,
+    /// The ranging instrument the crew has besides the eye (docs/42 §8; docs/65 §65.18.1).
+    /// None: the eye (or a sight's graticule taken as such) alone.
+    pub ranging: Option<Ranging> }
+
+/// A ranging instrument (docs/42 §8): its error, 1 sd in metres at range R,
+/// sqrt((`frac_floor` R)^2 + (`sd_1km_m` (R/1000 m)^`exp`)^2): a stadiametric sight (a fixed
+/// angular reading error on a target of assumed height: the error in metres goes as R^2, with a
+/// floor from the target's unknown aspect and height), a ranging machine gun (~R), an optical
+/// rangefinder (R^2), a laser (R^0). Used out to `max_m`; beyond it, and wherever the eye is
+/// better, the crew estimate by eye. Not scaled by training (docs/42 §8.1 "for the
+/// parameters" (2)). `means` names it for the record.
+#[derive(Clone, Copy, Debug)]
+pub struct Ranging { pub means: &'static str, pub sd_1km_m: Param, pub exp: Param, pub frac_floor: Param, pub max_m: Param }
+impl Ranging {
+    /// Its error at `range` m, 1 sd, m (infinite beyond `max_m`).
+    pub fn sd_m(&self, range: f64) -> f64 {
+        if range > self.max_m.v() { return f64::INFINITY }
+        let a = self.frac_floor.v() * range;
+        let b = self.sd_1km_m.v() * (range / 1000.0).max(0.0).powf(self.exp.v());
+        (a * a + b * b).sqrt()
+    }
+}
 impl Gunnery {
     /// The factor on the range and laying errors of a gunner with `months` of training.
     pub fn skill_k(&self, months: f64) -> f64 {
         if self.skill_exp.v() == 0.0 { return 1.0 }
         (self.skill_ref_months / months.max(0.5)).powf(self.skill_exp.v())
     }
-    /// The range error (1 sd, a fraction of the range) of a gunner with `months` of training.
-    pub fn range_err(&self, months: f64) -> f64 { self.range_err_sd.v() * self.skill_k(months) }
+    /// The range error (1 sd, a fraction of the range) of a gunner with `months` of training
+    /// estimating by eye: the skill law, not below `eye_floor`.
+    pub fn range_err(&self, months: f64) -> f64 { (self.range_err_sd.v() * self.skill_k(months)).max(self.eye_floor.v()) }
+    /// The crew's range error at `range` m (1 sd, a fraction of the range): their instrument
+    /// where it reaches and is better than the eye, else the eye (docs/65 §65.18.1).
+    pub fn range_err_at(&self, months: f64, range: f64) -> f64 {
+        let eye = self.range_err(months);
+        match &self.ranging { Some(r) if range > 1.0 => (r.sd_m(range) / range).min(eye), _ => eye }
+    }
 }
 impl Default for Gunnery {
     fn default() -> Gunnery {
         let p = |v: f64, unit: &'static str| Param::new(v, unit, crate::data::Grade::T, "1944 figure (rb-sim platform, fitted on drill-tank-gunnery; docs/13 §2.4)");
-        Gunnery { range_err_sd: p(0.11, "fraction of range"), bracket_keep: p(0.5, "1"), lead_err: p(0.3, "fraction of lead"), lay_start_mrad: p(3.0, "mrad"), lay_settled_mrad: p(0.5, "mrad"), moving_mult: p(4.0, "1"), skill_ref_months: 8.0, skill_exp: p(0.0, "1") }
+        Gunnery { range_err_sd: p(0.11, "fraction of range"), bracket_keep: p(0.5, "1"), lead_err: p(0.3, "fraction of lead"), lay_start_mrad: p(3.0, "mrad"), lay_settled_mrad: p(0.5, "mrad"), moving_mult: p(4.0, "1"), skill_ref_months: 8.0, skill_exp: p(0.0, "1"), eye_floor: p(0.0, "fraction of range"), ranging: None }
     }
 }
 
@@ -484,6 +517,8 @@ pub struct MountState {
     pub laid_since: Time,
     pub range_err: f64,
     pub shots_at_target: u32,
+    /// Rounds at the present target whose strike the crew saw (each closes the bracket).
+    pub sensed: u32,
 }
 
 /// A hit on a platform, recorded at the point it struck (hull coordinates), whatever the
@@ -686,8 +721,8 @@ pub fn plate_normal(face: Face, slope_deg: f64, local_y: f64) -> V3 {
 /// Default number of rounds a mount starts with.
 pub fn initial_mount(m: &MountType) -> MountState {
     match &m.armament {
-        Armament::Gun { rounds, .. } => MountState { loaded: rounds.first().map(|r| r.0), stowed: rounds.iter().map(|&(r, n)| (r, if Some(r) == rounds.first().map(|x| x.0) { n.saturating_sub(1) } else { n })).collect(), belt: 0, ready_at: 0.0, laid_on: None, laid_since: 0.0, range_err: 0.0, shots_at_target: 0 },
-        Armament::Mg { rounds, .. } => MountState { loaded: None, stowed: vec![], belt: *rounds, ready_at: 0.0, laid_on: None, laid_since: 0.0, range_err: 0.0, shots_at_target: 0 },
+        Armament::Gun { rounds, .. } => MountState { loaded: rounds.first().map(|r| r.0), stowed: rounds.iter().map(|&(r, n)| (r, if Some(r) == rounds.first().map(|x| x.0) { n.saturating_sub(1) } else { n })).collect(), belt: 0, ready_at: 0.0, laid_on: None, laid_since: 0.0, range_err: 0.0, shots_at_target: 0, sensed: 0 },
+        Armament::Mg { rounds, .. } => MountState { loaded: None, stowed: vec![], belt: *rounds, ready_at: 0.0, laid_on: None, laid_since: 0.0, range_err: 0.0, shots_at_target: 0, sensed: 0 },
     }
 }
 

@@ -122,7 +122,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
     for t in entries(pack, "platform")? {
         let name = read::string(t, "name", "platform")?;
         let ctx = format!("platform {name:?}");
-        read::only(t, &["name", "class", "hull", "turret", "mobility", "plates", "components", "slots", "mounts", "gun", "gunnery", "ammo_fire", "night", "grade", "source"], &ctx)?;
+        read::only(t, &["name", "class", "hull", "turret", "mobility", "plates", "components", "slots", "mounts", "gun", "gunnery", "ranging", "ammo_fire", "night", "grade", "source"], &ctx)?;
         let pv = Prov::of(t, &ctx)?;
         let class = PlatformClass::from_name(read::string(t, "class", &ctx)?).ok_or_else(|| Error(format!("{ctx}.class: tank, assault_gun, tank_destroyer, half_track, truck or gun")))?;
         let h = sub(t, "hull", &ctx)?;
@@ -314,17 +314,33 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
             Some(_) => {
                 let f = sub(t, "gunnery", &ctx)?;
                 let gc = format!("{ctx}.gunnery");
-                read::only(f, &["range_err_sd", "bracket_keep", "lead_err", "lay_start_mrad", "lay_settled_mrad", "moving_mult", "skill_ref_months", "skill_exp", "grade", "source"], &gc)?;
+                read::only(f, &["range_err_sd", "bracket_keep", "lead_err", "lay_start_mrad", "lay_settled_mrad", "moving_mult", "skill_ref_months", "skill_exp", "eye_floor", "grade", "source"], &gc)?;
                 let gp = Prov::of(f, &gc)?;
                 let g = Gunnery { range_err_sd: gp.p(f, "range_err_sd", "fraction of range", &gc)?, bracket_keep: gp.p(f, "bracket_keep", "1", &gc)?, lead_err: gp.p(f, "lead_err", "fraction of lead", &gc)?,
                     lay_start_mrad: gp.p(f, "lay_start_mrad", "mrad", &gc)?, lay_settled_mrad: gp.p(f, "lay_settled_mrad", "mrad", &gc)?, moving_mult: gp.p(f, "moving_mult", "1", &gc)?,
-                    skill_ref_months: if f.get("skill_ref_months").is_some() { read::num(f, "skill_ref_months", &gc)? } else { 8.0 }, skill_exp: gp.opt(f, "skill_exp", "1", 0.0, &gc)? };
+                    skill_ref_months: if f.get("skill_ref_months").is_some() { read::num(f, "skill_ref_months", &gc)? } else { 8.0 }, skill_exp: gp.opt(f, "skill_exp", "1", 0.0, &gc)?,
+                    eye_floor: gp.opt(f, "eye_floor", "fraction of range", 0.0, &gc)?, ranging: None };
                 if g.range_err_sd.v() < 0.0 || !(0.0..=1.0).contains(&g.bracket_keep.v()) || g.lead_err.v() < 0.0 || g.lay_settled_mrad.v() < 0.0 || g.lay_start_mrad.v() < g.lay_settled_mrad.v() || g.moving_mult.v() < 1.0 || g.skill_ref_months <= 0.0 || g.skill_exp.v() < 0.0 {
                     return err(format!("{gc}: range_err_sd, lead_err >= 0; bracket_keep in 0..1; lay_start_mrad >= lay_settled_mrad >= 0; moving_mult >= 1; skill_ref_months > 0; skill_exp >= 0"))
                 }
                 g
             }
         };
+        // Its ranging instrument (docs/42 §8; docs/65 §65.18.1): `ranging = { means, sd_1km_m,
+        // exp, frac_floor, max_m, grade, source }` (rb-core `Ranging`); absent, the eye alone.
+        let mut gunnery = gunnery;
+        if t.get("ranging").is_some() {
+            let f = sub(t, "ranging", &ctx)?;
+            let rc = format!("{ctx}.ranging");
+            read::only(f, &["means", "sd_1km_m", "exp", "frac_floor", "max_m", "grade", "source"], &rc)?;
+            let rp = Prov::of(f, &rc)?;
+            let means = read::string(f, "means", &rc)?;
+            if !["stadia", "ranging_mg", "optical", "laser"].contains(&means) { return err(format!("{rc}.means: stadia | ranging_mg | optical | laser")) }
+            let r = rb_core::platform::Ranging { means, sd_1km_m: rp.p(f, "sd_1km_m", "m", &rc)?, exp: rp.p(f, "exp", "1", &rc)?,
+                frac_floor: rp.opt(f, "frac_floor", "fraction of range", 0.0, &rc)?, max_m: rp.opt(f, "max_m", "m", f64::INFINITY, &rc)? };
+            if r.sd_1km_m.v() < 0.0 || r.exp.v() < 0.0 || r.frac_floor.v() < 0.0 || r.max_m.v() <= 0.0 { return err(format!("{rc}: sd_1km_m, exp, frac_floor >= 0; max_m > 0")) }
+            gunnery.ranging = Some(r);
+        }
         let ammo_fire = match t.get("ammo_fire") {
             None => AmmoFire::default(),
             Some(_) => {

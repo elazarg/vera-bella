@@ -64,6 +64,7 @@ pub fn vehicle_view(w: &World, id: PersonId) -> Option<VehicleView> {
         arc: (m.part == Part::Hull).then_some((pl.heading + m.arc_az, m.arc_half)),
         head_out: m.head_out,
         usable: crew[m.operator].1 && (!m.head_out || pl.crew[m.operator].is_some_and(|o| w.head_out(w.person(o), Aboard { platform: pl.id, slot: m.operator as u8 }))),
+        elev: m.elev, muzzle_h: pl.to_world(ty, m.part, m.at).z,
     }).collect();
     let foes = assess_foes(w, id, pl, ty);
     Some(VehicleView { platform: pl.id, type_name: ty.name, class: ty.class, slot: a.slot, role: slot.role, pos: pl.pos, heading: pl.heading,
@@ -126,8 +127,41 @@ pub(super) fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformT
         // A target the gun cannot be laid on from here (its vertical limits) is judged no chance.
         let tgt = v.pos.with_z(w.ground_at(v.pos) + 0.5 * th_full);
         let ph = ap_mounts(cat, ty).map(|(m, rd)| if within_elev(w, ty, m, pl.pos, { let x = pl.to_world(ty, m.part, m.at); V3::new(x.x, x.y, x.z + g0) }, tgt) { first_round_ph(ty, m, rd, est, th, tw) } else { 0.0 }).fold(None, |a: Option<f64>, p| Some(a.map_or(p, |x| x.max(p)))).unwrap_or(1.0);
-        rb_core::control::FoeAssessment { key: v.key, range_m: r, we_beat_front: bf, we_beat_side: bs, it_beats_our_front: ib, p_hit: ph }
+        // The rounds he judges it takes for an even chance of a hit from here (docs/65 §65.18.1,
+        // the ammunition rule): each round closing the bracket by `bracket_keep`, starting from
+        // the rounds already seen to strike if his gun is laid on it.
+        let keep = ty.gunnery.bracket_keep.v();
+        let frac0 = ty.gunnery.range_err_at(ty.gunnery.skill_ref_months, est);
+        let even = ap_mounts(cat, ty).map(|(m, rd)| {
+            let k = ty.mounts.iter().position(|x| std::ptr::eq(x, m)).map_or(0, |i| { let ms = &pl.mounts[i]; if ms.laid_on == Some(rb_core::control::AimPoint::Contact(v.key)) { ms.sensed } else { 0 } });
+            if !within_elev(w, ty, m, pl.pos, { let x = pl.to_world(ty, m.part, m.at); V3::new(x.x, x.y, x.z + g0) }, tgt) { return f64::INFINITY }
+            let mut miss = 1.0;
+            for n in 1..=ROUNDS_EVEN_MAX {
+                miss *= 1.0 - ph_at(ty, m, rd, est, th, tw, frac0 * keep.powi((k + n - 1) as i32));
+                if miss <= 0.5 { return n as f64 }
+            }
+            f64::INFINITY
+        }).fold(f64::INFINITY, f64::min);
+        let even = if ap_mounts(cat, ty).next().is_none() { 1.0 } else { even };
+        rb_core::control::FoeAssessment { key: v.key, range_m: r, we_beat_front: bf, we_beat_side: bs, it_beats_our_front: ib, p_hit: ph, rounds_even: even }
     }).collect()
+}
+
+/// The most rounds counted for an even chance (`FoeAssessment::rounds_even`): beyond it, never.
+const ROUNDS_EVEN_MAX: u32 = 60;
+
+/// Can a crew see where its round struck (docs/65 §65.18.1)? From the sight (0.5 m over the
+/// muzzle) to the dust or flash of the strike (1 m over the point where the round ended; grade D):
+/// not behind the ground or a wall, through smoke and dust (`smoke_transmittance` above 0.1, D),
+/// within the day's visibility. A round lost from sight gives no correction: every gunnery
+/// manual's sensings are "over", "short", "target" and "lost", and a lost round is fired again
+/// on the same data or the target re-ranged (FM 17-12, 1943, bracketing by the observed fall of
+/// shot; FM 6-40 the same for the guns; practice C).
+pub fn strike_seen(w: &World, muzzle: V3, end: V3) -> bool {
+    let eye = muzzle + V3::new(0.0, 0.0, 0.5);
+    let pt = end.xy().with_z(end.z.max(w.ground_at(end.xy())) + 1.0);
+    if w.weather.visibility_m > 0.0 && eye.xy().dist(pt.xy()) > w.weather.visibility_m { return false }
+    !w.terrain.sight(eye, pt).blocked && w.smoke_transmittance(eye, pt) > 0.1
 }
 
 /// What of a vehicle at `at` shows over the ground and walls in front of it, seen from `eye`
@@ -157,7 +191,8 @@ fn ap_mounts<'a>(cat: &'a rb_core::data::Catalogue, ty: &'a PlatformType) -> imp
 
 /// The crew's judgement of a first-round hit (docs/24 §5): a stationary target `h` m high and
 /// `w` m wide at `range` m, laid settled from a halt. Short or over: the error of the range
-/// estimate (`Gunnery::range_err_sd`, a fraction of the range, 1 sd) times the slope of the
+/// estimate (`Gunnery::range_err_at`: the eye or the crew's instrument at that range, a fraction
+/// of the range, 1 sd, for a crew of the reference training) times the slope of the
 /// round's fall, g R / v^2 with v at 0.9 of the muzzle velocity (the drag-free flight: the
 /// crew's rule, not the trajectory the round then flies; grade D), plus the angular error
 /// (`lay_settled_mrad` and the mount's dispersion) in both planes; each plane a normal error,
@@ -165,8 +200,15 @@ fn ap_mounts<'a>(cat: &'a rb_core::data::Catalogue, ty: &'a PlatformType) -> imp
 /// (FM 17-12, 1943; the IDF and Soviet ranging rules after it): the shape, not a table.
 pub fn first_round_ph(ty: &PlatformType, m: &rb_core::platform::MountType, rd: &RoundType, range: f64, h: f64, w: f64) -> f64 {
     let g = &ty.gunnery;
+    ph_at(ty, m, rd, range, h, w, g.range_err_at(g.skill_ref_months, range))
+}
+
+/// The chance of a hit as `first_round_ph` with a range error of `frac` (1 sd, a fraction of
+/// the range): the first round's, or a later one's with the bracket closed.
+pub fn ph_at(ty: &PlatformType, m: &rb_core::platform::MountType, rd: &RoundType, range: f64, h: f64, w: f64, frac: f64) -> f64 {
+    let g = &ty.gunnery;
     let v = 0.9 * rd.muzzle_v.v().max(100.0);
-    let sd_range = 9.81 * range * range * g.range_err_sd.v() / (2.0 * v * v);
+    let sd_range = 9.81 * range * range * frac / (2.0 * v * v);
     let sd_ang = (g.lay_settled_mrad.v().powi(2) + m.dispersion_mrad.v().powi(2)).sqrt() * 1e-3 * range;
     let sd_v = (sd_range * sd_range + sd_ang * sd_ang).sqrt().max(1e-6);
     let p = |half: f64, sd: f64| rb_core::world::erf(half / (sd.max(1e-6) * std::f64::consts::SQRT_2));
@@ -406,10 +448,11 @@ impl Sim {
         if ms.laid_on != Some(at) {
             let mut r = self.rng(&[tag::PLATFORM, 0x1A7, self.w.tick, pid.0 as u64, m as u64]);
             // His range error by his training (docs/24 §6; the 1944 packs: the same for all).
-            let re = ty.gunnery.range_err(self.w.person(op).skills.training_months);
+            // (by eye, or by the instrument he has where it reaches: `Gunnery::range_err_at`)
+            let re = ty.gunnery.range_err_at(self.w.person(op).skills.training_months, range);
             let err = r.gauss(0.0, if is_gun { re } else { re * 0.5 });
             let msm = &mut self.w.platform_mut(pid).mounts[m];
-            msm.laid_on = Some(at); msm.laid_since = t; msm.range_err = err; msm.shots_at_target = 0;
+            msm.laid_on = Some(at); msm.laid_since = t; msm.range_err = err; msm.shots_at_target = 0; msm.sensed = 0;
             if is_gun { return self.refuse(who, "laying") }
         }
         let pl = self.w.platform(pid);
@@ -465,12 +508,14 @@ impl Sim {
         let t0 = self.tic();
         let mut outcomes = if self.w.blank_fire { vec![] } else { self.models.ballistics.fire_mount(&self.w, &req, &mut rng) };
         self.toc(Stage::Ballistics, t0);
-        // Book the shot: rounds used, the next round loaded, the bracket closing.
+        // Book the shot: rounds used, the next round loaded, the bracket closing if the crew saw
+        // where the round struck (`strike_seen`; a strike on the vehicle laid on is seen).
+        let seen = outcomes.iter().any(|o| o.platform.as_ref().is_some_and(|s| Some(s.platform) == _target_pl) || o.end.is_some_and(|e| strike_seen(&self.w, muzzle, e)));
         {
             let pm = self.w.platform_mut(pid);
             pm.last_fired = t;
             let msm = &mut pm.mounts[m];
-            msm.range_err *= ty.gunnery.bracket_keep.v();
+            if seen { msm.range_err *= ty.gunnery.bracket_keep.v(); msm.sensed += 1; }
             msm.shots_at_target += 1;
             match &mt.armament {
                 Armament::Gun { load_s, .. } => {

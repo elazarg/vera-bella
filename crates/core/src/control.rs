@@ -223,7 +223,11 @@ pub struct FoeAssessment { pub key: crate::belief::ContactKey, pub range_m: f64,
     /// The crew's judged chance of a first-round hit on it at its range with our best
     /// armour-piercing round, from our gun's laying and ranging (the type's `Gunnery`) and the
     /// round's flight (rb-sim `kernel::platform::first_round_ph`); 1 without a gun.
-    pub p_hit: f64 }
+    pub p_hit: f64,
+    /// The rounds he judges it takes for an even chance of a hit on it from here, each seen
+    /// round closing the bracket (`bracket_keep`), counted on from those already seen at it;
+    /// infinite past 60 or where the gun cannot be laid on it; 1 without a gun (docs/65 §65.18.1).
+    pub rounds_even: f64 }
 
 /// A mount as its crew knows it: whether it is a gun, who lays it, what is in it and stowed.
 #[derive(Clone, Debug)]
@@ -243,6 +247,10 @@ pub struct MountView {
     /// Fired only with the operator's head out (a roof MG); `usable`: he can fire it now.
     pub head_out: bool,
     pub usable: bool,
+    /// Its vertical limits from the hull, rad (depression, elevation; None: any), and the
+    /// muzzle's height over the ground under the vehicle, m (docs/24 §7).
+    pub elev: Option<(f64, f64)>,
+    pub muzzle_h: f64,
 }
 
 #[derive(Clone, Debug, PartialEq)]

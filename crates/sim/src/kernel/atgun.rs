@@ -108,6 +108,7 @@ pub fn gun_view(w: &World, id: PersonId) -> Option<VehicleView> {
         name: m.name, gun: matches!(m.armament, Armament::Gun { .. }), turret: false, operator: m.operator as u8, operator_able: !srv.is_empty(),
         loaded: s.loaded, stowed: s.stowed.iter().map(|&(r, n)| (r, w.catalogue.round(r).kind, n)).collect(), belt: s.belt,
         ready: w.t >= s.ready_at && in_action && !w.missiles.guiding(pid, k as u8), arc: Some((pl.heading, m.arc_half)), head_out: false, usable: in_action && !srv.is_empty(),
+        elev: m.elev, muzzle_h: pl.to_world(ty, m.part, m.at).z,
     }).collect();
     let post = post_pos(w, pl, ty, id);
     let me = w.person(id);

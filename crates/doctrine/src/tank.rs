@@ -338,6 +338,10 @@ pub(crate) fn our_infantry(obs: &Observation, at: V2, range_m: f64) -> Vec<V2> {
         .map(|f| f.pos).collect()
 }
 
+/// Enemy armour counts toward the ammunition rule's share while seen within this, s (grade D: a
+/// tank lost from sight for two minutes is no longer counted on).
+const ECONOMY_SEEN_S: f64 = 120.0;
+
 /// A position counts as shelled while bursts are noticed within this of it, m (`shelled_back_m`;
 /// grade D: a battery's beaten zone is some 100 m across, and a crew will not drive into its edge).
 const POSITION_SHELLED_M: f64 = 120.0;
@@ -376,7 +380,7 @@ fn dead_ground_from(map: &rb_core::terrain::Terrain, eyes: &[V3], pos: V2, f: V2
 /// vehicles; none known: the ground 1 km ahead) and, when `from` hid the hull (1.2 m up) from
 /// all of them, one that hides it too; no friendly vehicle within 15 m of it; dead ground within
 /// `shift_back_m` behind both points (`fire and shift`, docs/24 §9).
-fn shift_plan(obs: &Observation, td: &TankDoctrine, from: V2, f: V2, first_side: f64) -> Option<(V2, V2, V2)> {
+fn shift_plan(obs: &Observation, td: &TankDoctrine, from: V2, f: V2, first_side: f64, gun: Option<(Option<(f64, f64)>, f64, f64)>) -> Option<(V2, V2, V2)> {
     let map = obs.map;
     let t = obs.t;
     let mut foes: Vec<(f64, V2)> = obs.belief.vehicles.iter()
@@ -403,11 +407,32 @@ fn shift_plan(obs: &Observation, td: &TankDoctrine, from: V2, f: V2, first_side:
             if !map.contains(p) || friends.iter().any(|q| q.dist(p) < 15.0) { continue }
             let (sees, hidden) = look(p);
             if !sees || (was_hidden && !hidden) { continue }
+            // ... and his gun can be laid from it on the enemy he fights there (its vertical
+            // limits from the hull pitched on that ground: the kernel's `within_elev`; "West
+            // rampart 4" at El Firdan shifted onto a back slope and was refused 33 times,
+            // docs/65 §65.17.2).
+            if !foes.is_empty() && !gun.is_none_or(|g| foes.iter().take(3).all(|x| can_lay(map, g, p, x.1))) { continue }
             let bn = dead_ground_from(map, &eyes, p, f, 10.0, td.shift_back_m);
             if bn < td.shift_back_m { return Some((map.clamp(from - f * back), map.clamp(p - f * bn), p)) }
         }
     }
     None
+}
+
+/// Can a gun with vertical limits `elev` (rad from the hull; None: any), its muzzle `muzzle_h` m
+/// up, on a hull `len` m long standing at `p`, be laid on a vehicle at `at` (1 m up, the middle of
+/// a hull-down turret or a hull: grade D)? The hull pitched along the bearing by the ground under
+/// its ends, as rb-sim `kernel::platform::within_elev`.
+fn can_lay(map: &rb_core::terrain::Terrain, gun: (Option<(f64, f64)>, f64, f64), p: V2, at: V2) -> bool {
+    let (elev, muzzle_h, len) = gun;
+    let Some((lo, hi)) = elev else { return true };
+    let d = at - p;
+    let dist = d.len().max(0.1);
+    let need = ((map.ground(at) + 1.0) - (map.ground(p) + muzzle_h)).atan2(dist);
+    let u = d * (0.5 * len / dist);
+    let tilt = ((map.ground(p + u) - map.ground(p - u)) / len.max(0.1)).atan();
+    let rel = need - tilt;
+    rel >= lo && rel <= hi
 }
 
 /// A friend counts in the line of fire while seen within this, s (grade D).
@@ -616,7 +641,8 @@ impl Crew {
                 if self.rounds_here as f64 >= td.shift_rounds || struck {
                     let fv = V2::from_angle(facing);
                     let first = if self.shifts % 2 == 0 { 1.0 } else { -1.0 };
-                    match shift_plan(obs, td, f.1, fv, first) {
+                    let gun = v.mounts.iter().find(|m| m.gun).map(|m| (m.elev, m.muzzle_h, v.length_m));
+                    match shift_plan(obs, td, f.1, fv, first, gun) {
                         Some((back, behind, next)) => { self.shift = Some((back, behind, 0)); self.fire_pt = Some((f.0, next)); self.shifts += 1; }
                         None => { self.why = "fire and shift: no covered way"; }
                     }
@@ -638,6 +664,19 @@ impl Crew {
         // Fire only on order (or in self-defence) when the order holds fire.
         let sprung = obs.belief.vehicles.iter().any(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.visible && c.pos.dist(v.pos) < td.ambush_m);
         let hold_fire = order.as_ref().is_some_and(|o| !o.fire_at_will) && !under_fire && !sprung;
+        // The ammunition rule (docs/65 §65.18.1): "fire is opened as soon as it is possible to
+        // inflict material loss, but this rule must be modified to suit the ammunition supply"
+        // (Infantry Drill Regulations, 1911, ¶323; docs/42). A crew keeps rounds enough to give
+        // every enemy tank it knows of the same chance: it engages one only while the rounds it
+        // judges an even chance of a hit to take (`FoeAssessment::rounds_even`, the bracket
+        // closing on each round seen) are within its armour-piercing rounds left over the enemy
+        // armour it faces; under fire, at a tank whose gun is on it, within all it has left
+        // (grade C for the practice, D for the form: no figure is set).
+        let ap_left: f64 = v.mounts.iter().filter(|m| m.gun).map(|m| {
+            let ap = |k: RoundKind| matches!(k, RoundKind::Ap | RoundKind::Apcr | RoundKind::Heat);
+            m.stowed.iter().filter(|s| ap(s.1)).map(|s| s.2).sum::<u32>() + m.loaded.filter(|r| m.stowed.iter().any(|s| s.0 == *r && ap(s.1))).map_or(0, |_| 1)
+        }).sum::<u32>() as f64;
+        let faced = obs.belief.vehicles.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && !c.heard_only && c.class.is_some_and(|k| k.armoured()) && t - c.last_seen < ECONOMY_SEEN_S).count().max(1) as f64;
         // Targets: enemy armour first (the most dangerous: closest, with its gun on us).
         let foe = obs.belief.vehicles.iter()
             .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && (c.visible || t - c.last_seen < 15.0) && !c.heard_only)
@@ -653,7 +692,9 @@ impl Crew {
                 let we_beat = fa.is_none_or(|f| if front { f.we_beat_front } else { f.we_beat_side });
                 let threat = on_us && front && fa.is_some_and(|f| f.it_beats_our_front && !f.we_beat_front);
                 let ph = fa.map_or(1.0, |f| f.p_hit);
-                (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible, we_beat, front, c.heading, ph)
+                let even = fa.map_or(1.0, |f| f.rounds_even);
+                let budget = if under_fire && on_us { ap_left } else { ap_left / faced };
+                (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible, we_beat, front, c.heading, ph, even <= budget.max(1.0))
             })
             .filter(|x| x.1 < td.ap_range_m && x.8 >= td.ap_min_p && !hold_fire)
             .collect::<Vec<_>>();
@@ -695,7 +736,8 @@ impl Crew {
         // A target with a friend in the line of fire (`line_of_fire_m`) is passed over for the next
         // one; with none clear the crew neither halt nor lay on it (they had sat laid on a masked
         // target, firing nothing, while the advance waited: Singling, docs/24 §9).
-        let foes: Vec<_> = foe.into_iter().filter(|x| x.5 || x.1 < td.ap_hopeless_m)
+        // (Not one the ammunition rule holds fire on: it is still a threat to back from, above.)
+        let foes: Vec<_> = foe.into_iter().filter(|x| x.9 && (x.5 || x.1 < td.ap_hopeless_m))
             .filter(|x| td.line_of_fire_m <= 0.0 || !friend_in_line(obs, v.pos, x.3, td.line_of_fire_m)).collect();
         let foe = foes.iter().copied().min_by(|a, b| a.0.total_cmp(&b.0));
         // Our gun did nothing to the nearest of them from here: work round to its flank, out of
@@ -759,7 +801,7 @@ impl Crew {
         let ready_gun = ready(ap_gun);
         let mut halt = false;
         let mut fired = false;
-        if let Some((_, r, key, pos, _, _, front, _, _)) = foe {
+        if let Some((_, r, key, pos, _, _, front, _, _, _)) = foe {
             self.ap_target = Some((key, front));
             // Armour: turn the turret on it, halt, fire armour-piercing.
             acts.push(Act::Traverse((pos - v.pos).angle()));
