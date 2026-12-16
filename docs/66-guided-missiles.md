@@ -38,9 +38,12 @@ from that line, across and in height, is the sum of:
   his state (as the gun layer's: hands `weapon_handling`, × (1 + 0.5 suppression), training
   months through the launcher's `gunnery.skill_k`), correlation time `response_s`.
 
-If he **cannot see** the target (ground or a wall between, or vegetation and smoke letting less
-than a tenth of the light through) he steers at the last place he saw it, his hand holds the last
-rate, the gather is not corrected and the noise wanders as a random walk. If he is **pinned,
+If he **cannot see** the target (the test of §1.1) he flies at his reckoning of it: the line he
+last had, carried on across at the crossing speed he last judged; if he still sees the missile's
+flare he steers it onto that reckoned line by the same law (the gather corrected), else his hand
+holds its last rate and the missile keeps its offset from that line; either way his tracking error
+wanders as a random walk. What he flies against is never where the hidden target truly is (§1.1).
+If he is **pinned,
 falls back, breaks, is down, leaves his post** (a served launcher) **or his vehicle** (a
 vehicle's), or the missile has flown its wire's length (`max_m`), **control is lost** for good:
 the missile flies on along its last velocity, falling, until it strikes the ground (docs/42 §2.1:
@@ -50,18 +53,47 @@ ground) or a wall it meets below the wall's top. The tracking noise in height co
 but not as a graze in mid-course (the operator keeps the missile above the ground he sees; the
 replay's point is kept 0.3 m above it).
 
-**Strike.** At `TERMINAL_M` = 30 m short of the target's range the flight ends in a ray of the
-round's own code (rb-effects `fire_mount` with no dispersion and the exact range) from the
+**Strike.** At `TERMINAL_M` = 30 m short of the target's range (its range as he sees it; unseen,
+its true range: the missile flies on past where he reckons it to be, §1.1) the flight ends in a
+ray of the round's own code (rb-effects `fire_mount` with no dispersion and the exact range) from the
 missile through the offset aim point, resolved as a gun's round (`resolve_rounds`): vehicle boxes,
 plates, HEAT penetration, behind-armour effects, men hit or passed close, walls. Nothing about
 armour is duplicated. The strike's range is reported from the rails. A missile that ends on the
 ground or a wall bursts there (the round's fragments if it has any; else the report and blast).
 
-**Doctrine** (rb-doctrine `GunDrill`, docs/21): one missile in flight per operator (the kernel
-refuses a second launch, the mount is not ready); not below `min_m`, not beyond the gun's
+**Doctrine** (rb-doctrine `GunDrill`, docs/21): the team takes as its target a tank its
+operator himself sees (`GunView::operator_sees`), and the kernel launches only at one he sees
+(§1.1); one missile in flight per operator (the kernel refuses a second launch, the mount is not
+ready); not below `min_m`, not beyond the gun's
 `effective_m` (the kernel also refuses below `min_m` and beyond `max_m`); while a missile flies
 the gunner does nothing but guide it and the team leader neither shifts nor moves the launcher;
 hold fire and `open_fire_m` as for guns.
+
+### 1.1 The operator's own sight (2026-12-16; docs/65 §65.18.4)
+
+"The operator must observe both missile and target and guide the one towards the other" (FM
+100-2-3, docs/42 §2.2, A). One test, rb-sim `guided::operator_sees`, from the operator's eye, is
+used at launch (rb-sim `fire_mount` refuses "the operator cannot see the target"), for the team's
+choice of target (`atgun::gun_view` lists the tanks of the leader's belief its operator sees) and
+in every tick of the flight. For a vehicle it is the vehicle senses' test of one held in view
+(rb-sim `platform_senses::sees_vehicle`): the terrain lets more than `KEEP_TR` = 0.1 through to
+its top or its hull middle, a port or sight of his holds the bearing, and the sight finds it
+through the air, the smoke and the dark (rb-senses `vehicle_scale`; smoke under `SMOKE_OPAQUE`
+= 0.05 hides it). For a point on the ground: terrain and smoke along the line at least 0.1. His
+sight of the missile's flare: the same point test from his eye to the missile.
+
+Before: a missile was launched on the believed contact of the man ordering fire, whatever the
+operator 10 m behind the rails saw (El Firdan: ten of twelve rampart missiles at a tank he could
+not see); the sight test of the flight was a separate one (one ray to the centre of what shows,
+light and smoke together at least 0.1); unseen, the line froze while the offset still followed
+the hidden target's true place (he was fed what he could not see: the miss was the crossing
+speed times the time unseen, whatever the tank did), and the flight ended at the range he last
+saw (95 m short of a tank 11 m off the line).
+
+The scrape of a dug-in missile launcher is the launcher's size, 0.5 m about it, its spoil a low
+ring (rb-sim `scenario_data`): the operator sights over it from his post away from the rails.
+The 6 m gun pit with its 0.25 m parapet of a towed gun (docs/21) hid the field from a kneeling
+operator behind it by 5 cm (two El Firdan missiles flown blind).
 
 **Perception of the launch.** A shot stimulus and sound of the round's `report_db`; the launcher's
 signature is its `gun.blast_mult` for `blast_s` (3× for 3 s: "almost never" seen, TB2 p. 13).
@@ -188,6 +220,13 @@ What moved, and why:
 | `a_sharp_turn_in_the_last_3_s_throws_the_missile_off` | the target turns across the line at 7 m/s 3 s before impact (seeds 1-12): at most half the stationary hits and at most 5 of 12; the operator keeps control | 4 of 12 against 11 of 12 |
 | `the_missile_drifts_when_the_operator_loses_sight_of_the_target` | a dense smoke cloud 150 m in front of the operator from 8 s after launch (seeds 1-12): at most 3 of 12 hit, control not lost (it drifts) | 2 of 12 against 11 of 12 |
 | `not_fired_inside_the_minimum_range` | no launch at a target nearer than `min_m` | holds |
+| `not_launched_at_a_target_the_operator_cannot_see` (2026-12-16) | dense smoke over the 2,950 m team from the start (seed 1, 120 s): it launches nothing; a team in clear air launches | holds |
+| `unseen_the_missile_flies_on_to_where_the_target_is` (2026-12-16) | the 2,000 m team's target drives straight away at 6 m/s while the operator is blinded from 8 s (seeds 1-4): control kept, the flight ends at the tank's true range (a hit or a miss), not at the range last seen | holds |
+
+The drift test now holds its smoke cloud as laid (place, size, density): left to the smoke
+model it spread and thinned, and with the one sight test of §1.1 (a vehicle seen again through
+smoke over `SMOKE_OPAQUE`, 0.05, where the old test wanted 0.1) the operator saw the tank again in
+the last seconds and brought the missile back: 6 of 12 hits where the test allows 3.
 
 The turned tank shows its 7.6 m side to a missile 3-4 m behind it, so some still strike (4 of
 12): a sharp turn throws the missile off the point aimed at, not off a long target. Python Monte
@@ -225,7 +264,8 @@ not for one scenario):
 5. **Artillery on likely launch sites** (TB2 p. 21): planned fire on ridges and tree lines the
    team must use.
 6. **Smoke** (HC lasting 5-6 min, WP 1-1.5 min) between the launcher and the target, which the
-   kernel already turns into a blind drift (§5).
+   kernel already turns into a blind drift (§5) and, laid before the launch, into no launch
+   (§1.1).
 7. **Distraction by a near miss**: an operator who perceives a round strike near him in the last
    5-10 s of the flight loses accuracy (D: an inference from 3, no figure).
 8. For SACLOS (the TOW, §7): the operator need only hold the cross-hair in the final 2-4 s; the

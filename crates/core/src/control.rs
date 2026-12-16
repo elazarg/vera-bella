@@ -214,6 +214,9 @@ pub struct GunView {
     /// at, m (0 for a gun), and whether one of its missiles is in flight (its operator guiding).
     pub min_m: f64,
     pub guiding: bool,
+    /// A guided missile's launcher (docs/66 §1.1): the enemy vehicles of this man's belief that
+    /// its operator sees now (he can fly a missile only at what he himself sees); None for a gun.
+    pub operator_sees: Option<Vec<crate::belief::ContactKey>>,
 }
 
 /// The crew's judgement of an enemy vehicle (docs/14 §3): recognised by type when seen, with

@@ -653,7 +653,20 @@ fn platform(w: &mut World, pd: &PlatformDef, cfg: &ScenarioConfig) {
             // An anti-tank gun's pit is shallow, its spoil spread low in front so the barrel
             // clears it over the whole traverse (FM 5-15, 1944: the gun "just clear of the
             // ground"; grade D): ~6 m across, `dug_sink_m` deep, a 0.25 m parapet.
-            w.terrain.excavations.push(rb_core::terrain::Excavation::new(rb_core::terrain::ExcavationKind::GunPit, vec![pd.at], 6.0, spec.dug_sink_m.v(), 0.25, false, 0.0));
+            // A guided missile's launcher is no gun with its detachment about it: its operator
+            // guides from his own post away from the rails (the Malyutka's control box up to 15 m
+            // off, TRADOC Bulletin 2 pp. 8-10) and sights over the launcher's place, so its
+            // scrape is the launcher's size, 0.5 m about it, the spoil (its volume) a low ring of
+            // the parapet's width (geometry; the 0.5 m D). Before, the gun pit's 0.25 m parapet
+            // 6 m across hid the field from a kneeling operator behind it (El Firdan: two missiles
+            // flown blind, short by 5 cm; docs/65 §65.18.4).
+            let guided = ty.mounts.iter().any(|m| match &m.armament { rb_core::platform::Armament::Gun { rounds, .. } => rounds.iter().any(|r| w.catalogue.round(r.0).guidance.is_some()), _ => false });
+            let (width, parapet) = if guided {
+                let width = ty.hull.length_m.max(ty.hull.width_m) + 2.0 * 0.5;
+                let (r, pw) = (0.5 * width, rb_core::terrain::PARAPET_WIDTH_M);
+                (width, spec.dug_sink_m.v() * r * r / ((r + pw) * (r + pw) - r * r))
+            } else { (6.0, 0.25) };
+            w.terrain.excavations.push(rb_core::terrain::Excavation::new(rb_core::terrain::ExcavationKind::GunPit, vec![pd.at], width, spec.dug_sink_m.v(), parapet, false, 0.0));
         }
         let men: Vec<(usize, rb_core::PersonId)> = pl.crew.iter_mut().enumerate().filter_map(|(s, c)| c.take().map(|id| (s, id))).collect();
         for (s, id) in men {

@@ -253,3 +253,23 @@ fn smoke_shell_lays_its_fillings_where_it_lands() {
     }
     assert!(burnt > 0 && burnt < 150, "burnt {burnt} of 300 at 5 m");
 }
+
+/// A cloud beyond the end of a sight line counts only by the share of its chord that lies on the
+/// line (docs/65 §65.18.4): a puff 2 sigma past the end of the line, on its axis, gives about the
+/// Gaussian's tail (0.023 of a full chord through its centre), not half of a puff beside the line
+/// at that distance (0.068, as before); a cloud whose centre lies on the segment is unchanged.
+#[test]
+fn a_cloud_beyond_the_line_end_counts_only_its_share_on_the_line() {
+    let c = SmokeCloud { kind: SmokeKind::Dust, source: None, pos: V2::new(0.0, 0.0), sigma_m: 3.0, height_m: 3.0, centre_depth: 1.0, born: 0.0, emit_until: 0.0 };
+    let full = c.depth_along(V3::new(-100.0, 0.0, 1.0), V3::new(100.0, 0.0, 1.0), 0.0);
+    assert!((full - 1.0).abs() < 1e-3, "a full chord through the centre: {full}");
+    // The line ends 6 m (2 sigma) short of the cloud's centre, on its axis.
+    let beyond = c.depth_along(V3::new(-100.0, 0.0, 1.0), V3::new(-6.0, 0.0, 1.0), 0.0);
+    assert!((beyond - 0.0228).abs() < 2e-3, "the tail of the chord: {beyond}");
+    // Its centre at the segment's end: half the chord, as before.
+    let at_end = c.depth_along(V3::new(-100.0, 0.0, 1.0), V3::new(0.0, 0.0, 1.0), 0.0);
+    assert!((at_end - 0.5).abs() < 1e-3, "half the chord: {at_end}");
+    // Beside the line at 3 m, the whole chord within: exp(-1/2).
+    let beside = c.depth_along(V3::new(-100.0, 3.0, 1.0), V3::new(100.0, 3.0, 1.0), 0.0);
+    assert!((beside - (-0.5f64).exp()).abs() < 1e-3, "beside the line: {beside}");
+}

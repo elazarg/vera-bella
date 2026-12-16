@@ -170,7 +170,9 @@ impl GunDrill {
         let flank_m = if area.is_some() { open_m } else { g.effective_m };
         let may = |x: &(f64, ContactKey, V2, f64, bool, bool)| !(far_front_barred && x.4 && x.0 >= g.open_fire_m)
             && (fire_at_will || revealed || x.0 < open_m || (!x.4 && x.0 < flank_m));
-        let target = armour.iter().filter(|x| may(x) && (x.5 || x.0 < gd.hopeless_m))
+        // A missile is flown only at what its operator himself sees (FM 100-2-3: "the operator
+        // must observe both missile and target", docs/66 §1.1): the team takes the tank he sees.
+        let target = armour.iter().filter(|x| may(x) && (x.5 || x.0 < gd.hopeless_m) && g.operator_sees.as_ref().is_none_or(|s| s.contains(&x.1)))
             .min_by(|a, b| (a.0 * if a.4 { 1.5 } else { 1.0 }).total_cmp(&(b.0 * if b.4 { 1.5 } else { 1.0 })));
         // Located, with fire coming in and nothing it may answer: the detachment gets down in
         // the pit beside the gun and waits for a lull (`COVER_LULL_S` without fire near), then

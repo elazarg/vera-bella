@@ -65,7 +65,7 @@ impl Sim {
     }
 
     /// Dust behind vehicle `i`, which moved `moved` m this tick, on dusty ground: a puff at its
-    /// tail every `DUST_STEP_M` driven, with the obscurant of that stretch. It drifts, spreads
+    /// trailing end every `DUST_STEP_M` driven, with the obscurant of that stretch. It drifts, spreads
     /// and settles as smoke does (rb-effects `smoke`, kind `Dust`).
     pub(super) fn raise_dust(&mut self, i: usize, moved: f64) {
         if self.w.weather.ground != Ground::Dusty || moved <= 0.0 { return }
@@ -76,7 +76,10 @@ impl Sim {
         let d = std::mem::take(&mut self.weather.dust_m[i]);
         let pl = &self.w.platforms[i];
         let ty = self.w.catalogue.platform(pl.ty);
-        let at = self.w.terrain.clamp(pl.pos - V2::from_angle(pl.heading) * (0.5 * ty.hull.length_m));
+        // At its trailing end: the rear driving forward, the front reversing (before, always the
+        // rear by heading: ahead of a tank backing away, in its own line of sight; docs/65 §65.18.4).
+        let back = if pl.speed < 0.0 { -1.0 } else { 1.0 };
+        let at = self.w.terrain.clamp(pl.pos - V2::from_angle(pl.heading) * (back * 0.5 * ty.hull.length_m));
         // The puff is keyed in the replay by its birth and source: the vehicle's first crew seat.
         let source = pl.crew.iter().flatten().copied().next();
         let (sigma, h) = (rb_effects::params::DUST_SIGMA0.v(), rb_effects::params::DUST_HEIGHT0.v());

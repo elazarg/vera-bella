@@ -119,6 +119,9 @@ fn first_missiles(n: u64, turn_s: Option<f64>, smoke: bool) -> (u32, u32, u32) {
                 let t = sim.w.t;
                 sim.w.smoke.push(SmokeCloud { kind: SmokeKind::Hc, source: None, pos: at, sigma_m: 15.0, height_m: 20.0, centre_depth: 8.0, born: t, emit_until: t + 60.0 });
             }
+            // (a screen that holds: as laid, it spreads and thins until the operator sees the
+            // tank again through it in the last seconds and brings the missile back; docs/66 §5)
+            if smoke && sim.w.t >= t0 + 8.0 { if let Some(c) = sim.w.smoke.first_mut() { c.pos = eye + (tgt - eye).norm() * 150.0; c.sigma_m = 15.0; c.height_m = 20.0; c.centre_depth = 8.0; } }
         });
         total += 1;
         hits += (f.how == "hit") as u32;
@@ -162,4 +165,55 @@ fn not_fired_inside_the_minimum_range() {
     }
     assert!(!sim.w.missiles.done.is_empty());
     let _ = V2::ZERO;
+}
+
+#[test]
+fn not_launched_at_a_target_the_operator_cannot_see() {
+    // A dense smoke cloud over the 2,950 m team from the start: its operator sees nothing, so it
+    // launches nothing, though its commander has the targets on report (docs/66 §1.1); a team in
+    // clear air launches.
+    let (e, mut sim) = drill(1);
+    let pid = team(&sim, "Team 2,950 m");
+    let other = team(&sim, "Team 1,000 m");
+    let at = sim.w.platform(pid).pos;
+    sim.w.smoke.push(SmokeCloud { kind: SmokeKind::Hc, source: None, pos: at, sigma_m: 25.0, height_m: 20.0, centre_depth: 8.0, born: 0.0, emit_until: 300.0 });
+    while sim.w.t < 120.0 { e.step(&mut sim); }
+    let by = |p: PlatformId| sim.w.missiles.done.iter().filter(|f| f.platform == p).count() + sim.w.missiles.flying.iter().filter(|m| m.platform == p).count();
+    eprintln!("in smoke: {} missiles; in clear air: {}", by(pid), by(other));
+    assert_eq!(by(pid), 0, "nothing launched blind");
+    assert!(by(other) > 0, "the team in clear air launched");
+}
+
+#[test]
+fn unseen_the_missile_flies_on_to_where_the_target_is() {
+    // The 2,000 m team's first missile: from 8 s the operator is blinded (smoke 150 m in front of
+    // him) and the target drives straight away from him at 6 m/s. He flies on at the place he
+    // last saw it, and the missile goes on past it to the tank's true range: it ends there (a hit
+    // or a miss), not at the range he last saw (before: 30 m short of that, ~100 m short of the
+    // tank; docs/65 §65.18.4).
+    for seed in 1..=4 {
+        let (e, mut sim) = drill(seed);
+        let pid = team(&sim, "Team 2,000 m");
+        let s = first_launch(&e, &mut sim, pid, 120.0);
+        let ms = sim.w.missiles.flying.iter().find(|m| m.serial == s).unwrap().clone();
+        let MissileTarget::Platform(tp) = ms.target else { panic!("aimed at a vehicle") };
+        let (eye, t0) = (ms.eye.xy(), sim.w.t);
+        let f = fly(&e, &mut sim, s, |sim| {
+            if sim.w.t >= t0 + 8.0 {
+                if sim.w.smoke.is_empty() {
+                    let at = eye + (sim.w.platform(tp).pos - eye).norm() * 150.0;
+                    let t = sim.w.t;
+                    sim.w.smoke.push(SmokeCloud { kind: SmokeKind::Hc, source: None, pos: at, sigma_m: 15.0, height_m: 20.0, centre_depth: 8.0, born: t, emit_until: t + 60.0 });
+                }
+                let pl = sim.w.platform_mut(tp);
+                pl.heading = (pl.pos - eye).angle(); pl.speed = 6.0;
+            }
+        });
+        let tank = sim.w.platform(tp).pos.dist(eye);
+        let end = f.end.xy().dist(eye);
+        eprintln!("seed {seed}: {} at {end:.0} m, the tank at {tank:.0} m", f.how);
+        assert!(f.lost.is_none(), "seed {seed}: control kept");
+        assert!(f.how == "hit" || f.how == "miss", "seed {seed}: it reached the target's range ({})", f.how);
+        assert!(end >= tank - 40.0, "seed {seed}: ended at {end:.0} m, the tank at {tank:.0} m");
+    }
 }

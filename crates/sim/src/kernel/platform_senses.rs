@@ -133,14 +133,60 @@ impl VehicleSightCache {
         if let Some(s) = slot {
             if s.eye == eye && s.top == top && s.mid_z == mid_z { return s.transmittance; }
         }
-        let trace = |target| {
-            let sight = terrain.sight(eye, target);
-            if sight.blocked { 0.0 } else { sight.transmittance }
-        };
-        let top_tr = trace(top);
-        let transmittance = if top_tr == 1.0 { 1.0 } else { top_tr.max(trace(top.xy().with_z(mid_z))) };
+        let transmittance = trace_top_mid(terrain, eye, top, mid_z);
         *slot = Some(VehicleSight { eye, top, mid_z, transmittance });
         transmittance
+    }
+}
+
+/// The share of light the terrain (ground, walls, vegetation) lets through from `eye` to a
+/// vehicle: to its top, else (the better) to its hull middle at `mid_z`.
+fn trace_top_mid(terrain: &rb_core::terrain::Terrain, eye: V3, top: V3, mid_z: f64) -> f64 {
+    let trace = |target| {
+        let sight = terrain.sight(eye, target);
+        if sight.blocked { 0.0 } else { sight.transmittance }
+    };
+    let top_tr = trace(top);
+    if top_tr == 1.0 { 1.0 } else { top_tr.max(trace(top.xy().with_z(mid_z))) }
+}
+
+/// The two points a sight line to vehicle `pl` is drawn to: its top (0.1 m under it) and the
+/// height of its hull middle (a gun dug in sits `sink_m` down in its pit, docs/21).
+fn sight_points(w: &World, pl: &Platform) -> (V3, f64) {
+    let ty = w.catalogue.platform(pl.ty);
+    let g = w.ground_at(pl.pos);
+    (pl.pos.with_z(g + ty.height_m() - 0.1 - pl.sink_m), g + ty.hull.clearance_m + 0.5 * ty.hull.height_m - pl.sink_m)
+}
+
+/// A vehicle already in view stays in view while the terrain lets more than this through to it
+/// (and a sight still finds it through the air and smoke); a new one is looked for above
+/// `ACQUIRE_TR` (grade D, as before).
+pub const KEEP_TR: f64 = 0.1;
+pub const ACQUIRE_TR: f64 = 0.05;
+
+/// Whether the man `p` sees vehicle `pl` now: the vehicle senses' test of a vehicle held in view
+/// (the terrain over `KEEP_TR` to its top or hull middle, his port or sight on its bearing, and
+/// the sight finding it through the air, the smoke and the dark), from his eye `eye`. The one test
+/// of a guided missile's operator, at launch, in choosing his target and in flight (docs/66 §1.1:
+/// "the operator must observe both missile and target", FM 100-2-3).
+pub(crate) fn sees_vehicle(w: &World, p: &rb_core::person::Person, eye: V3, pl: &Platform) -> bool {
+    let (top, mid) = sight_points(w, pl);
+    if trace_top_mid(&w.terrain, eye, top, mid) <= KEEP_TR { return false }
+    let bearing = (pl.pos - eye.xy()).angle();
+    let ports = view_ports(w, p);
+    let Some(mag) = (match &ports { None => Some(1.0), Some(v) => port_mag(v, bearing) }) else { return false };
+    if rb_senses::params::VEHICLE_LOST_IN_OBSCURANT.v() == 0.0 { return true }
+    let ty = w.catalogue.platform(pl.ty);
+    let r = eye.xy().dist(pl.pos).max(1.0);
+    let light = w.light.ambient.clamp(0.02, 1.0);
+    let atm = rb_senses::optics::Atmosphere::of_world(w);
+    let smoke_t = if w.smoke.is_empty() { 1.0 } else { w.smoke_transmittance(eye, top) };
+    let crit = if w.t - pl.last_fired < 10.0 { f64::INFINITY } else { (ty.hull.width_m * ty.height_m()).sqrt() };
+    let dt0 = if !pl.knocked_out && !pl.destroyed && able_aboard(w, pl) > 0 { rb_senses::optics::DT0_VEHICLE_RUNNING_K } else { rb_senses::optics::DT0_VEHICLE_COLD_K };
+    let one = |m: f64, name: &str| { let o = rb_senses::optics::optical("port", m, ""); let s = if name.is_empty() { &o } else { rb_senses::optics::sensor(name).unwrap_or(&o) }; rb_senses::optics::vehicle_scale(s, &atm, light, r, dt0, smoke_t, crit) };
+    match view_sights(w, p) {
+        None => one(mag, "").is_some(),
+        Some(v) => v.iter().filter(|x| rb_core::geom::angle_diff(bearing, x.0).abs() <= x.1).any(|x| one(x.2, x.3).is_some()),
     }
 }
 
@@ -202,7 +248,7 @@ impl Sim {
                     let top = g + ty.height_m() - 0.1 - pl.sink_m;
                     let mid = g + ty.hull.clearance_m + 0.5 * ty.hull.height_m - pl.sink_m;
                     let tr = self.vehicle_sight.transmittance(&self.w.terrain, i * platforms + j, eye, pl.pos.with_z(top), mid);
-                    if tr > 0.05 {
+                    if tr > ACQUIRE_TR {
                         // Through the air and smoke by each sight that holds the bearing (rb-senses
                         // `optics::vehicle_scale`, docs/37 §8.4): exactly `mag * sqrt(light)` for
                         // optical sights in clear air without smoke; a thermal sight sees a running
@@ -221,7 +267,7 @@ impl Sim {
                         // A vehicle in view stays in view while the terrain lets it (and, with
                         // VEHICLE_LOST_IN_OBSCURANT on, while a sight still finds it through the air,
                         // smoke and the night edge, as a man is lost behind smoke).
-                        if prev.is_some_and(|v| v.visible) && tr > 0.1 && (scale.is_some() || rb_senses::params::VEHICLE_LOST_IN_OBSCURANT.v() == 0.0) { visible = true; } else {
+                        if prev.is_some_and(|v| v.visible) && tr > KEEP_TR && (scale.is_some() || rb_senses::params::VEHICLE_LOST_IN_OBSCURANT.v() == 0.0) { visible = true; } else {
                             // What shows of it (docs/24 §9): a vehicle whose hull middle is hidden
                             // (hull down behind a crest, a berm or a wall) is found as a smaller
                             // target: the range scales with the critical dimension, the root of

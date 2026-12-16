@@ -396,6 +396,8 @@ impl Sim {
         // A guided missile (docs/66, `kernel/guided`): one in flight per operator; flown, not led.
         let guided = matches!(mt.armament, Armament::Gun { .. }) && pl.mounts[m].loaded.or(round).is_some_and(|r| self.w.catalogue.round(r).guidance.is_some());
         if guided && self.w.missiles.guiding(pid, m as u8) { return self.refuse(who, "guiding a missile") }
+        // Launched only at what the operator himself sees (docs/66 §1.1), not on another's report.
+        if guided && !super::guided::operator_sees(&self.w, op, _target_pl.map_or(rb_core::guided::MissileTarget::Point(aim2), rb_core::guided::MissileTarget::Platform)) { return self.refuse(who, "the operator cannot see the target") }
         let g0 = self.w.ground_at(pl.pos);
         let muzzle = { let x = pl.to_world(&ty, mt.part, mt.at); V3::new(x.x, x.y, x.z + g0) };
         // A vehicle seen moving (docs/21 §2): the layer tracks it in his sight while he lays (its

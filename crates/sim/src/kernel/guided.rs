@@ -3,7 +3,8 @@
 //! line of sight to the target, its offset from that line the operator's: the gather off the
 //! rails, his steering toward where he sees the target (late by `response_s`, leading by his
 //! running estimate of its crossing speed, which lags by `lead_s`), and his tracking noise. If he
-//! cannot see the target he cannot correct (the offset drifts); if he is pinned, falls back,
+//! cannot see the target he flies at his reckoning of it from what he last saw (his error
+//! wanders); he launches only at a target he sees (`operator_sees`); if he is pinned, falls back,
 //! breaks, is hit or leaves his post, control is lost and the missile flies on until it strikes
 //! the ground. The last tens of metres are a ray of the rounds' own code (rb-effects
 //! `fire_mount` with no dispersion) from the missile through its offset aim point, so the strike
@@ -20,16 +21,35 @@ pub const SUBSTEP_S: f64 = 0.05;
 /// The flight's last metres before the target's range are resolved as a ray of the round (the
 /// offset changes little over them: ~0.25 s of flight), m.
 pub const TERMINAL_M: f64 = 30.0;
-/// The operator sees the target while this share of light gets through to it (vegetation and
-/// smoke) and no ground or wall stands between (grade D: the threshold the eye loses a tank's
-/// outline at through haze is not sourced; a tenth of the contrast).
-pub const SEE_MIN: f64 = 0.1;
+/// A point on the ground is seen while this share of light gets through to it (vegetation and
+/// smoke) and no ground or wall stands between: the vehicle senses' threshold for a vehicle held
+/// in view (`platform_senses::KEEP_TR`, grade D). A vehicle is seen by those senses' own test.
+pub const SEE_MIN: f64 = super::platform_senses::KEEP_TR;
 /// The replay's sample of a flight, s.
 pub const SAMPLE_S: f64 = 0.5;
 /// A missile out of control falls under gravity from its last velocity (grade D: no lift held).
 const G: f64 = 9.81;
 
 fn able(p: &rb_core::person::Person) -> bool { p.can_act() && !p.is_casualty() }
+
+/// Whether the operator `op` sees the missile's target now, from his own eye (FM 100-2-3: "the
+/// operator must observe both missile and target and guide the one towards the other", docs/42
+/// §2.2): a vehicle by the vehicle senses' test of one held in view (`platform_senses::
+/// sees_vehicle`: the terrain to its top or hull middle, his sight through the air and smoke);
+/// a point on the ground by the terrain and smoke along the line to it. The one test of launch,
+/// of the team's choice of target (`atgun::gun_view`) and of the flight (docs/66 §1.1).
+pub(crate) fn operator_sees(w: &World, op: PersonId, target: MissileTarget) -> bool {
+    let p = w.person(op);
+    let eye = p.eye(w.body_base(p));
+    match target {
+        MissileTarget::Platform(tp) => super::platform_senses::sees_vehicle(w, p, eye, w.platform(tp)),
+        MissileTarget::Point(x) => {
+            let at = x.with_z(w.ground_at(x) + 0.5);
+            let s = w.terrain.sight(eye, at);
+            !s.blocked && s.transmittance * w.smoke_transmittance(eye, at) >= SEE_MIN
+        }
+    }
+}
 
 impl Sim {
     /// The operator's eye (world, z above datum).
@@ -190,18 +210,25 @@ impl Sim {
         // Under control: the operator's line to the target now, whether he sees it, his state.
         let eye = self.eye_of(ms.operator);
         let (aim_now, tvel) = self.missile_aim(eye, ms.target);
-        let s = self.w.terrain.sight(eye, aim_now);
-        let sees = !s.blocked && s.transmittance * self.w.smoke_transmittance(eye, aim_now) >= SEE_MIN;
-        // Seen, he steers at the target where it is; unseen, at the last place he saw it.
-        let aim_end = if sees { aim_now } else { ms.aim };
+        let sees = operator_sees(&self.w, ms.operator, ms.target);
+        // He sees the missile by its flare while the terrain and smoke let it through (the
+        // point test of `SEE_MIN`, from where it was at the start of the tick).
+        let flare = { let s = self.w.terrain.sight(eye, ms.pos); !s.blocked && s.transmittance * self.w.smoke_transmittance(eye, ms.pos) >= SEE_MIN };
+        // Seen, he steers at the target where it is. Unseen, he has only what he last saw: he
+        // carries the line on across at the crossing speed he last judged (`seen_vlat`), and
+        // the target's place he flies against is that reckoning, never where it truly is (before,
+        // the line froze while the offset still followed the hidden target: the miss was its
+        // crossing speed times the time unseen, whatever it did; docs/66 §1.1).
+        let reckon = ms.seen_vlat * dt;
+        let aim_end = if sees { aim_now } else { ms.aim + (ms.n0 * reckon).with_z(0.0) };
         let aim_start = ms.aim;
         let k_op = self.operator_k(ms.operator, &lty);
         let sd = gd.sd_settled_m.v() * k_op;
         let (resp, lead_s, settle) = (gd.response_s.v(), gd.lead_s.v(), gd.settle_s.v());
         let a_noise = (-h / resp).exp();
-        let lat_end = (aim_now.xy() - ms.eye.xy()).dot(ms.n0);
+        let lat_end = if sees { (aim_now.xy() - ms.eye.xy()).dot(ms.n0) } else { ms.tgt_lat + reckon };
         let lat_start = ms.tgt_lat;
-        let vlat = tvel.dot(ms.n0);
+        let vlat = if sees { tvel.dot(ms.n0) } else { ms.seen_vlat };
         for k in 0..n {
             let f = (k + 1) as f64 / n as f64;
             let tk = t0 + (k + 1) as f64 * h;
@@ -219,8 +246,21 @@ impl Sim {
                 ms.gather = (ms.gather.0 * gk, ms.gather.1 * gk);
                 let q = sd * (1.0 - a_noise * a_noise).sqrt();
                 ms.noise = (ms.noise.0 * a_noise + r.gauss(0.0, q), ms.noise.1 * a_noise + r.gauss(0.0, q));
+            } else if flare {
+                // The target unseen, the missile seen: he flies it at his reckoning of the
+                // target, by the same law with the crossing speed he last judged; with nothing to
+                // hold it against, his tracking error wanders.
+                ms.seen_lat += (ms.tgt_lat - ms.seen_lat) * (1.0 - (-h / resp).exp());
+                let cmd = ms.seen_lat + ms.seen_vlat * resp * (1.0 + ms.lead_err);
+                ms.steer += (ms.seen_vlat + (cmd - ms.steer) / settle) * h;
+                let gk = (-h / settle).exp();
+                ms.gather = (ms.gather.0 * gk, ms.gather.1 * gk);
+                let q = sd * (1.0 - a_noise * a_noise).sqrt();
+                ms.noise = (ms.noise.0 + r.gauss(0.0, q), ms.noise.1 + r.gauss(0.0, q));
             } else {
-                // Unseen: no correction; his hand holds the last rate and the error wanders.
+                // Neither seen: no correction. His hand holds its last rate, the line he reckons
+                // moves with it, so the missile keeps its offset from that line while his error
+                // wanders.
                 ms.steer += ms.seen_vlat * h;
                 let q = sd * (1.0 - a_noise * a_noise).sqrt();
                 ms.noise = (ms.noise.0 + r.gauss(0.0, q), ms.noise.1 + r.gauss(0.0, q));
@@ -246,9 +286,14 @@ impl Sim {
             }
             ms.pos = xy.with_z((los_z + height).max(g + 0.3));
             ms.vel = (ms.pos - prev) * (1.0 / h);
-            // The last metres: the ray of the round through the offset aim point at the target.
-            if range - ms.along <= TERMINAL_M {
-                let at = (tgt.xy() + u.perp() * across).with_z(tgt.z + height);
+            // The last metres: the ray of the round through the offset aim point at the target's
+            // range. Unseen, the missile flies on past where he reckons the target to be: it
+            // reaches the target where the target truly is (or passes it, and flies on to the
+            // ground; before, the flight ended at the stale range, 95 m short of a tank 11 m off
+            // the line at El Firdan, docs/65 §65.18.4).
+            let reach = match ms.target { MissileTarget::Platform(tp) if !sees => (self.w.platform(tp).pos - ms.eye.xy()).dot(u).max(ms.along + 1.0), _ => range };
+            if reach - ms.along <= TERMINAL_M {
+                let at = (ms.eye.xy() + u * reach + u.perp() * across).with_z(ms.eye.z + (tgt.z - ms.eye.z) * reach / range + height);
                 ms.aim = tgt;
                 return self.terminal(ms, tk, at, &mut r);
             }

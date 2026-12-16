@@ -107,17 +107,22 @@ impl SmokeCloud {
         let m = 3.0 * self.sigma_m;
         let off = a2 + ab * t - self.pos;
         if off.len2() > m * m * (1.0 + 1e-9) { return 0.0 }
-        let d = off.len();
-        if d > 3.0 * self.sigma_m { return 0.0 }
+        if off.len() > 3.0 * self.sigma_m { return 0.0 }
         let z = a.z + (b.z - a.z) * t - ground;
         if z > self.height_m || z < -1.0 { return 0.0 }
-        // Fraction of the Gaussian chord actually inside the segment (end points inside the cloud).
+        // The Gaussian integrated along the segment: its distance from the line (not from the
+        // segment's end) and the share of its chord between the end points, which is less than
+        // half when the cloud lies beyond an end (before, a cloud beyond the end counted as half
+        // a cloud beside it: a tank driving at the viewer was dimmed by its own dust behind it,
+        // docs/65 §65.18.4). Inside the segment it is the same.
         let seg = ab.len().max(1e-6);
-        let along_a = t * seg; let along_b = (1.0 - t) * seg;
+        let tr = if l2 < 1e-12 { 0.0 } else { (self.pos - a2).dot(ab) / l2 };
+        let d2 = if tr == t { let d = off.len(); d * d } else { (a2 + ab * tr - self.pos).len2() };
+        let along_a = tr * seg; let along_b = (1.0 - tr) * seg;
         // erf saturates at the cap: its value there is a constant (same bits), no exp needed.
-        let half = |x: f64| { let k = (x / (self.sigma_m * std::f64::consts::SQRT_2)).min(4.0); if k == 4.0 { 0.5 * erf4() } else { 0.5 * erf(k) } };
-        let frac = half(along_a) + half(along_b);
-        self.centre_depth * crate::exp_fast(-(d * d) / (2.0 * self.sigma_m * self.sigma_m)) * frac
+        let half = |x: f64| { let k = (x / (self.sigma_m * std::f64::consts::SQRT_2)).clamp(-4.0, 4.0); if k == 4.0 { 0.5 * erf4() } else if k == -4.0 { -0.5 * erf4() } else { 0.5 * erf(k) } };
+        let frac = (half(along_a) + half(along_b)).max(0.0);
+        self.centre_depth * crate::exp_fast(-d2 / (2.0 * self.sigma_m * self.sigma_m)) * frac
     }
 }
 
