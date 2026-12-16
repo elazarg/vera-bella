@@ -93,6 +93,14 @@ pub fn report(name: &str, rs: &[RunSummary]) {
             line(&format!("{nm} vehicles by gun AP"), &|r| r.vehicles.ko_by[k][0] as f64);
             line(&format!("{nm} vehicles by infantry AT"), &|r| r.vehicles.ko_by[k][1] as f64);
             line(&format!("{nm} vehicle crew incapacitated"), &|r| r.vehicles.crew_incapacitated[k] as f64);
+            // crewmen of the vehicles knocked out, killed or wounded, per vehicle (burnt, not burnt)
+            // and killed per vehicle (docs/65 §65.18.2; pooled over the runs)
+            let ko = |b: usize| rs.iter().map(|r| r.vehicles.ko_burnt[k][b] as f64).sum::<f64>();
+            let hurt = |b: usize| rs.iter().map(|r| r.vehicles.ko_crew_hurt[k][b] as f64).sum::<f64>();
+            let killed: f64 = rs.iter().map(|r| r.vehicles.ko_crew_killed[k] as f64).sum();
+            println!("  {:<34} {:.2} a vehicle ({:.0} of {:.0}); burnt {:.2} ({:.0}), not burnt {:.2} ({:.0}); killed {:.2} a vehicle",
+                format!("{nm} crew hurt, vehicles lost"), (hurt(0) + hurt(1)) / (ko(0) + ko(1)).max(1.0), hurt(0) + hurt(1), ko(0) + ko(1),
+                hurt(1) / ko(1).max(1.0), ko(1), hurt(0) / ko(0).max(1.0), ko(0), killed / (ko(0) + ko(1)).max(1.0));
         }
         if rs.iter().any(|r| r.vehicles.gun_rounds[k] + r.vehicles.mount_mg_bursts[k] > 0) {
             let nm = era.sides[k].name;

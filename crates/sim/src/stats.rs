@@ -222,6 +222,12 @@ pub struct VehicleSummary {
     pub ko_range_sum: [f64; 2],
     pub crew: [u32; 2],
     pub crew_incapacitated: [u32; 2],
+    /// Of the vehicles knocked out, [side][0 not burnt, 1 burnt]: how many, and their crewmen
+    /// killed or wounded (any wound); and their crewmen killed (docs/13 §4.2: Dupuy's 1.28 a
+    /// burnt and 0.78 an unburnt US tank lost; docs/65 §65.18.2).
+    pub ko_burnt: [[u32; 2]; 2],
+    pub ko_crew_hurt: [[u32; 2]; 2],
+    pub ko_crew_killed: [u32; 2],
     /// Strikes on the side's vehicles, range targets included, and of them the perforations
     /// (`rb lodcheck` compares them coarse against fine).
     pub strikes: [u32; 2],
@@ -344,6 +350,15 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         }
         if !pl.knocked_out { continue }
         vehicles.knocked_out[k] += 1;
+        let b = pl.burning.is_some() as usize;
+        vehicles.ko_burnt[k][b] += 1;
+        if let Some(u) = pl.unit {
+            for &m in &w.unit(u).members {
+                let body = &w.person(m).body;
+                if body.dead || body.is_wounded() { vehicles.ko_crew_hurt[k][b] += 1; }
+                if body.dead { vehicles.ko_crew_killed[k] += 1; }
+            }
+        }
         if pl.destroyed { vehicles.destroyed[k] += 1; }
         let last = pl.hits.iter().rev().find(|h| h.perforated);
         let cause = last.and_then(|h| w.catalogue.rounds.iter().find(|r| r.name == h.round)).map_or(2, |r| match r.kind {
