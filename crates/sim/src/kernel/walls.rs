@@ -3,7 +3,8 @@
 //!
 //! A man on his way to a point walks it straight if no wall is in the way; otherwise he follows
 //! the cheapest route of `rb_core::nav` (to a gap, or over the wall where climbing is cheaper),
-//! replanned when his destination moves, the map changes, or every `REPLAN_S`. A destination
+//! replanned when his destination moves, the walls change (not the rest of the map: a trench
+//! dug elsewhere changes no route; docs/67 §67.14), or every `REPLAN_S`. A destination
 //! just beyond a wall (within `NEAR_M`) that would take more than `SHORT_M` of extra going to
 //! reach he takes to mean "at the wall": he stops on his own side of it (a formation slot that
 //! falls across a hedge, a cover spot on the far side of a bank with no gap near). A runner
@@ -69,8 +70,10 @@ impl Sim {
         let nav = &mut self.walls;
         // A map whose only walls are deep water's edges (docs/11 §2.6): far from the water a man
         // walks straight, as on a map with no walls (no route graph over the whole map).
-        if nav.water_only.is_none_or(|(v, _)| v != t.version) {
-            nav.water_only = Some((t.version, t.walls.iter().all(|w| w.material == rb_core::terrain::Material::Water)));
+        // (keyed by the walls' index, `walls_gen`: a trench dug does not change it)
+        let wv = if t.walls_gen() != 0 { t.walls_gen() } else { t.version };
+        if nav.water_only.is_none_or(|(v, _)| v != wv) {
+            nav.water_only = Some((wv, t.walls.iter().all(|w| w.material == rb_core::terrain::Material::Water)));
         }
         if nav.water_only.is_some_and(|(_, w)| w) && !crosses_wall(t, pos, dest) && !leg_blocked(t, pos, dest) {
             if let Some(r) = nav.routes.get_mut(i) { *r = None; }
@@ -83,7 +86,7 @@ impl Sim {
         if nav.routes.len() <= i { nav.routes.resize(i + 1, None); }
         let mut stale = match &nav.routes[i] {
             None => true,
-            Some(r) => r.dest.dist(dest) > REPLAN_MOVE_M || r.version != t.version || now - r.at >= REPLAN_S || (r.short && !may_stop_short),
+            Some(r) => r.dest.dist(dest) > REPLAN_MOVE_M || r.version != wv || now - r.at >= REPLAN_S || (r.short && !may_stop_short),
         };
         // The leg in front of him blocked by a wall he cannot climb: replan now.
         if !stale && solid {
@@ -109,7 +112,7 @@ impl Sim {
                 (None, None, Some(_)) => (vec![pos], true),
                 (None, None, None) => (vec![goal], false),
             };
-            nav.routes[i] = Some(Route { dest, version: t.version, at: now, wps, short });
+            nav.routes[i] = Some(Route { dest, version: wv, at: now, wps, short });
         }
         let r = nav.routes[i].as_mut().unwrap();
         // (with walls he cannot climb, only if the way on from here is clear: not round a corner)

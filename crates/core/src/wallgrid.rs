@@ -37,7 +37,13 @@ pub struct WallGrid {
     bb: Vec<[f64; 4]>,
     /// Ground and vegetation tops per block of cells, for skipping sight-line samples.
     blocks: BlockTops,
+    /// A number unique to this build of the index (0: none built): the walls are unchanged
+    /// while it is (every change to them reindexes; `Terrain::walls_gen`).
+    gen: u64,
 }
+
+/// Builds of a wall index so far (`WallGrid::gen`).
+static GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Per block of BLOCK x BLOCK cells: the highest ground node the bilinear ground of any point in
 /// it can use (its own nodes and the next row/column), and the highest vegetation top where the
@@ -113,7 +119,7 @@ impl WallGrid {
         let inv = 1.0 / CELL_M;
         let nx = (((hi.x - lo.x) * inv) as usize + 1).min(4096);
         let ny = (((hi.y - lo.y) * inv) as usize + 1).min(4096);
-        let mut g = WallGrid { n: walls.len(), x0: lo.x, y0: lo.y, inv, nx, ny, start: vec![0; nx * ny + 1], ids: vec![], max_half_thickness_m: 0.0, unclimbable: false, bb: vec![], blocks: BlockTops::default() };
+        let mut g = WallGrid { n: walls.len(), x0: lo.x, y0: lo.y, inv, nx, ny, start: vec![0; nx * ny + 1], ids: vec![], max_half_thickness_m: 0.0, unclimbable: false, bb: vec![], blocks: BlockTops::default(), gen: GEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1 };
         const EPS: f64 = 1e-6;
         g.bb = walls.iter().map(|w| [w.a.x.min(w.b.x) - EPS, w.a.y.min(w.b.y) - EPS, w.a.x.max(w.b.x) + EPS, w.a.y.max(w.b.y) + EPS]).collect();
         let mut cells: Vec<Vec<u32>> = vec![vec![]; nx * ny];
@@ -204,6 +210,10 @@ impl Terrain {
     }
     /// Re-index the walls after they changed, keeping the ground and vegetation tops (the
     /// mutation API, `Terrain::mutate`, calls it).
+    /// The build of the wall index the walls are under now: the same number means the same
+    /// walls (0 when none is built). Cheaper than `version`, which also moves with every
+    /// trench dug or obstacle placed.
+    pub fn walls_gen(&self) -> u64 { if self.wall_grid.valid(&self.walls) { self.wall_grid.gen } else { 0 } }
     pub fn reindex_walls(&mut self) { let bt = std::mem::take(&mut self.wall_grid.blocks); self.wall_grid = WallGrid::build(&self.walls); self.wall_grid.blocks = bt; }
 
     /// For a sampled march along a→b (sample s of n at t = s/n, s in 1..n): the end (exclusive)
@@ -297,6 +307,44 @@ impl Terrain {
         g.collect_segment_r(a, b, r, &mut v);
         for &i in &v { f(i as usize, &self.walls[i as usize]) }
         SCRATCH.set(v);
+    }
+
+    /// Is `f` true of any wall whose line may come within `r` of the segment a→b? The cells of
+    /// `for_walls_near_segment`, walked from a's end toward b's, each cell's walls tested as it
+    /// is reached (a wall in several cells may be tested more than once), stopping at the first:
+    /// a long blocked walk across a town is settled near its start instead of after gathering
+    /// every wall along it (docs/67 §67.14).
+    pub fn any_wall_near_segment(&self, a: V2, b: V2, r: f64, mut f: impl FnMut(usize, &Wall) -> bool) -> bool {
+        let g = &self.wall_grid;
+        if !g.valid(&self.walls) { return self.walls.iter().enumerate().any(|(i, w)| f(i, w)) }
+        if g.n <= LINEAR_SEGMENT_MAX {
+            let (x0, y0, x1, y1) = (a.x.min(b.x) - r, a.y.min(b.y) - r, a.x.max(b.x) + r, a.y.max(b.y) + r);
+            return g.bb.iter().enumerate().any(|(i, bb)| bb[0] <= x1 && bb[2] >= x0 && bb[1] <= y1 && bb[3] >= y0 && f(i, &self.walls[i]));
+        }
+        let (j0, j1) = (g.cj(a.y.min(b.y) - r), g.cj(a.y.max(b.y) + r));
+        let (xlo, xhi) = (a.x.min(b.x), a.x.max(b.x));
+        let dy = b.y - a.y;
+        let up = dy >= 0.0;
+        let right = b.x >= a.x;
+        for jj in 0..=(j1 - j0) {
+            let j = if up { j0 + jj } else { j1 - jj };
+            let (ylo, yhi) = (g.y0 + j as f64 / g.inv - r, g.y0 + (j + 1) as f64 / g.inv + r);
+            let (mut x0, mut x1) = (xlo, xhi);
+            if dy.abs() > 1e-9 {
+                let ta = ((ylo - a.y) / dy).clamp(0.0, 1.0);
+                let tb = ((yhi - a.y) / dy).clamp(0.0, 1.0);
+                let (p, q) = (a.x + (b.x - a.x) * ta, a.x + (b.x - a.x) * tb);
+                x0 = p.min(q); x1 = p.max(q);
+            }
+            let (i0, i1) = (g.ci(x0 - r).saturating_sub(1), (g.ci(x1 + r) + 1).min(g.nx - 1));
+            for ii in 0..=(i1 - i0) {
+                let c = j * g.nx + if right { i0 + ii } else { i1 - ii };
+                for &i in &g.ids[g.start[c] as usize..g.start[c + 1] as usize] {
+                    if f(i as usize, &self.walls[i as usize]) { return true }
+                }
+            }
+        }
+        false
     }
 
     /// Like `for_walls_crossing`, stopping early when `f` returns true; returns whether it did.
