@@ -831,6 +831,18 @@ families predate this and want a new panel run.
 | U10 | 1973 `syria.tank`: `shelled_back_m` 150, `shelled_dead_ground` 1, `shelled_armour_m` 2500 (were 0, 0, base 1000) | the Soviet-pattern tank (and the Egyptian, by `parent`) backs off a firing position under fire into the dead ground behind, and holds it while enemy armour is believed within its own direct-fire range | docs/27 §1.2; FM 100-2-1 (1984) ch. 6 read secondhand (C): main and alternate positions with covered ways; 150 m D | D | 1973 `syria`, `egypt`; not `iraq` (sourced 0) |
 | U11 | rb-doctrine `tank` `can_lay` in `shift_plan` | the new firing point must let the gun be laid (its `elev`, the hull pitched on the ground) on the nearest enemy vehicles, aimed 1 m up | the kernel's own limits (docs/24 §7); 1 m D | a defect corrected | every pack with `shift_rounds` > 0 |
 
+Wounds inside a vehicle by the wounding agent (agent W, 2026-12-16; docs/65 §65.18.2):
+
+| ID | Where | Value | Grade | Source | State |
+|---|---|---|---|---|---|
+| W-F1 | rb-effects `body` AIS_SHOT (`Mechanism::Shot`): a man the shot or jet passes through | head/neck AIS 6 0.95/0.90, thorax 0.75, abdomen 0.50, pelvis 0.30; arm AIS 3-4, leg 3-5; was the grenade table (1.1 % dead) | D | the agent and the AIS dictionary (memory) | corrected (wrong on its face) |
+| W-F2 | rb-effects `body` SHOT_E_REF_J | 2,000 J (below: one step less, as the other tables) | D | a jet's residual in rb-effects `armour` | new |
+| W-F3 | rb-effects `body` AIS_BLAST (`Mechanism::Blast`), one per man in an ammunition explosion | AIS 4/5/6 0.05/0.10/0.85; was three 3 kJ burns off the grenade table (7 % dead) | D | the rule's own statement ("die or are terribly burned", docs/14) | corrected |
+| W-F4 | rb-effects `body` AIS_BURN, INCAP_BURN; burns do not bleed and are not in the AIS 5 death hazard | AIS 1-6 0.08/0.13/0.27/0.24/0.23/0.05; incapacitation 0/0/0.05/0.15/0.30/1 | C (minor share 0.21) / D | Shafir, Nili and Kedem 1984 (1973: about a fifth of tank crews' burns minor); 1982: 47 % of burnt crewmen burnt to death, all held by other wounds (DTIC ADP004403, excerpt) | corrected |
+| W-F5 | rb-sim `platform_strike`: hit recorded after the parts it disabled | an explosion or fire from the first perforation was credited to the victim himself | code | - | corrected (record first) |
+| W-F6 | rb-sim `BURN_RATE_S` 0.03/s for any fire inside | not by what burns (propellant vs fuel) | T (singling-lite) | none for the rates | open |
+| W-F7 | check: crew killed or wounded per vehicle lost, burnt / not burnt; killed share | 1944 US pooled after: killed share 0.38, burnt 3.6 / unburnt 1.8 a tank | C | Dupuy, *Attrition* pp. 80-81 (1.28 / 0.78); docs/13 §4.2 (~38 % killed, British, unverified) | fitting check; El Firdan held out |
+
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
 `tools/panel --rev 6ec2661 --runs 4 --seed0 1`: 28 jobs, 109.6 CPU-minutes (remote jobs counted

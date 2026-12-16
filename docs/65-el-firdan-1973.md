@@ -816,7 +816,104 @@ each a general rule with its source; El Firdan is re-run after them.
 
 ### 65.18.2 Wounds inside a perforated or exploding vehicle
 
-(in progress)
+Agent W, ledger W-F1 to W-F7 (docs/28 §8u). Commits `bfe93ddf` (counts only), `35df969c`
+(rb-effects), `391c5d7e` (rb-sim kernel).
+
+**The rule as it was.** Every wound a man took inside a vehicle went through one severity
+table, the hand-grenade fragment's (rb-effects `body` AIS_FRAG, fitted to Beebe and DeBakey's
+5 killed per 100 men hit by grenade fragments), whatever wounded him; energy above 150 J added
+at most one AIS step, with a chance capped at 0.4. So:
+
+- a man on the line of an armour-piercing shot (20 kJ and more) or of a shaped-charge jet
+  (rb-effects `armour`: "the shot (or the jet) along its line: everything within reach of the
+  line is struck") died at once 1.1 % of the time;
+- a man inside when the ammunition exploded took three 3 kJ "burns" off the same table and died
+  at once 7 % of the time, though the code's own comment says the men "die or are terribly
+  burned";
+- a burn bled like a fragment wound of the same region and AIS;
+- an explosion or fire set off by the first round through the armour was credited to each victim
+  himself: rb-sim `platform_strike` recorded the hit after it had disabled the parts, so
+  `fire_cause` found no perforating hit and fell back to the victim.
+
+The earlier read-only count (scripts in the agents' cache) found about one man wounded per
+perforation and none killed in the 6-9 perforated Israeli tanks of a run, against 32-36 killed in
+12-18 tanks in the record (65.8; Adini 19-20 dead or missing and 13 wounded in 18-20 tanks).
+
+**Why it is wrong.** Severity is a property of the wounding agent. A full-calibre shot or a jet
+through a man's trunk or head crushes or transects what it meets; through a limb it takes the
+limb off. An ammunition explosion in a closed compartment is not survived except by chance. A
+burn is graded by the body surface burnt, does not bleed, and kills by burn shock over hours. None
+of these is a grenade fragment.
+
+**Sources.** Fitting check (general, not one battle): Dupuy, *Attrition* pp. 80-81 (US First Army,
+898 tanks): about 1.0 crew casualty per tank lost, 1.28 a burnt tank and 0.78 an unburnt one;
+rockets 13 % of the losses and 21 % of the crew casualties (docs/13 §3, §4.2; C); British
+~1.4 per tank, ~38 % of them killed (docs/13 §4.2, unverified). Burns: Shafir, Nili and Kedem,
+*Isr J Med Sci* 20 (1984) 311-313, as indexed (C): about a fifth of the Israeli tank crews' burns
+in 1973 minor (half in 1982); 1982: a third of the wounded tank crewmen burnt, 47 % of the burnt
+crewmen burnt to death, "all" of them with other injuries that kept them from getting out (DTIC
+ADP004403, search excerpt; C). The burn AIS by body surface: AIS dictionary from memory
+(unverified). Held out: Adini and Yaguri (65.8).
+
+**The correction** (general; every pack):
+
+- `Mechanism::Shot`: a man the shot or jet passes through (its line within his radius,
+  0.28 m) draws from AIS_SHOT: head and neck 0.90-0.95 AIS 6, thorax 0.75, abdomen 0.50, pelvis
+  0.30, the rest AIS 4-5; an arm AIS 3-4, a leg AIS 3-5 (taken off). A man within the shot's reach
+  outside his radius is grazed: a heavy fragment, as before. Below 2 kJ (a jet's residual) one
+  step less with the usual chance. Grade D.
+- `Mechanism::Blast`: the ammunition exploding round him, once per man (was three burns):
+  AIS 6 0.85, 5 0.10, 4 0.05. Grade D.
+- `Mechanism::Burn`: AIS_BURN 0.08/0.13/0.27/0.24/0.23/0.05 (AIS 1-2 = 0.21, the 1973 share
+  minor); no bleeding; not in the AIS 5 death hazard; puts a man down at once only 0, 0, 5, 15, 30 %
+  of the time (AIS 1-5), so the dead of a fire are the men held inside by other wounds, who burn
+  again at the kernel's rate and die at the cook-off: the 1982 finding.
+- The hit is recorded before the parts it disables, so a fire or explosion is the firer's.
+- Counts for the check: `VehicleSummary::ko_burnt`, `ko_crew_hurt`, `ko_crew_killed`, and a
+  batch-report line "crew hurt, vehicles lost" (killed or wounded per vehicle knocked out, burnt
+  and not burnt, killed per vehicle).
+
+**Before and after** (4 seeds each; before = the commit without these changes):
+
+| scenario, side | crew hurt / vehicle lost | burnt / not burnt | crew killed / vehicle lost | killed share of hurt |
+|---|---|---|---|---|
+| el-firdan, Israel (batch) | 2.26 -> 2.27 | 1.90 / 2.54 -> 1.80 / 2.67 | 0.35 -> 0.77 | 0.15 -> 0.34 |
+| el-firdan, Egypt (batch) | 1.57 -> 1.57 | 2.29 / 0.95 -> same | 0.34 -> 0.74 | 0.22 -> 0.47 |
+| valley-of-tears, Israel (batch) | 0.64 -> 0.79 | 11 and 14 tanks | 0.09 -> 0.36 | 0.14 -> 0.45 |
+| valley-of-tears, Syria (batch) | 1.72 -> 1.75 | 2.44 / 1.11 -> 2.51 / 0.88 | 0.17 -> 1.04 | 0.10 -> 0.59 |
+| singling, US (batch) | 2.10 -> 2.22 | 4.00 / 1.76 -> 4.33 / 1.80 | 0.70 -> 0.78 | 0.33 -> 0.35 |
+| kommerscheidt, US (batch) | 2.11 -> 2.00 | 3.00 / 1.86 -> 2.50 / 1.83 | 0.33 -> 0.88 | 0.16 -> 0.44 |
+
+The two 1944 US samples pooled: killed share of the crewmen hurt 0.28 -> 0.38 (British check
+~0.38); a burnt tank 3.6 hurt, an unburnt one 1.8 (Dupuy 1.28 and 0.78: the ratio 2.0 against
+1.6). The model's "hurt per vehicle" counts every wound of the vehicle's crew in the run (men shot
+after bailing out, head-out commanders), so it stands above Dupuy's ~1.0; the singling band
+(B, 1.5-3.5, 2.4 historically) counts the same way.
+
+Cropped validates (4 seeds, before -> after): singling all bands as before (US crewmen hit per US
+tank lost 1.44 -> 1.39, band 1.5-3.5, out before and after; US mediums lost 4.5 -> 4.5);
+kommerscheidt all bands as before; valley-of-tears the same bands met and missed (Israeli
+tanks knocked out 2.75 -> 3.50, band 5-15; exchange 10.9 -> 8.9, band 2-6), Syrians incapacitated
+27.8 -> 42.8 and killed of all men hit 0.10 -> 0.58; el-firdan (held out) the same bands met and
+missed: Israeli tanks lost 5.75 -> 5.50 (band 12-18), Israeli crewmen hit or broken 9.25 -> 10.50
+(band 30-75), captured 0 -> 0 (2-8), killed of all men hit 0.20 -> 0.42. The El Firdan crew band
+stays out because too few tanks are lost (65.18.1, 65.18.4), not because of the wounds in them:
+per tank lost the Israeli killed went 0.35 -> 0.77.
+
+**Still open.**
+
+- The fire hazard inside does not depend on what burns (0.03/s for any fire, grade T from
+  singling-lite; then the 90 s cook-off). A propellant fire fills the compartment in seconds, a
+  fuel or engine fire behind the bulkhead gives longer; no rate in hand to set either, and the
+  vehicle does not yet keep what caught fire (a field on rb-core `Platform`, another agent's
+  file at present). Left as it was.
+- Dupuy's burnt / unburnt split wants more burnt tanks than these crops give (3-5 in 1944);
+  a pooled run over the 1944 tank scenarios would read it.
+- The Syrian killed share in valley-of-tears (0.59) is above the British 0.38; how much of it is
+  the shot and jet table, how much the explosion of tanks left burning with men inside, is not yet
+  split.
+- El Firdan's Israeli killed per tank lost is still below the record (0.77 against roughly 1-2),
+  with fewer tanks lost than the record (65.18.1, 65.18.4).
 
 ### 65.18.3 Giving up and being taken
 
