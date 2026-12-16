@@ -917,7 +917,119 @@ per tank lost the Israeli killed went 0.35 -> 0.77.
 
 ### 65.18.3 Giving up and being taken
 
-(in progress)
+**The rule as it was.** Being taken existed only as a man's own act (`Act::Surrender`, rb-sim
+`kernel.rs`), chosen in rb-doctrine `Individual::give_up`. That needed a Defend order, his nerve
+gone (shaken, falling back, broken) or nothing left to fight with, an able enemy he sees within
+10 m (or an enemy tank within 30 m), and no way out. Three things kept the crews of knocked-out
+tanks from ever being taken:
+
+1. A crewman who has bailed out is caught by the bail-out drill (rb-doctrine `tank`
+   `bailed_out`, always an answer) before `give_up` is asked; and he is on an attack order, not
+   Defend. In the earlier investigation's run without missiles, 16 men bailed out 20-94 m from
+   able Egyptians; three lay routed with able enemies 1-10 m from them for 126-202 s and never
+   gave up; others were shot at for minutes (one gunner took 30 wounds).
+2. No rule let a captor take a man who cannot act: a man lying hit, or unconscious in his tank in
+   the trench line, was nobody's prisoner however long the enemy stood over him.
+3. The band itself read the wrong side: `prisoners_taken` counts the defender's men who gave up,
+   and at El Firdan the men taken are the attacker's. Every El Firdan reading of "Israeli
+   crewmen captured" before this (65.13-65.16) was the count of Egyptians who gave up.
+
+**Why it is wrong.** Whether a man can be taken does not depend on his order. The sources on
+surrender (docs/42 §20) speak of men caught by the enemy, not of defenders: "the overrun
+remnants will then have to surrender or withdraw under the most hazardous circumstances" (SR99
+p. 58, B); passive surrender, men "waiting to be overrun" (SJ48 p. 283, A/B); "unless they could
+withdraw, then twice as many defenders surrendered, or surrendered wounded, as were killed"
+(ROW89 p. 589, B), the wounded counted among the taken. A crew on foot by its wreck, with
+enemy infantry rising round it, is such a remnant; so is the wounded man left on ground the
+enemy holds, in any army and era.
+
+**The correction** (general, on everywhere; commits `1c90457b`, `f7dceb7d`, `12640a34`):
+
+- (a) `give_up` no longer asks for a Defend order. Any man on foot whose nerve has gone or who
+  has nothing to fight with, with an enemy he sees within `CLOSE_ASSAULT_ENEMY_M` (10 m, as
+  before) and no way out, gives himself up. What the order still decides is the way out: a man
+  holding a work gets away only along it (`withdraw_route`, as before); an attacker who has
+  broken into a work and loses his nerve goes back the way he came, over the parapet (so in a
+  work only the defender is trapped); in the open no one gets away from an enemy at grenade
+  range who sees him (SR99's "most hazardous circumstances"). The tank on him (`tank_on_me`)
+  stays with the defender, as built for Singling. A bailed-out crewman is asked `give_up`
+  before the bail-out drill (rb-doctrine `Soldier::step`). No new number (C-F2).
+- (b) The captor's half (rb-sim `kernel/capture.rs`, new): every 5 s, a man alive and not yet
+  out of the fight who cannot act or cannot walk, on foot or in a knocked-out vehicle neither
+  burning nor a wreck with no able man aboard, is taken (`out_of_action`, `Event::Surrendered`)
+  when an able enemy on foot is within `CAPTURE_REACH_M` 10 m of him and no able man of his own
+  side is within `CAPTURE_HELD_M` 30 m: he is taken when the enemy reaches him and his comrades
+  have gone. 30 m is docs/42 §20.4's `enemy_in_position_m` (grenade range of the place, 15-50,
+  D). A first form, with "no friend nearer than the enemy", took wounded raiders 5 m from a
+  German while their party fought 8 m off (raid-1916: 9 British taken a raid); that is not what
+  happens while a man's comrades are round him, and it was changed before measuring (C-F3).
+- A man taken is already "down" to the enemy's senses (rb-senses: `is_casualty` includes
+  `out_of_action`) and `Belief::hostiles` leaves down contacts out, so no one aims at him once
+  seen so. Area fire (shells, beaten zones) still falls where he lies.
+- Measurement: the El Firdan band now reads `side_count` attacker `surrendered` (C-F1, band
+  unchanged). `attacker_loss_share` added the surrendered to `incapacitated`, which already
+  counts them, and `kwc` added them to the wounded; each man taken now counts once (new
+  `SideSummary::taken_unhurt`, C-F4).
+
+**Readings.** Each pair is one commit, `12640a34` (everything up to G-U3 and W-F), against the
+same commit with (a) and (b) taken out (a scratch commit, not on a branch); `validate --only S
+--runs 4` (Little Round Top 2), the same seeds.
+
+| Scenario (band) | role | without | with |
+|---|---|---|---|
+| el-firdan: Israeli crewmen captured (2-8) | held out | 0.00 | 0.00 |
+| singling: Germans who gave themselves up (5-40) | fitted | 10.00 | 19.50 |
+| singling: US crewmen hit per US tank lost (1.5-3.5) | fitted | 1.71 | 1.43 (out) |
+| brecourt: Germans who gave themselves up (3-12) | held out | 1.25 (out) | 3.25 |
+| raid-1916: prisoners taken per raid (1-15) | fitted | 6.25 | 11.00 |
+| raid-1916: raiders incapacitated or taken (0-0.25) | fitted | 0.36 (out) | 0.38 (out) |
+| raid-1916: party back out (0.5-1) | fitted | 1.00 | 0.75 |
+| benouville-canal-bridge: Germans taken (1-15) | held out (wip) | 4.00 | 6.75 |
+| merville-battery-breach: Germans surrendering (15-45) | held out (wip) | 8.00 (out) | 9.50 (out) |
+| merville-battery-breach: garrison k+w+captured share (0.5-1) | held out (wip) | 0.28 (out) | 0.28 (out) |
+| goose-green-darwin-hill: defenders who surrendered (30-74) | held out (wip) | 9.25 (out) | 7.25 (out) |
+| goose-green-darwin-hill: A Coy + Tac HQ killed and wounded (12-24) | held out (wip) | 50.50 (out) | 36.00 (out) |
+| beersheba-charge: prisoners taken (500-900) | held out (wip) | 275.25 (out) | 280.00 (out) |
+| little-round-top-1863: Alabamians taken prisoner, share (0.05-0.3), 2 runs | fitted (wip) | 0.04 (out) | 0.06 |
+| little-round-top-1863: Alabamians k+w+captured, share (0.2-0.5), 2 runs | fitted (wip) | 0.55 (out) | 0.57 (out) |
+| little-round-top-1863: 20th Maine rounds a man (30-65), 2 runs | fitted (wip) | 30.61 | 25.93 (out) |
+
+The raid's batch report: British raiders taken, median 0 -> 4 a raid (p10-p90 3-6), with the
+British incapacitated unchanged (median 22 of 52 both): the men taken are the wounded left in
+the German trench when the party withdrew, not men giving up. The raid's excess is in how many
+raiders are hit (0.36-0.38 against 0-0.25) and in leaving them; the capture makes it visible.
+Little Round Top's 20th Maine fires fewer rounds once Alabamians give up in front of it (2 runs;
+not traced). Singling's crew band moves by one crewman in 14 tanks lost over four runs (vehicle losses the
+same, 3.50); Bénouville's PIAT bands go to NaN because the one German vehicle knocked out in
+four runs without the change is not knocked out with it: both are within what divergent runs
+do, not a mechanism of this change. Agincourt's formed bodies do not use these paths (identical over 2 runs in the first
+comparison, `bfe93ddf` against `1c90457b`); Beersheba moves within noise.
+
+**El Firdan, the test, is not yet a test of this.** At `12640a34` the Israeli tanks lose 6.75
+of 21, and their crews bail out 200-290 m from the nearest able Egyptian (seed 1, the
+investigator's script): no rule that takes men at the enemy's side can take them, and none
+should. On the older engine with the first-round gate in (`96fe7e3a`, 5.0 tanks lost) the
+same: 0.00 captured with and without, 5.25 crewmen hit or broken of 84. Where tanks are lost
+nearer the infantry, the rule reaches the crews: the no-missile variant on that engine (`batch
+--runs 4`, the investigator's case) has Israelis taken in one run of four (p90 3, median 0),
+none in any run without the change. In the record the tanks drove in among the foxholes ("rose out of foxholes around
+them") and the crews were taken where they fell. Two things stand between the model and the
+band: the tanks have to get there (65.18.1, 65.18.4), and nothing yet sends the defender's
+infantry out of its holes to take the crews of the tanks knocked out in front of it once the
+fire has died down (below).
+
+**Still open.**
+- *Taking prisoners as a task.* The captor's half here is passive: the enemy must already be at
+  the man's side. Men who walk out to round up the crews of knocked-out vehicles, or to collect
+  the wounded on ground they hold, are not built. It is a general behaviour (the Egyptian
+  infantry at El Firdan; the 20th Maine's charge; Darwin Hill after the white flags) and wants
+  its own source for when a holding force leaves its holes to do it.
+- *Giving up at a distance.* A man pinned in the open 20-100 m from the enemy who can neither
+  go forward nor back (the crews at El Firdan) gives up in the record by raising his hands or
+  walking in; the model's 10 m is the distance of the trench fight. No source in docs/42 gives
+  the distance at which men in the open surrender; until one does, 10 m stands.
+- Darwin Hill's and Merville's surrender counts are far below their bands in both columns:
+  those are posts giving up as a body (I32, docs/31 §10.4), not this.
 
 ### 65.18.4 Missile launch and guidance by the operator's own sight; two dust faults
 
