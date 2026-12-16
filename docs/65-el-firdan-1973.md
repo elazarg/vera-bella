@@ -1006,9 +1006,9 @@ more often (`rb run --log`, seeds 1 and 2, the engine of `12640a34` with and wit
 Pooled, 15 hits of 53 missiles (0.28) before and 22 of 54 (0.41) after; the rampart teams 3 of 12
 and 7 of 21. A team now holds its missile until its operator sees a tank, so it launches later
 and at a seen tank. The bands hardly move (tanks knocked out 6.75 -> 6.75; crewmen hit or broken
-6.50 -> 9.75): the missiles' added hits fall on tanks already hit or are not perforations that
-stop a tank, and the bands' gap is still that of 65.16-65.17 (the tanks' fire and the
-artillery).
+6.50 -> 9.75; Israeli vehicles logged knocked out in the two runs 6 -> 6 and 8 -> 9). Where the
+added hits went (tanks already knocked out, or strikes that did not stop a tank) was not traced;
+the bands' gap stays that of 65.16-65.17 (the tanks' fire, the artillery).
 
 **Still open.** Dust emission has no source (M-F9): one figure for every vehicle, speed and soil;
 fresh dust at full height from the start; puffs 8 m apart at sigma 3 m, so a tank's own trail
