@@ -585,3 +585,51 @@ losses at 1-2.5 km and during the withdrawal (15 tanks reversing 1.5 km in the o
 minutes); something like 9-15 of 21. Fewer if the rise-and-fall of the plain hides the tanks
 from the teams on the ground, or if the tanks' machine guns pin the operators.
 
+## 65.15 Second build, first run (2026-12-16; recorded unchanged)
+
+Seed 1 of the scenario as committed in `d235c406`, on the engine of `421f8706`; the run ended
+by its rule at 326 s (78 s of wall time).
+
+| Time | Event |
+|---|---|
+| 53.5 s | C Company 4 sees the south flank's first missile team at 1,121 m and destroys its launcher with one 105 mm APDS round, before any missile is fired |
+| 83.5 s | the north flank teams open fire on A Company crossing their front at 760-1,040 m, with the leading tanks still 2.8 km from the canal |
+| 90-168 s | 11 missiles launched by three teams at 760-1,180 m, flights of 6.6-10.3 s: 4 hits, all through the armour (A Company 4, 5, 6, 7 knocked out), 7 misses; no operator lost control |
+| 151.5 s | the third tank is knocked out: the order to pull back, with the leading tanks 2.2 km from the canal |
+| 160-170 s | C Company 1 knocked out by an RPG-7 in the rear at 289 m, passing the south flank |
+| 326 s | the 16 tanks still running are back at the east edge: the defender has held |
+
+| # | Claim (band) | Seed 1 | |
+|---|---|---|---|
+| C1 | does not reach the bridge (0-0.05) | no tank nearer than 2.2 km | met |
+| C2 | tanks knocked out or left (12-18) | 5 of 21 | **missed, low** |
+| C3 | crewmen captured (2-8) | none | **missed** |
+| C4 | crewmen hit (30-75) | 6 (5 wounded, 1 incapacitated) | **missed, low** |
+| C5 | losses within 10 min of the fire opening (0.6-1.0) | 5 of 5 within 90 s | met |
+| C6 | nearest approach (1,000-3,000 m) | 2,243 m | met |
+| C7 | fire opening to the last tank leaving (300-1,800 s) | 83 s to 326 s: 243 s | **missed, short** |
+| C8 | losses by weapon (no band) | 4 by missile at 764-897 m, 1 by RPG-7 at 289 m, tank guns none | reported |
+
+**Findings.**
+
+1. **The missile works as a weapon of the defence**: 4 hits of 11 by `trained` operators on
+   tanks crossing at 0.8-1.2 km, every hit through the side armour and every tank hit knocked
+   out. The losses now come at the range the record gives them, not at 100 m.
+2. **A fault of the scenario, not of the model: the flank teams did not hold their fire.** Their
+   order (cover the kill zone, fire held) opens when armour is within the team's own distance to
+   that place, which for a team on the flank, 1.5 km from the centre of the trench line, is any
+   tank passing its front. The ambush was therefore sprung at its mouth, 2.8 km from the canal,
+   by three teams; the eight teams on the barrier and behind the trench line, the infantry of
+   the centre and the tanks never came into it. 65.14 says the teams hold until the defence's
+   cue: the file did not do what it says. Corrected next (the teams hold their fire until the
+   cue), and run again; this run stands as recorded.
+3. **The order to pull back at three tanks burning ends the fight early in both builds.** Once
+   it is given the battalion reverses out with few further losses (here none to missiles after
+   168 s). In the record the order was given and fourteen tanks were hit all the same
+   ([ADAN] p. 140). How deep the battalion is when the fire opens, and how much of the defence
+   can then reach it, decides the loss far more than the number of launchers.
+4. **A tank's gunner picked out a three-man missile team at 1.1 km before it fired** and hit its
+   launcher with the first round. The team was sited by the generator on the highest ground
+   near its place. Suspect (a launcher case and three men lying on a rise against the sky at
+   over a kilometre, seen from a moving tank in dust); logged, not changed.
+

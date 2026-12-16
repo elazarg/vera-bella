@@ -245,11 +245,14 @@ dug_in = true
 crew_weapon = "AKM"
 quality = "trained"
 
-# Sited to cover the kill zone, its fire held until armour reaches it (docs/21) or the cue.
+# Its fire held until the defence's cue. (A served launcher under a plain hold-fire order opens
+# inside its `open_fire_m`, 3,000 m; one covering a place opens when armour is as near to it
+# as that place is: for a team on a flank, any tank passing its front (docs/65 §65.15). Covering
+# its own position, it fires before the cue only at armour about to overrun it.)
 [[platform.orders]]
 task = "support_by_fire"
 pos = {P(p)}
-target = "kill_zone"
+target = {P(p)}
 fire_at_will = false
 
 [[platform.orders]]
