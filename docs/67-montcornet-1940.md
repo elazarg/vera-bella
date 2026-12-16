@@ -287,4 +287,47 @@ Not in the engine, and how the slice deals with it (none scripted):
 
 ## 67.12 The build and the claim record (frozen 2026-12-16, before the first run)
 
-(Written with the scenario and the bands; see below.)
+Sections 67.1-67.11 are the dossier. This section is the builder's: what was built from it,
+what had to be assumed, and the claims the first run is judged by. It was committed before any
+run of the scenario.
+
+**Built**: pack `data/eras/1940-france` on 1944 (§67.6; commit `cdba98a8`), scenario `montcornet`
+written by `tools/gen/1940-montcornet/gen.py` on SRTM ground (`terrain/montcornet.toml`, cut by
+`tools/dem-crop` with the canopy correction), OSM land cover of 2026 (`tools/osm-crop`; 7,063
+building walls, roads, tracks, 13 woods), the Serre, the Hurtaut and the mill branch as
+`[[map.water]]` from OSM's centre lines (`tools/gen/1940-montcornet/rivers.json`) and four
+`[[map.bridge]]`. No Rust was changed.
+
+**Inputs that no source gives at this scale (all D; the first things to doubt if a band fails)**:
+
+| Input | Taken | Range the sources allow |
+|---|---|---|
+| R35 in the slice | 30: three companies of 10, the 1re (left) for the Serre bridge in Montcornet, the 2e (right) for the Lislet bridge, the 3e in reserve moving to a point 700 m in | the battalion ~34 less a section ([FRWP] C) |
+| Entry | the south edge, in line at 50 m, at 12:00 | they came by Sissonne; the route's last kilometres not given |
+| R35 state | full fuel and ammunition, crews `trained`, hatches open | 8 hours on the move since 04:15 |
+| German guns at Lislet | 4 Pak 36, dug in and camouflaged, 3 on the south edge, 1 north of the bridge | "une section" ([CdM] C): 3-4 |
+| German guns at Montcornet | 4 x 2 cm Flak 30 on the south edge | "des éléments du 59 Flak-bataillon" ([CdM] C): no count |
+| German infantry | 3 pioneer platoons (99 men, 9 MG 34) in hasty holes along the south edge of Montcornet | "la 3e compagnie du 666e Pionier-bataillon" ([CdM] C); its strength not given |
+| Left out | German tanks ("Panzer tout juste réparés"), 88s, mines, aircraft | §67.7 |
+| Fire discipline | guns hold fire to their own `open_fire_m` (Pak 600 m, Flak 800 m) | German Pak teaching: let tanks come close (docs/21) |
+| Water | Serre 10 m x 1.8 m; Hurtaut 5 m, branch 4 m, 1.0 m deep, 1.5 m banks | no source |
+| The villages | today's buildings, the post-war estates kept | a 1940 map would shrink Montcornet |
+
+With the German tanks, the 88s and the mines left out, the first build should if anything **lose
+fewer tanks** than the record.
+
+**Claims** (bands in `data/eras/1940-france/validation.toml`, `role = "held_out"`):
+
+| # | Claim | Source, grade | Measured by | Band |
+|---|---|---|---|---|
+| C1 | The R35s reach the Serre bridge in Montcornet | [24BCC] A | `event_share`, an R35 in action within 100 m of `serre_bridge` | 0.3-1.0 of runs |
+| C2 | The R35s reach the Lislet bridge | [24BCC] A; [CdM] C | as C1, `lislet_bridge` | 0.5-1.0 |
+| C3 | Some R35 are lost: 7 over the whole action | [24BCC] A (B for the slice) | `attacker_vehicles_lost` | 3-12 |
+| C4 | A few crewmen are lost: 6 named | [24BCC] A (D for the mapping) | `attacker_incapacitated` | 2-16 |
+| C5 | The armour is pierced only at very short range | [24BCC] A, qualitative (D for 300 m) | `event_value`, median range of perforations of an R35 | 0-300 m |
+| C6 | German losses | none reached | reported, **not judged** | no band |
+
+Observations that could challenge the claims: R35s stopped short of the villages (C1, C2);
+none lost, or the battalion destroyed (C3); R35s pierced at 500 m and more by the Pak 36 (C5,
+and a sign the pen tables or the R35's armour are wrong); R35s refusing the bridges or unable to
+route through the villages (a scenario fault, to be named, not fitted).

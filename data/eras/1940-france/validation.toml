@@ -1,0 +1,79 @@
+# Bands for montcornet (docs/67 §67.12): set blind from the sources and frozen in the claim record
+# before the first run (`role = "held_out"`, docs/27 §1). A band is a tripwire, not a target:
+# never narrowed to the model or moved to meet it. The German side of the scenario is an estimate
+# at this scale (docs/67 §67.4), so a band missed may be the scenario's inputs as much as the
+# model: docs/67 §67.12 lists them.
+
+[[run_limit]]
+scenario = "montcornet"
+limit_s = 2400
+source = "The slice: the R35 companies' entry at the south edge to 40 minutes later (docs/67 §67.1); the record does not say when they turned back (about 15:00, [FRWP] C)"
+
+[[band]]
+scenario = "montcornet"
+metric = "event_share"
+event = "condition"
+side = "attacker"
+platform = true
+state = "able"
+near = "serre_bridge"
+within_m = 100
+count_at_least = 1
+label = "Montcornet: an R35 in action reaches the Serre bridge (share of runs)"
+lo = 0.3
+hi = 1.0
+source = "24e BCC record as quoted on chars-francais.net (id=236): 'Les villages de Lislet et Montcornet sont atteints par nos chars qui y pénètrent jusqu'aux ponts sur la Serre'; one historical outcome, so the band asks that it be likely, not certain"
+grade = "A"
+role = "held_out"
+
+[[band]]
+scenario = "montcornet"
+metric = "event_share"
+event = "condition"
+side = "attacker"
+platform = true
+state = "able"
+near = "lislet_bridge"
+within_m = 100
+count_at_least = 1
+label = "Lislet: an R35 in action reaches the bridge (share of runs)"
+lo = 0.5
+hi = 1.0
+source = "24e BCC record (as above); Chemins de mémoire: 'Vers midi, la 2e compagnie du 24e BCC atteint Lislet' (C); Lislet is 1.3 km from the south edge"
+grade = "A"
+role = "held_out"
+
+[[band]]
+scenario = "montcornet"
+metric = "attacker_vehicles_lost"
+label = "Montcornet: R35 knocked out or left (of 30)"
+lo = 3
+hi = 12
+source = "24e BCC record: 'chars détruits ou disparus au cours du combat : 7 chars' over the whole action (to about 15:00); the slice is its first 40 minutes, where the record puts the fire ('très faible distance' in the villages): 3-12"
+grade = "B"
+role = "held_out"
+
+[[band]]
+scenario = "montcornet"
+metric = "attacker_incapacitated"
+label = "Montcornet: French crewmen hit, taken or broken (of 60)"
+lo = 2
+hi = 16
+source = "24e BCC record: Capt. Penet and his driver not back, Sous-Lt Cramail and Cpl-chef Guily killed, two missing (6); the wounded are in no source reached; D for the mapping"
+grade = "D"
+role = "held_out"
+
+[[band]]
+scenario = "montcornet"
+metric = "event_value"
+event = "perforated"
+platform = ["Renault R35"]
+value = "range"
+stat = "q"
+q = 0.5
+label = "Montcornet: median range of the rounds that perforate an R35, m"
+lo = 0
+hi = 300
+source = "24e BCC record: 'feu nourri et précis d'armes anti-chars. Les blindages résistent bien sauf aux coups tirés à très faible distance' (qualitative, A; 300 m for 'très faible distance' is D)"
+grade = "D"
+role = "held_out"

@@ -1,0 +1,50 @@
+# @NAME@: Lislet and Montcornet (Aisne), about noon on 17 May 1940. The R35 companies of the 24e
+# Bataillon de chars de combat (4e Division cuirassée de réserve, Col. de Gaulle) come north over
+# the open plateau into Lislet and Montcornet, behind the German panzer corridor, "as far as the
+# bridges", without infantry (docs/67-montcornet-1940.md: the dossier, the claims and the claim
+# record).@NOTE@
+#
+# What and when: from the companies' entry at the south edge of the window (about 12:00 UTC+1,
+# the French clock: [CdM] "Vers midi, la 2e compagnie du 24e BCC atteint Lislet"), 40 minutes.
+# 30 R35 in three companies of 10 ("La 1ère compagnie est en premier échelon à gauche, la 2e en
+# premier échelon à droite et enfin la 3e en réserve", the battalion's record quoted in [24BCC],
+# A; the battalion about 34 tanks, [FRWP] C, less a section at Chivres; 10 a company is D). No
+# infantry: the 4e BCP "ne peut intervenir à temps" ([JMO-DCR], A). The sources' outcome: the tanks
+# reach Lislet and Montcornet "jusqu'aux ponts", under "feu nourri et précis d'armes anti-chars.
+# Les blindages résistent bien sauf aux coups tirés à très faible distance"; 7 R35 "détruits ou
+# disparus" ([24BCC], A). Plausibility, not re-enactment (docs/12 §1): orders and decisions come
+# from what the men and crews can know; no scripted results.
+#
+# Sources (grades: docs/67 §67.2): [24BCC] the 24e BCC's record as quoted on chars-francais.net
+# (A for the quotations); [JMO-DCR] the 4e DCR's war diary (A); [HIST-DCR] its history (A/B);
+# [CdM] Ministère des Armées, Chemins de mémoire (C); [FRWP] fr.wikipedia (C).
+#
+# Ground: SRTM 1 arc-second elevation, 3.6 x 3.0 km, map x east and y north, [0, 0] at
+# 49.67505 N 3.99129 E (terrain/montcornet.toml, cut by tools/dem-crop with the canopy correction
+# under OSM's woods). Land cover: OpenStreetMap of 2026 by tools/osm-crop (grade D, every entry):
+# today's buildings (6 m stone walls), roads, tracks, woods, ponds. Post-war housing estates and
+# sheds are not removed (no period map was reached: the villages are drawn larger than in 1940).
+# Water (authored from OSM's centre lines; widths and depths are in no source, D): the Serre 10 m
+# wide and 1.8 m deep (it refuses men and hulls but at its bridge), the Hurtaut 5 m and its mill
+# branch in Montcornet 4 m, 1.0 m deep with 1.5 m banks (men wade and climb; a hull crosses only
+# at a bridge). Bridges at today's sites (D): the Serre road bridge north of Montcornet, the two
+# Rue Clemenceau bridges in Montcornet, the Lislet bridge on the road to Montcornet.
+#
+# The German side is an estimate at this scale (docs/67 §67.4: no German document; D throughout):
+# at Lislet "une section antichar de Pak 37" ([CdM], C): four 3.7 cm Pak 36 (a Pak platoon of 1940
+# had three or four guns, D), dug in and camouflaged ("nombreuses armes anti-chars très bien
+# camouflées", [HIST-DCR]), three on the village's south edge and one covering the bridge; at
+# Montcornet "la 3e compagnie du 666e Pionier-bataillon et ... des éléments du 59 Flak-bataillon"
+# ([CdM], C): four 2 cm Flak 30 on the south edge of the town and three platoons of pioneers
+# (99 men with rifles, sub-machine guns and an MG 34 a squad; D), in hasty holes on the edge of
+# the built-up area. They have been in contact since dawn (the Chivres bridge at 05:30, the B1 bis
+# past Clermont: docs/67 §67.5): alert, briefed, holding their fire to the guns' own distances.
+#
+# Abstracted (each D; docs/67 §67.7): the dive-bombers (not modelled; they fell on the B1 bis
+# and D2, before and after this slice); the "Panzer tout juste réparés" at Lislet (types and
+# numbers unknown; no German tank of 1940 in the pack); the 88 mm Flak of secondary sources (in no
+# French diary); the mines on the road; the R35s' state after 8 hours on the move (full fuel and
+# ammunition taken); the weather (no source: clear, light westerly).
+#
+# Written by tools/gen/1940-montcornet/gen.py: change the generator, not this file.
+# Claims table and claim record: docs/67-montcornet-1940.md §67.12, frozen before the first run.
