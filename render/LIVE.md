@@ -51,7 +51,7 @@ The gallery of the published viewer simulates most of its entries in the page in
 
 `crates/harness/examples/browser.rs` exports `open`, `advance`, `emit`, `restart`, `result` and `shelf` beside `start` and `sample`. `open` takes a pack with the packs it stands on and the arguments `rb replay` takes, and builds the same experiment as the native command. The run is recorded by `Recorder` (`crates/harness/src/export/replay.rs`), which is the exporter of `rb replay` split into steps: `emit` returns the replay document of the run so far in the recorded format ([SCHEMA.md](SCHEMA.md)), so the page shows vehicles, guns, horses, wire and mines, beliefs, the order trace, care, moments and the whole log exactly as it shows a recording. The event log is kept, because drills, vehicles and the end-of-run statistics read it.
 
-`render/js/sim-worker.js` is the worker. The page asks for a time; the worker answers with the document of a window that holds it. Between requests it runs on to the end of the scenario, so the timeline fills like a video buffer (bright: the window shown; pale: simulated already). A run whose recorder holds more than 6 MB begins a new window on a whole minute: the person, vehicle, horse and belief tracks of a window begin at its start, while events, messages, the trace, care and vehicle hits always cover the run from its beginning. Closed windows are kept and served again, so going back needs no simulation.
+`render/js/sim-worker.js` is the worker. The page asks for a time; the worker answers with the document of a window that holds it. Between requests it simulates up to 120 seconds beyond the requested time. The bright rail shows the current window and the pale rail shows additional simulated time. A run whose recorder holds more than 6 MB begins a new window on a whole minute: the person, vehicle, horse and belief tracks of a window begin at its start, while events, messages, the trace, care and vehicle hits always cover the run from its beginning. Closed windows are kept and served again, so going back needs no simulation.
 
 ### Saved points
 
@@ -78,3 +78,10 @@ python3 -I tools/viewer-stage --json-names --out "$PWD/target/viewer-stage"   # 
 * A window that begins after the start of the run has no tracks before its start: going back before it uses a kept window or simulates again from a saved point or from the beginning.
 * Speeds were measured on the build machine with five runs at a time. A slower device plays the same run with more waiting; the page never skips simulation.
 
+
+The inspector totals personal rounds and vehicle shot events separately.
+When a recording window closes, the worker sends a compact event list to
+the viewer. The viewer adds only windows that lead up to the displayed
+window, so rewinding excludes later activity. A jump via a saved point may
+leave an earlier interval unobserved. In that case the inspector labels
+both counts with the time from which the history is continuous.

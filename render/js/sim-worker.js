@@ -72,12 +72,12 @@ class SimEngine {
 
 // ---- The worker ----
 // The page asks for a time (`{time}`); the answer is the document of a window that holds it.
-// Between requests the run goes on to its end, so a later time is usually there already. A
+// Between requests the run works a short way ahead, so a later time is usually there already. A
 // window is closed and a new one begun when the recorder holds more than HELD bytes; closed
 // windows are kept (up to KEPT bytes of text) and served as they are.
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  const AHEAD = 12, HELD = 6 << 20, KEPT = 256 << 20, COPIES = 192 << 20, SLICE_MS = 40;
-  let engine, shown = 0, wanted = null, busy = false, copied = 0;
+  const AHEAD = 12, BUFFER = 120, HELD = 6 << 20, KEPT = 256 << 20, COPIES = 192 << 20, SLICE_MS = 40;
+  let requested = 0, engine, shown = 0, wanted = null, busy = false, copied = 0;
   let closed = [];              // windows no longer recorded: {from, to, doc}
   const points = new Map();     // time -> {time, tick, bytes} | {time, tick, url}: where the run can resume
   const sleep = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -89,7 +89,19 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     if (engine.time <= engine.window) return;
     const from = engine.window;
     closed = closed.filter(w => w.from !== from);
-    closed.push({ from, to: engine.time, doc: engine.emit() });
+    const doc = engine.emit();
+    closed.push({from, to:engine.time, doc});
+    // The next recorder starts with empty shot tracks. Preserve just the
+    // time, participant and count for the inspector and the full timeline.
+    // Vehicle events are a separate series, flagged with -1.
+    const data = JSON.parse(doc), rows = [];
+    for (const f of data.frames2 || []) {
+      const s = f.s;
+      if (s) for (let k=0; k<s.length; k+=7) rows.push(s[k],s[k+1],s[k+6]);
+    }
+    for (const [time,,,id] of data.pshots || []) rows.push(time,id,-1);
+    const packed = Float64Array.from(rows);
+    postMessage({activity:{from,to:engine.time,rows:packed}}, [packed.buffer]);
     let total = 0;
     for (let k = closed.length - 1; k >= 0; k--) { total += closed[k].doc.length; if (total > KEPT) { closed.splice(0, k + 1); break; } }
   }
@@ -126,16 +138,23 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     }
     engine.restore(p);
   }
+  // Consecutive windows share a sample. A request for the whole second at
+  // the seam must also be able to interpolate the fraction that follows it.
+  function serveClosed(t) {
+    const old = closed.find(w => t >= w.from && t < w.to);
+    if (!old) return false;
+    postMessage({ target: t, doc: old.doc, ...about({ origin: old.from, duration: duration(), closed: true }) });
+    return true;
+  }
   async function serve(t) {
     const inWindow = t >= engine.window && t <= engine.time;
-    const old = !inWindow && closed.find(w => t >= w.from && t <= w.to);
-    if (old) { postMessage({ target: t, doc: old.doc, ...about({ origin: old.from, duration: duration() }) }); return; }
+    if (!inWindow && serveClosed(t)) return;
     await place(t);
     // At least AHEAD seconds past `t`, and as far as a third of a second of work goes: a page
     // playing faster than the run can be simulated is answered a few times a second, not each step.
     const goal = Math.min(engine.limit, Math.ceil(t) + AHEAD), begun = performance.now(), behind = engine.time < goal;
     let slice = begun;
-    while ((engine.time < goal || (behind && performance.now() - begun < 330)) && !engine.ended) {
+    while ((engine.time < goal || (behind && engine.time < t + BUFFER && performance.now() - begun < 330)) && !engine.ended) {
       step(Math.max(1, Math.min(5, Math.ceil(goal - engine.time))));
       if (performance.now() - slice > 100) {
         postMessage({ progress: engine.time, target: t });
@@ -144,15 +163,17 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
         slice = performance.now();
       }
     }
+    // Running ahead may itself have closed the requested window.
+    if (t < engine.window && serveClosed(t)) return;
     postMessage({ target: t, doc: engine.emit(), ...about({ duration: duration() }) });
   }
-  // With nothing asked, go on to the end; say how far it has got about once a second.
+  // Bound speculative work even if the viewer stays paused.
   async function runOn() {
     let told = performance.now();
-    while (wanted === null && !engine.ended && !engine.broken) {
+    while (wanted === null && engine.time < requested + BUFFER && !engine.ended && !engine.broken) {
       const slice = performance.now();
-      while (performance.now() - slice < SLICE_MS && !engine.ended) step(1);
-      if (performance.now() - told > 1000 || engine.ended) { postMessage(about({ duration: duration() })); told = performance.now(); }
+      while (performance.now() - slice < SLICE_MS && engine.time < requested + BUFFER && !engine.ended) step(1);
+      if (performance.now() - told > 1000 || engine.ended || engine.time >= requested + BUFFER) { postMessage(about({ duration: duration() })); told = performance.now(); }
       await sleep();
     }
   }
@@ -170,7 +191,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
         while (engine.time < AHEAD && !engine.ended && performance.now() - t0 < 1500) step(1);
         postMessage({ header: {}, info, doc: engine.emit(), ...about({ duration: duration() }) });
       } else {
-        wanted = data.time;
+        requested = wanted = data.time;
         if (busy) return;
       }
       busy = true;

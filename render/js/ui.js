@@ -9,6 +9,7 @@ import { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS, replyKindSent } from './de
 import { PS, personAt, sampleAt } from './query.js';
 import { cam, project, unproject } from './camera.js';
 import { groundH, groundZ } from './scene.js';
+import { drawMist } from './atmosphere.js';
 import { figureScale } from './frame.js';
 import { horseRows, uformAt } from './horses.js';
 import { engPersonRows } from './engineering.js';
@@ -20,8 +21,8 @@ const $ = id => document.getElementById(id);
 const ov = $('ov'), og = ov.getContext('2d');
 const mm = $('mm'), mg = mm.getContext('2d'); let mmBase = null, mmScale = 1;
 const tl = $('tl'), tg = tl.getContext('2d');
-const TIMELINE_INSET = 8;
-const TIME_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+import { inset, scaleFor } from './timeline.js';
+const TIME_STEPS = [.1, .2, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
 let tallyCache = '', lastTickerKey = '', inspectKey = '', inspectTab = 'state';
 // Forget the HUD caches and the minimap base (a new replay is loading).
 function resetHUD() { tallyCache = ''; lastTickerKey = ''; inspectKey = ''; inspectTab = 'state'; mmBase = null; }
@@ -71,7 +72,7 @@ function setupUI() {
   for (const e of M.events) if (e.kind === 'died' || e.kind === 'down') M.tlMarks.push({ t: e.t, side: M.persons[e.a]?.side ?? 0, died: e.kind === 'died' });
   tl.setAttribute('aria-valuemax', String(M.duration));
   tl.setAttribute('aria-label', M.session ? 'Simulation time' : 'Replay time');
-  tl.title = M.session ? 'Drag to seek. Green marks show buffered time and saved checkpoints.' : '';
+  tl.title = 'Drag to seek · Wheel or pinch to zoom · Shift-drag or use the lower strip to pan · 0 resets';
   $('outcome').textContent = '';
   $('stopInfo').textContent = '';
 }
@@ -92,64 +93,103 @@ function endingText(s) {
 
 function drawTimeline() {
   const dpr = Math.min(2, devicePixelRatio || 1), W = tl.clientWidth, H = tl.clientHeight;
-  if (W <= 2 * TIMELINE_INSET || H < 25) return;
+  if (!M || W <= 2 * inset || H < 25) return;
   const pixelWidth = Math.round(W * dpr), pixelHeight = Math.round(H * dpr);
   if (tl.width !== pixelWidth || tl.height !== pixelHeight) { tl.width = pixelWidth; tl.height = pixelHeight; }
   tg.setTransform(dpr, 0, 0, dpr, 0, 0); tg.clearRect(0, 0, W, H);
-  const D = Math.max(M.duration, 0.01), pad = TIMELINE_INSET, span = W - 2 * pad;
-  const X = t => pad + span * clamp(t / D, 0, 1), rail = H - 12;
-  const clock = Math.floor(clamp(tNow, 0, M.duration)), time = String(clock);
+  const scale = scaleFor(M);
+  scale.track(tNow,playing);
+  const {duration, width, left} = scale, end = scale.at(1);
+  const span = W - 2*inset, rail = H - 19;
+  const X = t => inset + span*scale.fraction(t);
+  const fullX = t => inset + span*clamp(t/duration,0,1);
+  const clock = clamp(tNow,0,duration);
+  const time = String(Math.round(clock*10)/10);
   if (tl.getAttribute('aria-valuenow') !== time) {
     tl.setAttribute('aria-valuenow', time);
-    tl.setAttribute('aria-valuetext', fmtT(clock));
+    tl.setAttribute('aria-valuetext', fmtTick(clock));
   }
-  // fire intensity histogram
+  if (tl.maxTime !== duration) {
+    tl.maxTime = duration;
+    tl.setAttribute('aria-valuemax',String(duration));
+  }
+  $('timeIn').disabled = width <= 2;
+  $('timeOut').disabled = $('timeFit').disabled = width >= duration;
+  const label = width >= duration ? 'Full' : (duration/width).toFixed(width > duration/10 ? 1 : 0)+'×';
+  if ($('timeFit').textContent !== label) $('timeFit').textContent = label;
+
+  // Clip rather than clamping marks. Otherwise all the events outside the
+  // visible interval pile up at its two ends.
+  tg.save(); tg.beginPath(); tg.rect(inset,0,span,H-10); tg.clip();
+  if (M.watch?.action) {
+    tg.fillStyle = '#ead09525';
+    for (const s of M.watch.spans) tg.fillRect(X(s.start), 0, X(s.end)-X(s.start), rail);
+  }
   const bins = Math.max(10, Math.floor(span / 3));
-  if (!M.hist || M.hist.length !== bins) {
+  if (!M.hist || M.hist.length !== bins || M.histLeft !== left || M.histWidth !== width) {
     M.hist = new Float32Array(bins);
-    const binAt = t => Math.min(bins - 1, Math.floor(t / D * bins));
-    for (let q = 0; q < M.nShots; q++) M.hist[binAt(M.shots[q * 7])] += M.shots[q * 7 + 6];
-    for (const [t] of M.pshotsRaw) M.hist[binAt(t)]++;
+    M.histLeft = left; M.histWidth = width;
+    const add = (t,n) => {
+      if (t>=left && t<=end) M.hist[Math.min(bins-1, Math.floor((t-left)/width*bins))] += n;
+    };
+    for (const block of M.past?.windows || []) {
+      if (block.to < left || block.from > end) continue;
+      const data = block.rows;
+      for (let i=0; i<data.length; i+=3) add(data[i],Math.abs(data[i+2]));
+    }
+    const lo = bsearch(M.shots,7,M.nShots,left-.0001), hi = bsearch(M.shots,7,M.nShots,end);
+    for (let q=lo; q<hi; q++) add(M.shots[q*7],M.shots[q*7+6]);
+    for (const [t] of M.pshotsRaw) add(t,1);
   }
-  const hist = M.hist; let hm = 1; for (const v of hist) hm = Math.max(hm, v);
-  tg.fillStyle = 'rgba(201,168,90,0.35)';
-  for (let b = 0; b < bins; b++) { const h = Math.sqrt(hist[b] / hm) * (rail - 12); tg.fillRect(pad + b * span / bins, rail - h, Math.max(1, span / bins - 0.5), h); }
-  tg.fillStyle = '#4d4434'; tg.fillRect(pad, rail, span, 3);
-  tg.fillStyle = '#c9a85a'; tg.fillRect(pad, rail, X(tNow) - pad, 3);
+  const hist = M.hist; let hm = 1; for (const v of hist) hm = Math.max(hm,v);
+  tg.fillStyle = '#d9b26599';
+  for (let b=0; b<bins; b++) {
+    const h = Math.sqrt(hist[b]/hm)*(rail-11);
+    tg.fillRect(inset+b*span/bins, rail-h, Math.max(1,span/bins-.5),h);
+  }
+  tg.fillStyle = '#655e4b'; tg.fillRect(inset,rail,span,3);
+  tg.fillStyle = '#e1bb6e'; tg.fillRect(inset,rail,Math.max(0,X(clock)-inset),3);
   for (const m of M.tlMarks) {
-    tg.fillStyle = rgb(SIDES[m.side].marker, 1, m.died ? 1 : 0.7);
-    tg.fillRect(X(m.t) - 0.5, rail + (m.side ? 6 : 4), 1.5, m.died ? 5 : 3);
+    if (m.t < left || m.t > end) continue;
+    tg.fillStyle = rgb(SIDES[m.side].marker,1,m.died ? 1 : .7);
+    tg.fillRect(X(m.t)-.5,rail+4+(m.side ? 2 : 0),1.5,m.died ? 4 : 2);
   }
-  drawMomentMarks(tg, X, rail); // what happened (js/moments.js)
-  // Choose ticks by available label width and always show the end time.
-  tg.font = '10px "Courier New", monospace';
-  tg.fillStyle = '#a69d86';
-  const end = fmtT(M.duration), labelWidth = tg.measureText(end).width + 15;
-  const minStep = D / Math.max(1, Math.floor(span / labelWidth));
-  const step = TIME_STEPS.find(s => s >= minStep) ?? Math.ceil(minStep / 3600) * 3600;
-  tg.textAlign = 'left';
-  for (let s = 0; s < D && X(D) - X(s) >= labelWidth; s += step) {
-    tg.fillText(fmtT(s), X(s), 9);
-    tg.fillRect(X(s), rail - 3, 1, 3);
-  }
-  tg.textAlign = 'right'; tg.fillText(end, X(D), 9);
+  drawMomentMarks(tg,X,rail);
   if (M.session) {
-    // The thin green rail is the buffered interval. Diamonds are resumable
-    // simulation checkpoints, independent of the current display window.
-    // (paler: simulated already, beyond the window shown)
-    const ahead = Math.min(M.duration, M.session.buffered || 0);
-    if (ahead > M.T[M.ns-1]) { tg.fillStyle = 'rgba(138,210,191,0.45)'; tg.fillRect(X(M.T[M.ns-1]), rail, X(ahead) - X(M.T[M.ns-1]), 3); }
+    const hi = M.T[M.ns-1], ahead = Math.min(duration,M.session.buffered || 0);
+    if (ahead > hi) { tg.fillStyle = '#8ad2bf73'; tg.fillRect(X(hi),rail,X(ahead)-X(hi),3); }
     tg.fillStyle = '#8ad2bf';
-    tg.fillRect(X(M.T[0]), rail, Math.max(2, X(M.T[M.ns-1]) - X(M.T[0])), 3);
+    tg.fillRect(X(M.T[0]),rail,X(hi)-X(M.T[0]),3);
     for (const t of M.saved) {
       const x = X(t);
-      tg.beginPath(); tg.moveTo(x, rail-5); tg.lineTo(x+5, rail);
-      tg.lineTo(x, rail+5); tg.lineTo(x-5, rail); tg.fill();
+      tg.beginPath(); tg.moveTo(x,rail-4); tg.lineTo(x+4,rail);
+      tg.lineTo(x,rail+4); tg.lineTo(x-4,rail); tg.fill();
     }
   }
-  const head = X(tNow);
-  tg.fillStyle = '#ece3cc'; tg.beginPath(); tg.moveTo(head - 4, rail - 9); tg.lineTo(head + 4, rail - 9); tg.lineTo(head, rail - 3); tg.fill();
-  tg.fillRect(head - 0.5, rail - 4, 1, 15);
+  tg.restore();
+  tg.font = '11px "Courier New", monospace';
+  tg.fillStyle = '#efe4c9';
+  const labelWidth = Math.max(tg.measureText(fmtTick(left)).width,tg.measureText(fmtTick(end)).width)+18;
+  const minStep = width / Math.max(1, Math.floor(span / labelWidth));
+  const step = TIME_STEPS.find(s=>s>=minStep) ?? Math.ceil(minStep/3600)*3600;
+  tg.textAlign = 'left'; tg.fillText(fmtTick(left),inset,10);
+  tg.textAlign = 'right'; tg.fillText(fmtTick(end),W-inset,10);
+  tg.textAlign = 'center';
+  for (let k=Math.ceil(left/step); k*step<end; k++) {
+    const x = X(k*step);
+    tg.fillRect(x,rail-3,1,3);
+    if (x-inset > labelWidth*1.35 && W-inset-x > labelWidth*1.35) tg.fillText(fmtTick(k*step),x,10);
+  }
+  if (clock >= left && clock <= end) {
+    const head = X(clock);
+    tg.fillStyle = '#fffbdf'; tg.beginPath(); tg.moveTo(head-4,rail-9); tg.lineTo(head+4,rail-9); tg.lineTo(head,rail-3); tg.fill();
+    tg.fillRect(head-.8,rail-5,1.6,14);
+  }
+  // Overview stays in full-run coordinates, even when the cursor is offscreen.
+  tg.fillStyle = '#564f41'; tg.fillRect(inset,H-7,span,6);
+  tg.fillStyle = width < duration ? '#d0b16d' : '#908465';
+  tg.fillRect(fullX(left),H-7, Math.max(2,fullX(end)-fullX(left)),6);
+  tg.fillStyle = '#fff8df'; tg.fillRect(fullX(clock)-1,H-9,2,9);
 }
 
 function drawMinimap() {
@@ -210,7 +250,12 @@ function updateHUD() {
   $('clock').textContent = playing ? fmtT(tNow) : fmtTick(tNow);
   const tod = hourOfDay(tNow), te = $('tod'); if (te) { te.textContent = tod; te.title = tod ? 'Time of day at the place (from the replay\'s sun: longitude, date and UT)' : ''; }
   const completed = (M.airlift || M.section === 'drill' || M.section === 'other') && M.outcome === 'AttackerTookObjective';
-  $('stopInfo').textContent = tNow >= M.duration ? endingText(M.stop) : '';
+  const limit = tNow >= M.duration && M.duration >= M.watch?.limit;
+  $('longer').hidden = !(limit && M.watch.canExtend);
+  const note = limit ? (M.session ? 'Simulation limit reached' : 'Recording ends at the time limit') :
+    M.watch?.pausedAt === tNow && !playing ? 'End of action · Play continues' :
+    M.watch?.extended ? 'Extended rerun · 2× limit' : '';
+  $('stopInfo').textContent = (tNow >= M.duration && endingText(M.stop)) || note;
   $('outcome').textContent = tNow >= M.duration ? (completed ? 'Completed' : M.outcome.replace(/([a-z])([A-Z])/g, '$1 $2')) : (playing ? `▶ ${speed}×` : '❚❚ paused');
   const [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS };
   const c = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]];
@@ -294,7 +339,12 @@ function updateInspect(s0, s1, fr) {
   let leads = false;
   if (M.leaders.length) { let cur = -1; for (const l of M.leaders) { if (l.t > tNow) break; if (l.unit === P.unit) cur = l.who; } leads = cur === i; }
   const wounds = M.woundsBy[i].filter(w => w.t <= tNow);
-  let fired = 0; { const ts = M.shotsBy[i]; let lo = 0, hi = ts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] <= tNow) lo = m + 1; else hi = m; } if (lo > 0) fired = M.roundsBy[i][lo - 1]; }
+  const times = M.shotsBy[i], n = bsearch(times,1,times.length,tNow);
+  const fired = (M.past?.personal[i] || 0) + (n ? M.roundsBy[i][n-1] : 0);
+  const mounted = M.vehicleShotsBy.get(i) || [];
+  const vehicleShots = (M.past?.vehicle[i] || 0) + bsearch(mounted,1,mounted.length,tNow);
+  const since = M.past?.start ?? M.origin ?? 0;
+  const total = n => since ? n+' since '+fmtT(since) : String(n);
   // a fixed set of rows: nothing appears or goes as the battle runs
   const rows = [
     ...(M.grounds ? runnerRows(M.grounds,i,tNow) : []),
@@ -302,9 +352,11 @@ function updateInspect(s0, s1, fr) {
     ['Role', (spaced(P.billet) || '—') + (leads ? ' · leads' : ''), leads ? 'lead' : ''], ['Weapon', WCLASS[P.wclass] || P.wclass || '—'], ['Model', P.weapon || '—'],
     ['Condition', STATUS[st.status] + (st.ooa ? ' · out of action' : ''), st.status >= 2 ? 'bad' : st.status === 1 ? 'warn' : ''],
     ['Nerve', NERVE[st.nerve] || '?', st.nerve >= 3 ? 'bad' : st.nerve >= 1 ? 'warn' : ''], ['Suppression', st.sup.toFixed(2)],
-    ['Posture', POSTURE[st.posture]], ['Movement', st.status >= 3 ? '—' : PACE[st.pace] + (st.speed > 0.2 ? ` (${st.speed.toFixed(1)} m/s)` : '')],
-    ['Busy', BUSY[st.busy] || '—'], ['Ammo carried', M.version >= 2 ? String(st.ammo) : 'n/a'], ['Grenades', M.version >= 2 ? String(st.gren) : 'n/a'],
-    ['Rounds fired', String(fired)], ['Position', M.airlift?.patient === i && tNow >= M.airlift.boarded ? flightStatus(M.airlift, M.care, tNow)[1] : `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`], ['Fidelity', st.lod ? 'element (coarse)' : 'individual'],
+    ['Posture', POSTURE[st.posture] + (i === SCENE.wallFit ? ' · drawn along wall' : '')], ['Movement', st.status >= 3 ? '—' : PACE[st.pace] + (st.speed > 0.2 ? ` (${st.speed.toFixed(1)} m/s)` : '')],
+    ['Busy', BUSY[st.busy] || '—', st.busy === 1 ? 'lead' : ''], ['Ammo carried', M.version >= 2 ? String(st.ammo) : 'n/a'], ['Grenades', M.version >= 2 ? String(st.gren) : 'n/a'],
+    ['Rounds fired', total(fired) + (vehicleShots ? ' personal' : '')],
+    ...(M.platforms.length ? [['Vehicle shots', total(vehicleShots)]] : []),
+    ['Position', M.airlift?.patient === i && tNow >= M.airlift.boarded ? flightStatus(M.airlift, M.care, tNow)[1] : `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`], ['Fidelity', st.lod ? 'element (coarse)' : 'individual'],
     ...horseRows(i, tNow), ...engPersonRows(i, tNow), ...courierRows(i, tNow), ...beliefRows(i, tNow), // his horse (js/horses.js); held in wire, engineer work (js/engineering.js)
   ];
   const hist = M.eventsBy[i].filter(e => e.kind !== 'lod' && e.t <= tNow).slice(-12);
@@ -404,22 +456,48 @@ function traceHTML(i) {
   return { key: key + '|' + (mine.length ? Math.floor(tNow * 2) : ''), html };
 }
 
+function drawBusyArc(x,y,time) {
+  og.save(); og.translate(x,y); og.rotate(time*4);
+  og.fillStyle = 'rgba(27,24,16,.85)';
+  og.beginPath(); og.arc(0,0,7,0,Math.PI*2); og.fill();
+  og.strokeStyle = og.fillStyle = '#ffda84'; og.lineWidth = 1.6;
+  og.beginPath(); og.arc(0,0,4.4,.95,Math.PI*2); og.stroke();
+  og.beginPath(); og.moveTo(2,-1); og.lineTo(6.5,-1); og.lineTo(4,2.4); og.fill();
+  og.restore();
+}
+
 function drawOverlay() {
   const dpr = Math.min(2, devicePixelRatio || 1), W = ov.clientWidth, H = ov.clientHeight;
   if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
   og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, W, H);
+  if (TUNE.smoke === 1) drawMist(og, SCENE.mist, W, H);
   if (M.grounds && !beliefView()) {
     drawCourse(og,M,tNow,(x,y) => project(x,y,groundZ(x,y)),cam.zoom,1.8*Math.cos(TUNE.pitch)*cam.zoom*figureScale());
+  }
+  // The loop is an activity symbol, not an estimate of time remaining.
+  // Replay time drives both this arc and the close-up body motion.
+  const vertical = Math.cos(TUNE.pitch)*cam.zoom;
+  // Dense formations keep their body motion and the focused label only.
+  if (SCENE.reloads.size <= 10) for (const [i,h] of SCENE.reloads) {
+    const main = i === Selection.id || i === Selection.hover;
+    if (main) continue; // draw beside the label instead
+    drawBusyArc(M.screen[3*i],M.screen[3*i+1]-h*vertical-8,tNow);
   }
   // labels for selected / hovered
   for (const i of [Selection.id, Selection.hover]) {
     if (i < 0 || !M.screen) continue;
-    const x = M.screen[i * 3], y = M.screen[i * 3 + 1] - 1.9 * Math.cos(TUNE.pitch) * cam.zoom * figureScale() - 8;
-    const P = M.persons[i], us = unitState(P.unit, tNow), txt = `${P.name} · ${M.units[P.unit]?.name || ''}${us ? ` (${us})` : ''}`;
-    og.font = '11px "Courier New", monospace'; const w = og.measureText(txt).width + 10;
+    const px = M.screen[i * 3], py = M.screen[i * 3 + 1];
+    if (!Number.isFinite(px) || px < 0 || px > W || py < 0 || py > H) continue;
+    const busy = SCENE.reloads.has(i);
+    const y = Math.max(17,py - (SCENE.reloads.get(i) ?? 1.9*figureScale())*vertical - 8);
+    const P = M.persons[i], us = unitState(P.unit, tNow);
+    const txt = busy ? P.name+' · Reloading' : W < 800 ? P.name : `${P.name} · ${M.units[P.unit]?.name || ''}${us ? ` (${us})` : ''}`;
+    og.font = '11px "Courier New", monospace'; const pad = busy ? 16 : 0, w = Math.min(W-8,og.measureText(txt).width + 10 + pad);
+    const x = clamp(px,w/2+4,W-w/2-4);
     og.fillStyle = 'rgba(24,22,17,.82)'; og.fillRect(x - w / 2, y - 14, w, 16);
     og.strokeStyle = rgb(SIDES[P.side].marker, 1, 0.8); og.strokeRect(x - w / 2 + 0.5, y - 13.5, w - 1, 15);
-    og.fillStyle = '#ece3cc'; og.textAlign = 'center'; og.fillText(txt, x, y - 3); og.textAlign = 'left';
+    og.fillStyle = '#ece3cc'; og.textAlign = 'center'; og.fillText(txt, x+pad/2, y - 3, w-pad-8); og.textAlign = 'left';
+    if (busy) drawBusyArc(x-w/2+10,y-6,tNow);
   }
   // objective: a brass diamond on a short staff where the scenario puts it
   if (M.meta.objective && !M.airlift && !M.grounds) {
@@ -435,16 +513,24 @@ function drawOverlay() {
   drawRiderGlyphs(og, showMarkers); drawCouriers(og, showMarkers); // riders at overview zoom; carried messages (js/messages.js)
   drawVehicleOverlay(og);
   drawBeliefOverlay(og); // "as he believes" (B; js/beliefs.js)
-  // scale bar (a round length 50-150 px long when zoomed out)
-  const m = cam.zoom >= 8 ? 10 : cam.zoom >= 2 ? 50 : cam.zoom >= 0.5 ? 100 : [200, 500, 1000, 2000, 5000, 10000].find(v => v * cam.zoom >= 50) || 10000, px = m * cam.zoom;
-  og.shadowColor = 'rgba(0,0,0,.8)'; og.shadowBlur = 3; // readable over snow and smoke
-  og.fillStyle = 'rgba(236,227,204,.9)'; og.fillRect(W - 250 - px, H - 106, px, 2); og.fillRect(W - 250 - px, H - 110, 1, 6); og.fillRect(W - 250, H - 110, 1, 6);
-  og.font = '10px "Courier New", monospace'; og.fillText(m >= 1000 ? `${m / 1000} km` : `${m} m`, W - 250 - px, H - 113);
+  // Place the ruler above the transport and beside the inset map. Limit
+  // its length at close zoom so the compass stays on screen.
+  if (W < 780 || H < 560) return;
+  const m = [.5,1,2,5,10,20,50,100,200,500,1000,2000,5000,10000].find(v=>v*cam.zoom>=60) || 10000;
+  const px = m*cam.zoom, right = W-265, bottom = H-136;
+  og.shadowColor = 'rgba(0,0,0,.9)'; og.shadowBlur = 3;
+  og.fillStyle = '#fff4da'; og.fillRect(right-px,bottom,px,2);
+  og.fillRect(right-px,bottom-4,1,6); og.fillRect(right,bottom-4,1,6);
+  const length = m>=1000 ? `${m/1000} km` : `${m} m`;
+  og.font = '11px "Courier New", monospace';
+  og.textAlign = 'right';
+  og.fillText(length + (figureScale()>1.01 ? ' · figures ×'+figureScale().toFixed(1) : ''),right,bottom-6);
+  og.textAlign = 'left';
   // compass: north arrow (true north: the map's +y is turned from it by the sun's azimuth less its map bearing, when the replay has a sun)
   const sun = M.meta?.sun, g = sun && Number.isFinite(sun.az_deg) && Number.isFinite(sun.bearing_deg) ? (sun.az_deg - sun.bearing_deg) * Math.PI / 180 : 0;
   const dxN = -Math.sin(g), dyN = Math.cos(g);
   const nx = dxN * Math.cos(cam.yaw) + dyN * Math.sin(cam.yaw), ny = (-dxN * Math.sin(cam.yaw) + dyN * Math.cos(cam.yaw)) * Math.sin(TUNE.pitch);
-  const cx = W - 254 - px - 30, cy = H - 108, L = 12, nl = Math.hypot(nx, ny);
+  const cx = right - Math.max(px,figureScale()>1.01 ? 130 : 0) - 30, cy = bottom-5, L = 12, nl = Math.hypot(nx, ny);
   og.strokeStyle = 'rgba(236,227,204,.85)'; og.beginPath(); og.moveTo(cx - nx / nl * L, cy + ny / nl * L); og.lineTo(cx + nx / nl * L, cy - ny / nl * L); og.stroke();
   og.fillText('N', cx + nx / nl * (L + 6) - 3, cy - ny / nl * (L + 6) + 3);
   og.shadowBlur = 0; og.shadowColor = 'rgba(0,0,0,0)';
@@ -462,4 +548,4 @@ function pick(px, py) { // nearest figure to a screen point → person index or 
   return best;
 }
 
-export { $, TIMELINE_INSET, drawMinimap, drawOverlay, drawTimeline, esc, mm, pick, resetHUD, setInspectTab, setKicker, setupUI, tl, updateHUD };
+export { $, drawMinimap, drawOverlay, drawTimeline, esc, mm, pick, resetHUD, setInspectTab, setKicker, setupUI, tl, updateHUD };

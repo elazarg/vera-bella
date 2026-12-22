@@ -191,6 +191,8 @@ def main():
     man = json.load(open(os.path.join(ROOT, "gallery", "index.json")))
     replays = []
     for e in man["entries"]:
+        # Staged recordings use the ordinary capped parts transport.
+        e.pop("pages", None)
         replays.extend(stage_points(e, gallery, cap) if e.get("live") else stage_replay(e, gallery, cap, a.gzip_level, a.json_names))
     if a.no_films:
         for e in man["entries"]:

@@ -6,7 +6,9 @@
 // the joints of every man drawn in 3D go into a float texture (26 texels a man: 23 joints, his
 // place and facing, scale, tint, seed and which optional parts show), and each slot is one
 // instanced draw. Joints come from sprites.js pose() (the same poses as the sprites): walk, run
-// and crawl at a continuous phase of the gait, and a change of posture blends over 0.35 s.
+// and crawl at a continuous phase of the gait, with timed blends between actions and levels.
+import { blendPose } from './motion.js';
+import { playing, speed } from './state.js';
 import { GAITS, pose } from './sprites.js';
 import { gl } from './gl.js';
 import { clamp, h2 } from './math.js';
@@ -219,7 +221,7 @@ function buildFigure(S, W, era, crew = false) {
 const NPH = 16, NPC = 8;
 const JC = new Map();
 function jointsOf(W, anim, ph) {
-  const key = `${W.kind}|${W.len}|${W.carry}|${anim}|${ph}`;
+  const key = `${W.kind}|${W.len}|${W.carry}|${W.arm}|${anim}|${ph}`;
   let A = JC.get(key); if (A) return A;
   const base = anim.replace(/\d+$/, ''), cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
   const P = anim === 'crew' ? crewPose() : anim === 'ride' ? ridePose(W) : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined);
@@ -283,6 +285,10 @@ function setupFigures(slots, era, np) {
     FIG.meshes.push({ vao, buf, count: d.length / FSTRIDE }); tris = Math.max(tris, d.length / FSTRIDE / 3);
   }
   FIG.disp = new Float32Array(np * NJ * 3); FIG.cls = new Int8Array(np).fill(-1); FIG.t0 = new Float32Array(np); FIG.snap = new Float32Array(np * NJ * 3); FIG.drawn = new Int32Array(np).fill(-9);
+  FIG.last = new Float64Array(np).fill(-Infinity);
+  FIG.action = new Array(np);
+  FIG.middle = new Array(np);
+  FIG.duration = new Float32Array(np);
   FIG.list = slots.map(() => []);
   console.log(`3D figures: ${slots.length} slots, up to ${Math.round(tris)} triangles a man`);
 }
@@ -291,7 +297,7 @@ function beginFigures() { FIG.frame++; for (const L of FIG.list) L.length = 0; }
 // kneelAim kneelFire prone crawlN throw hurt deadA deadB, or crew), gait phase 0-1, posture class
 // (for blending), replay time; id: the person (-1: no blending), seed for the cloth noise.
 // `posed` supplies joints directly when two figures share an animation, as in casualty carry.
-function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, extraMask = 0, posed = null) {
+function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, extraMask = 0, posed = null, busy = false) {
   const W = FIG.slots[slot].W, base = anim.replace(/\d+$/, '');
   const cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
   let Jt, mask;
@@ -304,17 +310,42 @@ function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, ex
   mask |= extraMask;
   if (!(FIG.slots[slot].W.bay > 0)) mask &= ~(1 << G_BAY);
   if (W.kind === 3) mask &= ~((1 << G_WPN) | (1 << G_BIPOD) | (1 << G_BAY));
-  // posture change: blend from what was shown
+  // Short movements within a posture also need a transition. Treat brief
+  // variations of one action as one clip so they never restart the blend.
   let out = Jt;
   if (id >= 0) {
-    const o = id * NJ * 3, D = FIG.disp, was = FIG.drawn[id] >= FIG.frame - 2;
-    if (FIG.cls[id] !== cls) { if (was && FIG.cls[id] >= 0) { FIG.snap.set(D.subarray(o, o + NJ * 3), o); FIG.t0[id] = t; } else FIG.t0[id] = -1e9; FIG.cls[id] = cls; }
-    const u = (t - FIG.t0[id]) / 0.35;
-    if (u >= 0 && u < 1 && was) { const e = u * u * (3 - 2 * u), Sn = FIG.snap; for (let j = 0; j < NJ * 3; j++) D[o + j] = Sn[o + j] + (Jt[j] - Sn[o + j]) * e; }
-    else D.set(Jt, o);
-    FIG.drawn[id] = FIG.frame; out = D.subarray(o, o + NJ * 3);
+    const o = id*NJ*3, D = FIG.disp, prev = FIG.cls[id];
+    // Abstract busy motion: dip the head and shoulders with a small
+    // asymmetric shift. Work on scratch joints, never on cached poses.
+    if (busy) {
+      if (Jt !== TMP) TMP.set(Jt);
+      Jt = TMP;
+      const wave = Math.sin(4*t+seed), dip = (.5+.5*wave)*(cls === 2 ? .035 : .075);
+      for (const joint of [J.head,J.crown,J.neck,J.chest,J.shL,J.shR]) {
+        const h = joint === J.head || joint === J.crown ? 1 : joint === J.neck ? .72 : .48;
+        Jt[3*joint] += h*dip;
+        Jt[3*joint+1] += h*.025*Math.cos(4*t+seed);
+        Jt[3*joint+2] -= h*dip;
+      }
+    }
+    const action = busy ? 'busy-'+base : base === 'fire' ? 'aim' : base === 'kneelFire' ? 'kneelAim' : base;
+    const dt = t - FIG.last[id];
+    const continuous = FIG.drawn[id] === FIG.frame-1 && dt >= 0 && dt <= Math.max(.25, speed*.12);
+    if (!continuous) FIG.t0[id] = -Infinity;
+    else if (prev !== cls || FIG.action[id] !== action) {
+      FIG.snap.set(D.subarray(o,o+NJ*3),o);
+      const long = prev === 0 && cls === 2 || prev === 2 && cls === 0;
+      FIG.middle[id] = long ? jointsOf(W,'kneel',0) : null;
+      FIG.duration[id] = (long ? .92 : prev !== cls ? .52 : .19) * Math.min(2,Math.sqrt(Math.max(1,speed)));
+      FIG.t0[id] = playing ? t-dt*.5 : -Infinity;
+    }
+    const u = (t-FIG.t0[id])/FIG.duration[id];
+    if (u >= 0 && u < 1) blendPose(D,o,FIG.snap,Jt,FIG.middle[id],u);
+    else D.set(Jt,o);
+    FIG.cls[id] = cls; FIG.action[id] = action; FIG.last[id] = t;
+    FIG.drawn[id] = FIG.frame; out = D.subarray(o,o+NJ*3);
   }
-  FIG.list[slot].push([out.slice ? out.slice() : Float32Array.from(out), x, y, z, f, k, tint, seed, mask]);
+  FIG.list[slot].push([out === TMP ? TMP.slice() : out, x, y, z, f, k, tint, seed, mask]);
 }
 const TMP = new Float32Array(NJ * 3);
 // Upload this frame's men; then drawFigures(p) per pass.

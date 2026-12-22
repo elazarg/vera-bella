@@ -35,9 +35,9 @@ const load = name => fetch(new URL(`../catalogue/${name}.json`, import.meta.url)
   if (!r.ok) throw new Error(`catalogue/${name}.json: HTTP ${r.status}`);
   return r.json();
 });
-let eras, biomes, scen, colours;
+let eras, biomes, scen, colours, land;
 try {
-  [eras, biomes, scen, colours] = await Promise.all([load('eras'), load('biomes'), load('scenarios'), load('colours')]);
+  [eras, biomes, scen, colours, land] = await Promise.all([load('eras'), load('biomes'), load('scenarios'), load('colours'), load('land').catch(() => ({rings:[]}))]);
 } catch (err) {
   document.getElementById('lmsg').textContent = `Could not load the viewer catalogue (${err.message}).`;
   throw err;
@@ -55,4 +55,4 @@ const CAT = scen.scenarios;
 // Scenario name -> biome. Unknown scenarios use their era's biome (ERAS), else 'summer'.
 const SCENARIO_BIOME = Object.fromEntries(Object.entries(CAT).filter(([, c]) => c.biome).map(([k, c]) => [k, c.biome]));
 
-export { BIOMES, CAT, COLOURS, ERAS, ERA_INFO, KIND_SEC, SCENARIO_BIOME, SECTIONS, UNIFORMS };
+export { land, BIOMES, CAT, COLOURS, ERAS, ERA_INFO, KIND_SEC, SCENARIO_BIOME, SECTIONS, UNIFORMS };

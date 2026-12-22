@@ -37,7 +37,7 @@ addEventListener('mousemove', e => { AIDS.mx = e.clientX; AIDS.my = e.clientY; A
 glc.addEventListener('mouseleave', () => { AIDS.over = false; });
 function say(text) { const el = document.getElementById('status'); if (!el) return; el.textContent = text; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2500); }
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || !M) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea, [contenteditable]') || !M) return;
   const k = e.key.toLowerCase();
   if (k === 'v') { VEG.auto = false; VEG.mode = (VEG.mode + 1) % 4; say(MODE_TEXT[VEG.mode]); }
   else if (k === 'x') { AIDS.xray = !AIDS.xray; say(AIDS.xray ? 'X-ray on: hidden men and vehicles outlined in their side\'s colour; smoke thinned round the cursor and the selection' : 'X-ray off'); }
@@ -58,7 +58,7 @@ function aidsPreFrame() {
   const centre = !cur && cam.zoom >= CLOSE_ZOOM && (VEG.mode === 1 || VEG.mode === 3) && vegCount() > 0;
   if (cur) C.set([cur[0] * dpr, Hd - cur[1] * dpr, r * dpr, 1], 4);
   else if (centre) C.set([cam.W / 2 * dpr, Hd - cam.H / 2 * dpr, Math.min(cam.W, cam.H) * 0.4 * dpr, 1], 4);
-  if (!!centre !== AIDS.centre) { AIDS.centre = !!centre; const n = document.getElementById('aidnote'); if (n) n.style.display = centre ? 'block' : 'none'; }
+  if (!!centre !== AIDS.centre) { AIDS.centre = !!centre; const n = document.getElementById('aidnote'); if (n) n.hidden = !centre; }
   // smoke thinning (sprite program, effects only) when X-ray is on
   const p = PR.sprite; gl.useProgram(p.p);
   { const L = p.u.u_cut || p.u['u_cut[0]']; if (L) gl.uniform4fv(L, AIDS.xray ? C : new Float32Array(8)); }
@@ -68,7 +68,7 @@ function aidsPreFrame() {
   if (w.u.u_roofMode) gl.uniform1i(w.u.u_roofMode, VEG.mode);
   // live smoke clouds nearest the view, for the silhouettes of men inside them
   AIDS.smoke.length = 0;
-  if (AIDS.xray && M.clouds) {
+  if (TUNE.smoke === 2 && AIDS.xray && M.clouds) {
     for (const c of M.clouds) { const s = cloudAt(c, tNow); if (s) AIDS.smoke.push([s.x, s.y, Math.max(1, s.sig), s.dep * s.fade, (s.x - cam.tx) ** 2 + (s.y - cam.ty) ** 2]); }
     AIDS.smoke.sort((a, b) => a[4] - b[4]); AIDS.smoke.length = Math.min(16, AIDS.smoke.length);
   }
@@ -133,7 +133,8 @@ function drawXray() {
   const [s0, s1, fr] = sampleAt(M, tNow), st = ST, minH = 13 / cam.zoom, k = TUNE.trueScale ? 1 : clamp(TUNE.minFigurePx / (1.8 * cp * cam.zoom), 1, TUNE.maxFigureScale);
   for (let i = 0; i < M.np; i++) {
     if (FIG.drawn && FIG.drawn[i] === FIG.frame) continue; // a 3D figure: done above
-    const sx = M.screen ? M.screen[i * 3] : 0; if (Number.isNaN(sx)) continue; // aboard a vehicle
+    const sx = M.screen[i*3], sy = M.screen[i*3+1], pad = Math.max(32, 3*k*cam.zoom);
+    if (!Number.isFinite(sx) || sx < -pad || sx > cam.W+pad || sy < -pad || sy > cam.H+pad) continue;
     personAt(M, i, s0, s1, fr, st);
     if (st.status === 3 || st.ooa) continue;
     const flat = st.status === 2 || st.posture === 2, hh = Math.max((flat ? 0.5 : st.posture === 1 ? 1.15 : 1.8) * k, minH);

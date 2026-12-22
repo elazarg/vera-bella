@@ -112,6 +112,11 @@ function decode(d, terrain) {
   M.shotsBy = Array.from({ length: M.np }, () => []);
   M.roundsBy = Array.from({ length: M.np }, () => []);
   for (let k = 0; k < M.nShots; k++) { const i = M.shots[k * 7 + 1], r = M.roundsBy[i]; M.shotsBy[i].push(M.shots[k * 7]); r.push((r.length ? r[r.length - 1] : 0) + M.shots[k * 7 + 6]); }
+  M.vehicleShotsBy = new Map();
+  for (const [t,,,id] of M.pshotsRaw) {
+    if (!M.vehicleShotsBy.has(id)) M.vehicleShotsBy.set(id,[]);
+    M.vehicleShotsBy.get(id).push(t);
+  }
   M.throwsBy = Array.from({ length: M.np }, () => []);
   for (const g of M.grenades) M.throwsBy[g.who].push(g.t);
   M.woundsBy = Array.from({ length: M.np }, () => []);
@@ -146,16 +151,14 @@ function decodeTrace(M, d) {
 function replyKindSent(text) { return /SayAgain/.test(text) ? 'sayagain' : /Unable/.test(text) ? 'unable' : 'ack'; }
 function guessClass(b) { return b === 'MgGunner' ? 'Gpmg' : b === 'AutoRifleman' ? 'Lmg' : 'Rifle'; }
 
-function decodeV2(M, d) {
+export function decodeTracks(M, d) {
   const F = d.frames2, ns = F.length, np = M.np;
-  M.hz = d.meta?.hz || 2; M.ns = ns; M.T = new Float32Array(ns);
+  M.hz = d.meta?.hz || 2; M.ns = ns; M.T = new Float64Array(ns);
   const X = new Float32Array(ns * np), Y = new Float32Array(ns * np), FA = new Float32Array(ns * np), K = new Int32Array(ns * np), A = new Int32Array(ns * np), D = new Float32Array(ns * np);
   const cx = new Int32Array(np), cy = new Int32Array(np), cf = new Int32Array(np), ck = new Int32Array(np), ca = new Int32Array(np), cd = new Float64Array(np);
   // A man not yet on the field (a unit waiting to arrive, docs/11 §2.7) has no record before his
   // arrival: his place is NaN until his first record (frame.js does not draw him).
   const seen = new Uint8Array(np);
-  const shots = [], hits = [], near = [], gren = [], booms = [], wounds = [], leaders = [];
-  const clouds = new Map();
   // Keyed tracks (meta.track_err_m, render/SCHEMA.md frames2): a man's records are keys and he
   // moves on the straight line between consecutive keys (held after his last); the samples
   // between two keys are filled in when the later key arrives. State and ammunition are held from
@@ -166,7 +169,8 @@ function decodeV2(M, d) {
     const p = f.p;
     for (let k = 0; k < p.length; k += 6) {
       const i = p[k]; const nx = cx[i] + p[k + 1], ny = cy[i] + p[k + 2];
-      if (s > 0 && seen[i]) cd[i] += Math.hypot(nx - cx[i], ny - cy[i]) / 10;
+      if (seen[i]) cd[i] += Math.hypot(nx - cx[i], ny - cy[i]) / 10;
+      else cd[i] = d.distances?.[i] || 0;
       if (keyed && seen[i] && s - ks[i] > 1) { // back-fill the samples since his previous key
         const s0 = ks[i], t0 = M.T[s0], dt = f.t - t0, f0 = cf[i] * Math.PI / 32;
         let df = p[k + 3] * Math.PI / 32 - f0; df = Math.atan2(Math.sin(df), Math.cos(df));
@@ -181,6 +185,15 @@ function decodeV2(M, d) {
     }
     const o = s * np;
     for (let i = 0; i < np; i++) { X[o + i] = seen[i] ? cx[i] / 10 : NaN; Y[o + i] = seen[i] ? cy[i] / 10 : NaN; FA[o + i] = cf[i] * Math.PI / 32; K[o + i] = ck[i]; A[o + i] = ca[i]; D[o + i] = cd[i]; }
+  }
+  Object.assign(M, { X, Y, FA, K, A, D });
+}
+
+function decodeV2(M, d) {
+  decodeTracks(M, d);
+  const shots = [], hits = [], near = [], gren = [], booms = [], wounds = [], leaders = [];
+  const clouds = new Map();
+  for (const f of d.timeline || d.frames2) {
     if (f.s) for (let k = 0; k < f.s.length; k += 7) shots.push(f.s.slice(k, k + 7));
     if (f.h) for (let k = 0; k < f.h.length; k += 5) hits.push({ t: f.h[k], shooter: f.h[k + 1], victim: f.h[k + 2], region: f.h[k + 3], range: f.h[k + 4] });
     if (f.n) for (let k = 0; k < f.n.length; k += 3) near.push(f.n[k], f.n[k + 1], f.n[k + 2]);
@@ -194,9 +207,8 @@ function decodeV2(M, d) {
     }
     if (f.kx) for (const id of f.kx) { const c = clouds.get(id); if (c) c.end = f.t; }
   }
-  Object.assign(M, { X, Y, FA, K, A, D });
   shots.sort((a, b) => a[0] - b[0]);
-  M.shots = Float32Array.from(shots.flat()); M.nShots = shots.length;
+  M.shots = Float64Array.from(shots.flat()); M.nShots = shots.length;
   M.hits = hits; M.near = Float32Array.from(near); M.nNear = near.length / 3;
   M.grenades = gren; M.booms = booms; M.wounds = wounds; M.leaders = leaders;
   M.clouds = [...clouds.values()];
@@ -205,7 +217,7 @@ function decodeV2(M, d) {
 
 function decodeV1(M, d) { // 1 Hz frames, no facing: facing from motion, then from shot direction
   const F = d.frames, ns = F.length, np = M.np;
-  M.hz = 1; M.ns = ns; M.T = new Float32Array(ns);
+  M.hz = 1; M.ns = ns; M.T = new Float64Array(ns);
   const X = new Float32Array(ns * np), Y = new Float32Array(ns * np), FA = new Float32Array(ns * np), K = new Int32Array(ns * np), A = new Int32Array(ns * np), D = new Float32Array(ns * np);
   const shots = [], booms = [];
   const lastF = new Float32Array(np).fill(Math.PI / 2), cd = new Float64Array(np);
@@ -223,7 +235,7 @@ function decodeV1(M, d) { // 1 Hz frames, no facing: facing from motion, then fr
   }
   Object.assign(M, { X, Y, FA, K, A, D });
   shots.sort((a, b) => a[0] - b[0]);
-  M.shots = Float32Array.from(shots.flat()); M.nShots = shots.length;
+  M.shots = Float64Array.from(shots.flat()); M.nShots = shots.length;
   M.hits = []; M.near = new Float32Array(0); M.nNear = 0; M.grenades = []; M.booms = booms; M.wounds = []; M.leaders = [];
   M.clouds = [];
 }

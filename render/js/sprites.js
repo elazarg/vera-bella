@@ -1,6 +1,7 @@
 // Sprites: procedural soldier / tree / effect sprites painted into atlases.
 import { TUNE } from './config.js';
 import { clamp, fbm, gauss, h2, lerp, mix3, rgb, smooth } from './math.js';
+import { hinge, stridePose } from './motion.js';
 import { gl } from './gl.js';
 
 // Soldier figures are posed 3D stick-and-capsule models projected at the camera pitch for
@@ -12,7 +13,7 @@ const PPM_MIN = 24, PPM_MAX = 44;
 // Gait cycles: NWALK frames per stride for walk and run, NCRAWL for crawl (frame.js steps them by distance).
 const NWALK = 6, NCRAWL = 4;
 const cyc = (n, k) => Array.from({ length: k }, (_, i) => n + i);
-const ANIMS = ['idle', 'aim', 'fire', ...cyc('walk', NWALK), ...cyc('run', NWALK), 'kneel', 'kneelAim', 'kneelFire', 'prone', ...cyc('crawl', NCRAWL), 'throw', 'hurt', 'deadA', 'deadB'];
+const ANIMS = ['idle', 'aim', 'fire', ...cyc('walk', NWALK), ...cyc('run', NWALK), 'kneel', 'kneelAim', 'kneelFire', 'lower', 'brace', 'prone', ...cyc('crawl', NCRAWL), 'throw', 'hurt', 'deadA', 'deadB'];
 const AI = Object.fromEntries(ANIMS.map((a, i) => [a, i]));
 // Gaits (frame.js steps them by the distance walked): base -> [stride m, sprite cycle, limp].
 // The limps and the stagger exist as 3D poses only; as sprites they use the walk or run frames.
@@ -34,19 +35,8 @@ const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2],
 // phase (0-1, optional): the point in the gait cycle for walk, run and crawl (else the frame digit).
 function pose(anim, W, phase) {
   // Joints in body frame: x forward, y left, z up (metres). Returns a part list.
-  const P = {}; let lean = 0, bob = 0;
+  const P = {}; let lean = 0;
   const mg = W.kind === 1, short = W.kind === 2, none = W.kind === 3, L = mg ? 1.0 : short ? 0.7 : W.len;
-  const legs = (amp, ph, hipZ, bend) => {
-    for (const [side, sgn] of [['L', 1], ['R', -1]]) {
-      const a = Math.sin(ph + (side === 'L' ? 0 : Math.PI)) * amp;
-      const back = Math.max(0, -Math.cos(ph + (side === 'L' ? 0 : Math.PI)));
-      const hip = [0, 0.1 * sgn, hipZ];
-      const knee = [hip[0] + Math.sin(a) * 0.46, 0.11 * sgn, hip[2] - Math.cos(a) * 0.46];
-      const kb = a - bend * (0.3 + back);
-      const foot = [knee[0] + Math.sin(kb) * 0.44, 0.12 * sgn, Math.max(0.05, knee[2] - Math.cos(kb) * 0.44)];
-      P['hip' + side] = hip; P['knee' + side] = knee; P['foot' + side] = foot;
-    }
-  };
   const upper = (chestZ, fwd) => {
     P.pelvis = [fwd * 0.2, 0, chestZ - 0.48]; P.chest = [fwd, 0, chestZ];
     P.shL = [fwd, 0.2, chestZ - 0.02]; P.shR = [fwd, -0.2, chestZ - 0.02];
@@ -75,14 +65,27 @@ function pose(anim, W, phase) {
   };
   const recoil = () => { if (W.arm === 'bow') { P.hR[0] += 0.3; return; } for (const q of [P.gun[0], P.gun[1], P.hR, P.hL]) q[0] -= 0.05; P.gun[1][2] += 0.07; P.hL[2] += 0.03; P.head[0] -= 0.03; P.shR = [P.shR[0] - 0.04, P.shR[1], P.shR[2]]; };
   if (anim === 'idle' || anim === 'aim' || anim === 'fire' || anim === 'throw') {
-    legs(0.05, 0.6, 0.93, 0.05); P.footL[0] += 0.08; upper(1.43, 0);
+    // Feet staggered and weight slightly over the lead leg, knees unlocked.
+    upper(1.413, anim === 'idle' ? .025 : .085);
+    for (const side of ['L','R']) {
+      const sign = side === 'L' ? 1 : -1;
+      const hip = P['hip'+side] = [0,.1*sign+.018,.925];
+      const foot = P['foot'+side] = [.13*sign,.153*sign,.06];
+      P['knee'+side] = hinge(hip,foot,.46,.44,[1,.18*sign,0]);
+    }
+    P.pelvis[1] = .018; P.shL[0] += .025; P.shR[0] -= .025;
     if (anim === 'aim' || anim === 'fire') { aimGun(1.4); if (anim === 'fire') recoil(); } else port();
     if (anim === 'throw') { carried([0.25, 0.26, 0.72], [0.3, 0, 1], 0.4, 0.5); P.hR = [-0.18, -0.26, 1.95]; P.elR = [-0.22, -0.26, 1.62]; P.nade = P.hR; }
   } else if (anim.startsWith('walk') || anim.startsWith('run')) {
-    const run = anim.startsWith('run'), fr = +anim.slice(-1), ph = (phase ?? fr / NWALK) * Math.PI * 2 + 0.4;
-    bob = Math.abs(Math.cos(ph)) * (run ? 0.05 : 0.02);
-    legs(run ? 0.62 : 0.36, ph, (run ? 0.88 : 0.92) + bob, run ? 0.9 : 0.45);
-    lean = run ? 0.24 : 0.05; upper((run ? 1.36 : 1.42) + bob, lean); port();
+    const run = anim.startsWith('run'), step = phase ?? +anim.slice(-1)/NWALK;
+    const {height,shift,twist} = stridePose(P, step, GAITS[run?'run':'walk'][0], run);
+    const ph = 2*Math.PI*step;
+    lean = run ? .19 : .065;
+    upper(height + (run ? .45 : .49), lean);
+    P.pelvis[1] = shift;
+    for (const p of [P.head,P.chest,P.shL,P.shR]) p[1] += shift*.55;
+    P.shL[0] += twist; P.shR[0] -= twist;
+    port();
     if (none) { const sw = Math.sin(ph) * (run ? 0.3 : 0.18); P.hL[0] -= sw; P.hR[0] += sw; }
     else { const sw = Math.sin(ph) * (run ? 0.035 : 0.015); for (const q of [P.gun[0], P.gun[1], P.hR, P.hL]) q[2] += sw; } // the arm swings the piece a little
   } else if (anim.startsWith('limp') || anim.startsWith('stagger')) {
@@ -114,10 +117,24 @@ function pose(anim, W, phase) {
     else { const hand = [c[0] * 0.3 + 0.07, sb * 0.18, 0.75 - dip], hk = bad === 'L' ? 'hL' : 'hR'; P[hk] = hand; P[bad === 'L' ? 'hR' : 'hL'] = good; P.dressing = [0.07, sb * 0.13, 0.68 - dip]; }
     if (none) { P.hR = P.hR || good; }
     P.limp = true;
+  } else if (anim === 'lower' || anim === 'brace') {
+    // The overview sprites have two intermediate silhouettes. Feet are
+    // planted during the descent, then the body tips forward over one knee.
+    const low = anim === 'brace';
+    P.hipL = [0,.11,low ? .34 : .735]; P.hipR = [0,-.09,low ? .34 : .735];
+    P.footL = low ? [-.57,.21,.105] : [.34,.16,.055];
+    P.footR = low ? [-.76,-.16,.095] : [-.36,-.16,.095];
+    P.kneeL = low ? [-.18,.44,.08] : hinge(P.hipL,P.footL,.46,.44,[1,.12,0]);
+    P.kneeR = low ? [-.34,-.24,.08] : hinge(P.hipR,P.footR,.46,.44,[1,-.12,0]);
+    upper(low ? .635 : 1.195,low ? .36 : .17);
+    P.pelvis = [0,.01,P.hipL[2]];
+    port();
+    if (low) { P.hR = [.51,-.22,.06]; P.elR = [.32,-.26,.34]; }
   } else if (anim.startsWith('kneel')) {
-    P.hipL = [0, 0.1, 0.58]; P.kneeL = [0.42, 0.13, 0.5]; P.footL = [0.44, 0.13, 0.05];
-    P.hipR = [0, -0.1, 0.58]; P.kneeR = [0.08, -0.13, 0.06]; P.footR = [-0.38, -0.12, 0.08];
-    upper(1.08, 0.04); if (anim === 'kneel') port(); else { aimGun(1.05); if (anim === 'kneelFire') recoil(); }
+    P.hipL = [0, .11, .515]; P.kneeL = [.45, .16, .49]; P.footL = [.43, .16, .055];
+    P.hipR = [0, -.09, .515]; P.kneeR = [-.07, -.15, .065]; P.footR = [-.50, -.16, .145];
+    P.toeR = [-.47, -.16, .025];
+    upper(1.005, .095); if (anim === 'kneel') port(); else { aimGun(1.05); if (anim === 'kneelFire') recoil(); }
   } else if (anim === 'prone' || anim.startsWith('crawl')) {
     const fr = anim === 'prone' ? -1 : (phase ?? +anim.slice(-1) / NCRAWL), c = fr < 0 ? 0 : Math.sin(fr * Math.PI * 2), ce = fr < 0 ? 0 : Math.cos(fr * Math.PI * 2);
     P.footL = [-1.12, 0.22, 0.06]; P.footR = [-1.12, -0.2, 0.06];
@@ -147,8 +164,9 @@ function pose(anim, W, phase) {
   }
   if (none) { delete P.gun; delete P.bipod; }
   if (!P.pelvis) P.pelvis = [lean * 0.2, 0, (P.hipL[2] + P.hipR[2]) / 2 + 0.03];
-  // elbows if not posed: halfway between shoulder and hand, pushed out and down
-  for (const s of ['L', 'R']) if (!P['el' + s]) { const a = P['sh' + s], b = P['h' + s]; P['el' + s] = [(a[0] + b[0]) / 2 - 0.04, (a[1] + b[1]) / 2 + (s === 'L' ? 0.07 : -0.07), (a[2] + b[2]) / 2 - 0.08]; }
+  for (const side of ['L','R']) if (!P['el'+side]) {
+    P['el'+side] = hinge(P['sh'+side],P['h'+side],.316,.332,[-.36,side==='L' ? .52 : -.52,-1]);
+  }
   return P;
 }
 
@@ -195,7 +213,7 @@ function drawFigure(g, ox, oy, S, W, anim, facingIdx) {
   for (const s of ['L', 'R']) {
     const hip = P['hip' + s], knee = P['knee' + s], foot = P['foot' + s];
     seg(hip, knee, 0.17, 0.125, S.trousers); seg(knee, foot, 0.12, 0.095, lower);
-    const toe = P.dead ? [foot[0] - 0.02, foot[1], foot[2] + 0.1] : [foot[0] + 0.12, foot[1], Math.max(0.03, foot[2] - 0.02)];
+    const toe = P['toe'+s] || (P.dead ? [foot[0] - 0.02, foot[1], foot[2] + 0.1] : [foot[0] + 0.12, foot[1], Math.max(0.03, foot[2] - 0.02)]);
     seg([foot[0] - 0.03, foot[1], foot[2]], toe, 0.1, 0.085, S.boots, 'boot');
   }
   // hips, torso tapered from the chest to the waist, square shoulders, neck
@@ -495,7 +513,7 @@ function fxSprites(atlas, B) {
   atlas.add('soft', 64, 64, radial([[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,0.55)'], [1, 'rgba(255,255,255,0)']]));
   // map dot: a filled side-coloured disc with a dark rim, for men too small to see at true scale
   atlas.add('dot', 32, 32, (g, w) => { g.fillStyle = 'rgba(0,0,0,0.85)'; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 1, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 5.5, 0, 7); g.fill(); });
-  atlas.add('ring', 64, 64, (g, w) => { g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 11; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 7, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 5.5; g.stroke(); });
+  atlas.add('ring', 64, 64, (g, w) => { g.strokeStyle = 'rgba(0,0,0,0.9)'; g.lineWidth = 15; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 8, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 8; g.stroke(); });
   atlas.add('flash', 64, 64, (g, w) => {
     const c = w / 2; const gr = g.createRadialGradient(c, c, 0, c, c, c); gr.addColorStop(0, 'rgba(255,255,235,1)'); gr.addColorStop(0.25, 'rgba(255,214,120,0.9)'); gr.addColorStop(1, 'rgba(255,120,30,0)');
     g.fillStyle = gr; g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, r = k % 2 ? c * 0.35 : c * (0.75 + 0.25 * h2(k, 3)); g.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } g.fill();

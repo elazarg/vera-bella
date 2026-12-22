@@ -5,6 +5,8 @@
 // leaves the current one in place. The first load uses the full-screen loading plate.
 // Each open takes a new load token and aborts the download of the one before (URL or file
 // alike); a superseded load stops at its next step: no progress, no parse, no scene, no history.
+import { actionSpans } from './activity.js';
+import { openPages } from './pages.js';
 import { openLive } from './live.js';
 import { selectFilm } from './film.js';
 import { BV } from './beliefs.js';
@@ -32,7 +34,7 @@ function resetView() {
   resetHUD();
   $('ticker').innerHTML = ''; $('inspect').classList.remove('open'); $('inspect').innerHTML = '';
 }
-async function loadJSON(obj, initial, token, opening) {
+async function loadJSON(obj, initial, token, entry) {
   status('Building terrain and figures…');
   await new Promise(r => setTimeout(r, 20));
   if (token !== loadToken) return; // superseded by a later load
@@ -40,6 +42,8 @@ async function loadJSON(obj, initial, token, opening) {
   const next = decode(obj); // throws on a malformed file before anything is torn down
   const tDec = performance.now() - t0;
   M?.session?.worker.terminate();
+  M?.pages?.request?.controller.abort();
+  if (typeof obj.pages?.load === 'function') next.pages = obj.pages;
   if (obj.session) Object.assign(next, {session:obj.session, saved:obj.saved, origin:obj.origin});
   disposeScene(SCENE); set({ SCENE: null }); resetView();
   set({ M: next });
@@ -50,7 +54,13 @@ async function loadJSON(obj, initial, token, opening) {
   const dir = Math.atan2(obj2[1] - ay, obj2[0] - ax);
   cam.yaw0 = dir - Math.PI / 2 + Math.PI / 4; cam.yaw = cam.yawTarget = cam.yaw0;
   set({ SCENE: buildScene() });
-  { const a = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); BUILD_MS.gpu = performance.now() - a; } // wait for the GL process to finish (uploads, compiles, impostors)
+  // A synchronous read blocks the UI until all uploads and shaders finish.
+  // Only force that round trip for a requested performance measurement.
+  if (new URLSearchParams(location.search).has('perf')) {
+    const a = performance.now();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    BUILD_MS.gpu = performance.now() - a;
+  }
   { const a = performance.now(); setupUI(); BUILD_MS.ui = performance.now() - a; }
   cam.tx = lerp(ax, obj2[0], 0.55); cam.ty = lerp(ay, obj2[1], 0.55);
   const span = Math.hypot(obj2[0] - ax, obj2[1] - ay) + 120;
@@ -83,13 +93,49 @@ async function loadJSON(obj, initial, token, opening) {
     cam.zoom = Math.min(30, cam.W/30, cam.H*.65/(hi-lo+6));
   }
   set({ tNow: 0 });
-  configureOpening(opening, initial);
+  configureRange(entry, initial);
+  configureOpening(entry?.opening, initial);
   if (initial) applyParams();
   cam.zoomT = cam.zoom; cam.anchor = null;
   $('loading').style.display = 'none'; status('');
   console.log(`scene built in ${(performance.now() - t0).toFixed(0)} ms: ${M.np} persons, ${M.ns} samples, ${SCENE.statics.length} scenery sprites, ${M.nShots} shots`);
   console.log(`scene build: decode ${tDec.toFixed(0)} ms, ` + Object.entries(BUILD_MS).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') + ` ms; terrain ${TER.nx}x${TER.ny} nodes`);
 }
+function configureRange(entry, initial) {
+  const available = entry?.shelf === 'real' || entry?.shelf === 'typical';
+  $('rangeControls').hidden = !available;
+  $('longer').hidden = true;
+  if (!available) return;
+  const params = new URLSearchParams(initial ? location.search : '');
+  const watch = M.watch = {
+    spans:actionSpans(M), limit:entry.options?.time_limit_s,
+    extended:entry.extended, canExtend:!!entry.sim && !entry.extended,
+  };
+  watch.setAction = action => {
+    watch.action = action;
+    watch.pausedAt = null;
+    $('action').setAttribute('aria-pressed', action);
+    $('full').setAttribute('aria-pressed', !action);
+  };
+  $('action').onclick = () => {
+    watch.setAction(true);
+    set({playing:false, tNow:watch.spans[0]?.start || 0});
+    togglePlay();
+  };
+  $('full').onclick = () => {
+    watch.setAction(false);
+    if (!$('watchControls').hidden && entry.opening) return $('watchBeginning').click();
+    set({playing:false, tNow:0});
+    togglePlay();
+  };
+  $('longer').onclick = () => openReplay(entry.src, {extend:true});
+  // Preserve authored chapters, guided studies, and explicit playback links.
+  const automatic = !entry.extended && entry.scenario !== 'merville-paths' &&
+    !entry.scenario?.startsWith('vedette-') && !['t','moment','play','follow','sel','veh','ui'].some(k=>params.has(k));
+  watch.setAction(automatic);
+  if (automatic && !M.session && watch.spans.length) set({tNow:watch.spans[0].start});
+}
+
 function configureOpening(opening, initial) {
   const watch = $('watchCue'), beginning = $('watchBeginning');
   const chapters = $('watchChapters');
@@ -99,7 +145,8 @@ function configureOpening(opening, initial) {
   $('watchControls').hidden = !hasCue;
   if (!hasCue) return;
   const start = { x: cam.tx, y: cam.ty, zoom: cam.zoom };
-  const startAt = (time, play, cue) => {
+  const startAt = (time, play, cue, manual = true) => {
+    if (manual) M.watch?.setAction(false);
     set({ tNow: time, playing: false });
     $('play').textContent = '▶ Play';
     cam.follow = -1; cam.followVeh = -1; cam.anchor = null;
@@ -141,7 +188,7 @@ function configureOpening(opening, initial) {
   const params = new URLSearchParams(initial ? location.search : '');
   const explicitPlayback = ['t', 'moment', 'play'].some(key => params.has(key));
   const time = params.has('t') && Number.isFinite(+params.get('t')) ? clamp(+params.get('t'), 0, M.duration) : opening.time_s;
-  startAt(time, !explicitPlayback && !matchMedia('(prefers-reduced-motion: reduce)').matches, opening);
+  startAt(time, !explicitPlayback && !matchMedia('(prefers-reduced-motion: reduce)').matches, opening, false);
 }
 
 // Box round everyone at sample s0 (men, and vehicles at the start; the outer 2% of each axis left
@@ -162,19 +209,40 @@ function forcesBox(s0) {
 }
 function applyParams() { // URL parameters for scripted views: moments (1: the list open), moment (k: go to the k-th), t, zoom, rot, sel, follow, veh (select a vehicle and centre on it), x, y, play, speed, markers, tab (state|trace), ui (0: hide the plates)
   const q = new URLSearchParams(location.search);
-  if (q.has('t')) set({ tNow: +q.get('t') });
-  if (q.has('rot')) { const r = +q.get('rot'); cam.rot = r; cam.yaw = cam.yawTarget = cam.yaw0 + r * Math.PI / 2; }
-  if (q.has('x') || q.has('y')) { cam.follow = -1; cam.followVeh = -1; }
-  if (q.has('x')) cam.tx = +q.get('x'); if (q.has('y')) cam.ty = +q.get('y');
-  if (q.has('zoom')) cam.zoom = cam.zoomT = +q.get('zoom');
-  if (q.has('sel')) Selection.id = +q.get('sel');
-  if (q.has('belief')) { BV.on = q.get('belief') === '1'; document.getElementById('bv')?.classList.toggle('on', BV.on); } // as he believes (js/beliefs.js)
+  const number = key => {
+    const value = q.get(key)?.trim();
+    return value && Number.isFinite(+value) ? +value : undefined;
+  };
+  const person = i => Number.isInteger(i) && i >= 0 && i < M.np;
+  const t = number('t'), rot = number('rot'), x = number('x'), y = number('y'), zoom = number('zoom');
+  const sel = number('sel'), follow = number('follow'), veh = number('veh');
+  if (t !== undefined) set({ tNow: clamp(t, 0, M.duration) });
+  if (rot !== undefined) { cam.rot = rot; cam.yaw = cam.yawTarget = cam.yaw0 + rot * Math.PI / 2; }
+  if (x !== undefined || y !== undefined) { cam.follow = -1; cam.followVeh = -1; }
+  if (x !== undefined) cam.tx = x;
+  if (y !== undefined) cam.ty = y;
+  if (zoom > 0) cam.zoom = cam.zoomT = clamp(zoom, cam.minZoom, cam.maxZoom);
+  if (person(sel) || sel === -1) Selection.id = sel;
+  if (q.has('belief')) {
+    BV.on = q.get('belief') === '1';
+    $('bv').classList.toggle('on', BV.on);
+    $('bv').setAttribute('aria-pressed', String(BV.on));
+  }
   if (q.has('tab')) setInspectTab(q.get('tab') === 'trace' ? 'trace' : 'state');
-  if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); centerGround(st.x, st.y); }
-  if (q.has('veh')) { const k = +q.get('veh'), p = vehiclePos(k, tNow); if (p) { Selection.veh = k; if (!q.has('x')) { const f = (groundZ(p[0], p[1]) - cam.tz) / Math.tan(TUNE.pitch); cam.tx = p[0] - Math.sin(cam.yaw) * f; cam.ty = p[1] + Math.cos(cam.yaw) * f; } } }
+  if (follow === -1) cam.follow = -1;
+  if (person(follow)) {
+    cam.follow = Selection.id = follow;
+    const st = personAt(M, follow, ...sampleAt(M, tNow), { ...PS });
+    centerGround(st.x, st.y);
+  }
+  if (Number.isInteger(veh) && M.platforms[veh]) {
+    const p = vehiclePos(veh, tNow);
+    if (p) { Selection.veh = veh; if (x === undefined && y === undefined) centerGround(p[0], p[1]); }
+  }
   if (q.has('moments')) toggleMoments(q.get('moments') !== '0'); // the list of what happened (js/moments.js)
   if (q.has('moment') && M.moments?.[+q.get('moment')]) jumpTo(M.moments[+q.get('moment')]);
-  if (q.has('speed')) setSpeed(+q.get('speed'));
+  const speed = number('speed');
+  if (speed > 0) setSpeed(speed);
   if (q.has('markers')) setMarkers(q.get('markers') !== '0');
   if (q.get('play') === '1') togglePlay();
   document.body.classList.toggle('noui', q.get('ui') === '0');
@@ -185,9 +253,15 @@ class Superseded extends Error {}
 const current = token => { if (token !== loadToken) throw new Superseded('superseded'); };
 // A gallery entry may list `parts` (render/SCHEMA.md, "Gallery manifest"): one compressed file or
 // several fragments next to the manifest, for hosts that cap file size. Join before decompressing.
-async function fetchReplay(url, label, token, signal) {
-  const e = GAL.entries.find(x => sameURL(x.src, url));
+async function fetchReplay(url, label, token, signal, e) {
   if (e?.live && (e.sim || globalThis.rbLive)) return openLive(e, signal, status);
+  if (e?.pages && !e.parts) {
+    try { return await openPages(e, signal, status); }
+    catch (error) {
+      current(token);
+      console.warn('Paged copy unavailable, opening the original recording.', error);
+    }
+  }
   const urls = e?.parts?.length ? e.parts : [url];
   const parts = []; let got = 0;
   for (const u of urls) {
@@ -212,16 +286,26 @@ async function textOf(blob) {
   return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
 // src: a URL (string) or a File. Resolves true once shown, false if it failed or was superseded.
-async function openReplay(src, { initial = false, history: hist = null } = {}) {
+async function openReplay(src, { initial = false, history: hist = null, extend = false } = {}) {
   const token = loadToken + 1; set({ loadToken: token }); const isFile = typeof src !== 'string', label = isFile ? src.name : src.split('/').pop();
   if (inflight) inflight.abort(); const ctl = isFile ? null : new AbortController(); inflight = ctl;
   if (!M) $('loading').style.display = 'flex';
   try {
     status((isFile ? 'Reading ' : 'Loading ') + label + '…');
-    const obj = isFile ? await textOf(src).then(t => { current(token); return JSON.parse(t); }) : await fetchReplay(src, label, token, ctl.signal);
+    let entry = isFile ? undefined : GAL.entries.find(e => sameURL(e.src, src));
+    if (extend) {
+      // An independent simulation. Saved points contain the original deadline.
+      const args = [...entry.sim.args], i = args.indexOf('--limit');
+      const limit = entry.options.time_limit_s * 2;
+      if (!Number.isFinite(limit)) throw Error('No time limit available');
+      if (i < 0) args.push('--limit', String(limit));
+      else args[i+1] = String(limit);
+      entry = {...entry, extended:true, duration_s:limit, options:{...entry.options, time_limit_s:limit},
+        sim:{...entry.sim, args, snapshots:[]}, film:null, opening:null};
+    }
+    const obj = isFile ? await textOf(src).then(t => { current(token); return JSON.parse(t); }) : await fetchReplay(src, label, token, ctl.signal, entry);
     if (token !== loadToken) return false;
-    const entry = isFile ? undefined : GAL.entries.find(e => sameURL(e.src, src));
-    await loadJSON(obj, initial, token, entry?.opening);
+    await loadJSON(obj, initial, token, entry);
     if (token === loadToken) selectFilm(entry, M.duration, initial);
     if (token !== loadToken) return false;
   } catch (err) {
@@ -242,10 +326,4 @@ async function openReplay(src, { initial = false, history: hist = null } = {}) {
   return true;
 }
 const sameURL = (a, b) => new URL(a, location.href).href === new URL(b, location.href).href;
-const fileOpen = e => { const f = e.target.files[0]; if (f) openReplay(f, { history: 'replace' }); e.target.value = ''; };
-$('file').onchange = fileOpen; $('file2').onchange = fileOpen;
-addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openReplay(f, { history: 'replace' }); });
-addEventListener('popstate', () => openReplay(new URLSearchParams(location.search).get('replay') || GAL.entries[0]?.src || 'replay.json'));
-
 export { openReplay };

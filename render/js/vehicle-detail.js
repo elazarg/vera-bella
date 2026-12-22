@@ -50,6 +50,7 @@ export function armourSurface() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.activeTexture(gl.TEXTURE0);
     requested = true;
+    dispatchEvent(new Event('materialready'));
   };
   img.onerror = () => {
     if (requested !== img) return;

@@ -10,11 +10,11 @@
 // Replays without `moments` get the firsts from their event log (events2: hits, men down,
 // surrenders, vehicles knocked out).
 import { phaseNames } from './airlift.js';
-import { M, Selection, set } from './state.js';
+import { M, Selection, set, tNow } from './state.js';
 import { PS, personAt, sampleAt } from './query.js';
 import { cam } from './camera.js';
 import { vehiclePos } from './vehicles.js';
-import { fmtT } from './math.js';
+import { fmtTick } from './math.js';
 
 const PACE = new Set(['walk', 'trot', 'canter', 'gallop', '']);
 const STATE_TEXT = { halted: 'halts', recoil: 'recoils', recoiling: 'falls back', rally: 'rallies', retire: 'retires', retiring: 'retires', checked: 'is checked', square: 'is in square', square_forming: 'forms square', charge: 'charges' };
@@ -60,10 +60,15 @@ function decodeMoments(model, d) {
       if (phase !== 'Requested') L.push({ t, x, y, who: -1, veh: -1, kind: 'care', text: phaseNames.get(phase) });
     }
   }
-  for (const carry of model.care || []) {
-    const who = carry.carrier;
-    L.push({ t: carry.pickup_s, who, veh: -1, kind: 'care', text: 'Patient lifted' });
-    if (carry.release_s !== null) L.push({ t: carry.release_s, who, veh: -1, kind: 'care', text: 'Patient set down' });
+  // Each bearer has a track, but a shared lift or set-down is one event.
+  const transfers = new Set();
+  for (const { patient, carrier, pickup_s, release_s } of model.care || []) {
+    for (const [t, text] of [[pickup_s, 'Patient lifted'], [release_s, 'Patient set down']]) {
+      const key = `${patient}|${t}|${text}`;
+      if (t === null || transfers.has(key)) continue;
+      transfers.add(key);
+      L.push({ t, who: carrier, veh: -1, kind: 'care', text });
+    }
   }
   L.sort((a, b) => a.t - b.t);
   model.moments = L;
@@ -86,8 +91,16 @@ function placeOf(m) {
 
 // Go to a moment: the clock a few seconds before it (paused), the view on its place, the man selected.
 function jumpTo(m) {
+  M.watch?.setAction(false);
   set({ tNow: Math.max(0, m.t - 3), playing: false });
-  const p = placeOf(m); if (p && Number.isFinite(p[0]) && Number.isFinite(p[1])) { cam.follow = -1; cam.followVeh = -1; cam.tx = p[0]; cam.ty = p[1]; }
+  const target = tNow;
+  const center = () => {
+    if (target !== tNow) return;
+    const p = placeOf(m); if (p && Number.isFinite(p[0]) && Number.isFinite(p[1])) { cam.follow = -1; cam.followVeh = -1; cam.tx = p[0]; cam.ty = p[1]; }
+  };
+  const page = M.pages?.chunks[M.pages.index];
+  if (page && (target < page.from || target > page.to)) M.pages.arrived = center;
+  else center();
   if (m.who >= 0) { Selection.id = m.who; Selection.veh = -1; } else if (m.veh >= 0) { Selection.veh = m.veh; Selection.id = -1; }
   const b = document.getElementById('play'); if (b) b.textContent = '▶ Play';
 }
@@ -111,7 +124,7 @@ function renderMoments(tNow) {
   UI.list = L; UI.current = cur;
   const legend = Object.entries(LEGEND).filter(([k]) => L.some(m => m.kind === k)).map(([k, l]) => `<span><i style="background:rgb(${COL[k].join(',')})"></i>${l}</span>`).join('');
   el.querySelector('.leg').innerHTML = legend;
-  el.querySelector('.list').innerHTML = L.length ? L.map((m, k) => `<div class="mo${k === cur ? ' cur' : ''}${m.t > tNow ? ' later' : ''}" data-k="${k}"><i style="background:rgb(${(COL[m.kind] || COL.unit).join(',')})"></i><span class="t">${fmtT(m.t)}</span>${esc(m.text)}</div>`).join('')
+  el.querySelector('.list').innerHTML = L.length ? L.map((m, k) => `<div class="mo${k === cur ? ' cur' : ''}${m.t > tNow ? ' later' : ''}" data-k="${k}"><i style="background:rgb(${(COL[m.kind] || COL.unit).join(',')})"></i><span class="t">${fmtTick(m.t)}</span>${esc(m.text)}</div>`).join('')
     : '<div class="empty">No moments in this replay.</div>';
   el.querySelector('.mo.cur')?.scrollIntoView({ block: 'nearest' });
 }
@@ -120,6 +133,7 @@ function toggleMoments(on = !UI.open) {
   UI.open = on; UI.list = null;
   document.getElementById('moments')?.classList.toggle('open', on);
   document.getElementById('momBtn')?.classList.toggle('on', on);
+  document.getElementById('momBtn')?.setAttribute('aria-pressed', String(on));
 }
 {
   const el = document.getElementById('moments');

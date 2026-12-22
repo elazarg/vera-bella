@@ -1,32 +1,39 @@
-// Replay browser: the gallery manifest's replays on shelves a newcomer can read (real battles,
-// typical actions, small fights, training and tests), era filter, search, and stepping through
-// scenarios and through the seeds (runs) of one scenario.
 import { courses } from './grounds.js';
-import { CAT, ERA_INFO, KIND_SEC } from './catalogue.js';
-import { M } from './state.js';
-import { manifestBiome } from './state.js';
+import { CAT, ERA_INFO, KIND_SEC, land } from './catalogue.js';
+import { M, manifestBiome } from './state.js';
 import { fmtT } from './math.js';
-import { $, esc, setKicker } from './ui.js';
-import { openReplay } from './loading.js';
+import { yearRuler } from './years.js';
+import { atlasControls, drawAtlas, sites, yearLabel } from './atlas.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+function openReplay(src, options) {
+  return GAL.openReplay(src, options);
+}
 
 // Reads a gallery manifest written by `rb gallery` (render/SCHEMA.md, "Gallery manifest"):
 // ?gallery=URL, default gallery/index.json next to this page. Without one the browser stays
 // hidden and the viewer works on a single replay (?replay=, Open…, drop) as before.
-const GAL = { entries: [], cur: -1, open: false, era: localStorage.getItem('rb.gal.era') || 'all', q: '', shelf: localStorage.getItem('rb.gal.tab') || 'all', order: [], cards: [], peek: -1 };
-// Shelves, in order. Worked out here from the manifest's own fields (section, subtitle, era), so
-// manifests need no new key: a scenario whose place/date line carries a year is a real battle even
-// when its section says `battle` (Singling, Kommerscheidt). `sub` is the sub-heading under a shelf:
-// the era for battles, the manifest's group for the rest.
+const GAL = { entries: [], cur: -1, open: false, era: 'all', q: '', shelf: 'all', order: [], cards: [], peek: -1 };
 const SHELVES = [
-  ['real', 'Historical battles', 'Simulated engagements based on historical events'],
-  ['typical', 'Typical actions', 'Platoon and company fights on representative ground, not one particular day'],
-  ['small', 'Small fights', 'A few men at 10–80 m: duels, rounding a trench corner, clearing a bay'],
-  ['train', 'Training and tests', 'No enemy, or blank fire only: formations, fire and movement, tank ranges, marches, passing orders'],
+  ['real', 'History'], ['train', 'Training'], ['typical', 'Typical actions'],
+  ['small', 'Small fights'], ['test', 'Developer tests'],
 ];
+// A held-out historical encounter still belongs with its historical peers.
+// Isolate diagnostic fixtures, including the static range comparisons.
+const tests = new Set([
+  'drill-supp-trial-105','drill-supp-volume-105','drill-kit-ground','drill-walls-village',
+  'drill-mine-blunder','drill-tank-mines','drill-tank-dust','drill-tank-he','drill-mg-sustained',
+  'drill-missile-volley-100','drill-missile-volley-140','drill-missile-volley-200',
+  'drill-open-ground-1879','drill-atgun-column','drill-surprise-night',
+]);
 const YEAR = /\b(1[5-9]\d\d|20\d\d)\b/;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 function shelfOf(e) {
   const s = e.cat.sec;
+  if (e.site) return 'real';
+  if (s === 'test' || tests.has(e.scenario)) return 'test';
+  if (e.scenario?.startsWith('drill-')) return 'train';
   if (s === 'history' || (s === 'battle' && YEAR.test(e.cat.place))) return 'real';
   if (s === 'battle') return 'typical';
   if (s === 'cqb') return 'small';
@@ -34,11 +41,13 @@ function shelfOf(e) {
 }
 function eraHeading(era) { const x = ERA_INFO[era]; return x ? `${x.label} · ${x.long}` : era; }
 function subOf(e, shelf) {
-  if (shelf === 'real' || shelf === 'typical') return eraHeading(e.era);
+  if (shelf === 'real' && e.site) return yearLabel(e.site.year);
+  if (shelf === 'typical' || shelf === 'real') return eraHeading(e.era);
   return e.cat.sub || (e.cat.sec === 'other' ? 'Marches and orders' : '');
 }
 // Sort key: the date in the place line ("4 July 1806", "16 Dec 1944") if any, else the era's year.
 function whenOf(e) {
+  if (e.site) return e.site.year < 0 ? e.site.year * 10000 : e.site.date;
   const p = e.cat.place || '', y = p.match(YEAR);
   if (!y) return (ERA_INFO[e.era]?.year ?? 9999) * 10000 + 9999;
   const m = p.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(?:1[5-9]\d\d|20\d\d)/), mi = m && m[2] ? MONTHS.indexOf(m[2].toLowerCase()) : -1;
@@ -61,6 +70,7 @@ function catOf(e) {
   };
 }
 function outcomeOf(e, sec) {
+  if (e.study) return ['historical map study', 'n'];
   if (e.live && !e.sim) return ['live simulation', 'n']; // (a simulated entry's outcome is known: it was run when listed)
   const o = e.outcome || '';
   if (e.stop?.deadline_rule) return [prettyOutcome(o) + ' at limit', 'n'];
@@ -72,23 +82,35 @@ function setupGallery(man, url) {
   if (!man || !Array.isArray(man.entries) || !man.entries.length) return;
   const dir = url.slice(0, url.lastIndexOf('/') + 1); // entry files are relative to the manifest
   const resolve = file => /^[a-z]+:|^\//i.test(file) ? file : dir + file;
+  GAL.cur = -1;
   GAL.entries = man.entries.filter(e => e && typeof e.file === 'string').map(e => ({
     ...e, src: resolve(e.file), parts: Array.isArray(e.parts) ? e.parts.map(resolve) : undefined,
     film: e.film && typeof e.film.file === 'string' ? { ...e.film, src: resolve(e.film.file) } : undefined,
   }));
   if (!GAL.entries.length) return;
+  GAL.featured = GAL.entries.find(e => e.file === man.featured);
+  // Separate the main gallery, guided examples and individual offline exports.
+  GAL.filterKey = 'rb.gal.' + (location.protocol === 'file:' ? location.pathname : new URL(url, location.href).href);
+  GAL.era = localStorage.getItem(GAL.filterKey + '.era') || 'all';
+  GAL.shelf = localStorage.getItem(GAL.filterKey + '.tab') || 'all';
+  GAL.q = $('galSearch').value = '';
+  GAL.peek = -1; GAL.year = null; GAL.area = null;
   for (const e of GAL.entries) if (e.biome && e.scenario) manifestBiome.set(e.scenario, e.biome);
   // a pack the catalogue does not know names its era itself (the entry's `era_info`, from the
   // pack's [look.era]: render/SCHEMA.md "Gallery manifest")
   for (const e of GAL.entries) { const id = e.pack?.id, x = e.era_info; if (id && x && !ERA_INFO[id] && x.label) ERA_INFO[id] = { label: x.label, long: x.long || x.label, year: Number.isFinite(x.year) ? x.year : 9999 }; }
-  for (const e of GAL.entries) { e.cat = catOf(e); e.era = eraOf(e); e.shelf = shelfOf(e); e.sub = subOf(e, e.shelf); e.when = whenOf(e); e.hay = [e.scenario, e.cat.title, e.cat.place, e.description, e.variant, ERA_INFO[e.era]?.long, e.era, outcomeOf(e, e.cat.sec)[0], ...(e.sides || []).map(x => x.name)].join(' ').toLowerCase(); }
+  for (const e of GAL.entries) { e.site = sites.get(e.scenario); e.cat = catOf(e); e.era = eraOf(e); e.shelf = shelfOf(e); e.sub = subOf(e, e.shelf); e.when = whenOf(e); e.hay = fold([e.site?.name, e.site?.region, e.site?.label, e.scenario, e.cat.title, e.cat.place, e.description, e.variant, ERA_INFO[e.era]?.long, e.era, outcomeOf(e, e.cat.sec)[0], ...(e.sides || []).map(x => x.name)].join(' ')); }
   document.querySelectorAll('#keys .galk').forEach(r => { r.style.display = 'table-row'; });
   const eras = [...new Set(GAL.entries.map(e => e.era))].sort((a, b) => (ERA_INFO[a]?.year ?? 9999) - (ERA_INFO[b]?.year ?? 9999));
+  GAL.historical = GAL.entries.some(e => e.site);
+  $('gallery').classList.toggle('historical', GAL.historical);
+  if (!localStorage.getItem(GAL.filterKey + '.tab') && GAL.historical) GAL.shelf = 'real';
   if (GAL.era !== 'all' && !eras.includes(GAL.era)) GAL.era = 'all';
-  $('galEras').innerHTML = [['all', 'All eras', GAL.entries.length], ...eras.map(k => [k, ERA_INFO[k] ? `${ERA_INFO[k].label} · ${ERA_INFO[k].long}` : k, GAL.entries.filter(e => e.era === k).length])]
-    .map(([k, l, n]) => `<button data-era="${escA(k)}">${esc(l)}<span class="n">${n}</span></button>`).join('');
-  const nSim = GAL.entries.filter(e => e.sim).length, nRec = GAL.entries.length - nSim, recMB = `${((man.total_bytes || 0) / 1048576).toFixed(0)} MB`;
-  $('galFoot').textContent = `${GAL.entries.length} replays${nSim ? ` (${nSim} simulated in this page, ${nRec} recorded: ${recMB})` : ''} · ${eras.length} era${eras.length > 1 ? 's' : ''} · build ${man.sim?.commit?.slice(0, 12) || man.build || '?'}${nSim ? '' : ` · ${recMB}`}`;
+  if (GAL.shelf !== 'all' && !GAL.entries.some(e => e.shelf === GAL.shelf && (GAL.era === 'all' || e.era === GAL.era))) GAL.shelf = 'all';
+  const eraOption = (id, label) => new Option(label, id);
+  $('galEras').replaceChildren(eraOption('all', 'All eras'),
+    ...eras.map(k => eraOption(k, eraHeading(k))));
+  $('galFoot').textContent = 'Select a scenario to watch · # selects a run · ↑ ↓ browse · Enter opens · / searches';
   renderGallery();
 }
 function blurbOf(e) { // the description without its title prefix and internal dossier references
@@ -97,33 +119,23 @@ function blurbOf(e) { // the description without its title prefix and internal d
   const i = d.search(/:\s/); if ((e.title || CAT[e.scenario]) && i > 0 && i < 70) d = d.slice(i + 1).trim();
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
-function runLabel(e) {
-  const sides = e.sides || [], lines = [];
-  for (const s of sides) {
-    if (s.strength > 0) lines.push(`${s.name} ${s.incapacitated}/${s.strength} people down`);
-    if (s.vehicles_fielded > 0) lines.push(`${s.name} ${s.vehicles_knocked_out}/${s.vehicles_fielded} vehicles knocked out`);
-  }
-  if (e.duration_s !== undefined) lines.push(fmtT(e.duration_s));
-  if (e.flags?.length) lines.push(e.flags.join(' '));
-  return lines.join('\n');
-}
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // The runs (seeds) of the scenario and variant of entry i, in seed order.
 function runsOf(i) {
   const e = GAL.entries[i]; if (!e) return [];
   return GAL.entries.map((x, j) => [x, j]).filter(([x]) => x.scenario === e.scenario && (x.variant || '') === (e.variant || '')).sort(([a], [b]) => (a.seed ?? 0) - (b.seed ?? 0)).map(([, j]) => j);
 }
-// The list: one compact row per scenario (and variant), its runs as outcome dots; everything
-// else about it (place, description, each run's losses) is in the peek pane beside the list, for
-// the row under the pointer or the keyboard. Shelves are tabs, eras chips; both filter. Rows are
-// grouped under sticky sub-headings (the era for battles, the scenario's group for the rest).
+// One row per scenario and variant. The map and date filters act only on
+// History. Keep all seeds available on the row and in the player.
 function cardsShown() {
-  const q = GAL.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const q = fold(GAL.q.trim()).split(/\s+/).filter(Boolean);
   const shown = GAL.entries.map((e, i) => [e, i]).filter(([e]) => (GAL.era === 'all' || e.era === GAL.era) && q.every(w => e.hay.includes(w)));
   const out = [];
   for (const [shelf] of SHELVES) {
     if (GAL.shelf !== 'all' && GAL.shelf !== shelf) continue;
     const dated = shelf === 'real' || shelf === 'typical';
-    const inSec = shown.filter(([e]) => e.shelf === shelf).sort(([a], [b]) => dated ? a.when - b.when : 0);
+    const inSec = shown.filter(([e]) => e.shelf === shelf &&
+      (!GAL.year || e.site?.year === GAL.year) && (!GAL.area || GAL.area.includes(e.site))).sort(([a], [b]) => dated ? a.when - b.when : 0);
     const cards = new Map();
     for (const [e, i] of inSec) {
       const key = e.scenario + '|' + (e.variant || '');
@@ -140,8 +152,12 @@ function cardsShown() {
 function renderGallery() {
   describeCurrent();
   if (!GAL.entries.length) return;
-  document.querySelectorAll('#galEras button').forEach(b => b.classList.toggle('on', b.dataset.era === GAL.era));
+  $('galWorld').hidden = !GAL.area;
+  $('galEras').value = GAL.era;
   const { shown, cards } = cardsShown();
+  const history = GAL.shelf === 'real' && GAL.historical;
+  $('gallery').classList.toggle('atlas', history);
+  $('galReset').hidden = !(GAL.year || GAL.area || GAL.q || GAL.era !== 'all');
   // shelf tabs with their counts under the era and search filters
   const nShelf = k => new Set(shown.filter(([e]) => k === 'all' || e.shelf === k).map(([e]) => e.scenario + '|' + (e.variant || ''))).size;
   $('galTabs').innerHTML = [['all', 'All'], ...SHELVES.map(([k, l]) => [k, l])].map(([k, l]) => `<button data-tab="${k}" class="${GAL.shelf === k ? 'on' : ''}">${esc(l)}<span class="n">${nShelf(k)}</span></button>`).join('');
@@ -155,51 +171,91 @@ function renderGallery() {
     sub = e.sub;
     GAL.cards.push(first); for (const [, i] of runs) GAL.order.push(i);
     const cur = runs.some(([, i]) => i === GAL.cur), era = ERA_INFO[e.era];
-    const dots = runs.map(([r, i]) => { const [oc, cls] = outcomeOf(r, r.cat.sec); return `<span class="dot ${cls}${i === GAL.cur ? ' cur' : ''}" data-i="${i}" title="Seed ${escA(r.seed ?? '?')}: ${escA(oc)}"></span>`; }).join('');
-    html += `<div class="row${cur ? ' cur' : ''}${first === GAL.peek ? ' pk' : ''}" data-i="${first}" tabindex="-1">` +
-      `<span class="nm">${esc(e.cat.title)}${e.variant ? ` <i>· ${esc(e.variant)}</i>` : ''}</span>` +
-      `<span class="pl">${esc(e.cat.place)}</span>` +
-      `<span class="era">${stateBadge(e)}${heldBadge(e)}${esc(era ? era.label : e.era)}</span><span class="dots">${dots}</span></div>`;
+
+    const place = e.site ? e.site.label + ' · ' + e.site.region : e.cat.place || era?.label || e.era;
+    const seeds = runs.length > 1 ? runs.map(([r,i]) => `<button class="seed${i===GAL.cur?' cur':''}" data-i="${i}" title="Watch seed ${escA(r.seed)}">#${esc(r.seed)}</button>`).join('') : '';
+    html += `<div class="row${cur?' cur':''}" data-i="${first}"><button class="watch" data-i="${first}" title="Watch ${escA(e.cat.title)}"><span class="triangle">▶</span><span class="rowText">
+      <span class="nm">${esc(e.cat.title)}${e.variant ? ' · ' + esc(e.variant) : ''}</span>
+      <span class="pl">${esc(place)}${e.study ? ' · Map study' : ''}${e.status === 'wip' ? ' · <b class="wip">WIP</b>' : ''}</span></span></button>
+      ${seeds}<span class="duration">${e.duration_s ? fmtT(e.duration_s) : ''}</span></div>`;
   }
   $('galList').innerHTML = html || `<div class="empty">No replays match${GAL.q ? ` “${esc(GAL.q)}”` : ''}${GAL.era !== 'all' ? ` in ${esc(ERA_INFO[GAL.era]?.label || GAL.era)}` : ''}.</div>`;
-  const nScen = new Set(shown.map(([e]) => e.scenario + '|' + (e.variant || ''))).size;
-  $('galTitle').textContent = `Replays · ${nScen} scenario${nScen === 1 ? '' : 's'}${shown.length !== GAL.entries.length ? ' shown' : ''}`;
+  const nScen = cards.length;
+  $('galTitle').textContent = `${nScen} scenario${nScen === 1 ? '' : 's'}`;
   const pos = GAL.cards.findIndex(i => runsOf(i).includes(GAL.cur));
   $('galPrev').disabled = $('galNext').disabled = GAL.cards.length < 2;
   const filt = GAL.q || GAL.era !== 'all' || GAL.shelf !== 'all';
   $('galPos').textContent = GAL.cards.length ? (pos >= 0 ? `${pos + 1} of ${GAL.cards.length}${filt ? ' shown' : ''}` : `${GAL.cards.length}${filt ? ' shown' : ''}`) : '';
-  if (!GAL.cards.some(i => runsOf(i).includes(GAL.peek))) GAL.peek = GAL.cards.find(i => runsOf(i).includes(GAL.cur)) ?? GAL.cards[0] ?? -1;
+  if (!GAL.open || !GAL.cards.includes(GAL.peek)) GAL.peek = GAL.cards[pos] ?? GAL.cards[0] ?? -1;
+  if (history) {
+    GAL.mapped = cards.map(c=>c.e);
+    renderYears(shown.map(([e])=>e));
+    if (GAL.open) redraw();
+  }
   renderPeek();
   if (GAL.open) $('galList').querySelector('.row.cur')?.scrollIntoView({ block: 'nearest' });
 }
-// A scenario's state, from its own data (the manifest's `status`): work in progress, or ready for
-// the viewer. Nothing is called finished. A held-out encounter (bands kept back to test the
-// model: the manifest's `held_out`) is marked as a test.
-const stateBadge = e => e.status === 'wip' ? '<b class="wip" title="Work in progress: the scenario is still being built">WIP</b> ' : '<b class="rdy" title="Ready for the viewer">ready</b> ';
-const heldBadge = e => e.held_out > 0 ? `<b class="test" title="A test: ${e.held_out} of its bands were kept back to test the model, not used to fit it">test</b> ` : '';
-// The peek pane: the scenario of entry GAL.peek in full, each run with its result and losses.
-function renderPeek() {
-  document.querySelectorAll('#galList .row').forEach(r => r.classList.toggle('pk', +r.dataset.i === GAL.peek));
-  const e = GAL.entries[GAL.peek], el = $('galPeek');
-  if (!e) { el.innerHTML = '<div class="empty">Point at a scenario to see it here.</div>'; return; }
-  const era = ERA_INFO[e.era], runs = runsOf(GAL.peek);
-  const side = r => (r.sides || []).map(s => `<tr><td>${esc(s.name)}</td><td>${s.strength > 0 ? `${s.incapacitated}/${s.strength}` : '—'}</td><td>${s.vehicles_fielded > 0 ? `${s.vehicles_knocked_out}/${s.vehicles_fielded}` : '—'}</td></tr>`).join('');
-  el.innerHTML = `<div class="kick">${esc(SHELVES.find(x => x[0] === e.shelf)?.[1] || '')}${era ? ` · ${esc(era.label)} · ${esc(era.long)}` : ''}${e.status === 'wip' ? ' · <b class="wip">work in progress</b>' : ' · <b class="rdy">ready for the viewer</b>'}${e.held_out > 0 ? ` · <b class="test">held-out test</b>` : ''}</div>` +
-    `<h3>${esc(e.cat.title)}${e.variant ? ` <i>· ${esc(e.variant)}</i>` : ''}</h3>` +
-    (e.cat.place ? `<div class="pl">${esc(e.cat.place)}</div>` : '') +
-    `<p>${esc(blurbOf(e))}</p>` +
-    (e.held_out > 0 ? `<p class="look"><b>A test of the model:</b> ${e.held_out} of this encounter's bands were written before it was run and kept back: they were not used to fit any number.</p>` : '') +
-    (e.look_for ? `<p class="look"><b>What to look for:</b> ${esc(e.look_for)}</p>` : '') + // the scenario's own line, when the manifest carries it
-    `<div class="runs">${runs.map(i => { const r = GAL.entries[i], [oc, cls] = outcomeOf(r, r.cat.sec); return `<button class="run${i === GAL.cur ? ' cur' : ''}" data-i="${i}"><span class="hd"><span class="dot ${cls}"></span><b>Seed ${esc(String(r.seed ?? '?'))}</b> ${esc(oc)}${r.duration_s !== undefined ? ` · ${fmtT(r.duration_s)}` : ''}${i === GAL.cur ? ' · <em>showing</em>' : ''}</span>` +
-      ((r.sides || []).length ? `<table><tr><th></th><th>people down</th><th>vehicles out</th></tr>${side(r)}</table>` : '') + `</button>`; }).join('')}</div>` +
-    `<div class="hint">Click a run to watch it · ↑↓ move · Enter opens</div>`;
+function selectYear(year) {
+  GAL.year = year === GAL.year ? null : year;
+  GAL.area = null;
+  renderGallery();
+  $('galList').scrollTop = 0;
 }
-function peekAt(i) { if (i !== undefined && i >= 0 && i !== GAL.peek) { GAL.peek = i; renderPeek(); $('galList').querySelector('.row.pk')?.scrollIntoView({ block: 'nearest' }); } }
+const ruler = yearRuler($('yearAxis'),selectYear);
+
+function renderYears(entries) {
+  const years = [...new Set(entries.filter(e=>e.site).map(e=>e.site.year))].sort((a,b)=>a-b);
+  ruler.update(years,GAL.year);
+  const bar = $('galYear');
+  bar.max = years.length;
+  bar.value = Math.max(0, years.indexOf(GAL.year)+1);
+  bar.disabled = !years.length;
+  const label = GAL.year ? yearLabel(GAL.year) : 'All years';
+  $('galWhen').textContent = label;
+  bar.setAttribute('aria-valuetext', label);
+  bar.oninput = () => { GAL.year = years[bar.value-1] || null; GAL.area = null; renderGallery(); };
+  $('galYears').innerHTML = years.map(y => `<button data-year="${y}" aria-pressed="${GAL.year === y}">${yearLabel(y)}</button>`).join('');
+}
+const atlasView = atlasControls($('galMap'), redraw);
+function redraw() {
+  if (!GAL.open || !$('gallery').classList.contains('atlas')) return;
+  drawAtlas($('galMap'), land.rings, GAL.mapped, atlasView, places => {
+    GAL.area = places; GAL.peek = -1; renderGallery(); $('galList').scrollTop = 0;
+  });
+  highlight();
+}
+new ResizeObserver(redraw).observe($('galMap'));
+function highlight() {
+  const site = GAL.entries[GAL.peek]?.site;
+  for (const pin of $('galMap').querySelectorAll('.pin')) pin.classList.toggle('active', pin.sites.includes(site));
+}
+function renderPeek() {
+  document.querySelectorAll('#galList .row').forEach(r=>r.classList.toggle('pk', +r.dataset.i === GAL.peek));
+  highlight();
+  if ($('gallery').classList.contains('atlas')) return;
+  const e = GAL.entries[GAL.peek], el = $('galPeek');
+  if (!e) { el.textContent = 'No matches. Try another year or clear the filters.'; return; }
+  const details = e.look_for || blurbOf(e);
+  const runs = runsOf(GAL.peek);
+  const meta = [e.study ? 'Historical map study' : e.live ? 'Simulated' : 'Recorded',e.held_out > 0 ? 'Held-out study' : '',e.status === 'wip' ? 'Work in progress' : ''].filter(Boolean);
+  el.innerHTML = `<div class="kick">${esc(meta.join(' · '))}</div>
+    <h3>${esc(e.cat.title)}</h3><div class="pl">${esc(e.site ? e.site.label+' · '+e.site.region : e.cat.place)}</div>
+    <div class="runs">${runs.map(i=> {
+      const r = GAL.entries[i];
+      return `<button class="run" data-i="${i}">▶ Watch${runs.length>1 ? ' #'+esc(r.seed) : ''}${r.duration_s ? ' · '+fmtT(r.duration_s) : ''}</button>`;
+    }).join('')}</div>
+    <details><summary>Scenario notes and results</summary><p>${esc(details)}</p>${runs.map(i=>{
+      const r=GAL.entries[i];
+      if (r.study) return '';
+      return `<p>Seed ${esc(r.seed ?? '–')} · ${esc(outcomeOf(r,r.cat.sec)[0])}<br>${(r.sides||[]).map(s=>esc(s.name)+' · '+(s.strength || 0)+' people').join('<br>')}</p>`;
+    }).join('')}</details>`;
+}
+function peekAt(i) { if (i !== undefined && i >= 0 && i !== GAL.peek) { GAL.peek = i; renderPeek(); } }
 // Keys while the browser is open: ↑↓ move the peek through the list, Enter opens its first run.
 function galKey(k) {
   if (!GAL.open || !GAL.cards.length) return false;
-  if (k === 'arrowdown' || k === 'arrowup') { const p = GAL.cards.indexOf(GAL.peek); peekAt(GAL.cards[Math.max(0, Math.min(GAL.cards.length - 1, p + (k === 'arrowdown' ? 1 : -1)))]); return true; }
-  if (k === 'enter' && GAL.peek >= 0) { toggleGallery(false); openReplay(GAL.entries[GAL.peek].src, { history: 'push' }); return true; }
+  if (k === 'arrowdown' || k === 'arrowup') { const p = GAL.cards.indexOf(GAL.peek); peekAt(GAL.cards[Math.max(0, Math.min(GAL.cards.length - 1, p + (k === 'arrowdown' ? 1 : -1)))]); $('galList').querySelector('.row.pk')?.scrollIntoView({ block: 'nearest' }); return true; }
+  if (k === 'enter' && GAL.peek >= 0) { openReplay(GAL.entries[GAL.peek].src, { history: 'push' }); return true; }
   return false;
 }
 // The title plate: what is being watched (the gallery's title and place line, else the
@@ -229,7 +285,7 @@ function describeCurrent() {
   $('place').textContent = e?.cat.place ?? M.meta.subtitle ?? c?.subtitle ?? '';
   $('place').style.display = $('place').textContent ? '' : 'none';
   if (e) $('sub').textContent = blurbOf(e);
-  setKicker(e?.status ?? M.meta.status);
+  GAL.setKicker?.(e?.status ?? M.meta.status);
   const runs = e ? runsOf(GAL.cur) : [], k = runs.indexOf(GAL.cur), seed = M.meta.seed;
   const nav = $('runnav');
   const controls = courseControls(e);
@@ -248,12 +304,32 @@ function toggleGallery(on = !GAL.open) {
     $('galTitle').textContent = 'Replays';
     $('galList').innerHTML = `<div class="empty">${esc(GAL.err || 'No replay list loaded.')} Use Open… to load a replay file.</div>`;
   }
+  if (!on && document.body.classList.contains('library')) {
+    if (!M) return;
+    const current = GAL.entries[GAL.cur];
+    if (current && location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.set('replay', current.src);
+      history.pushState(null, '', url);
+    }
+    document.body.classList.remove('library');
+  }
+  if (!on) {
+    $('galClose').textContent = '✕';
+    $('galClose').title = 'Close (G or Esc)';
+  }
   GAL.open = on; $('gallery').classList.toggle('open', on); $('gal').classList.toggle('on', on);
-  if (on) { renderPeek(); $('galList').querySelector('.row.cur')?.scrollIntoView({ block: 'nearest' }); }
+  if (on) {
+    redraw();
+    const current = $('galList').querySelector('.row.cur');
+    if (current) GAL.peek = +current.dataset.i;
+    renderPeek();
+    current?.scrollIntoView({ block: 'center' });
+  }
 }
 // Previous / next scenario in the list as shown (filter, search, open shelves), at its first seed.
 function stepScenario(d) {
-  const o = GAL.cards.length ? GAL.cards : [...new Set(GAL.entries.map((_, i) => runsOf(i)[0]))], n = o.length; if (!n) return;
+  const o = GAL.cards, n = o.length; if (!n) return;
   const p = o.findIndex(i => runsOf(i).includes(GAL.cur)), j = p < 0 ? (d > 0 ? 0 : n - 1) : (p + d + n) % n;
   openReplay(GAL.entries[o[j]].src, { history: 'push' });
 }
@@ -263,17 +339,33 @@ function stepRun(d) {
   openReplay(GAL.entries[r[(r.indexOf(GAL.cur) + d + n) % n]].src, { history: 'push' });
 }
 $('galList').onclick = e => {
-  const d = e.target.closest('.dot[data-i]'), r = e.target.closest('.row');
+  const d = e.target.closest('button[data-i]'), r = e.target.closest('.row');
   const i = d ? +d.dataset.i : r ? +r.dataset.i : NaN; if (Number.isNaN(i)) return;
-  toggleGallery(false); openReplay(GAL.entries[i].src, { history: 'push' });
+  openReplay(GAL.entries[i].src, { history: 'push' });
 };
 $('galList').onmouseover = e => { const r = e.target.closest('.row'); if (r) peekAt(+r.dataset.i); };
-$('galPeek').onclick = e => { const b = e.target.closest('.run'); if (!b) return; toggleGallery(false); openReplay(GAL.entries[+b.dataset.i].src, { history: 'push' }); };
-$('galTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; GAL.shelf = b.dataset.tab; localStorage.setItem('rb.gal.tab', GAL.shelf); renderGallery(); };
-$('galEras').onclick = e => { const b = e.target.closest('button'); if (!b) return; GAL.era = b.dataset.era; localStorage.setItem('rb.gal.era', GAL.era); renderGallery(); };
-$('galSearch').oninput = e => { GAL.q = e.target.value; renderGallery(); };
+$('galPeek').onclick = e => { const b = e.target.closest('.run'); if (!b) return; openReplay(GAL.entries[+b.dataset.i].src, { history: 'push' }); };
+$('galTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; GAL.area = GAL.year = null; GAL.shelf = b.dataset.tab; localStorage.setItem(GAL.filterKey + '.tab', GAL.shelf); renderGallery(); };
+$('galEras').onchange = e => { GAL.area = GAL.year = null; GAL.era = e.target.value; localStorage.setItem(GAL.filterKey + '.era', GAL.era); renderGallery(); };
+$('galEras').onkeydown = e => { if (e.key === 'Escape') toggleGallery(false); };
+$('galReset').onclick = () => {
+  ruler.fit();
+  GAL.year = GAL.area = null;
+  GAL.q = $('galSearch').value = '';
+  GAL.era = 'all';
+  localStorage.removeItem(GAL.filterKey + '.era');
+  renderGallery();
+};
+$('galWhen').onclick = () => { ruler.fit(); selectYear(null); };
+$('galYears').onclick = e => {
+  const year = Number(e.target.dataset.year);
+  if (year) selectYear(year);
+};
+$('galWorld').onclick = () => { GAL.area = null; renderGallery(); };
+$('galSearch').oninput = e => { GAL.q = e.target.value; GAL.area = GAL.year = null; renderGallery(); };
 $('galSearch').onkeydown = e => { if (e.key === 'Escape') { if (e.target.value) { e.target.value = ''; GAL.q = ''; renderGallery(); } else toggleGallery(false); e.stopPropagation(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); galKey(e.key.toLowerCase()); } };
-$('gal').onclick = () => toggleGallery(); $('galClose').onclick = () => toggleGallery(false);
+$('galFile').onclick = () => $('file').click();
+$('gal').onclick = () => toggleGallery(); $('galClose').onclick = () => M || !GAL.entries.length ? toggleGallery(false) : openReplay(GAL.featured?.src || GAL.entries[0].src, {history:'push'});
 $('galPrev').onclick = () => stepScenario(-1); $('galNext').onclick = () => stepScenario(1);
 $('runnav').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;

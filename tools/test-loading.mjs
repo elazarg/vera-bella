@@ -95,7 +95,7 @@ ws.onmessage = ev => {
 await new Promise(r => ws.onopen = r);
 await send('Runtime.enable'); await send('Page.enable');
 const builtP = new Promise(r => built = r);
-await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?replay=fast/B.json&veg=0&shadows=0` });
+await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?replay=fast/B.json&veg=0&shadows=0&sel=9999999&follow=0.5&speed=2` });
 await builtP; // a replay is shown: later loads run behind it, progress in #status
 
 const script = `(async () => {
@@ -103,6 +103,9 @@ const script = `(async () => {
   const { decodeMoments, renderMoments, toggleMoments } = await import('./js/moments.js');
   const state = await import('./js/state.js');
   const { M: shown, set } = state;
+  const deepLink = state.Selection.id === -1 && state.speed === 2 &&
+    document.querySelector('#speed-presets .on')?.dataset.speed === '2' &&
+    document.getElementById('speed-menu').value === '2';
   const fixture = name => ({ meta: { sides: [name] }, units: [{ name: 'Section' }], persons: [{ name, unit: 0 }], events: [] });
   const first = fixture('First'), second = fixture('Second');
   const d = { moments: [[10, 'shot', 0, 0, -1, null, null, 1]] };
@@ -138,7 +141,7 @@ const script = `(async () => {
   const before = [cam.tx, cam.ty];
   centerGround(NaN, NaN, 0.5);
   const rewind = cam.tx === before[0] && cam.ty === before[1];
-  const result = { looks, moments, rewind, ra, rb, hist, before: seen.slice(0, mark), after: seen.slice(mark), status: el.textContent, shown: el.style.display, url: location.search };
+  const result = { deepLink, looks, moments, rewind, ra, rb, hist: hist.slice(), before: seen.slice(0, mark), after: seen.slice(mark), status: el.textContent, shown: el.style.display, url: location.search };
   // Build each scene and verify its decoded state. Defer drawing frames between these opens to
   // leave the software GPU free for scene builds, then restore drawing to check playback.
   const raf = window.requestAnimationFrame;
@@ -166,7 +169,9 @@ const script = `(async () => {
   result.played = state.tNow > 0;
   const example = 'examples/index.json';
   const guide = await (await fetch(example)).json();
+  document.querySelector('#galTabs [data-tab="real"]').click();
   setupGallery(guide, example);
+  result.filters = document.querySelectorAll('#galList .row').length === guide.entries.length;
   if (!await L.openReplay('examples/' + guide.featured)) throw Error('relay fixture failed to open');
   const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const check = async (person, t, phrase) => {
@@ -190,7 +195,19 @@ const script = `(async () => {
   await frame();
   result.completed = document.getElementById('outcome').textContent === 'Completed';
   const transfer = guide.entries.find(e => e.scenario === 'drill-team-patient-transfer');
-  if (!await L.openReplay('examples/' + transfer.file)) throw Error('transfer fixture failed to open');
+  history.replaceState(null, '', '?gallery=' + example + '&scene=' + transfer.scenario);
+  history.pushState(null, '', '?gallery=' + example + '&replay=examples/' + guide.featured);
+  const restored = new Promise(resolve => window.addEventListener('popstate', resolve, {once:true}));
+  history.back();
+  await restored;
+  const deadline = performance.now() + 30000;
+  while (state.M.scenario !== transfer.scenario && performance.now() < deadline) await new Promise(r => setTimeout(r, 50));
+  if (state.M.scenario !== transfer.scenario) throw Error('Back did not restore the transfer scene');
+  toggleMoments(true);
+  renderMoments(state.tNow);
+  result.transferMoments = [...momentsList.querySelectorAll('.mo')].map(el => el.textContent).join('|') ===
+    '0:03.5Patient lifted|0:28Patient set down' && document.getElementById('momBtn').getAttribute('aria-pressed') === 'true';
+  toggleMoments(false);
   const { careAt } = await import('./js/care.js');
   const carrying = async (t, expected, released = 0) => {
     await frame();
@@ -206,6 +223,13 @@ const script = `(async () => {
   steps[0].click();
   result.transfer.push(await carrying(3.5, 2));
   result.tick = steps[0].textContent.includes('0:03.5') && document.getElementById('clock').textContent === '0:03.5';
+  const {scaleFor} = await import('./js/timeline.js');
+  const zoomed = scaleFor(state.M);
+  document.getElementById('timeIn').click();
+  result.timeline = zoomed.width === state.M.duration/2 && state.tNow === 3.5;
+  const timeline = document.getElementById('tl');
+  timeline.dispatchEvent(new KeyboardEvent('keydown',{key:'0',bubbles:true}));
+  result.timeline &&= zoomed.width === state.M.duration && state.tNow === 3.5;
   steps[1].click(); result.transfer.push(await carrying(12, 2));
   steps[2].click(); result.transfer.push(await carrying(28, 0, 2));
   result.transfer.push(document.getElementById('outcome').textContent !== 'Completed');
@@ -219,12 +243,93 @@ const script = `(async () => {
   result.transfer.push(document.getElementById('outcome').textContent === 'Completed');
   document.getElementById('play').click();
   result.lastTick &&= state.playing && state.tNow === 0;
+  // The atlas works with a small fixture even without a locally published gallery.
+  const atlasEntries = ['brecourt','brecourt-real','maida-1806','drill-vedette','drill-supp-trial-105'];
+  setupGallery({entries:atlasEntries.map(scenario => ({scenario,file:scenario+'.json'}))},'atlas/index.json');
+  document.getElementById('gal').click();
+  const rows = () => document.querySelectorAll('#galList .row').length;
+  result.atlas = rows() === 3;
+  const bar = document.getElementById('galMap');
+  const positions = () => [...bar.querySelectorAll('.pin')].map(pin=>pin.title+pin.style.left).sort().join('|');
+  const fit = positions();
+  document.getElementById('atlasPlus').click();
+  await frame();
+  result.zoom = positions() !== fit;
+  document.getElementById('atlasFit').click();
+  await frame();
+  result.zoom &&= positions() === fit && rows() === 3;
+  const yearAxis = document.getElementById('yearAxis');
+  const whole = yearAxis.textContent;
+  document.getElementById('yearIn').click();
+  result.yearZoom = whole !== yearAxis.textContent && rows() === 3;
+  document.getElementById('yearFit').click();
+  result.yearZoom &&= whole === yearAxis.textContent;
+  document.querySelector('#galYears [data-year="1944"]').click();
+  result.atlas &&= rows() === 2;
+  document.querySelector('#galMap .pin').click();
+  result.atlas &&= rows() === 2;
+  document.getElementById('galReset').click();
+  document.querySelector('#galTabs [data-tab=train]').click();
+  result.atlas &&= rows() === 1 && document.querySelector('#galList .watch').dataset.i === '3';
+  document.querySelector('#galTabs [data-tab=test]').click();
+  result.atlas &&= rows() === 1 && document.querySelector('#galList .watch').dataset.i === '4';
+  document.getElementById('galClose').click();
+  // Map studies are independent of WebGL. Loading one must not discard
+  // the replay underneath it or leave a simulated seed in the inspector.
+  set({playing:false});
+  const previous = state.M;
+  const {firdan,chapters,seconds} = await import('./js/firdan.js');
+  const {GAL} = await import('./js/browser.js');
+  setupGallery({entries:[firdan]},'study/index.json');
+  await GAL.openReplay(GAL.entries[0].src,{initial:true});
+  const study = document.querySelector('#study');
+  result.study = study.open && state.M===previous;
+  for (const [i,c] of chapters.entries()) {
+    study.querySelectorAll('[data-step]')[i].click();
+    result.study &&= study.querySelector('#studyHeading').textContent===c.heading &&
+      +study.querySelector('#studyTime').value === i*seconds;
+  }
+  study.querySelector('[data-view=doctrine]').click();
+  result.study &&= !study.querySelector('#doctrine').hidden;
+  study.querySelector('[data-view=sources]').click();
+  result.study &&= study.querySelectorAll('#sources a').length===3;
+  study.querySelector('#exitStudy').click();
+  result.study &&= !study.open && state.M===previous && GAL.open;
+  document.getElementById('galClose').click();
+  // Reproduce a full era menu even in a clean checkout with just the examples.
+  set({ playing: false });
+  setupGallery({ entries: Array.from({length:18}, (_, i) => ({
+    file: i + '.json', scenario: 'example-' + i, pack: {id:'Example historical era ' + i}
+  })) }, 'layout/index.json');
+  document.getElementById('gal').click();
   return JSON.stringify(result);
 })()`;
 const r = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true });
 if (!r.result || r.result.type !== 'string') { console.error('evaluate failed:', JSON.stringify(r).slice(0, 500)); done(1); }
 const res = JSON.parse(r.result.value);
+const layouts = [];
+for (const [width, height] of [[375,667], [390,844], [844,390]]) {
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor:1, mobile:false });
+  const layout = await send('Runtime.evaluate', { returnByValue:true, expression: `(() => {
+    const list = document.getElementById('galList').getBoundingClientRect();
+    const controls = document.querySelectorAll('#galPrev, #galNext, #galClose, #bar button, #speed-menu, #bar .file');
+    return list.height >= 90 && list.bottom <= document.getElementById('gallery').getBoundingClientRect().bottom &&
+      [...controls].filter(el => el.offsetWidth).every(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      });
+  })()` });
+  layouts.push([`gallery rows and controls are reachable at ${width}×${height}`, layout.result?.value === true]);
+}
 const checks = [
+  ...layouts,
+  ['El Firdan chapters and references preserve the underlying replay', res.study],
+  ['atlas zoom and fit keep scenario selection intact', res.zoom],
+  ['historic scale zooms and resets independently of date selection', res.yearZoom],
+  ['historical year and map filters keep variants, training and developer tests are separate', res.atlas],
+  ['stale selection and invalid follow IDs are ignored and both speed controls show 2×', res.deepLink],
+  ['gallery filters do not leak into the exercises', res.filters],
+  ['Back restores the named exercise with one precise moment per shared transfer event', res.transferMoments],
   ['following a participant before arrival preserves the camera', res.rewind],
   ['pack looks resolve army, weapon, platform and neutral defaults', res.looks],
   ['moment labels and list use the new replay even when the count is unchanged', res.moments],
@@ -244,6 +349,7 @@ const checks = [
   ['relay ends with the exercise label', res.completed],
   ['transfer follows one patient from pickup to release and distinguishes the later ending', res.transfer.every(Boolean)],
   ['chapter and paused clock both display the half-second pickup', res.tick],
+  ['timeline zoom and reset preserve selection time', res.timeline],
   ['completion and restart wait for the last tick', res.lastTick],
 ];
 let ok = true;

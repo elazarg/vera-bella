@@ -80,6 +80,7 @@ function dismiss(syncClock) {
   player.pause();
   if (syncClock && current?.film && player.readyState >= 1) set({ tNow: clamp(player.currentTime * current.film.speed, 0, duration) });
   dialog.close();
+  releaseSource();
 }
 dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(true); });
 dialog.addEventListener('keydown', event => event.stopPropagation());
@@ -97,8 +98,8 @@ function selectFilm(entry, end, initial) {
   button.hidden = !hasFilm;
   if (!hasFilm) return;
   const params = new URLSearchParams(location.search);
-  const scripted = initial && ['t','x','y','zoom','moment','sel','follow','veh','play','ui','view'].some(k => params.has(k));
-  if (!scripted || (initial && params.get('view') === 'film')) show();
+  document.getElementById('watchControls').hidden = false;
+  if (initial && params.get('view') === 'film') show();
 }
 
 export { selectFilm };

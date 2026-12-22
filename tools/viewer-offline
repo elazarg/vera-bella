@@ -35,6 +35,9 @@ def modules():
     for path in sorted((ROOT / "js").glob("*.js")):
         code = re.sub(r"""((?:from|import)\s*['"])\./([\w.-]+\.js)(['"])""",
                       r"\1rb/\2\3", path.read_text())
+        if path.name == "main.js":
+            code = replace_once(code, "import('./study.js')", "import('rb/study.js')")
+            code = replace_once(code, "import('./player.js')", "import('rb/player.js')")
         if path.name == "catalogue.js":
             code = replace_once(code, 'new URL(`../catalogue/${name}.json`, import.meta.url)',
                                 '`catalogue/${name}.json`')
@@ -60,7 +63,7 @@ def export(manifest, entry, *more, source_dir=None):
             if key in seen:
                 raise ValueError(f"duplicate entry: {key}")
             seen.add(key)
-            row = {k: v for k, v in source.items() if k not in ("parts", "transfer_bytes", "film")}
+            row = {k: v for k, v in source.items() if k not in ("parts", "transfer_bytes", "film", "pages")}
             if source.get("sim"):
                 # The worker can run from zero and make its own checkpoints.
                 simulated.add(source["pack"]["id"])

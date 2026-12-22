@@ -13,19 +13,36 @@
 <div id="vig"></div>
 
 <header id="hud">
-  <div id="brief" class="plate"><div class="kicker" id="kick">After-action replay</div><h1 id="title">—</h1><div class="place" id="place"></div><div class="sub" id="sub"></div><div id="runnav"></div><div id="watchControls" hidden><button id="watchCue"></button><span id="watchChapters"></span> <button id="watchBeginning">Play from start</button> <button id="watchFilm" hidden>Watch recording</button></div></div>
-  <div id="clockbox" class="plate"><div id="clock">0:00</div><div id="tod"></div><div id="outcome"></div><div id="stopInfo"></div></div>
+  <div id="brief" class="plate"><div class="kicker" id="kick">After-action replay</div><h1 id="title">—</h1><button id="briefMore" aria-expanded="false">Details ▾</button><div class="place" id="place"></div><div class="sub" id="sub"></div><div id="runnav"></div><div id="watchControls" hidden><button id="watchCue"></button><span id="watchChapters"></span> <button id="watchBeginning">Play from start</button> <button id="watchFilm" hidden>Watch recording</button></div></div>
+  <div id="clockbox" class="plate"><div id="clock">0:00</div><div id="tod"></div><div id="outcome"></div><div id="rangeControls" hidden><button id="action" title="Skip long quiet intervals and pause after the last action">Action</button><button id="full" title="Watch from the beginning without skips">Full run</button></div><div id="aidnote" title="Canopy opened at the centre of the view. V changes canopy modes." hidden>Canopy cutaway</div><div id="stopInfo"></div><button id="longer" hidden title="Run again from the same seed with twice the time limit. The result can change.">Rerun · 2× limit</button></div>
   <div id="tally" class="plate" role="group" aria-label="Force status"></div>
 </header>
 <div id="ticker"></div>
-<div id="aidnote" class="plate" style="display:none">Canopy opened round the middle of the view: a viewing aid, not a clearing (V: canopy modes)</div>
 <div id="moments" class="plate"><div class="hd"><span class="kicker">What happened</span><button id="momClose" title="close (K)">✕</button></div><div class="leg"></div><div class="list"></div><div class="hint">From the run's record and the units' own states. Click a line to go there, a few seconds before.</div></div>
 <div id="inspect" class="plate"></div>
 <div id="status" class="plate"></div>
-<div id="gallery" class="plate"><div class="hd"><span class="kicker" id="galTitle">Replays</span><button id="galClose" title="close (G or Esc)">✕</button></div>
-  <div id="galNav"><button id="galPrev" title="previous scenario in this list ([)">◀ Previous scenario</button><span id="galPos"></span><button id="galNext" title="next scenario in this list (])">Next scenario ▶</button></div>
-  <div id="galTools"><input id="galSearch" type="search" placeholder="Search replays (name, place, weapon, outcome)…" autocomplete="off"><div id="galTabs"></div><div id="galEras"></div></div>
-  <div id="galBody"><div id="galList"></div><div id="galPeek"></div></div><div id="galFoot"></div></div>
+<div id="gallery" class="plate"><div class="hd"><strong class="brand">Vera Bella</strong><span class="kicker" id="galTitle">Replays</span><button id="galFile">Open file</button><button id="galReset" hidden>Clear filters</button><button id="galClose" title="close (G or Esc)">✕</button></div>
+  <div id="galNav"><button id="galPrev" aria-label="Previous scenario" title="previous scenario in this list ([)">◀<span> Previous scenario</span></button><span id="galPos"></span><button id="galNext" aria-label="Next scenario" title="next scenario in this list (])"><span>Next scenario </span>▶</button></div>
+  <div id="galTools"><input id="galSearch" type="search" aria-label="Search replays" placeholder="Search replays…" autocomplete="off"><select id="galEras" aria-label="Filter by era"></select><div id="galTabs"></div></div>
+  <div id="galBody">
+    <section id="atlas" aria-label="Historical locations and years">
+      <div class="mapTitle"><span>Battle locations</span><button id="galWorld">All locations</button></div>
+      <div class="atlasFrame">
+        <div id="galMap" tabindex="0" role="group" aria-label="Battle map. Use plus and minus to zoom, arrows to pan and zero to fit."></div>
+        <div class="atlasButtons" role="group" aria-label="Map navigation">
+          <button id="atlasMinus" aria-label="Zoom out on battle map">−</button><button id="atlasPlus" aria-label="Zoom in on battle map">+</button><button id="atlasFit" title="Fit filtered locations (0)">Fit</button>
+        </div>
+      </div>
+      <div class="mapKey">Scroll or pinch to zoom · Drag to pan · Select a marker to filter · Approximate locations</div>
+      <div class="yearBar"><button id="galWhen">All years</button><input type="range" id="galYear" min="0" value="0" step="1" aria-label="Browse years with scenarios">
+        <div class="yearButtons" role="group" aria-label="Year scale zoom">
+          <button id="yearOut" aria-label="Zoom out on years">−</button><button id="yearFit" aria-label="Show full year scale">Fit</button><button id="yearIn" aria-label="Zoom in on years">+</button>
+        </div>
+      </div>
+      <div id="yearAxis" tabindex="0" role="group" aria-label="Historical years. Zoom with scroll, pinch or plus and minus. Drag to pan. Select a range to expand it or a year to filter."></div>
+      <div id="galYears"></div>
+    </section>
+    <div id="galList"></div><div id="galPeek"></div></div><div id="galFoot"></div></div>
 <div id="minimap" class="plate">
   <div class="map-heading"><span class="kicker">Map</span><div id="map-zoom" role="group" aria-label="Map zoom"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
   <canvas id="mm" title="Click or drag to move the view"></canvas>
@@ -35,11 +52,19 @@
     <button id="gal" class="accent" aria-label="Browse replays" title="Browse replays (G)">☰<span class="control-text"> Replays</span></button>
     <button id="play">▶ Play</button>
     <div id="speed-presets" role="group" aria-label="Playback speed">
-      <button data-speed="1" aria-pressed="false">1×</button><button data-speed="4" class="on" aria-pressed="true">4×</button><button data-speed="16" aria-pressed="false">16×</button><button data-speed="64" aria-pressed="false">64×</button>
+      <button data-speed="1" aria-pressed="false">1×</button><button data-speed="2" aria-pressed="false">2×</button><button data-speed="4" class="on" aria-pressed="true">4×</button><button data-speed="16" aria-pressed="false">16×</button><button data-speed="64" aria-pressed="false">64×</button>
     </div>
-    <select id="speed-menu" aria-label="Playback speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="16">16×</option><option value="64">64×</option></select>
+    <select id="speed-menu" aria-label="Playback speed"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="16">16×</option><option value="64">64×</option></select>
   </div>
-  <canvas id="tl" tabindex="0" role="slider" aria-label="Replay time" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+  <div id="timeRow">
+    <div class="track"><output id="timeHint" hidden></output>
+    <canvas id="tl" tabindex="0" role="slider" aria-label="Replay time" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas></div>
+    <div class="grp" role="group" aria-label="Timeline zoom">
+      <button id="timeOut" aria-label="Zoom out on timeline">−</button>
+      <button id="timeFit" title="Show the full run (0)" aria-label="Reset timeline zoom">Full</button>
+      <button id="timeIn" aria-label="Zoom in on timeline">+</button>
+    </div>
+  </div>
   <div class="grp view-controls" role="group" aria-label="Battlefield view">
     <button id="rotl" aria-label="Rotate left" title="Rotate left (Q)">⟲</button><button id="rotr" aria-label="Rotate right" title="Rotate right (E)">⟳</button>
     <button id="mk" class="on" aria-label="Side markers" aria-pressed="true" title="Side markers (M)"><span class="control-text">Markers</span><span class="compact-icon" aria-hidden="true">◎</span></button>
@@ -53,6 +78,8 @@
 <div id="keys" class="plate"><div class="hd"><span class="kicker">Viewer controls</span><button id="keysClose" title="close (? or Esc)">✕</button></div>
   <table>
     <tr><th>View</th><td><kbd>drag</kbd> pan · <kbd>wheel</kbd> zoom · <kbd>W A S D</kbd> pan · <kbd>+ −</kbd> zoom · <kbd>Q</kbd> <kbd>E</kbd> rotate</td></tr>
+    <tr><th>Activity</th><td>A rotating gold arrow marks a recorded reload. Select a person to see it from a distance.</td></tr>
+    <tr><th>Timeline</th><td>Scroll or pinch to zoom · Drag to seek · Shift-drag or drag the lower strip to pan · With timeline focused, <kbd>+ −</kbd> zoom, <kbd>0</kbd> resets, arrows seek and Shift + arrows pan.</td></tr>
     <tr><th>Time</th><td><kbd>space</kbd> play / pause · <kbd>← →</kbd> 10 s back / on · <kbd>1–4</kbd> speed 1× 4× 16× 64×</td></tr>
     <tr><th>Inspect</th><td><kbd>click</kbd> inspect · <kbd>F</kbd> follow · <kbd>Tab</kbd> cycle selected vehicles · <kbd>Esc</kbd> clear selection</td></tr>
     <tr><th>Show</th><td><kbd>M</kbd> side markers · <kbd>T</kbd> true scale / enlarged figures · <kbd>V</kbd> trees: cut away / trunks only / see-through / full · <kbd>X</kbd> outline men hidden by trees, walls or smoke · <kbd>C</kbd> contour lines (10 m, heavier every 50 m) · <kbd>B</kbd> as the selected man believes (comrades and enemy where he thinks they are; needs a replay with beliefs) · <kbd>L</kbd> light as lit / as the eye adapts (night, dawn, dusk) · <kbd>K</kbd> what happened: the moments of the run, marked on the timeline; click one to go there</td></tr>
@@ -64,6 +91,7 @@
     <tr><th><label for="qFig3d">3D men</label></th><td><select id="qFig3d"></select> <select id="qFig3dMax" aria-label="most 3D men"></select></td></tr>
     <tr><th><label for="tankDetail">Tank detail</label></th><td><select id="tankDetail"><option value="low">Low</option><option value="balanced" selected>Balanced</option><option value="high">High</option></select></td></tr>
     <tr><th><label for="qShadows">Sun shadows</label></th><td><select id="qShadows"></select></td></tr>
+    <tr><th><label for="qSmoke">Smoke &amp; haze</label></th><td><select id="qSmoke"></select></td></tr>
     <tr><th><label for="qTrees">Trees</label></th><td><select id="qTrees"></select></td></tr>
   </table><div class="note">Lower settings draw faster on a slow machine. Settings are kept in this browser.</div></div>
 <div id="loading"><div class="kicker">Vera Bella</div><div class="msg" id="lmsg">Loading replay…</div>

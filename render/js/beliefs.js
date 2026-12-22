@@ -38,7 +38,7 @@ const hasBeliefs = () => !!M?.bel;
 let cache = null;
 function stateOf(h, t) {
   const B = M.bel;
-  if (!cache || cache.M !== M || cache.h !== h || t < cache.t) cache = { M, h, t: -Infinity, fk: 0, ek: 0, sk: 0, f: new Map(), e: new Map(), s: new Map() };
+  if (!cache || cache.B !== B || cache.h !== h || t < cache.t) cache = { B, h, t: -Infinity, fk: 0, ek: 0, sk: 0, f: new Map(), e: new Map(), s: new Map() };
   const C = cache, fi = B.fi[h], ei = B.ei[h], si = B.si[h], fb = B.fb, eb = B.eb;
   for (; C.fk < fi.length && fb[fi[C.fk]] <= t; C.fk++) { const o = fi[C.fk], k = fb[o + 3]; if (k < 0) C.f.delete(fb[o + 2]); else C.f.set(fb[o + 2], { k, x: fb[o + 4], y: fb[o + 5], at: fb[o + 6], t: fb[o] }); }
   for (; C.ek < ei.length && eb[ei[C.ek]] <= t; C.ek++) { const o = ei[C.ek], k = eb[o + 3]; if (k < 0) C.e.delete(eb[o + 2]); else C.e.set(eb[o + 2], { k, x: eb[o + 4], y: eb[o + 5], seen: eb[o + 6], err: eb[o + 7], t: eb[o] }); }

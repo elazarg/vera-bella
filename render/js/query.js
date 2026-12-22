@@ -23,7 +23,12 @@ function personAt(M, i, s0, s1, fr, out = PS) {
 function lastBefore(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] <= t) lo = m + 1; else hi = m; } return lo > 0 ? arr[lo - 1] : -1e9; }
 function cloudAt(c, t) {
   if (t < c.keys[0].t || t > c.end) return null;
-  const ks = c.keys; let j = 0; while (j + 1 < ks.length && ks[j + 1].t <= t) j++;
+  const ks = c.keys;
+  let j = 0, end = ks.length;
+  while (j+1 < end) {
+    const mid = (j+end) >>> 1;
+    if (ks[mid].t <= t) j = mid; else end = mid;
+  }
   const a = ks[j], b = ks[Math.min(j + 1, ks.length - 1)];
   const fr = b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
   const fade = clamp((c.end - t) / 2, 0, 1) * clamp((t - ks[0].t) / 0.8 + 0.2, 0, 1);

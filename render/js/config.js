@@ -43,6 +43,7 @@ function sideStyles(era, names, n, byName = false) {
   return out;
 }
 const TUNE = {
+  smoke: 1, // 0 hidden, 1 symbolic, 2 full particles
   pitch: 40 * Math.PI / 180, // camera elevation
   zEx: 1.6,                   // vertical exaggeration of ground relief (positions)
   shadeEx: 2.5,               // extra exaggeration for shading normals only

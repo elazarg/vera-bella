@@ -1,94 +1,133 @@
-// =====================================================================================
-// Vera Bella battle view. A pure consumer of the replay JSON written by `rb replay`
-// (schema documented in render/SCHEMA.md). No simulation logic lives here: everything
-// drawn is either replay data, an interpolation of it, or decoration derived from it.
-//
-// Native ES modules, no build step (serve render/ over HTTP; all paths are relative):
-//   state.js      shared mutable state (replay Model, scene, playback, selection); set({...}) writes
-//   catalogue.js  presentation data from catalogue/*.json: eras and uniforms, biomes, scenario fallbacks
-//   config.js     side markers, era detection, side uniforms, tunables
-//   math.js       hashing, noise, small helpers
-//   decode.js     replay JSON (v2, with v1 fallback) -> Model (dense typed arrays)
-//   query.js      Model state at time t (interpolation, event windows)
-//   camera.js     orthographic 2.5D camera, picking
-//   sprites.js    procedural soldier / tree / effect sprites into atlases
-//   shaders.js    GLSL sources;  gl.js  WebGL2 context, programs, buffers
-//   scene.js      terrain mesh, albedo (with worn ground), walls and their shadows, dug positions, wire, scenery
-//   frame.js      per-frame instance building and drawing
-//   ui.js         HUD, timeline, minimap, inspect panel;  input.js  mouse and keys
-//   loading.js    open a replay, URL parameters;  browser.js  replay browser (gallery manifest)
-//   main.js       this file: the animation loop and start-up
-// The selection (state.js `Selection`) is the hook for a future command layer.
-// =====================================================================================
-import { M, SCENE, playing, set, speed, tNow } from './state.js';
-import { SHM } from './shadow.js';
-import './quality.js'; // the Quality plate: fidelity settings from localStorage (before the first frame)
-import { PS, personAt, sampleAt } from './query.js';
-import { cam, centerGround, unproject, updateCamera } from './camera.js';
-import { render } from './frame.js';
-import { $, drawMinimap, drawOverlay, drawTimeline, updateHUD } from './ui.js';
-import { clampCam } from './input.js';
-import { liveReady } from './live.js';
-import { openReplay } from './loading.js';
-import { GAL, setupGallery, toggleGallery } from './browser.js';
-import { vehiclePos } from './vehicles.js';
-import { gl } from './gl.js';
+// Browse without creating a GL context, downloading a run or starting a worker.
+import { firdan } from './firdan.js';
+import { M } from './state.js';
+import { GAL, galKey, setupGallery, toggleGallery } from './browser.js';
 
-let lastFrame = performance.now();
-// ?perf=N: after the replay is shown, time N frames back to back (render, then a 1-pixel read to wait for the GPU) and log
-// the mean and worst frame time (ms) to the console. For comparing renderer changes.
-const PERF = +(new URLSearchParams(location.search).get('perf') || 0);
-let perfWait = 3, perfDone = false; const PX = new Uint8Array(4);
-function perfRun() {
-  const T = [], C = [];
-  for (let i = 0; i < PERF; i++) { const t0 = performance.now(); render(); const t1 = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX); T.push(performance.now() - t0); C.push(t1 - t0); }
-  const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
-  console.log(`perf: ${PERF} frames, ${cam.W}x${cam.H}, zoom ${cam.zoom.toFixed(1)}: frame ${mean(T).toFixed(1)} ms mean, ${Math.max(...T).toFixed(1)} ms worst; CPU (build + submit) ${mean(C).toFixed(1)} ms; terrain level ${SCENE.terrain.level}, ${Math.round(SCENE.terrain.drawn / 1000)}k triangles, shadow map ${SHM.on ? 'on' : 'off'}`);
-}
-
-const filmDialog = document.getElementById('filmDialog');
-function frame(now) {
-  const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
-  if (filmDialog.open) { requestAnimationFrame(frame); return; }
-  if (M) {
-    if (M.session && !liveReady(M)) { requestAnimationFrame(frame); return; }
-    if (playing) { set({ tNow: tNow + dt * speed }); if (tNow >= M.duration) { set({ tNow: M.duration, playing: false }); $('play').textContent = '▶ Play'; } }
-    const dy = cam.yawTarget - cam.yaw; cam.yaw += Math.abs(dy) < 1e-3 ? dy : dy * Math.min(1, dt * 9);
-    if (cam.zoomT && cam.zoomT !== cam.zoom) { // ease the zoom in log space, re-anchoring under the cursor
-      const lz = Math.log(cam.zoomT / cam.zoom);
-      cam.zoom = Math.abs(lz) < 0.002 ? cam.zoomT : cam.zoom * Math.exp(lz * Math.min(1, dt * 14));
-      if (cam.anchor && cam.follow < 0 && !(cam.followVeh >= 0)) { updateCamera(); const [hx, hy] = unproject(cam.anchor[0], cam.anchor[1]); cam.tx += cam.anchor[2] - hx; cam.ty += cam.anchor[3] - hy; clampCam(); }
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const gallery = q.get('gallery') || 'gallery/index.json';
+let loaded = false;
+let study, returningTo, visitId = 0;
+async function openStudy(initial) {
+  const id = ++visitId;
+  const url = new URL(location.href);
+  const params = initial ? url.searchParams : new URLSearchParams();
+  try {
+    study = await import('./study.js');
+  } catch (error) {
+    if (id === visitId) {
+      $('loading').style.display = 'none';
+      $('status').textContent = 'Could not open the historical study. '+error.message;
+      $('status').style.display = 'block';
+      toggleGallery(true);
     }
-    if (cam.follow >= 0) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); centerGround(st.x, st.y, Math.min(1, dt * 4)); }
-    if (cam.followVeh >= 0) { const p = vehiclePos(cam.followVeh, tNow); if (p) { centerGround(p[0], p[1], Math.min(1, dt * 4)); } }
-    if (PERF && !perfDone && --perfWait < 0) { perfDone = true; perfRun(); }
-    render(); drawOverlay(); drawTimeline(); drawMinimap(); updateHUD();
+    return false;
   }
-  requestAnimationFrame(frame);
-}
-
-// Start: the replay named by ?replay=; else, with a manifest, its first entry (browser open);
-// else replay.json as before.
-{
-  const q = new URLSearchParams(location.search), galURL = q.get('gallery') || 'gallery/index.json', src = q.get('replay');
-  fetch(galURL).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(m => {
-    setupGallery(m, galURL);
-    return GAL.entries.find(e => e.file === m.featured);
-  }).catch(err => { GAL.err = `No replay list found at ${galURL} (${err.message}).`; }).then(featured => {
-    if (src) return openReplay(src, { initial: true }).then(async shown => {
-      if (!shown && !M && featured && await openReplay(featured.src, { initial: true, history: 'replace' })) {
-        const note = 'That recording is unavailable. Showing ' + featured.title + '.';
-        if (filmDialog.open) $('filmCaption').textContent = note;
-        else { $('status').textContent = note; $('status').style.display = 'block'; }
-        return true;
-      }
-      return shown;
-    });
-    const named = GAL.entries.find(e => e.scenario === q.get('scene'));
-    if (named) return openReplay(named.src, { initial: true });
-    if (featured) return openReplay(featured.src, { initial: true, history: 'replace' });
-    if (GAL.entries.length) { toggleGallery(true); return openReplay(GAL.entries[GAL.order[0] ?? 0].src, { initial: true, history: 'replace' }); }
-    return openReplay('replay.json', { initial: true });
+  if (id !== visitId) return false;
+  if (!M) {
+    document.body.classList.add('library');
+    $('loading').style.display = 'none';
+    $('galClose').textContent = 'Watch featured';
+  }
+  if (!GAL.open) toggleGallery(true);
+  const galleryURL = location.pathname + (params.has('gallery') ? '?gallery='+encodeURIComponent(params.get('gallery')) : '');
+  if (!initial && location.protocol !== 'file:') {
+    returningTo = location.href;
+    const g = url.searchParams.get('gallery');
+    url.search = '';
+    if (g) url.searchParams.set('gallery',g);
+    url.searchParams.set('scene',firdan.scenario);
+    history.pushState(null,'',url);
+  }
+  study.showStudy(params, () => {
+    if (returningTo) return history.back();
+    study.dismissStudy();
+    if (location.protocol !== 'file:') history.replaceState(null,'',galleryURL);
+    $('galList').querySelector('.row.pk button')?.focus();
   });
+  return true;
 }
-requestAnimationFrame(frame);
+async function openReplay(src, options) {
+  if (src === firdan.file) return openStudy(options?.initial);
+  ++visitId;
+  returningTo = null;
+  study?.dismissStudy();
+  document.body.classList.remove('library');
+  if (GAL.open) toggleGallery(false);
+  if (!M) {
+    $('loading').style.display = 'flex';
+    $('lmsg').textContent = 'Preparing viewer…';
+  }
+  try {
+    const player = await import('./player.js');
+    loaded = true;
+    return await player.openReplay(src, options);
+  } catch (error) {
+    $('lmsg').textContent = 'Viewer unavailable. ' + error.message;
+    console.error(error);
+    return false;
+  }
+}
+GAL.openReplay = openReplay;
+
+async function visit() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('replay') && params.get('scene') === firdan.scenario) return openStudy(true);
+  ++visitId;
+  study?.dismissStudy();
+  const resume = returningTo === location.href;
+  returningTo = null;
+  if (resume) return; // preserve the gallery and any suspended replay
+  const named = GAL.entries.find(e => e.scenario === params.get('scene'));
+  const direct = params.get('replay') || named?.src;
+  if (!direct && GAL.historical && [...params.keys()].every(k=>k==='gallery')) {
+    document.body.classList.add('library');
+    $('loading').style.display = 'none';
+    $('galClose').textContent = M ? 'Return to replay' : 'Watch featured';
+    $('galClose').title = $('galClose').textContent;
+    toggleGallery(true);
+    return;
+  }
+  const src = direct || GAL.featured?.src || GAL.entries[GAL.order[0] ?? 0]?.src || 'replay.json';
+  const shown = await openReplay(src, {initial:true});
+  if (params.get('replay') && !shown && !M && GAL.featured && src !== GAL.featured.src &&
+      await openReplay(GAL.featured.src, {initial:true, history:'replace'})) {
+    const note = 'That recording is unavailable. Showing ' + GAL.featured.title + '.';
+    $('status').textContent = note;
+    $('status').style.display = 'block';
+  }
+  if (!direct && !GAL.featured && GAL.entries.length) toggleGallery(true);
+}
+function fileOpen(e) {
+  const file = e.target.files[0];
+  if (file) openReplay(file, {history:'replace'});
+  e.target.value = '';
+}
+$('file').onchange = $('file2').onchange = fileOpen;
+addEventListener('dragover', e=>e.preventDefault());
+addEventListener('drop', e=>{
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file) openReplay(file, {history:'replace'});
+});
+addEventListener('keydown', e=>{
+  if (loaded || e.ctrlKey || e.altKey || e.metaKey || e.target.closest('input,select,button')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'g' && !GAL.open) toggleGallery(true);
+  else if (k === '/' && GAL.open) { e.preventDefault(); $('galSearch').focus(); }
+  else if (galKey(k)) e.preventDefault();
+});
+addEventListener('popstate', visit);
+try {
+  const response = await fetch(gallery);
+  if (!response.ok) throw Error('HTTP ' + response.status);
+  const manifest = await response.json();
+  // This authored map is part of the viewer. Keep exports of unrelated
+  // packs and custom exercise galleries confined to their own selections.
+  if (manifest.entries?.some(e=>e?.pack?.id === '1973') &&
+      !manifest.entries.some(e=>e?.scenario===firdan.scenario)) manifest.entries.push(firdan);
+  setupGallery(manifest, gallery);
+} catch (error) {
+  GAL.err = 'No replay list found at ' + gallery + ' (' + error.message + ').';
+}
+visit();

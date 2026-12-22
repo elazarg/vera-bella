@@ -4,7 +4,8 @@ import { TUNE } from './config.js';
 import { clamp } from './math.js';
 import { cam, camF, camR, unproject } from './camera.js';
 import { glc } from './gl.js';
-import { $, TIMELINE_INSET, mm, pick, tl } from './ui.js';
+import { timelineInput } from './timeline.js';
+import { $, drawTimeline, mm, pick, tl } from './ui.js';
 import { GAL, galKey, stepRun, stepScenario, toggleGallery } from './browser.js';
 import { pickVehicle } from './vehicles.js';
 import { BV, hasBeliefs } from './beliefs.js';
@@ -60,21 +61,17 @@ dragOn(mm, (e, rect) => {
   cam.tx = clamp((e.clientX - rect.left) / rect.width, 0, 1) * TER.w;
   cam.ty = (1 - clamp((e.clientY - rect.top) / rect.height, 0, 1)) * TER.h;
 });
-dragOn(tl, (e, rect) => {
-  const span = rect.width - 2 * TIMELINE_INSET;
-  if (span > 0) set({ tNow: clamp((e.clientX - rect.left - TIMELINE_INSET) / span, 0, 1) * M.duration });
-});
-tl.addEventListener('keydown', e => {
-  if (!M) return;
-  let time;
-  if (e.key === 'Home') time = 0;
-  else if (e.key === 'End') time = M.duration;
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') time = tNow - 10;
-  else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') time = tNow + 10;
-  else return;
-  e.preventDefault(); e.stopPropagation();
-  set({ tNow: clamp(time, 0, M.duration) });
-});
+$('briefMore').onclick = () => {
+  const open = $('brief').classList.toggle('expanded');
+  $('briefMore').setAttribute('aria-expanded', String(open));
+  $('briefMore').textContent = open ? 'Hide ▴' : 'Details ▾';
+};
+
+timelineInput(tl, () => ({model:M,time:tNow}), time => {
+  M.watch?.setAction(false);
+  set({ tNow: clamp(time,0,M.duration) });
+  drawTimeline();
+}, drawTimeline);
 $('play').onclick = () => togglePlay();
 function togglePlay() { if (!M) return; if (!playing && tNow >= M.duration) set({ tNow: 0 }); set({ playing: !playing }); $('play').textContent = playing ? '❚❚ Pause' : '▶ Play'; }
 const speedMenu = $('speed-menu'), speedButtons = [...document.querySelectorAll('[data-speed]')], customSpeed = new Option();
@@ -122,6 +119,7 @@ addEventListener('keydown', e => {
   if (k === 'escape' && $('keys').classList.contains('open')) { toggleKeys(false); return; }
   if (GAL.entries.length) { // replay browser keys work with or without a replay loaded
     if (k === 'g') { toggleGallery(); return; }
+    if (GAL.open && k === 'enter' && e.target.closest?.('button')) return;
     if (GAL.open && galKey(k)) { e.preventDefault(); return; }
     if (k === '[' || k === ']' || k === 'pageup' || k === 'pagedown') { e.preventDefault(); stepScenario(k === ']' || k === 'pagedown' ? 1 : -1); return; }
     if (k === ',' || k === '.') { stepRun(k === '.' ? 1 : -1); return; }
@@ -129,6 +127,7 @@ addEventListener('keydown', e => {
     if (k === '/' && GAL.open) { e.preventDefault(); $('galSearch').focus(); return; }
   }
   if (!M) return;
+  if (k === 'arrowleft' || k === 'arrowright') M.watch?.setAction(false);
   if (e.key === 'Tab' && e.target === glc && Selection.veh >= 0 && M.platforms?.length) { // cycle while inspecting a vehicle
     e.preventDefault(); const n = M.platforms.length, cur = Selection.veh;
     Selection.veh = cur < 0 ? (e.shiftKey ? n - 1 : 0) : (cur + (e.shiftKey ? n - 1 : 1)) % n; Selection.id = -1;

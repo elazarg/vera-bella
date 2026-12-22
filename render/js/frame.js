@@ -1,5 +1,5 @@
 // Frame: per-frame instance building and drawing.
-import { BIO, LOOK, M, SCENE, Selection, TER, depthRange, showMarkers, speed, tNow } from './state.js';
+import { BIO, LOOK, M, SCENE, Selection, TER, depthRange, playing, showMarkers, speed, tNow } from './state.js';
 import { SIDES, TUNE } from './config.js';
 import { bsearch, clamp, gauss, h2, lerp, mix3, smooth } from './math.js';
 import { NERVE_DOT, footDepth } from './decode.js';
@@ -20,6 +20,8 @@ import { flightAt } from './airlift.js';
 import { buildAmbulance, drawAmbulance } from './air-ambulance.js';
 import { beginLitters, drawLitters, pushLitter, uploadLitters } from './litter.js';
 
+import { proneFit } from './motion.js';
+
 const FX_SORT = [];
 
 function weaponRate(p) { // rounds per second within a burst (decoration only)
@@ -38,12 +40,25 @@ function buildFrame() {
   FX_SORT.length = 0; S.flash[3] = 0;
   lightFrame(t); // dawn or dusk changing over the battle (js/weather.js; meta.light.change)
   const A = S.atlas.items, k = figureScale(), E = LOOK.E, black = E.powder === 'black';
+  const mist = S.mist ??= [];
+  mist.length = 0;
+  const reloads = S.reloads ??= new Map();
+  reloads.clear();
+  S.wallFit = -1;
+  const mark = (x,y,z,r,opacity) => {
+    const [sx,sy] = project(x,y,z);
+    if (sx+r >= 0 && sx-r <= cam.W && sy+r >= 0 && sy-r <= cam.H)
+      mist.push(sx,sy,r,clamp(opacity,0,1));
+  };
   const effS = Math.pow(clamp(speed / 4, 1, 16), 0.75); // effects linger longer at high playback speeds so they stay visible
   const pxm = cam.zoom * Math.min(2, window.devicePixelRatio || 1); // device px per metre
   const wind = M.meta.wind || [0, 0];
   const sw = SPR.cw / SPR.ppm, shh = SPR.ch / SPR.ppm, sAnchor = SPR.anchor / SPR.ch;
   const SW = S.soldierCv.width, SHt = S.soldierCv.height;
   const st = { ...PS };
+  const levels = S.levels ??= new Float32Array(M.np).fill(-1);
+  const elapsed = t - S.poseTime;
+  S.poseTime = t;
   M.screen = M.screen || new Float32Array(M.np * 3);
   // men at least TUNE.fig3dPx tall on screen are 3D figures; smaller, sprites (and dots)
   const fig3d = LOOK.fslot && 1.8 * Math.cos(TUNE.pitch) * cam.zoom * k >= TUNE.fig3dPx;
@@ -130,7 +145,15 @@ function buildFrame() {
     if (bv && i !== bv.h) { const b = bv.of(i); if (!b) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } if (b[0] === b[0]) { st.x = b[0]; st.y = b[1]; } bfade = b[2]; }
     const carrying = transfer?.get(i);
     if (carrying?.x !== undefined) { st.x = carrying.x; st.y = carrying.y; }
-    const z = groundZ(st.x, st.y);
+    const z = groundZ(st.x, st.y), sc = project(st.x, st.y, z);
+    // Keep projected coordinates for picking and level of detail. Outside a
+    // generous margin, skip pose evaluation, decals and instance generation.
+    const pad = Math.max(100, cam.zoom*k*5);
+    if (!carrying && (sc[0] < -pad || sc[0] > cam.W+pad || sc[1] < -pad || sc[1] > cam.H+pad)) {
+      levels[i] = -1;
+      M.screen[i*3] = sc[0]; M.screen[i*3+1] = sc[1];
+      continue;
+    }
     let anim;
     const down = st.status >= 2;
     // firing: the last shot (or burst) of this man before t, and whether a round is leaving now
@@ -156,7 +179,7 @@ function buildFrame() {
     if (st.status === 3) anim = (i % 2) ? 'deadB' : 'deadA';
     else if (down && !moving) anim = 'hurt';
     else if (post === 2) { if (moving) gaitB = 'crawl'; else anim = 'prone'; }
-    else if (moving) { const run = pace >= 3 || st.speed > 2.4; gaitB = limp ? (run ? 'limprun' : 'limp') + limp : down ? 'stagger' : post === 1 || st.busy === 5 ? 'walk' : run ? 'run' : 'walk'; }
+    else if (moving) { const run = st.speed > 2.4 || (pace >= 3 && st.speed >= 2); gaitB = limp ? (run ? 'limprun' : 'limp') + limp : down ? 'stagger' : post === 1 || st.busy === 5 ? 'walk' : run ? 'run' : 'walk'; }
     else if (st.posture === 1 || st.busy === 5) anim = firing ? (recoil ? 'kneelFire' : 'kneelAim') : 'kneel';
     else anim = throwing ? 'throw' : firing ? (recoil ? 'fire' : 'aim') : 'idle';
     // a horseman: seated on his horse (js/horses.js draws it under him), raised by the seat
@@ -165,20 +188,37 @@ function buildFrame() {
     // gait frames step with the distance walked (sprites.js GAITS: stride, sprite cycle, limp)
     const gph = gaitB ? gaitPhase(gaitB, st.dist) : 0;
     if (gaitB) { const sc = GAITS[gaitB][1], n = sc === 'crawl' ? NCRAWL : NWALK; anim = sc + (((Math.floor(gph * n) % n) + n) % n); }
-    let rel = st.f - cam.yaw; const fi = ((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8;
-    const idx = (LOOK.pslot[i] * NA + AI[anim]) * 8 + fi;
-    const cx = (idx % SPR.cols) * SPR.cw, cy = Math.floor(idx / SPR.cols) * SPR.ch;
+    let facing = st.f;
+    if (anim === 'prone' && !carrying && !bv && TER.walls.length) {
+      S.fitProne ??= proneFit(TER.walls);
+      facing = S.fitProne(st.x,st.y,st.f);
+      if (i === Selection.id && facing !== st.f) S.wallFit = i;
+    }
+    const rel = facing - cam.yaw; const fi = ((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8;
     const sel = i === Selection.id, hov = i === Selection.hover;
+    // Only a recorded busy state earns a cue. Avoid revealing hidden people
+    // or filling the overview with symbols at formation scale.
+    if (st.busy === 1 && !down && (!bv || bv.h === i) && (sel || hov || (showMarkers && cam.zoom*k >= 22 && sc[0] >= 0 && sc[0] <= cam.W && sc[1] >= 0 && sc[1] <= cam.H))) {
+      reloads.set(i,seat + k*(flatNow ? .5 : post === 1 ? 1.3 : 1.9));
+    }
     const hl = sel ? 1.25 : hov ? 1.12 : 1, tr = st.status === 3 ? 0.74 : down ? 0.86 : 1; // the dead and the down a little darker
     const bias = (flatNow ? 0.7 : 0.25) * k;
     const dug = footDepth(st.x, st.y, flatNow ? 2 : post, down && !moving);
-    const sc = project(st.x, st.y, z);
     const in3d = carrying || (!bv && fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120 && (sc[0] - cxs) ** 2 + (sc[1] - cys) ** 2 <= r3d2);
+    const cls = st.status === 3 ? 4 : down && !moving ? 3 : post === 2 ? 2 : !moving && (st.posture === 1 || st.busy === 5) ? 1 : 0;
+    const target = Math.min(cls,2)*2;
+    if (!in3d && !down && !seat && playing && levels[i] >= 0 && elapsed >= 0 && elapsed <= Math.max(.25,speed*.12)) {
+      const delta = 4.5*elapsed/Math.min(2,Math.sqrt(Math.max(1,speed)));
+      levels[i] += clamp(target-levels[i],-delta,delta);
+      const mid = Math.round(levels[i]);
+      if (mid !== target) anim = ['idle','lower','kneel','brace','prone'][mid];
+    } else levels[i] = target;
+    const idx = (LOOK.pslot[i] * NA + AI[anim]) * 8 + fi;
+    const cx = (idx % SPR.cols) * SPR.cw, cy = Math.floor(idx / SPR.cols) * SPR.ch;
     if (carrying) {
       pushFigure(LOOK.fslot[i], st.x, st.y, floor(st.x, st.y), carrying.face, k, hl * tr, 'carry', 0, 0, t, -1, (i * 0.618) % 7, 0, carrying.carrier);
     } else if (in3d) { // a 3D figure (figures.js): feet on the floor of a cut if he is in one; the ground hides the rest
-      const cls = st.status === 3 ? 4 : down && !moving ? 3 : post === 2 ? 2 : !moving && (st.posture === 1 || st.busy === 5) ? 1 : 0;
-      pushFigure(LOOK.fslot[i], st.x, st.y, z - dug + seat, st.f, k, hl * tr, gaitB ? gaitB + '0' : seat > 0 && anim === 'idle' ? 'ride' : anim, gph, cls, t, i, (i * 0.618) % 7);
+      pushFigure(LOOK.fslot[i], st.x, st.y, z - dug + seat, facing, k, hl * tr, gaitB ? gaitB + '0' : seat > 0 && anim === 'idle' ? 'ride' : anim, gph, cls, t, i, (i * 0.618) % 7, 0, null, st.busy === 1 && !down);
     } else if (dug > 0) {
       // In a cut: the figure stands on the floor or fire step and only the part above ground
       // shows (head and shoulders standing to fire; a helmet's crown when crouched).
@@ -194,16 +234,16 @@ function buildFrame() {
     const sr = (flat ? 0.55 : 0.32) * k;
     if (!(in3d && SHM.on && figCast)) dec.push(st.x, st.y, z - dug, shH * k, sr, sr * (flat ? 0.75 : 0.9), 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.55);
     // contact shadow under the man (and along a man lying down), so he sits on the ground
-    if (!dug) { const cf = Math.cos(st.f), sf = Math.sin(st.f), la = (flat ? 0.75 : 0.26) * k, lb = (flat ? 0.3 : 0.22) * k, ofs = flat ? -0.25 * k : 0;
+    if (!dug) { const cf = Math.cos(facing), sf = Math.sin(facing), la = (flat ? 0.75 : 0.26) * k, lb = (flat ? 0.3 : 0.22) * k, ofs = flat ? -0.25 * k : 0;
       dec.push(st.x + cf * ofs, st.y + sf * ofs, z, 0, cf * la, sf * la, -sf * lb, cf * lb, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.42); }
     if (st.status === 3 && !dug) { const r = 0.5 + 0.3 * h2(i, 3); scorch.push(st.x + Math.cos(st.f) * 0.3, st.y + Math.sin(st.f) * 0.3, z, 0, r, 0, 0, r * 0.8, A.scorch.u0, A.scorch.v0, A.scorch.u1, A.scorch.v1, 1.9, 0.8, 0.7, 0.3); }
     // side marker ring
     if ((showMarkers && !down) || sel || hov) {
-      const c = SIDES[P.side % SIDES.length].marker, r = Math.max((sel ? 1.05 : flat ? 0.95 : 0.6) * k, (TUNE.trueScale ? (sel ? 7 : flat ? 4.5 : 3.5) : (sel ? 14 : flat ? 12 : 9)) / cam.zoom); // a prone man covers a small ring
+      const c = SIDES[P.side % SIDES.length].marker, r = Math.max((sel ? 1.05 : flat ? 0.95 : 0.6) * k, (TUNE.trueScale ? (sel ? 10 : flat ? 8 : 6.5) : (sel ? 14 : flat ? 12 : 9)) / cam.zoom); // a prone man covers a small ring
       // at true scale, a man under ~7 px tall is shown as a small solid dot (screen-sized, not body-sized)
       const tiny = TUNE.trueScale && 1.8 * Math.cos(TUNE.pitch) * cam.zoom < 7 && !sel;
       if (tiny) { const rd = 5 / cam.zoom, lt = v => (v + (255 - v) * 0.45) / 255; dec.push(st.x, st.y, z, 0, rd, 0, 0, rd, A.dot.u0, A.dot.v0, A.dot.u1, A.dot.v1, lt(c[0]), lt(c[1]), lt(c[2]), hov ? 1 : st.lod ? 0.6 : 1); }
-      else dec.push(st.x, st.y, z, 0, r, 0, 0, r, A.ring.u0, A.ring.v0, A.ring.u1, A.ring.v1, c[0] / 255, c[1] / 255, c[2] / 255, (sel ? 0.95 : hov ? 0.8 : st.lod ? 0.28 : 0.5) * bfade);
+      else dec.push(st.x, st.y, z, 0, r, 0, 0, r, A.ring.u0, A.ring.v0, A.ring.u1, A.ring.v1, c[0] / 255, c[1] / 255, c[2] / 255, (sel || hov ? 1 : st.lod ? 0.65 : 0.86) * bfade);
     }
     // nerve dot inside the ring (docs/10): gone to ground amber, falling back orange, routed red
     const nd = !down && (showMarkers || sel || hov) ? NERVE_DOT[st.nerve] : null;
@@ -274,7 +314,17 @@ function buildFrame() {
       if (u < 1) FX_SORT.push([mx + ux * 0.4, my + uy * 0.4, mz + u * 0.3, (0.4 + 0.9 * Math.sqrt(u)) * Math.max(1, k * 0.5), 'puff' + (q % 3), [205, 205, 200], (rate ? 0.22 : 0.15) * (1 - u)]);
     }
   }
-  if (black) { // black powder: every shot leaves a white cloud that billows forward, grows and drifts downwind
+  if (black && TUNE.smoke === 1) {
+    // One short drifting mark per recent event. Long-lived recorded clouds
+    // use the same composited layer, so a dense cluster cannot obscure a line.
+    for (let q = bsearch(sh,7,M.nShots,t-20); q < k1; q++) {
+      const age = t-sh[q*7], drift = age*.85;
+      const x = sh[q*7+2], y = sh[q*7+3];
+      mark(x+wind[0]*drift,y+wind[1]*drift,groundZ(x,y)+1+age*.08,
+        Math.max(8,(1+Math.sqrt(age))*cam.zoom), .76*(1-age/20));
+    }
+  }
+  if (black && TUNE.smoke === 2) { // black powder: every shot leaves a white cloud that billows forward, grows and drifts downwind
     const bw = 45, b0 = bsearch(sh, 7, M.nShots, t - bw), nW = k1 - b0, keep = Math.min(1, 500 / Math.max(1, nW)), grow = 1 / Math.sqrt(keep);
     for (let q = b0; q < k1; q++) {
       if (h2(q, 11) > keep) continue;
@@ -352,7 +402,14 @@ function buildFrame() {
     }
   }
   // ---- smoke clouds: soft particles following the cloud's centre, spread and height
-  const live = []; for (const c of M.clouds) { const s = cloudAt(c, t); if (s) live.push([c, s]); }
+  const live = [];
+  if (TUNE.smoke) for (const c of M.clouds) {
+    const s = cloudAt(c,t);
+    if (!s) continue;
+    if (TUNE.smoke === 2) live.push([c,s]);
+    else mark(s.x, s.y, groundZ(s.x,s.y)+s.h*.4, Math.max(9, 1.7*s.sig*cam.zoom),
+      (.22 + .72*(1-Math.exp(-s.dep*.5)))*s.fade);
+  }
   const budget = Math.min(1, 70 / Math.max(1, live.length)); // cap the particle count when many clouds are up
   for (const [c, s] of live) {
     const z0 = groundZ(s.x, s.y);
@@ -371,6 +428,18 @@ function buildFrame() {
   }
   const VC = { lines, dec, add, alp, fx: FX_SORT, A, effS, k, t, wind, markers: showMarkers, fig3d };
   buildVehicles(VC); engFrame(VC); buildHorses(VC); rainFrame(VC); // vehicles; mines, lanes, charges (js/engineering.js); horses, squares (js/horses.js)
+  // Keep the other effects (including rain) separate from atmospheric marks.
+  // Compact before depth sorting so invisible particles cost no sort or upload.
+  let kept = 0;
+  for (const f of FX_SORT) {
+    if (TUNE.smoke !== 2 && f[4].startsWith('puff') && Math.abs(f[5][0]-f[5][2]) < 55) {
+      if (TUNE.smoke) mark(f[0],f[1],f[2],f[3]*cam.zoom*.6,f[6]);
+      continue;
+    }
+    const [sx,sy] = project(f[0],f[1],f[2]), pad = f[3]*cam.zoom;
+    if (sx+pad >= 0 && sx-pad <= cam.W && sy+pad >= 0 && sy-pad <= cam.H) FX_SORT[kept++] = f;
+  }
+  FX_SORT.length = kept;
   // sort alpha particles back to front and append
   const depthOf = (x, y, z) => VP[2] * x + VP[6] * y + VP[10] * z;
   const nF = FX_SORT.length, dep = new Float32Array(nF), ord = new Uint32Array(nF);
@@ -402,7 +471,7 @@ function render() {
   const sunCol = BIO.sun, amb = BIO.amb;
   // haze grows with the depth of ground on screen (none close up, a veil over a whole battlefield)
   const span = H / cam.zoom / Math.sin(TUNE.pitch), hz = BIO.snow ? [0.8, 0.84, 0.9] : [0.68, 0.7, 0.68];
-  const haze = (q) => { gl.uniform4f(q.u.u_haze, hz[0], hz[1], hz[2], clamp((span - 200) / 1800, 0, 0.4)); gl.uniform1f(q.u.u_resY, glc.height); };
+  const haze = (q) => { gl.uniform4f(q.u.u_haze, hz[0], hz[1], hz[2], clamp((span - 200) / 1800, 0, 0.4) * (TUNE.smoke === 2 ? 1 : TUNE.smoke * .24)); gl.uniform1f(q.u.u_resY, glc.height); };
   // terrain
   let p = PR.terrain; gl.useProgram(p.p);
   gl.uniformMatrix4fv(p.u.u_vp, false, VP); gl.uniform1f(p.u.u_dz, dz);

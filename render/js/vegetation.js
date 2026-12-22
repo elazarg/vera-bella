@@ -16,7 +16,7 @@
 //
 // The canopy aids (js/aids.js) set VEG.mode: 1 cut-away circles at the cursor and the selection, 2
 // trunks and branches only, 3 translucent canopy, 0 full.
-import { BIO, M, SCENE, TER } from './state.js';
+import { BIO, M, SCENE, TER, playing } from './state.js';
 import { TUNE } from './config.js';
 import { clamp, fbm, gauss, h2, h3, lerp, mix3, vnoise } from './math.js';
 import { VP, cam, camR, camU, camF, project, replaySun, sunAngles, sunDir } from './camera.js';
@@ -598,6 +598,7 @@ function buildVegetation(groundZ, hedges) {
 // while under 25 ms. ?veg3d= fixes it.
 const ADAPT = { last: 0, ema: 0, k: 1, fixed: Q.has('veg3d') };
 function adapt() {
+  if (!playing) { ADAPT.last = 0; return; }
   const now = performance.now(), dt = ADAPT.last ? now - ADAPT.last : 0; ADAPT.last = now;
   if (!dt || ADAPT.fixed) return;
   if (document.hidden || dt > 20000) { ADAPT.last = 0; return; } // the tab was away
@@ -698,7 +699,7 @@ function treeUniforms(p) {
 // Aerial haze as frame.js sets it for its programs (more of it the more ground is on screen).
 function hazeU(p) {
   const span = cam.H / cam.zoom / Math.sin(TUNE.pitch), hz = BIO.snow ? [0.8, 0.84, 0.9] : [0.68, 0.7, 0.68];
-  gl.uniform4f(p.u.u_haze, hz[0], hz[1], hz[2], clamp((span - 200) / 1800, 0, 0.4)); gl.uniform1f(p.u.u_resY, glc.height);
+  gl.uniform4f(p.u.u_haze, hz[0], hz[1], hz[2], clamp((span - 200) / 1800, 0, 0.4) * (TUNE.smoke === 2 ? 1 : TUNE.smoke * .24)); gl.uniform1f(p.u.u_resY, glc.height);
 }
 const view = () => [-camF[0] * Math.cos(TUNE.pitch), -camF[1] * Math.cos(TUNE.pitch), Math.sin(TUNE.pitch)];
 // Main pass: called where the scenery sprites were drawn (frame.js: SCENE.static.sb.draw()), with

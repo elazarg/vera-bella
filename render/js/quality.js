@@ -7,6 +7,8 @@ import { TUNE } from './config.js';
 
 const Q = new URLSearchParams(location.search);
 const SETTINGS = [
+  { id:'qSmoke', key:'rb.smoke', param:'smoke', def:1, set:v => { TUNE.smoke = v; },
+    opts:[[1,'Symbolic (default)'],[2,'Full effects'],[0,'Hidden']] },
   { id: 'qFig3d', key: 'rb.fig3d', param: 'fig3d', def: 14, set: v => { TUNE.fig3dPx = v; },
     opts: [[8, 'from 8 px tall (more)'], [14, 'from 14 px tall (default)'], [24, 'from 24 px tall (fewer)'], [9999, 'never (sprites only)']] },
   { id: 'qFig3dMax', key: 'rb.fig3dMax', param: 'fig3dmax', def: 400, set: v => { TUNE.fig3dMax = v; },
