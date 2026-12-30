@@ -6,7 +6,7 @@ import { BV } from './beliefs.js';
 import { GAL } from './browser.js';
 
 import { clamp, fmtT, fmtTick } from './math.js';
-import { dutyAt } from './relief.js';
+import { dutyAt, dutyWindowReady } from './relief.js';
 import { behindPanel } from './field-markers.js';
 
 const $=id=>document.getElementById(id);
@@ -27,8 +27,9 @@ function choice(r,policy) {
   if (policy==='wait') return 'Wait '+r.wait_s+'s';
   return escape(r.names[priority.indexOf(policy)])+' first';
 }
-const postNames={request:'Runner sent',accepted:'In the book',empty:'Out of rounds',assigned:'Assigned',
-  loaded:'In transit',delivered:'Delivered',resumed:'Firing again',refused:'Refused'};
+const postNames={request:'Runner sent',request_lost:'Runner lost',accepted:'In the book',empty:'Out of rounds',
+  assigned:'Assigned',loaded:'In transit',delivered:'Delivered',resumed:'Firing again',refused:'Refused',
+  interrupted:'Interrupted',returned:'Load returned'};
 const compact=matchMedia('(max-width:760px), (max-height:540px)');
 let owner, tab, folded, last, busy=false, keepScout=false;
 
@@ -66,6 +67,10 @@ function seek(t) {
   if (playing) togglePlay();
   M.watch?.setAction(false);
   set({tNow:clamp(t,0,M.duration)});
+}
+
+function atDecision(r) {
+  return !playing && tNow>=r.decision_s-.15 && tNow<r.decision_s;
 }
 
 async function choose(policy) {
@@ -155,9 +160,19 @@ export function updateDuty() {
     panel.hidden=true;
     return;
   }
+  panel.hidden=false;
+  if (!dutyWindowReady(M,tNow)) {
+    if (last!=='waiting') {
+      last='waiting';
+      panel.classList.remove('deciding');
+      panel.classList.add('folded');
+      panel.innerHTML='<div class="watchHeader" role="status">Updating duty book…</div>';
+    }
+    return;
+  }
   const r=M.relief, key=M.session || M;
   const live=!!M.session && !!GAL.entries[GAL.cur]?.sim?.pending;
-  const deciding=live && tNow>=r.decision_s-.15 && tNow<r.decision_s && !playing;
+  const deciding=live && atDecision(r);
   if (owner!==key) {
     owner=key;
     tab='watch';
@@ -167,7 +182,6 @@ export function updateDuty() {
   }
   if (!deciding) keepScout=!!r.keep_scout;
   const watch=dutyAt(r,tNow);
-  panel.hidden=false;
   const token=[watch.journal.length,tab,folded,busy,deciding,live,Selection.id,
     tNow>=r.decision_s,r.policy,keepScout,innerWidth,innerHeight].join('|');
   if (last===token) return;
@@ -201,6 +215,10 @@ panel.onclick=e=>{
   const b=e.target.closest('button');
   if (!b || !M?.relief || BV.on || busy) return;
   const d=b.dataset;
+  // A timeline seek can precede the next draw. Allow a redirect to the
+  // decision, but never commit from the previous window's controls.
+  if (!('decide' in d) && !dutyWindowReady(M,tNow)) return updateDuty();
+  if ((d.scout || d.policy) && !atDecision(M.relief)) return updateDuty();
   if ('expand' in d) folded=!folded;
   if (d.watchtab) tab=d.watchtab;
   if (d.person) find(+d.person);

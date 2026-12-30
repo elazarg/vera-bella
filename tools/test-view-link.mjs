@@ -7,6 +7,7 @@ const view = {
   selection:{id:8,veh:-1}, camera:{tx:18.123,ty:2,rot:-2,zoom:9,follow:-1,followVeh:-1},
 };
 const url = new URL(viewLink('https://example.org/show/?gallery=a%20b/list.json&play=1&unused=1#here',source,view));
+assert.equal(viewParams({...view,camera:{...view.camera,field:false}}).get('camera'),'map');
 assert.equal(url.pathname,'/show/');
 assert.equal(url.hash,'');
 assert.deepEqual(Object.fromEntries(url.searchParams),{

@@ -5,6 +5,15 @@ export const isDuty = scene => ['drill-battalion-relief','drill-battalion-watch'
 const natural = x => Number.isSafeInteger(x) && x>=0;
 const seconds = x => Number.isFinite(x) && x>=0;
 
+// A click can move the clock before liveReady has requested the new window.
+// Its closed right endpoint shares a pose but the next window owns that tick.
+export function dutyWindowReady(model,time) {
+  if (!model.session) return true;
+  const end=model.T[model.ns-1];
+  return time>=model.T[0] && time<=end &&
+    !(model.session.closed && time===end && end<model.duration);
+}
+
 export function decodeRelief(raw, persons) {
   if (raw == null) return null;
   const person=id=>natural(id) && id<persons.length;
@@ -49,7 +58,8 @@ export function dutyAt(watch,time) {
     // Events observed at the posts are part of the full playback.
     // A post request only joins the command queue on acceptance.
     const p=posts[post];
-    if (p && ['request','accepted','empty','assigned','loaded','delivered','resumed','refused'].includes(kind)) p.state=e;
+    if (p && ['request','request_lost','accepted','empty','assigned','loaded',
+      'delivered','resumed','refused','returned'].includes(kind)) p.state=e;
     if (kind.startsWith('aid_')) aid=e;
     switch (kind) {
       case 'watch': case 'handover': officer=id; break;
@@ -81,6 +91,8 @@ export function dutyAt(watch,time) {
           // An exchange can time out after the escort has been lost.
           if (escortState==='assigned') escortState='returning';
         } else {
+          // Losing the signed receipt leaves the post's delivery intact.
+          if (p && carrier?.kind!=='delivered') p.state=e;
           carrier=e;
           halted.delete(bearer);
         }

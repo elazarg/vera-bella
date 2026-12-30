@@ -49,6 +49,10 @@ export function viewParams(view) {
     params.camera = 'aerial';
     if (camera.shot && !camera.shot.lead) params.shot = 1;
     params.tilt = camera.tilt*180/Math.PI;
+  } else if (camera.field===false) {
+    // A live watch defaults to aerial. Keep a deliberate switch to the
+    // tactical map through dispatch, Back, and a copied observer link.
+    params.camera = 'map';
   }
   if (selection.veh >= 0) params.veh = selection.veh;
   if (camera.followVeh >= 0) params.followVeh = camera.followVeh;

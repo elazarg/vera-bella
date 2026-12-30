@@ -492,6 +492,8 @@ try {
   console.log('ok   Crossroads, taking cover, following the escort, delivery, receipt and rewind');
 
   // Keep the same post priority, change only the scout's assignment.
+  await run("key('j')");
+  await until("!cam.field");
   await run("click('#duty [data-decide]')");
   await until("viewer.tNow===64.9 && find('#duty [data-scout=reserve]:enabled')");
   await run("click('#duty [data-scout=reserve]')");
@@ -500,11 +502,12 @@ try {
   await until("viewer.M.relief?.keep_scout===true && viewer.playing");
   await run("click('#play')");
   await watchTime(99,followStatus(4,'24 to East'));
+  assert.ok(await run("!cam.field && location.search.includes('camera=map')"));
   assert.ok(await run("location.search.includes('scout=reserve') && find('#duty').innerText.includes('Kept with squad')"));
   await run("history.back()");
   await until("viewer.M.relief?.keep_scout===false && viewer.tNow===64.9 && find('#duty [data-scout=escort]:enabled')");
   assert.equal(await run("find('#duty [data-scout=escort]').getAttribute('aria-pressed')"),'true');
-  assert.ok(await run("!viewer.playing && !location.search.includes('scout=')"));
+  assert.ok(await run("!viewer.playing && !cam.field && !location.search.includes('scout=')"));
   console.log('ok   scout kept in reserve, original carrier retains the load, Back restores escort');
 
   // Run a short scenario to completion. Its first twelve seconds have

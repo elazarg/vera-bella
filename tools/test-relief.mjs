@@ -1,8 +1,21 @@
 #!/usr/bin/env node
 // node tools/test-relief.mjs
 import assert from 'node:assert/strict';
-import { decodeRelief, dutyAt } from '../render/js/relief.js';
+import { decodeRelief, dutyAt, dutyWindowReady } from '../render/js/relief.js';
 import { simulation, runURL, dutyPolicy } from '../render/js/simulation.js';
+
+// A new target can precede the worker's waiting flag or arrive during a
+// prefetch. Only the clock and the current window settle which book to show.
+const live={T:[0,12],ns:2,session:{waiting:false},duration:420};
+assert.equal(dutyWindowReady(live,64.9),false);
+live.T=[60,120];
+live.session={closed:true,pending:120};
+assert.equal(dutyWindowReady(live,59.9),false);
+assert.equal(dutyWindowReady(live,64.9),true);
+assert.equal(dutyWindowReady(live,120),false);
+assert.equal(dutyWindowReady({...live,duration:120},120),true);
+assert.equal(dutyWindowReady({...live,session:{closed:false}},120),true);
+assert.equal(dutyWindowReady({},64.9),true);
 
 const people=[{},{},{},{}];
 const events=[
@@ -41,7 +54,9 @@ assert.equal(at(14).confirmed,0);
 assert.equal(at(15).confirmed,24);
 assert.equal(at(16).carrier,null);
 assert.equal(at(18).stock,0);
+assert.equal(at(18).posts[1].state.kind,'interrupted');
 assert.equal(at(19).stock,8);
+assert.equal(at(19).posts[1].state.kind,'returned');
 assert.equal(at(19).delivered,24);
 assert.deepEqual(at(3).journal,r.events.slice(0,2)); // rewind with the full run available
 assert.equal(at(3).officer,0);
@@ -65,6 +80,28 @@ const detail=more=>decodeRelief({...raw,stock:40,roles:[
     ...more,
   ]},people);
 const loaded=[16,'loaded',3,0,1,1,24,'Issued'];
+const lost=decodeRelief({...raw,events:[...events.slice(0,2),
+  [16.6,'request_lost',3,-1,0,1,0,'Runner lost before delivery']]},people);
+assert.equal(dutyAt(lost,16.6).posts[0].state.kind,'request_lost');
+assert.equal(dutyAt(lost,16.6).queue.length,0);
+assert.equal(dutyAt(lost,16.5).posts[0].state.kind,'request');
+// Losing the bearer has a different consequence on each leg of the trip.
+for (const stage of ['assigned','loaded','delivered','resumed']) {
+  const issued=stage!=='assigned', signed=issued && stage!=='loaded';
+  const run=detail([
+    ...(issued ? [loaded] : []),
+    ...(signed ? [[20,'delivered',3,1,1,1,24,'Arrived']] : []),
+    ...(stage==='resumed' ? [[21,'resumed',1,-1,1,1,0,'Firing']] : []),
+    [22,'interrupted',3,-1,1,1,stage==='loaded'?24:0,'Carrier lost'],
+  ]);
+  const after=dutyAt(run,22);
+  assert.equal(after.posts[1].state.kind,signed?stage:'interrupted');
+  assert.equal(after.stock,issued?16:40);
+  assert.equal(after.delivered,signed?24:0);
+  assert.equal(after.confirmed,0);
+  assert.equal(after.carrier.kind,'interrupted');
+  assert.equal(dutyAt(run,21).posts[1].state.kind,stage);
+}
 const exchange=detail([loaded,
   [25,'relay',2,3,1,1,24,'Handed over'],
   [33,'delivered',2,1,1,1,24,'Arrived'],
@@ -114,6 +151,7 @@ for (const lost of [true,false]) {
     [21,'interrupted',3,2,1,1,24,'No change of custody']]);
   const state=dutyAt(run,21);
   assert.equal(state.escortState,lost?'unavailable':'returning');
+  assert.equal(state.posts[1].state.kind,'loaded');
   assert.equal(state.carrier.kind,'loaded');
   assert.equal(state.bearer,3);
   assert.equal(state.stock,16);
