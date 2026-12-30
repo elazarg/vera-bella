@@ -17,16 +17,17 @@ for (const change of [{date:19000229},{date:19441301},{date:19440100},{date:1944
   assert.equal(siteFrom({...site,...change}),undefined,JSON.stringify(change));
 }
 assert.equal(sites.get('lanzerath'),sites.get('lanzerath-real'));
+assert.equal(sites.get('lanzerath-farms'),sites.get('lanzerath-real'));
 const live = (scenario,seed=1,variant='')=>({pack:{id:'1944'},scenario,sim:{pending:true},seed,variant});
 const run = (scenario,seed,variant='')=>({...live(scenario,seed,variant),sim:undefined});
 const rows = [
   live('lanzerath',2),live('lanzerath-real'),live('lanzerath-real',2),live('lanzerath'),
   live('jungle-patrol-night'),live('jungle-patrol-day'),live('jungle-patrol-dusk'),
-  live('game',2,'Timed'),live('game'),live('game',2),{...live('game'),pack:{id:'other'}},
+  live('game',2,'Timed'),live('game'),live('game',2),{...live('game'),pack:{id:'other'}},live('lanzerath-farms'),
 ];
 const groups = [...groupRuns(rows).values()];
-assert.deepEqual(groups,[[1,2,3,0],[5,6,4],[8,9,7],[10]]);
-assert.deepEqual(setups(groups[0].map(i=>rows[i])).map(e=>e.scenario),['lanzerath-real','lanzerath']);
+assert.deepEqual(groups,[[11,1,2,3,0],[5,6,4],[8,9,7],[10]]);
+assert.deepEqual(setups(groups[0].map(i=>rows[i])).map(e=>e.scenario),['lanzerath-farms','lanzerath-real','lanzerath']);
 assert.deepEqual(setups(groups[1].map(i=>rows[i])).map(setupName),['Day','Last light','Night']);
 assert.equal(setupKey(rows[0]),setupKey(rows[3]));
 assert.notEqual(setupKey(rows[0]),setupKey(rows[1]));

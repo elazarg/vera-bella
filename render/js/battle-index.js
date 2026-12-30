@@ -2,7 +2,7 @@
 // original file IDs. The first setup is used for a direct launch.
 const families = [
   ['El Firdan', ['el-firdan','With missile teams'], ['el-firdan-no-missiles','Without missile teams']],
-  ['Lanzerath ridge', ['lanzerath-real','Elevation data'], ['lanzerath','Original terrain']],
+  ['Lanzerath ridge', ['lanzerath-farms','Village and fence'], ['lanzerath-real','Elevation data'], ['lanzerath','Original terrain']],
   ['Brécourt Manor', ['brecourt','Original terrain'], ['brecourt-real','Revised layout']],
   ['Kommerscheidt', ['kommerscheidt','Original terrain'], ['kommerscheidt-real','Elevation data']],
   ['Singling', ['singling','Full force'], ['singling-lite','Reduced force']],
@@ -69,7 +69,7 @@ for (const [label,ids] of [
   ['Normandy','benouville-canal-bridge merville-paths omaha-dog-white la-fiere brecourt'],
   ['Hürtgen Forest','kommerscheidt'],
   ['Lorraine','singling'],
-  ['The Ardennes','lanzerath-real'],
+  ['The Ardennes','lanzerath-farms'],
   ['October War','el-firdan valley-of-tears'],
   ['Falklands War','goose-green-darwin-hill'],
   ['Gulf War','eagle-troop-73-easting'],

@@ -27,7 +27,7 @@ const places = [
   [19440606, 'Brécourt Manor', 'Normandy', 49.391, -1.2265, 'brecourt brecourt-real'],
   [19441104, 'Kommerscheidt', 'Hürtgen Forest', 50.67, 6.41, 'kommerscheidt kommerscheidt-real'],
   [19441206, 'Singling', 'Lorraine', 49.06, 7.2, 'singling singling-lite'],
-  [19441216, 'Lanzerath', 'Ardennes', 50.36, 6.34, 'lanzerath lanzerath-real'],
+  [19441216, 'Lanzerath', 'Ardennes', 50.36, 6.34, 'lanzerath lanzerath-real lanzerath-farms'],
   [19731008, 'El Firdan', 'Suez Canal · Egypt', 30.66, 32.33, 'el-firdan el-firdan-no-missiles'],
   [19731009, 'Valley of Tears', 'Golan Heights', 33.165, 35.805, 'valley-of-tears valley-of-tears-crisis'],
   [19820528, 'Darwin Hill', 'East Falkland', -51.805, -58.963, 'goose-green-darwin-hill'],

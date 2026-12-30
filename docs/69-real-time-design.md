@@ -323,11 +323,11 @@ more by 2:24. Turn the setting off to see the original pair. The same
 bodies are moving through the field in both runs. The extra observations
 give no affiliation.
 
-[Lanzerath, 0:41.2](http://127.0.0.1:8765/?scene=lanzerath&seed=1&sel=0&belief=1&camera=aerial&t=41.2&play=0&attention=shared) is a useful first check.
-At 0:40 the platoon leader receives a contact report. Half a second later
-his decision changes to getting down. At 0:41 he hears some distant
-gunfire he cannot place while taking in that report. The warning about
-incoming fire remains. The two sounds need not have the same source.
+[Lanzerath, 0:40.2](http://127.0.0.1:8765/?scene=lanzerath&seed=7&sel=0&belief=1&camera=aerial&t=40.2&play=0&attention=shared) is a useful first check.
+At 0:36.5 gunfire draws the platoon leader’s attention. At 0:39.5 he
+receives a contact report. Half a second later he hears some distant
+gunfire he cannot place while taking in that report. His warning about
+incoming fire at 0:35 remains. The sounds may have different sources.
 
 Other short checks show [a sight drawing attention at Brécourt](http://127.0.0.1:8765/?scene=brecourt&seed=1&sel=64&belief=1&camera=aerial&t=80&play=0&attention=shared),
 [a change of task](http://127.0.0.1:8765/?scene=brecourt&seed=1&sel=6&belief=1&camera=aerial&t=61&play=0&attention=shared) and [both experiments together](http://127.0.0.1:8765/?scene=hedgerow&seed=2&sel=39&belief=1&camera=aerial&t=199&play=0&hearing=adaptive&attention=shared).

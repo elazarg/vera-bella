@@ -26,3 +26,19 @@ assert.equal(east.coverage(16,40,0,0),0);
 assert.equal(east.coverage(16,20,0,0),1);
 assert.ok(east.coverage(16,20,0,1)<.5);
 console.log('ok   winter road aligns with both ditch courses, fades at the survey ends and preserves the walls');
+
+// The village version continues the main road below the ditch, with
+// branches at the locations of the scenario's road and track strips.
+const fromVillage={...edge,ax:499.1,ay:96.3,bx:444.1,by:156.3};
+const fields={nx:191,ny:181,cell:4,walls:[fromVillage]};
+const farms=winterRoad('lanzerath-farms',fields);
+assert.deepEqual(farms.ditch,[fromVillage]);
+for (const [x,y] of [[591,0],[422,81],[440,47],[600,63],[403,50]]) {
+  assert.ok(farms.coverage(x,y,0,0)>.79);
+  assert.ok(Math.abs(farms.offset[Math.round(y/4)*fields.nx+Math.round(x/4)])<=3.5);
+}
+for (const [x,y] of [[421,70],[444,60],[375,33],[635,72],[578,76]]) {
+  // Even on a change of sign between two distance samples.
+  assert.equal(farms.coverage(x,y,0,0),0);
+}
+console.log('Village lanes stay inside the authored strips.');

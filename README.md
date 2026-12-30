@@ -84,9 +84,9 @@ He looks south and sees four unidentified figures. Switch off
 **Shared attention** to rerun the same seed. The count falls to two.
 Neither picture tells him which side the figures belong to.
 
-[Watch a platoon leader at Lanzerath](http://127.0.0.1:8765/?scene=lanzerath&seed=1&sel=0&belief=1&camera=aerial&t=41.2&play=0&attention=shared).
-At 0:41.2 he's taking in a contact report. He hears distant fire without
-locating it and still reacts to incoming fire. Both experiments are
+[Watch a platoon leader at Lanzerath](http://127.0.0.1:8765/?scene=lanzerath&seed=7&sel=0&belief=1&camera=aerial&t=40.2&play=0&attention=shared).
+At 0:40.2 he's taking in a contact report. He hears distant fire without
+locating it and retains a separate warning about incoming fire. Both experiments are
 optional and can [run together](http://127.0.0.1:8765/?scene=hedgerow&seed=2&sel=39&belief=1&camera=aerial&t=199&play=0&hearing=adaptive&attention=shared).
 
 The build also writes `out/watch/index.html`. Open it directly in a
@@ -240,10 +240,16 @@ python3 -B tools/viewer-offline --manifest render/examples/starter.json --all --
 
 ## Explore the scenarios
 
-The 21 packs contain 275 scenarios. The browser groups these into 259
+The 21 packs contain 276 scenarios. The browser groups these into 259
 entries. Choose a setup for **Lanzerath**, **El Firdan** or another battle
 with related versions. Each setup keeps its own link. Use **Details** to
 switch setups while keeping the same seed.
+
+[Fly over Lanzerath](http://127.0.0.1:8765/?scene=lanzerath-farms&seed=1).
+The opening follows the German advance past the village in snow. Zoom
+in to follow a soldier in third person, then pull back to see the ridge.
+The [terrain notes](docs/lanzerath-farms.md) explain which features come
+from elevation data and which are estimates.
 
 The [battle catalogue](docs/battle-catalogue.md) includes 148 new playable
 actions. **First pass** means the historical setting has a source and the

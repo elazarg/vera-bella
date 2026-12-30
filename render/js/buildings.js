@@ -1,6 +1,8 @@
 // Buildings: houses, barns and farm ranges inferred from the replay's tall walls (decoration: the
 // replay has walls, not buildings; SCHEMA.md "Not exported").
 //
+// In snow country, a small closed masonry rectangle gets one roof on its
+// actual walls. For open frontages the older inference below still applies.
 // A wall 3 m or more high is a house front. Collinear pieces make one frontage (gaps under 3.2 m
 // are its doors and windows: the replay's openings, closed above by a lintel). A frontage faces a
 // parallel one within 70 m (Singling's street front and its rear range, Kommerscheidt's two rows);
@@ -10,6 +12,7 @@
 // gable ends carry windows and doors (wall shader materials 8 and 10), roofs are tiles (9), with a
 // chimney. Roofs open in the canopy cut-away circles (js/aids.js).
 import { BIO, LOOK } from './state.js';
+import { farmOutlines, finishFarm } from './farm-roofs.js';
 import { clamp, h2, mix3 } from './math.js';
 
 function frontages(walls) {
@@ -36,9 +39,19 @@ function frontages(walls) {
   return L.filter(f => f.s1 - f.s0 > 4);
 }
 
+export function houseLayout(walls) {
+  // The replay omits roof materials. Limit the compact pitched-roof rule
+  // to the snowy biome, leaving desert compounds and concrete forts alone.
+  const farms = BIO.snow ? farmOutlines(walls) : [];
+  const piers = new Set();
+  for (const f of farms) for (const e of f.ring) for (const s of e.spans) piers.add(s.w);
+  return {farms,piers};
+}
+
 // quad(corners[4], normal, colour 0-255, [[u, v, mat] x4]) as in scene.js buildWalls.
-function buildHouses(walls, quad, groundZ) {
-  const F = frontages(walls); if (!F.length) return 0;
+function buildHouses(walls, quad, groundZ, {farms,piers} = houseLayout(walls)) {
+  if (piers.size) walls = walls.filter(w => !piers.has(w));
+  const F = frontages(walls); if (!F.length && !farms.length) return 0;
   const B = BIO, era = LOOK?.era || '1944', winter = /winter/.test(String(B.season || ''));
   const pitch = (winter && era === '1944' ? 27 : 40) * Math.PI / 180; // Lorraine's low Roman-tile roofs; steeper elsewhere
   const roofCols = winter && era === '1944' ? [[150, 82, 60], [134, 74, 56], [160, 98, 70], [122, 70, 54]] : [[132, 66, 50], [118, 60, 48], [92, 88, 92], [146, 84, 60]];
@@ -61,6 +74,46 @@ function buildHouses(walls, quad, groundZ) {
   }
   let houses = 0;
   const P = (f, s, d, z) => [f.ux * s + f.nx * (f.o + d * f.side), f.uy * s + f.ny * (f.o + d * f.side), z];
+  function pitched(f, s, s1, zE, zR, pitch, rc, seed) {
+    const len = s1-s, D = f.depth;
+    const inN = [f.nx*f.side,f.ny*f.side,0], outN = [-inN[0],-inN[1],0];
+    // roof: two slopes with an overhang, ridge along the frontage
+    const ov = 0.45, run = D / 2 + ov, drop = ov * Math.tan(pitch);
+    const slopeL = Math.hypot(run, zR - (zE - drop));
+    for (const sd of [0, 1]) { // 0: the front slope (over the frontage), 1: the back
+      const dE = sd ? D + ov : -ov, e0 = P(f, s - 0.3, dE, zE - drop), e1 = P(f, s1 + 0.3, dE, zE - drop), r0 = P(f, s - 0.3, D / 2, zR), r1 = P(f, s1 + 0.3, D / 2, zR);
+      const hz = Math.cos(pitch), hn = Math.sin(pitch), dir = sd ? inN : outN, n = [dir[0] * hn, dir[1] * hn, hz];
+      const cc = rc.map(v => v * (0.92 + 0.12 * h2(seed, 9 + sd)));
+      const pts = [e0, e1, r1, r0], uv = [[s - 0.3, 0, 9], [s1 + 0.3, 0, 9], [s1 + 0.3, slopeL, 9], [s - 0.3, slopeL, 9]];
+      // wind it so the face looks up
+      const cr = ((e1[0] - e0[0]) * (r0[1] - e0[1]) - (e1[1] - e0[1]) * (r0[0] - e0[0]));
+      quad(cr > 0 ? pts : [pts[1], pts[0], pts[3], pts[2]], n, cc, cr > 0 ? uv : [uv[1], uv[0], uv[3], uv[2]]);
+      if (f.ring) { // bargeboards at both gable ends
+        for (const [a,b,sign] of [[e0,r0,-1],[e1,r1,1]]) {
+          const lower = p => [p[0],p[1],p[2]-.16];
+          quad([lower(a),lower(b),b,a],[sign*f.ux,sign*f.uy,0],[75,68,58],
+            [[0,0,0],[slopeL,0,0],[slopeL,.16,0],[0,.16,0]]);
+        }
+      }
+      // fascia under the eave edge
+      const fz = 0.18, f0 = [e0[0], e0[1], e0[2] - fz], f1 = [e1[0], e1[1], e1[2] - fz];
+      quad([f0, f1, e1, e0], [dir[0], dir[1], 0], [70, 60, 50], [[s, 0, 0], [s1, 0, 0], [s1, fz, 0], [s, fz, 0]]);
+    }
+    // chimney on the ridge
+    if (h2(seed, 12) < 0.8) {
+      const cs = s + len * (0.2 + 0.6 * h2(seed, 13)), cd = D / 2 + (h2(seed, 14) - 0.5) * 1.2, w2 = 0.35, z0 = zR - 1.2, z1 = zR + 0.9;
+      const c = [[-w2, -w2], [w2, -w2], [w2, w2], [-w2, w2]].map(([a, b]) => P(f, cs + a, cd + b, 0));
+      const chc = f.mat === 'Brick' || h2(seed, 15) < 0.5 ? [140, 80, 60] : B.stone;
+      for (let e = 0; e < 4; e++) { const A = c[e], Bq = c[(e + 1) % 4], nx = Bq[1] - A[1], ny = -(Bq[0] - A[0]), l = Math.hypot(nx, ny) || 1; quad([[A[0], A[1], z0], [Bq[0], Bq[1], z0], [Bq[0], Bq[1], z1], [A[0], A[1], z1]], [nx / l, ny / l, 0], chc, [[e, 0, 13], [e + 0.7, 0, 13], [e + 0.7, 2.1, 13], [e, 2.1, 13]]); }
+      quad(c.map(p => [p[0], p[1], z1]), [0, 0, 1], [40, 36, 34], [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]);
+    }
+  }
+  for (const f of farms) {
+    const {zE,zR,pitch,seed} = finishFarm(f,groundZ,quad,B.stone);
+    const colour = h2(seed,3)<.6 ? [83,82,85] : [131,77,56];
+    pitched(f,f.s0,f.s1,zE,zR,pitch,colour,seed);
+    houses++;
+  }
   for (const f of F) {
     if (f.span && f.partner && f.partner.span && f.partner.partner === f && F.indexOf(f.partner) < F.indexOf(f)) continue; // one roof for a narrow pair
     const inN = [f.nx * f.side, f.ny * f.side, 0], outN = [-inN[0], -inN[1], 0], alongN = [f.ux, f.uy, 0];
@@ -100,29 +153,7 @@ function buildHouses(walls, quad, groundZ) {
         const tri = sg > 0 ? [g0, g1, gr, gr] : [g1, g0, gr, gr];
         quad(tri, n, wc, [[0, eave, wm], [D, eave, wm], [D / 2, ridgeH, wm], [D / 2, ridgeH, wm]]);
       }
-      // roof: two slopes with an overhang, ridge along the frontage
-      const ov = 0.45, zE = zg + (zt - zg) + eave - 0.3, zR = zg + (zt - zg) + ridgeH - 0.3, run = D / 2 + ov, drop = ov * Math.tan(pitch);
-      const slopeL = Math.hypot(run, zR - (zE - drop));
-      for (const sd of [0, 1]) { // 0: the front slope (over the frontage), 1: the back
-        const dE = sd ? D + ov : -ov, e0 = P(f, s - 0.3, dE, zE - drop), e1 = P(f, s1 + 0.3, dE, zE - drop), r0 = P(f, s - 0.3, D / 2, zR), r1 = P(f, s1 + 0.3, D / 2, zR);
-        const hz = Math.cos(pitch), hn = Math.sin(pitch), dir = sd ? inN : outN, n = [dir[0] * hn, dir[1] * hn, hz];
-        const cc = rc.map(v => v * (0.92 + 0.12 * h2(seed, 9 + sd)));
-        const pts = [e0, e1, r1, r0], uv = [[s - 0.3, 0, 9], [s1 + 0.3, 0, 9], [s1 + 0.3, slopeL, 9], [s - 0.3, slopeL, 9]];
-        // wind it so the face looks up
-        const cr = ((e1[0] - e0[0]) * (r0[1] - e0[1]) - (e1[1] - e0[1]) * (r0[0] - e0[0]));
-        quad(cr > 0 ? pts : [pts[1], pts[0], pts[3], pts[2]], n, cc, cr > 0 ? uv : [uv[1], uv[0], uv[3], uv[2]]);
-        // fascia under the eave edge
-        const fz = 0.18, f0 = [e0[0], e0[1], e0[2] - fz], f1 = [e1[0], e1[1], e1[2] - fz];
-        quad([f0, f1, e1, e0], [dir[0], dir[1], 0], [70, 60, 50], [[s, 0, 0], [s1, 0, 0], [s1, fz, 0], [s, fz, 0]]);
-      }
-      // chimney on the ridge
-      if (h2(seed, 12) < 0.8) {
-        const cs = s + len * (0.2 + 0.6 * h2(seed, 13)), cd = D / 2 + (h2(seed, 14) - 0.5) * 1.2, w2 = 0.35, z0 = zR - 1.2, z1 = zR + 0.9;
-        const c = [[-w2, -w2], [w2, -w2], [w2, w2], [-w2, w2]].map(([a, b]) => P(f, cs + a, cd + b, 0));
-        const chc = f.mat === 'Brick' || h2(seed, 15) < 0.5 ? [140, 80, 60] : B.stone;
-        for (let e = 0; e < 4; e++) { const A = c[e], Bq = c[(e + 1) % 4], nx = Bq[1] - A[1], ny = -(Bq[0] - A[0]), l = Math.hypot(nx, ny) || 1; quad([[A[0], A[1], z0], [Bq[0], Bq[1], z0], [Bq[0], Bq[1], z1], [A[0], A[1], z1]], [nx / l, ny / l, 0], chc, [[e, 0, 13], [e + 0.7, 0, 13], [e + 0.7, 2.1, 13], [e, 2.1, 13]]); }
-        quad(c.map(p => [p[0], p[1], z1]), [0, 0, 1], [40, 36, 34], [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]);
-      }
+      pitched(f, s, s1, top(zg), zg + (zt - zg) + ridgeH - .3, pitch, rc, seed);
       houses++; s = s1; k++;
     }
   }

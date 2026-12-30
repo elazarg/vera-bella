@@ -24,6 +24,18 @@ export function liveOpening([ax, ay], [gx, gy], vehiclePos, frameGroup=false) {
       [230, 82, -14, 66, 7, .5, -.5],
     ]}};
   }
+  // Look up the village road to the pine line. Follow a member of Zug 2
+  // as the front moves off. Keep him in frame on a portrait screen.
+  if (M.scenario==='lanzerath-farms' && M.persons[81]?.side===side && Number.isFinite(M.X[81])) {
+    const narrow=cam.W<cam.H;
+    return {field:{person:81,keys:[
+      [0,  208, 63, narrow?34:27, narrow?-37:-59, narrow?-22:-45, 0],
+      [9,  180, 65, narrow?38:32, narrow?-32:-46, narrow?-20:-32, 0],
+      [28, 107, 72, 49, -18,-11, 0],
+      [55,  87, 80, 60, -4,  0, 0],
+      [98, 100, 84, 63, -9,  3, 0],
+    ]}};
+  }
   const dir = Math.atan2(gy-ay,gx-ax), ux = Math.cos(dir), uy = Math.sin(dir);
   const lead = Math.min(60,.15*Math.hypot(gx-ax,gy-ay));
   const group = [];

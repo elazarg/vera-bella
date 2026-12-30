@@ -206,8 +206,10 @@ function setupExplore(extended) {
       <button data-show="first">First passes · ${firsts.size}</button>
       <button data-show="command">Battalion duty</button>
     </div>`;
+  const ridge=GAL.entries.some(e=>e.scenario==='lanzerath-farms' && e.sim?.pending)
+    ? 'lanzerath-farms' : 'lanzerath-real';
   for (const [scenario,title] of [
-    ['lanzerath-real','Lanzerath'],['eagle-troop-73-easting','73 Easting'],['gettysburg-angle','Gettysburg'],
+    [ridge,'Lanzerath'],['eagle-troop-73-easting','73 Easting'],['gettysburg-angle','Gettysburg'],
   ]) {
     const i=GAL.entries.findIndex(e=>e.scenario===scenario && e.sim?.pending);
     if (i<0) continue;

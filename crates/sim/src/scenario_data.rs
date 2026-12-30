@@ -268,10 +268,10 @@ fn subunit(b: &mut Builder, s: &SubunitDef, side: Side, parent: UnitId, q: Quali
     let (p0, k0) = (b.w.persons.len(), later.ready.len());
     if let Some(r) = s.readiness { later.ready.push((p0..p0, r)); }
     let u = match &s.body {
-        Body::Platoon { org, frontage_m } => {
+        Body::Platoon { org, frontage_m, fit } => {
             let mut c = cfg.clone();
             if let Some(i) = c.quality.get_mut(side.0 as usize) { *i = q; }
-            let u = build_unit(b, org, s.at, s.facing, *frontage_m, &c);
+            let u = build_platoon(b, org, s.at, s.facing, *frontage_m, *fit, &c);
             b.w.unit_mut(u).parent = Some(parent);
             b.w.unit_mut(parent).children.push(u);
             rename(b.w, u, s.name, s.squad_prefix);
@@ -490,7 +490,7 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
             let (p0, k0) = (b.w.persons.len(), later.ready.len());
             b.approach_load = f.approach_load;
             let u = match &f.body {
-                Body::Platoon { org, frontage_m } => build_unit(&mut b, org, f.at, f.facing, *frontage_m, &c),
+                Body::Platoon { org, frontage_m, fit } => build_platoon(&mut b, org, f.at, f.facing, *frontage_m, *fit, &c),
                 Body::SquadFile { org } => squad_file(&mut b, org, f.at, f.facing, &c),
                 Body::Formed { id, companies, per_row } => {
                     let mut body = rb_data::formed::formed(era.pack, id).unwrap_or_else(|e| panic!("pack {}: {e}", era.pack.id));

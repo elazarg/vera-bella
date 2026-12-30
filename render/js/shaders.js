@@ -564,7 +564,18 @@ void main(){
       roofCut();
       if (u_haze.a < 0.) c = roofSurface(c,n,vec2(u,v),(mat-9.)*100.);
       else c *= .84 + .12*vn(v_w.xy*.6); // plain overview colour
-      if (u_snow > 0.5) c = mix(c, vec3(0.92,0.94,0.97), 0.85*smoothstep(0.35, 0.6, vn(v_w.xy*0.8) + 0.3));
+      if (u_snow > 0.5) {
+        // Thin the blanket in long runs down the tiles and at the drips.
+        // Exposure changes across the ridge, with bare slate at the lip.
+        float fw=max(fwidth(u),fwidth(v));
+        float drift=vn(v_w.xy*.21+n.xy*2.4);
+        float run=vn(vec2(u*.84,v*.28)+drift);
+        float dust=grain(v_w.xy*3.8,fw*3.8);
+        float lip=1.-smoothstep(.03,.29+.66*run,v);
+        float cover=.48*drift+.38*run+.14*(dust+.5)-.3*lip+.085*n.x;
+        float ice=.21+.69*smoothstep(.02,.44,cover);
+        c=mix(c,vec3(.91,.925,.956)*(.95+.065*drift+.036*dust),ice);
+      }
     } else if (m == 12.0) { // coping stones
       float j = fract(u/0.6); c *= (0.95 + 0.12*hsh(vec2(floor(u/0.6), 1.0)))*(0.72 + 0.28*smoothstep(0.0, 0.03, j)*smoothstep(1.0, 0.97, j));
       if (u_snow > 0.5 && n.z > 0.5) c = mix(c, vec3(0.93,0.95,0.98), 0.85);
@@ -601,6 +612,38 @@ void main(){
     float ndl = max(dot(n,u_sun),0.);
     vec3 col = c*(u_amb*(0.78+0.22*n.z) + u_sunCol*ndl);
     o = vec4(haze(col), 1.); return;
+  }
+  if (abs(mat-1.4375) < .01) { // scraped tank berms, js/berms.js
+    // Use local metres to avoid precision loss in fine grain on large
+    // maps. Three-axis sampling follows the cut faces over the shoulders.
+    float fw = length(fwidth(v_w));
+    vec2 q = vec2(u,v);
+    vec2 micro = vec2(0.);
+    float wash = grain(q*vec2(1.72,.93),fw*1.72);
+    float gravel = .16*grain(q*7.3,fw*7.3);
+    float grit = .11*grain(q*34.,fw*34.);
+    float loose = smoothstep(.22,.93,n.z+.26*wash);
+    if (u_scans) {
+      vec3 w = n*n;
+      vec3 p = v_w*.129;
+      gravel += dot(w,vec3(diffuseAt(p.yz,9.).g,diffuseAt(p.xz,9.).g,diffuseAt(p.xy,9.).g))-.413;
+      p = v_w*.34;
+      grit += dot(w,vec3(diffuseAt(p.yz,2.).g,diffuseAt(p.xz,2.).g,diffuseAt(p.xy,2.).g))-.265;
+      micro = normalAt(q*.34,2.);
+    }
+    c = mix(c,u_top,.045+.26*loose);
+    c *= clamp(.949+.097*wash+1.52*gravel+1.98*grit,.49,1.37);
+    float shade = shadowAt(v_w,n);
+    vec3 sky = u_amb*(.81+.19*n.z)*(.89+.11*shade);
+    sky += vec3(.06,.05,.03)*max(dot(n,-vec3(u_sun.xy,0.)),0.);
+    // Resolve fine texture with the normal map. Screen derivatives of
+    // gravel alone leave 2 x 2 squares in direct sun.
+    n = bump(n,v_w,.021*wash+.007*gravel,1.);
+    vec3 t = vec3(-n.y,n.x,0.);
+    n = normalize(n+.64*(micro.x*t+micro.y*cross(n,t)));
+    float ndl = max(dot(n,u_sun),0.);
+    o = vec4(haze(c*(sky+u_sunCol*ndl*shade)),1.);
+    return;
   }
   if (mat < 0.5) { // stone/brick: coursed blocks with mortar
     float row = floor(v/0.24); float uu = u/0.42 + row*0.5 + hsh(vec2(row,3.))*0.3;

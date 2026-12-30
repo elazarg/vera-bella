@@ -145,11 +145,12 @@ try {
   const rows = await run("document.querySelectorAll('#galList .row').length");
   assert.deepEqual([...new Set(ids)],scenarios);
   assert.equal(rows,await run('gallery.cards.length'));
-  assert.equal(rows,scenarios.length-16); // fourteen pairs, one triple
+  assert.equal(rows,scenarios.length-17); // thirteen pairs, two triples
   assert.equal(await run("find('#galTitle').textContent"),rows+' entries · '+scenarios.length+' scenarios');
   assert.ok(await run("find('#galPos').textContent.endsWith(' of "+rows+"')"));
   assert.deepEqual(await run("gallery.order.slice().sort((x,y)=>x-y)"),await run("gallery.entries.map((e,i)=>i)"));
   assert.ok(await run("find('#galExplore img').naturalWidth>0"));
+  assert.equal(await run("gallery.entries[find('#galExplore .features button').dataset.i].scenario"),'lanzerath-farms');
   assert.deepEqual(await run(`click('#galExplore [data-show="first"]');
     [gallery.shelf,find('#galEras').value,!!find('#galMap .pin')]`),['real','first',true]);
   assert.ok(await run("gallery.cards.length>=148 && gallery.cards.every(i=>gallery.entries[i].site?.scope)"));
@@ -166,7 +167,7 @@ try {
   assert.ok(await run("gallery.cards.length>20 && gallery.cards.every(i=>gallery.entries[i].site.year<1919)"));
   await run("click('#galReset'); setFilter('#galSearch','lanzerath')");
   assert.deepEqual(await run("[...find('#previewVariant').options].map(o=>gallery.entries[o.value].scenario)"),
-    ['lanzerath-real','lanzerath']);
+    ['lanzerath-farms','lanzerath-real','lanzerath']);
   await run("click('#galReset'); click('#galTabs [data-tab=command]')");
   assert.ok(await run("gallery.cards.some(i=>gallery.entries[i].scenario==='drill-battalion-watch')"));
   assert.ok(await run("gallery.cards.some(i=>gallery.entries[i].scenario==='battalion-crossroads')"));
@@ -424,19 +425,26 @@ try {
 
   // The unplaced report is dated to the listening pass. It must neither
   // appear for an unrelated observer nor predate that observation.
-  await run(`history.pushState(null,'','?scene=lanzerath&seed=1&sel=0&belief=1&camera=aerial&t=41.2&play=0&attention=shared');
+  await run(`history.pushState(null,'','?scene=lanzerath&seed=7&sel=0&belief=1&camera=aerial&t=40.2&play=0&attention=shared');
     dispatchEvent(new PopStateEvent('popstate'))`);
-  await until("viewer.M.scenario==='lanzerath' && picture()?.h===0 && picture()?.t===41.2 && find('.unplacedFire')");
+  await until("viewer.M.scenario==='lanzerath' && picture()?.h===0 && picture()?.t===40.2 && find('.unplacedFire')");
   assert.deepEqual(await run('[picture().attention.focus.kind,picture().attention.unplaced,picture().alert?.incoming]'),
-    ['message',{at:41,kind:'message',cue:'contact'},41]);
+    ['message',{at:40,kind:'message',cue:'contact'},35]);
   assert.match(await run("find('#inspect .attention').textContent"),/contact report/i);
   assert.ok(await run("!viewer.playing && find('#inspect .alert') && !find('.backgroundFire')"));
   await run("viewer.Selection.id=1");
   await until("picture()?.h===1 && !find('.unplacedFire')");
-  await run("viewer.Selection.id=0; jump(40.5)");
-  await until("picture()?.h===0 && picture()?.t===40.5 && picture().attention?.focus?.active && !find('.unplacedFire')");
+  // As in the guide, display a completed listening step two tenths later.
+  await run("viewer.Selection.id=0; jump(39.7)");
+  await until("picture()?.h===0 && picture()?.t===39.7 && picture().attention?.focus?.active && !find('.unplacedFire')");
+  assert.equal(await run("picture().attention.focus.start"),39.5);
+  await run("jump(36.7)");
+  await until("picture()?.t===36.7 && picture().attention?.focus?.kind==='sound' && !find('.unplacedFire')");
   await run("jump(47)");
-  await until("picture()?.t===47 && !find('.unplacedFire')");
+  await until("picture()?.t===47 && !!find('.unplacedFire')");
+  assert.equal(await run("picture().attention.unplaced.at"),42.5);
+  await run("jump(48)");
+  await until("picture()?.t===48 && !find('.unplacedFire')");
   console.log('ok   unplaced gunfire during a message, independent alarm, observer changes, rewind and expiry');
 
   // Play a command decision twice. Only received reports can be acted
@@ -529,6 +537,26 @@ try {
   await run(`click('[data-speed="1"]'); click('#play')`);
   await until('viewer.playing && viewer.tNow>0 && viewer.tNow<viewer.M.duration');
   console.log('ok   full live run, later craters, outcome and restart');
+  // A smooth wheel descent should keep the opening subject through a
+  // partial third-person transition, with a reversible zoom limit.
+  await run(`history.pushState(null,'','?scene=lanzerath-farms&seed=1&play=0');
+    dispatchEvent(new PopStateEvent('popstate'))`);
+  await until("viewer.M.scenario==='lanzerath-farms' && cam.follow===81 && !viewer.playing && cam.shot && viewer.SCENE.underRoof?.(412,161,0)");
+  await run(`window.wheelInFrame=d=>find('#gl').dispatchEvent(new WheelEvent('wheel',
+    {clientX:cam.W/2,clientY:cam.H/2,deltaY:d,bubbles:true,cancelable:true}));
+    wheelInFrame(-1273)`);
+  await until("cam.zoom===cam.zoomT && !!cam.shot?.lead");
+  assert.ok(await run("cam.follow===81 && !cam.close && cam.distance<26 && cam.distance>19"));
+  await run("wheelInFrame(-322)");
+  await until("cam.zoom===cam.zoomT && !!cam.close?.glide");
+  assert.ok(await run("cam.follow===81 && cam.distance<14 && cam.distance>9 && cam.tilt>.15 && cam.tilt<.45"));
+  await run("wheelInFrame(-505)");
+  await until("cam.zoom===cam.zoomT && cam.distance<5.5");
+  assert.ok(await run("cam.follow===81 && cam.tilt<.15 && !!cam.close?.glide"));
+  await run("wheelInFrame(2800)");
+  await until("cam.zoom===cam.minZoom && cam.zoom===cam.zoomT && !cam.close");
+  assert.ok(await run("cam.distance>208 && cam.distance<=460.01 && !lensState().at(-1)"));
+  console.log('ok   Lanzerath farms, aerial descent, over the shoulder and back to the zoom limit');
   // A portrait display can see the horizon. Zooming out must not
   // displace the opening tank to fit the distant corners onto the map.
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

@@ -359,6 +359,23 @@ objective = [300, 1100]
 # No [[outcome.end]]: the built-in rules of `kind` (§4).
 ```
 
+### Fitting a platoon on a narrow front
+
+For a `[[force]]` or `[[force.subunit]]` that uses a platoon table with its squads
+in line or skirmish formation, set `layout = "frontage"` and a positive
+`frontage_m` to give each squad an equal strip. Each man gets a place in that
+strip. The builder shortens the table interval only when necessary and limits
+random scatter across the line to a third of one place each way. Scatter in
+depth, headquarters positions and individually placed soldiers stay as written.
+Check that the chosen frontage can physically accommodate the full roster.
+
+At [Lanzerath](lanzerath-farms.md), for example, three ten-man squads share
+140 metres, giving each man 4.67 metres. With the default `layout = "platoon"`
+only the squad centres would follow that spacing. The six-metre interval
+inside each squad would send the end men into the next squad's strip.
+The layout applies during deployment. Orders and movement still govern
+how the line changes during the run.
+
 ### Locating a battle in the catalogue
 
 A pack can name a particular army that fought in one battle. Set

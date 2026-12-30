@@ -1242,10 +1242,10 @@ budget](69-real-time-design.md#repeated-sound).
 
 ## 13. Shared attention
 
-Try [Lanzerath at 0:41.2](http://127.0.0.1:8765/?scene=lanzerath&seed=1&sel=0&belief=1&camera=aerial&t=41.2&play=0&attention=shared).
-The platoon leader takes in a contact report at 0:40. At 0:40.5 he starts
-getting down under fire. At 0:41 he hears distant firing without getting
-a bearing. These are separate observations. **Shared attention** reruns
+Try [Lanzerath at 0:40.2](http://127.0.0.1:8765/?scene=lanzerath&seed=7&sel=0&belief=1&camera=aerial&t=40.2&play=0&attention=shared).
+The platoon leader takes in a contact report at 0:39.5. At 0:40 he hears
+distant firing without getting a bearing. His warning about incoming fire
+at 0:35 remains. These are separate observations. **Shared attention** reruns
 this seed with the setting toggled. Both runs open on the same person.
 
 Enable the experiment with `--variant shared_attention`. It works

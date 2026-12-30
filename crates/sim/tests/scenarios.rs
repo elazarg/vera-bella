@@ -29,6 +29,44 @@ fn every_scenario_runs_and_is_deterministic() {
 }
 
 #[test]
+fn lanzerath_line_squads_fit_their_own_strips_including_the_two_end_men() {
+    use rb_core::V2;
+    let mut hillside = Vec::new();
+    for name in ["lanzerath", "lanzerath-real", "lanzerath-farms"] {
+        let sc = rb_sim::scenario::find(name).unwrap();
+        let t = (sc.terrain)();
+        for seed in 1..=4 {
+            let mut cfg = short(seed);
+            if seed == 4 { cfg.set_variant("no_mg"); }
+            let w = (sc.build)(&cfg, &t);
+            assert_eq!(w.persons.len(), 162);
+            let platoons = w.units.iter().filter(|u| u.name.starts_with("FJ Zug ")).collect::<Vec<_>>();
+            assert_eq!(platoons.len(), 4);
+            for platoon in platoons {
+                let across = V2::from_angle(w.person(platoon.members[0]).facing).perp();
+                let mut rank = Vec::new();
+                for &child in &platoon.children {
+                    let squad = w.unit(child);
+                    let mut places = squad.members.iter().map(|&id| w.person(id).pos.dot(across)).collect::<Vec<_>>();
+                    places.sort_by(f64::total_cmp);
+                    rank.extend(places);
+                }
+                assert_eq!(rank.len(), 30);
+                // Even the closest two neighbours, including those from
+                // different squads, keep a third of one 140/30 m slot.
+                for pair in rank.windows(2) {
+                    assert!(pair[1] - pair[0] > 1.55, "{name} seed {seed} {}: {pair:?}", platoon.name);
+                }
+                assert!(rank[29] - rank[0] < 140.0);
+            }
+            let positions = w.persons.iter().map(|p| (p.pos.x.to_bits(), p.pos.y.to_bits())).collect::<Vec<_>>();
+            if name == "lanzerath-real" { hillside.push(positions); }
+            else if name == "lanzerath-farms" { assert_eq!(positions, hillside[seed as usize - 1]); }
+        }
+    }
+}
+
+#[test]
 fn brecourt_battery_hq_has_room_between_the_gunners_in_the_trench() {
     let sc = rb_sim::scenario::find("brecourt").unwrap();
     let w = (sc.build)(&Default::default(), &(sc.terrain)());

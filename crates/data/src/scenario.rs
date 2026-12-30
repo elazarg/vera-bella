@@ -387,7 +387,8 @@ impl TrenchLine {
 pub enum Body {
     /// An organisation table's platoon: headquarters behind `at`, squads abreast (rb-sim
     /// `build_unit`); `frontage_m` for tables whose squads share one.
-    Platoon { org: &'static str, frontage_m: Option<f64> },
+    /// With the frontage layout each line squad also fits its own share.
+    Platoon { org: &'static str, frontage_m: Option<f64>, fit: bool },
     /// The table's first squad alone, in file at 10 m behind `at` (the training-field drills).
     SquadFile { org: &'static str },
     /// A formed body (`[formed.<id>]`) in close order: `companies` of them (default all),
@@ -1417,7 +1418,26 @@ fn custom_body(t: &'static Table, ctx: &str, default_echelon: &str) -> Result<Bo
     })
 }
 
-const SUB_KEYS: &[&str] = &["label", "name", "unit", "frontage_m", "squad_prefix", "echelon", "formation", "interval_m", "at", "facing", "quality", "man", "subunit", "order", "orders", "briefed", "readiness"];
+fn platoon(t: &Table, ctx: &str, u: &crate::org::OrgUnit, layout: &str) -> Result<Body> {
+    let frontage_m = opt_num(t, "frontage_m", ctx)?;
+    let fit = layout == "frontage";
+    if fit {
+        if !matches!(u.squads.formation, Formation::Line | Formation::Skirmish) {
+            return err(format!("{ctx}.layout: frontage needs squads in line or skirmish formation"))
+        }
+        if u.squads.names.is_empty() || !u.squads.place_interval_m.is_finite() || u.squads.place_interval_m <= 0.0 {
+            return err(format!("{ctx}.layout: frontage needs one or more squads with positive place_interval_m"))
+        }
+        if !frontage_m.is_some_and(|x| x.is_finite() && x > 0.0) {
+            return err(format!("{ctx}.layout: frontage needs a positive frontage_m"))
+        }
+    } else if frontage_m.is_none() && matches!(u.squads.spacing, crate::org::Spacing::FrontageShare(_)) {
+        return err(format!("{ctx}: table {} spreads its squads over a frontage: give frontage_m", u.id))
+    }
+    Ok(Body::Platoon { org: u.id, frontage_m, fit })
+}
+
+const SUB_KEYS: &[&str] = &["label", "name", "unit", "layout", "frontage_m", "squad_prefix", "echelon", "formation", "interval_m", "at", "facing", "quality", "man", "subunit", "order", "orders", "briefed", "readiness"];
 
 fn subunit(c: &Ctx, t: &'static Table, ctx: &str, at0: V2, facing0: f64) -> Result<SubunitDef> {
     c.only(t, SUB_KEYS, ctx);
@@ -1426,11 +1446,12 @@ fn subunit(c: &Ctx, t: &'static Table, ctx: &str, at0: V2, facing0: f64) -> Resu
     let body = match opt_str(t, "unit", ctx)? {
         Some(org) => {
             let u = crate::org::unit(c.pack, org).map_err(|e| Error(format!("{ctx}.unit: {e}")))?;
-            let frontage_m = opt_num(t, "frontage_m", ctx)?;
-            if frontage_m.is_none() && matches!(u.squads.spacing, crate::org::Spacing::FrontageShare(_)) { return err(format!("{ctx}: table {org} spreads its squads over a frontage: give frontage_m")) }
             if t.get("at").is_none() { return err(format!("{ctx}: a table sub-unit needs at")) }
-            Body::Platoon { org: u.id, frontage_m }
+            let layout = opt_str(t, "layout", ctx)?.unwrap_or("platoon");
+            if !matches!(layout, "platoon" | "frontage") { return err(format!("{ctx}.layout: expected platoon or frontage")) }
+            platoon(t, ctx, &u, layout)?
         }
+        None if t.get("layout").is_some() => return err(format!("{ctx}.layout: for organisation tables")),
         None => custom_body(t, ctx, "squad")?,
     };
     let custom = matches!(body, Body::Custom { .. });
@@ -1458,13 +1479,10 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
         (Some(org), None) => {
             let u = crate::org::unit(c.pack, org).map_err(|e| Error(format!("{ctx}.unit: {e}")))?;
             let body = match opt_str(t, "layout", ctx)?.unwrap_or("platoon") {
-                "platoon" => Body::Platoon { org: u.id, frontage_m: opt_num(t, "frontage_m", ctx)? },
+                l @ ("platoon" | "frontage") => platoon(t, ctx, &u, l)?,
                 "squad_file" => Body::SquadFile { org: u.id },
-                l => return err(format!("{ctx}.layout: {l:?}: platoon or squad_file")),
+                l => return err(format!("{ctx}.layout: {l:?}: platoon, frontage or squad_file")),
             };
-            if matches!(body, Body::Platoon { frontage_m: None, .. }) && matches!(u.squads.spacing, crate::org::Spacing::FrontageShare(_)) {
-                return err(format!("{ctx}: table {org} spreads its squads over a frontage: give frontage_m"))
-            }
             for k in ["companies", "per_row", "side", "echelon", "formation", "interval_m"] { if t.get(k).is_some() { return err(format!("{ctx}.{k}: not for organisation tables")) } }
             (body, army_side(c, u.army, ctx)?)
         }
@@ -2095,6 +2113,22 @@ pub fn all(pack: &'static Pack) -> Vec<Result<ScenarioDef>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fitting_a_frontage_requires_a_width_and_line_squads() {
+        let pack = crate::builtin("1944").unwrap();
+        let src = include_str!("../../../data/eras/1944/scenarios/lanzerath.toml");
+        for (old, new, problem) in [
+            ("frontage_m = 140", "frontage_m = 0", "positive frontage_m"),
+            ("frontage_m = 140", "", "positive frontage_m"),
+            ("unit = \"german_platoon\"", "unit = \"us_platoon\"", "line or skirmish"),
+            ("layout = \"frontage\"", "layout = \"squad_file\"", "expected platoon or frontage"),
+        ] {
+            let table = Box::leak(Box::new(crate::toml::parse(&src.replacen(old, new, 1)).unwrap()));
+            let e = parse(pack, "scenarios/test.toml", table).unwrap_err().0;
+            assert!(e.contains(problem), "{e}");
+        }
+    }
 
     #[test]
     fn course_requires_fixed_separate_lanes_and_an_end_rule() {

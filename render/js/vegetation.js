@@ -620,7 +620,7 @@ function treeWell({data, W, H, ppm}, x, y, height, evergreen, snow) {
     data[k] = Math.max(data[k],(evergreen || !snow ? 254 : 158)*t*t*t);
   }
 }
-function buildVegetation(groundZ, hedges, surface) {
+function buildVegetation(groundZ, hedges, surface, underRoof) {
   disposeVegetation(); autoCanopy();
   const S = season(), Pl = palette(S);
   const variants = [];
@@ -635,6 +635,7 @@ function buildVegetation(groundZ, hedges, surface) {
   // instances
   const I = { x: [], y: [], z: [], s: [], rk: [], tint: [], seed: [], sx: [], sy: [], sz: [], ang: [], v: [], dense: [] };
   const push = (x, y, s, v, rk, o = {}) => {
+    if (v.imp && underRoof?.(x,y,Math.min(2.5,s*v.H*.16))) return;
     if (surface && v.imp && (S.snow || (S.winter && v.name==='apple'))) treeWell(surface,x,y,s*v.H,v.name==='pine',S.snow);
     I.x.push(x); I.y.push(y); I.z.push(groundZ(x, y) - 0.05); I.s.push(s); I.v.push(v.idx); I.rk.push(rk);
     I.tint.push(o.tint ?? 0.88 + 0.24 * h2(Math.round(x * 13), Math.round(y * 7))); I.seed.push(h2(Math.round(x * 7), Math.round(y * 11)));

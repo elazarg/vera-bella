@@ -181,6 +181,10 @@ pub fn formation_offset(f: Formation, i: usize, interval: f64) -> V2 {
 /// fixed squad spacing ignore it. The side, troop quality and signal plan follow the table's
 /// army; the scenario's variant flags (`no_bar`, `no_mg`) choose members.
 pub fn build_unit(b: &mut Builder, org: &str, centre: V2, facing: f64, frontage: Option<f64>, cfg: &ScenarioConfig) -> UnitId {
+    build_platoon(b, org, centre, facing, frontage, false, cfg)
+}
+
+pub(crate) fn build_platoon(b: &mut Builder, org: &str, centre: V2, facing: f64, frontage: Option<f64>, fit: bool, cfg: &ScenarioConfig) -> UnitId {
     let era = pack::current();
     let t = era.unit(org);
     let side = era.side_of(t.army);
@@ -197,17 +201,33 @@ pub fn build_unit(b: &mut Builder, org: &str, centre: V2, facing: f64, frontage:
         b.issue(id, m.second, m.radio);
     }
     let mid = (sqs.names.len() as f64 - 1.0) / 2.0;
+    let roster = sqs.group.roster(&flag);
+    // The frontage layout allots an equal strip to each line squad.
+    // Centre even ranks between the middle two places. Preserve the
+    // table interval when it fits and leave half a place at each end.
+    let strip = if fit { frontage.unwrap() / sqs.names.len() as f64 } else { 0.0 };
+    let interval = if fit {
+        sqs.place_interval_m.min(strip / roster.len().max(1) as f64)
+    } else { sqs.place_interval_m };
     for (s, name) in sqs.names.iter().enumerate() {
         let sq = b.unit(name, side, sqs.echelon, Some(plt), sig.clone(), q);
         b.w.unit_mut(sq).formation = sqs.formation;
         let lateral = match sqs.spacing {
+            _ if fit => (s as f64 - mid) * strip,
             Spacing::Fixed(d) => (s as f64 - mid) * d,
             Spacing::FrontageShare(k) => (s as f64 - mid) * frontage.unwrap_or_else(|| panic!("{org}: its squads share a frontage; give one")) / k,
         };
         let base = centre + left * lateral;
-        for (i, m) in sqs.group.roster(&flag).into_iter().enumerate() {
-            let o = formation_offset(sqs.formation, i, sqs.place_interval_m);
-            let j = b.jitter(sqs.group.jitter_m);
+        for (i, m) in roster.iter().enumerate() {
+            let mut o = formation_offset(sqs.formation, i, interval);
+            let mut j = b.jitter(sqs.group.jitter_m);
+            if fit {
+                if roster.len() % 2 == 0 { o.y -= interval * 0.5; }
+                // Keep longitudinal scatter and the original random stream.
+                // Lateral scatter stays in the middle two thirds of a place.
+                let across = j.dot(left);
+                j = j + left * (across.clamp(-interval / 3.0, interval / 3.0) - across);
+            }
             let id = b.person(sq, m.role, m.weapon, m.spare, m.grenades.unwrap_or(sqs.group.grenades), base + fwd * o.x + left * o.y + j, facing, q);
             b.issue(id, m.second, m.radio);
         }

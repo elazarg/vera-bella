@@ -1,0 +1,853 @@
+# Estimated village edge on the Lanzerath elevation grid. This is a
+# separate terrain experiment. See docs/lanzerath-farms.md for the sources,
+# coordinate frame and limits on interpreting these house and fence locations.
+# Troops, initial positions, foxholes, orders and duration are copied from
+# lanzerath-real. The historical account covers a longer action.
+order = 41
+status = "wip"
+name = "lanzerath-farms"
+title = "Lanzerath ridge"
+subtitle = "16 Dec 1944 · Ardennes · Village and pasture fence"
+section = "history"
+biome = "snow"
+summary = "A German company crosses the winter pasture below the American platoon. This version adds an estimated village edge and farm fence to the elevation grid. The buildings and fence affect movement. Individual footprints and timings are estimates."
+look_for = "Follow the first line across the ditch. Compare its pace at the fence with the elevation-only setup. Switch to the map to see the village lanes and the four platoons."
+
+[map]
+size_m = [760, 720]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/lanzerath.toml"
+
+[[map.vegetation]]
+label = "Pine wood, irregular edge along the original line"
+where = "(-0.984796138 * x + 0.173714039 * y + 584.522184) > 419 + 3.2*sin(y/15) + 2.1*sin(y/6.5)"
+height_m = 14.0
+extinction = 0.10
+
+[[map.vegetation]]
+label = "Orchard clumps at the village edge"
+where = "(x > 336 && x < 373 && y < 118 && y > 80 + 2*sin(x/6)) || (x > 599 && x < 628 && y > 72 && y < 110 + 8*cos(x/8)) || (x > 484 && x < 500 && y > 8 && y < 27)"
+height_m = 5.7
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Windbreaks around the farmyards"
+where = "(x > 373 && x < 414 && abs(y - 183 + (x-372)*0.13) < 3.8) || (x > 397 && x < 424 && abs(y - 123 - (x-400)*0.14) < 3) || (x > 524 && x < 586 && abs(y - 109 + (x-524)*0.17) < 2.7) || (x > 354 && x < 409 && abs(y - 21 + (x-354)*0.08) < 3)"
+height_m = 5
+extinction = 0.075
+
+[[map.vegetation]]
+label = "Road enters the village below the surveyed ditch"
+where = "y <= 100 && y > -1 && abs(x - 503 + (y-96)*0.9167) < 3.6"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Lanes between the farms"
+where = "(x > 395 && x <= 484 && abs(y - 69 - (x-400)*0.54) < 2.5) || (x > 400 && x < 520 && abs(y - 32 - (x-400)*0.37) < 2.6) || (x >= 530 && x < 633 && abs(y - 66 + (x-530)*0.048) < 2.6) || (y > 0 && y < 97 && abs(x - 410 + 0.14*y) < 2.3)"
+height_m = 0
+extinction = 0
+kind = "track"
+
+# A narrow stock fence with no assumed entanglement. Apply a short
+# crossing delay, with neither ballistic cover nor a wire obstacle drill.
+[[map.wire]]
+label = "Pasture fence, estimated"
+from = [284.1, 235]
+to = [338.8, 545]
+depth_m = 0.85
+pass_speed_mps = 0.45
+
+# Houses, barns and sheds occupying the northern fringe only. Stone or
+# brick shells use the standard openings and tiled roofs. All outlines
+# and heights below are estimates.
+[[map.building]]
+label = "Upper farmhouse"
+outline = [[403.62, 163.12], [414.41, 152.7], [420.38, 158.88], [409.59, 169.3]]
+height_m = 4.9
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Stable behind the farmhouse"
+outline = [[394.38, 139.38], [403.3, 147.41], [398.62, 152.62], [389.7, 144.59]]
+height_m = 3.35
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Hay barn"
+outline = [[426.15, 140.77], [436.85, 127.56], [443.85, 133.23], [433.15, 146.44]]
+height_m = 3.85
+thickness_m = 0.43
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "West range"
+outline = [[444.23, 116.41], [454.73, 104.34], [460.77, 109.59], [450.27, 121.66]]
+height_m = 4.6
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Byre"
+outline = [[425.23, 102.99], [433.01, 110.77], [428.77, 115.01], [420.99, 107.23]]
+height_m = 3.3
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "House at the lane"
+outline = [[460.32, 94.2], [469.19, 84.69], [474.68, 89.8], [465.81, 99.31]]
+height_m = 4.9
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Cart shed"
+outline = [[426.36, 51.68], [434.93, 56.83], [431.64, 62.32], [423.07, 57.17]]
+height_m = 3.1
+thickness_m = 0.43
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Lower house"
+outline = [[445.46, 61.62], [457.82, 68.2], [454.54, 74.38], [442.18, 67.8]]
+height_m = 5.1
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Village house"
+outline = [[473.12, 81.15], [480.67, 71.82], [486.88, 76.85], [479.33, 86.18]]
+height_m = 4.8
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "House opposite the barn"
+outline = [[492.47, 56.87], [501.87, 47.47], [507.53, 53.13], [498.13, 62.53]]
+height_m = 4.3
+thickness_m = 0.43
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Orchard cottage"
+outline = [[385.81, 70.27], [388.31, 82.01], [380.19, 83.73], [377.69, 71.99]]
+height_m = 3.6
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Orchard store"
+outline = [[357.36, 65.81], [367.11, 63.56], [368.64, 70.19], [358.89, 72.44]]
+height_m = 3.2
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "House by the croft"
+outline = [[387.48, 30.44], [389.43, 44.31], [380.52, 45.56], [378.57, 31.69]]
+height_m = 4.4
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Long farm range"
+outline = [[433.67, 13.42], [454.21, 17.78], [452.33, 26.58], [431.79, 22.22]]
+height_m = 4.8
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Dairy"
+outline = [[467.25, 20.04], [481.26, 25.42], [478.75, 31.96], [464.74, 26.58]]
+height_m = 3.2
+thickness_m = 0.43
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Roadside barn"
+outline = [[509.56, 26.87], [522.58, 37.8], [517.44, 43.93], [504.42, 33.0]]
+height_m = 3.7
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "East lane house"
+outline = [[527.31, 80.94], [540.03, 78.24], [541.69, 86.06], [528.97, 88.76]]
+height_m = 5.05
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "East lane byre"
+outline = [[547.85, 91.94], [556.58, 89.76], [558.15, 96.06], [549.42, 98.24]]
+height_m = 3.3
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "East lane stable"
+outline = [[575.52, 78.15], [591.37, 75.93], [592.48, 83.85], [576.63, 86.07]]
+height_m = 3.4
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "East croft"
+outline = [[564.57, 36.89], [577.57, 37.11], [577.43, 45.11], [564.43, 44.89]]
+height_m = 4.6
+thickness_m = 0.43
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Lower croft"
+outline = [[596.0, 41.0], [612.0, 41.0], [612.0, 49.0], [596.0, 49.0]]
+height_m = 4.4
+thickness_m = 0.43
+material = "stone"
+roof = "tile"
+
+# Estimated garden and orchard boundaries between the lanes.
+[[map.wall]]
+from = [334, 82]
+to = [375, 82]
+height_m = 1.43
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [375, 82]
+to = [370, 119]
+height_m = 1.07
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [369, 120]
+to = [333, 120]
+height_m = 1.43
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [384, 125]
+to = [383, 153]
+height_m = 1.43
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [383, 153]
+to = [398, 173]
+height_m = 1.34
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [373, 124]
+to = [357, 149]
+height_m = 1.34
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [405, 98]
+to = [416, 103]
+height_m = 1.07
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [431, 118]
+to = [444, 102]
+height_m = 1.16
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [428, 126]
+to = [443, 111]
+height_m = 1.34
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [427, 128]
+to = [414, 117]
+height_m = 1.25
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [440, 144]
+to = [449, 152]
+height_m = 1.07
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [433, 81]
+to = [443, 71]
+height_m = 1.34
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [441, 73]
+to = [451, 77]
+height_m = 1.16
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [341, 61]
+to = [368, 54]
+height_m = 1.16
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [369, 54]
+to = [371, 26]
+height_m = 1.43
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [393, 54]
+to = [393, 29]
+height_m = 1.34
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [427, 35]
+to = [454, 44]
+height_m = 1.25
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [476, 15]
+to = [466, 14]
+height_m = 1.16
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [519, 22]
+to = [496, 12]
+height_m = 1.43
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [544, 94]
+to = [523, 102]
+height_m = 1.43
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [558, 101]
+to = [596, 94]
+height_m = 1.34
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [596, 94]
+to = [597, 76]
+height_m = 1.16
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [594, 70]
+to = [624, 68]
+height_m = 1.43
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [629, 74]
+to = [629, 106]
+height_m = 1.43
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [570, 93]
+to = [567, 74]
+height_m = 1.07
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [567, 32]
+to = [578, 32]
+height_m = 1.25
+thickness_m = 0.8
+material = "hedge"
+
+[[map.wall]]
+from = [591, 22]
+to = [591, 52]
+height_m = 1.16
+thickness_m = 0.8
+material = "hedge"
+
+# The road ditch along the real road (OSM way N626, its course of 1944; grade C), west side (the
+# side toward the ridge); the original drew it straight along its y = 186.
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [499.1, 96.3]
+to = [444.1, 156.3]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [443.8, 156.6]
+to = [394.8, 220.6]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [394.4, 221.3]
+to = [373.4, 265.3]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [373.1, 266.1]
+to = [365.1, 302.1]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [365.1, 302.3]
+to = [351.1, 376.3]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [351, 376.6]
+to = [349, 398.6]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [349.2, 397.8]
+to = [327.2, 469.8]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [327.3, 469.5]
+to = [301.3, 535.5]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [301.3, 535.5]
+to = [274.3, 602.5]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [274.1, 603.2]
+to = [266.1, 641.2]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [266, 641.6]
+to = [260, 700.6]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+
+# The I&R platoon: 18 men + 4-man FO team = 22 (docs/03 V1): HQ of 4 and three squads of 6.
+# Weapons: M1 rifles and carbines, 2 BAR, 1 light MG. Picked men (grade D). Every man in his own
+# foxhole, log-covered (docs/03 V1: "log-covered, snow-camouflaged"; occupied since 11 Dec;
+# overhead cover 0.3 m, grade D: a layer of 6-8 in logs and a little spoil, FM 5-15, 1944):
+# standing on its floor he shows head and shoulders over the parapet; crouched he is below
+# ground. The US stand in their holes watching their sectors.
+# Bouck's platoon held fire until the attackers reached the wire ~100 m out (docs/03 V1). Every
+# man had been briefed on his squad's sector and on the fire order before the attack, so the
+# orders are in each man's belief from the start (briefed).
+[[force]]
+label = "I&R platoon"
+side = "us"
+name = "I&R Platoon"
+echelon = "platoon"
+at = [190.6, 386.6]
+facing = 170
+quality = { hold_mrad = 0.8, training_months = 10, proficiency = 0.7, cohesion = 0.7 }
+posture = "standing"
+briefed = true
+order = { task = "defend", pos = [228, 380], facing = -10, fire_at_will = false }
+
+# The HQ starts where the platoon leader's drill places him in a defence (40 m behind the line),
+# so nobody has to move at the start.
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 90
+grenades = 3
+at = [192, 394.5]
+foxhole_cover_m = 0.3
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "M1 rifle"
+spare = 150
+grenades = 3
+at = [191.1, 389.6]
+foxhole_cover_m = 0.3
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 rifle"
+spare = 120
+grenades = 3
+at = [190.2, 384.6]
+foxhole_cover_m = 0.3
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 3
+at = [189.4, 379.7]
+foxhole_cover_m = 0.3
+
+[[force.subunit]]
+name = "1st Squad"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [244.9, 476], facing = -10, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [250.6, 508]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 400
+grenades = 4
+at = [248.3, 495.2]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [246.1, 482.4]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [243.8, 469.6]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [241.5, 456.8]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 4
+at = [239.3, 444]
+foxhole_cover_m = 0.3
+
+[[force.subunit]]
+name = "2nd Squad"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [229, 385.4], facing = -10, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [234.6, 417.4]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "M1919A4"
+spare = 1250
+grenades = 4
+at = [232.3, 404.6]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [230.1, 391.8]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [227.8, 379]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [225.6, 366.2]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 4
+at = [223.3, 353.4]
+foxhole_cover_m = 0.3
+
+[[force.subunit]]
+name = "3rd Squad"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [213, 294.8], facing = -10, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [218.6, 326.8]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 400
+grenades = 4
+at = [216.4, 314]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [214.1, 301.2]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [211.8, 288.4]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [209.6, 275.6]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 4
+at = [207.3, 262.8]
+foxhole_cover_m = 0.3
+
+# German paratroop company (2nd Company, I./FJR 9: newly raised, ex-Luftwaffe personnel; grade D,
+# docs/03 V1): four platoons under a company commander with his headquarters (Kompanietrupp:
+# commander, his second, two runners), formed up behind the fold in the assembly area. His plan
+# (docs/16-command.md), given at the orders group before the start: two platoons assault across
+# the pasture, the right one (Zug 2) the point of main effort; Zug 3 is the base of fire on the
+# fold crest; Zug 4 is held back as his reserve and gives covering fire from the east end of the
+# fold until he commits it. Men who fall back are collected behind the fold. The commander
+# renews the attack after reorganising (H.Dv. 300; docs/03 V1: three assaults), so the attacks
+# come at intervals instead of the old scripted second wave at 20 min (compressed: historically
+# hours apart). The assaulting platoons fire a green flare on reaching the phase line 200 m short
+# of the wood edge, and the base of fire and the reserve lift their fire into the depth of the
+# wood (docs/16 §2.3; the line by rule: 200 m short of the objective, the shift 75 m beyond it).
+[[force]]
+label = "2. Kompanie"
+side = "german"
+name = "2./FJR 9"
+echelon = "company"
+at = [568.7, 319.9]
+facing = 170
+quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
+posture = "prone"
+
+[[force.man]]
+role = "PlatoonLeader"   # the Kompanieführer
+weapon = "MP 40"
+spare = 160
+grenades = 2
+at = [568.7, 319.9]
+
+[[force.man]]
+role = "PlatoonSergeant" # the Kompanietruppführer
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [573.7, 325.1]
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [571.6, 313.3]
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [576.6, 318.5]
+
+[[force.subunit]]
+label = "FJ Zug 1"
+unit = "german_platoon"
+name = "FJ Zug 1"
+squad_prefix = "FJ1 "
+at = [594.2, 406.8]
+layout = "frontage"
+frontage_m = 140
+
+[[force.subunit]]
+label = "FJ Zug 2"
+unit = "german_platoon"
+name = "FJ Zug 2"
+squad_prefix = "FJ2 "
+at = [563, 229.5]
+layout = "frontage"
+frontage_m = 140
+
+[[force.subunit]]
+label = "FJ Zug 3"
+unit = "german_platoon"
+name = "FJ Zug 3"
+squad_prefix = "FJ3 "
+at = [564.7, 412]       # in its fire position behind the crest from the start
+layout = "frontage"
+frontage_m = 140
+
+[[force.subunit]]
+label = "FJ Zug 4"
+unit = "german_platoon"
+name = "FJ Zug 4"
+squad_prefix = "FJ4 "
+at = [526.5, 195.3]       # in its fire position behind the crest from the start
+layout = "frontage"
+frontage_m = 140
+
+[force.plan]
+rally = [588.4, 316.4]        # behind the fold, out of sight of the ridge
+briefed = true           # orders given in the assembly area before the attack
+
+[[force.plan.task]]
+unit = "FJ Zug 1"
+role = "assault"
+obj = [240.4, 438.7]
+phase_line = [[472.1, 601], [381.8, 88.9]]   # 200 m short of the wood edge: green flare, the fire lifts
+
+[[force.plan.task]]
+unit = "FJ Zug 2"
+role = "assault"
+obj = [219.5, 320.6]
+main_effort = true
+phase_line = [[472.1, 601], [381.8, 88.9]]
+
+[[force.plan.task]]
+unit = "FJ Zug 3"
+role = "base_of_fire"
+pos = [527, 405]           # (G2, second result, docs/34 §6.3) carried [547, 415.1] does not see the wood edge on the real ground; the nearest place 20 m off that sees 4 of 5 points of the foxhole line (the original's own rule: "the fold crest: sees the wood edge ~310 m off")
+target = [228, 380]
+shift = [155.1, 392.8]       # lifted into the depth of the wood
+
+[[force.plan.task]]
+unit = "FJ Zug 4"
+role = "reserve"
+pos = [504.8, 179.2]         # (G2, second result) carried [504.8, 199.2] sees 2 of 5 points of the line; 20 m south sees 4 (the original: "covering fire from the east end of the fold while held back")
+target = [215.8, 311.1]
+shift = [143, 323.9]
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = [230, 379.7]

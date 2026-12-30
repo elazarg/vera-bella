@@ -13,9 +13,13 @@ import { cross, nrm, sub } from './mesh.js';
 import { setupFigures } from './figures.js';
 import { SHM } from './shadow.js';
 import { aidsPreFrame, drawXray } from './aids.js';
-import { buildHouses } from './buildings.js';
+import { buildHouses, houseLayout } from './buildings.js';
+import { farmPaths } from './farm-paths.js';
+import { treeExclusion } from './farm-roofs.js';
 import { buildSpoil, clod, spoilMask, spoilZones, traceOffsets } from './earthworks.js';
+import { bermRows } from './berms.js';
 import { engWire } from './engineering.js';
+import { pastureFence } from './pasture-fence.js';
 import { daylight, nightLight } from './weather.js';
 import { channelProfile, desertRelief } from './desert.js';
 import { winterRoad } from './winter-road.js';
@@ -364,8 +368,8 @@ function buildAlbedo(feat, zones, road) {
       MT[o + 3] = B.mud ? clamp((fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) - 0.5) * 900, 0, 255) * (1 - forest) * dry : 0;
       if (road) {
         const d = vegBil(x,y,road.offset);
-        if (d > -5.6 && d < 3.5) {
-          const worn = road.coverage(x,y,d,forest);
+        const worn = road.coverage(x,y,d,forest);
+        if (worn>0) {
           MT[o] = worn*255; MT[o+3] = worn*240; // thin the grass over packed gravel
           c = mix3(c,[130,125,117],.85*worn); // map and relief inset
         }
@@ -600,7 +604,12 @@ function buildEarthBank(w, length, quad, shadow, material) {
     });
     return { x, y, z: groundZ(x, y), crown, points };
   });
-  const normals = rows.map((row, i) => row.points.map(({ pos }, j) => {
+  drawBank(w, rows, quad, shadow);
+}
+
+function drawBank(w, rows, quad, shadow) {
+  const steps = rows.length-1, across = rows[0].points.length-1;
+  const normals = rows.map((row, i) => row.points.map((_, j) => {
     const a = rows[Math.max(0, i - 1)].points[j].pos, b = rows[Math.min(steps, i + 1)].points[j].pos;
     const c = row.points[Math.max(0, j - 1)].pos, d = row.points[Math.min(across, j + 1)].pos;
     return nrm(cross(sub(b, a), sub(d, c)));
@@ -608,7 +617,9 @@ function buildEarthBank(w, length, quad, shadow, material) {
   for (let i = 0; i < steps; i++) {
     const a = rows[i], b = rows[i + 1], na = normals[i], nb = normals[i + 1];
     const height = (a.crown + b.crown) / 2;
-    const point = a.points[1 + Math.floor(h2(a.x * 7, a.y * 7) * (across - 1))];
+    // Loose clods roll down to the feet of steep vehicle revetments.
+    const pick = h2(a.x * 7, a.y * 7);
+    const point = a.points[a.berm ? (pick < .5 ? 1 : across-1) : 1 + Math.floor(pick*(across-1))];
     if (point.uv[1] > .025) clod(point.pos, point.uv, BIO.soil, quad);
     shadow(a.x, a.y, a.z, b.x, b.y, b.z, height, 0.32 * height / w.hgt);
     for (let j = 0; j < across; j++) {
@@ -655,6 +666,8 @@ function buildWalls(scen, zones, road) {
   };
   const wsh = scen.wallShadows, shUV = scen.atlas.items.wshadow;
   const walls = TER.walls.concat(parapetWalls(scen.feat.exc));
+  const layout = houseLayout(TER.walls);
+  if (road?.village) farmPaths(layout.farms,TER.walls,scen.surface,TER.h);
   if (LOOK.E.revet !== 'sandbag') buildSpoil(scen.feat.exc, zones, groundZ, B.soil, quad);
   const trenchWalls = new Set(scen.feat.trenches.flatMap(({ A, B }) => [A, B]));
   const ends = new Map(), key = (x, y) => `${Math.round(x * 10)},${Math.round(y * 10)}`;
@@ -663,7 +676,16 @@ function buildWalls(scen, zones, road) {
   }
   for (const w of walls) {
     const dx = w.bx - w.ax, dy = w.by - w.ay, L = Math.hypot(dx, dy); if (L < 0.05) continue;
-    if (/wire/i.test(w.mat)) { scen.wire.push(w); continue; }
+    if (/wire/i.test(w.mat)) {
+      // Only the static, untyped pasture boundary in this reconstruction.
+      // TER already leaves initial gaps open. Dynamic belts stay with engWire.
+      if (M.scenario === 'lanzerath-farms' && M.eng?.belts.length === 1 &&
+          !M.eng.belts[0].kind && !M.eng.gaps.some(g => g.t >= 0)) {
+        scen.wireLines ??= new Batch(512, false, lineQuad);
+        pastureFence(w, quad, scen.wireLines, groundZ, scen.surface, TER.h);
+      } else scen.wire.push(w);
+      continue;
+    }
     if (w.mat === 'Water') continue; // the edge of deep water: drawn by the water itself
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     // the pack's look for the material (meta.look.wall, js/look.js) before the material itself
@@ -678,9 +700,17 @@ function buildWalls(scen, zones, road) {
       continue;
     }
     const ditch = road && road.ditch.includes(w);
-    if (earth && !trenchWalls.has(w) && w.hgt > 0 && L >= 4 && ends.get(key(w.ax, w.ay)) === 1 && ends.get(key(w.bx, w.by)) === 1) {
-      buildEarthBank(w, L, quad, shadow, ditch ? 1.375 : 1.25);
-      continue;
+    if (earth && !trenchWalls.has(w) && w.hgt > 0 && L >= 4) {
+      const joinedA = ends.get(key(w.ax, w.ay)) > 1, joinedB = ends.get(key(w.bx, w.by)) > 1;
+      // A vehicle revetment can be a single bank or three walls in a U.
+      if (scen.desert || (B === BIOMES.golan && w.hgt >= 1.6)) {
+        drawBank(w, bermRows(w, L, groundZ, joinedA, joinedB, TER, TUNE.zEx), quad, shadow);
+        continue;
+      }
+      if (!joinedA && !joinedB) {
+        buildEarthBank(w, L, quad, shadow, ditch ? 1.375 : 1.25);
+        continue;
+      }
     }
     const tall = w.hgt >= 3 && (kindMat === 'Stone' || kindMat === 'Brick');
     if (tall) contact([w.ax, w.ay], [w.bx, w.by], w.th * .5);
@@ -693,6 +723,11 @@ function buildWalls(scen, zones, road) {
     const hgt = hedge ? w.bank : w.hgt;
     const halfB = (hedge ? (w.th >= 1.4 ? Math.max(w.th * 0.5, w.bank * 0.75) : w.th * 0.4) : w.th / 2), halfT = earth ? halfB * 0.45 : hedge ? halfB * 0.7 : bags ? halfB * 0.75 : halfB * 0.92;
     const steps = Math.max(1, Math.ceil(L / (hedge || earth ? .52 : 3)));
+    // A farm pier admits only whole 3.3 m texture bays, leaving the
+    // corners clear. A low barn has no decorative second storey.
+    const pier = tall && layout.piers.has(w);
+    const span = pier ? (hgt>=4.3 && L>=2.35 ? 3.3*Math.round(L/3.3) : 0) : L;
+    const faceHeight = pier && span ? 5.56 : hgt;
     for (let s = 0; s < steps; s++) {
       const t0 = s / steps, t1 = (s + 1) / steps;
       const x0 = w.ax + dx * t0, y0 = w.ay + dy * t0, x1 = w.ax + dx * t1, y1 = w.ay + dy * t1;
@@ -704,7 +739,7 @@ function buildWalls(scen, zones, road) {
       }
       // cast shadow on the ground (its direction follows the sun, set per frame in the decal shader)
       shadow(x0, y0, g0, x1, y1, g1, w.hgt, hedge ? 0.32 : earth || bags ? 0.34 : 0.5);
-      const u0 = L * t0, u1 = L * t1;
+      const u0 = span * t0, u1 = span * t1;
       // left / right sloped faces
       for (const sg of [1, -1]) {
         const bx0 = x0 + nx * halfB * sg, by0 = y0 + ny * halfB * sg, bx1 = x1 + nx * halfB * sg, by1 = y1 + ny * halfB * sg;
@@ -712,7 +747,8 @@ function buildWalls(scen, zones, road) {
         const slope = (halfB - halfT) / hgt; const nl = Math.hypot(1, slope);
         const n = [nx * sg / nl, ny * sg / nl, slope / nl];
         const pts = [[bx0, by0, g0 - 0.3], [bx1, by1, g1 - 0.3], [tx1, ty1, z1], [tx0, ty0, z0]];
-        quad(sg > 0 ? pts : [pts[1], pts[0], pts[3], pts[2]], n, col, [[u0, 0, mat], [u1, 0, mat], [u1, hgt, mat], [u0, hgt, mat]].map((m, i) => sg > 0 ? m : [[u1, 0, mat], [u0, 0, mat], [u0, hgt, mat], [u1, hgt, mat]][i]));
+        const uv = [[u0, 0, mat], [u1, 0, mat], [u1, faceHeight, mat], [u0, faceHeight, mat]];
+        quad(sg > 0 ? pts : [pts[1], pts[0], pts[3], pts[2]], n, col, sg > 0 ? uv : [uv[1],uv[0],uv[3],uv[2]]);
       }
       // top (rounded for earth: raise centre line)
       const crest = earth ? 0.12 : 0;
@@ -720,8 +756,9 @@ function buildWalls(scen, zones, road) {
       const tr0 = [x0 - nx * halfT, y0 - ny * halfT, z0], tr1 = [x1 - nx * halfT, y1 - ny * halfT, z1];
       const c0 = [x0, y0, z0 + crest], c1 = [x1, y1, z1 + crest];
       const tn = earth ? 0.6 : 0;
-      quad([tl0, c0, c1, tl1], [nx * tn, ny * tn, 1], col, [[u0, hgt, mat], [u0, hgt, mat], [u1, hgt, mat], [u1, hgt, mat]]);
-      quad([c0, tr0, tr1, c1], [-nx * tn, -ny * tn, 1], col, [[u0, hgt, mat], [u0, hgt, mat], [u1, hgt, mat], [u1, hgt, mat]]);
+      const capUV = [[u0, faceHeight, mat], [u0, faceHeight, mat], [u1, faceHeight, mat], [u1, faceHeight, mat]];
+      quad([tl0, c0, c1, tl1], [nx * tn, ny * tn, 1], col, capUV);
+      quad([c0, tr0, tr1, c1], [-nx * tn, -ny * tn, 1], col, capUV);
       // coping: a dressed stone cap, a little wider than the wall, pitched to shed rain
       if (coping) {
         const cw = halfT + 0.06, zc0 = z0 - 0.1, zc1 = z1 - 0.1, ch = 0.16, cc = B.snow ? [200, 200, 196] : mix3(B.stone, [196, 190, 176], 0.35);
@@ -734,7 +771,7 @@ function buildWalls(scen, zones, road) {
       }
       // end caps
       if (s === 0) quad([[x0 - nx * halfB, y0 - ny * halfB, g0 - 0.3], [x0 + nx * halfB, y0 + ny * halfB, g0 - 0.3], [x0 + nx * halfT, y0 + ny * halfT, z0], [x0 - nx * halfT, y0 - ny * halfT, z0]], [-ux, -uy, 0], col, [[0, 0, mat], [0, 0, mat], [0, hgt, mat], [0, hgt, mat]]);
-      if (s === steps - 1) quad([[x1 + nx * halfB, y1 + ny * halfB, g1 - 0.3], [x1 - nx * halfB, y1 - ny * halfB, g1 - 0.3], [x1 - nx * halfT, y1 - ny * halfT, z1], [x1 + nx * halfT, y1 + ny * halfT, z1]], [ux, uy, 0], col, [[L, 0, mat], [L, 0, mat], [L, hgt, mat], [L, hgt, mat]]);
+      if (s === steps - 1) quad([[x1 + nx * halfB, y1 + ny * halfB, g1 - 0.3], [x1 - nx * halfB, y1 - ny * halfB, g1 - 0.3], [x1 - nx * halfT, y1 - ny * halfT, z1], [x1 + nx * halfT, y1 + ny * halfT, z1]], [ux, uy, 0], col, [[span, 0, mat], [span, 0, mat], [span, hgt, mat], [span, hgt, mat]]);
     }
     // hedges: 3D hedge sections (vegetation.js), or sprite clumps and a few hedgerow trees
     if (hedge && VEG.on) scen.hedges.push(w);
@@ -768,7 +805,8 @@ function buildWalls(scen, zones, road) {
       for (const uv of m) uv[2] += .25;
     }
     quad(p, n, c, m);
-  }, groundZ);
+  }, groundZ, layout);
+  scen.underRoof = treeExclusion(layout.farms);
   const data = new Float32Array(V);
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -788,6 +826,7 @@ function buildScenery(scen) {
     if (r > dens) continue;
     const x = (i + h2(i, j * 3) - 0.5) * t.cell, y = (j + h2(i * 5, j) - 0.5) * t.cell;
     if (x < 0.5 || y < 0.5 || x > t.w - 0.5 || y > t.h - 0.5) continue;
+    if (scen.underRoof?.(x,y,Math.min(2.5,vh*.16))) continue;
     let spr, sc;
     const pick = (arr) => arr[Math.floor(h2(i, j * 7 + 3) * arr.length)];
     if (vh < 5) { spr = pick(scen.bushSprites); sc = vh / spr.H * (0.8 + 0.5 * h2(i, j + 9)); }
@@ -888,10 +927,11 @@ function buildScene() {
   scen.veg = buildVegTexture(road); scen.rel = buildReliefTexture(desert);
   lap('textures'); scen.walls = buildWalls(scen,zones,road);
   scen.wallShadows.upload();
-  scen.wireLines = engWire(() => tNow) || (scen.wire.length ? buildWire(scen.wire) : null); // belts by kind, gaps opening in time (js/engineering.js)
+  if (scen.wireLines) scen.wireLines.upload();
+  else scen.wireLines = engWire(() => tNow) || (scen.wire.length ? buildWire(scen.wire) : null);
   scen.cuts = buildCuts(scen.feat.exc,zones);
   lap('walls');
-  if (!VEG.on) buildScenery(scen); else buildVegetation(groundZ, scen.hedges, scen.surface);
+  if (!VEG.on) buildScenery(scen); else buildVegetation(groundZ, scen.hedges, scen.surface, scen.underRoof);
   lap('vegetation');
   const mt = scen.surface;
   scen.matTex = rawTex(MAT_UNIT, mt.W, mt.H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, mt.data, gl.LINEAR);

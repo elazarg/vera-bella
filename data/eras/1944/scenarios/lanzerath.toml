@@ -325,6 +325,7 @@ unit = "german_platoon"
 name = "FJ Zug 1"
 squad_prefix = "FJ1 "
 at = [170, 70]
+layout = "frontage"
 frontage_m = 140
 
 [[force.subunit]]
@@ -333,6 +334,7 @@ unit = "german_platoon"
 name = "FJ Zug 2"
 squad_prefix = "FJ2 "
 at = [350, 70]
+layout = "frontage"
 frontage_m = 140
 
 [[force.subunit]]
@@ -341,6 +343,7 @@ unit = "german_platoon"
 name = "FJ Zug 3"
 squad_prefix = "FJ3 "
 at = [170, 100]       # in its fire position behind the crest from the start
+layout = "frontage"
 frontage_m = 140
 
 [[force.subunit]]
@@ -349,6 +352,7 @@ unit = "german_platoon"
 name = "FJ Zug 4"
 squad_prefix = "FJ4 "
 at = [390, 100]       # in its fire position behind the crest from the start
+layout = "frontage"
 frontage_m = 140
 
 [force.plan]
