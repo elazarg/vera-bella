@@ -1,10 +1,14 @@
-// Two impressions along each recorded tank path, darkening the underlying
-// terrain material. Render a local, top-down mask so the tracks follow hills,
+// Tank ruts and, on snow, infantry tracks darken the underlying terrain
+// material. Render a local, top-down mask so the tracks follow hills,
 // meet the waterline and receive the same shadows as the surrounding ground.
 import { M, SCENE, tNow } from './state.js';
 import { gl, compile } from './gl.js';
 import { cam } from './camera.js';
-import { beliefView } from './beliefs.js';
+import { BV } from './beliefs.js';
+import { GAITS } from './sprites.js';
+import { rideAt } from './horses.js';
+import { aboardAt } from './vehicles.js';
+import { footfalls } from './footfalls.js';
 
 const SIZE = 1024, UNIT = 14;
 const vs = `#version 300 es
@@ -48,9 +52,55 @@ void main() {
   o=vec4(rut*(1.-smoothstep(65.,180.,age)),0.,0.,1.);
 }`;
 
-let pass, mask, fbo, vao, buffer, area;
+const bootVS = `#version 300 es
+layout(location=0) in vec4 a_contact; // x, y, time, bearing
+layout(location=1) in float a_shape;
+uniform vec3 u_area;
+uniform float u_time;
+uniform vec2 u_coverage;
+out vec4 v;
+void main() {
+  float age=u_time-a_contact.z;
+  if (age<0. || age>180.) { gl_Position=vec4(2.,2.,0.,1.); return; }
+  bool crawl=abs(a_shape)>1.5;
+  vec2 size=crawl ? vec2(.42,.35) : vec2(.215,.112);
+  // A distant print shrinks below a texel. Keep its centre visible at
+  // lower contrast so a file of men leaves a broken, soft line.
+  vec2 extent=max(size,vec2(1.32*u_coverage.x));
+  vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+  float a=a_contact.w+(crawl ? 0. : a_shape*.105);
+  vec2 along=vec2(cos(a),sin(a));
+  vec2 xy=a_contact.xy+mat2(along,vec2(-along.y,along.x))*(corner*extent);
+  gl_Position=vec4((xy-u_area.xy)*u_area.z,0.,1.);
+  v=vec4(corner,a_shape,sqrt(size.y/extent.y)*u_coverage.y*(1.-smoothstep(65.,180.,age)));
+}`;
+const bootFS = `#version 300 es
+precision highp float;
+in vec4 v;
+out vec4 o;
+float oval(vec2 p,vec2 radius) {
+  return 1.-smoothstep(.38,1.,length(p/radius));
+}
+void main() {
+  vec2 q=vec2(v.x,v.y*sign(v.z));
+  float impression;
+  if(abs(v.z)>1.5) {
+    float drag=oval(q,vec2(1.,.79));
+    float arm=oval(q-vec2(.2,.64),vec2(.55,.34));
+    impression=max(.61*drag,.84*arm);
+  } else {
+    // The outside edge of the sole connects the heel and ball. Powder
+    // under the arch is displaced less than at the point of contact.
+    float toe=oval(q-vec2(.29,-.03),vec2(.69,.86));
+    float heel=oval(q+vec2(.51,.01),vec2(.43,.77));
+    float arch=oval(q-vec2(-.09,.15),vec2(.74,.58));
+    impression=max(max(toe,heel),.72*arch);
+  }
+  o=vec4(impression*v.w,0.,0.,1.);
+}`;
+
+let tank, boot, mask, fbo, area;
 function init() {
-  pass=compile(vs,fs);
   mask=gl.createTexture();
   gl.activeTexture(gl.TEXTURE0+UNIT);
   gl.bindTexture(gl.TEXTURE_2D,mask);
@@ -64,17 +114,22 @@ function init() {
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mask,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  vao=gl.createVertexArray();
+}
+
+function instances(vertex,fragment,sizes,divisor) {
+  const vao=gl.createVertexArray(), buffer=gl.createBuffer();
   gl.bindVertexArray(vao);
-  buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  // Each segment draws two separate strips, one for each track.
-  for (let i=0;i<3;i++) {
+  const stride=sizes.reduce((a,b)=>a+b,0)*4;
+  let offset=0;
+  for (let i=0;i<sizes.length;i++) {
     gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i,i===2 ? 2 : 4,gl.FLOAT,false,40,i*16);
-    gl.vertexAttribDivisor(i,2);
+    gl.vertexAttribPointer(i,sizes[i],gl.FLOAT,false,stride,offset);
+    gl.vertexAttribDivisor(i,divisor);
+    offset+=sizes[i]*4;
   }
   gl.bindVertexArray(null);
+  return {...compile(vertex,fragment),vao,buffer};
 }
 
 function runningGear(v,i) {
@@ -123,23 +178,71 @@ function updateBatch(start) {
   }
   SCENE.ruts={ rows, length:rows.length, platforms:M.platforms, start, count:data.length/10 };
   if (!data.length) return;
-  if (!pass) init();
-  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  // Each segment draws two separate strips, one for each track.
+  if (!tank) tank=instances(vs,fs,[4,4,2],2);
+  gl.bindBuffer(gl.ARRAY_BUFFER,tank.buffer);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
+}
+
+function bootBatch(start) {
+  let batch=SCENE.boots;
+  if (batch?.start!==start || batch.times!==M.T) {
+    const passengers=M.platforms?.length || M.hs || M.airlift || M.care?.length;
+    const data=footfalls(M,start-180,start+45,GAITS,passengers ? offGround : null);
+    let first=Infinity, last=-Infinity;
+    for (let i=2; i<data.length; i+=5) {
+      first=Math.min(first,data[i]); last=Math.max(last,data[i]);
+    }
+    batch=SCENE.boots={start,times:M.T,count:data.length/5,first,last};
+    if (!data.length) return 0;
+    if (!boot) boot=instances(bootVS,bootFS,[4,1],1);
+    gl.bindBuffer(gl.ARRAY_BUFFER,boot.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+  }
+  return tNow<batch.first || tNow>=batch.last+180 ? 0 : batch.count;
+}
+
+function offGround(i,t) {
+  return aboardAt(i,t) || M.hs && rideAt(i,t).raise ||
+    M.airlift?.patient===i && t>=M.airlift.boarded ||
+    M.care?.some(r=>r.patient===i && t>=r.pickup_s && t<(r.release_s ?? Infinity));
+}
+
+function draw(pass,count,radius) {
+  gl.useProgram(pass.p);
+  gl.uniform3fv(pass.u.u_area,area); gl.uniform1f(pass.u.u_time,tNow);
+  gl.uniform2f(pass.u.u_coverage,2*radius/SIZE,Math.min(1,(950-cam.distance)/325));
+  gl.bindVertexArray(pass.vao);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count);
+}
+
+function maskRadius(d) {
+  if (SCENE.season===3) {
+    // Resolve the heel at close range. Quantised changes avoid swimming
+    // as the view eases in and out. Leave room for oblique aerial views.
+    let r=6;
+    while (r<1.14*d && r<768) r*=1.36;
+    return Math.min(768,r);
+  }
+  return d<52 ? 68 : d<120 ? 148 : d<196 ? 216 : d<390 ? 340 : d<600 ? 496 : 768;
 }
 
 export function renderTracks() {
   area=null;
-  if (!cam.field || cam.distance>=950 || !SCENE || !M?.platforms?.length ||
-      !M.ptrack?.length || !Number.isFinite(tNow) || beliefView()) return;
+  if (!cam.field || cam.distance>=950 || !SCENE || !M || !Number.isFinite(tNow) || BV.on) return;
   const start=45*Math.floor(tNow/45);
-  const old=SCENE.ruts;
-  if (old?.start!==start || old.rows!==M.ptrack || old.length!==M.ptrack.length ||
-      old.platforms!==M.platforms) updateBatch(start);
-  const count=SCENE.ruts.count;
-  if (!count) return;
+  const prints=SCENE.season===3 ? bootBatch(start) : 0;
+  let count=0;
+  if (M.platforms?.length && M.ptrack?.length) {
+    const old=SCENE.ruts;
+    if (old?.start!==start || old.rows!==M.ptrack || old.length!==M.ptrack.length ||
+        old.platforms!==M.platforms) updateBatch(start);
+    count=SCENE.ruts.count;
+  }
+  if (!count && !prints) return;
+  if (!mask) init();
   // Snap to the texel grid to keep fine tracks still during the pan.
-  const radius=cam.distance<52 ? 68 : cam.distance<120 ? 148 : cam.distance<196 ? 216 : cam.distance<390 ? 340 : cam.distance<600 ? 496 : 768;
+  const radius=maskRadius(cam.distance);
   const snap=x=>Math.round(x*SIZE/(2*radius))*2*radius/SIZE;
   area=[snap(cam.tx),snap(cam.ty),1/radius];
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
@@ -147,11 +250,8 @@ export function renderTracks() {
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND); gl.blendEquation(gl.MAX);
   gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.useProgram(pass.p);
-  gl.uniform3fv(pass.u.u_area,area); gl.uniform1f(pass.u.u_time,tNow);
-  gl.uniform2f(pass.u.u_coverage,2*radius/SIZE,Math.min(1,(950-cam.distance)/325));
-  gl.bindVertexArray(vao);
-  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count*2);
+  if (count) draw(tank,count*2,radius);
+  if (prints) draw(boot,prints,radius);
   gl.bindVertexArray(null);
   gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);

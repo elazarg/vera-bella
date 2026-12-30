@@ -120,7 +120,7 @@ function windowDue(time,held) {
   return t>0 && ((t%60===0 && held>(6<<20)) || (t%15===0 && held>(24<<20)));
 }
 
-function windowActivity(doc,from,to) {
+function windowActivity(doc,from,to,snow=false) {
   // The next recorder starts with empty shot tracks. Preserve just the
   // time, participant and count for the inspector and the full timeline.
   // Vehicle events are a separate series, flagged with -1.
@@ -140,8 +140,16 @@ function windowActivity(doc,from,to) {
     }
   }
   for (const [time,,,id] of data.pshots || []) rows.push(time,id,-1);
-  const packed = Float64Array.from(rows);
-  return {from,to,rows:packed,blasts,throws};
+  const activity = {from,to,rows:Float64Array.from(rows),blasts,throws};
+  // Only a snow replay needs past footfalls. Bound the transient decode
+  // and omit windows where the positions may include passengers.
+  const np=data.persons?.length;
+  if (snow && np && data.frames2?.length && np*data.frames2.length<=131072 &&
+      !data.platforms?.length && !data.horses?.length && !data.care?.length && !data.airlift) {
+    activity.snow={np,distances:data.distances,meta:{track_err_m:data.meta?.track_err_m},
+      frames2:data.frames2.map(({t,p})=>({t,p}))};
+  }
+  return activity;
 }
 
 // ---- The worker ----
@@ -151,7 +159,7 @@ function windowActivity(doc,from,to) {
 // windows are kept (up to KEPT bytes of text) and served as they are.
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   const AHEAD = 12, KEPT = 256 << 20, COPIES = 192 << 20, SLICE_MS = 40, REPLY_MS = 330;
-  let buffer = 120, batch = 1, lastStepMs = 0;
+  let buffer = 120, batch = 1, lastStepMs = 0, snow = false;
   let requested = 0, engine, shown = 0, wanted = null, busy = false, copied = 0;
   let closed = [];              // windows no longer recorded: {from, to, doc}
   const points = new Map();     // time -> {time, tick, bytes} | {time, tick, url}: where the run can resume
@@ -174,7 +182,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     // Avoid running so far ahead of a paused observer that the worker
     // starts evicting windows the viewer has yet to see.
     if (doc.length > (24 << 20)) buffer = Math.min(buffer,30);
-    const activity = windowActivity(doc,from,engine.time);
+    const activity = windowActivity(doc,from,engine.time,snow);
     postMessage({activity}, [activity.rows.buffer]);
     return window;
   }
@@ -271,6 +279,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     try {
       if (data.init) {
         const { module, pack, id, hash, args, snapshots = [] } = data.init;
+        snow = !!data.init.snow;
         shown = data.init.duration || 0;
         engine = new SimEngine(module, pack, id, args);
         // Budget all retained images together, including the initial one.

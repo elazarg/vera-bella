@@ -355,9 +355,15 @@ void main(){
     float edge=1.-smoothstep(.84,.99,max(abs(trail.x),abs(trail.y)));
     float track=texture(u_tracks,.5+.5*trail).r*edge*(1.-smoothstep(.04,.22,veg.b));
     track*=clamp(.87+.24*grit+.3*clods+.36*pebbles,.31,1.);
-    vec3 under=snow ? vec3(.59,.60,.6) : u_soil*(.67+.36*vn(wp*2.7));
+    if (snow) track*=smoothstep(.36,.75,alb.b); // little cover left in a bare tree well
+    // A slumped lip around the depression catches light. It disappears
+    // as soon as the footprint is too small to resolve the rim.
+    float lip=snow ? smoothstep(.01,.16,track)*(1.-smoothstep(.16,.4,track))*
+      (1.-smoothstep(.015,.075,fw)) : 0.;
+    vec3 under=snow ? vec3(.47,.50,.55) : u_soil*(.67+.36*vn(wp*2.7));
     alb=mix(alb,under,.53*track)*(1.-.28*track);
-    n=bump(n,v_w,track,-.032);
+    alb+=.092*lip;
+    n=bump(n,v_w,track-.24*lip,snow ? -.048 : -.032);
   }
   // shell and grenade craters from the replay, from the moment of detonation
   if (u_cratM.w > 0.5 && !margin) {

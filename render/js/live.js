@@ -6,6 +6,9 @@ import { actionSpans } from './activity.js';
 import { decode } from './decode.js';
 import { motionShots } from './tracks.js';
 import { fmtT } from './math.js';
+import { BIOMES, SCENARIO_BIOME } from './catalogue.js';
+import { GAITS } from './sprites.js';
+import { snowHistory } from './footfalls.js';
 
 // The published viewer holds the engine and each pack as files beside it (`sim/`, written by
 // tools/gallery-live; gzip, like the recordings), fetched once and only when a simulated entry
@@ -41,7 +44,8 @@ export async function openLive(entry, signal, status) {
     signal.throwIfAborted();
     worker = new Worker(new URL('./sim-worker.js', import.meta.url));
     const snapshots = (entry.sim.snapshots || []).map(s => ({time:s.time, tick:s.tick, url:new URL(s.file, new URL(entry.src, location.href)).href}));
-    init = {module, pack:bytes, id:entry.pack.id, hash:entry.pack.hash, args:entry.sim.args, duration:entry.duration_s, snapshots};
+    const snow = !!BIOMES[entry.biome || SCENARIO_BIOME[entry.scenario]]?.snow;
+    init = {module, pack:bytes, id:entry.pack.id, hash:entry.pack.hash, args:entry.sim.args, duration:entry.duration_s, snapshots, snow};
     status('Starting ' + (entry.title || entry.scenario) + '…');
   } else {
     const url = URL.createObjectURL(new Blob([bundle.source], {type:'text/javascript'}));
@@ -67,6 +71,12 @@ export async function openLive(entry, signal, status) {
           const block = data.activity;
           const old = session.history.get(block.to);
           if (!old || block.from < old.from) {
+            if (block.snow) {
+              const marks=snowHistory(block.snow,GAITS);
+              const used=(session.snowBytes || 0)-(old?.snow?.byteLength || 0);
+              block.snow = used+marks.byteLength <= (12<<20) ? marks : null;
+              session.snowBytes = used+(block.snow?.byteLength || 0);
+            }
             session.history.set(block.to,block);
             session.past = null;
           }
