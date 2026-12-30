@@ -179,7 +179,7 @@ function scatter(cx,cy,heading) {
       if(!Number.isFinite(z) || cut(x,y)) continue;
       const idx=4*(Math.floor(x*W/TER.w)+Math.floor((1-y/TER.h)*H)*W);
       const track=mask[idx]/255, crop=mask[idx+1]/255, shade=mask[idx+2]/255, mud=mask[idx+3]/255;
-      if (track>.83 && (mud>.75 || TER.way)) continue;
+      if (track>.83 && (mud>.75 || TER.way || BIO.snow)) continue;
       const mass=vnoise(x*.81,y*.81)*.44+vnoise(x*.235,y*.235)*.56;
       const reach=range+10*mass;
       if (d>reach+pad) continue;

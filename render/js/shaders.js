@@ -175,7 +175,9 @@ void main(){
   // the low-frequency colour so a last texel never stretches to infinity.
   // Keep authored vegetation, roads and all activity inside the survey.
   vec2 terrainUV = margin ? 1.-abs(mod(uv,2.)-1.) : uv;
-  vec3 alb = texture(u_alb, terrainUV).rgb;
+  vec4 ground = texture(u_alb, terrainUV);
+  float inside = margin ? 0. : 1.-ground.a;
+  vec3 alb = ground.rgb;
   vec4 veg = texture(u_veg, (wp/u_cell + 0.5)/u_vegN);
   if (margin) veg=vec4(0.,0.,veg.b,0.);
   float vh = veg.r*25.0;
@@ -395,6 +397,15 @@ void main(){
     n=normalize(mix(n,vec3(.16*wave,.11*wave+.13*chop,1.),water));
     wet*=1.-water;
   }
+  if (inside>.01) {
+    // No snow under intact eaves. Keep the actual ground height and let
+    // daylight reach the edges of the shelter through its openings.
+    float litter=.19*clods+.14*grit+.31*(vn(wp*.73)-.5);
+    vec3 floorColour=vec3(.245,.207,.166)*(1.+litter);
+    float shelter=smoothstep(.05,.91,inside);
+    alb=mix(alb,floorColour,shelter);
+    wet*=1.-shelter;
+  }
   if (u_trackArea.z>0. && !margin) {
     vec2 trail=(wp-u_trackArea.xy)*u_trackArea.z;
     float edge=1.-smoothstep(.84,.99,max(abs(trail.x),abs(trail.y)));
@@ -594,10 +605,27 @@ void roofCut() {
 // tiles, 10 stone house front (upper windows), 11 brick house front (upper windows), 12 coping,
 // 13 brick wall, 14 brick house wall with windows. Bridge materials
 // 15 paved deck, 16 timber deck, 17 metal deck, 18 truss, 19 fittings, 20 stone towers.
+// 21 timber window and door frames, 22 open shutters.
 // v is height above the foot for walls, and minus the depth below ground inside a dug position.
 void main(){
   vec3 n = normalize(v_n); vec3 c = v_c; float u = v_m.x, v = v_m.y, mat = v_m.z;
   if (abs(mat-.25) < .01 || abs(mat-13.25) < .01) roofCut();
+  if (mat>=20.5) {
+    float fw=length(fwidth(v_w));
+    float detail=1.-smoothstep(.02,.22,fw);
+    float plank=floor(u/.155), crack=abs(fract(u/.155)-.5);
+    float wear=vn(vec2(v_w.x+v_w.y,v_w.z)*vec2(6.3,1.45));
+    c*=.76+.36*wear+.13*hsh(vec2(plank,3.5));
+    if (mat>21.5) {
+      float iron=1.-smoothstep(.025,.046,min(abs(v-.22),abs(v-1.02)));
+      c*=1.-detail*.49*smoothstep(.39,.5,crack);
+      c=mix(c,vec3(.132,.13,.12),.92*detail*iron);
+      c+=vec3(.14,.14,.15)*detail*(1.-smoothstep(.0,.069,v));
+    }
+    float ndl=max(dot(n,u_sun),0.);
+    vec3 light=u_amb*(.72+.2*n.z)+u_sunCol*ndl*shadowAt(v_w,n);
+    o=vec4(haze(c*light),1.); return;
+  }
   if (mat>=14.5) {
     mat=floor(mat+.5);
     if (mat==18.) {
@@ -664,10 +692,16 @@ void main(){
         float drift=vn(v_w.xy*.21+n.xy*2.4);
         float run=vn(vec2(u*.84,v*.28)+drift);
         float dust=grain(v_w.xy*3.8,fw*3.8);
-        float lip=1.-smoothstep(.03,.29+.66*run,v);
-        float cover=.48*drift+.38*run+.14*(dust+.5)-.3*lip+.085*n.x;
-        float ice=.21+.69*smoothstep(.02,.44,cover);
-        c=mix(c,vec3(.91,.925,.956)*(.95+.065*drift+.036*dust),ice);
+        float lip=1.-smoothstep(.03,.27+.68*run,v);
+        float wind=vn(v_w.xy*.042+v_n.xy*.41);
+        float ridge=1.-smoothstep(.02,.44,(mat-9.)*100.-v);
+        float sun=max(dot(v_n.xy,normalize(u_sun.xy+vec2(.0001))),0.);
+        float scoured=vn(vec2(u*2.9,v*.33)+drift+wind*.7);
+        float cover=.45*drift+.38*run+.17*scoured+.092*dust-.29*lip+.085*v_n.x;
+        cover+=.35*(wind-.5)-.12*sun-.12*ridge;
+        float ice=.14+.815*smoothstep(.1,.46,cover);
+        vec3 frost=vec3(.92,.935,.967)*(.93+.069*drift+.072*dust+.037*scoured);
+        c=mix(c,frost,ice);
       }
     } else if (m == 12.0) { // coping stones
       float j = fract(u/0.6); c *= (0.95 + 0.12*hsh(vec2(floor(u/0.6), 1.0)))*(0.72 + 0.28*smoothstep(0.0, 0.03, j)*smoothstep(1.0, 0.97, j));

@@ -2,28 +2,11 @@
 // distance field to a packed lane, around houses and garden hedges. These
 // marks belong to the ground, independent of today's units.
 import { h2, smooth, vnoise } from './math.js';
-
-function entrances(farms,walls) {
-  // A window has a waist-high wall between the piers. A door has none.
-  const sills=walls.filter(w=>w.hgt<1.5 && (w.mat==='Stone' || w.mat==='Brick'));
-  const doors=[];
-  for (const f of farms) for (const {a,ux,uy,spans} of f.ring) {
-    for (let i=1;i<spans.length;i++) {
-      const l=spans[i-1].hi, r=spans[i].lo;
-      if (r-l<.65) continue;
-      const x=a.x+ux*(l+r)/2, y=a.y+uy*(l+r)/2;
-      if (sills.some(w=>Math.hypot(x-(w.ax+w.bx)/2,y-(w.ay+w.by)/2)<.36)) continue;
-      const mid=(f.s0+f.s1)/2, d=f.o+f.depth/2;
-      const sign=Math.sign((x-mid*f.ux-d*f.nx)*uy-(y-mid*f.uy-d*f.ny)*ux);
-      doors.push([x,y,sign*uy,-sign*ux]);
-    }
-  }
-  return doors;
-}
+import { farmOpenings } from './farm-openings.js';
 
 // Limit the metre grid to the hamlet and leave room for a bend in the road.
-export function farmPaths(farms,walls,{data,W,H,ppm},height) {
-  const doors=entrances(farms,walls);
+export function farmPaths(farms,walls,{data,W,H,ppm},height,openings=farmOpenings(farms,walls)) {
+  const doors=openings.filter(o=>!o.sill).map(o=>[o.x,o.y,o.nx,o.ny]);
   if (!doors.length) return 0;
   const X=doors.map(p=>p[0]), Y=doors.map(p=>p[1]);
   const x0=Math.floor(Math.min(...X))-46, y0=Math.floor(Math.min(...Y))-46;

@@ -1,6 +1,7 @@
 // Run with node tools/test-buildings.mjs. The replay exports walls and low
 // sills, with decimetre rounding and no building or roof identifiers.
 import assert from 'node:assert/strict';
+import { farmChimney, farmOpenings, frameOpenings, roofInteriors } from '../render/js/farm-openings.js';
 import { farmPaths } from '../render/js/farm-paths.js';
 import { farmOutlines, finishFarm, treeExclusion } from '../render/js/farm-roofs.js';
 
@@ -85,3 +86,51 @@ assert.equal(result[pixel(40,27)],0);
 assert.equal(result[pixel(40,49)],0);
 assert.ok(Array.from({length:80},(_,i)=>result[pixel(i,27)]).some(w=>w>90));
 console.log('Farm paths reach a nearby lane, respect the hedge and skip window sills.');
+
+// Interior coverage uses the rotated footprint. Do not darken the whole
+// bounding box or add extra floor geometry over uneven ground.
+const [home]=farmOutlines(cottage);
+const surface=ground(), pixels=new Uint8ClampedArray(surface.data.length).fill(255);
+roofInteriors([home],surface,pixels,64);
+assert.equal(pixels[pixel(40,42)+3],0);
+assert.equal(surface.data[pixel(40,42)],255);
+assert.equal(pixels[pixel(46,37)+3],255);
+assert.equal(surface.data[pixel(46,37)],0);
+assert.equal(pixels[pixel(38,55)+3],255);
+// A partial roof right on a terrain edge stays within the image.
+const edge=ground(), rgba=pixels.slice().fill(255);
+roofInteriors(farmOutlines(outlines(0,12,.23,12,8)),edge,rgba,64);
+assert.equal(rgba[pixel(1,12)+3],0);
+assert.equal(rgba[pixel(79,12)+3],255);
+
+const openings=farmOpenings([home],cottage);
+assert.equal(openings.length,4);
+assert.equal(openings.filter(o=>o.sill).length,3);
+function checked(pts,n,c,m) {
+  assert.equal(pts.length,4);
+  assert.ok([pts,n,c,m].flat(2).every(Number.isFinite));
+  assert.ok(Math.abs(Math.hypot(...n)-1)<1e-6);
+  assert.ok(m.every(p=>p[2]===m[0][2]));
+}
+for (const item of openings) {
+  const {x,y,ux,uy,nx,ny,half,sill}=item;
+  let panels=0;
+  frameOpenings([item],()=>2,(pts,n,c,m)=>{
+    checked(pts,n,c,m);
+    const along=pts.map(([a,b])=>(a-x)*ux+(b-y)*uy);
+    for (const [a,b] of pts) assert.ok((a-x)*nx+(b-y)*ny>=0);
+    if (Math.min(...along)<half-.01 && Math.max(...along)>-half+.01) {
+      assert.ok(sill && pts.every(p=>p[2]<=2+sill.hgt),'never cross an opening above a sill');
+    }
+    panels++;
+  });
+  assert.ok(panels>=4);
+}
+let peak=0;
+farmChimney(home,9,77,(...face)=>{
+  checked(...face);
+  for (const p of face[0]) peak=Math.max(peak,p[2]);
+});
+assert.ok(peak>9.9 && peak<10.4);
+farmChimney({...home,hgt:3.5},9,77,()=>assert.fail('no domestic chimney over a low shed'));
+console.log('Farmhouse interiors, window sills, door clearance and chimneys passed.');

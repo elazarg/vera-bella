@@ -46,11 +46,14 @@ and the US Army's [account of the platoon](https://www.armyupress.army.mil/Porta
   village edge. All footprints, materials, doors, orchards and garden
   hedges are estimates. No surviving building is identified. The walls,
   openings and vegetation are part of the simulated ground.
-- The viewer fits a roof to each closed rectangle, keeps the door and
-  window openings clear and draws weathered tracks through the village.
-  Roof details, old footpaths, post spacing and individual trees are
-  visual estimates. The simulation gives observers no information about
-  movements from the marks in the snow.
+- The viewer fits a roof to each closed rectangle. A low sill marks a
+  window. The other openings lead to footpaths through the village. The
+  ground stays at its original height under each roof and loses its snow
+  cover. Timber frames and shutters sit on either side of the openings,
+  leaving the simulated lines of sight clear. Chimneys on the taller
+  buildings, worn snow on the roof slopes, old footpaths, post spacing
+  and individual trees are visual estimates. The simulation gives observers
+  no information about movements from the marks in the snow.
 
 ## Running the comparison
 

@@ -12,6 +12,7 @@
 // gable ends carry windows and doors (wall shader materials 8 and 10), roofs are tiles (9), with a
 // chimney. Roofs open in the canopy cut-away circles (js/aids.js).
 import { BIO, LOOK } from './state.js';
+import { farmChimney } from './farm-openings.js';
 import { farmOutlines, finishFarm } from './farm-roofs.js';
 import { clamp, h2, mix3 } from './math.js';
 
@@ -115,7 +116,8 @@ function buildHouses(walls, quad, groundZ, {farms,piers} = houseLayout(walls)) {
       quad([f0, f1, e1, e0], [dir[0], dir[1], 0], [70, 60, 50], [[s, 0, 0], [s1, 0, 0], [s1, fz, 0], [s, fz, 0]]);
     }
     // chimney on the ridge
-    if (h2(seed, 12) < 0.8) {
+    if (f.ring) farmChimney(f,zR,seed,quad);
+    else if (h2(seed, 12) < 0.8) {
       const cs = s + len * (0.2 + 0.6 * h2(seed, 13)), cd = D / 2 + (h2(seed, 14) - 0.5) * 1.2, w2 = 0.35, z0 = zR - 1.2, z1 = zR + 0.9;
       const c = [[-w2, -w2], [w2, -w2], [w2, w2], [-w2, w2]].map(([a, b]) => P(f, cs + a, cd + b, 0));
       const chc = f.mat === 'Brick' || h2(seed, 15) < 0.5 ? [140, 80, 60] : B.stone;

@@ -17,6 +17,7 @@ import { bridgeTerrain, deckHeight } from './bridge-layout.js';
 import { buildBridges, bridgeTower } from './bridges.js';
 import { buildHouses, houseLayout } from './buildings.js';
 import { farmPaths } from './farm-paths.js';
+import { farmOpenings, frameOpenings, roofInteriors } from './farm-openings.js';
 import { treeExclusion } from './farm-roofs.js';
 import { buildSpoil, clod, spoilMask, spoilZones, traceOffsets } from './earthworks.js';
 import { bermRows } from './berms.js';
@@ -311,7 +312,7 @@ function buildWire(walls) {
 
 // under 3D trees the ground is the forest floor (leaf litter and moss), not the canopy's colour
 const FLOOR = [122, 108, 72];
-function buildAlbedo(feat, zones, road) {
+function buildAlbedo(feat, zones, road, layout) {
   const t = TER, ppm = Math.min(2, 2048 / Math.max(t.w, t.h));
   const W = Math.ceil(t.w * ppm), H = Math.ceil(t.h * ppm);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -390,6 +391,7 @@ function buildAlbedo(feat, zones, road) {
       D[o] = c[0] * detail; D[o + 1] = c[1] * detail; D[o + 2] = c[2] * detail; D[o + 3] = 255;
     }
   }
+  roofInteriors(layout.farms.concat(layout.towers),{W,H,ppm,data:MT},D,t.h);
   g.putImageData(img, 0, 0);
   const P = (x, y) => [x * ppm, (t.h - y) * ppm];
   g.lineCap = 'round';
@@ -667,7 +669,7 @@ function roofPalette() {
   };
 }
 
-function buildWalls(scen, zones, road) {
+function buildWalls(scen, zones, road, layout) {
   const V = [], B = BIO;
   const contact = wallContact(scen.surface);
   const quad = (p, n, c, m) => { // p: 4 corners (ccw), n: face or vertex normals, m: 4 [u,v,mat]
@@ -679,8 +681,13 @@ function buildWalls(scen, zones, road) {
   };
   const wsh = scen.wallShadows, shUV = scen.atlas.items.wshadow;
   const walls = TER.walls.concat(parapetWalls(scen.feat.exc));
-  const layout = houseLayout(TER.walls,TER.decks?.some(d=>d.railway));
-  if (road?.village) farmPaths(layout.farms,TER.walls,scen.surface,TER.h);
+  const sills=new Set();
+  if (layout.farms.length) {
+    const openings=farmOpenings(layout.farms,TER.walls);
+    for (const o of openings) if (o.sill) sills.add(o.sill);
+    if (road?.village) farmPaths(layout.farms,TER.walls,scen.surface,TER.h,openings);
+    frameOpenings(openings,groundZ,quad);
+  }
   if (LOOK.E.revet !== 'sandbag') buildSpoil(scen.feat.exc, zones, groundZ, B.soil, quad);
   const trenchWalls = new Set(scen.feat.trenches.flatMap(({ A, B }) => [A, B]));
   const ends = new Map(), key = (x, y) => `${Math.round(x * 10)},${Math.round(y * 10)}`;
@@ -728,8 +735,9 @@ function buildWalls(scen, zones, road) {
     const tall = w.hgt >= 3 && (kindMat === 'Stone' || kindMat === 'Brick');
     if (tall) contact([w.ax, w.ay], [w.bx, w.by], w.th * .5);
     const tower=layout.towerWalls.has(w);
-    const mat = tower ? 20 : ditch ? 1.375 : bags ? 2 : earth || hedge ? 1 : kindMat === 'Timber' ? 3 : tall ? (kindMat === 'Brick' ? 11 : 10) : kindMat === 'Brick' ? 13 : 0;
-    const coping = (mat === 0 || mat === 13) && w.hgt >= 0.6;
+    const sill=sills.has(w);
+    const mat = tower ? 20 : sill ? (kindMat==='Brick' ? 13 : 10) : ditch ? 1.375 : bags ? 2 : earth || hedge ? 1 : kindMat === 'Timber' ? 3 : tall ? (kindMat === 'Brick' ? 11 : 10) : kindMat === 'Brick' ? 13 : 0;
+    const coping = !sill && (mat === 0 || mat === 13) && w.hgt >= 0.6;
     let col = wl?.col || (bags ? [150, 132, 98] : earth ? B.soil : hedge ? (w.th >= 1.4 ? mix3(B.soil, mix3(B.hedge, [30, 34, 22], 0.4), 0.45) : mix3(B.hedge, [30, 34, 22], 0.4)) : kindMat === 'Brick' ? [150, 84, 62] : kindMat === 'Timber' ? [110, 86, 60] : B.stone);
     // a hedge stands on its bank: a bocage bank (thick hedges: Normandy's banks are 1-2 m, with 3-5 m
     // of growth on top, vegetation.js) of 1-1.6 m, else a low one
@@ -949,14 +957,22 @@ function buildScene() {
   // Lanzerath's ditch and surveyed village lanes resolve more detail
   // than the coarse trafficability grid.
   const road = (BIO.snow && winterRoad(M.scenario,TER)) || wayLayout(TER);
-  scen.albedoCv = buildAlbedo(scen.feat,zones,road);
-  scen.albedo = texFromCanvas(scen.albedoCv); lap('albedo');
+  const layout = houseLayout(TER.walls,TER.decks?.some(d=>d.railway));
+  scen.albedoCv = buildAlbedo(scen.feat,zones,road,layout);
+  scen.albedo = texFromCanvas(scen.albedoCv);
+  if (layout.farms.length || layout.towers.length) {
+    // Only the shader needs the interior mask. Keep the inset opaque.
+    const g=scen.albedoCv.getContext('2d');
+    g.save(); g.globalCompositeOperation='destination-over';
+    g.fillStyle='#524a42'; g.fillRect(0,0,g.canvas.width,g.canvas.height); g.restore();
+  }
+  lap('albedo');
   scen.surface = scen.albedoCv.mat; scen.albedoCv.mat = null;
   syncCraters(scen); scen.season = seasonCode();
   scen.desert = desert;
   scen.channel = desert ? channelProfile(TER) : [0, 0, 0];
   scen.veg = buildVegTexture(road); scen.rel = buildReliefTexture(desert);
-  lap('textures'); scen.walls = buildWalls(scen,zones,road);
+  lap('textures'); scen.walls = buildWalls(scen,zones,road,layout);
   scen.wallShadows.upload();
   if (scen.wireLines) scen.wireLines.upload();
   else scen.wireLines = engWire(() => tNow) || (scen.wire.length ? buildWire(scen.wire) : null);
