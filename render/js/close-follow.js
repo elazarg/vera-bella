@@ -4,7 +4,7 @@ import { M, Selection, TER, playing, tNow } from './state.js';
 import { BV } from './beliefs.js';
 import { cam, focalLength, project, updateCamera } from './camera.js';
 import { footDepth } from './decode.js';
-import { clamp, lerp } from './math.js';
+import { clamp, lerp, smooth } from './math.js';
 import { personAt, sampleAt } from './query.js';
 import { groundZ } from './scene.js';
 import { aboardAt, vehiclePose } from './vehicles.js';
@@ -31,7 +31,7 @@ function subject(i,k) {
   const h = st.status >= 2 || st.posture === 2 ? .31 : st.posture === 1 ? .69 : .95;
   return {key:'p'+i, x:st.x, y:st.y, height:h-dug, heading:st.f, dug, moving:st.speed > .3};
 }
-export function closeSubject() {
+export function closeSubject(px=cam.W/2,py=cam.H/2) {
   if (Selection.veh >= 0) return [-1,Selection.veh];
   if (Selection.id >= 0) return [Selection.id,-1];
   if (BV.on) return;
@@ -41,7 +41,7 @@ export function closeSubject() {
   let nearest, distance = Infinity;
   function consider(i,k,x,y) {
     if (!(x >= 0 && x <= cam.W && y >= 0 && y <= cam.H)) return;
-    const d = Math.hypot(x-cam.W/2,y-cam.H/2);
+    const d = Math.hypot(x-px,y-py);
     if (d < distance) { nearest = [i,k]; distance = d; }
   }
   if (M.screen) {
@@ -65,7 +65,7 @@ export function closeSubject() {
 
 export function closeZoom(zoom) {
   const c = cam.close;
-  return clamp(zoom,c.base*.25,Math.min(c.base*1.55,c.limit));
+  return clamp(zoom,c.glide ? cam.minZoom : c.base*.25,Math.min(c.base*1.55,c.limit));
 }
 
 // Use the portion of the frame above the controls and beside the inspector.
@@ -88,6 +88,84 @@ function trailingYaw(s) {
   const dy = clamp(s.y,margin,TER.h-margin)-s.y;
   const weight = Math.min(1,Math.hypot(dx,dy)/margin);
   return yaw + weight*angle(Math.atan2(dy,dx)-Math.PI/2-yaw);
+}
+
+// An opening shot often looks several metres ahead of a moving subject.
+// A centred zoom keeps that person in the frame. A gesture elsewhere
+// releases the shot and stays anchored on the chosen patch of ground.
+export function zoomOnShot(point) {
+  if (!cam.shot || (point && Math.hypot(point[0]-cam.W/2,point[1]-cam.H/2)>.12*Math.min(cam.W,cam.H))) return false;
+  if (cam.shot.lead) return true;
+  const s=subject(cam.follow,cam.followVeh);
+  if (!s) return false;
+  cam.shot={...cam.shot,lead:[cam.tx-s.x,cam.ty-s.y,cam.zoom]};
+  return true;
+}
+
+// The last part of a user zoom is a continuous descent. Use a ratio of
+// the subject's framing distance so a tank gets a longer approach, and
+// so portrait screens and high-DPI displays get the same camera move.
+const edge = .265;
+function framing(s, f, w, h) {
+  const L = s.length;
+  const range = L ? Math.max(6,L*1.82, f/h*(2*s.height+3.6), f/w*L*1.45)
+                  : Math.max(3.7,f/h*3.15,f/w*2.5);
+  return {base:f/range,limit:f/(L ? Math.max(3.8,L*1.05) : 2.6)};
+}
+
+export function readDescent(text) {
+  const values=text?.split(',').map(Number);
+  if (!values || values.length!==7 || !values.every(Number.isFinite)) return;
+  const [dx,dy,lift,yaw,tilt,nearYaw,tiltAt]=values;
+  if (Math.abs(dx)>150 || Math.abs(dy)>150 || Math.abs(lift)>30 ||
+      Math.abs(yaw)>1e5 || Math.abs(nearYaw-yaw)>Math.PI ||
+      tilt<.31 || tilt>Math.PI/2 || tiltAt<=0 || tiltAt>1) return;
+  return {dx,dy,lift,yaw,tilt,nearYaw,tiltAt};
+}
+
+export function tryDescent() {
+  const point = cam.approach;
+  if (!point || cam.close || !cam.field) return false;
+  if (cam.zoom===cam.zoomT) cam.approach=null;
+  const f=focalLength();
+  if (f/cam.zoom>95) return false;
+  const pair=closeSubject(...point);
+  if (!pair) return false;
+  const s=subject(...pair);
+  if (!s) return false;
+  const {w,h}=frameRect(), {base,limit}=framing(s,f,w,h);
+  if (cam.zoom < base*edge || cam.zoomT <= base*edge) return false;
+  updateCamera();
+  const [x,y]=project(s.x,s.y,groundZ(s.x,s.y)+s.height);
+  const targeted = pair[0]>=0 ? pair[0]===cam.follow || pair[0]===Selection.id
+                              : pair[1]===cam.followVeh || pair[1]===Selection.veh;
+  // A zoom into empty ground should never jump to a distant unit or
+  // disclose one outside the selected observer's picture.
+  if (x<0 || y<0 || x>cam.W || y>cam.H) return false;
+  if (!targeted && Math.hypot(x-point[0],y-point[1]) > .38*Math.min(cam.W,cam.H)) return false;
+  const back=cameraView();
+  back.zoom=back.zoomT=base*edge;
+  const glide={dx:cam.tx-s.x,dy:cam.ty-s.y,lift:cam.lift,yaw:cam.yaw,tilt:cam.tilt,tiltAt:1,
+    // Never swing all the way round a stationary subject on a zoom.
+    nearYaw:cam.yaw+clamp(angle(trailingYaw(s)-cam.yaw),-1.18,1.18)};
+  cam.close={back,base,limit,glide};
+  [cam.follow,cam.followVeh]=pair;
+  cam.approach=cam.anchor=cam.shot=null;
+  cam.zoomT=closeZoom(cam.zoomT);
+  cam.zoom=closeZoom(cam.zoom);
+  return true;
+}
+
+// At the end of the return arc the pose is already aerial. Keep the
+// remaining wheel or pinch distance and release the temporary follow.
+export function finishAscent() {
+  const c=cam.close;
+  if (!c?.glide || cam.zoomT>c.base*edge || cam.zoom>c.base*edge) return false;
+  cam.close=null;
+  cam.follow=c.back.shot?.lead && c.back.follow!==Selection.id ? -1 : c.back.follow;
+  cam.followVeh=c.back.shot?.lead && c.back.followVeh!==Selection.veh ? -1 : c.back.followVeh;
+  cam.lift=c.glide.lift;
+  return true;
 }
 
 // Raise the eye when the sight line crosses a ridge, a parapet or a hedge.
@@ -129,16 +207,34 @@ export function updateClose(dt) {
   const cut = c.key !== s.key, seek = !playing && c.time !== tNow;
   const {w,h,top} = frameRect(), f = focalLength();
   const L = s.length, yaw = trailingYaw(s);
+  const {base,limit}=framing(s,f,w,h);
+  if (cut || c.base !== base) {
+    const current=c.base ? cam.zoom/c.base : c.scale || 1;
+    const requested=c.base ? cam.zoomT/c.base : current;
+    c.base=base;
+    c.limit=limit;
+    cam.zoom=closeZoom(base*current);
+    cam.zoomT=closeZoom(base*requested);
+  }
+  const g=c.glide;
+  const blend=g ? smooth(Math.log(edge),0,Math.log(cam.zoom/c.base)) : 1;
   if (cut || seek) {
-    if (!c.manual) cam.yaw = cam.yawTarget = c.startYaw ?? yaw;
+    if (!c.manual && !g) cam.yaw = cam.yawTarget = c.startYaw ?? yaw;
     c.startYaw = undefined;
     c.key = s.key;
     c.x=s.x; c.y=s.y; c.z=s.height;
   } else if (!c.manual && playing && s.moving) {
     // Ignore a stationary soldier looking around. Take the short way round
     // at +/- pi and bound angular speed even at accelerated playback.
-    const turn = angle(yaw-cam.yaw);
-    cam.yaw = cam.yawTarget = cam.yaw + clamp(turn*(1-Math.exp(-dt*2)), -dt*.9,dt*.9);
+    const turn = angle(yaw-(g ? g.nearYaw : cam.yaw));
+    const delta = clamp(turn*(1-Math.exp(-dt*2)), -dt*.9,dt*.9);
+    if (g) g.nearYaw+=delta;
+    else cam.yaw = cam.yawTarget = cam.yaw + delta;
+  }
+  if (g && !c.manual) {
+    // Keep the total arc short even after following a vehicle through turns.
+    g.yaw=g.nearYaw-clamp(g.nearYaw-g.yaw,-1.45,1.45);
+    cam.yaw=cam.yawTarget=lerp(g.yaw,g.nearYaw,blend);
   }
   cam.rot = (cam.yaw-cam.yaw0)*2/Math.PI;
   c.time = tNow;
@@ -147,14 +243,6 @@ export function updateClose(dt) {
   c.x = clamp(lerp(c.x,s.x,damping),s.x-lag,s.x+lag);
   c.y = clamp(lerp(c.y,s.y,damping),s.y-lag,s.y+lag);
   c.z = lerp(c.z,s.height,damping);
-  const range = L ? Math.max(6,L*1.82, f/h*(2*s.height+3.6), f/w*L*1.45)
-                  : Math.max(3.7,f/h*3.15,f/w*2.5);
-  if (cut || c.base !== f/range) {
-    const ratio = c.base ? cam.zoomT/c.base : c.scale || 1;
-    c.base = f/range;
-    c.limit = f/(L ? Math.max(3.8,L*1.05) : 2.6);
-    cam.zoom = cam.zoomT = closeZoom(c.base*ratio);
-  }
 
   // Offset the target in the camera's right/up plane. A ground offset would
   // send the subject behind the eye at a shallow pitch on a tall display.
@@ -165,15 +253,22 @@ export function updateClose(dt) {
   const reach = d*Math.cos(pitch)-u*Math.sin(pitch);
   const rise = clearance(c.x,c.y,z,a*r+b*reach,b*r-a*reach);
   const floor = Math.atan2(rise,d) - Math.atan2(u,d);
-  const target = clamp(Math.max(pitch,floor,s.dug ? .68 : 0),.01,1.3);
+  const closePitch = clamp(Math.max(pitch,floor,s.dug ? .68 : 0),.01,1.3);
+  if (g) g.blend=blend;
+  const target = g ? lerp(g.tilt,closePitch,Math.min(1,blend/g.tiltAt)) : closePitch;
   // A replay can change posture and trench depth in a single sample. Ease
   // the vertical arc independently, leaving the hard eye floor to camera.js.
   const delta = (target-cam.tilt)*(1-Math.exp(-dt*8));
-  cam.tilt = cut || !playing || c.manual ? target : cam.tilt+clamp(delta,-dt*.65,dt*1.25);
+  cam.tilt = cut || !playing || c.manual || (g && blend<1) ? target : cam.tilt+clamp(delta,-dt*.65,dt*1.25);
   const up = u*Math.sin(cam.tilt);
   cam.tx = c.x + a*r - b*up;
   cam.ty = c.y + b*r + a*up;
   cam.lift = z + u*Math.cos(cam.tilt)-groundZ(cam.tx,cam.ty)-.94;
+  if (g && blend<1) {
+    cam.tx=lerp(c.x+g.dx,cam.tx,blend);
+    cam.ty=lerp(c.y+g.dy,cam.ty,blend);
+    cam.lift=lerp(g.lift,cam.lift,blend);
+  }
   c.lastZoom = cam.zoom;
   return true;
 }

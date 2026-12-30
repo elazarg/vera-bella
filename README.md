@@ -47,8 +47,10 @@ or seek. The units act under AI control. You can inspect their decisions.
 
 Drag to pan. Right-drag or Shift-drag to change the viewing direction.
 Use **J** for the tactical map, **M** for markers and **U** to hide or
-restore the interface. Scroll or pinch for a closer view. Select a person
-or vehicle and press **F** to follow. **Space** pauses or resumes.
+restore the interface. Scroll or pinch toward someone to descend smoothly
+into third person. Zoom back out to rise above the action. The aerial camera
+stops closer to the ground on small maps. Use **J** for a full overview.
+Select a person or vehicle and press **F** to follow. **Space** pauses or resumes.
 
 Press **P** for third person. Drag to orbit, then press **P** again to
 restore the previous view. **B** shows what the selected person believes.

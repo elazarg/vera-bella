@@ -6,8 +6,8 @@ import { preferences } from './preferences.js';
 import { M, Selection, TER, drag, playing, set, showMarkers, speed, tNow } from './state.js';
 import { TUNE } from './config.js';
 import { clamp } from './math.js';
-import { cam, camF, camR, centerGround, focalLength, setProjection, unproject, updateCamera } from './camera.js';
-import { cameraView, closeSubject, closeZoom, updateClose } from './close-follow.js';
+import { boundAerial, cam, camF, camR, centerGround, focalLength, setProjection, unproject, updateCamera } from './camera.js';
+import { cameraView, closeSubject, closeZoom, readDescent, updateClose, zoomOnShot } from './close-follow.js';
 import { glc } from './gl.js';
 import { timelineInput } from './timeline.js';
 import { $, drawTimeline, inspectTab, mm, pick, tl } from './ui.js';
@@ -55,7 +55,7 @@ function lens(field, reset = false) {
   closeButton();
 }
 $('lens').onclick = () => { if (M) lens(!cam.field); };
-function closeButton() {
+export function closeButton() {
   const el = $('closeFollow');
   el.classList.toggle('on',!!cam.close);
   el.setAttribute('aria-pressed',String(!!cam.close));
@@ -65,7 +65,7 @@ function closeButton() {
 function leaveClose(restore = true) {
   if (!cam.close) return;
   const {back,mapShot,lastZoom} = cam.close;
-  cam.close = cam.anchor = null;
+  cam.close = cam.anchor = cam.approach = null;
   if (restore && !back.field) {
     lens(false,true);
     savedShot = mapShot;
@@ -89,7 +89,7 @@ function enterClose(params) {
   const back = cameraView(), mapShot = !cam.field && savedShot;
   if (!cam.field) lens(true,true);
   [cam.follow,cam.followVeh] = pair;
-  cam.anchor = cam.shot = null;
+  cam.approach = cam.anchor = cam.shot = null;
   cam.close = {back,mapShot};
   if (params) {
     const number = key => params.has(key) && Number.isFinite(+params.get(key)) ? +params.get(key) : undefined;
@@ -99,6 +99,7 @@ function enterClose(params) {
     }
     if (number('tilt') !== undefined) cam.close.pitch = clamp(number('tilt')*Math.PI/180,.01,1.3);
     cam.close.scale = number('scale');
+    cam.close.glide = readDescent(params.get('arc'));
   }
   if (!updateClose(0)) { leaveClose(); return flash('This subject has not arrived yet.'); }
   if (params && !back.shot && !['x','y','zoom'].some(k => params.has(k))) {
@@ -161,8 +162,19 @@ glc.addEventListener('pointermove', e => {
       } else {
         cam.close.manual = true;
         cam.yawTarget = cam.yaw = drag.yaw + (x-drag.x)*.005;
-        cam.close.pitch = clamp(drag.tilt + (y-drag.y)*.003,.01,1.3);
+        const g=cam.close.glide;
+        const tilt=clamp(drag.tilt+(y-drag.y)*.003,.01,1.3);
+        if (g) {
+          // A drag takes control of the current arc without a pitch jump.
+          g.tiltAt=Math.max(.001,g.blend);
+        }
+        cam.close.pitch=tilt;
       }
+      return;
+    }
+    if (cam.field && drag.points.size>1 && distance>drag.distance && zoomOnShot([x,y])) {
+      cam.zoomT=cam.zoom=clamp(drag.zoom*distance/drag.distance,cam.minZoom,cam.maxZoom);
+      cam.approach=[x,y];
       return;
     }
     releaseShot();
@@ -174,6 +186,7 @@ glc.addEventListener('pointermove', e => {
     }
     cam.follow = -1; cam.followVeh = -1; cam.anchor = null;
     cam.zoomT = cam.zoom = clamp(drag.zoom * distance / drag.distance, cam.minZoom, cam.maxZoom);
+    if (cam.field && drag.points.size>1 && distance>drag.distance) cam.approach=[x,y];
     const r = (drag.x - cam.W/2)/drag.zoom - (x - cam.W/2)/cam.zoom;
     const f = ((cam.H/2 - drag.y)/drag.zoom - (cam.H/2 - y)/cam.zoom) / Math.max(.32,Math.sin(TUNE.pitch));
     cam.tx = drag.tx + camR[0]*r + camF[0]*f;
@@ -188,28 +201,30 @@ glc.addEventListener('pointermove', e => {
 glc.addEventListener('pointerleave', () => { Selection.hover = -1; Selection.vhover = -1; });
 glc.addEventListener('wheel', e => {
   e.preventDefault(); if (!M) return;
-  if (cam.close) return zoomBy(Math.pow(1.0018,-e.deltaY));
-  // eased zoom (see frame) that keeps the ground point under the cursor fixed
-  releaseShot();
-  const [gx, gy] = unproject(e.clientX, e.clientY);
-  cam.zoomT = clamp((cam.zoomT || cam.zoom) * Math.pow(1.0018, -e.deltaY), cam.minZoom, cam.maxZoom); cam.anchor = [e.clientX, e.clientY, gx, gy];
+  const delta=e.deltaY*(e.deltaMode===1 ? 16 : e.deltaMode===2 ? cam.H : 1);
+  zoomBy(Math.pow(1.0018,-delta),[e.clientX,e.clientY]);
 }, { passive: false });
-function clampCam() { cam.tx = clamp(cam.tx, -50, TER.w + 50); cam.ty = clamp(cam.ty, -50, TER.h + 50); }
+function clampCam() {
+  cam.tx = clamp(cam.tx, -50, TER.w + 50);
+  cam.ty = clamp(cam.ty, -50, TER.h + 50);
+  boundAerial();
+}
 function releaseShot() {
   if (cam.shot && cam.follow !== Selection.id) cam.follow = -1;
   if (cam.shot && cam.followVeh !== Selection.veh) cam.followVeh = -1;
-  cam.shot = savedShot = savedClose = null;
+  cam.approach = cam.shot = savedShot = savedClose = null;
 }
 function rotate(d) {
   if (cam.close) cam.close.manual = true;
   releaseShot(); cam.rot = (cam.rot + d + 4) % 4; cam.yawTarget += d * Math.PI / 2;
 }
-function zoomBy(factor) {
-  releaseShot();
+function zoomBy(factor,point) {
   if (!M) return;
+  if (!(factor>1 && cam.field && zoomOnShot(point))) releaseShot();
   const zoom = (cam.zoomT || cam.zoom) * factor;
   cam.zoomT = cam.close ? closeZoom(zoom) : clamp(zoom, cam.minZoom, cam.maxZoom);
-  cam.anchor = null;
+  cam.anchor = !cam.close && point ? [...point,...unproject(...point)] : null;
+  if (!cam.close && cam.field && factor>1) cam.approach=point || [cam.W/2,cam.H/2];
 }
 function dragOn(element, update) {
   element.addEventListener('pointerdown', e => {

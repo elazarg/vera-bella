@@ -28,8 +28,8 @@ import { cam, centerGround, unproject, updateCamera } from './camera.js';
 import { render } from './frame.js';
 import { BV, beliefView } from './beliefs.js';
 import { $, drawMinimap, drawOverlay, drawTimeline, updateHUD } from './ui.js';
-import { clampCam, leaveClose } from './input.js';
-import { updateClose } from './close-follow.js';
+import { clampCam, closeButton, leaveClose } from './input.js';
+import { finishAscent, tryDescent, updateClose } from './close-follow.js';
 import { liveReady } from './live.js';
 import { openReplay } from './loading.js';
 import { footDepth } from './decode.js';
@@ -117,7 +117,10 @@ function followSubject(dt) {
     return;
   }
   if (cam.close) {
-    if (updateClose(dt)) return;
+    if (updateClose(dt)) {
+      if (finishAscent()) closeButton();
+      return;
+    }
     leaveClose(false);
   }
   // A paused seek (including an arriving page) should frame the chosen
@@ -167,10 +170,18 @@ function frame(now) {
     const dy = cam.yawTarget - cam.yaw; cam.yaw += Math.abs(dy) < 1e-3 ? dy : dy * Math.min(1, dt * 9);
     if (cam.zoomT && cam.zoomT !== cam.zoom) { // ease the zoom in log space, re-anchoring under the cursor
       const lz = Math.log(cam.zoomT / cam.zoom);
-      cam.zoom = Math.abs(lz) < 0.002 ? cam.zoomT : cam.zoom * Math.exp(lz * Math.min(1, dt * 14));
+      // Bound motion in log distance. A burst of wheel events should
+      // still pass through the intermediate angles on a slow display.
+      const step = Math.sign(lz)*Math.min(Math.abs(lz)*(1-Math.exp(-dt*17)),dt*3.6);
+      cam.zoom = Math.abs(lz) < 0.002 ? cam.zoomT : cam.zoom * Math.exp(step);
       if (cam.anchor && cam.follow < 0 && !(cam.followVeh >= 0)) { updateCamera(); const [hx, hy] = unproject(cam.anchor[0], cam.anchor[1]); cam.tx += cam.anchor[2] - hx; cam.ty += cam.anchor[3] - hy; clampCam(); }
+      else if (cam.field && !cam.close) clampCam();
     }
     followSubject(dt);
+    if (cam.approach && !cam.close && !$('closeFollow').disabled && tryDescent()) {
+      updateClose(0);
+      closeButton();
+    }
     if (PERF && !perfDone && --perfWait < 0) { perfDone = true; perfRun(); }
     if (needsFrame()) {
       // A requested fit needs the inspector's actual size. Lay it out

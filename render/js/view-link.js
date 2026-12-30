@@ -41,11 +41,13 @@ export function viewParams(view) {
     params.camera = 'close';
     params.orbit = +!!camera.close.manual;
     params.scale = camera.zoom/camera.close.base;
+    const g=camera.close.glide;
+    if (g) params.arc=[g.dx,g.dy,g.lift,g.yaw,g.tilt,g.nearYaw,g.tiltAt].join(',');
     if (camera.close.pitch != null) params.tilt = camera.close.pitch*180/Math.PI;
     delete params.x; delete params.y; delete params.zoom;
   } else if (camera.field) {
     params.camera = 'aerial';
-    if (camera.shot) params.shot = 1;
+    if (camera.shot && !camera.shot.lead) params.shot = 1;
     params.tilt = camera.tilt*180/Math.PI;
   }
   if (selection.veh >= 0) params.veh = selection.veh;

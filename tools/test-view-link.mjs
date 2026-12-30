@@ -25,6 +25,11 @@ const manual = new URL(viewLink(aerial,source,{...view,camera:{...camera,shot:nu
 assert.equal(manual.searchParams.get('camera'),'aerial');
 assert.equal(manual.searchParams.has('shot'),false);
 assert.equal(manual.searchParams.get('tilt'),aerial.searchParams.get('tilt'));
+const glide={dx:0,dy:-1,lift:.2,yaw:0,tilt:1,nearYaw:.8,tiltAt:1};
+const part = viewParams({...view,camera:{...camera,close:{base:18,glide}}});
+assert.equal(part.get('arc'),'0,-1,0.2,0,1,0.8,1');
+assert.equal(part.get('scale'),'0.5');
+assert.equal(part.get('camera'),'close');
 const map = new URL(viewLink(aerial,source,view));
 assert.deepEqual(Object.fromEntries(map.searchParams),Object.fromEntries(url.searchParams));
 const fallback = new URL(viewLink('https://example.org/',source,{...view,gallery:'examples/starter.json'}));

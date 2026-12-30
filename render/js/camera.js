@@ -3,7 +3,7 @@
 import { BIO, M, TER, depthRange, tNow } from './state.js';
 import { sunAt } from './sun.js';
 import { TUNE } from './config.js';
-import { clamp, lerp } from './math.js';
+import { clamp, lerp, smooth } from './math.js';
 import { groundZ } from './scene.js';
 
 const mapPitch = 40 * Math.PI / 180;
@@ -18,17 +18,59 @@ function focalLength() {
   // visible on a phone, and avoid a fisheye on an ultrawide monitor.
   return Math.max(cam.W * .52, Math.min(cam.H * 1.24, cam.W * 1.12));
 }
+function zoomLimits() {
+  const {W,H,field} = cam, f = focalLength();
+  if (!TER || !(W>0 && H>0)) return;
+  // The map is the overview. Limit aerial range in metres, including on
+  // small maps and portrait screens, so a wheel gesture can't shrink the
+  // entire terrain down to a small, low-contrast patch in the distance.
+  const range = clamp(.56*Math.min(TER.w,TER.h)*f/Math.max(W,H),36,460);
+  cam.minZoom = field ? f/range : Math.min(.25,.8*Math.min(W,H)/Math.hypot(TER.w,TER.h));
+  cam.maxZoom = field ? Math.max(180,f/2.5) : M?.care?.length ? 140 : 60;
+}
 export function resizeViewport(w,h) {
   cam.W = w; cam.H = h;
-  cam.minZoom = Math.min(.25,.8*Math.min(w,h)/Math.hypot(TER.w,TER.h));
-  cam.maxZoom = cam.field ? Math.max(180,focalLength()/2.5) : M?.care?.length ? 140 : 60;
+  zoomLimits();
+  if (cam.field && !cam.close) {
+    cam.zoom = clamp(cam.zoom,cam.minZoom,cam.maxZoom);
+    cam.zoomT = clamp(cam.zoomT || cam.zoom,cam.minZoom,cam.maxZoom);
+  }
+}
+
+// Limit an untracked high aerial pan by the actual four projected
+// corners on the focus plane. At low altitude the user can still fly
+// along an edge, and tracking is never displaced by a map boundary.
+export function boundAerial() {
+  if (!cam.field || cam.close || cam.shot || cam.follow>=0 || cam.followVeh>=0) return;
+  const f=focalLength(), d=f/cam.zoom;
+  const weight=smooth(45,138,d)*smooth(.54,.92,cam.tilt);
+  if (!weight) return;
+  const sp=Math.sin(cam.tilt), cp=Math.cos(cam.tilt);
+  const c=Math.cos(cam.yaw), s=Math.sin(cam.yaw);
+  let x0=0,x1=0,y0=0,y1=0;
+  for (const v of [-cam.H/(2*f),cam.H/(2*f)]) {
+    if (sp-v*cp<.12) return; // The horizon is in view.
+    const scale=d/(sp-v*cp);
+    for (const u of [-cam.W/(2*f),cam.W/(2*f)]) {
+      const x=scale*(c*u*sp-s*v), y=scale*(s*u*sp+c*v);
+      x0=Math.min(x0,x); x1=Math.max(x1,x);
+      y0=Math.min(y0,y); y1=Math.max(y1,y);
+    }
+  }
+  const fit=(at,lo,hi,size)=>{
+    const left=2-lo, right=size-2-hi;
+    return lerp(at,left<=right ? clamp(at,left,right) : (left+right)*.5,weight);
+  };
+  cam.tx=fit(cam.tx,x0,x1,TER.w);
+  cam.ty=fit(cam.ty,y0,y1,TER.h);
 }
 function setProjection(field) {
   cam.field = field;
   cam.shot = null;
   cam.tilt = field ? aerialPitch : 0;
   cam.lift = 0;
-  cam.maxZoom = field ? Math.max(180, focalLength() / 2.5) : (M?.care?.length ? 140 : 60);
+  cam.approach = null;
+  zoomLimits();
   cam.zoom = cam.zoomT = clamp(cam.zoom, cam.minZoom, cam.maxZoom);
   cam.anchor = null;
   TUNE.pitch = field ? aerialPitch : mapPitch;

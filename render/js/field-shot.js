@@ -76,6 +76,11 @@ export function startShot(cue) {
 
 export function shotFocus(time, x, y) {
   if (!cam.shot) return [x,y];
+  if (cam.shot.lead) {
+    const [dx,dy,scale]=cam.shot.lead;
+    const decay=(scale/cam.zoom)**1.4;
+    return [x+dx*decay,y+dy*decay];
+  }
   const keys = cam.shot.keys;
   let i = 0;
   while (i < keys.length-1 && time >= keys[i+1][0]) i++;

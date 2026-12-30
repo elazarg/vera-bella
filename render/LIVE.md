@@ -23,6 +23,13 @@ labels them. Outcomes and trajectories are unknown at launch. The
 described below. The displayed duration is a ceiling until the worker
 reports an end.
 
+Scroll, pinch or use **+** to descend from the aerial camera. At close
+range the view tilts down behind the person or vehicle in focus. Zoom
+out to reverse the move. Empty ground stays aerial. Use **P** for a
+direct switch. Aerial range depends on map size and screen shape, with
+an upper limit of 460 m. **J** gives a separate full-map view. A copied
+link can also resume partway through a descent.
+
 The **Scenarios** control opens the live catalogue. A row starts with a
 random seed. Its details accept a nonnegative integer, including zero.
 A URL such as `?scene=el-firdan&seed=7` reruns that experiment.
