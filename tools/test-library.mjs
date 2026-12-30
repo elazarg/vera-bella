@@ -207,12 +207,14 @@ try {
   await run("click('#copyView')");
   const link = new URL(await run('window.link'));
   assert.equal(link.searchParams.get('gallery'),'examples/starter.json');
-  for (const key of ['camera','shot','tilt']) assert.equal(link.searchParams.has(key),false);
+  assert.equal(link.searchParams.get('camera'),'map');
+  for (const key of ['shot','tilt']) assert.equal(link.searchParams.has(key),false);
   assert.deepEqual(['t','play','tab','trail','sel','compare'].map(k=>link.searchParams.get(k)),['240','0','path','60','8','2']);
   await run(`window.old = viewer.M; click('#pathStart'); history.replaceState(null,'',link);
              dispatchEvent(new PopStateEvent('popstate'))`);
   await until("viewer.M !== old && find('#travel')?.textContent && viewer.tNow === 240");
   await until("find('#otherStats') && !find('#otherStats').hidden");
+  assert.equal(await run('cam.field'),false);
   assert.deepEqual(await run('readView()'),expected);
   await run("click('#pathEvents button'); frame()");
   assert.deepEqual(await run("[viewer.tNow,viewer.playing]"),[116,false]);
