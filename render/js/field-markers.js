@@ -21,7 +21,28 @@ export function mark(group,id,side,x,y,z,height,radius,focused,down,nerve) {
   const my=top-clamp(scale*.09,10,18)-Math.min(56,footprint);
   group.set(id,{id,side,d,px,py,my,rx,ry,focused,down,nerve,vehicle:group===vehicles});
 }
+// Read the visible panels once per draw. They are positioned independently
+// of the WebGL canvas and can change size on a seek or when a panel opens.
+const panelIds=['brief','clockbox','tally','ticker','minimap','bar','duty','inspect','moments','keys','quality'];
+let panels=[];
+function panelBounds() {
+  const boxes=[];
+  for (const id of panelIds) {
+    const node=document.getElementById(id);
+    if (!node || node.hidden) continue;
+    const box=node.getBoundingClientRect();
+    if (box.width && box.height) boxes.push(box);
+  }
+  return boxes;
+}
+export function behindPanel(x,y,pad=0) {
+  for (const b of panels) {
+    if (x>=b.left-pad && x<=b.right+pad && y>=b.top-pad && y<=b.bottom+pad) return true;
+  }
+  return false;
+}
 export function pickMark(group,x,y){
+  if (behindPanel(x,y) && !document.body.classList.contains('noui')) return -1;
   let nearest=-1,score=Infinity;
   for(const m of group.values()){
     const dx=x-m.px;
@@ -34,6 +55,7 @@ export function pickMark(group,x,y){
   return nearest;
 }
 export function drawMarks(g) {
+  panels=panelBounds();
   const used=new Map(), all=[...people.values(),...vehicles.values()];
   // In close order the ranks can be less than a pixel apart. Test
   // neighbouring cells too, so symbols cannot pile up at a cell edge.
@@ -47,7 +69,7 @@ export function drawMarks(g) {
     m.drawn=false;
     if(!m.focused && (!showMarkers || m.down || m.d>Math.max(260,cam.distance*12))) continue;
     const x=Math.round(m.px), y=Math.round(m.my);
-    if(x<0 || x>cam.W || y<5 || y>cam.H) continue;
+    if(x<0 || x>cam.W || y<5 || y>cam.H || behindPanel(x,y,m.focused ? 13 : 8)) continue;
     const cell=Math.floor(x/spacing)+Math.floor(y/spacing)*4096;
     if (!m.focused) for (let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) {
       const bin=used.get(cell+dx+dy*4096);

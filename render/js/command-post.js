@@ -7,6 +7,7 @@ import { GAL } from './browser.js';
 
 import { clamp, fmtT, fmtTick } from './math.js';
 import { dutyAt } from './relief.js';
+import { behindPanel } from './field-markers.js';
 
 const $=id=>document.getElementById(id);
 const panel=$('duty');
@@ -230,6 +231,7 @@ export function markDuty(ctx) {
     const x=M.screen[id*3], y=M.screen[id*3+1]-21;
     if (!text || !Number.isFinite(x+y) || y<18 || y>cam.H-42 || x<0 || x>cam.W) continue;
     const w=ctx.measureText(text).width+14;
+    if (behindPanel(x,y,10) || behindPanel(x-w/2,y,10) || behindPanel(x+w/2,y,10)) continue;
     if (labels.some(b=>Math.abs(x-b.x)<(w+b.w)/2+5 && Math.abs(y-b.y)<25)) continue;
     labels.push({x,y,w});
     ctx.fillStyle='rgba(10,22,24,.82)';

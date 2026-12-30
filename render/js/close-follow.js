@@ -22,7 +22,7 @@ function subject(i,k) {
     if (!p || !Number.isFinite(p[0]+p[1])) return;
     const {hull,turret} = M.platforms[k];
     const height = hull.clearance_m + hull.height_m + (turret?.height_m || 0);
-    return {key:'v'+k, x:p[0], y:p[1], height:height*.57, heading:p[2], length:hull.length_m, moving:true};
+    return {key:'v'+k, x:p[0], y:p[1], height:height*.57, heading:p[2], length:hull.length_m, width:hull.width_m, moving:true};
   }
   if (i < 0) return;
   const st = personAt(M,i,...sampleAt(M,tNow),{});
@@ -106,11 +106,22 @@ export function zoomOnShot(point) {
 // the subject's framing distance so a tank gets a longer approach, and
 // so portrait screens and high-DPI displays get the same camera move.
 const edge = .265;
-function framing(s, f, w, h) {
-  const L = s.length;
-  const range = L ? Math.max(6,L*1.82, f/h*(2*s.height+3.6), f/w*L*1.45)
-                  : Math.max(3.7,f/h*3.15,f/w*2.5);
-  return {base:f/range,limit:f/(L ? Math.max(3.8,L*1.05) : 2.6)};
+const vehiclePitch=.18, vehicleY=.46;
+function framing(s, f, w, h, top) {
+  const L=s.length;
+  if (!L) return {base:f/Math.max(3.7,f/h*3.15,f/w*2.5),limit:f/2.6};
+  // Project the nearest bottom corner of the hull. A long horizontal
+  // field of view can put the tracks under the timeline even when the
+  // cab fits. Reserve room down to the ground, including during turns.
+  const radius=Math.hypot(L,s.width)*.5;
+  const c=Math.cos(vehiclePitch), sn=Math.sin(vehiclePitch);
+  const drop=sn*radius+c*s.height, near=c*radius-sn*s.height;
+  const pad=Math.min(24,.055*h);
+  const lower=top+h-pad-cam.H*.5;
+  const floor=(f*drop+lower*near)/((1-vehicleY)*h-pad);
+  const limit=Math.max(3.8,L*1.05,floor);
+  const range=Math.max(6,L*1.82,f/h*(2*s.height+3.6),f/w*L*1.45,limit*1.08);
+  return {base:f/range,limit:f/limit};
 }
 
 export function readDescent(text) {
@@ -133,7 +144,7 @@ export function tryDescent() {
   if (!pair) return false;
   const s=subject(...pair);
   if (!s) return false;
-  const {w,h}=frameRect(), {base,limit}=framing(s,f,w,h);
+  const {w,h,top}=frameRect(), {base,limit}=framing(s,f,w,h,top);
   if (cam.zoom < base*edge || cam.zoomT <= base*edge) return false;
   updateCamera();
   const [x,y]=project(s.x,s.y,groundZ(s.x,s.y)+s.height);
@@ -207,8 +218,8 @@ export function updateClose(dt) {
   const cut = c.key !== s.key, seek = !playing && c.time !== tNow;
   const {w,h,top} = frameRect(), f = focalLength();
   const L = s.length, yaw = trailingYaw(s);
-  const {base,limit}=framing(s,f,w,h);
-  if (cut || c.base !== base) {
+  const {base,limit}=framing(s,f,w,h,top);
+  if (cut || c.base !== base || c.limit !== limit) {
     const current=c.base ? cam.zoom/c.base : c.scale || 1;
     const requested=c.base ? cam.zoomT/c.base : current;
     c.base=base;
@@ -247,9 +258,9 @@ export function updateClose(dt) {
   // Offset the target in the camera's right/up plane. A ground offset would
   // send the subject behind the eye at a shallow pitch on a tall display.
   const d=f/cam.zoom, r=(cam.W*.5-w*(L ? .48 : .43))/cam.zoom;
-  const u=(top+h*(L ? .495 : .56)-cam.H*.5)/cam.zoom;
+  const u=(top+h*(L ? vehicleY : .56)-cam.H*.5)/cam.zoom;
   const a=Math.cos(cam.yaw), b=Math.sin(cam.yaw), z=groundZ(c.x,c.y)+c.z;
-  const pitch = c.pitch ?? (L ? .18 : .12);
+  const pitch = c.pitch ?? (L ? vehiclePitch : .12);
   const reach = d*Math.cos(pitch)-u*Math.sin(pitch);
   const rise = clearance(c.x,c.y,z,a*r+b*reach,b*r-a*reach);
   const floor = Math.atan2(rise,d) - Math.atan2(u,d);

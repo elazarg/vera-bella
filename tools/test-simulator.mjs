@@ -524,7 +524,31 @@ try {
     return mark?.drawn && Math.abs(mark.px-195)<60 && Math.abs(mark.py-422)<100 &&
       cam.distance<210 && !lensState().at(-1);
   })()`));
-  console.log('ok   portrait zoom-out keeps the opening tank in view');
+  assert.ok(await run(`[...fieldMarks.vehicles.values()].every(m=>!m.drawn ||
+    document.elementFromPoint(m.px,m.my)===find('#gl'))`));
+  console.log('ok   portrait zoom-out keeps the opening tank in view with marks clear of the HUD');
+
+  // With a wide and short viewport the rear corner projects well below
+  // the centre of the turret. It must still be above the transport bar.
+  await send('Emulation.setDeviceMetricsOverride',{width:2200,height:638,deviceScaleFactor:.5,mobile:false});
+  await run(`history.pushState(null,'','?scene=medina-ridge-1991&seed=1&play=0');
+    dispatchEvent(new PopStateEvent('popstate'))`);
+  await until("viewer.M.scenario==='medina-ridge-1991' && cam.W===2200 && cam.followVeh>=0 && !viewer.playing");
+  await run(`find('#gl').dispatchEvent(new WheelEvent('wheel',
+    {clientX:1100,clientY:319,deltaY:-1500,bubbles:true,cancelable:true}))`);
+  await until("cam.close?.key && cam.zoom===cam.zoomT");
+  assert.ok(await run(`(async()=>{
+    const {vehiclePose}=await import('rb/vehicles.js'), {groundZ}=await import('rb/scene.js');
+    const k=cam.followVeh, [x,y,a]=vehiclePose(k,viewer.tNow), hull=viewer.M.platforms[k].hull;
+    const bottom=find('#bar').getBoundingClientRect().top;
+    for (const u of [-.5,.5]) for (const v of [-.5,.5]) {
+      const X=x+u*hull.length_m*Math.cos(a)-v*hull.width_m*Math.sin(a);
+      const Y=y+u*hull.length_m*Math.sin(a)+v*hull.width_m*Math.cos(a);
+      if (camera.project(X,Y,groundZ(X,Y))[1]>=bottom) return false;
+    }
+    return !lensState().at(-1);
+  })()`));
+  console.log('ok   wide close view keeps the tracks above the timeline');
   finish(0);
 } catch (error) {
   console.error(error);

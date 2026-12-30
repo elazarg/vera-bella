@@ -15,7 +15,7 @@ import { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS, replyKindSent } from './de
 import { PS, personAt, sampleAt, forceTally } from './query.js';
 import { cam, depth, project, unproject } from './camera.js';
 import { groundH, groundZ } from './scene.js';
-import { drawMarks, people as fieldPeople, pickMark } from './field-markers.js';
+import { behindPanel, drawMarks, people as fieldPeople, pickMark } from './field-markers.js';
 import { drawMist } from './atmosphere.js';
 import { figureScale } from './frame.js';
 import { latestHorseContacts } from './recording.js';
@@ -866,7 +866,7 @@ function drawOverlay() {
   // objective: a brass diamond on a short staff where the scenario puts it
   if ((!cam.field || showMarkers) && M.meta.objective && !M.relief && !M.airlift && !M.grounds) {
     const [ox, oy] = M.meta.objective, [x, y0] = project(ox, oy, groundZ(ox, oy)), y = y0 - 18;
-    if (x > -20 && x < W + 20 && y0 > -20 && y0 < H + 20) {
+    if (x > -20 && x < W + 20 && y0 > -20 && y0 < H + 20 && (!cam.field || !behindPanel(x,y,17))) {
       og.strokeStyle = 'rgba(20,16,10,.7)'; og.lineWidth = 3; og.beginPath(); og.moveTo(x, y0); og.lineTo(x, y + 6); og.stroke();
       og.strokeStyle = '#d8b765'; og.lineWidth = 1; og.stroke();
       og.beginPath(); og.moveTo(x, y - 6); og.lineTo(x + 6, y); og.lineTo(x, y + 6); og.lineTo(x - 6, y); og.closePath();
