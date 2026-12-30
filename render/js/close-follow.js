@@ -3,6 +3,7 @@
 import { M, Selection, TER, playing, tNow } from './state.js';
 import { BV } from './beliefs.js';
 import { cam, focalLength, project, updateCamera } from './camera.js';
+import { rideAt } from './horses.js';
 import { footDepth } from './decode.js';
 import { clamp, lerp, smooth } from './math.js';
 import { personAt, sampleAt } from './query.js';
@@ -27,6 +28,10 @@ function subject(i,k) {
   if (i < 0) return;
   const st = personAt(M,i,...sampleAt(M,tNow),{});
   if (!Number.isFinite(st.x+st.y)) return;
+  // Hold aim at saddle height. Following the rider's bob each stride
+  // would transmit the horse's gait into the camera.
+  const {horse} = rideAt(i,tNow,st);
+  if (horse) return {key:'p'+i,x:st.x,y:st.y,height:horse.W+.06,heading:st.f,mounted:true,moving:st.speed>.3};
   const dug = footDepth(st.x,st.y,st.posture,st.status >= 2);
   const h = st.status >= 2 || st.posture === 2 ? .31 : st.posture === 1 ? .69 : .95;
   return {key:'p'+i, x:st.x, y:st.y, height:h-dug, heading:st.f, dug, moving:st.speed > .3};
@@ -109,6 +114,7 @@ const edge = .265;
 const vehiclePitch=.18, vehicleY=.46;
 function framing(s, f, w, h, top) {
   const L=s.length;
+  if (s.mounted) return {base:f/Math.max(5.4,f/h*4.1,f/w*3.5),limit:f/Math.max(3.6,f/h*2.9)};
   if (!L) return {base:f/Math.max(3.7,f/h*3.15,f/w*2.5),limit:f/2.6};
   // Project the nearest bottom corner of the hull. A long horizontal
   // field of view can put the tracks under the timeline even when the
@@ -202,6 +208,41 @@ function clearance(x,y,z,dx,dy) {
   return rise;
 }
 
+// Keep the view over the rank behind the subject. Widen the strip near
+// the eye, where even a shoulder beside the sight line can fill the frame.
+// Work on the current samples, independent of the previously drawn frame.
+function rankPitch(x,y,z,a,b,r,reach) {
+  if (BV.on || reach<=0) return 0;
+  const [i0,i1,t]=sampleAt(M,tNow), k0=i0*M.np, k1=i1*M.np;
+  const st={};
+  let pitch=0;
+  for (let i=0;i<M.np;i++) {
+    if (i===cam.follow) continue;
+    const dx=lerp(M.X[k0+i],M.X[k1+i],t)-x;
+    const dy=lerp(M.Y[k0+i],M.Y[k1+i],t)-y;
+    const along=b*dx-a*dy;
+    if (!(along>0 && along<reach+2.4)) continue;
+    const at=clamp(along/reach,0,1);
+    const side=Math.abs(a*dx+b*dy-r*at);
+    if (side>1.65 || aboardAt(i,tNow)) continue;
+    personAt(M,i,i0,i1,t,st);
+    const {horse}=rideAt(i,tNow,st);
+    const width=(horse ? .55 : .32)+.38*at;
+    const near=horse ? 1.25 : .35;
+    const weight=smooth(width+.65,width,side)*smooth(0,.55,along)*
+      smooth(reach+near+1,reach+near,along);
+    if (!weight) continue;
+    const down=st.status>=2;
+    const head=horse ? horse.W+1.05 : (down || st.posture===2 ? .52 : st.posture===1 ? 1.34 : 1.94)
+      -footDepth(st.x,st.y,st.posture,down);
+    const rise=groundZ(st.x,st.y)+head+.17-z;
+    // A shoulder one file away can obscure the waist. Allow that
+    // overlap instead of pitching back up to an overhead view.
+    if (rise>0) pitch=Math.max(pitch,weight*Math.atan2(rise,Math.max(1.8,along-.3)));
+  }
+  return pitch;
+}
+
 export function updateClose(dt) {
   const c = cam.close;
   if (cam.follow < 0 && cam.followVeh < 0) return false;
@@ -263,7 +304,8 @@ export function updateClose(dt) {
   const pitch = c.pitch ?? (L ? vehiclePitch : .12);
   const reach = d*Math.cos(pitch)-u*Math.sin(pitch);
   const rise = clearance(c.x,c.y,z,a*r+b*reach,b*r-a*reach);
-  const floor = Math.atan2(rise,d) - Math.atan2(u,d);
+  const peers = L ? 0 : rankPitch(c.x,c.y,z,a,b,r,reach);
+  const floor = Math.max(Math.atan2(rise,d),peers) - Math.atan2(u,d);
   const closePitch = clamp(Math.max(pitch,floor,s.dug ? .68 : 0),.01,1.3);
   if (g) g.blend=blend;
   const target = g ? lerp(g.tilt,closePitch,Math.min(1,blend/g.tiltAt)) : closePitch;

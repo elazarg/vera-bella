@@ -172,7 +172,8 @@ function frame(now) {
       const lz = Math.log(cam.zoomT / cam.zoom);
       // Bound motion in log distance. A burst of wheel events should
       // still pass through the intermediate angles on a slow display.
-      const step = Math.sign(lz)*Math.min(Math.abs(lz)*(1-Math.exp(-dt*17)),dt*3.6);
+      const turning = cam.close?.glide || (cam.approach && cam.distance<95);
+      const step = Math.sign(lz)*Math.min(Math.abs(lz)*(1-Math.exp(-dt*17)),dt*3.6,turning ? .13 : Infinity);
       cam.zoom = Math.abs(lz) < 0.002 ? cam.zoomT : cam.zoom * Math.exp(step);
       if (cam.anchor && cam.follow < 0 && !(cam.followVeh >= 0)) { updateCamera(); const [hx, hy] = unproject(cam.anchor[0], cam.anchor[1]); cam.tx += cam.anchor[2] - hx; cam.ty += cam.anchor[3] - hy; clampCam(); }
       else if (cam.field && !cam.close) clampCam();

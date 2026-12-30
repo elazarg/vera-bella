@@ -593,6 +593,20 @@ try {
   assert.match(campaignTitle,/Peninsular War.*First pass/);
   assert.doesNotMatch(campaignTitle,/1811/);
   console.log('ok   a first pass uses the campaign name and date of the action');
+  // The lens used to descend through the second rank of lancers.
+  // Clear their hats while keeping the first rider in front.
+  await run(`history.pushState(null,'','?scene=drill-cavalry-line&seed=1&play=0');
+    dispatchEvent(new PopStateEvent('popstate'))`);
+  await until("viewer.M.scenario==='drill-cavalry-line' && cam.shot && viewer.M.hs?.byRider.has(cam.follow)");
+  await run("window.rider=cam.follow; wheelInFrame(-3900)");
+  await until("cam.zoom===cam.zoomT && !!cam.close?.glide");
+  assert.ok(await run(`(async()=>{
+    const {groundZ}=await import('rb/scene.js'), mark=fieldMarks.people.get(rider);
+    return cam.follow===rider && cam.eye[2]-groundZ(...cam.eye)>2.7 && cam.tilt<.65 &&
+      mark?.my>find('#hud').getBoundingClientRect().bottom &&
+      mark.py<find('#bar').getBoundingClientRect().top && !lensState().at(-1);
+  })()`));
+  console.log('ok   maximum zoom clears the rear rank and keeps the lancer on screen');
   // A portrait display can see the horizon. Zooming out must not
   // displace the opening tank to fit the distant corners onto the map.
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

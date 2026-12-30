@@ -92,11 +92,12 @@ try {
   const mid=await run('wheel(-420)');
   assert.ok(mid.every(([,p,k])=>p===high && !k));
   const arc=await run('wheel(-1500)');
-  assert.ok(arc.filter(([,p])=>p>.16 && p<high-.03).length>=2);
+  const throughTurn=path=>path.filter(([,p])=>p>.16 && p<high-.03);
+  assert.ok(throughTurn(arc).length>=6,JSON.stringify(arc));
   assert.ok(arc.at(-1)[1]<.31 && arc.at(-1)[2]==='p10', JSON.stringify(arc.at(-1)));
   assert.deepEqual(await run('[state.Selection.id,state.playing,button.getAttribute("aria-pressed"),gl.getError()]'),[10,false,'true',0]);
   const up=await run('wheel(4400)');
-  assert.ok(up.some(([,p])=>p>.16 && p<high-.03));
+  assert.ok(throughTurn(up).length>=6,JSON.stringify(up));
   assert.deepEqual(await run('[cam.close,cam.tilt,cam.zoom===cam.minZoom,cam.distance<=460.001]'),[null,high,true,true]);
   const floor=await run('cam.minZoom');
   await run("key('j'); frame()");
