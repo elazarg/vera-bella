@@ -33,6 +33,13 @@ export function stridePose(P, phase, stride, run) {
   return {height,shift,twist:.045*Math.sin(angle)};
 }
 
+// Settle on the inside edges of the boots. Keep the toes turned out and
+// the heels down. The feet have a slightly different bend on each side.
+export function proneFeet(P) {
+  P.footL = [-1.089,.24,.069]; P.toeL = [-1.158,.348,.05];
+  P.footR = [-1.073,-.186,.072]; P.toeR = [-1.13,-.295,.05];
+}
+
 // A low crawl pulls on one forearm while the opposite boot pushes off.
 // During that pull their speed in the body frame cancels the replay speed.
 // The free leg folds *out*, keeping its knee near the ground.
@@ -53,14 +60,15 @@ export function crawlPose(P, phase, stride) {
     const hip = P['hip'+side];
     hip[1] += sway;
     hip[2] += heave;
-    P['foot'+side] = [-.643+reach,sign*(.211+.06*lift),.126+.054*lift];
-    P['toe'+side] = [-.61+reach,sign*(.218+.06*lift),.021+.071*lift];
+    // Push on the inside edge of the toe, rolling the ankle out as the
+    // knee comes forward. The boot extends past the toe joint.
+    P['foot'+side] = [-.536+reach,sign*(.211+.06*lift),.126+.045*lift];
+    P['toe'+side] = [-.61+reach,sign*(.295+.076*lift),.066+.073*lift];
     P['el'+(sign<0?'L':'R')] = [.538+reach,-sign*(.28+.05*lift),.063+.065*lift];
     P['sh'+side][0] -= .05*sign*Math.cos(cycle);
   }
   // The piece stays cradled in both hands through the pull.
   const slide = .044*Math.cos(cycle);
-  P.hL[0] -= .1*Math.cos(cycle);
   for (const point of [P.hL,P.hR,...(P.gun || []),...(P.bipod || [])]) {
     point[0] += slide;
     point[1] -= sway;

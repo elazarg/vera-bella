@@ -807,6 +807,12 @@ void main(){
   // face, so the eyes can lead a turn with no additional texture fetch.
   if (a_m.y == 3.0 && a_m.z == 4.0) ref = vec3(j0.w,j1.w,0.0);
   if (a_m.y == 0.0 && a_m.z == 1.0) ref.z += j0.w; // torso rolls with the shoulders
+  // The ankle turns with the lower leg. Keep the sole facing away from
+  // the knee even when a prone boot rolls onto its side.
+  if (a_m.y == 15.0 || a_m.y == 16.0) {
+    vec3 axle = cross(J(int(a_m.y)-2,row).xyz-A,dh);
+    if (dot(axle,axle)>1e-5) ref=axle;
+  }
   vec3 e1 = normalize(ref - dh*dot(ref, dh)), e2 = cross(dh, e1);
   vec3 p = A + d*a_loc.x + dh*a_loc.y + e1*a_loc.z + e2*a_loc.w;
   vec3 n = dh*a_n.x + e1*a_n.y + e2*a_n.z;

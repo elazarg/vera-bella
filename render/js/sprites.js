@@ -1,7 +1,7 @@
 // Sprites: procedural soldier / tree / effect sprites painted into atlases.
 import { TUNE } from './config.js';
 import { clamp, fbm, gauss, h2, lerp, mix3, rgb, smooth } from './math.js';
-import { hinge, stridePose } from './motion.js';
+import { crawlPose, hinge, proneFeet, stridePose } from './motion.js';
 import { gl } from './gl.js';
 
 // Soldier figures are posed 3D stick-and-capsule models projected at the camera pitch for
@@ -124,6 +124,7 @@ function pose(anim, W, phase) {
     P.hipL = [0,.11,low ? .34 : .735]; P.hipR = [0,-.09,low ? .34 : .735];
     P.footL = low ? [-.57,.21,.105] : [.34,.16,.055];
     P.footR = low ? [-.76,-.16,.095] : [-.36,-.16,.095];
+    if (low) { P.toeL = [-.66,.28,.06]; P.toeR = [-.82,-.26,.06]; }
     P.kneeL = low ? [-.18,.44,.08] : hinge(P.hipL,P.footL,.46,.44,[1,.12,0]);
     P.kneeR = low ? [-.34,-.24,.08] : hinge(P.hipR,P.footR,.46,.44,[1,-.12,0]);
     upper(low ? .635 : 1.195,low ? .36 : .17);
@@ -131,20 +132,22 @@ function pose(anim, W, phase) {
     port();
     if (low) { P.hR = [.51,-.22,.06]; P.elR = [.32,-.26,.34]; }
   } else if (anim.startsWith('kneel')) {
-    P.hipL = [0, .11, .515]; P.kneeL = [.45, .16, .49]; P.footL = [.43, .16, .055];
-    P.hipR = [0, -.09, .515]; P.kneeR = [-.07, -.15, .065]; P.footR = [-.50, -.16, .145];
-    P.toeR = [-.47, -.16, .025];
+    P.hipL = [0, .11, .515]; P.kneeL = [.45, .16, .49]; P.footL = [.43, .16, .06];
+    P.hipR = [0, -.09, .515]; P.kneeR = [-.07, -.15, .071]; P.footR = [-.50, -.16, .16];
+    P.toeL = [.56,.18,.054]; P.toeR = [-.54,-.238,.07];
     upper(1.005, .095); if (anim === 'kneel') port(); else { aimGun(1.05); if (anim === 'kneelFire') recoil(); }
   } else if (anim === 'prone' || anim.startsWith('crawl')) {
-    const fr = anim === 'prone' ? -1 : (phase ?? +anim.slice(-1) / NCRAWL), c = fr < 0 ? 0 : Math.sin(fr * Math.PI * 2), ce = fr < 0 ? 0 : Math.cos(fr * Math.PI * 2);
-    P.footL = [-1.12, 0.22, 0.06]; P.footR = [-1.12, -0.2, 0.06];
-    P.kneeL = [-0.66 + 0.18 * c, 0.2 + 0.06 * c, 0.08]; P.kneeR = [-0.66 - 0.18 * c, -0.18, 0.08];
     P.hipL = [-0.22, 0.1, 0.13]; P.hipR = [-0.22, -0.1, 0.13];
     P.pelvis = [-0.2, 0, 0.14]; P.chest = [0.2, 0, 0.2]; P.shL = [0.22, 0.2, 0.2]; P.shR = [0.22, -0.2, 0.2]; P.head = [0.42, 0, 0.3];
-    P.elL = [0.45 + 0.12 * ce, 0.26, 0.05]; P.elR = [0.38 - 0.12 * ce, -0.25, 0.05];
-    P.hR = [0.36, -0.12, 0.2]; P.hL = [Math.min(0.68, 0.3 + L * 0.35) + 0.1 * ce, 0.02, 0.16];
+    P.elL = [0.45, 0.26, 0.05]; P.elR = [0.38, -0.25, 0.05];
+    P.hR = [0.36, -0.12, 0.2]; P.hL = [Math.min(0.68, 0.3 + L * 0.35), 0.02, 0.16];
     P.gun = [[0.2, -0.13, 0.22], [mg ? 1.35 : 0.2 + L, -0.04, mg ? 0.2 : 0.26]];
     if (mg) P.bipod = [[1.15, -0.04, 0.2], [1.17, -0.06, 0.02]];
+    // The overview atlas and both levels of 3D kit share the same footfalls.
+    if (anim==='prone') proneFeet(P);
+    else crawlPose(P,phase ?? +anim.slice(-1)/NCRAWL,GAITS.crawl[0]);
+    P.kneeL = hinge(P.hipL,P.footL,.46,.44,[0,1,-.14]);
+    P.kneeR = hinge(P.hipR,P.footR,.46,.44,[0,-1,-.14]);
   } else if (anim === 'hurt') { // a casualty sitting propped on one arm, the other hand at the wound
     P.hipL = [0, 0.1, 0.16]; P.hipR = [0, -0.1, 0.16]; P.kneeL = [0.42, 0.14, 0.36]; P.footL = [0.78, 0.16, 0.06];
     P.kneeR = [0.46, -0.12, 0.14]; P.footR = [0.9, -0.15, 0.06];

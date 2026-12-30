@@ -95,6 +95,25 @@ export function webbing(B,J,{jac,kit,pack,ger,us,pk}) {
   }
 }
 
+// One continuous upper and sole. Sections run from the rounded heel,
+// across the inset arch, to the turned-up toe. Local +w faces the shin.
+function fieldBoot(B,ft,to,boot) {
+  const sole=darken(leather,.65);
+  const sections = [ // t, offset, half breadth, instep height, sole depth
+    [0,-.066,0,.022,.05],[0,-.06,.031,.043,.058],[0,-.04,.049,.058,.06],
+    [0,0,.053,.067,.06],[.18,0,.051,.067,.06],[.21,0,.05,.066,.044],
+    [.55,0,.049,.05,.043],[.91,0,.056,.036,.052],[1,.027,.057,.03,.052],
+    [1,.056,.045,.024,.047],[1,.074,.024,.013,.039],[1,.08,0,0,.031]];
+  const rings=sections.map(([t,s,r,h,d])=>{
+    const q=(u,w,col=boot)=>({t,s,u:u*r,w,ax:t*.13+s,col});
+    return [q(1,-.012),q(.92,.48*h),q(.62,.86*h),q(0,h),q(-.62,.86*h),q(-.92,.48*h),
+      q(-1,-.012),q(-.97,-d+.014),q(-1.035,-d+.012,sole),q(-1.035,-d+.004,sole),
+      q(-.90,-d,sole),q(.90,-d,sole),q(1.035,-d+.004,sole),q(1.035,-d+.012,sole),
+      q(.97,-d+.014)];
+  });
+  B.grid(rings,ft,to,9,0);
+}
+
 // Shoulder, elbow and knee volumes overlap across the joint. Uneven folds
 // bunch around the moving end rather than stretching like a rigid tube.
 export function fatigues(B,J,{jac,tro,boot,low,ger,us,cm}) {
@@ -137,11 +156,7 @@ export function fatigues(B,J,{jac,tro,boot,low,ger,us,cm}) {
       const m=cuff+.05+(1-cuff)*n*.15, r=.061-.007*n/4;
       B.tube(kn,ft,.44,[[m,0,r,r],[m+.018,0,r,r]],10,darken(boot,.77),9);
     }
-    // Toe segment runs along the sole, local +w is up.
-    B.tube(ft,to,.13,[[0,-.065,.035,.044],[0,-.05,.054,.058],[0,0,.057,.062],
-      [.52,0,.059,.052],[1,0,.058,.042],[1,.056,.047,.032],[1,.076,.022,.022],
-      [1,.079,0,0]],14,boot,9);
-    B.box(ft,to,.13,[0,-.055],[1,.057],-.051,.051,-.048,-.036,leather,9);
+    fieldBoot(B,ft,to,boot);
   }
 }
 

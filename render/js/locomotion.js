@@ -186,6 +186,44 @@ export function groundKnee(D,k,sign,z) {
   D[n+2] = z;
 }
 
+// Fit a finished low pose in the person's own frame. The ground under the
+// figure is two triangles per cell (scene.js), while the replay root uses
+// bilinear height. A deliberately lowered root belongs to a trench floor.
+export function groundPose(D,terrain,ex,x,y,z,facing,scale,weight) {
+  const {cell,nx,ny,height:H} = terrain;
+  const c = Math.cos(facing)*scale, s = Math.sin(facing)*scale;
+  function floor(a,b,root=false) {
+    const fx=clamp((x+c*a-s*b)/cell,0,nx-1.001), fy=clamp((y+s*a+c*b)/cell,0,ny-1.001);
+    const i=Math.floor(fx), j=Math.floor(fy), k=i+nx*j, u=fx-i, v=fy-j;
+    const A=H[k], B=H[k+1], C=H[k+nx], E=H[k+nx+1];
+    if (root && Math.abs(ex*lerp(lerp(A,B,u),lerp(C,E,u),v)-z)>.001) return null;
+    const h = u+v<1 ? A+(B-A)*u+(C-A)*v : E+(C-E)*(1-u)+(B-E)*(1-v);
+    return (ex*h-z)/scale;
+  }
+  const origin = floor(0,0,true);
+  if (origin===null) return;
+  // Rotate rigidly from upright to the mean normal under the torso.
+  // Ease the torso back to vertical as the person rises onto a knee.
+  const low = weight*(1-smooth(.2,.54,D[J.pelvis*3+2]));
+  const gx=low*clamp(floor(.5,0)-floor(-.5,0),-.8,.8);
+  const gy=low*clamp((floor(0,.32)-floor(0,-.32))/.64,-.8,.8);
+  const nz=1/Math.sqrt(1+gx*gx+gy*gy);
+  for (let j=0;j<D.length;j+=3) {
+    const a=D[j], b=D[j+1], h=D[j+2], rise=gx*a+gy*b;
+    const tilt=nz*(h+rise*nz/(1+nz));
+    const u=a-tilt*gx, v=b-tilt*gy;
+    D[j]=u; D[j+1]=v;
+    D[j+2]=weight*origin+nz*(h+rise);
+    // Meet the actual facet at each support. Keep the animated clearance
+    // of a lifted foot or elbow and limit stretching at abrupt breaks.
+    const support = j>=3*J.kneeL && j<=3*J.toeR ? 1 : 1-smooth(.08,.16,h);
+    if (support>0) {
+      const delta=weight*(floor(u,v)-origin)-gx*u-gy*v;
+      D[j+2]+=support*clamp(delta,-.18,.18);
+    }
+  }
+}
+
 function bendLeg(D,k,sign,yaw) {
   const i=(J.hipL+k)*3, f=(J.footL+k)*3;
   D.set(hinge(D.subarray(i,i+3),D.subarray(f,f+3),.46,.44,

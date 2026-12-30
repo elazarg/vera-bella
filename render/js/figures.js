@@ -8,13 +8,14 @@
 // instanced draw. Joints come from sprites.js pose() (the same poses as the sprites): walk, run
 // and crawl at a continuous phase of the gait, with timed blends between actions and levels.
 import { cam, pixelsPerMetre } from './camera.js';
+import { TUNE } from './config.js';
 import { fatigues, fieldHelmet, head, webbing } from './field-kit.js';
-import { blendPose, crawlPose, hinge } from './motion.js';
-import { J, braceArms, courseAngle, groundKnee, pivotPose, postureChange, posturePath, steerStride, turnPlan } from './locomotion.js';
-import { M, playing, speed } from './state.js';
+import { blendPose, hinge } from './motion.js';
+import { J, braceArms, courseAngle, groundKnee, groundPose, pivotPose, postureChange, posturePath, steerStride, turnPlan } from './locomotion.js';
+import { M, TER, playing, speed } from './state.js';
 import { GAITS, gaitPhase, pose } from './sprites.js';
 import { gl } from './gl.js';
-import { clamp, h2 } from './math.js';
+import { clamp, h2, smooth } from './math.js';
 
 // Joints (indices into the texture row)
 const NJ = 23, TEX_W = 26;
@@ -244,7 +245,6 @@ function jointsOf(W, anim, ph) {
   let A = JC.get(key); if (A) return A;
   const base = anim.replace(/\d+$/, ''), cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
   const P = anim === 'crew' ? crewPose() : anim === 'ride' ? ridePose(W) : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined);
-  if (base === 'crawl') crawlPose(P,ph/cyc,GAITS.crawl[0]);
   if (base === 'lower') {
     P.footL = [.43,.16,.055];
     P.footR = [-.13,-.153,.06];
@@ -276,7 +276,6 @@ function packPose(P, base) {
     const f = P['foot' + s];
     if (P['toe' + s]) put(J['toe' + s], P['toe' + s]);
     else if (P.dead) put(J['toe' + s], [f[0] - 0.02, f[1], f[2] + 0.13]);
-    else if (flat) { put(J['foot' + s], [-1.094, f[1], 0.13]); put(J['toe' + s], [-1.064, f[1], 0.021]); }
     else put(J['toe' + s], [f[0] + 0.13, f[1], Math.max(0.02, f[2] - 0.02)]);
   }
   if (flat) {
@@ -372,6 +371,11 @@ function setupFigures(slots, era, np) {
   console.log(`3D figures: ${slots.length} slots, up to ${Math.round(tris)} triangles a man`);
 }
 function beginFigures() { FIG.frame++; FIG.closeCount=0; FIG.poseCount=0; for (const L of FIG.list) L.length = 0; }
+function framePose(src) {
+  const pose = FIG.posed[FIG.poseCount++] ??= new Float32Array(NJ*3);
+  pose.set(src);
+  return pose;
+}
 // One man: slot, place, facing, scale, tint, anim (sprite names: idle aim fire walkN runN kneel
 // kneelAim kneelFire prone crawlN throw hurt deadA deadB, or crew), gait phase 0-1, posture class
 // (for blending), replay time; id: the person (-1: no blending), seed for the cloth noise.
@@ -391,6 +395,7 @@ function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, ex
   if (W.kind === 3) mask &= ~((1 << G_WPN) | (1 << G_BIPOD) | (1 << G_BAY));
   // Short movements within a posture also need a transition. Treat brief
   // variations of one action as one clip so they never restart the blend.
+  const ppm = cam.field ? pixelsPerMetre(x,y,z)*k : 0;
   let out = Jt, head = 0;
   if (id >= 0) {
     const o = id*NJ*3, D = FIG.disp, prev = FIG.cls[id];
@@ -434,11 +439,7 @@ function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, ex
       const plan = gait!==undefined && turnPlan(track,id,s,t,cls,truth,fit);
       const change = postureChange(track,id,s,t,cls,gait);
       const course = base==='walk' || base==='run' ? courseAngle(track,id,s,t,plan?.face ?? truth) : 0;
-      if (plan || change || Math.abs(course)>.02) {
-        const pose = FIG.posed[FIG.poseCount++] ??= new Float32Array(NJ*3);
-        pose.set(out);
-        out = pose;
-      }
+      if (plan || change || Math.abs(course)>.02) out = framePose(out);
       if (change?.from===cls) changeLevel(out,W,change,cls);
       if (plan) {
         f = plan.face;
@@ -458,10 +459,17 @@ function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, ex
       }
       if (change && change.from!==cls) changeLevel(out,W,change,cls);
     }
+    // Only nearby, dismounted figures. Never feed slope into a subsequent
+    // animation blend, even after a seek or a change of facing.
+    if (sample>=0 && ppm>12 && out[J.pelvis*3+2]<.76) {
+      if (out.buffer===D.buffer) out=framePose(out);
+      const weight=smooth(12,26,ppm)*(1-smooth(.55,.76,out[J.pelvis*3+2]));
+      groundPose(out,TER,TUNE.zEx,x,y,z,f,k,weight);
+    }
   }
   // Pay for clothing seams, straps, pouches and faces only when they can
   // be seen. Batch all close instances of the same uniform as one draw.
-  if (cam.field && pixelsPerMetre(x,y,z)*k > 48 && FIG.closeCount < 48) {
+  if (ppm > 48 && FIG.closeCount < 48) {
     const id = slot + FIG.slots.length;
     FIG.meshes[id] ??= figureMesh(FIG.slots[slot],true);
     FIG.closeCount++;

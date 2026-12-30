@@ -1,7 +1,7 @@
 // node tools/test-motion.mjs
 import assert from 'node:assert/strict';
-import {blendPose, crawlPose, stridePose, proneFit} from '../render/js/motion.js';
-import {J, braceArms, courseAngle, fittedHeading, pivotPose, postureChange, posturePath,
+import {blendPose, crawlPose, proneFeet, stridePose, proneFit} from '../render/js/motion.js';
+import {J, braceArms, courseAngle, fittedHeading, groundKnee, groundPose, pivotPose, postureChange, posturePath,
         steerStride, travelState, turnPlan} from '../render/js/locomotion.js';
 import {sampleAt} from '../render/js/query.js';
 import {decodeTracks,motionShots} from '../render/js/tracks.js';
@@ -91,13 +91,15 @@ for (const keyed of [false,true]) {
   }
   assert.throws(()=>decodeTracks({np:1},{frames2:future,motion_history:history,meta}),/different time/);
 }
+const boots = {};
+proneFeet(boots);
 function pivot(low,p) {
   const D = new Float64Array(23*3);
   for (let k=0;k<2;k++) {
     const sign = k ? -1 : 1;
     D.set(low ? [-.22,.1*sign,.13] : [0,.1*sign+.018,.925],3*(J.hipL+k));
-    D.set(low ? [-1.094,.21*sign,.13] : [.13*sign,.153*sign,.06],3*(J.footL+k));
-    D.set(low ? [-1.064,.21*sign,.021] : [.13*sign+.13,.153*sign,.04],3*(J.toeL+k));
+    D.set(low ? (k ? boots.footR : boots.footL) : [.13*sign,.153*sign,.06],3*(J.footL+k));
+    D.set(low ? (k ? boots.toeR : boots.toeL) : [.13*sign+.13,.153*sign,.04],3*(J.toeL+k));
     D.set([.22,.2*sign,.2],3*(J.shL+k));
     D.set([k ? .38 : .45,.26*sign,.05],3*(J.elL+k));
     D.set(k ? [.36,-.12,.2] : [.68,.02,.16],3*(J.hL+k));
@@ -194,6 +196,8 @@ for (let i=0;i<=48;i++) {
   const c=crawl(), phase=i/100;
   crawlPose(c,phase,.9);
   close(c.toeL[0]+.9*phase,-.61);
+  close(c.toeL[1],.295);
+  close(c.toeL[2],.066);
   close(c.elR[0]+.9*phase,.538);
   const D=new Float64Array(69), P={};
   stridePose(P,phase,1.52,false);
@@ -202,3 +206,50 @@ for (let i=0;i<=48;i++) {
   close(D[J.footL*3]-phase*1.52,-.26*1.52);
 }
 console.log('ok  stance keys, opposite crawl contacts and retreat stride');
+
+// A prone figure on a plane keeps the same clearance measured along the
+// normal, even after turning. Exercise both grounded and recovering limbs.
+const joint = (D,j) => D.slice(3*j,3*j+3);
+for (const side of ['L','R']) {
+  const a=boots['foot'+side], b=boots['toe'+side];
+  assert.ok(a[2]<.08 && b[2]<.06 && b[0]<a[0] && Math.abs(b[1])>Math.abs(a[1])+.1);
+  assert.ok(Math.abs(distance(a,b)-.13)<.006);
+}
+for (const phase of [-1,.08,.34,.57,.8]) {
+  const p=crawl(), D=new Float64Array(69);
+  if (phase<0) Object.assign(p,boots);
+  else crawlPose(p,phase,.9);
+  for (const name in p) D.set(p[name],J[name]*3);
+  groundKnee(D,0,1,.079); groundKnee(D,1,-1,.079);
+  const t={cell:4,nx:2,ny:2,height:[3,3.5,2.25,2.75]}, ex=1.6, scale=1.1;
+  const z=2.875*ex, gx=.125*ex, gy=-.1875*ex;
+  for (const yaw of [0,.6,-1.4,Math.PI]) {
+    const placed=D.slice(), cut=D.slice();
+    groundPose(placed,t,ex,2,2,z,yaw,scale,1);
+    groundPose(cut,t,ex,2,2,z-.5,yaw,scale,1);
+    assert.deepEqual(cut,D,'preserve the floor of a dug position');
+    const c=Math.cos(yaw), s=Math.sin(yaw);
+    for (const j of Object.values(J)) {
+      const [x,y,h]=joint(placed,j);
+      close((h-gx*(x*c-y*s)-gy*(x*s+y*c))/Math.hypot(gx,gy,1),D[3*j+2]);
+      close(distance(joint(placed,j),joint(placed,J.pelvis)),distance(joint(D,j),joint(D,J.pelvis)));
+    }
+  }
+}
+// At the diagonal of a non-planar cell, bilinear height is 10 cm above
+// the drawn triangle. Each kneeling support straddles a different facet.
+{
+  const t={cell:4,nx:2,ny:2,height:[0,0,0,.4]}, D=new Float64Array(69);
+  D[J.pelvis*3+2]=.545;
+  D.set([.43,.16,.06],J.footL*3);
+  D.set([-.07,-.15,.071],J.kneeR*3);
+  D.set([-.54,-.238,.07],J.toeR*3);
+  const off=D.slice();
+  groundPose(off,t,1,2,2,.1,0,1,0);
+  assert.deepEqual(off,D);
+  groundPose(D,t,1,2,2,.1,0,1,1);
+  close(D[J.footL*3+2]+.1,.06+.059);
+  close(D[J.kneeR*3+2]+.1,.071);
+  close(D[J.toeR*3+2]+.1,.07);
+}
+console.log('ok  low poses, boot splay, transverse slopes, terrain facets and dug floors');
