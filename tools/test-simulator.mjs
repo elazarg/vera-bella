@@ -483,6 +483,22 @@ try {
   await run(`click('[data-speed="1"]'); click('#play')`);
   await until('viewer.playing && viewer.tNow>0 && viewer.tNow<viewer.M.duration');
   console.log('ok   full live run, later craters, outcome and restart');
+  // A portrait display can see the horizon. Zooming out must not
+  // displace the opening tank to fit the distant corners onto the map.
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await run(`history.pushState(null,'','?scene=huppy-1940&seed=1&play=0');
+    dispatchEvent(new PopStateEvent('popstate'))`);
+  await until("viewer.M.scenario==='huppy-1940' && cam.W===390 && cam.followVeh>=0 && !viewer.playing && fieldMarks.vehicles.has(cam.followVeh)");
+  await run(`window.initialTank=cam.followVeh;
+    find('#gl').dispatchEvent(new WheelEvent('wheel',
+      {clientX:195,clientY:422,deltaY:2600,bubbles:true,cancelable:true}))`);
+  await until("cam.zoom===cam.minZoom && cam.zoom===cam.zoomT && !cam.close");
+  assert.ok(await run(`(()=>{
+    const mark=fieldMarks.vehicles.get(initialTank);
+    return mark?.drawn && Math.abs(mark.px-195)<60 && Math.abs(mark.py-422)<100 &&
+      cam.distance<210 && !lensState().at(-1);
+  })()`));
+  console.log('ok   portrait zoom-out keeps the opening tank in view');
   finish(0);
 } catch (error) {
   console.error(error);

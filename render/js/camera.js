@@ -25,6 +25,15 @@ export function fitContacts(zoom=Infinity) {
   contacts=zoom;
   resizeViewport(cam.W,cam.H);
 }
+export function aerialRange() {
+  if (!TER) return 460;
+  if (M?.relief) return clamp(1.2*Math.max(TER.w,TER.h),36,460);
+  // A metre smaller than two CSS pixels loses most of the detail of a
+  // vehicle on phones well before the absolute (metres) ceiling.
+  const focal=focalLength();
+  const footprint=.56*Math.min(TER.w,TER.h)*focal/Math.max(cam.W,cam.H);
+  return Math.max(36,Math.min(footprint,focal/2.15,460));
+}
 function zoomLimits() {
   const {W,H,field} = cam, f = focalLength();
   if (!TER || !(W>0 && H>0)) return;
@@ -32,8 +41,7 @@ function zoomLimits() {
   // small maps and portrait screens, so a wheel gesture can't shrink the
   // entire terrain down to a small, low-contrast patch in the distance.
   // A command exercise needs the routes between both posts and HQ in view.
-  const range = clamp(M?.relief ? 1.2*Math.max(TER.w,TER.h) :
-    .56*Math.min(TER.w,TER.h)*f/Math.max(W,H),36,460);
+  const range = aerialRange();
   const overview=Math.min(.25,.8*Math.min(W,H)/Math.hypot(TER.w,TER.h));
   cam.minZoom = field ? Math.min(f/range,Math.max(contacts,overview)) : overview;
   cam.maxZoom = field ? Math.max(180,f/2.5) : M?.care?.length ? 140 : 60;
@@ -47,9 +55,11 @@ export function resizeViewport(w,h) {
   }
 }
 
-// Limit an untracked high aerial pan by the actual four projected
-// corners on the focus plane. At low altitude the user can still fly
-// along an edge, and tracking is never displaced by a map boundary.
+// Limit a high aerial pan by the projected field of interest. A tall
+// screen can see almost up to the horizon. Trying to fit that far corner
+// onto the map would swing the camera hundreds of metres off its subject.
+// Bound the usual 44° vertical field, letting the extra view extend over
+// the surrounding terrain. Never displace a tracked unit.
 export function boundAerial() {
   if (!cam.field || cam.close || cam.shot || Number.isFinite(contacts) || cam.follow>=0 || cam.followVeh>=0) return;
   const f=focalLength(), d=f/cam.zoom;
@@ -58,7 +68,8 @@ export function boundAerial() {
   const sp=Math.sin(cam.tilt), cp=Math.cos(cam.tilt);
   const c=Math.cos(cam.yaw), s=Math.sin(cam.yaw);
   let x0=0,x1=0,y0=0,y1=0;
-  for (const v of [-cam.H/(2*f),cam.H/(2*f)]) {
+  const top=Math.min(cam.H/(2*f),1/2.48);
+  for (const v of [-top,top]) {
     if (sp-v*cp<.12) return; // The horizon is in view.
     const scale=d/(sp-v*cp);
     for (const u of [-cam.W/(2*f),cam.W/(2*f)]) {

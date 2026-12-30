@@ -1,7 +1,8 @@
 // Optional camera direction on a gallery cue. Subjects always come from the
 // replay. Each key holds seconds, range in metres, yaw and downward pitch in
 // degrees, then east, north and vertical framing offsets in metres.
-import { cam, focalLength } from './camera.js';
+import { aerialRange, cam, focalLength } from './camera.js';
+import { columnFrame, formationKeys, tankOpening } from './opening.js';
 import { M } from './state.js';
 import { clamp, lerp, smooth } from './math.js';
 
@@ -26,10 +27,11 @@ export function liveOpening([ax, ay], [gx, gy], vehiclePos, frameGroup=false) {
   const dir = Math.atan2(gy-ay,gx-ax), ux = Math.cos(dir), uy = Math.sin(dir);
   const lead = Math.min(60,.15*Math.hypot(gx-ax,gy-ay));
   const group = [];
+  const column = M.scenario==='eagle-troop-73-easting';
   let nearest = Infinity, subject;
   function consider(id,x,y) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    if (frameGroup) group.push([x,y]);
+    if (frameGroup || column) group.push([x,y,id.vehicle]);
     const d = Math.hypot(x-ax-ux*lead,y-ay-uy*lead);
     if (d < nearest) { nearest=d; subject={id,x,y}; }
   }
@@ -54,24 +56,32 @@ export function liveOpening([ax, ay], [gx, gy], vehiclePos, frameGroup=false) {
       [104, 320, yaw+14, 64, 11*ux, 11*uy, 0]
     ]}};
   }
-  if (frameGroup) {
-    // Measure frontage in the initial camera plane. Leave room for the
-    // controls and exclude distant stragglers from the fit. Keep the
-    // nearest actual individual as the anchor for a later descent.
-    const armour = id.vehicle !== undefined;
-    const yaw = dir - 102*Math.PI/180, c = Math.cos(yaw), s = Math.sin(yaw);
-    const radii = group.map(([px,py])=>{
-      const dx = px-ax, dy = py-ay;
-      return Math.max(Math.abs(c*dx+s*dy)/(.36*cam.W),Math.abs(c*dy-s*dx)/(.225*cam.H));
-    }).sort((a,b)=>a-b);
-    const extent = radii[Math.floor(.94*radii.length)]*focalLength();
-    const range = armour ? clamp(extent+24,104,290) : clamp(extent+11,54,155);
-    const aim = (p,a,u,span) => {
-      const lead = Math.min(.08*range,.23*Math.hypot(gx-ax,gy-ay));
-      const pad = Math.min(.32*range,.5*span);
-      return clamp(clamp(a+lead*u,pad,span-pad)-p,-.28*range,.28*range);
-    };
-    return {field:{...id,keys:[[0,range,yaw*180/Math.PI,64,aim(x,ax,ux,M.ter.w),aim(y,ay,uy,M.ter.h),0]]}};
+  if (M.scenario==='lanzerath-real' || M.scenario==='lanzerath') {
+    // The two terrains are mirrored. Keep the pine line and road
+    // beyond the forward section, then settle over the movement.
+    const axis=Math.atan2(gy-y,gx-x);
+    const key=(t,d,turn,pitch,lead)=>[t,d,axis*180/Math.PI-90+turn,pitch,
+      lead*Math.cos(axis),lead*Math.sin(axis),0];
+    const sign=M.scenario==='lanzerath-real' ? 1 : -1;
+    const narrow=cam.W<cam.H;
+    const pitch=narrow ? 30 : 22, turn=sign*(narrow ? 7 : 23);
+    return {field:{...id,keys:[
+      key(0,207,turn,pitch,29),key(6,184,.9*turn,pitch,26),
+      key(25,99,16*sign,52,12),key(67,78,22*sign,61,6),key(152,107,14*sign,64,9),
+    ]}};
+  }
+  if (frameGroup || column) {
+    const view=()=>({width:cam.W,height:cam.H,focal:focalLength(),limit:aerialRange()});
+    if (id.vehicle===undefined) {
+      return {field:{...id,keys:formationKeys(view(),[x,y],group,[gx,gy])}};
+    }
+    const {ids,keys}=tankOpening(view(),[x,y],group,[gx,gy]);
+    const end=keys.at(-1);
+    const frameColumn=ids.length ? (time,x,y)=>{
+      const positions=ids.map(i=>vehiclePos(i,time)).filter(Boolean);
+      return columnFrame(view(),[x,y],positions,end[2]*Math.PI/180,end[1]).key;
+    } : null;
+    return {field:{...id,keys,frameColumn}};
   }
   const range = id.vehicle !== undefined ? 91 : M.np>350 ? 103 : M.np>40 ? 66 : 49;
   // Leave space ahead of the subject and favour the inside of the map.
@@ -106,7 +116,11 @@ export function shotFocus(time, x, y) {
   const keys = cam.shot.keys;
   let i = 0;
   while (i < keys.length-1 && time >= keys[i+1][0]) i++;
-  const a = keys[i], b = keys[Math.min(i+1, keys.length-1)];
+  let a=keys[i], b=keys[i+1] || a;
+  if (cam.shot.frameColumn && b===keys.at(-1)) {
+    b=cam.shot.frameColumn(time,x,y);
+    if (i===keys.length-1) a=b;
+  }
   const t = b[0] > a[0] ? smooth(a[0], b[0], time) : 0;
   const [,range,yaw,trim,dx,dy,lift] = a.map((v,j) => lerp(v,b[j],t));
   cam.lift = clamp(lift,-3,20);
