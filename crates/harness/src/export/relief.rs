@@ -133,14 +133,16 @@ fn relief_medical_and_ammunition_journals_match_between_file_and_live_windows() 
 fn engagement_cuts_keep_the_current_bearer_and_never_announce_the_receipt_early() {
     use super::replay::Recorder;
     use crate::opts::{experiment, parse, scenario};
-    let (o, _) = parse(&["--scenario", "battalion-crossroads", "--limit", "180"].map(str::to_owned));
+    let (o, _) = parse(&["--scenario", "battalion-crossroads", "--limit", "190"].map(str::to_owned));
     let sc = scenario(&o);
     let e = experiment(&o, &sc, 1);
     let mut sim = e.sim(&(sc.terrain)(), true);
     let mut file = Recorder::new(&o, &e, &sim, sc.name, sc.summary);
     file.start(&sim);
     let mut live = file.clone();
-    for limit in [64.0, 82.0, 110.0, 145.0, 175.0] {
+    // The scout delivers at 134.6. Keep a cut on either side of the
+    // receipt at 180.9 so a delivery alone cannot release the escort.
+    for limit in [64.0, 82.0, 110.0, 145.0, 180.0, 181.0] {
         while sim.w.t < limit {
             let end = e.advance(&mut sim);
             file.observe(&sim, end);
@@ -154,8 +156,8 @@ fn engagement_cuts_keep_the_current_bearer_and_never_announce_the_receipt_early(
         assert_eq!(prefix.contains(r#""escort","#), limit > 65.0);
         assert_eq!(prefix.contains(r#""relay","#), limit >= 110.0);
         assert_eq!(prefix.contains(r#""delivered","#), limit >= 145.0);
-        assert_eq!(prefix.contains(r#""receipt","#), limit >= 175.0);
-        assert_eq!(prefix.contains(r#""escort_released","#), limit >= 175.0);
+        assert_eq!(prefix.contains(r#""receipt","#), limit >= 181.0);
+        assert_eq!(prefix.contains(r#""escort_released","#), limit >= 181.0);
         assert!(file.emit(&sim, "").contains(&prefix));
         live.restart_in_place(&e, &sim);
         assert!(live.emit(&sim, "").contains(&prefix));

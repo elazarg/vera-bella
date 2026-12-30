@@ -261,16 +261,17 @@ fn live_relay_requires_a_local_reserve_escort_and_a_real_opposing_force() {
     let def = parse(src).unwrap();
     let spec = def.battalion_relief.unwrap();
     assert_ne!(spec.side, def.outcome.attacker);
-    assert_eq!(spec.relay.unwrap().1, V2::new(162.0, 81.0));
+    assert_eq!(spec.relay.unwrap().1, V2::new(200.0, 81.0));
     for (a, b) in [
         ("escort = \"Scout\"", "escort = \"SquadLeader\""),
         ("escort = \"Scout\"", "escort = \"Rifleman\""),
         ("escort = \"Scout\"", ""),
-        ("exchange = \"gate\"", "exchange = [163, 36]"),
-        ("at = [164.9, 35.5]", "at = [165, 60]"),
+        ("exchange = \"gate\"", "exchange = [201, 36]"),
+        ("at = [202.9, 35.5]", "at = [203, 60]"),
         ("[battalion_relief]\nside = \"us\"", "[battalion_relief]\nside = \"german\""),
         ("section = \"battle\"", "section = \"drill\""),
     ] {
+        assert!(src.contains(a), "missing input for {a}");
         let error = parse(&src.replacen(a, b, 1)).unwrap_err().0;
         assert!(error.contains("battalion_relief"), "{error}");
     }
