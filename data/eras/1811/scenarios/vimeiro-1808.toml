@@ -1,0 +1,100 @@
+# vimeiro-1808 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "vimeiro-1808"
+order = 212
+status = "wip"
+title = "The screen below Vimeiro Hill"
+subtitle = "21 Aug 1808 · Lisbon, Portugal"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "French skirmishers lead the first attack on Vimeiro Hill. The column follows them up a broad slope towards Fane’s and Anstruther’s infantry."
+look_for = "Watch the gaps between the skirmishers and the column. How much of the British line can fire on the men behind the screen?"
+wind = [-3, 0]
+sun = { lat = 39.176, lon = -9.316, date = "1808-08-21", time = "09:40", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18080821
+name = "Vimeiro"
+region = "Lisbon, Portugal"
+lat = 39.176
+lon = -9.316
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/vimeiro.htm"
+scope = "A short section of the two brigades faces one screened column. The British skirmish line has already come back. No artillery or cavalry."
+
+[gallery]
+seeds = 1
+limit_s = 245
+
+[points]
+vimeiro_hill = [185, 218]
+
+[map]
+size_m = [560, 460]
+cell_m = 4
+relief = "open_field"
+height = "18 * exp(-((x-154)/177)^2 - ((y-220)/295)^2) + 0.6*cos((y-215)/44)"
+
+[[map.vegetation]]
+label = "Vines along the lower hillside"
+kind = "orchard"
+where = "x > 290 && x < 473 && y < 171 + 0.13*(x-350)"
+height_m = 1.6
+extinction = 0.027
+
+[[map.vegetation]]
+label = "Track into Vimeiro"
+kind = "track"
+where = "abs(y - 336 + 0.25*x) < 3"
+height_m = 0
+extinction = 0
+
+[[map.wall]]
+label = "Field boundary"
+from = [105, 301]
+to = [237, 258]
+height_m = 0.88
+thickness_m = 0.46
+material = "stone"
+
+[[force]]
+name = "Thomières and Charlot · leading column"
+formed = "peninsular_voltigeurs"
+companies = 4
+per_row = 1
+at = [363, 222]
+facing = "west"
+order = { task = "assault", to_x = 147 }
+
+[[force]]
+name = "Fane and Anstruther · line"
+formed = "peninsular_foot"
+companies = 2
+per_row = 2
+at = [185, 218]
+facing = "east"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = "vimeiro_hill"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

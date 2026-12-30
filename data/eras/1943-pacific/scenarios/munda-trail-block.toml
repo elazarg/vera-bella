@@ -1,0 +1,252 @@
+# munda-trail-block · First pass. The site pin locates the action approximately.
+# Historical setting from the US Army account linked below.
+# This pack models rifle squads. Heavier weapons are omitted or represented by light automatic weapons as noted.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "munda-trail-block"
+order = 235
+status = "wip"
+title = "The block on the Munda Trail"
+subtitle = "7 Jul 1943 · New Georgia, Solomon Islands"
+section = "history"
+group = "New Georgia"
+biome = "jungle"
+summary = "The 169th Infantry encounters a defended rise on the way to the Barike River. Company I advances along the trail as other troops come in from the south."
+look_for = "Follow the men on the trail when they reach the felled trees. Can the group in the forest keep pace?"
+initial_positions = "unit"
+light = "day"
+ambient_db = 46
+wind = [0.7, 0.3]
+
+[site]
+date = 19430707
+name = "Munda Trail"
+region = "New Georgia, Solomon Islands"
+lat = -8.318
+lon = 157.315
+campaign = "New Georgia"
+source = "https://www.ibiblio.org/hyperwar/USA/USA-P-Rabaul/USA-P-Rabaul-7.html"
+scope = "A section on each approach before the mortars come into action. The wire and log line are schematic. The renewed attack the next day is omitted."
+
+[gallery]
+seeds = 1
+limit_s = 485
+
+[map]
+size_m = [366, 284]
+cell_m = 2
+relief = "open_field"
+height = "8.2 * exp(-((x - 128) / 59)^2 - ((y - 153) / 78)^2) + 0.55 * cos(y / 18)"
+
+[[map.vegetation]]
+label = "Dense forest on the rise"
+where = "x >= 0"
+height_m = 29
+extinction = 0.226
+kind = "forest"
+brush = 0.59
+ground = 0.82
+stem_spacing_m = 3.4
+stem_diam_m = 0.33
+
+[[map.vegetation]]
+label = "Cut lanes east of the rise"
+where = "x > 129 && x < 214 && abs(y - 149) < 18 + (x - 129) * 0.19"
+height_m = 0.59
+extinction = 0.051
+kind = "brush"
+
+[[map.vegetation]]
+label = "Munda Trail"
+where = "abs(y - 148 - 5 * cos(x / 27)) < 2.2"
+height_m = 22
+extinction = 0.06
+kind = "track"
+ground = 0.9
+
+[[map.wall]]
+label = "Felled trunks"
+from = [158, 129]
+to = [161, 154]
+height_m = 0.93
+thickness_m = 0.67
+material = "timber"
+
+[[map.wall]]
+from = [159, 163]
+to = [160, 185]
+height_m = 0.79
+thickness_m = 0.61
+material = "timber"
+
+[[map.wire]]
+from = [172, 121]
+to = [174, 193]
+depth_m = 4
+pass_speed_mps = 0.105
+gaps = [[31, 3.5]]
+
+[[force]]
+label = "I Company, trail file"
+side = "us"
+name = "I Company, trail file"
+echelon = "squad"
+formation = "file"
+interval_m = 2.8
+at = [249, 143]
+facing = 174.76
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [129, 154] }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [249.03, 143.35] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [251.76, 142.4] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [254.61, 142.84] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [257.33, 141.88] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [260.19, 142.33] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [262.91, 141.37] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [265.76, 141.81] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [268.49, 140.86] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [271.34, 141.3] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [274.06, 140.35] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [276.91, 140.79] },
+]
+
+[[force]]
+label = "L Company, left group"
+side = "us"
+name = "L Company, left group"
+echelon = "squad"
+formation = "wedge"
+interval_m = 2.5
+at = [217, 94]
+facing = 155.1
+quality = "trained"
+arrive_s = 13
+briefed = true
+order = { task = "assault", obj = [133, 133] }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [217.0, 94.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [219.87, 95.43] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [216.9, 91.29] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [222.6, 96.91] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [217.55, 88.23] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [223.88, 99.08] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [218.3, 85.13] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [226.83, 100.46] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [218.82, 82.13] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [228.84, 102.29] },
+]
+
+[[force]]
+label = "172nd Infantry, south group"
+side = "us"
+name = "172nd Infantry, south group"
+echelon = "squad"
+formation = "file"
+interval_m = 2.7
+at = [131, 50]
+facing = 92.0
+quality = "trained"
+arrive_s = 37
+briefed = true
+order = { task = "assault", obj = [128, 136] }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [131.35, 50.01] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [130.74, 47.29] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [131.54, 44.62] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [130.93, 41.89] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [131.73, 39.22] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [131.12, 36.5] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [131.92, 33.82] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [131.31, 31.1] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [132.1, 28.43] },
+]
+
+[[force]]
+label = "229th Infantry, trail gun"
+side = "japanese"
+name = "229th Infantry, trail gun"
+echelon = "squad"
+formation = "line"
+interval_m = 2.1
+at = [139, 155]
+facing = "east"
+quality = "trained"
+posture = "standing"
+briefed = true
+order = { task = "defend", facing = "east" }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [139.0, 155.0], foxhole_cover_m = 0.18 },
+    { role = "AutoRifleman", weapon = "Type 96 LMG", spare = 240, grenades = 2, at = [138.55, 152.9], foxhole_cover_m = 0.18 },
+    { role = "AsstAutoRifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [139.5, 157.1], foxhole_cover_m = 0.18 },
+    { role = "AmmoBearer", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [138.25, 150.8], foxhole_cover_m = 0.18 },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [139.17, 159.2], foxhole_cover_m = 0.18 },
+]
+
+[[force]]
+label = "229th Infantry, left pits"
+side = "japanese"
+name = "229th Infantry, left pits"
+echelon = "squad"
+formation = "line"
+interval_m = 2.5
+at = [151, 179]
+facing = -15
+quality = "trained"
+posture = "standing"
+briefed = true
+order = { task = "defend", facing = -15 }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [151.0, 179.0], foxhole_cover_m = 0.11 },
+    { role = "AsstSquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [149.92, 176.7], foxhole_cover_m = 0.11 },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [152.13, 181.29], foxhole_cover_m = 0.11 },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [148.98, 174.36], foxhole_cover_m = 0.11 },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [152.46, 183.79], foxhole_cover_m = 0.11 },
+]
+
+[[force]]
+label = "Southern picket"
+side = "japanese"
+name = "Southern picket"
+echelon = "squad"
+formation = "line"
+interval_m = 2.6
+at = [132, 120]
+facing = -72
+quality = "trained"
+posture = "prone"
+briefed = true
+order = { task = "defend", facing = -72 }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [132.0, 120.0] },
+    { role = "AsstSquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [129.39, 119.62] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [134.63, 120.33] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [126.82, 119.11] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = [133, 153]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.31 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 19, at_least = 3 }
+clear = { side = "defender", within_m = 22 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 30 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

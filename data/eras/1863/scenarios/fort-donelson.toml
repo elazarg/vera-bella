@@ -1,0 +1,121 @@
+# Historical setting from the National Park Service (TN002). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 201
+status = "wip"
+title = "Fort Donelson · Breakout"
+subtitle = "15 Feb 1862 · Tennessee"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "winter"
+summary = "The garrison tries to open a road out of the investment. A narrow front puts the first Confederate companies between the Union line and the rest of their column."
+look_for = "Compare the leading files on the road with the supporting companies coming through the timber."
+wind = [-0.6, 1.2]
+sun = { lat = 36.4824, lon = -87.8626, date = "1862-02-15", time = "07:40", utc_offset_h = -5.86, north_deg = 145 }
+
+[site]
+date = 18620215
+name = "Fort Donelson"
+region = "Tennessee"
+lat = 36.4824
+lon = -87.8626
+campaign = "American Civil War"
+source = "https://www.nps.gov/fodo/planyourvisit/thebattleforfortdonelson.htm"
+scope = "A stretch of the southern breakout. The river batteries, fleet, subsequent recall and surrender are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+[weather]
+visibility_m = 510
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/fort-donelson.toml"
+
+[[map.vegetation]]
+label = "Winter timber"
+where = "x < 176 + 13 * cos(y / 31) || x > 229 + 19 * sin(y / 25)"
+height_m = 14
+extinction = 0.028
+kind = "forest"
+
+[[map.vegetation]]
+label = "Brush above the cut"
+where = "abs(y - 230 + 0.24 * (x - 200)) < 12"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[map.vegetation]]
+label = "Road toward the rear"
+where = "abs(x - 200 - 8 * sin(y / 46)) < 4"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Union right"
+formed = "union_line"
+companies = 4
+at = [198, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Road guard"
+formed = "union_line"
+companies = 2
+at = [153, 289]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate breakout"
+formed = "confederate_line"
+companies = 5
+per_row = 3
+at = [200, 150]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 322 }
+
+[[force]]
+name = "Breakout flank"
+formed = "confederate_line"
+companies = 3
+at = [150, 134]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [173, 299] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [198, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

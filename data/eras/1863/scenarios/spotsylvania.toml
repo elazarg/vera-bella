@@ -1,0 +1,115 @@
+# Historical setting from the National Park Service (VA048). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 225
+status = "wip"
+title = "Spotsylvania · The Mule Shoe"
+subtitle = "12 May 1864 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "In the wet half-light Union infantry push toward a bend in the Confederate works. Two groups have the same short stretch of parapet ahead of them."
+look_for = "Follow one of the company leaders behind the front row. How quickly does he gain a view through the mist?"
+wind = [0.44, -0.3]
+sun = { lat = 38.2244, lon = -77.5993, date = "1864-05-12", time = "04:40", utc_offset_h = -5.17, north_deg = 176 }
+
+[site]
+date = 18640512
+name = "Spotsylvania"
+region = "Virginia"
+lat = 38.2244
+lon = -77.5993
+campaign = "American Civil War"
+source = "https://www.nps.gov/places/bloody-angle.htm"
+scope = "The first minutes at the projecting works on 12 May. The day-long fight over the line and Confederate counterattacks are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 390
+
+[weather]
+visibility_m = 158
+ground = "wet"
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "everyone"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/spotsylvania.toml"
+
+[[map.vegetation]]
+label = "Trees around the salient"
+where = "x < 114 + 17 * cos(y / 17) || x > 278 + 11 * sin(y / 24) || y > 352"
+height_m = 15
+extinction = 0.036
+kind = "forest"
+
+[[map.trench]]
+label = "Bent earthwork"
+trace = [[97, 353], [148, 310], [186, 299], [224, 300], [291, 326]]
+width_m = 1.8
+depth_m = 0.82
+parapet_m = 0.37
+
+[[map.vegetation]]
+label = "Broken abatis"
+where = "abs(y - 271 + 0.03 * (x - 189)) < 6 && x < 243"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+ground = 0.69
+
+[[force]]
+name = "Confederate salient line"
+formed = "confederate_line"
+companies = 4
+at = [203, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union assault column"
+formed = "union_line"
+companies = 6
+per_row = 3
+at = [193, 161]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [198, 310] }
+
+[[force]]
+name = "Union second column"
+formed = "union_line"
+companies = 4
+per_row = 2
+at = [225, 111]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [209, 307] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [203, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

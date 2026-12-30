@@ -1,0 +1,130 @@
+# Historical setting from the American Battlefield Trust (NPS VA093). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 239
+status = "wip"
+title = "Sailor’s Creek · The far bank"
+subtitle = "6 Apr 1865 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Union infantry press across the bottomland against a Confederate force cut off during the retreat. Beyond the wet strip the far bank rises toward a line of trees."
+look_for = "Watch the intervals between the two Union formations open or close at the creek."
+wind = [0.8, -2]
+sun = { lat = 37.3031, lon = -78.229, date = "1865-04-06", time = "17:45", utc_offset_h = -5.22, north_deg = 60 }
+
+[site]
+date = 18650406
+name = "Sailor’s Creek"
+region = "Virginia"
+lat = 37.3031
+lon = -78.229
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/maps/sailors-creek-hillsman-housemarshall-crossroads-apr-6-1865"
+scope = "The crossing near Hillsman farm after the Union bombardment. A wet strip represents the ford. The wagon train, cavalry and mass surrenders are outside the sector."
+
+[gallery]
+seeds = 1
+limit_s = 520
+
+[weather]
+visibility_m = 730
+ground = "wet"
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/sailors-creek.toml"
+
+[[map.vegetation]]
+label = "Far bank timber"
+where = "y > 286 + 13 * cos(x / 23) || x > 276 || x < 116"
+height_m = 14
+extinction = 0.032
+kind = "forest"
+
+[[map.vegetation]]
+label = "Creek and banks"
+where = "abs(y - 185 + 13 * sin(x / 28)) < 8"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+ground = 0.4
+
+[[map.vegetation]]
+label = "Road through the ford"
+where = "abs(x + 0.12 * (y - 188) - 224) < 2.5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "Farm building 239-56"
+outline = [[239, 56], [252, 56], [252, 64], [239, 64]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[force]]
+name = "Confederate rear guard"
+formed = "confederate_line"
+companies = 4
+at = [196, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate lateral line"
+formed = "confederate_line"
+companies = 2
+at = [245, 314]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union creek crossing"
+formed = "union_line"
+companies = 5
+at = [189, 119]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [197, 314] }
+
+[[force]]
+name = "Union supporting line"
+formed = "union_line"
+companies = 3
+at = [221, 72]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [220, 320] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [196, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

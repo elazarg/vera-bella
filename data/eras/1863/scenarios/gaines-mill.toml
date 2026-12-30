@@ -1,0 +1,109 @@
+# Historical setting from the American Battlefield Trust (NPS VA017). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 206
+status = "wip"
+title = "Gaines’ Mill · Boatswain’s Swamp"
+subtitle = "27 Jun 1862 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Union infantry cover a wooded ravine behind Boatswain’s Swamp. Two wings of a late Confederate assault descend into the low ground."
+look_for = "Compare the time each wing spends out of sight with the time it takes to climb the far bank."
+wind = [-0.6, -0.8]
+sun = { lat = 37.579, lon = -77.2872, date = "1862-06-27", time = "18:25", utc_offset_h = -5.15, north_deg = 203 }
+
+[site]
+date = 18620627
+name = "Gaines’ Mill"
+region = "Virginia"
+lat = 37.579
+lon = -77.2872
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/civil-war/battles/gaines-mill"
+scope = "Close infantry at a single crossing. The boggy strip slows men in place of a mapped stream. No attack elsewhere on Porter’s line."
+
+[gallery]
+seeds = 1
+limit_s = 480
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/gaines-mill.toml"
+
+[[map.vegetation]]
+label = "Wooded banks"
+where = "y > 166 + 17 * cos(x / 32) && y < 320 + 0.2 * (x - 200)"
+height_m = 15
+extinction = 0.026
+kind = "forest"
+
+[[map.vegetation]]
+label = "Swamp bottom"
+where = "abs(y - 217 + 12 * cos(x / 37)) < 7"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+ground = 0.55
+
+[[map.vegetation]]
+label = "Farm track"
+where = "abs(x - 299 + y / 14) < 2"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Union bank line"
+formed = "union_line"
+companies = 6
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate left"
+formed = "confederate_line"
+companies = 4
+at = [168, 155]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [181, 320] }
+
+[[force]]
+name = "Confederate right"
+formed = "confederate_line"
+companies = 5
+at = [223, 127]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [213, 322] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

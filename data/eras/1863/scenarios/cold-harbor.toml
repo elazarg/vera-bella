@@ -1,0 +1,127 @@
+# Historical setting from the National Park Service (VA062). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 227
+status = "wip"
+title = "Cold Harbor · The morning attack"
+subtitle = "3 Jun 1864 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "An early Union advance crosses a clearing toward a line of earthworks. A few defenders occupy a shorter position in front."
+look_for = "Compare the moment the forward pits open fire with the first sight of the main parapet."
+wind = [0.2, 0.7]
+sun = { lat = 37.586, lon = -77.2855, date = "1864-06-03", time = "04:30", utc_offset_h = -5.15, north_deg = 101 }
+
+[site]
+date = 18640603
+name = "Cold Harbor"
+region = "Virginia"
+lat = 37.586
+lon = -77.2855
+campaign = "American Civil War"
+source = "https://www.nps.gov/rich/learn/historyculture/cold-harbor.htm"
+scope = "A small frontage on 3 June. The forward pits stand in for outposts. Interlocking artillery fire and adjacent corps are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 540
+
+[weather]
+visibility_m = 430
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "everyone"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/cold-harbor.toml"
+
+[[map.vegetation]]
+label = "Approach wood"
+where = "y < 109 + 27 * cos(x / 24) || x < 124 || x > 298"
+height_m = 14
+extinction = 0.042
+kind = "forest"
+
+[[map.trench]]
+label = "Rifle pits"
+trace = [[224, 255], [245, 255]]
+width_m = 1.8
+depth_m = 0.6
+parapet_m = 0.14
+
+[[map.trench]]
+label = "Main parapet"
+trace = [[110, 290], [177, 299], [235, 301], [289, 273]]
+width_m = 1.8
+depth_m = 0.94
+parapet_m = 0.42
+
+[[map.vegetation]]
+label = "Approach path"
+where = "abs(x - 158 + 0.11 * y) < 2.5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Confederate main works"
+formed = "confederate_line"
+companies = 5
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Forward rifle pits"
+formed = "confederate_line"
+companies = 2
+at = [233, 255]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union leading wing"
+formed = "union_line"
+companies = 5
+at = [197, 100]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[[force]]
+name = "Union second line"
+formed = "union_line"
+companies = 4
+at = [178, 56]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [190, 317] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

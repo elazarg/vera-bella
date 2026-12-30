@@ -1,0 +1,380 @@
+# ortona-outskirts · First pass. The site pin locates the action approximately.
+# The British pack supplies small arms and doctrine for the Allied sections.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "ortona-outskirts"
+order = 216
+status = "wip"
+title = "The southern houses of Ortona"
+subtitle = "21 Dec 1943 · Abruzzo, Italy"
+section = "history"
+side_names = ["Canadian", "German"]
+group = "Moro River"
+biome = "winter"
+summary = "The Loyal Edmonton Regiment advances through scattered houses towards Piazza Vittoria. German paratroopers defend the way into town."
+look_for = "Compare the section in the gardens with the one on the street. Each corner opens a different line of sight."
+initial_positions = "unit"
+light = "day"
+wind = [2, 0]
+
+[site]
+date = 19431221
+name = "Ortona"
+region = "Abruzzo, Italy"
+lat = 42.351
+lon = 14.404
+campaign = "Moro River"
+source = "https://www.canada.ca/content/dam/themes/defence/caf/militaryhistory/dhh/official/book-1956-army-ww2-2-en.pdf#page=367"
+scope = "A Canadian infantry push on 21 December with British equipment. Buildings are schematic and single-level. No tanks or demolition of party walls."
+
+[gallery]
+seeds = 1
+limit_s = 540
+
+[map]
+size_m = [288, 344]
+cell_m = 2
+relief = "open_field"
+height = "0.024 * y - 0.006 * x + 0.25 * cos(x / 21)"
+
+[[map.vegetation]]
+label = "Gardens west of the houses"
+polygon = [[17, 46], [89, 46], [89, 225], [17, 225]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Main street"
+where = "abs(x - 126 - 0.086 * y) < 5.9"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Street along the piazza"
+where = "abs(y - 262 + 0.048 * x) < 4.4"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Piazza Vittoria"
+polygon = [[100, 242], [186, 242], [186, 280], [100, 280]]
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Alleys"
+where = "abs(y - 157) < 2.5 || abs(x - 197) < 2.6"
+height_m = 0
+extinction = 0
+kind = "track"
+
+[[map.building]]
+label = "Corner house"
+outline = [[101, 93], [120, 93], [120, 103], [101, 103]]
+height_m = 5
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "House with yard"
+outline = [[157, 115], [176, 115], [176, 131], [157, 131]]
+height_m = 5
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Outbuilding"
+outline = [[66, 133], [83, 133], [83, 143], [66, 143]]
+height_m = 4
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Row west"
+outline = [[87, 168], [116, 168], [116, 183], [87, 183]]
+height_m = 7
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Row east"
+outline = [[165, 161], [183, 161], [183, 180], [165, 180]]
+height_m = 6
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Chapel wall"
+outline = [[206, 166], [219, 166], [219, 186], [206, 186]]
+height_m = 6
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Yard"
+outline = [[49, 191], [62, 191], [62, 205], [49, 205]]
+height_m = 4
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Warehouse"
+outline = [[86, 208], [126, 208], [126, 222], [86, 222]]
+height_m = 6
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Street corner"
+outline = [[164, 217], [185, 217], [185, 235], [164, 235]]
+height_m = 8
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Other corner"
+outline = [[203, 206], [225, 206], [225, 232], [203, 232]]
+height_m = 6
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "North range"
+outline = [[76, 284], [123, 284], [123, 297], [76, 297]]
+height_m = 8
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Archway"
+outline = [[128, 287], [145, 287], [145, 298], [128, 298]]
+height_m = 7
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Piazza frontage"
+outline = [[159, 286], [190, 286], [190, 302], [159, 302]]
+height_m = 8
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Shop row"
+outline = [[201, 273], [234, 273], [234, 284], [201, 284]]
+height_m = 6
+thickness_m = 0.23
+material = "brick"
+roof = "tile"
+
+[[map.wall]]
+from = [65, 117]
+to = [96, 117]
+height_m = 0.91
+thickness_m = 0.28
+material = "brick"
+
+[[map.wall]]
+from = [116, 125]
+to = [116, 145]
+height_m = 1.1
+thickness_m = 0.35
+material = "brick"
+
+[[map.wall]]
+from = [171, 194]
+to = [190, 194]
+height_m = 0.96
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+from = [75, 198]
+to = [94, 198]
+height_m = 0.55
+thickness_m = 0.9
+material = "stone"
+
+[[map.wall]]
+from = [120, 235]
+to = [141, 235]
+height_m = 0.63
+thickness_m = 0.9
+material = "stone"
+
+[[force]]
+label = "Edmontons, garden section"
+side = "british"
+name = "Edmontons, garden section"
+echelon = "squad"
+formation = "wedge"
+interval_m = 2.8
+at = [69, 83]
+facing = 80.66
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [95, 241] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [69.0, 83.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [71.41, 80.39] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [66.04, 82.23] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [73.84, 77.93] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [62.94, 80.65] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [76.53, 77.04] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [59.82, 78.96] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [78.92, 74.33] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [56.75, 77.52] },
+]
+
+[[force]]
+label = "Edmontons, street section"
+side = "british"
+name = "Edmontons, street section"
+echelon = "squad"
+formation = "file"
+interval_m = 2.4
+at = [133, 91]
+facing = 84.46
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [149, 256] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 3, at = [133.35, 90.97] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 3, at = [132.42, 88.64] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 3, at = [132.88, 86.19] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 3, at = [131.96, 83.87] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 3, at = [132.42, 81.41] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 3, at = [131.49, 79.09] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 3, at = [131.96, 76.63] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 3, at = [131.03, 74.31] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 3, at = [131.49, 71.86] },
+]
+
+[[force]]
+label = "Edmontons, eastern section"
+side = "british"
+name = "Edmontons, eastern section"
+echelon = "squad"
+formation = "line"
+interval_m = 2.7
+at = [191, 72]
+facing = 92.89
+quality = "trained"
+arrive_s = 19
+briefed = true
+order = { task = "assault", obj = [182, 250] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [191.0, 72.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [193.72, 71.69] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [188.28, 72.36] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [196.43, 71.52] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [185.6, 71.9] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [199.06, 72.96] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [182.92, 71.32] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [201.79, 72.54] },
+]
+
+[[force]]
+label = "Paratroopers by the wall"
+side = "german"
+name = "Paratroopers by the wall"
+echelon = "squad"
+formation = "line"
+interval_m = 2.5
+at = [110, 194]
+facing = "south"
+quality = "veteran"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = "south" }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [110.0, 194.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [107.5, 194.45] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [112.5, 193.5] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [105.0, 194.75] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [115.0, 193.83] },
+]
+
+[[force]]
+label = "Gun on the main street"
+side = "german"
+name = "Gun on the main street"
+echelon = "squad"
+formation = "line"
+interval_m = 2.5
+at = [136, 242]
+facing = -91
+quality = "veteran"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = -91 }
+man = [
+    { role = "SquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [136.0, 242.0] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [133.51, 242.49] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [138.49, 241.46] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [131.01, 242.84] },
+]
+
+[[force]]
+label = "Eastern alley post"
+side = "german"
+name = "Eastern alley post"
+echelon = "squad"
+formation = "line"
+interval_m = 2.4
+at = [198, 202]
+facing = "south"
+quality = "veteran"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = "south" }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [198.0, 202.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [195.6, 202.45] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [200.4, 201.5] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [193.2, 202.75] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [202.8, 201.83] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = [149, 260]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.28 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 25, at_least = 3 }
+clear = { side = "defender", within_m = 25 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 35 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

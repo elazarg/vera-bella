@@ -1,0 +1,273 @@
+# huppy-1940 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# Pak 36s represent the German anti-tank guns. Exact models and sites are assumed.
+name = "huppy-1940"
+order = 236
+status = "wip"
+title = "Into the orchards at Huppy"
+subtitle = "28 May 1940 · Somme, France"
+section = "history"
+group = "Battle of France"
+biome = "summer"
+summary = "On the Abbeville bridgehead the 46th tank battalion leaves Wacheville. Its heavy tanks split for the two ends of Huppy as German anti-tank guns open up from the orchards."
+look_for = "Compare the two groups of B1 bis tanks. A turret can follow a gun at the orchard edge while the hull points towards the village."
+wind = [3, 1]
+sun = { lat = 50.021, lon = 1.768, date = "1940-05-28", time = "17:15", utc_offset_h = 1, north_deg = 0 }
+
+[site]
+date = 19400528
+name = "Huppy"
+region = "Somme, France"
+lat = 50.021
+lon = 1.768
+campaign = "Battle of France"
+source = "https://www.chars-francais.net/index.php?catid=19&id=263%3A1940-46e-bcc-jmo&view=article"
+scope = "One section on each approach to Huppy. The adjoining battalion, German artillery and later fighting inside the village are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 245
+
+[points]
+huppy_south = [668, 941]
+west_orchard = [414, 827]
+east_orchard = [887, 780]
+
+[map]
+size_m = [1376, 1280]
+cell_m = 4
+relief = "open_field"
+height = "0.011*y + 2.8*sin((x+0.27*y)/161) + 1.5*exp(-((y-733)/130)^2)"
+
+[[map.vegetation]]
+label = "West orchard"
+kind = "orchard"
+where = "x>202 && x<561 && y>704 + 0.073*(x-220) && y<942"
+height_m = 6
+extinction = 0.034
+
+[[map.vegetation]]
+label = "East orchard"
+kind = "orchard"
+where = "x>720 && x<1073 && y>706 + 0.062*(994-x) && y<845"
+height_m = 6
+extinction = 0.038
+
+[[map.vegetation]]
+label = "Grain"
+kind = "crops"
+where = "x>304 && x<956 && y>197 && y<601 + 0.084*x"
+height_m = 0.92
+extinction = 0.024
+
+[[map.vegetation]]
+label = "Main road"
+kind = "road"
+where = "abs(x-645-0.02*(y-720))<5"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Orchard path"
+kind = "track"
+where = "abs(y-947-0.09*(x-617))<4"
+height_m = 0
+extinction = 0
+
+[[map.wall]]
+label = "Hedge row"
+from = [525, 792]
+to = [616, 866]
+height_m = 1.72
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "East hedge"
+from = [690, 807]
+to = [743, 750]
+height_m = 1.51
+thickness_m = 1.2
+material = "hedge"
+
+[[map.building]]
+label = "Huppy 1"
+outline = [[382, 1045], [436, 1045], [436, 1076], [382, 1076]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Huppy 2"
+outline = [[449, 1013], [516, 1013], [516, 1050], [449, 1050]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Huppy 3"
+outline = [[552, 977], [588, 977], [588, 1024], [552, 1024]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Huppy 4"
+outline = [[584, 1060], [619, 1060], [619, 1111], [584, 1111]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Huppy 5"
+outline = [[737, 1043], [782, 1043], [782, 1071], [737, 1071]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Huppy 6"
+outline = [[816, 1006], [859, 1006], [859, 1029], [816, 1029]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Huppy 7"
+outline = [[874, 1021], [920, 1021], [920, 1066], [874, 1066]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Huppy 8"
+outline = [[960, 972], [1004, 972], [1004, 1023], [960, 1023]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[platform]]
+label = "46e BCC · west 1"
+type = "Char B1 bis"
+side = "france"
+at = [534, 344]
+facing = { toward = [393, 963] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [393, 963] }
+
+[[platform]]
+label = "46e BCC · west 2"
+type = "Char B1 bis"
+side = "france"
+at = [459, 230]
+facing = { toward = [317, 906] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [317, 906] }
+
+[[platform]]
+label = "46e BCC · west 3"
+type = "Char B1 bis"
+side = "france"
+at = [616, 203]
+facing = { toward = [509, 927] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [509, 927] }
+
+[[platform]]
+label = "46e BCC · east 1"
+type = "Char B1 bis"
+side = "france"
+at = [776, 305]
+facing = { toward = [844, 971] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [844, 971] }
+
+[[platform]]
+label = "46e BCC · east 2"
+type = "Char B1 bis"
+side = "france"
+at = [701, 221]
+facing = { toward = [736, 934] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [736, 934] }
+
+[[platform]]
+label = "46e BCC · east 3"
+type = "Char B1 bis"
+side = "france"
+at = [847, 188]
+facing = { toward = [944, 870] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [944, 870] }
+
+[[platform]]
+label = "West orchard 1"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [263, 716]
+facing = { toward = [584, 329] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [263, 716] }
+
+[[platform]]
+label = "West orchard 2"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [525, 774]
+facing = { toward = [584, 329] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [525, 774] }
+
+[[platform]]
+label = "East orchard 1"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [778, 839]
+facing = { toward = [754, 455] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [778, 839] }
+
+[[platform]]
+label = "East orchard 2"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [956, 712]
+facing = { toward = [754, 455] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [956, 712] }
+
+[outcome]
+kind = "attack"
+attacker = "france"
+objective = "huppy_south"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 6 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 246, at_least = 3 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,227 @@
+# pelkosenniemi-sleet · First pass. The site pin locates the action approximately.
+# Soviet small arms are limited to rifles in this pack. Grenades use the base pack’s equivalents.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "pelkosenniemi-sleet"
+order = 241
+status = "wip"
+title = "Opposing columns at Pelkosenniemi"
+subtitle = "18 Dec 1939 · Lapland, Finland"
+section = "history"
+group = "Winter War"
+biome = "snow"
+summary = "In darkness and sleet, Finnish and Soviet troops are both trying to turn the other side’s flank north of the ferry. Their paths meet northeast of the village."
+look_for = "Compare the two leading files. Which hears the other first, and do the men behind it stop?"
+initial_positions = "unit"
+light = 0.105
+ambient_db = 43
+wind = [3, 1]
+
+[site]
+date = 19391218
+name = "Pelkosenniemi"
+region = "Lapland, Finland"
+lat = 67.119
+lon = 27.526
+campaign = "Winter War"
+source = "https://kemijarvi.fi/wp-content/uploads/2024/03/Ita-Lappi_talvi-_ja_jatkosodassa_-esite.pdf#page=5"
+scope = "Opposing columns in a clearing before dawn. Light rain stands in for sleet. The later tank fighting is omitted."
+
+[gallery]
+seeds = 1
+limit_s = 440
+
+[weather]
+visibility_m = 370
+rain_mm_h = 1.1
+ground = "wet"
+
+[map]
+size_m = [392, 376]
+cell_m = 4
+relief = "open_field"
+height = "0.019 * x + 2.3 * exp(-((y - 210) / 76)^2) + 0.5 * sin((x + y) / 35)"
+
+[[map.vegetation]]
+label = "Birch and pine"
+where = "x >= 0"
+height_m = 12
+extinction = 0.092
+kind = "forest"
+ground = 0.8
+stem_spacing_m = 5
+stem_diam_m = 0.23
+
+[[map.vegetation]]
+label = "Clearing beyond the village"
+where = "((x - 206) / 61)^2 + ((y - 192) / 44)^2 < 1"
+height_m = 0.27
+extinction = 0.015
+kind = "open"
+ground = 0.84
+
+[[map.vegetation]]
+label = "Lane from the ferry bank"
+where = "abs(y - 82 - 0.54 * x) < 2.7"
+height_m = 0
+extinction = 0
+kind = "track"
+
+[[map.building]]
+label = "Outlying cabin"
+outline = [[54, 72], [65, 72], [65, 80], [54, 80]]
+height_m = 3.3
+thickness_m = 0.23
+material = "timber"
+roof = "timber"
+
+[[map.building]]
+label = "Wood shed"
+outline = [[79, 67], [89, 67], [89, 73], [79, 73]]
+height_m = 2.7
+thickness_m = 0.23
+material = "timber"
+roof = "timber"
+
+[[force]]
+label = "JR 40, leading file"
+side = "finland"
+name = "JR 40, leading file"
+echelon = "squad"
+formation = "file"
+interval_m = 3.4
+at = [154, 135]
+facing = 45.35
+quality = "trained"
+order = { task = "move", to = [236, 218], formation = "file", pace = "walk" }
+man = [
+    { role = "SquadLeader", weapon = "Suomi KP/31", spare = 160, grenades = 2, at = [154.25, 134.75] },
+    { role = "AsstSquadLeader", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [151.36, 132.83] },
+    { role = "AutoRifleman", weapon = "Lahti-Saloranta M/26", spare = 160, grenades = 2, at = [149.47, 129.92] },
+    { role = "AsstAutoRifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [146.58, 127.99] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [144.69, 125.08] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [141.8, 123.15] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [139.91, 120.24] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [137.02, 118.31] },
+]
+
+[[force]]
+label = "JR 40, left file"
+side = "finland"
+name = "JR 40, left file"
+echelon = "squad"
+formation = "file"
+interval_m = 2.9
+at = [115, 161]
+facing = 37.3
+quality = "trained"
+order = { task = "move", to = [199, 225], formation = "file", pace = "walk" }
+man = [
+    { role = "SquadLeader", weapon = "Suomi KP/31", spare = 160, grenades = 2, at = [115.21, 160.72] },
+    { role = "AsstSquadLeader", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [112.48, 159.52] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [110.6, 157.21] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [107.87, 156.01] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [105.98, 153.69] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [103.25, 152.49] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [101.37, 150.18] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [98.64, 148.98] },
+]
+
+[[force]]
+label = "273rd Regiment, leading file"
+side = "ussr"
+name = "273rd Regiment, leading file"
+echelon = "squad"
+formation = "file"
+interval_m = 3.2
+at = [268, 249]
+facing = -142.93
+quality = "trained"
+order = { task = "move", to = [178, 181], formation = "file", pace = "walk" }
+man = [
+    { role = "SquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [267.79, 249.28] },
+    { role = "AsstSquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [270.76, 250.65] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [272.9, 253.14] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [275.87, 254.51] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [278.0, 256.99] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [280.98, 258.37] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [283.11, 260.85] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [286.08, 262.22] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [288.22, 264.71] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [291.19, 266.08] },
+]
+
+[[force]]
+label = "273rd Regiment, northern group"
+side = "ussr"
+name = "273rd Regiment, northern group"
+echelon = "squad"
+formation = "wedge"
+interval_m = 2.8
+at = [245, 293]
+facing = -133.89
+quality = "trained"
+order = { task = "move", to = [169, 214], formation = "wedge", pace = "walk" }
+man = [
+    { role = "SquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [245.0, 293.0] },
+    { role = "AsstSquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [244.5, 296.52] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [247.87, 291.95] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [243.89, 299.93] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [251.32, 291.5] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [242.18, 302.18] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [254.85, 291.12] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [241.74, 305.77] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [258.2, 290.56] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [240.58, 308.6] },
+]
+
+[[force]]
+label = "Following rifle group"
+side = "ussr"
+name = "Following rifle group"
+echelon = "squad"
+formation = "file"
+interval_m = 3.3
+at = [332, 294]
+facing = -144.38
+quality = "trained"
+arrive_s = 29
+briefed = true
+order = { task = "assault", obj = [198, 198] }
+man = [
+    { role = "SquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [331.8, 294.28] },
+    { role = "AsstSquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [334.89, 295.64] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [337.16, 298.13] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [340.25, 299.48] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [342.53, 301.97] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [345.62, 303.33] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [347.89, 305.82] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [350.98, 307.17] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "ussr"
+objective = [211, 202]
+run_on_s = 24
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.28 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 25, at_least = 4 }
+clear = { side = "defender", within_m = 33 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 35 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

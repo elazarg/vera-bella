@@ -1,0 +1,239 @@
+# dury-1940 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# Pak 36s represent the German anti-tank guns. Exact models and sites are assumed.
+name = "dury-1940"
+order = 235
+status = "wip"
+title = "The open fields above Dury"
+subtitle = "27 May 1940 · Somme, France"
+section = "history"
+group = "Battle of France"
+biome = "summer"
+summary = "The second company of the 19th tank battalion moves out towards Amiens with the third close behind. The French infantry have yet to reach the intended start line."
+look_for = "Follow one D2 on each side of the low spur. When the lead tanks halt to fire, watch the spacing between the two echelons."
+wind = [2, -3]
+sun = { lat = 49.856, lon = 2.29, date = "1940-05-27", time = "10:08", utc_offset_h = 1, north_deg = 0 }
+
+[site]
+date = 19400527
+name = "Dury"
+region = "Somme, France"
+lat = 49.856
+lon = 2.29
+campaign = "Battle of France"
+source = "https://www.chars-francais.net/index.php/documentation/journaux-de-marche?catid=19&id=230%3A1940-19e-bcc-historique&view=article"
+scope = "A strip east of Dury on the first morning objective. The infantry, preparatory fire and breakdowns caused by thrown tracks are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 240
+
+[points]
+dury_ridge = [635, 1055]
+
+[map]
+size_m = [1250, 1420]
+cell_m = 4
+relief = "open_field"
+height = "0.012*y + 5.3*exp(-((x-567)/185)^2 - ((y-675)/291)^2) - 2.8*exp(-((y-395)/83)^2)"
+
+[[map.vegetation]]
+label = "Spring crops"
+kind = "crops"
+where = "x>140 && y>476 && y<735+0.1*x"
+height_m = 0.8
+extinction = 0.03
+
+[[map.vegetation]]
+label = "Field corner"
+kind = "crops"
+where = "x>820 && x<998 && y>805 && y<957"
+height_m = 1.16
+extinction = 0.022
+
+[[map.vegetation]]
+label = "Wood above Dury"
+kind = "forest"
+where = "x<255 + 43*cos(y/74) && y>491"
+height_m = 12
+extinction = 0.077
+
+[[map.vegetation]]
+label = "Eastern shelter belt"
+kind = "orchard"
+where = "x>1021+0.13*(y-800) && y<1030"
+height_m = 6
+extinction = 0.048
+
+[[map.vegetation]]
+label = "Field track"
+kind = "track"
+where = "abs(y-118-x*0.69)<4"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Amiens road"
+kind = "road"
+where = "abs(x-244+0.081*(y-284))<5"
+height_m = 0
+extinction = 0
+
+[[map.building]]
+label = "Dury outskirts 1"
+outline = [[65, 166], [116, 166], [116, 201], [65, 201]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Dury outskirts 2"
+outline = [[126, 190], [168, 190], [168, 247], [126, 247]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Dury outskirts 3"
+outline = [[178, 226], [213, 226], [213, 268], [178, 268]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Dury outskirts 4"
+outline = [[160, 341], [185, 341], [185, 382], [160, 382]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[platform]]
+label = "19e BCC · 2e Cie 1"
+type = "Char D2"
+side = "france"
+at = [425, 433]
+facing = { toward = [487, 1026] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [487, 1026] }
+
+[[platform]]
+label = "19e BCC · 2e Cie 2"
+type = "Char D2"
+side = "france"
+at = [555, 480]
+facing = { toward = [556, 1090] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [556, 1090] }
+
+[[platform]]
+label = "19e BCC · 2e Cie 3"
+type = "Char D2"
+side = "france"
+at = [684, 513]
+facing = { toward = [714, 1063] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [714, 1063] }
+
+[[platform]]
+label = "19e BCC · 2e Cie 4"
+type = "Char D2"
+side = "france"
+at = [818, 415]
+facing = { toward = [819, 1000] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [819, 1000] }
+
+[[platform]]
+label = "19e BCC · 3e Cie 1"
+type = "Char D2"
+side = "france"
+at = [468, 237]
+facing = { toward = [523, 966] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [523, 966] }
+
+[[platform]]
+label = "19e BCC · 3e Cie 2"
+type = "Char D2"
+side = "france"
+at = [616, 256]
+facing = { toward = [621, 1017] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [621, 1017] }
+
+[[platform]]
+label = "19e BCC · 3e Cie 3"
+type = "Char D2"
+side = "france"
+at = [716, 216]
+facing = { toward = [732, 936] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [732, 936] }
+
+[[platform]]
+label = "German ridge guns 1"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [367, 979]
+facing = { toward = [644, 515] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [367, 979] }
+
+[[platform]]
+label = "German ridge guns 2"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [696, 1109]
+facing = { toward = [644, 515] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [696, 1109] }
+
+[[platform]]
+label = "German ridge guns 3"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [920, 970]
+facing = { toward = [644, 515] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [920, 970] }
+
+[outcome]
+kind = "attack"
+attacker = "france"
+objective = "dury_ridge"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 7 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 165, at_least = 3 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

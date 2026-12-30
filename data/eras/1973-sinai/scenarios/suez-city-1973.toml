@@ -1,0 +1,290 @@
+# suez-city-1973 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The available Centurion stands in for Israeli gun tanks. Crew quality follows the Sinai pack.
+name = "suez-city-1973"
+order = 254
+status = "wip"
+title = "The canal bridge into Suez"
+subtitle = "24 Oct 1973 · Suez Governorate, Egypt"
+section = "history"
+group = "Sinai and Suez"
+biome = "desert"
+summary = "The 433rd Armor Battalion leads the Israeli column into Suez. Egyptian tanks on the edge of the city can cover the small canal bridge along the approach."
+look_for = "Start at the far end of the bridge. When the lead tank moves off the span, watch how long it takes for the next crew to see past it."
+wind = [-2, 1]
+sun = { lat = 29.982, lon = 32.552, date = "1973-10-24", time = "10:20", utc_offset_h = 2, north_deg = 169 }
+
+[site]
+date = 19731024
+name = "Suez"
+region = "Suez Governorate, Egypt"
+lat = 29.982
+lon = 32.552
+campaign = "October War"
+source = "https://mwi.westpoint.edu/urban-warfare-project-case-study-4-battle-of-suez-city/"
+scope = "The initial canal crossing, before the street fighting. Centurions stand in for the Israeli tanks. No paratroopers, artillery, demolition or fire from upper floors."
+
+[gallery]
+seeds = 1
+limit_s = 205
+
+[weather]
+ground = "dusty"
+
+[points]
+city_bank = [433, 671]
+canal_bridge = [433, 590]
+
+[map]
+size_m = [868, 1220]
+cell_m = 4
+relief = "open_field"
+height = "0.003*x + 0.005*y - 1.05*exp(-((y-589)/39)^2)"
+
+[[map.water]]
+label = "Freshwater canal"
+polygon = [[0, 560], [363, 575], [868, 553], [868, 582], [360, 609], [0, 590]]
+depth_m = 2.5
+
+[[map.bridge]]
+label = "Canal bridge"
+from = [433, 550]
+to = [433, 624]
+width_m = 13
+
+[[map.vegetation]]
+label = "City entrance"
+kind = "road"
+where = "abs(x-433)<7"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Canal road"
+kind = "road"
+where = "abs(y-657+0.04*(x-433))<5"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Cross street"
+kind = "road"
+where = "abs(y-867)<6"
+height_m = 0
+extinction = 0
+
+[[map.building]]
+label = "Street blocks 1"
+outline = [[160, 700], [256, 700], [256, 748], [160, 748]]
+height_m = 9
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 2"
+outline = [[192, 784], [240, 784], [240, 842], [192, 842]]
+height_m = 12
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 3"
+outline = [[278, 699], [363, 699], [363, 747], [278, 747]]
+height_m = 12
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 4"
+outline = [[289, 772], [384, 772], [384, 836], [289, 836]]
+height_m = 8
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 5"
+outline = [[329, 892], [391, 892], [391, 948], [329, 948]]
+height_m = 12
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 6"
+outline = [[453, 886], [506, 886], [506, 961], [453, 961]]
+height_m = 10
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 7"
+outline = [[523, 890], [591, 890], [591, 939], [523, 939]]
+height_m = 8
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 8"
+outline = [[567, 687], [643, 687], [643, 734], [567, 734]]
+height_m = 9
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 9"
+outline = [[615, 761], [700, 761], [700, 828], [615, 828]]
+height_m = 13
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 10"
+outline = [[696, 661], [735, 661], [735, 712], [696, 712]]
+height_m = 8
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 11"
+outline = [[306, 1041], [381, 1041], [381, 1140], [306, 1140]]
+height_m = 11
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 12"
+outline = [[478, 1033], [576, 1033], [576, 1110], [478, 1110]]
+height_m = 14
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 13"
+outline = [[272, 423], [341, 423], [341, 491], [272, 491]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Street blocks 14"
+outline = [[535, 389], [597, 389], [597, 476], [535, 476]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.vegetation]]
+label = "Canal trees"
+kind = "orchard"
+where = "x<353 && y>613 && y<654"
+height_m = 6
+extinction = 0.033
+
+[[platform]]
+label = "433rd · column 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [433, 334]
+facing = { toward = [435, 876] }
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [435, 876] }
+
+[[platform]]
+label = "433rd · column 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [432, 256]
+facing = { toward = [432, 796] }
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [432, 796] }
+
+[[platform]]
+label = "433rd · column 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [433, 169]
+facing = { toward = [433, 708] }
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [433, 708] }
+
+[[platform]]
+label = "433rd · column 4"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [431, 86]
+facing = { toward = [432, 652] }
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [432, 652] }
+
+[[platform]]
+label = "Canal guard 1"
+type = "T-55"
+side = "egypt"
+at = [424, 957]
+facing = { toward = [433, 467] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [424, 957] }
+
+[[platform]]
+label = "Canal guard 2"
+type = "T-55"
+side = "egypt"
+at = [523, 806]
+facing = { toward = [433, 467] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [523, 806] }
+
+[[force]]
+label = "Street corner"
+side = "egypt"
+name = "Street corner"
+echelon = "team"
+formation = "line"
+at = [388, 766]
+facing = { toward = [433, 622] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+at = [388, 762]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+at = [388, 766]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+at = [388, 770]
+foxhole_cover_m = 0
+
+[outcome]
+kind = "attack"
+attacker = "israel"
+objective = "city_bank"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 4 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 105, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

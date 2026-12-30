@@ -1,0 +1,117 @@
+# Historical setting from the National Park Service (MS011). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 218
+status = "wip"
+title = "Vicksburg · Stockade Redan"
+subtitle = "22 May 1863 · Mississippi"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "A small storming party goes ahead along the road to Stockade Redan. Its supports have a longer approach to the projecting earthwork."
+look_for = "Select a man in the leading party. How long is he exposed before the larger formation arrives?"
+wind = [0.6, 1.7]
+sun = { lat = 32.3705, lon = -90.844, date = "1863-05-22", time = "10:00", utc_offset_h = -6.06, north_deg = 121 }
+
+[site]
+date = 18630522
+name = "Vicksburg"
+region = "Mississippi"
+lat = 32.3705
+lon = -90.844
+campaign = "American Civil War"
+source = "https://www.nps.gov/places/tour-stop-5-stockade-redan-attack.htm"
+scope = "The infantry approach on 22 May. Neither bridging parties nor guns nor the ensuing siege are modeled."
+
+[gallery]
+seeds = 1
+limit_s = 510
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "everyone"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/vicksburg.toml"
+
+[[map.vegetation]]
+label = "Brush in the ravines"
+where = "x < 147 + 18 * cos(y / 17) || x > 239 + 26 * sin(y / 25)"
+height_m = 4.3
+extinction = 0.062
+kind = "brush"
+
+[[map.vegetation]]
+label = "Graveyard road"
+where = "abs(x - 203 + 4 * cos(y / 27)) < 3"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.trench]]
+label = "V-shaped earthwork"
+trace = [[125, 351], [181, 299], [200, 294], [222, 300], [267, 343]]
+width_m = 1.8
+depth_m = 1.04
+parapet_m = 0.46
+
+[[map.trench]]
+label = "Outer ditch"
+trace = [[145, 321], [197, 282], [255, 318]]
+width_m = 3
+depth_m = 0.85
+parapet_m = 0.08
+
+[[force]]
+name = "Confederate redan guard"
+formed = "confederate_line"
+companies = 4
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union storming party"
+formed = "union_line"
+companies = 2
+per_row = 1
+at = [200, 191]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [198, 307] }
+
+[[force]]
+name = "Union supporting infantry"
+formed = "union_line"
+companies = 6
+per_row = 3
+at = [201, 97]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [200, 320] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

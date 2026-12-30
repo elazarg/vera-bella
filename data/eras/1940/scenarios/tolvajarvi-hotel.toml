@@ -1,0 +1,267 @@
+# tolvajarvi-hotel · First pass. The site pin locates the action approximately.
+# Soviet small arms are limited to rifles in this pack. Grenades use the base pack’s equivalents.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "tolvajarvi-hotel"
+order = 239
+status = "wip"
+title = "The tourist lodge at Tolvajärvi"
+subtitle = "12 Dec 1939 · Ladoga Karelia"
+section = "history"
+group = "Winter War"
+biome = "snow"
+summary = "After breaking through at the Hevossalmi strait, small groups from Finnish Infantry Regiment 16 close on a fortified lodge above the road."
+look_for = "Follow the late arrivals south of the road. The shoulder of the hill hides the lodge until they are close."
+initial_positions = "unit"
+light = 0.66
+wind = [1, 0.2]
+
+[site]
+date = 19391212
+name = "Tolvajärvi"
+region = "Ladoga Karelia"
+lat = 62.288
+lon = 31.491
+campaign = "Winter War"
+source = "https://www.winterwar.com/battles/tolvaj/"
+scope = "The resumed attack near the hotel. A single-level stone building represents the two-storey lodge. Soviet rifle posts stand in for machine guns."
+
+[gallery]
+seeds = 1
+limit_s = 505
+
+[map]
+size_m = [420, 356]
+cell_m = 4
+relief = "open_field"
+height = "18 * exp(-((x - 277) / 100)^2 - ((y - 195) / 90)^2) + 0.004 * x"
+
+[sun]
+lat = 62.288
+lon = 31.491
+date = "1939-12-12"
+time = "13:30"
+utc_offset_h = 2
+
+[[map.vegetation]]
+label = "Pines above the lake"
+where = "y > 84 && y < 301 && hypot(x - 273, y - 199) > 65"
+height_m = 15
+extinction = 0.085
+kind = "forest"
+ground = 0.8
+
+[[map.vegetation]]
+label = "Frozen shoreline"
+where = "y < 67 + 16 * sin(x / 62) || y > 299 + 17 * cos(x / 49)"
+height_m = 0
+extinction = 0
+kind = "open"
+ground = 0.87
+
+[[map.vegetation]]
+label = "Road from Hevossalmi"
+where = "abs(y - 145 - 14 * sin(x / 54)) < 3.8"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Lodge drive"
+where = "x > 190 && x < 282 && abs(y - 133 - 0.71 * (x - 215)) < 2.8"
+height_m = 0
+extinction = 0
+kind = "track"
+
+[[map.building]]
+label = "Hirvasharju tourist lodge"
+outline = [[278, 172], [296, 172], [296, 208], [278, 208]]
+height_m = 6.6
+thickness_m = 0.4
+material = "stone"
+roof = "timber"
+front = [222, 185]
+loopholes = [[278, 175], [278, 193], [278, 205]]
+
+[[map.wall]]
+from = [268, 159]
+to = [287, 157]
+height_m = 0.73
+thickness_m = 0.9
+material = "timber"
+
+[[map.wall]]
+from = [271, 215]
+to = [297, 220]
+height_m = 0.78
+thickness_m = 0.86
+material = "timber"
+
+[[force]]
+label = "6th Company, northern party"
+side = "finland"
+name = "6th Company, northern party"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.2
+at = [135, 228]
+facing = -6.53
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [266, 213] }
+man = [
+    { role = "SquadLeader", weapon = "Suomi KP/31", spare = 160, grenades = 2, at = [135.0, 228.0] },
+    { role = "AsstSquadLeader", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [132.22, 225.1] },
+    { role = "AutoRifleman", weapon = "Lahti-Saloranta M/26", spare = 160, grenades = 2, at = [133.89, 231.35] },
+    { role = "AsstAutoRifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [129.58, 222.18] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [131.95, 234.79] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [128.54, 219.08] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [129.91, 238.25] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [125.66, 216.19] },
+]
+
+[[force]]
+label = "2nd Company, southern party"
+side = "finland"
+name = "2nd Company, southern party"
+echelon = "squad"
+formation = "line"
+interval_m = 3.3
+at = [136, 129]
+facing = 16.66
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [263, 167] }
+man = [
+    { role = "SquadLeader", weapon = "Suomi KP/31", spare = 160, grenades = 2, at = [136.0, 129.0] },
+    { role = "AsstSquadLeader", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [136.51, 125.71] },
+    { role = "AutoRifleman", weapon = "Lahti-Saloranta M/26", spare = 160, grenades = 2, at = [135.53, 132.3] },
+    { role = "AsstAutoRifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [137.17, 122.46] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [134.27, 135.37] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [139.37, 119.67] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [132.9, 138.41] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [139.78, 116.35] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [131.78, 141.52] },
+]
+
+[[force]]
+label = "Detached Battalion 10"
+side = "finland"
+name = "Detached Battalion 10"
+echelon = "squad"
+formation = "file"
+interval_m = 3
+at = [94, 104]
+facing = 25.3
+quality = "trained"
+arrive_s = 65
+briefed = true
+order = { task = "assault", obj = [259, 182] }
+man = [
+    { role = "SquadLeader", weapon = "Suomi KP/31", spare = 160, grenades = 2, at = [94.15, 103.68] },
+    { role = "AsstSquadLeader", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [91.14, 103.03] },
+    { role = "AutoRifleman", weapon = "Lahti-Saloranta M/26", spare = 160, grenades = 2, at = [88.73, 101.12] },
+    { role = "AsstAutoRifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [85.71, 100.47] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [83.3, 98.56] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [80.29, 97.91] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [77.88, 95.99] },
+    { role = "Rifleman", weapon = "M/28-30 rifle", spare = 60, grenades = 2, at = [74.86, 95.34] },
+]
+
+[[force]]
+label = "Rifles below the lodge"
+side = "ussr"
+name = "Rifles below the lodge"
+echelon = "squad"
+formation = "line"
+interval_m = 3.2
+at = [234, 213]
+facing = 174
+quality = "trained"
+posture = "prone"
+briefed = true
+order = { task = "defend", facing = 174 }
+man = [
+    { role = "SquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [234.0, 213.0] },
+    { role = "AsstSquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [234.78, 216.14] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [233.17, 209.87] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [235.41, 219.29] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [233.16, 206.65] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [234.46, 222.6] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [233.27, 203.42] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [235.34, 225.73] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [233.11, 200.22] },
+]
+
+[[force]]
+label = "South side post"
+side = "ussr"
+name = "South side post"
+echelon = "squad"
+formation = "line"
+interval_m = 2.8
+at = [252, 151]
+facing = -150
+quality = "trained"
+posture = "standing"
+briefed = true
+order = { task = "defend", facing = -150 }
+man = [
+    { role = "SquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [252.0, 151.0], foxhole_cover_m = 0.09 },
+    { role = "AsstSquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [250.99, 153.65], foxhole_cover_m = 0.09 },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [252.97, 148.33], foxhole_cover_m = 0.09 },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [249.85, 156.22], foxhole_cover_m = 0.09 },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [254.65, 146.07], foxhole_cover_m = 0.09 },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [247.32, 158.0], foxhole_cover_m = 0.09 },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [256.43, 143.86], foxhole_cover_m = 0.09 },
+]
+
+[[force]]
+label = "Lodge perimeter"
+side = "ussr"
+name = "Lodge perimeter"
+echelon = "squad"
+formation = "line"
+interval_m = 2.6
+at = [270, 192]
+facing = "west"
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = "west" }
+man = [
+    { role = "SquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [270.0, 192.0] },
+    { role = "AsstSquadLeader", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [270.45, 194.6] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [269.5, 189.4] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [270.75, 197.2] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [269.83, 186.8] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [269.45, 199.8] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [270.27, 184.2] },
+    { role = "Rifleman", weapon = "Mosin M1891/30", spare = 60, grenades = 1, at = [270.0, 202.4] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "finland"
+objective = [267, 194]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.28 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 23, at_least = 3 }
+clear = { side = "defender", within_m = 17 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 33 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

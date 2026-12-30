@@ -1,0 +1,129 @@
+# Historical setting from North Carolina Historic Sites (NPS NC020). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 237
+status = "wip"
+title = "Bentonville · The first afternoon"
+subtitle = "19 Mar 1865 · North Carolina"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "winter"
+summary = "Confederate infantry strike the Union left wing before the rest of Sherman’s army can concentrate. The first defenders have a clearing in front of them and timber to either side."
+look_for = "Follow the smaller attacking body through the timber and compare its arrival with the line in the clearing."
+wind = [-1.6, 1.8]
+sun = { lat = 35.3064, lon = -78.3239, date = "1865-03-19", time = "15:25", utc_offset_h = -5.22, north_deg = 155 }
+
+[site]
+date = 18650319
+name = "Bentonville"
+region = "North Carolina"
+lat = 35.3064
+lon = -78.3239
+campaign = "American Civil War"
+source = "https://historicsites.nc.gov/all-sites/bentonville-battlefield/history"
+scope = "A fragment of the 19 March attack. The camp and hospital, late reinforcements and the fighting on the next two days are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+[weather]
+visibility_m = 620
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/bentonville.toml"
+
+[[map.vegetation]]
+label = "Coastal plain timber"
+where = "x < 168 + 13 * cos(y / 23) || x > 236 + 27 * sin(y / 34) || y < 122"
+height_m = 16
+extinction = 0.037
+kind = "forest"
+
+[[map.vegetation]]
+label = "Swale"
+where = "abs(y - 212 - 21 * cos(x / 18)) < 8 && x < 204"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+ground = 0.7
+
+[[map.vegetation]]
+label = "Farm lane"
+where = "abs(x - 239 + 0.12 * (y - 300)) < 2.8"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "Farm building 136-332"
+outline = [[136, 332], [148, 332], [148, 341], [136, 341]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[force]]
+name = "Union left in the clearing"
+formed = "union_line"
+companies = 4
+at = [194, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union rear position"
+formed = "union_line"
+companies = 2
+at = [225, 350]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate wood line"
+formed = "confederate_line"
+companies = 5
+at = [220, 117]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [212, 313] }
+
+[[force]]
+name = "Confederate turn"
+formed = "confederate_line"
+companies = 3
+at = [155, 176]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [180, 297] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [194, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

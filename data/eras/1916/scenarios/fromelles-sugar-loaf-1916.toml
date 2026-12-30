@@ -1,0 +1,497 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "fromelles-sugar-loaf-1916"
+order = 407
+status = "wip"
+title = "The long crossing"
+subtitle = "Sugar Loaf, Fromelles · 19 July 1916"
+section = "history"
+side_names = ["Australian", "German"]
+group = "Fromelles · 1916"
+summary = "The 59th and 60th Australian battalions face the Sugar Loaf salient. The long stretch of open ground in front of the 15th Brigade gives a projecting German post a view along the line."
+look_for = "Follow the two leading parties past the drainage cuts. Which meets the fire from the projecting bay first?"
+wind = [2, 1]
+sun = { lat = 50.617, lon = 2.833, date = "1916-07-19", time = "18:00", utc_offset_h = 1, north_deg = 224 }
+
+[site]
+date = 19160719
+name = "Sugar Loaf, Fromelles"
+region = "Nord, France"
+lat = 50.617
+lon = 2.833
+campaign = "Fromelles · 1916"
+source = "https://anzacportal.dva.gov.au/wars-and-missions/ww1/where-australians-served/western-front/battle-of-fromelles"
+scope = "First pass. A portion of the 15th Brigade frontage. The dry cuts, wire openings and gun positions are approximate. The British flank is outside the map."
+
+[gallery]
+limit_s = 580
+seeds = 1
+
+[points]
+salient = [197, 419]
+
+[map]
+size_m = [346, 515]
+cell_m = 2
+relief = 0.14
+height = "0.004*y - 0.39*exp(-((y-166-0.12*x)/4)^2) - 0.5*exp(-((y-307+0.08*x)/4)^2)"
+
+[[map.trench]]
+label = "Australian line"
+trace = [[11, 39], [138, 39], [149, 33], [215, 33], [222, 42], [335, 42]]
+depth_m = 1.15
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.trench]]
+label = "Salient"
+trace = [[21, 451], [83, 451], [133, 434], [157, 418], [229, 418], [242, 433], [294, 451], [320, 451]]
+depth_m = 1.05
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.trench]]
+label = "Return trench"
+trace = [[224, 418], [237, 469], [262, 489]]
+depth_m = 1.15
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.wire]]
+label = "Wire ahead of the salient"
+from = [62, 392]
+to = [303, 393]
+depth_m = 8
+pass_speed_mps = 0.07
+gaps = [[60, 9], [143, 5], [188, 8]]
+
+[[map.vegetation]]
+label = "Drain banks"
+where = "abs(y-166-0.12*x)<3 || abs(y-307+0.08*x)<2"
+kind = "brush"
+height_m = 0.56
+extinction = 0.04
+
+[[map.vegetation]]
+label = "Farm shelter belt"
+where = "x<31 && (y<106 || y>346)"
+kind = "forest"
+height_m = 9
+extinction = 0.11
+
+[[force]]
+side = "british"
+label = "59th Battalion · forward section"
+name = "59th Battalion · forward section"
+echelon = "squad"
+formation = "line"
+interval_m = 6.0
+at = [99.0, 39.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = [164, 418]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [99.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [63.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [69.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [75.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [81.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [87.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [93.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [105.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [111.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [117.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [123.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [129.0, 39.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [135.0, 39.0]
+
+[[force]]
+side = "british"
+label = "60th Battalion · forward section"
+name = "60th Battalion · forward section"
+echelon = "squad"
+formation = "line"
+interval_m = 5.3
+at = [184.0, 33.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = "salient"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [184.0, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [157.5, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [162.8, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [168.1, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [173.4, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [178.7, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [189.3, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [194.6, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [199.9, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [205.2, 33.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [210.5, 33.0]
+
+[[force]]
+side = "british"
+label = "15th Brigade · covering party"
+name = "15th Brigade · covering party"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [251.0, 42.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "support_by_fire"
+pos = [253, 42]
+target = [221, 418]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [251.0, 42.0]
+
+[[force.man]]
+role = "AutoRifleman"
+weapon = "Lewis gun"
+spare = 188
+at = [243.0, 42.0]
+
+[[force.man]]
+role = "AsstAutoRifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [247.0, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [255.0, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [259.0, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [263.0, 42.0]
+
+[[force]]
+side = "german"
+label = "German projecting bay"
+name = "German projecting bay"
+echelon = "squad"
+formation = "line"
+interval_m = 6.0
+at = [202.0, 418.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [202.0, 418.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [178.0, 418.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [184.0, 418.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [190.0, 418.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [196.0, 418.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [208.0, 418.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [214.0, 418.0]
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 500
+at = [220.0, 418.0]
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [226.0, 418.0]
+
+[[force]]
+side = "german"
+label = "German shoulder"
+name = "German shoulder"
+echelon = "squad"
+formation = "line"
+interval_m = 11.94
+at = [68, 451]
+facing = { toward = [160, 229] }
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = { toward = [160, 229] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [68, 451]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [49, 451]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [58, 451]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [78, 451]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [92, 448]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [108, 442]
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "salient"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 22, at_least = 3 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

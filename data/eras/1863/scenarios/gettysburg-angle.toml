@@ -1,0 +1,134 @@
+# Historical setting from the National Park Service (PA002). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 220
+status = "wip"
+title = "Gettysburg · The Angle"
+subtitle = "3 Jul 1863 · Pennsylvania"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "On the third afternoon two sections of the Confederate line converge on the wall below Cemetery Ridge. Men have already crossed much of the open ground."
+look_for = "Watch where the two advances meet. Does either reach the angle before the lines lose their shape?"
+wind = [-1.2, 1.9]
+sun = { lat = 39.81343, lon = -77.2376, date = "1863-07-03", time = "15:00", utc_offset_h = -5.15, north_deg = 270 }
+
+[site]
+date = 18630703
+name = "Gettysburg"
+region = "Pennsylvania"
+lat = 39.81343
+lon = -77.2376
+campaign = "American Civil War"
+source = "https://www.nps.gov/places/the-angle.htm"
+scope = "The last few hundred metres of Pickett’s Charge. The preliminary bombardment, casualties on the earlier approach and flanking batteries are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 570
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "everyone"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/gettysburg-angle.toml"
+
+[[map.vegetation]]
+label = "Copse on the ridge"
+where = "((x - 252) / 30)^2 + ((y - 348) / 28)^2 < 1"
+height_m = 13
+extinction = 0.04
+kind = "forest"
+
+[[map.wall]]
+label = "Forward face"
+from = [173, 297]
+to = [245, 297]
+height_m = 0.87
+thickness_m = 0.46
+material = "stone"
+
+[[map.wall]]
+label = "Return at the Angle"
+from = [173, 297]
+to = [173, 321]
+height_m = 0.79
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "North wall"
+from = [113, 321]
+to = [173, 321]
+height_m = 0.79
+thickness_m = 0.5
+material = "stone"
+
+[[map.vegetation]]
+label = "Road behind the line"
+where = "abs(y - 405 - 0.08 * (x - 200)) < 3.5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Union wall line"
+formed = "union_line"
+companies = 6
+at = [205, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union refused flank"
+formed = "union_line"
+companies = 2
+at = [163, 325]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate left at the pike"
+formed = "confederate_line"
+companies = 5
+at = [172, 96]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [194, 318] }
+
+[[force]]
+name = "Confederate right at the pike"
+formed = "confederate_line"
+companies = 5
+at = [232, 74]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [211, 315] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [205, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

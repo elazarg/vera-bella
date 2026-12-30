@@ -1,0 +1,496 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "courcelette-factory-1916"
+order = 411
+status = "wip"
+title = "Inside the sugar works"
+subtitle = "Courcelette · 15 September 1916"
+section = "history"
+side_names = ["Canadian", "German"]
+group = "Somme · 1916"
+summary = "Canadians close on a strongpoint among the wreckage of the sugar factory. A diagonal approach reaches the works beside a partly intact brick shed."
+look_for = "A shell of brickwork divides the courtyard. Follow the right-hand group into the gap between the buildings."
+wind = [2, 1]
+sun = { lat = 50.054, lon = 2.747, date = "1916-09-15", time = "07:35", utc_offset_h = 1, north_deg = 325 }
+
+[site]
+date = 19160915
+name = "Courcelette"
+region = "Somme, France"
+lat = 50.054
+lon = 2.747
+campaign = "Somme · 1916"
+source = "https://www.warmuseum.ca/firstworldwar/history/battles-and-fighting/land-battles/courcelette/?anchor=142"
+scope = "First pass. The final infantry approach to the factory. Tanks and the wider barrage are omitted. The floor plan is illustrative."
+
+[gallery]
+limit_s = 330
+seeds = 1
+
+[points]
+works = [121, 161]
+
+[map]
+size_m = [253, 249]
+cell_m = 2
+relief = 0.35
+height = "0.016*y + 0 - (0.81 * exp(-(((x - 80) / 8) ^ 2 + ((y - 82) / 8) ^ 2))) - (0.82 * exp(-(((x - 122) / 8) ^ 2 + ((y - 141) / 8) ^ 2))) - (1.3 * exp(-(((x - 165) / 8) ^ 2 + ((y - 119) / 8) ^ 2)))"
+
+[[map.vegetation]]
+label = "Access roads"
+where = "abs(x - y*0.25 - 73) < 3.5 || abs(y - 196 + x*0.11) < 4"
+kind = "road"
+height_m = 0
+extinction = 0
+
+[[map.building]]
+label = "Factory shed"
+outline = [[143, 131], [165, 131], [165, 158], [143, 158]]
+height_m = 4.2
+thickness_m = 0.42
+material = "brick"
+roof = "iron"
+
+[[map.building]]
+label = "Outbuilding"
+outline = [[49, 160], [69, 160], [69, 172], [49, 172]]
+height_m = 3.6
+thickness_m = 0.42
+material = "brick"
+roof = "tile"
+
+[[map.wall]]
+label = "Broken frontage"
+from = [76, 142]
+to = [109, 142]
+height_m = 0.84
+thickness_m = 0.6
+material = "brick"
+
+[[map.wall]]
+label = "Chimney base"
+from = [88, 144]
+to = [87, 152]
+height_m = 2.2
+thickness_m = 2.2
+material = "brick"
+
+[[map.wall]]
+label = "Shed foundation"
+from = [82, 171]
+to = [113, 171]
+height_m = 1.18
+thickness_m = 0.6
+material = "brick"
+
+[[map.wall]]
+label = "Boiler casing"
+from = [117, 149]
+to = [125, 148]
+height_m = 1.3
+thickness_m = 1.7
+material = "stone"
+
+[[map.wall]]
+label = "Store wall"
+from = [131, 170]
+to = [162, 170]
+height_m = 0.92
+thickness_m = 0.6
+material = "brick"
+
+[[map.trench]]
+label = "Approach from the rear"
+trace = [[179, 232], [172, 202], [180, 197], [180, 168]]
+depth_m = 1.15
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.vegetation]]
+label = "Debris in the works"
+where = "x>66 && x<137 && y>129 && y<174"
+kind = "brush"
+height_m = 0.6
+extinction = 0.033
+
+[[force]]
+side = "british"
+label = "Canadian factory party"
+name = "Canadian factory party"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [94.0, 55.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "works"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [94.0, 55.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [74.0, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [78.0, 55.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [82.0, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [86.0, 55.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [90.0, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [98.0, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [102.0, 55.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [106.0, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [110.0, 55.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [114.0, 51.0]
+
+[[force]]
+side = "british"
+label = "Canadian right-hand party"
+name = "Canadian right-hand party"
+echelon = "squad"
+formation = "line"
+interval_m = 3.7
+at = [192.0, 67.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [170, 163]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [192.0, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [177.2, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [180.9, 71.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [184.6, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [188.3, 71.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [195.7, 71.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [199.4, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [203.1, 71.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [206.8, 67.0]
+
+[[force]]
+side = "british"
+label = "Canadian Lewis section"
+name = "Canadian Lewis section"
+echelon = "team"
+formation = "line"
+interval_m = 3.0
+at = [50.0, 89.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "support_by_fire"
+pos = [50, 89]
+target = [92, 145]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [50.0, 89.0]
+
+[[force.man]]
+role = "AutoRifleman"
+weapon = "Lewis gun"
+spare = 188
+at = [44.0, 89.0]
+
+[[force.man]]
+role = "AsstAutoRifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [47.0, 89.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [53.0, 89.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [56.0, 89.0]
+
+[[force]]
+side = "german"
+label = "German factory post"
+name = "German factory post"
+echelon = "squad"
+formation = "line"
+interval_m = 6.55
+at = [113, 152]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [113, 152]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [90, 148]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [97, 146]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [104, 146]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [118, 155]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [123, 153]
+posture = "kneeling"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [129, 153]
+posture = "kneeling"
+
+[[force]]
+side = "german"
+label = "German store post"
+name = "German store post"
+echelon = "squad"
+formation = "line"
+interval_m = 3.28
+at = [150.3, 174.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [150.3, 174.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [143.8, 174.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [147.1, 174.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [153.7, 174.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [156.9, 174.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [160.2, 174.0]
+posture = "kneeling"
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "works"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 16, at_least = 3 }
+clear = { side = "defender", within_m = 10 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

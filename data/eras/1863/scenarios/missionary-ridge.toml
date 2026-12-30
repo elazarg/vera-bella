@@ -1,0 +1,115 @@
+# Historical setting from the National Park Service (TN024). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 222
+status = "wip"
+title = "Chattanooga · Missionary Ridge"
+subtitle = "25 Nov 1863 · Tennessee"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "autumn"
+summary = "Having taken the works at the foot of Missionary Ridge, Union infantry continue uphill. The crest line looks straight down a steep, uneven face."
+look_for = "Check the field of view from the crest and then from midway up the climb. What disappears into the folds?"
+wind = [1.4, -2.1]
+sun = { lat = 35.0199, lon = -85.2639, date = "1863-11-25", time = "16:00", utc_offset_h = -5.68, north_deg = 256 }
+
+[site]
+date = 18631125
+name = "Chattanooga"
+region = "Tennessee"
+lat = 35.0199
+lon = -85.2639
+campaign = "American Civil War"
+source = "https://www.nps.gov/chch/learn/historyculture/missionary-ridge.htm"
+scope = "One portion of the climb near Bragg’s position. The lower works have already fallen. There are no guns on the crest."
+
+[gallery]
+seeds = 1
+limit_s = 540
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/missionary-ridge.toml"
+
+[[map.vegetation]]
+label = "Timbered slope"
+where = "(x < 159 + 21 * sin(y / 28) || x > 225 - 12 * sin(y / 31)) && y < 266"
+height_m = 14
+extinction = 0.024
+kind = "forest"
+
+[[map.vegetation]]
+label = "Rough ground"
+where = "x > 163 && x < 227 && abs(y - 192 + 13 * cos(x / 37)) < 17"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[map.vegetation]]
+label = "Crest road"
+where = "abs(y - 340 + x / 22) < 3"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.trench]]
+label = "Crest pits"
+trace = [[157, 303], [198, 301], [231, 299]]
+width_m = 1.8
+depth_m = 0.52
+parapet_m = 0.16
+
+[[force]]
+name = "Confederate ridge guard"
+formed = "confederate_line"
+companies = 5
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union climb from the rifle pits"
+formed = "union_line"
+companies = 6
+at = [202, 105]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [206, 323] }
+
+[[force]]
+name = "Union men on the spur"
+formed = "union_line"
+companies = 3
+at = [151, 135]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [174, 313] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

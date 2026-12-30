@@ -1,0 +1,428 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "gueudecourt-hilt-1916"
+order = 412
+status = "wip"
+title = "Turn the captured trench"
+subtitle = "Gueudecourt · 12 October 1916"
+section = "history"
+side_names = ["Newfoundland Regiment", "German"]
+group = "Somme · 1916"
+summary = "After the neighbouring Essex troops fall back, the Newfoundland Regiment must hold a longer front. A German counterattack approaches the left of Hilt Trench."
+look_for = "Follow the Newfoundland bombing party as it moves along the vacated bays. Does it arrive before the counterattack?"
+wind = [2, 1]
+sun = { lat = 50.066, lon = 2.856, date = "1916-10-12", time = "16:20", utc_offset_h = 1, north_deg = 153 }
+
+[site]
+date = 19161012
+name = "Gueudecourt"
+region = "Somme, France"
+lat = 50.066
+lon = 2.856
+campaign = "Somme · 1916"
+source = "https://veterans.gc.ca/en/remembrance/memorials/overseas/gueudecourt-newfoundland-memorial"
+scope = "First pass. The afternoon counterattack. The German approach and the timing of the bombing party are conjectural."
+
+[gallery]
+limit_s = 365
+seeds = 1
+
+[points]
+vacated_bay = [100, 168]
+
+[map]
+size_m = [288, 257]
+cell_m = 2
+relief = 0.35
+height = "0.008*y + 4.7 * exp(-(((x - 92) / 114) ^ 2 + ((y - 170) / 69) ^ 2)) + 0 - (1.6 * exp(-(((x - 165) / 9) ^ 2 + ((y - 126) / 9) ^ 2))) - (1.4 * exp(-(((x - 132) / 7) ^ 2 + ((y - 140) / 7) ^ 2))) - (1.07 * exp(-(((x - 63) / 8) ^ 2 + ((y - 139) / 8) ^ 2)))"
+
+[[map.trench]]
+label = "Hilt Trench"
+trace = [[30, 175], [63, 175], [68, 168], [131, 168], [135, 175], [220, 175], [225, 172], [267, 172]]
+depth_m = 0.98
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.trench]]
+label = "Communication cut"
+trace = [[168, 176], [160, 197], [186, 224]]
+depth_m = 0.8
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.wall]]
+label = "Reversed parapet"
+from = [165, 171]
+to = [182, 171]
+height_m = 0.48
+thickness_m = 0.6
+material = "earth"
+
+[[map.vegetation]]
+label = "Chalk bank"
+where = "x<28 && y>109"
+kind = "brush"
+height_m = 0.9
+extinction = 0.09
+
+[[force]]
+side = "german"
+label = "German counterattack"
+name = "German counterattack"
+echelon = "squad"
+formation = "line"
+interval_m = 4.32
+at = [84.8, 35.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "vacated_bay"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [84.8, 35.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [63.4, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [67.7, 35.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [72.0, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [76.2, 35.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [80.5, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [89.2, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [93.5, 35.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [97.8, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [102.0, 35.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [106.3, 31.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [110.7, 35.0]
+
+[[force]]
+side = "german"
+label = "German supporting section"
+name = "German supporting section"
+echelon = "squad"
+formation = "line"
+interval_m = 4.1
+at = [173.0, 42.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [148, 175]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [173.0, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [160.7, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [164.8, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [168.9, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [177.1, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [181.2, 42.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [185.3, 38.0]
+
+[[force]]
+side = "british"
+label = "Newfoundland Regiment · bombing party"
+name = "Newfoundland Regiment · bombing party"
+echelon = "squad"
+formation = "line"
+interval_m = 3.0
+at = [160.0, 175.0]
+facing = "west"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "assault"
+obj = "vacated_bay"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 4
+at = [160.0, 175.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 4
+at = [151.0, 175.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 4
+at = [154.0, 175.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 4
+at = [157.0, 175.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 4
+at = [163.0, 175.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 4
+at = [166.0, 175.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 4
+at = [169.0, 175.0]
+
+[[force]]
+side = "british"
+label = "Newfoundland Regiment · Lewis post"
+name = "Newfoundland Regiment · Lewis post"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [202.0, 175.0]
+facing = { toward = [116, 91] }
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = { toward = [116, 91] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [202.0, 175.0]
+
+[[force.man]]
+role = "AutoRifleman"
+weapon = "Lewis gun"
+spare = 188
+at = [190.0, 175.0]
+
+[[force.man]]
+role = "AsstAutoRifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [194.0, 175.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [198.0, 175.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [206.0, 175.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [210.0, 175.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [214.0, 175.0]
+
+[[force]]
+side = "british"
+label = "Newfoundland Regiment · trench guard"
+name = "Newfoundland Regiment · trench guard"
+echelon = "team"
+formation = "line"
+interval_m = 3.3
+at = [123.3, 168.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [123.3, 168.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [120.0, 168.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [126.7, 168.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [129.9, 168.0]
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = "vacated_bay"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+after_s = 60
+near = { side = "attacker", within_m = 17, at_least = 3 }
+clear = { side = "defender", within_m = 11 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

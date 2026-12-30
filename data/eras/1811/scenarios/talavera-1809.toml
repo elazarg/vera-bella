@@ -1,0 +1,121 @@
+# talavera-1809 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "talavera-1809"
+order = 215
+status = "wip"
+title = "First light on the Medellín"
+subtitle = "28 Jul 1809 · Toledo, Spain"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "After the night fighting, Ruffin’s men climb the Medellín again. Hill’s infantry wait near the crest on the northern end of the Allied line."
+look_for = "Look along the dip between the two spurs. The French column on the lower approach can disappear behind the near shoulder."
+wind = [1, 0]
+sun = { lat = 39.991, lon = -4.85, date = "1809-07-28", time = "05:40", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18090728
+name = "Talavera de la Reina"
+region = "Toledo, Spain"
+lat = 39.991
+lon = -4.85
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/talav.htm"
+scope = "Two columns on the morning approach to the hill, with an estimated dawn haze. The fighting on the southern plain is outside the map."
+
+[gallery]
+seeds = 1
+limit_s = 219
+
+[weather]
+visibility_m = 780
+obscurant = "haze"
+
+[points]
+cerro_medellin = [211, 260]
+
+[map]
+size_m = [580, 520]
+cell_m = 4
+relief = "open_field"
+height = "31*exp(-((x-184)/176)^2) - 6*exp(-((y-270)/48)^2-((x-342)/145)^2) + 0.65*cos(y/27)"
+
+[[map.vegetation]]
+label = "Dry field"
+kind = "crops"
+where = "x > 455 && y > 130 && y < 328"
+height_m = 0.38
+extinction = 0.012
+
+[[map.vegetation]]
+label = "Goat track"
+kind = "track"
+where = "abs(y-387+0.24*x) < 3"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Brush in the folds"
+kind = "brush"
+where = "y < 150 + 22*sin(x/53)"
+height_m = 1.1
+extinction = 0.028
+
+[[force]]
+name = "Ruffin · hollow"
+formed = "peninsular_ligne"
+companies = 2
+per_row = 1
+at = [383, 271]
+facing = "west"
+order = { task = "assault", to_x = 182 }
+
+[[force]]
+name = "Ruffin · spur"
+formed = "peninsular_ligne"
+companies = 2
+per_row = 1
+at = [404, 241]
+facing = "west"
+order = { task = "assault", to_x = 182 }
+
+[[force]]
+name = "Hill · right of crest"
+formed = "peninsular_foot"
+companies = 1
+per_row = 1
+at = [214, 243]
+facing = "east"
+order = { task = "defend" }
+
+[[force]]
+name = "Hill · left of crest"
+formed = "peninsular_foot"
+companies = 1
+per_row = 1
+at = [203, 270]
+facing = "east"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = "cerro_medellin"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

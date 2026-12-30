@@ -1,0 +1,584 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "mount-harriet-1982"
+order = 412
+status = "wip"
+title = "Behind the summit positions"
+subtitle = "Mount Harriet · 11 June 1982"
+section = "history"
+group = "Falklands War"
+summary = "K Company of 42 Commando has circled south of Mount Harriet. Two troops approach the eastern end from the south-east, behind the Argentine defences."
+look_for = "Check the direction the defenders are watching. Follow the third party as it tries to pass through the first two."
+wind = [4, -2]
+sun = { lat = -51.708, lon = -58.012, date = "1982-06-11", time = "22:05", utc_offset_h = -4, north_deg = 45 }
+light = "dark_night"
+
+[site]
+date = 19820611
+name = "Mount Harriet"
+region = "East Falkland"
+lat = -51.708
+lon = -58.012
+campaign = "Falklands War"
+source = "https://www.royalmarineshistory.com/post/2019/06/15/battle-for-the-falklands-the-battle-for-mount-harriet-1982"
+scope = "First pass. The last approach after the flanking march. The minefield route, diversion and L Company attack are beyond this local scene."
+
+[gallery]
+limit_s = 405
+seeds = 1
+
+[weather]
+ground = "wet"
+
+[points]
+east_end = [151, 199]
+
+[map]
+size_m = [312, 300]
+cell_m = 2
+relief = 0.4
+height = "0.059*y + 16.8 * exp(-(((x - 173) / 123) ^ 2 + ((y - 202) / 48) ^ 2)) + 8.2 * exp(-(((x - 74) / 71) ^ 2 + ((y - 239) / 37) ^ 2))"
+
+[[map.wall]]
+label = "Outcrop"
+from = [93.5, 161]
+to = [100.98, 163]
+height_m = 1.06
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [100.98, 163]
+to = [104.5, 161.3]
+height_m = 0.7632
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [141.5, 174]
+to = [147.62, 176]
+height_m = 1.32
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [147.62, 176]
+to = [150.5, 174.3]
+height_m = 0.9504
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [193.5, 153]
+to = [203.7, 155]
+height_m = 1.22
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [203.7, 155]
+to = [208.5, 153.3]
+height_m = 0.8784
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [164.5, 185]
+to = [170.62, 187]
+height_m = 1.37
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [170.62, 187]
+to = [173.5, 185.3]
+height_m = 0.9864
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [115.5, 201]
+to = [122.98, 203]
+height_m = 0.89
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [122.98, 203]
+to = [126.5, 201.3]
+height_m = 0.6408
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [166.0, 215]
+to = [172.8, 217]
+height_m = 0.94
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [172.8, 217]
+to = [176.0, 215.3]
+height_m = 0.6768
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [91.0, 224]
+to = [96.44, 226]
+height_m = 1.43
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [96.44, 226]
+to = [99.0, 224.3]
+height_m = 1.0296
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [217.0, 200]
+to = [226.52, 202]
+height_m = 1.61
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [226.52, 202]
+to = [231.0, 200.3]
+height_m = 1.1592
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Protected side of the position"
+from = [138, 210]
+to = [154, 212]
+height_m = 1.02
+thickness_m = 0.75
+material = "stone"
+
+[[map.vegetation]]
+label = "Boggy runnel"
+where = "abs(x-166+0.18*y)<11 && y<132"
+kind = "brush"
+height_m = 0.73
+extinction = 0.04
+
+[[force]]
+side = "uk"
+label = "42 Commando · 1 Troop"
+name = "42 Commando · 1 Troop"
+echelon = "squad"
+formation = "line"
+interval_m = 4.4
+at = [111.0, 90.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = [114, 198]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [111.0, 90.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [93.4, 90.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [97.8, 93.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [102.2, 90.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [106.6, 93.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [115.4, 93.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [119.8, 90.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [124.2, 93.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [128.6, 90.0]
+
+[[force]]
+side = "uk"
+label = "42 Commando · 2 Troop"
+name = "42 Commando · 2 Troop"
+echelon = "squad"
+formation = "line"
+interval_m = 4.7
+at = [183.0, 84.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [176, 200]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [183.0, 84.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [164.2, 84.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [168.9, 88.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [173.6, 84.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [178.3, 88.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [187.7, 88.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [192.4, 84.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [197.1, 88.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [201.8, 84.0]
+
+[[force]]
+side = "uk"
+label = "42 Commando · 3 Troop"
+name = "42 Commando · 3 Troop"
+echelon = "squad"
+formation = "line"
+interval_m = 4.06
+at = [186.0, 38.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "north"
+
+[[force.orders]]
+id = 1003
+task = "assault"
+obj = "east_end"
+at_s = 84
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [186.0, 38.0]
+
+[[force.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 300
+at = [174.0, 33.0]
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [178.0, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [182.0, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [190.0, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [194.0, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [198.0, 33.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [202.0, 38.0]
+
+[[force]]
+side = "argentina"
+label = "Argentine summit position"
+name = "Argentine summit position"
+echelon = "squad"
+formation = "line"
+interval_m = 5.6
+at = [148.2, 206.0]
+facing = { toward = [76, 244] }
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = { toward = [76, 244] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [148.2, 206.0]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [131.4, 206.0]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [137.0, 206.0]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [142.6, 206.0]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [153.8, 206.0]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [159.4, 206.0]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [165.0, 206.0]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [170.6, 206.0]
+foxhole_cover_m = 0
+
+[[force]]
+side = "argentina"
+label = "Argentine support post"
+name = "Argentine support post"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [213.1, 212.4]
+facing = "west"
+briefed = true
+
+[[force.orders]]
+id = 1005
+task = "defend"
+facing = "west"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [213.1, 212.4]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 300
+at = [205.5, 209.9]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [209.3, 211.1]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [216.9, 213.6]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [220.7, 214.9]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [224.5, 216.1]
+foxhole_cover_m = 0
+
+[outcome]
+kind = "attack"
+attacker = "uk"
+objective = "east_end"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 18, at_least = 3 }
+clear = { side = "defender", within_m = 13 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

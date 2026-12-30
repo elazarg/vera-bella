@@ -1,0 +1,109 @@
+# Historical setting from the American Battlefield Trust (NPS GA008). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 226
+status = "wip"
+title = "Resaca · The creek bottom"
+subtitle = "14 May 1864 · Georgia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "An attack near Resaca crosses low ground with Confederate infantry waiting on the far rise. The route by the creek and the route across open ground diverge."
+look_for = "Compare the left and right ends of the line after it crosses the slow strip."
+wind = [1.3, 1.7]
+sun = { lat = 34.5948, lon = -84.9616, date = "1864-05-14", time = "13:20", utc_offset_h = -5.66, north_deg = 257 }
+
+[site]
+date = 18640514
+name = "Resaca"
+region = "Georgia"
+lat = 34.5948
+lon = -84.9616
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/articles/fighting-camp-creek"
+scope = "One attack in the Camp Creek sector. Low wet ground substitutes for a surveyed channel. No bridging or artillery is simulated."
+
+[gallery]
+seeds = 1
+limit_s = 510
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/resaca.toml"
+
+[[map.vegetation]]
+label = "Wooded right bank"
+where = "x > 221 + 13 * cos(y / 27) || y > 337 || x < 101 + 22 * cos(y / 18)"
+height_m = 14
+extinction = 0.032
+kind = "forest"
+
+[[map.vegetation]]
+label = "Camp Creek bottom"
+where = "abs(y - 189 + 21 * sin(x / 43)) < 8"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+ground = 0.42
+
+[[map.trench]]
+label = "Ridge parapet"
+trace = [[121, 317], [182, 301], [219, 300], [263, 288]]
+width_m = 1.8
+depth_m = 0.68
+parapet_m = 0.27
+
+[[force]]
+name = "Confederate line above the stream"
+formed = "confederate_line"
+companies = 5
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union creek approach"
+formed = "union_line"
+companies = 6
+at = [194, 109]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 316 }
+
+[[force]]
+name = "Union flank on the bank"
+formed = "union_line"
+companies = 2
+at = [245, 147]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [231, 319] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

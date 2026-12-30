@@ -1,0 +1,187 @@
+# paissy-1940 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# Pak 36s represent the German anti-tank guns. Exact models and sites are assumed.
+name = "paissy-1940"
+order = 234
+status = "wip"
+title = "The farm road at Paissy"
+subtitle = "20 May 1940 · Aisne, France"
+section = "history"
+group = "Battle of France"
+biome = "summer"
+summary = "As the 2nd tank battalion falls back towards the Aisne, its escort runs into anti-tank fire by the farm at La Tour de Paissy."
+look_for = "Follow the tanks at the back of the file. From the dip in the lane, how much of the trouble at the farm is visible?"
+wind = [-3, -1]
+sun = { lat = 49.431, lon = 3.704, date = "1940-05-20", time = "15:30", utc_offset_h = 1, north_deg = 0 }
+
+[site]
+date = 19400520
+name = "Paissy"
+region = "Aisne, France"
+lat = 49.431
+lon = 3.704
+campaign = "Battle of France"
+source = "https://www.chars-francais.net/index.php/documentation/journaux-de-marche?catid=19&id=197%3A1940-2e-bcc-jmo&view=article"
+scope = "Only the R35 escort is present. Its advance order represents a southbound attempt to get through. The headquarters convoy and later escape are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 220
+
+[points]
+past_la_tour = [296, 139]
+la_tour = [381, 257]
+
+[map]
+size_m = [620, 810]
+cell_m = 4
+relief = "open_field"
+height = "0.029*y - 4.1*exp(-((y-458)/94)^2) + 0.00005*(x-298)^2 + 0.7*cos(y/40)"
+
+[[map.vegetation]]
+label = "Lane to Paissy"
+kind = "road"
+where = "abs(x-303-0.026*(y-430)) < 4"
+height_m = 0
+extinction = 0
+
+[[map.building]]
+label = "Farm 1"
+outline = [[366, 206], [417, 206], [417, 229], [366, 229]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Farm 2"
+outline = [[409, 242], [433, 242], [433, 310], [409, 310]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Farm 3"
+outline = [[362, 310], [433, 310], [433, 327], [362, 327]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Farm 4"
+outline = [[337, 236], [351, 236], [351, 249], [337, 249]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.wall]]
+label = "Farm court"
+from = [354, 238]
+to = [353, 306]
+height_m = 1.7
+thickness_m = 0.54
+material = "stone"
+
+[[map.vegetation]]
+label = "Screen by the farm"
+kind = "brush"
+where = "x>330 && x<361 && y>274 && y<301"
+height_m = 1.4
+extinction = 0.057
+
+[[map.vegetation]]
+label = "Standing grain"
+kind = "crops"
+where = "x>70 && x<256 && y>268 && y<645"
+height_m = 0.87
+extinction = 0.025
+
+[[map.vegetation]]
+label = "Wood beyond the field"
+kind = "forest"
+where = "x < 123 + 20*cos(y/60)"
+height_m = 13
+extinction = 0.074
+
+[[platform]]
+label = "2e BCC · escort 1"
+type = "Renault R35"
+side = "france"
+at = [307, 548]
+facing = { toward = [300, 126] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [300, 126] }
+
+[[platform]]
+label = "2e BCC · escort 2"
+type = "Renault R35"
+side = "france"
+at = [307, 604]
+facing = { toward = [308, 176] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [308, 176] }
+
+[[platform]]
+label = "2e BCC · escort 3"
+type = "Renault R35"
+side = "france"
+at = [310, 661]
+facing = { toward = [291, 219] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [291, 219] }
+
+[[platform]]
+label = "2e BCC · escort 4"
+type = "Renault R35"
+side = "france"
+at = [316, 722]
+facing = { toward = [320, 245] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [320, 245] }
+
+[[platform]]
+label = "Farm lane"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [345, 266]
+facing = { toward = [310, 463] }
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [345, 266] }
+
+[[platform]]
+label = "Field margin"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [207, 307]
+facing = { toward = [307, 491] }
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [207, 307] }
+
+[outcome]
+kind = "attack"
+attacker = "france"
+objective = "past_la_tour"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 4 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 62, at_least = 1 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

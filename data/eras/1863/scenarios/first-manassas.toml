@@ -1,0 +1,116 @@
+# Historical setting from the National Park Service (VA005). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 200
+status = "wip"
+title = "First Manassas · Henry Hill"
+subtitle = "21 Jul 1861 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "After losing Matthews Hill the Confederates rally on Henry Hill. Union infantry have to come up out of the dip between the two heights."
+look_for = "Look back down the approach from the house. Which wing crosses the skyline first?"
+wind = [1.4, -0.6]
+sun = { lat = 38.8152, lon = -77.5236, date = "1861-07-21", time = "14:45", utc_offset_h = -5.17, north_deg = 232 }
+
+[site]
+date = 18610721
+name = "First Manassas"
+region = "Virginia"
+lat = 38.8152
+lon = -77.5236
+campaign = "American Civil War"
+source = "https://www.nps.gov/mana/learn/historyculture/first-manassas.htm"
+scope = "The uphill infantry advance only. The guns near the house, arriving brigades and the final retreat are outside the model."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/first-manassas.toml"
+
+[[map.vegetation]]
+label = "Eastern woods"
+where = "x < 113 + 9 * sin(y / 33) || y > 361 + 21 * sin(x / 53)"
+height_m = 12
+extinction = 0.035
+kind = "forest"
+
+[[map.vegetation]]
+label = "Farm lane"
+where = "abs(x + 0.22 * y - 323) < 2"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Rough field edge"
+where = "y < 97 + 14 * cos(x / 34)"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[map.building]]
+label = "Farm building 235-255"
+outline = [[235, 255], [245, 255], [245, 262], [235, 262]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[map.wall]]
+label = "Paddock"
+from = [251, 253]
+to = [275, 258]
+height_m = 0.88
+thickness_m = 0.32
+material = "timber"
+
+[[force]]
+name = "Confederate line on Henry Hill"
+formed = "confederate_line"
+companies = 5
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union advance from the turnpike"
+formed = "union_line"
+companies = 5
+at = [188, 106]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[[force]]
+name = "Union right"
+formed = "union_line"
+companies = 2
+at = [235, 80]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [225, 304] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

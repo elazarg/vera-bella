@@ -1,0 +1,117 @@
+# Historical setting from the American Battlefield Trust (NPS MD002). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 210
+status = "wip"
+title = "South Mountain · Fox’s Gap"
+subtitle = "14 Sep 1862 · Maryland"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "late"
+summary = "Federal infantry climb from the east to press the defenders of Fox’s Gap. The trees on the slope make the last stretch hard to read from below."
+look_for = "Follow the outside companies where the wall ends. How far can they see through the trees?"
+wind = [-1.6, -0.5]
+sun = { lat = 39.4708, lon = -77.6163, date = "1862-09-14", time = "09:45", utc_offset_h = -5.17, north_deg = 84 }
+
+[site]
+date = 18620914
+name = "South Mountain"
+region = "Maryland"
+lat = 39.4708
+lon = -77.6163
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/maps/south-mountain-foxs-and-turners-gap-morning-fighting-september-14-1862"
+scope = "The morning fight for one pass. Turner’s and Crampton’s gaps, the artillery and later reinforcements are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 520
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/south-mountain.toml"
+
+[[map.vegetation]]
+label = "Timber along the crest"
+where = "x < 162 + 14 * cos(y / 26) || x > 218 + 18 * sin(y / 39) || y > 346"
+height_m = 15
+extinction = 0.032
+kind = "forest"
+
+[[map.vegetation]]
+label = "Road through the gap"
+where = "abs(x - 171 - 20 * sin(y / 96)) < 3.8"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.wall]]
+label = "Stone fence beside the road"
+from = [198, 297]
+to = [222, 297]
+height_m = 0.82
+thickness_m = 0.52
+material = "stone"
+
+[[map.wall]]
+label = "Upper wall"
+from = [227, 298]
+to = [261, 307]
+height_m = 0.76
+thickness_m = 0.48
+material = "stone"
+
+[[force]]
+name = "Confederate gap guard"
+formed = "confederate_line"
+companies = 4
+at = [207, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union climb"
+formed = "union_line"
+companies = 4
+at = [192, 120]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [205, 318] }
+
+[[force]]
+name = "Union flank advance"
+formed = "union_line"
+companies = 3
+at = [249, 175]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [231, 300] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [207, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

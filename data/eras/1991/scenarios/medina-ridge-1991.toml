@@ -1,0 +1,204 @@
+# medina-ridge-1991 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# Tank and scout types, weapons and crew quality follow the Gulf War pack.
+name = "medina-ridge-1991"
+order = 263
+status = "wip"
+title = "The berms at Medina Ridge"
+subtitle = "27 Feb 1991 · Southern Iraq"
+section = "history"
+group = "Gulf War"
+biome = "desert"
+summary = "An Abrams platoon of the 1st Armored Division is nearing Medina Ridge. Iraqi T-72s occupy low earthworks farther along the slope."
+look_for = "Look from the crest towards the berms. Notice how little of a turret appears before the rest of the vehicle comes into view."
+wind = [4, 2]
+sun = { lat = 30.174, lon = 46.935, date = "1991-02-27", time = "12:45", utc_offset_h = 3, north_deg = 0 }
+
+[site]
+date = 19910227
+name = "Medina Ridge"
+region = "Southern Iraq"
+lat = 30.174
+lon = 46.935
+campaign = "Gulf War"
+source = "https://www.benning.army.mil/Armor/eARMOR/content/issues/1996/MAY_JUN/ArmorMayJune1996web.pdf#page=19"
+scope = "A platoon contact on the 2nd Brigade’s approach. The berm profiles and distances are estimated. The rest of the division, air attacks and supporting arms are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 205
+
+[weather]
+ground = "dusty"
+visibility_m = 2550
+obscurant = "haze"
+
+[points]
+medina_berms = [2630, 991]
+crest = [1144, 997]
+
+[map]
+size_m = [3600, 2080]
+cell_m = 8
+relief = "open_field"
+height = "7.6*exp(-((x-1134+0.33*(y-1000))/492)^2) + 0.0017*x + 0.9*sin((y+x*0.33)/224) - 1.5*exp(-((x-2355)/311)^2)"
+
+[[map.wall]]
+label = "Northern berm"
+from = [2445, 1408]
+to = [2441, 1447]
+height_m = 1.55
+thickness_m = 2
+material = "earth"
+
+[[map.wall]]
+label = "Central berm"
+from = [2596, 1044]
+to = [2596, 1091]
+height_m = 1.66
+thickness_m = 2.15
+material = "earth"
+
+[[map.wall]]
+label = "Southern berm"
+from = [2492, 741]
+to = [2498, 788]
+height_m = 1.54
+thickness_m = 2
+material = "earth"
+
+[[map.wall]]
+label = "Second position"
+from = [2918, 1148]
+to = [2924, 1195]
+height_m = 1.5
+thickness_m = 2
+material = "earth"
+
+[[map.wall]]
+label = "South return"
+from = [2767, 629]
+to = [2775, 674]
+height_m = 1.42
+thickness_m = 2
+material = "earth"
+
+[[map.vegetation]]
+label = "Rear track"
+kind = "track"
+where = "abs(x-3097+0.112*y)<6"
+height_m = 0
+extinction = 0
+
+[[platform]]
+label = "2nd Brigade · Abrams 1"
+type = "M1A1"
+side = "us"
+at = [860, 1363]
+facing = { toward = [2680, 1341] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2680, 1341] }
+
+[[platform]]
+label = "2nd Brigade · Abrams 2"
+type = "M1A1"
+side = "us"
+at = [725, 1195]
+facing = { toward = [2532, 1205] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2532, 1205] }
+
+[[platform]]
+label = "2nd Brigade · Abrams 3"
+type = "M1A1"
+side = "us"
+at = [621, 956]
+facing = { toward = [2518, 935] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2518, 935] }
+
+[[platform]]
+label = "2nd Brigade · Abrams 4"
+type = "M1A1"
+side = "us"
+at = [784, 716]
+facing = { toward = [2588, 660] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2588, 660] }
+
+[[platform]]
+label = "Medina · forward tanks 1"
+type = "T-72M1"
+side = "iraq"
+at = [2464, 1428]
+facing = { toward = [1084, 1140] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [2464, 1428] }
+
+[[platform]]
+label = "Medina · forward tanks 2"
+type = "T-72M1"
+side = "iraq"
+at = [2620, 1066]
+facing = { toward = [1084, 1140] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [2620, 1066] }
+
+[[platform]]
+label = "Medina · forward tanks 3"
+type = "T-72M1"
+side = "iraq"
+at = [2517, 768]
+facing = { toward = [1084, 1140] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [2517, 768] }
+
+[[platform]]
+label = "Medina · second line 1"
+type = "T-72M1"
+side = "iraq"
+at = [2949, 1175]
+facing = { toward = [1350, 892] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [2949, 1175] }
+
+[[platform]]
+label = "Medina · second line 2"
+type = "T-72M1"
+side = "iraq"
+at = [2794, 647]
+facing = { toward = [1350, 892] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [2794, 647] }
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = "medina_berms"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 4 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 5 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 351, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

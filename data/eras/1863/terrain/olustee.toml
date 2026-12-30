@@ -1,0 +1,47 @@
+# Olustee, Florida. Broad modern relief near the action only.
+# Terrain shape and orientation are approximate. See docs/battle-catalogue.md.
+# Elevation for a scenario map ([map] height_file; docs/11 §3.1), cut by tools/dem-crop.
+# Source: SRTM 1 arc-second tile(s) N30W083 (NASA/USGS, public domain; via the AWS terrain tiles,
+#   Mapzen's merged set: SRTM 1 arc-second over most land, USGS NED in the US),
+#   ~5-10 m vertical error (90%), surface heights (trees, roofs), EGM96 geoid.
+# Sun: north_deg = 86 (the map bearing of true north).
+# Crop: python3 -I tools/dem-crop --fetch --lat 30.2124 --lon -82.3886 --width-m 400 --depth-m 480 --spacing-m 20 --rotation-deg 274
+# Map [0, 0] (SW corner) = (30.21045 N, -82.38626 E); far corner = (30.21435 N, -82.39094 E).
+# Projection: equirectangular tangent plane about the centre (WGS84 radii there), error <= 0.0 m.
+# Sampled bilinearly, rounded to 0.1 m; 53.0 m (the window's minimum, above the geoid) subtracted: z_ref_m.
+source = "SRTM 1\" N30W083"
+centre = [30.2124, -82.3886]
+rotation_deg = 274
+z_ref_m = 53.0
+origin = [0, 0]
+cell_m = 20
+nx = 21
+ny = 25
+z0 = 0
+heights = [  # row-major from the south-west corner: each line one row, west to east; rows south to north
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.2,0.6,0.6,0.5,0.5,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0.3,0.5,0.5,0.6,1,1,1,1,
+0,0,0,0,0,0,0,0,0,0,0.3,0.4,0.4,0.7,1,1,1,1,1,1,1,
+0,0,0,0,0,0,0,0,0.1,0.3,0.7,1,1,1,1,1,1,1,1,1,1,
+0,0,0,0,0,0,0,0.1,0.4,1,1,1,1,1,1,1,1,1,1,1,1,
+0,0,0,0,0,0,0.1,0.6,0.9,1,1,1,1,1,1,1,1,1,1,1,1,
+0,0,0,0.2,0.6,0.7,0.7,0.9,1,1,1,1,1,1,1,1,1,1,1,1,1,
+0,0,0.4,0.7,0.9,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+0.2,0.4,0.8,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+0.3,0.4,0.9,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+0,0.2,0.8,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+0,0.2,0.8,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+0,0,0.1,0.2,0.3,0.3,0.7,0.9,0.6,0.5,0.6,0.9,1,1,1,1,1,1,1,1,1,
+0,0,0,0,0,0,0.3,0.5,0.1,0,0.1,0.7,0.9,1,1,1,1,1,1,1,1,
+0,0,0,0,0,0,0,0,0,0,0,0.1,0.2,0.3,0.8,1,1,1,1,1,1,
+]

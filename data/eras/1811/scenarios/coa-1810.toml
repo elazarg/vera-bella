@@ -1,0 +1,123 @@
+# coa-1810 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "coa-1810"
+order = 216
+status = "wip"
+title = "Back up the knoll on the Côa"
+subtitle = "24 Jul 1810 · Guarda, Portugal"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "Men of the 52nd are still on the wrong bank. A party of the 43rd turns back from the bridge to retake the knoll above the crossing."
+look_for = "Watch the line as it climbs out of the river hollow. The French can fire from behind a stone wall but the approach bends out of sight."
+wind = [2, 1]
+sun = { lat = 40.703, lon = -6.932, date = "1810-07-24", time = "08:00", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18100724
+name = "Almeida"
+region = "Guarda, Portugal"
+lat = 40.703
+lon = -6.932
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/coa.htm"
+scope = "The counterattack on the east bank, with the 43rd alone. The 95th, the withdrawing troops and the later attempts to storm the bridge are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 200
+
+[weather]
+ground = "wet"
+
+[points]
+east_bank_knoll = [275, 206]
+bridge = [88, 202]
+
+[map]
+size_m = [440, 380]
+cell_m = 4
+relief = "open_field"
+height = "max(0, x-110)*0.046 + 14*exp(-((x-286)/95)^2-((y-214)/91)^2)"
+
+[[map.water]]
+label = "Côa"
+polygon = [[72, 0], [102, 0], [108, 160], [96, 220], [79, 380], [45, 380], [64, 220], [78, 160]]
+depth_m = 2.4
+
+[[map.bridge]]
+label = "Almeida road bridge"
+from = [56, 202]
+to = [118, 202]
+width_m = 6
+
+[[map.vegetation]]
+label = "Bridge road"
+kind = "road"
+where = "abs(y-202 + 0.0014*max(0,x-125)^2) < 3.6"
+height_m = 0
+extinction = 0
+
+[[map.wall]]
+label = "Stone wall"
+from = [271, 184]
+to = [271, 215]
+height_m = 1.29
+thickness_m = 0.62
+material = "stone"
+
+[[map.wall]]
+label = "Broken return"
+from = [271, 220]
+to = [304, 251]
+height_m = 1.44
+thickness_m = 0.52
+material = "stone"
+
+[[map.vegetation]]
+label = "Broken rock and scrub"
+kind = "brush"
+where = "y > 253 && x > 127 && x < 345"
+height_m = 1.1
+extinction = 0.042
+
+[[force]]
+name = "Macleod · 43rd Foot"
+formed = "peninsular_foot"
+companies = 2
+per_row = 2
+at = [135, 206]
+facing = "east"
+order = { task = "assault", to_x = 294 }
+
+[[force]]
+name = "French party on the knoll"
+formed = "peninsular_ligne"
+companies = 1
+per_row = 1
+at = [275, 206]
+facing = "west"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "east_bank_knoll"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

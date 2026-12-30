@@ -1,0 +1,116 @@
+# Historical setting from the American Battlefield Trust (NPS LA010). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 219
+status = "wip"
+title = "Port Hudson · The ravines"
+subtitle = "27 May 1863 · Louisiana"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Two groups of Union infantry approach the landward defences in the May assault. A thicket fills the low ground between them."
+look_for = "Compare the time the wings spend on the approach. Can either see the parapet before the other emerges?"
+wind = [-0.7, 1.3]
+sun = { lat = 30.6933, lon = -91.2758, date = "1863-05-27", time = "09:50", utc_offset_h = -6.09, north_deg = 117 }
+
+[site]
+date = 18630527
+name = "Port Hudson"
+region = "Louisiana"
+lat = 30.6933
+lon = -91.2758
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/maps/port-hudson-may-27-1863"
+scope = "A small piece of the landward perimeter. The river, siege batteries and later assaults are omitted. Dense scrub stands in for cut timber."
+
+[gallery]
+seeds = 1
+limit_s = 540
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/port-hudson.toml"
+
+[[map.vegetation]]
+label = "Broken ravine woods"
+where = "x < 120 || x > 245 - 11 * cos(y / 14) || y < 92"
+height_m = 17
+extinction = 0.049
+kind = "forest"
+
+[[map.vegetation]]
+label = "Tangled brush"
+where = "abs(x - 190 + 15 * sin(y / 29)) < 8 && y < 236"
+height_m = 3.1
+extinction = 0.115
+kind = "brush"
+
+[[map.trench]]
+label = "Defensive trace"
+trace = [[125, 280], [181, 301], [227, 299], [271, 269]]
+width_m = 1.8
+depth_m = 0.98
+parapet_m = 0.47
+
+[[map.vegetation]]
+label = "Cut timber"
+where = "abs(y - 253 + 7 * sin(x / 15)) < 8"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+ground = 0.56
+
+[[force]]
+name = "Confederate parapet line"
+formed = "confederate_line"
+companies = 5
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union broken-ground approach"
+formed = "union_line"
+companies = 4
+at = [157, 116]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [188, 302] }
+
+[[force]]
+name = "Union ridge approach"
+formed = "union_line"
+companies = 4
+at = [213, 142]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [208, 313] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

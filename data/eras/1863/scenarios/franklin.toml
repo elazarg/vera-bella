@@ -1,0 +1,148 @@
+# Historical setting from the American Battlefield Trust (NPS TN036). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 235
+status = "wip"
+title = "Franklin · The Carter House"
+subtitle = "30 Nov 1864 · Tennessee"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "autumn"
+summary = "The Confederate line comes up the Columbia Pike toward the Federal works at Franklin. There is an opening in the entrenchments near the Carter property."
+look_for = "Watch how much of the advancing line remains visible through the gap from behind the house."
+wind = [-0.7, 1.2]
+sun = { lat = 35.9164, lon = -86.8736, date = "1864-11-30", time = "16:35", utc_offset_h = -5.79, north_deg = 8 }
+
+[site]
+date = 18641130
+name = "Franklin"
+region = "Tennessee"
+lat = 35.9164
+lon = -86.8736
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/civil-war/battles/franklin"
+scope = "A late-afternoon approach to a gap in the works. The rout of the advanced Federal troops, battery fire and prolonged night fighting are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 530
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/franklin.toml"
+
+[[map.vegetation]]
+label = "Columbia Pike"
+where = "abs(x - 206 - 0.025 * (y - 300)) < 4.5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.trench]]
+label = "Line west of the pike"
+trace = [[91, 315], [142, 302], [199, 300]]
+width_m = 1.8
+depth_m = 0.94
+parapet_m = 0.34
+
+[[map.trench]]
+label = "Line east of the pike"
+trace = [[214, 300], [293, 304], [329, 321]]
+width_m = 1.8
+depth_m = 0.87
+parapet_m = 0.36
+
+[[map.building]]
+label = "Farm building 176-332"
+outline = [[176, 332], [189, 332], [189, 341], [176, 341]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[map.building]]
+label = "Farm building 160-341"
+outline = [[160, 341], [168, 341], [168, 348], [160, 348]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[map.wall]]
+label = "Farm enclosure"
+from = [171, 324]
+to = [194, 324]
+height_m = 0.72
+thickness_m = 0.32
+material = "timber"
+
+[[map.vegetation]]
+label = "Orchard beyond the yard"
+where = "x < 138 && y > 328"
+height_m = 6
+extinction = 0.025
+kind = "forest"
+
+[[force]]
+name = "Union main line"
+formed = "union_line"
+companies = 5
+at = [194, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union reserve by the house"
+formed = "union_line"
+companies = 3
+at = [221, 361]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate pike advance"
+formed = "confederate_line"
+companies = 5
+at = [205, 84]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [201, 313] }
+
+[[force]]
+name = "Confederate west wing"
+formed = "confederate_line"
+companies = 4
+at = [151, 110]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [174, 308] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [194, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

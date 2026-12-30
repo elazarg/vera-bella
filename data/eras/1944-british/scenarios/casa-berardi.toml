@@ -1,0 +1,298 @@
+# casa-berardi · First pass. The site pin locates the action approximately.
+# The British pack supplies small arms and doctrine for the Allied sections.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "casa-berardi"
+order = 215
+status = "wip"
+title = "The gully at Casa Berardi"
+subtitle = "14 Dec 1943 · Abruzzo, Italy"
+section = "history"
+side_names = ["Canadian", "German"]
+group = "Moro River"
+biome = "winter"
+summary = "Captain Triquet’s company of the Royal 22e Régiment advances left of the road to Ortona. Ontario Regiment tanks accompany the Canadians."
+look_for = "Watch which crews lose sight of the infantry in the gully and which can see the farm walls beyond."
+initial_positions = "unit"
+light = "day"
+wind = [2, 0]
+
+[site]
+date = 19431214
+name = "Casa Berardi"
+region = "Abruzzo, Italy"
+lat = 42.322
+lon = 14.383
+campaign = "Moro River"
+source = "https://www.canada.ca/en/department-national-defence/services/medals/victoria-cross-recipients/paul-triquet.html"
+scope = "One crossing on the approach to Casa Berardi. British sections stand in for the Canadians. The tank types and ruined walls are approximate."
+
+[gallery]
+seeds = 1
+limit_s = 570
+
+[weather]
+ground = "wet"
+
+[map]
+size_m = [476, 448]
+cell_m = 4
+relief = "open_field"
+height = "0.016 * (x + y) - 8.5 * exp(-((0.68 * x + 0.73 * y - 311) / 64)^2) + 0.6 * sin(x / 41)"
+
+[sun]
+lat = 42.322
+lon = 14.383
+date = "1943-12-14"
+time = "11:00"
+utc_offset_h = 1
+
+[[map.vegetation]]
+label = "Olive trees west of the road"
+polygon = [[11, 154], [119, 98], [247, 261], [178, 352], [31, 341]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Olive trees along the slope"
+polygon = [[320, 89], [457, 100], [469, 259], [394, 230]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Underbrush in the gully"
+where = "abs(0.68 * x + 0.73 * y - 311) < 21"
+height_m = 1.35
+extinction = 0.067
+kind = "brush"
+
+[[map.vegetation]]
+label = "Road towards Ortona"
+where = "abs(x - y - 76) < 5.2"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "Hamlet"
+outline = [[280, 348], [297, 348], [297, 359], [280, 359]]
+height_m = 5.2
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Farmhouse"
+outline = [[341, 335], [359, 335], [359, 345], [341, 345]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Barn"
+outline = [[386, 348], [399, 348], [399, 356], [386, 356]]
+height_m = 3
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.wall]]
+from = [245, 302]
+to = [265, 302]
+height_m = 1.3
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+from = [265, 302]
+to = [265, 321]
+height_m = 1.7
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+from = [298, 293]
+to = [308, 293]
+height_m = 0.86
+thickness_m = 0.56
+material = "stone"
+
+[[map.wall]]
+from = [320, 293]
+to = [336, 293]
+height_m = 1.9
+thickness_m = 0.49
+material = "stone"
+
+[[force]]
+label = "Royal 22e, gully section"
+side = "british"
+name = "Royal 22e, gully section"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [118, 149]
+facing = 48.5
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [264, 314] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [118.0, 149.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [118.89, 144.72] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [114.27, 150.07] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [119.87, 140.55] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [109.99, 150.52] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [121.91, 137.58] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [105.64, 150.88] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [122.73, 133.22] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [101.46, 151.44] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [124.25, 129.65] },
+]
+
+[[force]]
+label = "Royal 22e, roadside section"
+side = "british"
+name = "Royal 22e, roadside section"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [172, 124]
+facing = 54.64
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [304, 310] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [172.0, 124.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [174.59, 121.61] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [169.43, 126.43] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [177.27, 119.34] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [166.39, 128.19] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [180.88, 118.37] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [163.28, 129.86] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [183.42, 115.9] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [160.32, 131.73] },
+]
+
+[[force]]
+label = "Royal 22e, follow-up"
+side = "british"
+name = "Royal 22e, follow-up"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [113, 96]
+facing = 46.79
+quality = "trained"
+arrive_s = 44
+briefed = true
+order = { task = "assault", obj = [315, 311] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [113.0, 96.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [113.76, 91.69] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [109.31, 97.18] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [114.62, 87.5] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [105.04, 97.75] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [116.57, 84.47] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [100.7, 98.25] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [117.26, 80.09] },
+]
+
+[[force]]
+label = "Rubble post"
+side = "german"
+name = "Rubble post"
+echelon = "squad"
+formation = "line"
+interval_m = 2
+at = [277, 315]
+facing = -131
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = -131 }
+man = [
+    { role = "SquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [277.0, 315.0] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [275.79, 316.65] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [278.18, 313.31] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [274.47, 318.19] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [279.91, 312.25] },
+]
+
+[[force]]
+label = "Hamlet rifles"
+side = "german"
+name = "Hamlet rifles"
+echelon = "squad"
+formation = "line"
+interval_m = 2.7
+at = [334, 309]
+facing = -126
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = -126 }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [334.0, 309.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [332.08, 310.95] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [335.89, 307.01] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [330.07, 312.78] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [338.27, 305.69] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [327.12, 313.32] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [340.71, 304.46] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [325.26, 315.35] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [343.0, 303.02] },
+]
+
+[[platform]]
+label = "Ontario Regiment, left tank"
+type = "M4A3(75)W"
+side = "british"
+at = [138, 114]
+facing = { toward = [297, 282] }
+order = { task = "move", to = [297, 282], formation = "line" }
+
+[[platform]]
+label = "Ontario Regiment, road tank"
+type = "M4A3(75)W"
+side = "british"
+at = [191, 115]
+facing = { toward = [371, 295] }
+order = { task = "move", to = [371, 295], formation = "line" }
+
+[[platform]]
+label = "German assault gun"
+type = "StuG III Ausf. G"
+side = "german"
+at = [403, 325]
+facing = -138
+order = { task = "defend", pos = [403, 325] }
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = [308, 307]
+run_on_s = 24
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.28 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 31, at_least = 4 }
+clear = { side = "defender", within_m = 32 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 41 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

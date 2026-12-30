@@ -1,0 +1,35 @@
+# Representative infantry wings for the first-pass actions.
+# The general strength convention follows this pack's Little Round Top.
+# Three to seven companies per wing at reduced strength, fifteen people
+# each. The scenarios set the companies present and deploy them separately.
+# The labels carry no claim about a particular historical regiment.
+
+[formed.union_line]
+army = "union"
+name = "Union infantry"
+source = "Representative reduced company from the 1863 pack, docs/25. Numbers and equipment are estimates for the first-pass actions."
+weapon = "Springfield M1861"
+spare = 39
+staff = ["PlatoonLeader"]
+companies = ["A Company", "B Company", "C Company", "D Company", "E Company", "F Company", "G Company"]
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 2
+drummers = 0
+rank_and_file = 11
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Major" }
+
+[formed.confederate_line]
+army = "confederate"
+name = "Confederate infantry"
+source = "Representative reduced company from the 1863 pack, docs/25. Numbers and equipment are estimates for the first-pass actions."
+weapon = "Enfield P1853"
+spare = 39
+staff = ["PlatoonLeader"]
+companies = ["A Company", "B Company", "C Company", "D Company", "E Company", "F Company", "G Company"]
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 2
+drummers = 0
+rank_and_file = 11
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Major" }

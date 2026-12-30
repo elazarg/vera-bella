@@ -1,0 +1,419 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "mametz-wood-1916"
+order = 405
+status = "wip"
+title = "Beyond the crest"
+subtitle = "Mametz Wood · 7 July 1916"
+section = "history"
+group = "Somme · 1916"
+summary = "Men of the 10th South Wales Borderers come up over a wet ridge facing Mametz Wood. The 16th Welsh are on their right."
+look_for = "Switch between the parties as they clear the ridge. The wood screens most of the German line until the descent."
+wind = [2, 1]
+sun = { lat = 50.014, lon = 2.756, date = "1916-07-07", time = "15:15", utc_offset_h = 1, north_deg = 51 }
+
+[site]
+date = 19160707
+name = "Mametz Wood"
+region = "Somme, France"
+lat = 50.014
+lon = 2.756
+campaign = "Somme · 1916"
+source = "https://royalwelshmuseum.wales/timeline/mametz-wood-first-phase/"
+scope = "First pass. One attempt in the first phase. The ridge and the open descent are schematic, with a single machine gun at the wood."
+
+[gallery]
+limit_s = 420
+seeds = 1
+
+[weather]
+ground = "wet"
+
+[points]
+wood_edge = [144, 266]
+
+[map]
+size_m = [300, 350]
+cell_m = 2
+relief = 0.35
+height = "7.5 * exp(-(((x - 155) / 292) ^ 2 + ((y - 81) / 62) ^ 2)) + 9.1 * exp(-(((x - 110) / 240) ^ 2 + ((y - 312) / 81) ^ 2))"
+
+[[map.vegetation]]
+label = "Mametz Wood"
+where = "y > 264 + 9*sin(x/17) + 4*cos(x/9)"
+kind = "forest"
+height_m = 13
+extinction = 0.138
+
+[[map.vegetation]]
+label = "Scrub on the near ridge"
+where = "(x < 62 || x > 235) && y < 94 + 19*sin(x/9)"
+kind = "brush"
+height_m = 1.4
+extinction = 0.11
+
+[[map.trench]]
+label = "Bays below the trees"
+trace = [[75, 261], [112, 261], [119, 267], [169, 267], [172, 260], [229, 260]]
+depth_m = 0.9
+width_m = 1.35
+parapet_m = 0.16
+
+[[force]]
+side = "british"
+label = "10th South Wales Borderers"
+name = "10th South Wales Borderers"
+echelon = "squad"
+formation = "line"
+interval_m = 5.61
+at = [111.2, 38.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "wood_edge"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [111.2, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [77.6, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [83.2, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [88.8, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [94.4, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [100.0, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [105.6, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [116.8, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [122.4, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [128.0, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [133.6, 38.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [139.2, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [144.8, 38.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [150.4, 43.0]
+
+[[force]]
+side = "british"
+label = "16th Welsh · adjoining party"
+name = "16th Welsh · adjoining party"
+echelon = "squad"
+formation = "line"
+interval_m = 5.65
+at = [209.2, 22.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [203, 260]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [209.2, 22.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [186.8, 22.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [192.4, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [198.0, 22.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [203.6, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [214.8, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [220.4, 22.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [226.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [231.6, 22.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [237.2, 29.0]
+
+[[force]]
+side = "german"
+label = "German wood edge"
+name = "German wood edge"
+echelon = "squad"
+formation = "line"
+interval_m = 6.0
+at = [138.0, 267.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [138.0, 267.0]
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 500
+at = [120.0, 267.0]
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [126.0, 267.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [132.0, 267.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [144.0, 267.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [150.0, 267.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [156.0, 267.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [162.0, 267.0]
+
+[[force]]
+side = "german"
+label = "German right bay"
+name = "German right bay"
+echelon = "squad"
+formation = "line"
+interval_m = 5.0
+at = [198.0, 260.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [198.0, 260.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [183.0, 260.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [188.0, 260.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [193.0, 260.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [203.0, 260.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [208.0, 260.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [213.0, 260.0]
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "wood_edge"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 18, at_least = 3 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

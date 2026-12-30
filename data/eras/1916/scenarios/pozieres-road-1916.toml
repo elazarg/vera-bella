@@ -1,0 +1,454 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "pozieres-road-1916"
+order = 408
+status = "wip"
+title = "The road through Pozières"
+subtitle = "Pozières · 23 July 1916"
+section = "history"
+side_names = ["Australian", "German"]
+group = "Somme · 1916"
+summary = "During the night the Australian 1st Division pushes from the first German trench towards the road through Pozières. The defenders have posts on both sides of the lane."
+look_for = "Check the gaps in the garden walls as the left section comes up. Who gets a clear view along the road?"
+wind = [2, 1]
+sun = { lat = 50.039, lon = 2.726, date = "1916-07-23", time = "01:05", utc_offset_h = 1, north_deg = 338 }
+light = "moon"
+
+[site]
+date = 19160723
+name = "Pozières"
+region = "Somme, France"
+lat = 50.039
+lon = 2.726
+campaign = "Somme · 1916"
+source = "https://anzacportal.dva.gov.au/wars-and-missions/ww1/where-australians-served/western-front/battle-of-pozieres"
+scope = "First pass. The last blocks before the main road. The surviving houses and shell holes are illustrative. The counterattack at dawn is outside the run."
+
+[gallery]
+limit_s = 360
+seeds = 1
+
+[points]
+main_road = [129, 188]
+
+[map]
+size_m = [275, 262]
+cell_m = 2
+relief = 0.35
+height = "0.015*y+0.006*x + 0 - (1.2 * exp(-(((x - 154) / 7) ^ 2 + ((y - 135) / 7) ^ 2))) - (2 * exp(-(((x - 84) / 13) ^ 2 + ((y - 144) / 13) ^ 2))) - (1.45 * exp(-(((x - 107) / 9) ^ 2 + ((y - 173) / 9) ^ 2))) - (1.1 * exp(-(((x - 190) / 8) ^ 2 + ((y - 189) / 8) ^ 2)))"
+
+[[map.vegetation]]
+label = "Main road and approach"
+where = "abs(y - 177 - 0.085*x) < 4.6 || abs(x - 115 - 0.07*y) < 3.5"
+kind = "road"
+height_m = 0
+extinction = 0
+
+[[map.trench]]
+label = "Overrun front trench"
+trace = [[18, 60], [80, 60], [92, 51], [119, 51]]
+depth_m = 0.88
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.trench]]
+label = "Return from the road"
+trace = [[189, 69], [182, 91], [193, 101], [182, 128]]
+depth_m = 0.9
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.wall]]
+label = "Garden wall"
+from = [85, 122]
+to = [111, 123]
+height_m = 0.93
+thickness_m = 0.6
+material = "brick"
+
+[[map.wall]]
+label = "Rubble"
+from = [145, 147]
+to = [174, 147]
+height_m = 0.68
+thickness_m = 1.2
+material = "brick"
+
+[[map.wall]]
+label = "Broken frontage"
+from = [64, 176]
+to = [74, 179]
+height_m = 1.1
+thickness_m = 0.6
+material = "brick"
+
+[[map.building]]
+label = "Damaged house"
+outline = [[91, 149], [103, 149], [103, 161], [91, 161]]
+height_m = 2.8
+thickness_m = 0.42
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Brick house"
+outline = [[145, 162], [160, 162], [160, 172], [145, 172]]
+height_m = 3.6
+thickness_m = 0.42
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Barn"
+outline = [[176, 208], [198, 208], [198, 219], [176, 219]]
+height_m = 3.3
+thickness_m = 0.42
+material = "timber"
+roof = "slate"
+
+[[map.building]]
+label = "Village house"
+outline = [[69, 207], [86, 207], [86, 218], [69, 218]]
+height_m = 3.4
+thickness_m = 0.42
+material = "brick"
+roof = "tile"
+
+[[map.vegetation]]
+label = "Orchard"
+where = "x < 55 && y > 66 && y < 155"
+kind = "forest"
+height_m = 5
+extinction = 0.044
+
+[[force]]
+side = "british"
+label = "1st Australian Division · lane"
+name = "1st Australian Division · lane"
+echelon = "squad"
+formation = "line"
+interval_m = 3.6
+at = [131.0, 67.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "main_road"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [131.0, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [113.0, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [116.6, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [120.2, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [123.8, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [127.4, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [134.6, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [138.2, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [141.8, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [145.4, 67.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [149.0, 63.0]
+
+[[force]]
+side = "british"
+label = "Australian garden party"
+name = "Australian garden party"
+echelon = "squad"
+formation = "line"
+interval_m = 3.4
+at = [64.0, 60.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [93, 184]
+via = [[66, 116]]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [64.0, 60.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [50.4, 60.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [53.8, 60.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [57.2, 60.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [60.6, 60.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [67.4, 60.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [70.8, 60.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [74.2, 60.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [77.6, 60.0]
+
+[[force]]
+side = "german"
+label = "German road post"
+name = "German road post"
+echelon = "squad"
+formation = "line"
+interval_m = 4.8
+at = [129.6, 198.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [129.6, 198.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [120.0, 198.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [124.8, 198.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [134.4, 198.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [139.2, 198.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [144.0, 198.0]
+posture = "kneeling"
+
+[[force]]
+side = "german"
+label = "German garden post"
+name = "German garden post"
+echelon = "squad"
+formation = "line"
+interval_m = 3.28
+at = [75.3, 183.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [75.3, 183.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [68.8, 183.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [72.0, 183.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [78.7, 183.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [82.0, 183.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [85.2, 183.0]
+posture = "kneeling"
+
+[[flare]]
+by = "German road post"
+at = [134, 156]
+from_s = 69
+until_s = 99
+radius_m = 86
+level = 0.34
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "main_road"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 16, at_least = 3 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

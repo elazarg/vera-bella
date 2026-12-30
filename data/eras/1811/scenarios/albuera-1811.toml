@@ -1,0 +1,104 @@
+# albuera-1811 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "albuera-1811"
+order = 219
+status = "wip"
+title = "Hoghton’s line at Albuera"
+subtitle = "16 May 1811 · Extremadura, Spain"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "Hoghton’s brigade has come forward to relieve the Spaniards. Across a short stretch of wet ground stand the French infantry of Girard and Gazan."
+look_for = "The lines start within musket range. Watch the first clouds of powder smoke drift across the adjoining files."
+wind = [2, 0]
+sun = { lat = 38.708, lon = -6.819, date = "1811-05-16", time = "11:00", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18110516
+name = "La Albuera"
+region = "Extremadura, Spain"
+lat = 38.708
+lon = -6.819
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/albuera.htm"
+scope = "A few minutes of the close firefight after the storm. The attack by lancers has passed. Spanish troops, guns and the Allied counterstroke are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 155
+
+[weather]
+ground = "wet"
+visibility_m = 950
+obscurant = "haze"
+
+[points]
+hoghton_line = [212, 226]
+
+[map]
+size_m = [420, 360]
+cell_m = 4
+relief = "open_field"
+height = "3.1*exp(-((y-181)/112)^2) + 0.008*(x-240) + 0.2*sin(x/33)"
+
+[[map.vegetation]]
+label = "Cereal field"
+kind = "crops"
+where = "x<140 + 0.22*y"
+height_m = 0.73
+extinction = 0.03
+
+[[map.vegetation]]
+label = "Orchard beyond the line"
+kind = "orchard"
+where = "x > 275 && y < 222"
+height_m = 5
+extinction = 0.043
+
+[[map.vegetation]]
+label = "Cartway"
+kind = "track"
+where = "abs(y-351+0.36*x) < 3"
+height_m = 0
+extinction = 0
+
+[[force]]
+name = "Girard and Gazan · firing line"
+formed = "peninsular_ligne"
+companies = 3
+per_row = 3
+at = [211, 140]
+facing = "north"
+order = { task = "assault", to_y = 249 }
+
+[[force]]
+name = "Hoghton · line"
+formed = "peninsular_foot"
+companies = 2
+per_row = 2
+at = [212, 226]
+facing = "south"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = "hoghton_line"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,213 @@
+# reshet-1973 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The account gives the Israeli perspective. Types and crew quality follow the 1973 pack.
+name = "reshet-1973"
+order = 243
+status = "wip"
+title = "The junction south of Quneitra"
+subtitle = "7 Oct 1973 · Central Golan Heights"
+section = "history"
+group = "Golan Heights"
+biome = "late"
+summary = "Before dawn the lead T-55s of Syria’s 211th Battalion head north towards Quneitra. Tanks of Tiger Company wait beyond the junction and on the eastern flank."
+look_for = "Watch a tank halfway back in the Syrian file. Which of the two Israeli groups can it see first in the dark?"
+light = 0.078
+wind = [2, 0]
+sun = { lat = 33.065, lon = 35.833, date = "1973-10-07", time = "04:05", utc_offset_h = 2, north_deg = 0 }
+
+[site]
+date = 19731007
+name = "Reshet junction"
+region = "Central Golan Heights"
+lat = 33.065
+lon = 35.833
+campaign = "October War"
+source = "https://yomkipurwar.mod.gov.il/events/Pages/%D7%A7%D7%A8%D7%91-%D7%94%D7%91%D7%9C%D7%99%D7%9E%D7%94-%D7%A9%D7%9C-%D7%9B%D7%95%D7%97-%D7%98%D7%99%D7%99%D7%92%D7%A8.aspx"
+scope = "The first contact at the Reshet and Katakomba crossroads. Both units are reduced. Estimated pre-dawn visibility. The later daylight engagement lies beyond the time window."
+
+[gallery]
+seeds = 1
+limit_s = 165
+
+[weather]
+ground = "dusty"
+
+[points]
+reshet_junction = [511, 935]
+
+[map]
+size_m = [1200, 1500]
+cell_m = 4
+relief = "open_field"
+height = "3.7*sin((x-126)/170) + 0.014*y + 7*exp(-((x-896)/155)^2-((y-770)/390)^2) + 1.7*cos(y/103)"
+
+[[map.vegetation]]
+label = "Reshet"
+kind = "road"
+where = "abs(x-508-0.027*(y-701))<5.2"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Katakomba"
+kind = "road"
+where = "x<530 && abs(y-935+0.18*(x-511))<5.2"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Farm lane"
+kind = "track"
+where = "abs(y-781+0.24*(x-611))<4 && x>510"
+height_m = 0
+extinction = 0
+
+[[map.wall]]
+label = "Western pasture"
+from = [239, 782]
+to = [418, 799]
+height_m = 0.94
+thickness_m = 0.66
+material = "stone"
+
+[[map.wall]]
+label = "Basalt wall"
+from = [595, 1191]
+to = [748, 1149]
+height_m = 0.84
+thickness_m = 0.53
+material = "stone"
+
+[[map.vegetation]]
+label = "Brush on the rise"
+kind = "brush"
+where = "x>843+72*sin(y/116)"
+height_m = 0.86
+extinction = 0.032
+
+[[platform]]
+label = "211th Battalion · road file 1"
+type = "T-55"
+side = "syria"
+at = [502, 604]
+facing = { toward = [505, 1106] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [505, 1106] }
+
+[[platform]]
+label = "211th Battalion · road file 2"
+type = "T-55"
+side = "syria"
+at = [510, 537]
+facing = { toward = [508, 1039] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [508, 1039] }
+
+[[platform]]
+label = "211th Battalion · road file 3"
+type = "T-55"
+side = "syria"
+at = [508, 446]
+facing = { toward = [503, 963] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [503, 963] }
+
+[[platform]]
+label = "211th Battalion · road file 4"
+type = "T-55"
+side = "syria"
+at = [506, 369]
+facing = { toward = [509, 895] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [509, 895] }
+
+[[platform]]
+label = "211th Battalion · road file 5"
+type = "T-55"
+side = "syria"
+at = [498, 275]
+facing = { toward = [504, 819] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [504, 819] }
+
+[[platform]]
+label = "211th Battalion · road file 6"
+type = "T-55"
+side = "syria"
+at = [490, 193]
+facing = { toward = [512, 752] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [512, 752] }
+
+[[platform]]
+label = "Tiger · north 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [416, 1112]
+facing = { toward = [504, 672] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [416, 1112] }
+
+[[platform]]
+label = "Tiger · north 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [573, 1179]
+facing = { toward = [504, 672] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [573, 1179] }
+
+[[platform]]
+label = "Tiger · east 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [763, 748]
+facing = { toward = [503, 665] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [763, 748] }
+
+[[platform]]
+label = "Tiger · east 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [728, 864]
+facing = { toward = [503, 665] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [728, 864] }
+
+[outcome]
+kind = "attack"
+attacker = "syria"
+objective = "reshet_junction"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 6 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 4 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 88, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

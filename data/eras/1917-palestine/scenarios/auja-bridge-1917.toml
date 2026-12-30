@@ -1,0 +1,484 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "auja-bridge-1917"
+order = 415
+status = "wip"
+title = "Back over the Auja"
+subtitle = "Nahr el Auja · 25 November 1917"
+section = "history"
+side_names = ["British and New Zealand", "Ottoman"]
+group = "Sinai and Palestine · 1917"
+summary = "Ottoman pressure forces the British infantry back across the river. New Zealand mounted riflemen on foot are covering the last crossing near Khurbet Hadra."
+look_for = "The bridge is the only dry crossing. Follow the British withdrawal, then the last riflemen leaving the north bank."
+biome = "desert"
+wind = [2, 1]
+sun = { lat = 32.102, lon = 34.814, date = "1917-11-25", time = "08:00", utc_offset_h = 2, north_deg = 180 }
+
+[site]
+date = 19171125
+name = "Nahr el Auja"
+region = "Jaffa district"
+lat = 32.102
+lon = 34.814
+campaign = "Sinai and Palestine · 1917"
+source = "https://nzhistory.govt.nz/page/1917-wellington-mounted-rifles-regiment-timeline"
+scope = "First pass. The final withdrawal over a single bridge. Australian slots represent both British and New Zealand infantry. The times and river course are approximate."
+
+[gallery]
+limit_s = 410
+seeds = 1
+
+[points]
+bridgehead = [153, 205]
+
+[map]
+size_m = [297, 331]
+cell_m = 2
+relief = 0.35
+height = "0.011*(331-y) - 2.7*exp(-((y-226-4*sin(x/31))/20)^2) + 3.7 * exp(-(((x - 87) / 89) ^ 2 + ((y - 113) / 66) ^ 2))"
+
+[[map.water]]
+label = "Nahr el Auja"
+polygon = [[0, 218], [57, 222], [128, 214], [188, 217], [249, 222], [297, 218], [297, 236], [249, 240], [188, 235], [128, 232], [57, 240], [0, 236]]
+depth_m = 1.86
+
+[[map.bridge]]
+label = "Bridge"
+from = [153, 203]
+to = [153, 250]
+width_m = 6
+
+[[map.vegetation]]
+label = "Reed beds"
+where = "abs(y-227-4*sin(x/31))<18 && abs(x-153)>15"
+kind = "brush"
+height_m = 1.6
+extinction = 0.105
+
+[[map.vegetation]]
+label = "Groves near the village"
+where = "x<89 && y>118 && y<190"
+kind = "forest"
+height_m = 5.4
+extinction = 0.049
+
+[[map.building]]
+label = "Outpost by the track"
+outline = [[184, 163], [197, 163], [197, 173], [184, 173]]
+height_m = 3.6
+thickness_m = 0.42
+material = "stone"
+roof = "concrete"
+
+[[map.wall]]
+label = "Stone garden wall"
+from = [107, 146]
+to = [136, 148]
+height_m = 0.89
+thickness_m = 0.6
+material = "stone"
+
+[[map.vegetation]]
+label = "Bridge road"
+where = "abs(x-153)<3 && (y<210 || y>242)"
+kind = "road"
+height_m = 0
+extinction = 0
+
+[[force]]
+side = "ottoman"
+label = "Ottoman river party"
+name = "Ottoman river party"
+echelon = "squad"
+formation = "line"
+interval_m = 4.61
+at = [119.7, 51.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "bridgehead"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [119.7, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [96.7, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [101.3, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [105.9, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [110.5, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [115.1, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [124.3, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [128.9, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [133.5, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [138.1, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [142.7, 47.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [147.3, 51.0]
+
+[[force]]
+side = "ottoman"
+label = "Ottoman left group"
+name = "Ottoman left group"
+echelon = "squad"
+formation = "line"
+interval_m = 5.0
+at = [208.0, 41.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [169, 198]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [208.0, 41.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [183.0, 37.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [188.0, 41.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [193.0, 37.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [198.0, 41.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [203.0, 37.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [213.0, 37.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [218.0, 41.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [223.0, 37.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [228.0, 41.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [233.0, 37.0]
+
+[[force]]
+side = "australia"
+label = "British infantry · bridge detail"
+name = "British infantry · bridge detail"
+echelon = "squad"
+formation = "line"
+interval_m = 2.75
+at = [151.0, 185.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "south"
+
+[[force.orders]]
+id = 1003
+task = "withdraw"
+to = [152, 288]
+at_s = 14
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [151.0, 185.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [140.0, 185.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [142.8, 185.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [145.5, 185.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [148.2, 185.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [153.8, 185.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [156.5, 185.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [159.2, 185.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [162.0, 185.0]
+
+[[force]]
+side = "australia"
+label = "Auckland Mounted Rifles · rear guard"
+name = "Auckland Mounted Rifles · rear guard"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [173.0, 147.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.orders]]
+id = 1005
+task = "withdraw"
+to = [152, 279]
+at_s = 78
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [173.0, 147.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [161.0, 147.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [165.0, 147.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [169.0, 147.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [177.0, 147.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [181.0, 147.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [185.0, 147.0]
+
+[[force]]
+side = "australia"
+label = "Wellington West Coast Squadron"
+name = "Wellington West Coast Squadron"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [117.0, 151.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1006
+task = "defend"
+facing = "south"
+
+[[force.orders]]
+id = 1007
+task = "withdraw"
+to = [153, 253]
+at_s = 121
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [117.0, 151.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [109.0, 151.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [113.0, 151.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [121.0, 151.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [125.0, 151.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [129.0, 151.0]
+posture = "kneeling"
+
+[outcome]
+kind = "attack"
+attacker = "ottoman"
+objective = "bridgehead"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+after_s = 108
+near = { side = "attacker", within_m = 17, at_least = 3 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

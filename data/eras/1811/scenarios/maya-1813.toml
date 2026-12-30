@@ -1,0 +1,110 @@
+# maya-1813 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "maya-1813"
+order = 223
+status = "wip"
+title = "The outpost above Maya Pass"
+subtitle = "25 Jul 1813 · Navarre, Spain"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "Darmagnac’s light companies emerge from a fold below Aretesque. The small British guard on the grassy ridge must hold until help arrives along the crest."
+look_for = "Track the French skirmishers as they cross the last patch of unseen ground. Watch for the second British party on the ridge trail."
+wind = [4, -1]
+sun = { lat = 43.214, lon = -1.464, date = "1813-07-25", time = "10:40", utc_offset_h = 0, north_deg = -32 }
+
+[site]
+date = 18130725
+name = "Aretesque"
+region = "Navarre, Spain"
+lat = 43.214
+lon = -1.464
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/maya.htm"
+scope = "The opening fight for the eastern height, with one late detachment standing in for the light companies. The main brigade remains off the map."
+
+[gallery]
+seeds = 1
+limit_s = 310
+
+[points]
+aretesque = [238, 187]
+ridge_trail = [214, 153]
+
+[map]
+size_m = [480, 520]
+cell_m = 4
+relief = "open_field"
+height = "48*exp(-((y-127)/190)^2) + 9*exp(-((x-228)/100)^2 - ((y-190)/89)^2) + 6*exp(-((y-302)/44)^2) - 0.00032*(x-263)^2"
+
+[[map.vegetation]]
+label = "Chemin des Anglais"
+kind = "track"
+where = "abs(y-155-11*sin(x/64)) < 3"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Bracken"
+kind = "brush"
+where = "x>297+17*sin(y/28) && y>250"
+height_m = 1.16
+extinction = 0.035
+
+[[map.vegetation]]
+label = "Wooded ravine"
+kind = "forest"
+where = "x<100 && y>282"
+height_m = 9
+extinction = 0.061
+
+[[force]]
+name = "Darmagnac · light troops"
+formed = "peninsular_voltigeurs"
+companies = 4
+per_row = 1
+at = [244, 422]
+facing = "south"
+order = { task = "assault", to_y = 161 }
+
+[[force]]
+name = "Pringle · outpost"
+formed = "peninsular_foot"
+companies = 1
+per_row = 1
+at = [238, 187]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+name = "Light companies · relief"
+formed = "peninsular_foot"
+companies = 1
+per_row = 1
+at = [221, 77]
+facing = "north"
+arrive_s = 74
+order = { task = "assault", to_y = 191 }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = "aretesque"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,270 @@
+# attu-engineer-hill · First pass. The site pin locates the action approximately.
+# This pack models rifle squads. Heavier weapons are omitted or represented by light automatic weapons as noted.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "attu-engineer-hill"
+order = 234
+status = "wip"
+title = "Engineer Hill on Attu"
+subtitle = "29 May 1943 · Aleutian Islands, USA"
+section = "history"
+group = "Aleutian Islands"
+biome = "moor"
+summary = "At the end of the fighting on Attu, Japanese troops break through to Engineer Hill. American engineers and service troops form a line above them."
+look_for = "Watch the first group over the lip of the slope and the men still coming up from the hollow."
+initial_positions = "unit"
+light = 0.18
+ambient_db = 46
+wind = [6, -1]
+
+[site]
+date = 19430529
+name = "Engineer Hill"
+region = "Aleutian Islands, USA"
+lat = 52.927
+lon = 173.226
+campaign = "Aleutian Islands"
+source = "https://www.nps.gov/articles/000/battle-of-attu.htm"
+scope = "A small part of the final assault before dawn. Rifle teams stand in for the improvised defence. No artillery park, close combat script or wider breakthrough."
+
+[gallery]
+seeds = 1
+limit_s = 390
+
+[weather]
+visibility_m = 480
+ground = "wet"
+
+[map]
+size_m = [420, 432]
+cell_m = 4
+relief = "open_field"
+height = "34 * exp(-((x - 209) / 136)^2 - ((y - 133) / 145)^2) + 1.8 * sin(x / 29) + 2 * cos(y / 23)"
+
+[[map.vegetation]]
+label = "Wet tundra"
+where = "y >= 0"
+height_m = 0.32
+extinction = 0.024
+kind = "open"
+ground = 0.76
+
+[[map.vegetation]]
+label = "Tufts above the gully"
+where = "x < 121 && y > 135 || x > 269 && y < 239"
+height_m = 0.58
+extinction = 0.049
+kind = "brush"
+ground = 0.71
+
+[[map.vegetation]]
+label = "Route up the reverse slope"
+where = "abs(x - 184 - 8 * sin(y / 21)) < 2.8 && y < 167"
+height_m = 0
+extinction = 0
+kind = "track"
+
+[[map.trench]]
+trace = [[153, 161], [175, 163]]
+width_m = 1.37
+depth_m = 0.47
+parapet_m = 0.08
+fire_step = false
+
+[[force]]
+label = "Engineers on the crest"
+side = "us"
+name = "Engineers on the crest"
+echelon = "squad"
+formation = "line"
+interval_m = 3
+at = [169, 159]
+facing = 74
+quality = "trained"
+posture = "prone"
+briefed = true
+order = { task = "defend", facing = 74 }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 3, at = [169.0, 159.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 3, at = [171.76, 157.74] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [166.25, 160.31] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [174.56, 156.63] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [163.28, 160.82] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [177.8, 157.05] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [160.27, 161.22] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [180.54, 155.69] },
+]
+
+[[force]]
+label = "Service troops"
+side = "us"
+name = "Service troops"
+echelon = "squad"
+formation = "line"
+interval_m = 3.6
+at = [227, 154]
+facing = 82
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = 82 }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 3, at = [227.0, 154.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 3, at = [230.5, 153.05] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [223.5, 155.0] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [234.03, 152.26] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [219.89, 155.17] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [237.77, 153.04] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [216.27, 155.24] },
+]
+
+[[force]]
+label = "Engineers forming up"
+side = "us"
+name = "Engineers forming up"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [195, 90]
+facing = 91.59
+quality = "trained"
+arrive_s = 24
+briefed = true
+order = { task = "assault", obj = [193, 162] }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 3, at = [195.0, 90.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 3, at = [198.51, 89.65] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [191.49, 90.4] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [202.02, 89.44] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [188.0, 89.98] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 3, at = [205.48, 90.84] },
+]
+
+[[force]]
+label = "Leading assault group"
+side = "japanese"
+name = "Leading assault group"
+echelon = "squad"
+formation = "line"
+interval_m = 2.7
+at = [217, 243]
+facing = -104.47
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [193, 150] }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [217.0, 243.0] },
+    { role = "AsstSquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [214.5, 244.11] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [219.49, 241.84] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [211.96, 245.08] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [222.19, 241.49] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [209.02, 244.49] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [224.91, 241.24] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [206.54, 245.7] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [227.57, 240.74] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [203.8, 245.89] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [230.26, 240.35] },
+]
+
+[[force]]
+label = "Western group"
+side = "japanese"
+name = "Western group"
+echelon = "squad"
+formation = "wedge"
+interval_m = 2.6
+at = [126, 279]
+facing = -74.48
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [161, 153] }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [126.0, 279.0] },
+    { role = "AsstSquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [122.94, 280.29] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [128.21, 280.77] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [119.93, 281.44] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [130.19, 283.33] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [117.34, 281.04] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [132.15, 286.01] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [114.25, 282.43] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [134.18, 288.43] },
+]
+
+[[force]]
+label = "Men in the hollow"
+side = "japanese"
+name = "Men in the hollow"
+echelon = "squad"
+formation = "line"
+interval_m = 2.8
+at = [258, 312]
+facing = -103.38
+quality = "trained"
+arrive_s = 21
+briefed = true
+order = { task = "assault", obj = [219, 148] }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [258.0, 312.0] },
+    { role = "AsstSquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [255.38, 313.09] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [260.61, 310.87] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [252.73, 314.03] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [263.41, 310.54] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [249.7, 313.41] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [266.23, 310.32] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [247.1, 314.59] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [269.0, 309.85] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [244.26, 314.75] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [271.79, 309.49] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [241.62, 315.72] },
+]
+
+[[force]]
+label = "Following group"
+side = "japanese"
+name = "Following group"
+echelon = "squad"
+formation = "wedge"
+interval_m = 2.9
+at = [166, 344]
+facing = -83.79
+quality = "trained"
+arrive_s = 47
+briefed = true
+order = { task = "assault", obj = [187, 151] }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [166.0, 344.0] },
+    { role = "AsstSquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [162.87, 345.92] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [168.74, 345.6] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [159.76, 347.69] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [171.4, 348.03] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [156.83, 347.87] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [174.04, 350.57] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [153.69, 349.89] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 1, at = [176.71, 352.85] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "japanese"
+objective = [196, 154]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.29 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 30, at_least = 5 }
+clear = { side = "defender", within_m = 21 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

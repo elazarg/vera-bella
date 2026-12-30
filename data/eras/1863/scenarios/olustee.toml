@@ -1,0 +1,116 @@
+# Historical setting from the American Battlefield Trust (NPS FL005). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 223
+status = "wip"
+title = "Olustee · The pine barrens"
+subtitle = "20 Feb 1864 · Florida"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "A Union column moving west beside the Florida railroad finds a Confederate line spread through open pine woods. Its leading infantry are still deploying."
+look_for = "Look down the rail clearing and then into the pines. Does the second formation enter the fight with the first?"
+wind = [0.55, 1.4]
+sun = { lat = 30.2124, lon = -82.3886, date = "1864-02-20", time = "15:10", utc_offset_h = -5.49, north_deg = 86 }
+
+[site]
+date = 18640220
+name = "Olustee"
+region = "Florida"
+lat = 30.2124
+lon = -82.3886
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/civil-war/battles/olustee"
+scope = "A short section parallel to the rail line. The rail bed is a straight cleared track. The guns, mounted screen and retreat are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/olustee.toml"
+
+[[map.vegetation]]
+label = "Widely spaced pine woods"
+where = "x >= 0"
+height_m = 16
+extinction = 0.018
+kind = "forest"
+
+[[map.vegetation]]
+label = "Palmetto thicket"
+where = "abs(y - 184 - 24 * cos(x / 31)) < 11 && x < 201"
+height_m = 1.5
+extinction = 0.05
+kind = "brush"
+
+[[map.vegetation]]
+label = "Railway clearing"
+where = "abs(x - 247 - y / 54) < 5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Track parallel to the line"
+where = "abs(x - 227 - y / 56) < 2.2"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Confederate line in the pines"
+formed = "confederate_line"
+companies = 6
+at = [202, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate right"
+formed = "confederate_line"
+companies = 2
+at = [150, 279]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union railway advance"
+formed = "union_line"
+companies = 4
+at = [206, 124]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 310 }
+
+[[force]]
+name = "Union supporting formation"
+formed = "union_line"
+companies = 3
+at = [179, 72]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [178, 310] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [202, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

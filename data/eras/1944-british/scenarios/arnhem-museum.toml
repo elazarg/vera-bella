@@ -1,0 +1,240 @@
+# arnhem-museum · First pass. The site pin locates the action approximately.
+# The British pack supplies small arms and doctrine for the Allied sections.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "arnhem-museum"
+order = 222
+status = "wip"
+title = "The museum road at Arnhem"
+subtitle = "19 Sep 1944 · Gelderland, Netherlands"
+section = "history"
+group = "Market Garden"
+biome = "late"
+summary = "The 2nd South Staffords try to reach the bridge along the upper road. German resistance stiffens at the municipal museum and in the hollow beside it."
+look_for = "See when the men on the lower slope lose sight of those on the Utrechtseweg."
+initial_positions = "unit"
+light = 0.135
+wind = [2, 0]
+
+[site]
+date = 19440919
+name = "Arnhem"
+region = "Gelderland, Netherlands"
+lat = 51.985
+lon = 5.892
+campaign = "Market Garden"
+source = "https://paradata.org.uk/content/4642125-private-andrew-chalmers"
+scope = "One airlanding platoon on the upper route. The museum and dell are schematic. The parallel effort on the river road lies outside this action."
+
+[gallery]
+seeds = 1
+limit_s = 550
+
+[light_change]
+to = "day"
+from_s = 0
+to_s = 310
+
+[map]
+size_m = [460, 356]
+cell_m = 4
+relief = "open_field"
+height = "0.115 * min(166, y) - 6.3 * exp(-((x - 285) / 44)^2 - ((y - 142) / 51)^2) + 0.002 * x"
+
+[[map.vegetation]]
+label = "Park trees on the bank"
+where = "x > 151 && y < 159 + 13 * sin(x / 38) && y > 85"
+height_m = 17
+extinction = 0.071
+kind = "forest"
+
+[[map.vegetation]]
+label = "Trees behind Utrechtseweg"
+polygon = [[178, 269], [373, 269], [373, 347], [178, 347]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Utrechtseweg"
+where = "abs(y - 213 + 0.048 * x) < 6"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Museum drive"
+where = "abs(x - 315) < 3 && y < 207 && y > 138"
+height_m = 0
+extinction = 0
+kind = "track"
+
+[[map.building]]
+label = "Municipal museum"
+outline = [[332, 146], [377, 146], [377, 168], [332, 168]]
+height_m = 8
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Museum wing"
+outline = [[372, 168], [389, 168], [389, 184], [372, 184]]
+height_m = 6
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Villas"
+outline = [[127, 241], [156, 241], [156, 260], [127, 260]]
+height_m = 6.5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Garden house"
+outline = [[187, 239], [206, 239], [206, 254], [187, 254]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Upper road house"
+outline = [[245, 227], [268, 227], [268, 242], [245, 242]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Villas at the bend"
+outline = [[342, 225], [371, 225], [371, 239], [342, 239]]
+height_m = 7
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.wall]]
+from = [222, 176]
+to = [247, 175]
+height_m = 0.85
+thickness_m = 0.45
+material = "stone"
+
+[[map.wall]]
+from = [327, 179]
+to = [357, 179]
+height_m = 0.81
+thickness_m = 0.45
+material = "stone"
+
+[[map.wall]]
+from = [241, 260]
+to = [276, 260]
+height_m = 0.83
+thickness_m = 0.3
+material = "brick"
+
+[[force]]
+label = "South Staffords"
+unit = "british_airlanding_platoon"
+name = "South Staffords"
+squad_prefix = "South Staffords "
+at = [105, 204]
+facing = "east"
+quality = "veteran"
+briefed = true
+order = { task = "assault", obj = [339, 193] }
+
+[[force]]
+label = "German road post"
+side = "german"
+name = "German road post"
+echelon = "squad"
+formation = "line"
+interval_m = 2.8
+at = [302, 221]
+facing = 183
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = 183 }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [302.0, 221.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [302.3, 223.82] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [301.65, 218.18] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [302.46, 226.63] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [302.12, 215.4] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [301.01, 229.36] },
+]
+
+[[force]]
+label = "Museum gun position"
+side = "german"
+name = "Museum gun position"
+echelon = "squad"
+formation = "line"
+interval_m = 2.4
+at = [324, 173]
+facing = 166
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = 166 }
+man = [
+    { role = "SquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [324.0, 173.0] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [325.02, 175.22] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [322.93, 170.79] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [325.89, 177.48] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [322.67, 168.38] },
+]
+
+[[force]]
+label = "Dell picket"
+side = "german"
+name = "Dell picket"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [269, 126]
+facing = 152
+quality = "trained"
+posture = "prone"
+briefed = true
+order = { task = "defend", facing = 152 }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [269.0, 126.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [271.04, 128.88] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [266.92, 123.14] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [272.95, 131.83] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [265.56, 119.9] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = [339, 193]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.28 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 28, at_least = 4 }
+clear = { side = "defender", within_m = 25 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 38 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

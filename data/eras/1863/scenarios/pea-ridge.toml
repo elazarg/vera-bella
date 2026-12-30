@@ -1,0 +1,134 @@
+# Historical setting from the American Battlefield Trust (NPS AR001). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 202
+status = "wip"
+title = "Pea Ridge · Elkhorn Tavern"
+subtitle = "7 Mar 1862 · Arkansas"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "winter"
+summary = "A Confederate column has come around the Union flank. The defenders face back up the Telegraph Road toward the column descending on Elkhorn Tavern."
+look_for = "Follow the small detachment across the lane. Does it have a view of both approaches?"
+wind = [-1, 1.4]
+sun = { lat = 36.4541, lon = -94.0153, date = "1862-03-07", time = "15:40", utc_offset_h = -6.27, north_deg = 159 }
+
+[site]
+date = 18620307
+name = "Pea Ridge"
+region = "Arkansas"
+lat = 36.4541
+lon = -94.0153
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/maps/pea-ridge-elkhorn-tavern-mar-7-1862"
+scope = "One road junction on 7 March. The simultaneous fighting near Leetown and the Union counterattack on the following day are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/pea-ridge.toml"
+
+[[map.vegetation]]
+label = "Ozark oak woods"
+where = "y < 198 + 44 * cos(x / 26) || x < 148 || x > 307"
+height_m = 13
+extinction = 0.03
+kind = "forest"
+
+[[map.vegetation]]
+label = "Telegraph Road"
+where = "abs(x - 208 + 0.065 * (y - 260)) < 4"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Crossroad"
+where = "abs(y - 288 + 0.13 * (x - 200)) < 2"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "Farm building 230-300"
+outline = [[230, 300], [242, 300], [242, 309], [230, 309]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[map.wall]]
+label = "Yard rail"
+from = [245, 311]
+to = [279, 315]
+height_m = 0.68
+thickness_m = 0.32
+material = "timber"
+
+[[force]]
+name = "Union line by the tavern"
+formed = "union_line"
+companies = 5
+at = [210, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Lane picket"
+formed = "union_line"
+companies = 2
+at = [249, 268]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate road column"
+formed = "confederate_line"
+companies = 4
+per_row = 2
+at = [208, 110]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [214, 310] }
+
+[[force]]
+name = "Confederate west wing"
+formed = "confederate_line"
+companies = 3
+at = [254, 139]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 308 }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [210, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

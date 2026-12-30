@@ -1,0 +1,210 @@
+# wadi-mabuk-1973 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The available Centurion stands in for Israeli gun tanks. Crew quality follows the Sinai pack.
+name = "wadi-mabuk-1973"
+order = 252
+status = "wip"
+title = "The mouth of Wadi Mabuk"
+subtitle = "14 Oct 1973 · Sinai, Egypt"
+section = "history"
+group = "Sinai and Suez"
+biome = "desert"
+summary = "Egypt’s 3rd Armoured Brigade is moving east along the wadi. Tanks of the Israeli 46th Battalion have just reached the higher ground at its northern end."
+look_for = "Follow the Egyptian lead tanks from the floor of the wadi. Watch how the angle to the high ground changes as they emerge onto the open plain."
+wind = [-2, 2]
+sun = { lat = 29.983, lon = 32.7, date = "1973-10-14", time = "07:05", utc_offset_h = 2, north_deg = 0 }
+
+[site]
+date = 19731014
+name = "Wadi Mabuk"
+region = "Sinai, Egypt"
+lat = 29.983
+lon = 32.7
+campaign = "October War"
+source = "https://yomkipurwar.mod.gov.il/events/Pages/%D7%94%D7%A7%D7%A8%D7%91-%D7%91%D7%95%D7%90%D7%93%D7%99-%D7%9E%D7%91%D7%A2%D7%95%D7%A7.aspx"
+scope = "One column and the first blocking tanks. T-55s and Centurions stand in for the local armour. The mechanised troops, artillery and air attacks are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 210
+
+[weather]
+ground = "dusty"
+
+[points]
+wadi_exit = [2277, 747]
+north_rim = [1676, 1203]
+
+[map]
+size_m = [2820, 1776]
+cell_m = 6
+relief = "open_field"
+height = "0.006*x + (25 + 4*cos(x/149))*min(1,max(0,(abs(y-684-77*sin(x/323))-177)/405)) * min(1,max(0,(2520-x)/980)) + 1.4*cos((x-y*0.3)/97)"
+
+[[map.vegetation]]
+label = "Wadi floor"
+kind = "track"
+where = "abs(y-694-53*sin(x/324))<6"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Approach from the north"
+kind = "track"
+where = "abs(x-2124+0.3*(y-800))<4 && y>750"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Scrub along the dry channel"
+kind = "brush"
+where = "abs(y-604-61*sin(x/311))<39 && x<1791"
+height_m = 0.58
+extinction = 0.018
+
+[[platform]]
+label = "3rd Armoured Brigade · leading tanks 1"
+type = "T-55"
+side = "egypt"
+at = [1003, 701]
+facing = { toward = [2387, 747] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2387, 747] }
+
+[[platform]]
+label = "3rd Armoured Brigade · leading tanks 2"
+type = "T-55"
+side = "egypt"
+at = [931, 790]
+facing = { toward = [2330, 861] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2330, 861] }
+
+[[platform]]
+label = "3rd Armoured Brigade · leading tanks 3"
+type = "T-55"
+side = "egypt"
+at = [853, 702]
+facing = { toward = [2255, 759] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2255, 759] }
+
+[[platform]]
+label = "3rd Armoured Brigade · leading tanks 4"
+type = "T-55"
+side = "egypt"
+at = [759, 620]
+facing = { toward = [2214, 658] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2214, 658] }
+
+[[platform]]
+label = "3rd Armoured Brigade · second group 1"
+type = "T-55"
+side = "egypt"
+at = [591, 717]
+facing = { toward = [2152, 766] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2152, 766] }
+
+[[platform]]
+label = "3rd Armoured Brigade · second group 2"
+type = "T-55"
+side = "egypt"
+at = [513, 798]
+facing = { toward = [2114, 846] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2114, 846] }
+
+[[platform]]
+label = "3rd Armoured Brigade · second group 3"
+type = "T-55"
+side = "egypt"
+at = [427, 694]
+facing = { toward = [2097, 675] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2097, 675] }
+
+[[platform]]
+label = "3rd Armoured Brigade · second group 4"
+type = "T-55"
+side = "egypt"
+at = [363, 581]
+facing = { toward = [2158, 612] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [2158, 612] }
+
+[[platform]]
+label = "46th Battalion · rim 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1554, 1158]
+facing = { toward = [1217, 703] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1554, 1158] }
+
+[[platform]]
+label = "46th Battalion · rim 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1669, 1224]
+facing = { toward = [1217, 703] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1669, 1224] }
+
+[[platform]]
+label = "46th Battalion · rim 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1846, 1186]
+facing = { toward = [1217, 703] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1846, 1186] }
+
+[[platform]]
+label = "46th Battalion · rim 4"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2058, 1233]
+facing = { toward = [1217, 703] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [2058, 1233] }
+
+[outcome]
+kind = "attack"
+attacker = "egypt"
+objective = "wadi_exit"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 8 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 4 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 210, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

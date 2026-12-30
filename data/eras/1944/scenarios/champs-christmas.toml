@@ -1,0 +1,330 @@
+# champs-christmas · First pass. The site pin locates the action approximately.
+# Historical setting from the US Army account linked below.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "champs-christmas"
+order = 213
+status = "wip"
+title = "Christmas morning at Champs"
+subtitle = "25 Dec 1944 · Luxembourg Province, Belgium"
+section = "history"
+group = "The Ardennes"
+biome = "snow"
+summary = "Under a waning moon the first grenadiers of the 77th Regiment reach the northwest edge of Champs. Company A of the 502nd guards the houses."
+look_for = "Watch the orchard and the road separately. Who notices the men moving between the houses?"
+initial_positions = "unit"
+light = "moon"
+wind = [1, 1]
+
+[site]
+date = 19441225
+name = "Champs"
+region = "Luxembourg Province, Belgium"
+lat = 50.039
+lon = 5.67
+campaign = "The Ardennes"
+source = "https://www.ibiblio.org/hyperwar/USA/USA-E-Ardennes/USA-E-Ardennes-19.html"
+scope = "A small initial incursion and a Company B reserve. Artillery, snow suits and the later battalion attack are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 510
+
+[map]
+size_m = [392, 384]
+cell_m = 4
+relief = "open_field"
+height = "0.013 * (x - y) + 0.81 * sin(x / 51) * sin(y / 72)"
+
+[[map.vegetation]]
+label = "Orchard at the village edge"
+polygon = [[66, 146], [121, 144], [149, 194], [85, 233]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Wood lot"
+where = "x > 268 + 20 * sin(y / 23) && y > 260"
+height_m = 16
+extinction = 0.12
+kind = "forest"
+
+[[map.vegetation]]
+label = "Road towards Hemroulle"
+where = "abs(x + 0.84 * y - 351) < 5.4"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Village lane"
+where = "abs(y - 160 + 0.06 * (x - 200)) < 4 && x > 64"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "First farm"
+outline = [[132, 231], [149, 231], [149, 241], [132, 241]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Hay loft"
+outline = [[168, 241], [179, 241], [179, 258], [168, 258]]
+height_m = 3.7
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Farm on the lane"
+outline = [[174, 181], [185, 181], [185, 193], [174, 193]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Opposite yard"
+outline = [[223, 189], [241, 189], [241, 200], [223, 200]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "House by the bend"
+outline = [[235, 170], [247, 170], [247, 178], [235, 178]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "House"
+outline = [[257, 135], [275, 135], [275, 146], [257, 146]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Stable"
+outline = [[156, 130], [170, 130], [170, 142], [156, 142]]
+height_m = 3
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Barn"
+outline = [[184, 103], [199, 103], [199, 126], [184, 126]]
+height_m = 4
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Second row"
+outline = [[232, 80], [246, 80], [246, 88], [232, 88]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "House at exit"
+outline = [[311, 90], [328, 90], [328, 101], [311, 101]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.wall]]
+from = [140, 175]
+to = [169, 174]
+height_m = 0.72
+thickness_m = 0.45
+material = "stone"
+
+[[map.wall]]
+from = [200, 220]
+to = [233, 216]
+height_m = 0.89
+thickness_m = 0.45
+material = "stone"
+
+[[force]]
+label = "77th Regiment, road party"
+side = "german"
+name = "77th Regiment, road party"
+echelon = "squad"
+formation = "file"
+interval_m = 3
+at = [111, 286]
+facing = -49.7
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [217, 161] }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 3, at = [110.73, 285.77] },
+    { role = "Scout", weapon = "MP 40", spare = 128, grenades = 3, at = [109.33, 288.51] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 3, at = [106.85, 290.35] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 3, at = [105.45, 293.09] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 3, at = [102.97, 294.93] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 3, at = [101.57, 297.67] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 3, at = [99.09, 299.5] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 3, at = [97.68, 302.24] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 3, at = [95.21, 304.08] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 3, at = [93.8, 306.82] },
+]
+
+[[force]]
+label = "Grenadiers through the orchard"
+side = "german"
+name = "Grenadiers through the orchard"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [68, 255]
+facing = -43.84
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [169, 158] }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [68.0, 255.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [63.69, 254.29] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [69.22, 258.68] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [59.48, 253.48] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [69.84, 262.94] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [56.43, 251.55] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [70.38, 267.27] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [52.04, 250.91] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [71.11, 271.42] },
+]
+
+[[force]]
+label = "Grenadiers above the farms"
+side = "german"
+name = "Grenadiers above the farms"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [186, 322]
+facing = -75.0
+quality = "trained"
+arrive_s = 23
+briefed = true
+order = { task = "assault", obj = [227, 169] }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [186.0, 322.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [181.94, 323.62] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [188.95, 324.52] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [177.92, 325.1] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [191.68, 327.84] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [174.32, 325.04] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [194.39, 331.27] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [170.23, 326.76] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [197.16, 334.44] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [166.42, 327.47] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [199.9, 337.73] },
+]
+
+[[force]]
+label = "Company A, forward picket"
+side = "us"
+name = "Company A, forward picket"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [154, 207]
+facing = 132
+quality = "trained"
+posture = "prone"
+briefed = true
+order = { task = "defend", facing = 132 }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [154.0, 207.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [156.9, 209.01] },
+    { role = "Scout", weapon = "M1 carbine", spare = 60, grenades = 2, at = [151.06, 205.03] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [159.7, 211.13] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [148.68, 202.44] },
+]
+
+[[force]]
+label = "Company A, farm group"
+side = "us"
+name = "Company A, farm group"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [208, 182]
+facing = 130
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = 130 }
+man = [
+    { role = "SquadLeader", weapon = "M1A1 Thompson", spare = 120, grenades = 2, at = [208.0, 182.0] },
+    { role = "Scout", weapon = "M1 carbine", spare = 60, grenades = 2, at = [210.97, 183.91] },
+    { role = "MgGunner", weapon = "M1919A4", spare = 300, grenades = 2, at = [205.0, 180.13] },
+    { role = "MgAssistant", weapon = "M1 rifle", spare = 88, grenades = 2, at = [213.84, 185.92] },
+    { role = "MgAmmo", weapon = "M1 rifle", spare = 88, grenades = 2, at = [202.53, 177.63] },
+    { role = "Medic", weapon = "M1 carbine", spare = 45, grenades = 0, at = [215.69, 189.17] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [200.13, 175.04] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [218.72, 191.0] },
+]
+
+[[force]]
+label = "Company B, reserve"
+side = "us"
+name = "Company B, reserve"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [296, 76]
+facing = 137.94
+quality = "trained"
+arrive_s = 107
+briefed = true
+order = { task = "assault", obj = [214, 150] }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [296.0, 76.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [300.29, 76.84] },
+    { role = "Scout", weapon = "M1 carbine", spare = 60, grenades = 2, at = [294.9, 72.28] },
+    { role = "Medic", weapon = "M1 carbine", spare = 45, grenades = 0, at = [304.47, 77.79] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [294.41, 68.01] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [307.46, 79.8] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [294.0, 63.66] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [311.82, 80.58] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = [217, 161]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.28 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 27, at_least = 3 }
+clear = { side = "defender", within_m = 21 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 37 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

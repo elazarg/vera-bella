@@ -1,0 +1,230 @@
+# fuentes-de-onoro-1811 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "fuentes-de-onoro-1811"
+order = 218
+status = "wip"
+title = "Up to the church at Fuentes de Oñoro"
+subtitle = "3 May 1811 · Salamanca, Spain"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "Ferey’s infantry have crossed the Dos Casas. Small parties of British infantry fall in around the church as the French climb through the village."
+look_for = "Compare the view from the broad street with the short line of sight between the houses to its north."
+wind = [2, 1]
+sun = { lat = 40.587, lon = -6.812, date = "1811-05-03", time = "14:20", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18110503
+name = "Fuentes de Oñoro"
+region = "Salamanca, Spain"
+lat = 40.587
+lon = -6.812
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/fuentes.htm"
+scope = "The first afternoon in the village. Two lanes stand in for a maze of alleys. The river crossing and the British relief battalions are outside the fight."
+
+[gallery]
+seeds = 1
+limit_s = 185
+
+[points]
+churchyard = [125, 182]
+lower_street = [203, 167]
+
+[map]
+size_m = [420, 360]
+cell_m = 4
+relief = "open_field"
+height = "max(0, min(23,(350-x)*0.095)) + 1.1*sin(y/27)"
+
+[[map.water]]
+label = "Dos Casas"
+polygon = [[337, 0], [355, 0], [365, 201], [341, 360], [330, 360], [351, 201]]
+depth_m = 0.48
+
+[[map.building]]
+label = "Parish church"
+outline = [[70, 166], [99, 166], [99, 194], [70, 194]]
+height_m = 11
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 1"
+outline = [[120, 123], [134, 123], [134, 147], [120, 147]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 2"
+outline = [[143, 117], [170, 117], [170, 147], [143, 147]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 3"
+outline = [[173, 137], [191, 137], [191, 156], [173, 156]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 4"
+outline = [[178, 178], [202, 178], [202, 188], [178, 188]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 5"
+outline = [[207, 139], [220, 139], [220, 156], [207, 156]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 6"
+outline = [[222, 178], [246, 178], [246, 188], [222, 188]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 7"
+outline = [[259, 138], [286, 138], [286, 150], [259, 150]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 8"
+outline = [[148, 210], [169, 210], [169, 232], [148, 232]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 9"
+outline = [[187, 224], [208, 224], [208, 249], [187, 249]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 10"
+outline = [[241, 208], [267, 208], [267, 223], [241, 223]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 11"
+outline = [[271, 183], [296, 183], [296, 209], [271, 209]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village 12"
+outline = [[293, 109], [317, 109], [317, 127], [293, 127]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.wall]]
+label = "Churchyard"
+from = [101, 155]
+to = [140, 155]
+height_m = 1.05
+thickness_m = 0.44
+material = "stone"
+
+[[map.wall]]
+label = "North enclosure"
+from = [99, 210]
+to = [141, 210]
+height_m = 1.05
+thickness_m = 0.44
+material = "stone"
+
+[[map.vegetation]]
+label = "Lower street"
+kind = "track"
+where = "abs(y-167)<3 && x>103"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Upper lane"
+kind = "track"
+where = "abs(y-198)<2.5 && x>100 && x<276"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "River gardens"
+kind = "orchard"
+where = "x > 255 && x < 321 && y > 224"
+height_m = 6
+extinction = 0.048
+
+[[force]]
+name = "Ferey · lower street"
+formed = "peninsular_ligne"
+companies = 2
+per_row = 1
+at = [265, 167]
+facing = "west"
+order = { task = "assault", to_x = 102 }
+
+[[force]]
+name = "Ferey · upper lane"
+formed = "peninsular_ligne"
+companies = 1
+per_row = 1
+at = [241, 197]
+facing = "west"
+order = { task = "assault", to_x = 103 }
+
+[[force]]
+name = "Village guard · south"
+formed = "peninsular_foot"
+companies = 1
+per_row = 1
+at = [125, 167]
+facing = "east"
+order = { task = "defend" }
+
+[[force]]
+name = "Village guard · north"
+formed = "peninsular_foot"
+companies = 1
+per_row = 1
+at = [129, 197]
+facing = "east"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = "churchyard"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

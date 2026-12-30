@@ -1,0 +1,490 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "orlau-frankenau-1914"
+order = 411
+status = "wip"
+title = "The unscouted position"
+subtitle = "Orlau–Frankenau · 24 August 1914"
+section = "history"
+group = "East Prussia · 1914"
+summary = "The Russian Second Army runs into German earthworks. Its first group approaches along a wooded road while a second emerges from the fields."
+look_for = "Track the road party at the bend. How much of the trench can it see before the open ground?"
+wind = [2, 1]
+sun = { lat = 53.445, lon = 20.411, date = "1914-08-24", time = "10:15", utc_offset_h = 1, north_deg = 20 }
+
+[site]
+date = 19140824
+name = "Orlau–Frankenau"
+region = "East Prussia, now Poland"
+lat = 53.445
+lon = 20.411
+campaign = "East Prussia · 1914"
+source = "https://www.historyofwar.org/articles/battles_orlau_frankenau.html"
+scope = "First pass. One approach between the villages. Woods and field works are schematic. The Russian and German rifles share the 1916 proxy."
+
+[gallery]
+limit_s = 450
+seeds = 1
+
+[points]
+field_works = [183, 244]
+
+[map]
+size_m = [352, 339]
+cell_m = 2
+relief = 0.35
+height = "0.012*y + 9.1 * exp(-(((x - 177) / 122) ^ 2 + ((y - 250) / 64) ^ 2)) - 1.5 * exp(-(((x - 156) / 38) ^ 2 + ((y - 138) / 72) ^ 2))"
+
+[[map.vegetation]]
+label = "Roadside wood"
+where = "y<142 && (x<156-0.25*y || (x>199-0.24*y && x<236-0.18*y))"
+kind = "forest"
+height_m = 13
+extinction = 0.127
+
+[[map.vegetation]]
+label = "Road bend"
+where = "abs(x - 162 + 0.23*y - 0.51*max(0,y-123))<3.2"
+kind = "road"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Crop"
+where = "x>220 && y<198"
+kind = "brush"
+height_m = 1.19
+extinction = 0.052
+
+[[map.trench]]
+label = "German earthworks"
+trace = [[64, 247], [128, 247], [134, 244], [204, 244], [218, 252], [288, 252]]
+depth_m = 0.72
+width_m = 1.3
+parapet_m = 0.26
+
+[[force]]
+side = "russia"
+label = "Second Army · road party"
+name = "Second Army · road party"
+echelon = "squad"
+formation = "line"
+interval_m = 2.44
+at = [158.8, 57.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "field_works"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [158.8, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [146.8, 52.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [149.2, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [151.6, 52.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [154.0, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [156.4, 52.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [161.2, 52.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [163.6, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [166.0, 52.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [168.4, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [170.8, 52.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [173.2, 57.0]
+
+[[force]]
+side = "russia"
+label = "Second Army · field party"
+name = "Second Army · field party"
+echelon = "squad"
+formation = "line"
+interval_m = 6.0
+at = [266.0, 51.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [227, 252]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [266.0, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [236.0, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [242.0, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [248.0, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [254.0, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [260.0, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [272.0, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [278.0, 51.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [284.0, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [290.0, 51.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [296.0, 46.0]
+
+[[force]]
+side = "russia"
+label = "Second Army · following infantry"
+name = "Second Army · following infantry"
+echelon = "squad"
+formation = "line"
+interval_m = 3.74
+at = [172.2, 29.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "north"
+
+[[force.orders]]
+id = 1003
+task = "assault"
+obj = [152, 244]
+at_s = 78
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [172.2, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [157.3, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [161.1, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [164.8, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [168.4, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [175.8, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [179.6, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [183.2, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [186.9, 29.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [190.7, 33.0]
+
+[[force]]
+side = "germany"
+label = "German XX Corps · forward work"
+name = "German XX Corps · forward work"
+echelon = "squad"
+formation = "line"
+interval_m = 6.6
+at = [163.7, 244.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [163.7, 244.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [137.3, 244.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [143.9, 244.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [150.5, 244.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [157.1, 244.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [170.3, 244.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [176.9, 244.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [183.5, 244.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [190.1, 244.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [196.7, 244.0]
+posture = "kneeling"
+
+[[force]]
+side = "germany"
+label = "German XX Corps · left work"
+name = "German XX Corps · left work"
+echelon = "squad"
+formation = "line"
+interval_m = 8.0
+at = [247.0, 252.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1005
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [247.0, 252.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [223.0, 252.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [231.0, 252.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [239.0, 252.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [255.0, 252.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [263.0, 252.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [271.0, 252.0]
+posture = "kneeling"
+
+[outcome]
+kind = "attack"
+attacker = "russia"
+objective = "field_works"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 20, at_least = 3 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

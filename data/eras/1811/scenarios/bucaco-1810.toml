@@ -1,0 +1,124 @@
+# bucaco-1810 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "bucaco-1810"
+order = 217
+status = "wip"
+title = "The windmill at Buçaco"
+subtitle = "27 Sep 1810 · Mortágua, Portugal"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "Loison’s leading infantry come out above Sula. The last rise to the windmill hides men of the 43rd and 52nd on its far side."
+look_for = "Keep a French front-rank man in view. At what distance does the British line first become visible over the brow?"
+wind = [2, -1]
+sun = { lat = 40.378, lon = -8.354, date = "1810-09-27", time = "07:30", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18100927
+name = "Sula"
+region = "Mortágua, Portugal"
+lat = 40.378
+lon = -8.354
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/bucaco.htm"
+scope = "The final climb above Sula. The windmill marks the crest. No guns or rifle screen, and the British line waits just beyond the summit."
+
+[gallery]
+seeds = 1
+limit_s = 193
+
+[weather]
+visibility_m = 550
+obscurant = "fog"
+
+[points]
+windmill_brow = [180, 206]
+
+[map]
+size_m = [520, 400]
+cell_m = 4
+relief = "open_field"
+height = "29*exp(-((x-181)/139)^2) + 0.023*(510-x) - 0.00019*(y-214)^2"
+
+[[map.building]]
+label = "Windmill base"
+outline = [[179, 236], [187, 236], [187, 244], [179, 244]]
+height_m = 7
+thickness_m = 0.48
+material = "stone"
+
+[[map.vegetation]]
+label = "Road from Sula"
+kind = "track"
+where = "abs(y-248 + 0.05*x) < 3"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Scrub below the rocks"
+kind = "brush"
+where = "x > 243 && abs(y - 195) > 75 + 15*sin(x/24)"
+height_m = 0.9
+extinction = 0.026
+
+[[map.building]]
+label = "Upper Sula 1"
+outline = [[438, 165], [451, 165], [451, 184], [438, 184]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Upper Sula 2"
+outline = [[429, 252], [445, 252], [445, 266], [429, 266]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Upper Sula 3"
+outline = [[465, 215], [479, 215], [479, 241], [465, 241]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[force]]
+name = "Loison · leading column"
+formed = "peninsular_ligne"
+companies = 3
+per_row = 1
+at = [301, 206]
+facing = "west"
+order = { task = "assault", to_x = 129 }
+
+[[force]]
+name = "43rd and 52nd · reverse slope"
+formed = "peninsular_foot"
+companies = 2
+per_row = 2
+at = [163, 207]
+facing = "east"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = "windmill_brow"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

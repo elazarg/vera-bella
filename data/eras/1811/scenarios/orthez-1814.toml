@@ -1,0 +1,133 @@
+# orthez-1814 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "orthez-1814"
+order = 226
+status = "wip"
+title = "The muddy spur at Orthez"
+subtitle = "27 Feb 1814 · Pyrénées-Atlantiques, France"
+section = "history"
+group = "Peninsular War"
+biome = "winter"
+summary = "Colborne’s 52nd comes up from the Roman camp through waterlogged ground. Taupin’s infantry are facing the fighting around Saint-Boès as the British appear on their left."
+look_for = "Follow the climb from the camp, then switch to a man at the end of the French line. Does he see the flank attack before the firing begins?"
+wind = [-2, -1]
+sun = { lat = 43.519, lon = -0.802, date = "1814-02-27", time = "14:05", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18140227
+name = "Saint-Boès"
+region = "Pyrénées-Atlantiques, France"
+lat = 43.519
+lon = -0.802
+campaign = "Peninsular War"
+source = "https://www.worcestershireandmercianregimentmuseum.org/the-battle-of-orthez-27th-february-1814/"
+scope = "The 52nd’s final approach, with uniform mud slowing the climb. The renewed attack through the village and the artillery are outside this sector."
+
+[gallery]
+seeds = 1
+limit_s = 255
+
+[weather]
+ground = "mud"
+
+[points]
+taupin_spur = [219, 294]
+roman_camp = [177, 90]
+
+[map]
+size_m = [456, 452]
+cell_m = 4
+relief = "open_field"
+height = "0.081*min(300,y) + 3.6*exp(-((x-217)/55)^2 - ((y-210)/112)^2) - 0.005*x"
+
+[[map.vegetation]]
+label = "Sunken line of trees"
+kind = "orchard"
+where = "x > 282+9*sin(y/23) && x < 335 && y>102"
+height_m = 7
+extinction = 0.054
+
+[[map.vegetation]]
+label = "Road to Saint-Boès"
+kind = "road"
+where = "abs(y-341+0.17*x)<4"
+height_m = 0
+extinction = 0
+
+[[map.wall]]
+label = "Old earthwork"
+from = [136, 91]
+to = [227, 91]
+height_m = 0.8
+thickness_m = 1
+material = "earth"
+
+[[map.wall]]
+label = "Earthwork return"
+from = [136, 91]
+to = [121, 148]
+height_m = 0.85
+thickness_m = 1
+material = "earth"
+
+[[map.building]]
+label = "Village edge 1"
+outline = [[66, 293], [90, 293], [90, 320], [66, 320]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village edge 2"
+outline = [[99, 342], [118, 342], [118, 359], [99, 359]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Village edge 3"
+outline = [[59, 346], [78, 346], [78, 383], [59, 383]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[force]]
+name = "Colborne · 52nd"
+formed = "peninsular_foot"
+companies = 2
+per_row = 2
+at = [213, 137]
+facing = "north"
+order = { task = "assault", to_y = 318 }
+
+[[force]]
+name = "Taupin · exposed flank"
+formed = "peninsular_ligne"
+companies = 2
+per_row = 2
+at = [218, 295]
+facing = "west"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "taupin_spur"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

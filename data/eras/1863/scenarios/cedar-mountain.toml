@@ -1,0 +1,117 @@
+# Historical setting from the American Battlefield Trust (NPS VA022). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 208
+status = "wip"
+title = "Cedar Mountain · The wheatfield"
+subtitle = "9 Aug 1862 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Union infantry advance against the Confederate left, one part moving in timber and another crossing a harvested field."
+look_for = "Watch where the two advances lose contact with each other at the edge of the wheat."
+wind = [0.3, -1.4]
+sun = { lat = 38.4014, lon = -78.0658, date = "1862-08-09", time = "17:30", utc_offset_h = -5.2, north_deg = 131 }
+
+[site]
+date = 18620809
+name = "Cedar Mountain"
+region = "Virginia"
+lat = 38.4014
+lon = -78.0658
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/articles/under-deadly-sun-cedar-mountain"
+scope = "The first Federal push on the left of Jackson’s position. The later Confederate counterattack is omitted."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/cedar-mountain.toml"
+
+[[map.vegetation]]
+label = "Wood around the wheat"
+where = "x < 168 + 9 * cos(y / 24) || y > 304 - 12 * sin(x / 37) || x > 272"
+height_m = 15
+extinction = 0.025
+kind = "forest"
+
+[[map.vegetation]]
+label = "Stubble"
+where = "x > 172 && x < 260 && y > 117 && y < 294"
+height_m = 0.48
+extinction = 0.008
+kind = "open"
+
+[[map.vegetation]]
+label = "Farm track"
+where = "abs(y - 100 - 0.19 * (x - 200)) < 2"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Confederate left"
+formed = "confederate_line"
+companies = 5
+at = [190, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate supports"
+formed = "confederate_line"
+companies = 2
+at = [157, 354]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union woodland approach"
+formed = "union_line"
+companies = 3
+at = [146, 135]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [171, 310] }
+
+[[force]]
+name = "Union field line"
+formed = "union_line"
+companies = 4
+at = [206, 142]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [190, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

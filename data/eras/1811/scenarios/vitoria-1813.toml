@@ -1,0 +1,193 @@
+# vitoria-1813 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "vitoria-1813"
+order = 222
+status = "wip"
+title = "Gamarra Mayor at Vitoria"
+subtitle = "21 Jun 1813 · Álava, Spain"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "Robinson’s brigade attacks from the north. The French hold the houses of Gamarra Mayor and the road back to the bridge over the Zadorra."
+look_for = "The road to the bridge opens behind the square. Watch where the two British columns first come under fire."
+wind = [2, 1]
+sun = { lat = 42.877, lon = -2.658, date = "1813-06-21", time = "12:30", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18130621
+name = "Gamarra Mayor"
+region = "Álava, Spain"
+lat = 42.877
+lon = -2.658
+campaign = "Peninsular War"
+source = "https://www.kingsownmuseum.com/ko0395-03.htm"
+scope = "The village is the objective. A separate guard covers the bridge beyond it. The later attacks on the crossing are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 255
+
+[points]
+gamarra_square = [225, 226]
+zadorra_bridge = [225, 100]
+
+[map]
+size_m = [470, 540]
+cell_m = 4
+relief = "open_field"
+height = "0.027 * max(0,y-127) + 0.9*cos((x-270)/52)"
+
+[[map.water]]
+label = "Zadorra"
+polygon = [[0, 62], [185, 87], [286, 96], [470, 76], [470, 99], [290, 121], [174, 112], [0, 88]]
+depth_m = 2.2
+
+[[map.bridge]]
+label = "Gamarra bridge"
+from = [225, 80]
+to = [225, 127]
+width_m = 8
+
+[[map.vegetation]]
+label = "Bridge road"
+kind = "road"
+where = "abs(x-225)<4"
+height_m = 0
+extinction = 0
+
+[[map.building]]
+label = "Gamarra Mayor 1"
+outline = [[143, 213], [162, 213], [162, 248], [143, 248]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Gamarra Mayor 2"
+outline = [[166, 200], [191, 200], [191, 214], [166, 214]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Gamarra Mayor 3"
+outline = [[180, 238], [194, 238], [194, 278], [180, 278]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Gamarra Mayor 4"
+outline = [[172, 298], [183, 298], [183, 325], [172, 325]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Gamarra Mayor 5"
+outline = [[208, 263], [223, 263], [223, 292], [208, 292]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Gamarra Mayor 6"
+outline = [[236, 167], [254, 167], [254, 193], [236, 193]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Gamarra Mayor 7"
+outline = [[259, 200], [283, 200], [283, 224], [259, 224]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Gamarra Mayor 8"
+outline = [[256, 240], [272, 240], [272, 273], [256, 273]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Gamarra Mayor 9"
+outline = [[278, 285], [309, 285], [309, 308], [278, 308]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.vegetation]]
+label = "Riverside trees"
+kind = "orchard"
+where = "x>309 && y>119 && y<174"
+height_m = 6
+extinction = 0.048
+
+[[map.wall]]
+label = "West yard"
+from = [162, 183]
+to = [202, 184]
+height_m = 1.15
+thickness_m = 0.44
+material = "stone"
+
+[[force]]
+name = "Robinson · 4th Foot"
+formed = "peninsular_foot"
+companies = 2
+per_row = 1
+at = [204, 384]
+facing = "south"
+order = { task = "assault", to_y = 205 }
+
+[[force]]
+name = "Robinson · supporting infantry"
+formed = "peninsular_foot"
+companies = 1
+per_row = 1
+at = [244, 408]
+facing = "south"
+order = { task = "assault", to_y = 202 }
+
+[[force]]
+name = "Village guard"
+formed = "peninsular_ligne"
+companies = 2
+per_row = 2
+at = [223, 223]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+name = "Bridge guard"
+formed = "peninsular_ligne"
+companies = 1
+per_row = 1
+at = [225, 143]
+facing = "north"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "gamarra_square"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

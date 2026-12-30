@@ -1,0 +1,129 @@
+# oil-road-1973 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The account gives the Israeli perspective. Types and crew quality follow the 1973 pack.
+name = "oil-road-1973"
+order = 242
+status = "wip"
+title = "One tank on the Oil Road"
+subtitle = "6 Oct 1973 · Central Golan Heights"
+section = "history"
+group = "Golan Heights"
+biome = "late"
+summary = "After a first encounter in the dark, Zvika Force is down to one working tank. More Syrian tanks are close by on the route from Hushniya to Nafakh."
+look_for = "Follow the Israeli gun through the first few seconds. Can the crew shift to another target before the next tank draws level?"
+light = "dark_night"
+wind = [1, -1]
+sun = { lat = 33.016, lon = 35.795, date = "1973-10-06", time = "21:30", utc_offset_h = 2, north_deg = 45 }
+
+[site]
+date = 19731006
+name = "Hushniya junction"
+region = "Central Golan Heights"
+lat = 33.016
+lon = 35.795
+campaign = "October War"
+source = "https://yomkipurwar.mod.gov.il/events/Pages/%D7%A7%D7%A8%D7%91-%D7%9B%D7%95%D7%97-%D7%A6%D7%91%D7%99%D7%A7%D7%94.aspx"
+scope = "A single close encounter after the change of tanks. The Israeli crew starts in place. No mechanical failure, repeated changes of position or later reinforcements."
+
+[gallery]
+seeds = 1
+limit_s = 78
+
+[weather]
+ground = "dusty"
+
+[points]
+oil_road_bend = [117, 185]
+tank_position = [151, 158]
+
+[map]
+size_m = [450, 370]
+cell_m = 4
+relief = "open_field"
+height = "0.018*(400-x) + 1.9*exp(-((y-130)/23)^2) + 1.2*sin(x/30) + 0.6*cos(y/23)"
+
+[[map.vegetation]]
+label = "Oil Road"
+kind = "road"
+where = "abs(y-183-0.00084*max(0,x-210)^2)<4"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Rocky shoulder"
+kind = "brush"
+where = "y>224+12*sin(x/36)"
+height_m = 0.91
+extinction = 0.042
+
+[[map.wall]]
+label = "Basalt field wall"
+from = [131, 98]
+to = [220, 129]
+height_m = 0.81
+thickness_m = 0.58
+material = "stone"
+
+[[platform]]
+label = "Zvika Force"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [151, 158]
+facing = { toward = [244, 183] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [151, 158] }
+
+[[platform]]
+label = "Syrian road column 1"
+type = "T-55"
+side = "syria"
+at = [204, 183]
+facing = { toward = [79, 180] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [79, 180] }
+
+[[platform]]
+label = "Syrian road column 2"
+type = "T-55"
+side = "syria"
+at = [257, 183]
+facing = { toward = [115, 186] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [115, 186] }
+
+[[platform]]
+label = "Syrian road column 3"
+type = "T-55"
+side = "syria"
+at = [306, 203]
+facing = { toward = [129, 207] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [129, 207] }
+
+[outcome]
+kind = "attack"
+attacker = "syria"
+objective = "oil_road_bend"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 3 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 1 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 41, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

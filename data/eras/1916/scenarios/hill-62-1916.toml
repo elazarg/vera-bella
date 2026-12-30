@@ -1,0 +1,432 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "hill-62-1916"
+order = 403
+status = "wip"
+title = "A climb in the rain"
+subtitle = "Hill 62 · 13 June 1916"
+section = "history"
+side_names = ["Canadian", "German"]
+group = "Ypres Salient · 1916"
+summary = "The 1st Canadian Division returns to the heights in darkness. A short bombardment covers the start of an uphill advance beside Sanctuary Wood."
+look_for = "Watch the crest hide the second post. When does the leading party first see past the trees?"
+wind = [5, 1]
+sun = { lat = 50.835, lon = 2.947, date = "1916-06-13", time = "01:29", utc_offset_h = 1, north_deg = 259 }
+light = "dark_night"
+
+[site]
+date = 19160613
+name = "Hill 62"
+region = "West Flanders, Belgium"
+lat = 50.835
+lon = 2.947
+campaign = "Ypres Salient · 1916"
+source = "https://veterans.gc.ca/en/remembrance/memorials/overseas/hill-62-sanctuary-wood-canadian-memorial"
+scope = "First pass. One lane of the Canadian counterattack. The artillery timetable, wet ground and visibility are provisional."
+
+[gallery]
+limit_s = 385
+seeds = 1
+
+[weather]
+ground = "wet"
+
+[points]
+high_ground = [147, 211]
+
+[map]
+size_m = [265, 285]
+cell_m = 2
+relief = 0.42
+height = "0.04*y + 6.8 * exp(-(((x - 136) / 135) ^ 2 + ((y - 201) / 62) ^ 2)) - 1.1 * exp(-(((x - 88) / 17) ^ 2 + ((y - 76) / 56) ^ 2))"
+
+[[map.vegetation]]
+label = "Edge of Sanctuary Wood"
+where = "x < 83 + 17*sin(y/28) && y > 73"
+kind = "forest"
+height_m = 11
+extinction = 0.11
+
+[[map.vegetation]]
+label = "Deadfall"
+where = "x < 108 + 16*cos(y/19) && y > 109"
+kind = "brush"
+height_m = 2.3
+extinction = 0.093
+
+[[map.trench]]
+label = "Crest trench"
+trace = [[90, 206], [125, 206], [127, 211], [166, 211], [170, 207], [207, 207]]
+depth_m = 1
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.trench]]
+label = "Rear bay"
+trace = [[180, 232], [213, 232], [217, 247]]
+depth_m = 1
+width_m = 1.35
+parapet_m = 0.16
+
+[[force]]
+side = "british"
+label = "1st Canadian Division · assault"
+name = "1st Canadian Division · assault"
+echelon = "squad"
+formation = "line"
+interval_m = 3.91
+at = [131.1, 50.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "defend"
+facing = "north"
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = "high_ground"
+at_s = 39
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [131.1, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [111.5, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [115.5, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [119.3, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [123.2, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [127.2, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [134.9, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [138.8, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [142.8, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [146.7, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [150.6, 47.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [154.4, 50.0]
+
+[[force]]
+side = "british"
+label = "Canadian right section"
+name = "Canadian right section"
+echelon = "squad"
+formation = "line"
+interval_m = 3.64
+at = [191.2, 26.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "north"
+
+[[force.orders]]
+id = 1003
+task = "assault"
+obj = [186, 207]
+at_s = 52
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [191.2, 26.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [176.8, 26.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [180.4, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [184.0, 26.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [187.6, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [194.8, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [198.4, 26.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [202.0, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [205.6, 26.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [209.2, 31.0]
+
+[[force]]
+side = "german"
+label = "German crest post"
+name = "German crest post"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [148.0, 211.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [148.0, 211.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [132.0, 211.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [136.0, 211.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [140.0, 211.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [144.0, 211.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [152.0, 211.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [156.0, 211.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [160.0, 211.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [164.0, 211.0]
+
+[[force]]
+side = "german"
+label = "German second post"
+name = "German second post"
+echelon = "team"
+formation = "line"
+interval_m = 5.2
+at = [195.0, 232.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1005
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [195.0, 232.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [184.6, 232.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [189.8, 232.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [200.2, 232.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [205.4, 232.0]
+
+[[fire]]
+label = "Lift from the ridge"
+by = "1st Canadian Division · assault"
+munition = "18-pdr HE"
+from = [91, 205]
+to = [213, 211]
+start_s = 0
+end_s = 33
+rounds_per_min = 13
+sd_along_m = 8
+sd_across_m = 11
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "high_ground"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 19, at_least = 3 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

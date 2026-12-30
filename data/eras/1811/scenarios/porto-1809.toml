@@ -1,0 +1,163 @@
+# porto-1809 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "porto-1809"
+order = 214
+status = "wip"
+title = "The seminary garden at Porto"
+subtitle = "12 May 1809 · Douro, Portugal"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "The Buffs have crossed the Douro in borrowed boats. The French 17th Light comes up the approach road to drive them from the seminary grounds."
+look_for = "See which files can fire through the garden entrance and which face the long stretches of wall."
+wind = [1, 3]
+sun = { lat = 41.143, lon = -8.593, date = "1809-05-12", time = "11:30", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18090512
+name = "Porto"
+region = "Douro, Portugal"
+lat = 41.143
+lon = -8.593
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/porto.htm"
+scope = "One attack on a simplified garden wall. The Buffs stand on the ground. Barges, fire from the upper storeys and guns across the river are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 220
+
+[points]
+seminary_gate = [286, 225]
+
+[map]
+size_m = [480, 400]
+cell_m = 4
+relief = "open_field"
+height = "min(34, max(0, (y-70)*0.32)) + 0.024*max(0, x-130)"
+
+[[map.water]]
+label = "Douro"
+polygon = [[0, 0], [480, 0], [480, 63], [326, 78], [130, 75], [0, 69]]
+depth_m = 4
+
+[[map.building]]
+label = "Episcopal seminary"
+outline = [[342, 195], [398, 195], [398, 279], [342, 279]]
+height_m = 12
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Seminary wing"
+outline = [[309, 178], [398, 178], [398, 195], [309, 195]]
+height_m = 9
+thickness_m = 0.48
+material = "stone"
+
+[[map.wall]]
+label = "Lower garden wall"
+from = [286, 150]
+to = [286, 222]
+height_m = 1.18
+thickness_m = 0.55
+material = "stone"
+
+[[map.wall]]
+label = "Upper garden wall"
+from = [286, 228]
+to = [286, 302]
+height_m = 1.18
+thickness_m = 0.55
+material = "stone"
+
+[[map.wall]]
+label = "Garden return"
+from = [286, 302]
+to = [412, 302]
+height_m = 2
+thickness_m = 0.5
+material = "stone"
+
+[[map.vegetation]]
+label = "Gate road"
+kind = "road"
+where = "abs(y-225 + 0.0006*(x-280)^2) < 4 && x < 336"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Fruit trees"
+kind = "orchard"
+where = "x > 289 && x < 333 && y > 249 && y < 300"
+height_m = 6
+extinction = 0.048
+
+[[map.building]]
+label = "Outskirts 1"
+outline = [[63, 165], [92, 165], [92, 186], [63, 186]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Outskirts 2"
+outline = [[110, 256], [128, 256], [128, 274], [110, 274]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Outskirts 3"
+outline = [[80, 269], [97, 269], [97, 300], [80, 300]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Outskirts 4"
+outline = [[138, 155], [169, 155], [169, 173], [138, 173]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[force]]
+name = "17e léger · approach"
+formed = "peninsular_ligne"
+companies = 3
+per_row = 1
+at = [125, 225]
+facing = "east"
+order = { task = "assault", to_x = 308 }
+
+[[force]]
+name = "Buffs · garden"
+formed = "peninsular_foot"
+companies = 2
+per_row = 2
+at = [290, 225]
+facing = "west"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = "seminary_gate"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

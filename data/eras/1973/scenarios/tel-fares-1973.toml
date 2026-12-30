@@ -1,0 +1,218 @@
+# tel-fares-1973 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The account gives the Israeli perspective. Types and crew quality follow the 1973 pack.
+name = "tel-fares-1973"
+order = 245
+status = "wip"
+title = "The approach to Tel Fares"
+subtitle = "9 Oct 1973 · Southern Golan Heights"
+section = "history"
+group = "Golan Heights"
+biome = "late"
+summary = "The Israeli 205th Brigade moves on from Tel Jukhadar towards Tel Fares. Syrian armour holds the lower slopes of the volcanic hill as the fighting closes around Hushniya."
+look_for = "Compare the advance on the open left with the tanks in the shallow fold on the right. Track the first shots from the shoulder of the hill."
+wind = [-4, 2]
+sun = { lat = 32.951, lon = 35.863, date = "1973-10-09", time = "11:25", utc_offset_h = 2, north_deg = 0 }
+
+[site]
+date = 19731009
+name = "Tel Fares"
+region = "Southern Golan Heights"
+lat = 32.951
+lon = 35.863
+campaign = "October War"
+source = "https://yomkipurwar.mod.gov.il/events/Pages/%D7%94%D7%A7%D7%A8%D7%91-%D7%A2%D7%9C-%D7%9B%D7%99%D7%A1-%D7%97%D7%95%D7%A9%D7%A0%D7%99%D7%94.aspx"
+scope = "A section of the advance below Tel Fares. The available Centurions and T-55s represent mixed formations. The summit, infantry and the wider encirclement are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 300
+
+[weather]
+ground = "dusty"
+
+[points]
+tel_fares_shoulder = [1069, 2045]
+eastern_fold = [1368, 1280]
+
+[map]
+size_m = [2160, 2754]
+cell_m = 6
+relief = "open_field"
+height = "0.012*y + 52*exp(-((x-1017)/804)^2-((y-2704)/637)^2) - 9*exp(-((x-1370)/206)^2-((y-1198)/579)^2) + 3.1*cos((y+0.6*x)/166)"
+
+[[map.vegetation]]
+label = "Hill track"
+kind = "track"
+where = "abs(x-1112+0.146*(y-1604)+52*sin(y/230)) < 5"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Basalt scrub"
+kind = "brush"
+where = "y>1583+88*cos(x/231) && x<965"
+height_m = 1.01
+extinction = 0.031
+
+[[map.vegetation]]
+label = "Low scrub"
+kind = "brush"
+where = "x>1591+97*sin(y/171)"
+height_m = 0.78
+extinction = 0.025
+
+[[map.wall]]
+label = "Stone field boundary"
+from = [308, 1501]
+to = [636, 1580]
+height_m = 0.81
+thickness_m = 0.77
+material = "stone"
+
+[[map.wall]]
+label = "Fold boundary"
+from = [1593, 804]
+to = [1817, 1186]
+height_m = 0.84
+thickness_m = 0.58
+material = "stone"
+
+[[platform]]
+label = "205th Brigade · left 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [564, 396]
+facing = { toward = [792, 1974] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [792, 1974] }
+
+[[platform]]
+label = "205th Brigade · left 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [720, 525]
+facing = { toward = [943, 2089] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [943, 2089] }
+
+[[platform]]
+label = "205th Brigade · left 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [904, 416]
+facing = { toward = [1015, 1993] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1015, 1993] }
+
+[[platform]]
+label = "205th Brigade · right 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1142, 295]
+facing = { toward = [1196, 2013] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1196, 2013] }
+
+[[platform]]
+label = "205th Brigade · right 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1300, 367]
+facing = { toward = [1296, 2057] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1296, 2057] }
+
+[[platform]]
+label = "205th Brigade · right 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1460, 257]
+facing = { toward = [1411, 1955] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1411, 1955] }
+
+[[platform]]
+label = "Syrian slope guard 1"
+type = "T-55"
+side = "syria"
+at = [702, 1867]
+facing = { toward = [884, 843] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [702, 1867] }
+
+[[platform]]
+label = "Syrian slope guard 2"
+type = "T-55"
+side = "syria"
+at = [861, 2122]
+facing = { toward = [884, 843] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [861, 2122] }
+
+[[platform]]
+label = "Syrian slope guard 3"
+type = "T-55"
+side = "syria"
+at = [1151, 2001]
+facing = { toward = [884, 843] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1151, 2001] }
+
+[[platform]]
+label = "Eastern shoulder 1"
+type = "T-55"
+side = "syria"
+at = [1439, 1945]
+facing = { toward = [1308, 815] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1439, 1945] }
+
+[[platform]]
+label = "Eastern shoulder 2"
+type = "T-55"
+side = "syria"
+at = [1602, 2151]
+facing = { toward = [1308, 815] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1602, 2151] }
+
+[outcome]
+kind = "attack"
+attacker = "israel"
+objective = "tel_fares_shoulder"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 6 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 5 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 312, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

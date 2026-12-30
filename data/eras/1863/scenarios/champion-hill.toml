@@ -1,0 +1,126 @@
+# Historical setting from the American Battlefield Trust (NPS MS009). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 217
+status = "wip"
+title = "Champion Hill · Road junction"
+subtitle = "16 May 1863 · Mississippi"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Federal troops push up a wooded ridge toward the roads behind the Confederate left. A narrow road column has a second wing in the timber."
+look_for = "Watch the front of the column reach the bend. How much of the second wing can the defenders see?"
+wind = [-1.5, -0.7]
+sun = { lat = 32.3332, lon = -90.5304, date = "1863-05-16", time = "11:20", utc_offset_h = -6.04, north_deg = 141 }
+
+[site]
+date = 18630516
+name = "Champion Hill"
+region = "Mississippi"
+lat = 32.3332
+lon = -90.5304
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/civil-war/battles/champion-hill"
+scope = "An infantry fight for one junction near the crest. Pemberton’s change of front and the later fighting at Bakers Creek are outside this sector."
+
+[gallery]
+seeds = 1
+limit_s = 480
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/champion-hill.toml"
+
+[[map.vegetation]]
+label = "Ridge timber"
+where = "x < 183 + 21 * cos(y / 21) || x > 238 - 12 * sin(y / 27) || y > 361"
+height_m = 15
+extinction = 0.04
+kind = "forest"
+
+[[map.vegetation]]
+label = "Hill road"
+where = "abs(x - 202 - 10 * sin(y / 28)) < 3.6"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Crossroad"
+where = "abs(y - 322 + 0.14 * (x - 200)) < 3"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "Farm building 244-317"
+outline = [[244, 317], [255, 317], [255, 325], [244, 325]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[force]]
+name = "Confederate crossroads guard"
+formed = "confederate_line"
+companies = 5
+at = [194, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate flank"
+formed = "confederate_line"
+companies = 2
+at = [154, 284]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union road party"
+formed = "union_line"
+companies = 4
+per_row = 2
+at = [209, 108]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 327 }
+
+[[force]]
+name = "Union extension"
+formed = "union_line"
+companies = 4
+at = [151, 134]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [171, 312] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [194, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

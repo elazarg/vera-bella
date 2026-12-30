@@ -1,0 +1,268 @@
+# nafakh-1973 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The account gives the Israeli perspective. Types and crew quality follow the 1973 pack.
+name = "nafakh-1973"
+order = 244
+status = "wip"
+title = "At the gates of Nafakh"
+subtitle = "7 Oct 1973 · Central Golan Heights"
+section = "history"
+group = "Golan Heights"
+biome = "late"
+summary = "Syrian T-62s are nearing the eastern edge of the headquarters camp. As the Israeli 188th Brigade tries to hold the gate, more tanks approach from the southwest."
+look_for = "Follow the turret of the Centurion at the southern entrance. How long can it keep both approaches in sight?"
+wind = [3, 1]
+sun = { lat = 33.055, lon = 35.737, date = "1973-10-07", time = "14:05", utc_offset_h = 2, north_deg = 0 }
+
+[site]
+date = 19731007
+name = "Nafakh"
+region = "Central Golan Heights"
+lat = 33.055
+lon = 35.737
+campaign = "October War"
+source = "https://yomkipurwar.mod.gov.il/events/Pages/%D7%94%D7%A7%D7%A8%D7%91-%D7%A2%D7%9C-%D7%A0%D7%A4%D7%97.aspx"
+scope = "A pocket of the camp perimeter around 14:00. Selected tanks from the 91st and 51st Brigades take different approaches. The command staff and later reserves are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 200
+
+[weather]
+ground = "dusty"
+
+[points]
+camp_gate = [910, 798]
+south_gate = [815, 655]
+
+[map]
+size_m = [1968, 1620]
+cell_m = 6
+relief = "open_field"
+height = "7*exp(-((x-810)/363)^2 - ((y-740)/617)^2) + 3.9*sin((x+0.42*y)/225) + 0.006*x + 1.4*cos(y/135)"
+
+[[map.vegetation]]
+label = "Camp road"
+kind = "road"
+where = "abs(y-799+0.044*(x-911))<5"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "South approach"
+kind = "road"
+where = "abs(x-817-0.17*(y-612))<5 && y<813"
+height_m = 0
+extinction = 0
+
+[[map.building]]
+label = "Camp buildings 1"
+outline = [[593, 876], [684, 876], [684, 898], [593, 898]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Camp buildings 2"
+outline = [[591, 921], [681, 921], [681, 943], [591, 943]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Camp buildings 3"
+outline = [[591, 970], [685, 970], [685, 994], [591, 994]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Camp buildings 4"
+outline = [[727, 873], [773, 873], [773, 892], [727, 892]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Camp buildings 5"
+outline = [[731, 921], [777, 921], [777, 941], [731, 941]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Camp buildings 6"
+outline = [[844, 866], [890, 866], [890, 890], [844, 890]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Camp buildings 7"
+outline = [[673, 705], [727, 705], [727, 740], [673, 740]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Camp buildings 8"
+outline = [[851, 704], [880, 704], [880, 726], [851, 726]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[map.wall]]
+label = "East bank"
+from = [913, 838]
+to = [919, 1092]
+height_m = 1.46
+thickness_m = 1.5
+material = "earth"
+
+[[map.wall]]
+label = "South bank"
+from = [541, 649]
+to = [779, 648]
+height_m = 1.41
+thickness_m = 1.5
+material = "earth"
+
+[[map.vegetation]]
+label = "Camp trees"
+kind = "orchard"
+where = "x>507 && x<568 && y>801 && y<1069"
+height_m = 5
+extinction = 0.051
+
+[[map.vegetation]]
+label = "Southern scrub"
+kind = "brush"
+where = "x<569 && y<480"
+height_m = 0.8
+extinction = 0.02
+
+[[platform]]
+label = "91st Brigade · eastern approach 1"
+type = "T-62"
+side = "syria"
+at = [1654, 914]
+facing = { toward = [959, 902] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [959, 902] }
+
+[[platform]]
+label = "91st Brigade · eastern approach 2"
+type = "T-62"
+side = "syria"
+at = [1544, 831]
+facing = { toward = [949, 815] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [949, 815] }
+
+[[platform]]
+label = "91st Brigade · eastern approach 3"
+type = "T-62"
+side = "syria"
+at = [1613, 715]
+facing = { toward = [930, 745] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [930, 745] }
+
+[[platform]]
+label = "91st Brigade · eastern approach 4"
+type = "T-62"
+side = "syria"
+at = [1793, 806]
+facing = { toward = [1042, 789] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1042, 789] }
+
+[[platform]]
+label = "51st Brigade · southwest 1"
+type = "T-55"
+side = "syria"
+at = [266, 304]
+facing = { toward = [815, 682] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [815, 682] }
+
+[[platform]]
+label = "51st Brigade · southwest 2"
+type = "T-55"
+side = "syria"
+at = [318, 205]
+facing = { toward = [887, 711] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [887, 711] }
+
+[[platform]]
+label = "51st Brigade · southwest 3"
+type = "T-55"
+side = "syria"
+at = [411, 230]
+facing = { toward = [953, 664] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [953, 664] }
+
+[[platform]]
+label = "188th Brigade · east 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [979, 949]
+facing = { toward = [1580, 842] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [979, 949] }
+
+[[platform]]
+label = "188th Brigade · east 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1070, 839]
+facing = { toward = [1580, 842] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1070, 839] }
+
+[[platform]]
+label = "188th Brigade · south"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [822, 616]
+facing = { toward = [490, 350] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [822, 616] }
+
+[outcome]
+kind = "attack"
+attacker = "syria"
+objective = "camp_gate"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 7 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 3 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 167, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

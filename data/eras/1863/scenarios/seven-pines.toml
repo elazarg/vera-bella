@@ -1,0 +1,119 @@
+# Historical setting from the American Battlefield Trust (NPS VA014). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 205
+status = "wip"
+title = "Seven Pines · Casey’s line"
+subtitle = "31 May 1862 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "A Confederate attack falls on the forward Union position south of the flooded Chickahominy. Saturated ground separates a clearing from the road."
+look_for = "Watch the road flank beside the brush. Does contact come before the support can help?"
+wind = [0.6, 2]
+sun = { lat = 37.522, lon = -77.3105, date = "1862-05-31", time = "13:35", utc_offset_h = -5.15, north_deg = 271 }
+
+[site]
+date = 18620531
+name = "Seven Pines"
+region = "Virginia"
+lat = 37.522
+lon = -77.3105
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/maps/seven-pines-may-31-1862"
+scope = "Casey’s forward line alone. Wet ground represents the recent rain. The river crossings and late reinforcements are beyond the map."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+[weather]
+ground = "wet"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/seven-pines.toml"
+
+[[map.vegetation]]
+label = "Timber beyond the clearing"
+where = "x < 115 + 31 * sin(y / 22) || x > 276 || y < 107 + 18 * sin(x / 24)"
+height_m = 15
+extinction = 0.024
+kind = "forest"
+
+[[map.vegetation]]
+label = "Marsh grass"
+where = "abs(y + 0.21 * x - 256) < 14 && x > 193"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[map.vegetation]]
+label = "Williamsburg road"
+where = "abs(x - 239 - 8 * cos(y / 61)) < 3.5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.trench]]
+label = "Rifle pits"
+trace = [[160, 306], [185, 299], [220, 299], [238, 314]]
+width_m = 1.8
+depth_m = 0.52
+parapet_m = 0.27
+
+[[force]]
+name = "Union forward position"
+formed = "union_line"
+companies = 4
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union support"
+formed = "union_line"
+companies = 2
+at = [231, 346]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate advance"
+formed = "confederate_line"
+companies = 6
+at = [181, 136]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [196, 309] }
+
+[[force]]
+name = "Confederate road flank"
+formed = "confederate_line"
+companies = 3
+at = [245, 106]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,50 @@
+# Detachments for the Peninsular War. Field strengths are estimates (grade D).
+# The arms, ammunition and roles follow the Napoleonic pack's British and French
+# infantry. Use half-company equivalents for the local frontage and smaller parties for skirmishes.
+# A force represents part of a unit. Its label in the scenario identifies the parent.
+
+[formed.peninsular_foot]
+army = "british"
+name = "British foot"
+source = "Estimate from napoleonic/org/british.toml"
+weapon = "Brown Bess India Pattern"
+spare = 60
+staff = ["PlatoonLeader"]
+companies = ["A", "B", "C", "D"]
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 3
+drummers = 1
+rank_and_file = 42
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Drummer", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Major" }
+
+[formed.peninsular_ligne]
+army = "french"
+name = "Infanterie française"
+source = "Estimate from napoleonic/org/french.toml"
+weapon = "Charleville 1777 AN IX"
+spare = 50
+staff = ["PlatoonLeader"]
+companies = ["1re Cie", "2e Cie", "3e Cie", "4e Cie"]
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 3
+drummers = 1
+rank_and_file = 42
+names = { PlatoonLeader = "Capitaine", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergent", Messenger = "Tambour", Rifleman = "Fusilier" }
+staff_names = { PlatoonLeader = "Chef de bataillon" }
+
+[formed.peninsular_voltigeurs]
+army = "french"
+name = "Infanterie légère"
+source = "Estimate from napoleonic/org/french.toml"
+weapon = "Charleville 1777 AN IX"
+spare = 50
+staff = ["PlatoonLeader"]
+companies = ["1re Cie", "2e Cie", "3e Cie", "4e Cie"]
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 3
+drummers = 1
+rank_and_file = 30
+light = 1
+names = { PlatoonLeader = "Capitaine", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergent", Messenger = "Tambour", Rifleman = "Voltigeur" }
+staff_names = { PlatoonLeader = "Chef de bataillon" }

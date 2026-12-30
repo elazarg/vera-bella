@@ -1,0 +1,502 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "telissu-flank-1904"
+order = 411
+status = "wip"
+title = "A turn at Te-li-ssu"
+subtitle = "Delisi · 15 June 1904"
+section = "history"
+group = "Russo-Japanese War"
+summary = "The Japanese 4th Division reaches the right flank of the force sent south to relieve Port Arthur. A Russian rear party has to cover the track north."
+look_for = "One group attacks across the track while another comes up the valley. Which Russian post can still retire when its order falls due?"
+wind = [2, 1]
+sun = { lat = 39.767, lon = 122.033, date = "1904-06-15", time = "09:15", utc_offset_h = 8, north_deg = 0 }
+
+[site]
+date = 19040615
+name = "Delisi"
+region = "Liaoning, China"
+lat = 39.767
+lon = 122.033
+campaign = "Russo-Japanese War"
+source = "https://www.jacar.go.jp/exhibition/nichiro2/sensoushi/rikujou03_detail.html"
+scope = "First pass. A local right-flank engagement. Timed retirement stands in for the wider retreat. Both sides use 1916 rifle and doctrine proxies."
+
+[gallery]
+limit_s = 430
+seeds = 1
+
+[points]
+north_track = [197, 202]
+
+[map]
+size_m = [366, 328]
+cell_m = 2
+relief = 0.35
+height = "8.5 * exp(-(((x - 115) / 46) ^ 2 + ((y - 166) / 117) ^ 2)) + 12.6 * exp(-(((x - 263) / 49) ^ 2 + ((y - 190) / 154) ^ 2)) + 0.01*y"
+
+[[map.vegetation]]
+label = "Route to the north"
+where = "abs(x-168-0.14*y)<3.3"
+kind = "road"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Western spur"
+where = "x<81 && y>217+12*cos(x/21)"
+kind = "forest"
+height_m = 9
+extinction = 0.103
+
+[[map.vegetation]]
+label = "Field boundary"
+where = "abs(y-158+0.24*x)<3 && x<177"
+kind = "brush"
+height_m = 1.15
+extinction = 0.079
+
+[[map.building]]
+label = "Roadside buildings"
+outline = [[220, 188], [234, 188], [234, 199], [220, 199]]
+height_m = 3.6
+thickness_m = 0.42
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Yard"
+outline = [[236, 202], [246, 202], [246, 209], [236, 209]]
+height_m = 2.9
+thickness_m = 0.42
+material = "timber"
+roof = "thatch"
+
+[[map.wall]]
+label = "Walled yard"
+from = [201, 208]
+to = [221, 208]
+height_m = 1.2
+thickness_m = 0.6
+material = "stone"
+
+[[force]]
+side = "japan"
+label = "4th Division · flank party"
+name = "4th Division · flank party"
+echelon = "squad"
+formation = "line"
+interval_m = 4.8
+at = [54.0, 195.6]
+facing = "east"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "north_track"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 195.6]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 171.6]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 176.4]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 181.2]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 186.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 190.8]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 200.4]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 205.2]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 210.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 214.8]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 219.6]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [54.0, 224.4]
+
+[[force]]
+side = "japan"
+label = "Second Army · valley party"
+name = "Second Army · valley party"
+echelon = "squad"
+formation = "line"
+interval_m = 5.0
+at = [175.0, 54.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [189, 168]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [175.0, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [145.0, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [150.0, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [155.0, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [160.0, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [165.0, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [170.0, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [180.0, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [185.0, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [190.0, 57.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [195.0, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [200.0, 57.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [205.0, 54.0]
+
+[[force]]
+side = "russia"
+label = "Russian outer line"
+name = "Russian outer line"
+echelon = "squad"
+formation = "line"
+interval_m = 5.6
+at = [176.2, 166.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "south"
+
+[[force.orders]]
+id = 1003
+task = "withdraw"
+to = [209, 295]
+at_s = 151
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [176.2, 166.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [153.8, 166.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [159.4, 166.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [165.0, 166.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [170.6, 166.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [181.8, 166.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [187.4, 166.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [193.0, 166.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [198.6, 166.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [204.2, 166.0]
+posture = "kneeling"
+
+[[force]]
+side = "russia"
+label = "Russian flank guard"
+name = "Russian flank guard"
+echelon = "squad"
+formation = "line"
+interval_m = 4.01
+at = [165.0, 234.0]
+facing = "west"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "west"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [165.0, 234.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [159.9, 223.1]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [161.6, 226.7]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [163.3, 230.4]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [166.7, 237.6]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [168.4, 241.3]
+posture = "kneeling"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [170.1, 244.9]
+posture = "kneeling"
+
+[[force]]
+side = "russia"
+label = "Russian road guard"
+name = "Russian road guard"
+echelon = "squad"
+formation = "line"
+interval_m = 4.08
+at = [208.9, 221.0]
+facing = { toward = [118, 179] }
+briefed = true
+
+[[force.orders]]
+id = 1005
+task = "defend"
+facing = { toward = [118, 179] }
+
+[[force.orders]]
+id = 1006
+task = "withdraw"
+to = [222, 302]
+at_s = 254
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [208.9, 221.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [200.8, 221.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [204.8, 221.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [213.1, 221.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [217.2, 221.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [221.2, 221.0]
+
+[outcome]
+kind = "attack"
+attacker = "japan"
+objective = "north_track"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+after_s = 109
+near = { side = "attacker", within_m = 20, at_least = 4 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

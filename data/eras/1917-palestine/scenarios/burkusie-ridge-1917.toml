@@ -1,0 +1,642 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "burkusie-ridge-1917"
+order = 414
+status = "wip"
+title = "The exposed flank"
+subtitle = "Burkusie Ridge · 12 November 1917"
+section = "history"
+side_names = ["Australian Light Horse", "Ottoman"]
+group = "Sinai and Palestine · 1917"
+summary = "The 9th Australian Light Horse faces an Ottoman attack on Burkusie Ridge. A second force appears on the exposed flank as men of the 8th come up on foot."
+look_for = "The forward troop has orders to fall back to better ground. Does the reinforcement reach that line before the flanking infantry?"
+biome = "desert"
+wind = [2, 1]
+sun = { lat = 31.681, lon = 34.827, date = "1917-11-12", time = "15:23", utc_offset_h = 2, north_deg = 181 }
+
+[site]
+date = 19171112
+name = "Burkusie Ridge"
+region = "Southern Palestine"
+lat = 31.681
+lon = 34.827
+campaign = "Sinai and Palestine · 1917"
+source = "https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1069610/document/5519102.PDF#page=21"
+scope = "First pass. A compressed ridge fight. Dismounted parties stand in for squadrons, with the approach on horseback and action at Balin outside the map."
+
+[gallery]
+limit_s = 460
+seeds = 1
+
+[weather]
+ground = "dusty"
+
+[points]
+second_crest = [206, 238]
+
+[map]
+size_m = [410, 345]
+cell_m = 2
+relief = 0.35
+height = "0.014*y + 13.2 * exp(-(((x - 192) / 159) ^ 2 + ((y - 226) / 46) ^ 2)) + 6 * exp(-(((x - 137) / 82) ^ 2 + ((y - 120) / 73) ^ 2))"
+
+[[map.wall]]
+label = "Outcrop"
+from = [149.0, 162]
+to = [155.8, 164]
+height_m = 1.12
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [155.8, 164]
+to = [159.0, 162.3]
+height_m = 0.8064
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [227.0, 181]
+to = [236.52, 183]
+height_m = 1.15
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [236.52, 183]
+to = [241.0, 181.3]
+height_m = 0.828
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [255.0, 217]
+to = [264.52, 219]
+height_m = 1.17
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [264.52, 219]
+to = [269.0, 217.3]
+height_m = 0.8424
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [177.5, 229]
+to = [182.26, 231]
+height_m = 0.77
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [182.26, 231]
+to = [184.5, 229.3]
+height_m = 0.5544
+thickness_m = 1
+material = "stone"
+
+[[map.vegetation]]
+label = "Stony slopes"
+where = "x>285+12*sin(y/16) && y>112 && y<231"
+kind = "brush"
+height_m = 0.77
+extinction = 0.08
+
+[[map.vegetation]]
+label = "Orchard behind the ridge"
+where = "x<81 && y>237"
+kind = "forest"
+height_m = 5.4
+extinction = 0.045
+
+[[map.vegetation]]
+label = "Valley track"
+where = "abs(x+0.11*y-294)<2"
+kind = "road"
+height_m = 0
+extinction = 0
+
+[[force]]
+side = "ottoman"
+label = "Ottoman leading wave"
+name = "Ottoman leading wave"
+echelon = "squad"
+formation = "line"
+interval_m = 6.72
+at = [174.7, 43.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = [188, 223]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [174.7, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [134.4, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [141.2, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [147.8, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [154.6, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [161.2, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [167.9, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [181.3, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [188.1, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [194.8, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [201.4, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [208.2, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [214.8, 43.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [221.6, 49.0]
+
+[[force]]
+side = "ottoman"
+label = "Ottoman follow-up"
+name = "Ottoman follow-up"
+echelon = "squad"
+formation = "line"
+interval_m = 5.02
+at = [236.5, 34.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "defend"
+facing = "north"
+
+[[force.orders]]
+id = 1002
+task = "assault"
+obj = "second_crest"
+at_s = 63
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [236.5, 34.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [211.5, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [216.5, 34.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [221.5, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [226.5, 34.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [231.5, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [241.5, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [246.5, 34.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [251.5, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [256.5, 34.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [261.5, 29.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [266.5, 34.0]
+
+[[force]]
+side = "ottoman"
+label = "Ottoman western party"
+name = "Ottoman western party"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [372.0, 211.0]
+facing = "west"
+briefed = true
+arrive_s = 90
+
+[[force.orders]]
+id = 1003
+task = "assault"
+obj = "second_crest"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 211.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 195.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 199.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 203.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 207.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 215.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 219.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 223.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 227.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [372.0, 231.0]
+
+[[force]]
+side = "australia"
+label = "9th Light Horse · advanced troop"
+name = "9th Light Horse · advanced troop"
+echelon = "squad"
+formation = "line"
+interval_m = 5.3
+at = [176.0, 174.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.orders]]
+id = 1005
+task = "withdraw"
+to = [193, 241]
+at_s = 95
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [176.0, 174.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [154.8, 174.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [160.1, 177.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [165.4, 174.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [170.7, 177.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [181.3, 177.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [186.6, 174.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [191.9, 177.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [197.2, 174.0]
+posture = "kneeling"
+
+[[force]]
+side = "australia"
+label = "9th Light Horse · ridge troop"
+name = "9th Light Horse · ridge troop"
+echelon = "squad"
+formation = "line"
+interval_m = 6.0
+at = [226.0, 231.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1006
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [226.0, 231.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [208.0, 231.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [214.0, 231.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [220.0, 231.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [232.0, 231.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [238.0, 231.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [244.0, 231.0]
+posture = "kneeling"
+
+[[force]]
+side = "australia"
+label = "8th Light Horse · reinforcement"
+name = "8th Light Horse · reinforcement"
+echelon = "squad"
+formation = "line"
+interval_m = 4.1
+at = [208.0, 318.0]
+facing = "south"
+briefed = true
+arrive_s = 71
+
+[[force.orders]]
+id = 1007
+task = "assault"
+obj = [252, 237]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [208.0, 318.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [191.6, 318.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [195.7, 318.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [199.8, 318.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [203.9, 318.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [212.1, 318.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [216.2, 318.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [220.3, 318.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [224.4, 318.0]
+
+[outcome]
+kind = "attack"
+attacker = "ottoman"
+objective = "second_crest"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+after_s = 121
+near = { side = "attacker", within_m = 25, at_least = 4 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

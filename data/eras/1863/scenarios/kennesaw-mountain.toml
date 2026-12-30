@@ -1,0 +1,111 @@
+# Historical setting from the National Park Service (GA015). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 229
+status = "wip"
+title = "Kennesaw Mountain · Cheatham Hill"
+subtitle = "27 Jun 1864 · Georgia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Union columns push through a wooded slope toward the bend in the Confederate line on Cheatham Hill. The last short rise leads straight to the parapet."
+look_for = "Check whether the rear of the column can see the bend when the leading companies come under fire."
+wind = [-0.8, -0.72]
+sun = { lat = 33.9352, lon = -84.5987, date = "1864-06-27", time = "08:40", utc_offset_h = -5.64, north_deg = 283 }
+
+[site]
+date = 18640627
+name = "Kennesaw Mountain"
+region = "Georgia"
+lat = 33.9352
+lon = -84.5987
+campaign = "American Civil War"
+source = "https://www.nps.gov/places/the-dead-angle.htm"
+scope = "An uphill approach to the Dead Angle. The supporting batteries, later digging and aftermath are outside the sector."
+
+[gallery]
+seeds = 1
+limit_s = 520
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "everyone"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/kennesaw-mountain.toml"
+
+[[map.vegetation]]
+label = "Timber below the works"
+where = "y < 237 + 13 * cos(x / 25) || x < 109 || x > 269"
+height_m = 15
+extinction = 0.044
+kind = "forest"
+
+[[map.trench]]
+label = "The angle"
+trace = [[111, 341], [189, 301], [211, 298], [285, 361]]
+width_m = 1.8
+depth_m = 0.86
+parapet_m = 0.38
+
+[[map.vegetation]]
+label = "Cleared slash"
+where = "abs(y - 257 + 8 * cos(x / 13)) < 7"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+ground = 0.74
+
+[[force]]
+name = "Confederate salient guard"
+formed = "confederate_line"
+companies = 5
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union assault column"
+formed = "union_line"
+companies = 6
+per_row = 2
+at = [200, 141]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [200, 320] }
+
+[[force]]
+name = "Union supporting column"
+formed = "union_line"
+companies = 4
+per_row = 2
+at = [163, 87]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [179, 305] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

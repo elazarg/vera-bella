@@ -1,0 +1,100 @@
+# sorauren-1813 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "sorauren-1813"
+order = 224
+status = "wip"
+title = "Anson’s turn at Sorauren"
+subtitle = "28 Jul 1813 · Navarre, Spain"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "Vandermaesen has gained the heights. Anson’s men leave the saddle to strike the flank of the French infantry as it comes over the top."
+look_for = "Watch the time between the first French files clearing the ridge and the first British volley from the side."
+wind = [2, 1]
+sun = { lat = 42.866, lon = -1.612, date = "1813-07-28", time = "14:15", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18130728
+name = "Sorauren"
+region = "Navarre, Spain"
+lat = 42.866
+lon = -1.612
+campaign = "Peninsular War"
+source = "https://www.historyofwar.org/articles/battles_sorauren_1st.html"
+scope = "The local counterattack after Campbell gives ground. The Portuguese withdrawal, Byng’s reserve and the fighting farther east are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 190
+
+[points]
+sorauren_crest = [189, 192]
+east_saddle = [341, 186]
+
+[map]
+size_m = [470, 420]
+cell_m = 4
+relief = "open_field"
+height = "31*exp(-((y-191)/133)^2) - 6*exp(-((x-340)/51)^2 - ((y-186)/73)^2) + 0.005*x"
+
+[[map.vegetation]]
+label = "Track along the crest"
+kind = "track"
+where = "abs(y-198+0.065*(x-200))<3"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Pines below the pass"
+kind = "forest"
+where = "x > 260 && y > 296+12*sin(x/30)"
+height_m = 11
+extinction = 0.063
+
+[[map.vegetation]]
+label = "Dry brush"
+kind = "brush"
+where = "x < 128 && y < 171"
+height_m = 0.9
+extinction = 0.034
+
+[[force]]
+name = "Vandermaesen · at the crest"
+formed = "peninsular_ligne"
+companies = 2
+per_row = 2
+at = [189, 249]
+facing = "south"
+order = { task = "assault", to_y = 142 }
+
+[[force]]
+name = "Anson · counterattack"
+formed = "peninsular_foot"
+companies = 2
+per_row = 2
+at = [342, 190]
+facing = "west"
+order = { task = "assault", to_x = 153 }
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "sorauren_crest"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

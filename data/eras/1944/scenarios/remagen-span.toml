@@ -1,0 +1,286 @@
+# remagen-span · First pass. The site pin locates the action approximately.
+# Historical setting from the US Army account linked below.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "remagen-span"
+order = 214
+status = "wip"
+title = "Across the Rhine at Remagen"
+subtitle = "7 Mar 1945 · Rhineland, Germany"
+section = "history"
+group = "Rhineland"
+biome = "winter"
+summary = "The demolition has failed. Company A of the 27th Armored Infantry Battalion starts across the Ludendorff Bridge under fire from the east end."
+look_for = "Track the two files as they leave the western towers. Count how many reach the far abutment together."
+initial_positions = "unit"
+light = "day"
+wind = [2, 0]
+
+[site]
+date = 19450307
+name = "Remagen"
+region = "Rhineland, Germany"
+lat = 50.579
+lon = 7.244
+campaign = "Rhineland"
+source = "https://www.ibiblio.org/hyperwar/USA/USA-E-Last/USA-E-Last-11.html"
+scope = "The 326 m span has a continuous deck and simplified towers. No demolition, girder cover, Pershings, barge or tunnel fight."
+
+[gallery]
+seeds = 1
+limit_s = 720
+
+[map]
+size_m = [588, 352]
+cell_m = 2
+relief = 0.035
+height = "0.025 * max(0, 103 - x) + 0.35 * max(0, x - 515) * (1 - 0.97 * exp(-((y - 176) / 17)^2))"
+
+[sun]
+lat = 50.579
+lon = 7.244
+date = "1945-03-07"
+time = "16:00"
+utc_offset_h = 1
+
+[[map.water]]
+label = "Rhine"
+polygon = [[160, 0], [150, 146], [152, 230], [145, 352], [452, 352], [437, 190], [442, 85], [437, 0]]
+depth_m = 6
+
+[[map.vegetation]]
+label = "Rocky wooded slope"
+where = "x > 520 && abs(y - 176) > 25"
+height_m = 13
+extinction = 0.075
+kind = "forest"
+
+[[map.vegetation]]
+label = "Railway approaches"
+where = "abs(y - 176) < 6 && (x < 145 || x > 451)"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Road beside the Rhine"
+where = "abs(x - 90) < 3.6"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.bridge]]
+label = "Ludendorff Bridge"
+from = [131, 176]
+to = [457, 176]
+width_m = 12
+
+[[map.building]]
+label = "West tower, upstream"
+outline = [[115, 157], [127, 157], [127, 169], [115, 169]]
+height_m = 11
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "West tower, downstream"
+outline = [[115, 183], [127, 183], [127, 195], [115, 195]]
+height_m = 11
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "East tower, downstream"
+outline = [[460, 183], [472, 183], [472, 195], [460, 195]]
+height_m = 11
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "East tower, upstream"
+outline = [[460, 157], [472, 157], [472, 169], [460, 169]]
+height_m = 11
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Railway store"
+outline = [[49, 218], [72, 218], [72, 230], [49, 230]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.wall]]
+from = [481, 128]
+to = [489, 157]
+height_m = 1.07
+thickness_m = 0.45
+material = "stone"
+
+[[force]]
+label = "Company A, left footpath"
+side = "us"
+name = "Company A, left footpath"
+echelon = "squad"
+formation = "file"
+interval_m = 3
+at = [114, 179]
+facing = 0.0
+quality = "trained"
+briefed = true
+order = { task = "move", to = [476, 179], formation = "file", pace = "quick" }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [114.0, 178.65] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [111.0, 179.35] },
+    { role = "Medic", weapon = "M1 carbine", spare = 45, grenades = 0, at = [108.0, 178.65] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [105.0, 179.35] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [102.0, 178.65] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [99.0, 179.35] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [96.0, 178.65] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [93.0, 179.35] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [90.0, 178.65] },
+]
+
+[[force]]
+label = "Company A, right footpath"
+side = "us"
+name = "Company A, right footpath"
+echelon = "squad"
+formation = "file"
+interval_m = 3
+at = [99, 173]
+facing = 0.0
+quality = "trained"
+arrive_s = 10
+briefed = true
+order = { task = "move", to = [476, 173], formation = "file", pace = "quick" }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [99.0, 172.65] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [96.0, 173.35] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [93.0, 172.65] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [90.0, 173.35] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [87.0, 172.65] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [84.0, 173.35] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [81.0, 172.65] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [78.0, 173.35] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [75.0, 172.65] },
+]
+
+[[force]]
+label = "Supporting riflemen"
+side = "us"
+name = "Supporting riflemen"
+echelon = "squad"
+formation = "line"
+interval_m = 2.7
+at = [98, 204]
+facing = -4
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = -4 }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [98.0, 204.0] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [97.36, 201.34] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [98.69, 206.66] },
+    { role = "AmmoBearer", weapon = "M1 rifle", spare = 88, grenades = 2, at = [96.88, 198.67] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [98.55, 209.37] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [97.98, 195.88] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [98.3, 212.1] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [97.25, 193.23] },
+]
+
+[[force]]
+label = "Company A, following file"
+side = "us"
+name = "Company A, following file"
+echelon = "squad"
+formation = "file"
+interval_m = 3.3
+at = [52, 176]
+facing = 0.14
+quality = "trained"
+arrive_s = 52
+briefed = true
+order = { task = "assault", obj = [472, 177] }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [52.0, 175.65] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [48.7, 176.34] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [45.4, 175.63] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [42.1, 176.33] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [38.8, 175.62] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [35.5, 176.31] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [32.2, 175.6] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [28.9, 176.29] },
+]
+
+[[force]]
+label = "East abutment gun"
+side = "german"
+name = "East abutment gun"
+echelon = "squad"
+formation = "line"
+interval_m = 2.2
+at = [455, 183]
+facing = "west"
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = "west" }
+man = [
+    { role = "SquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [455.0, 183.0] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [455.45, 185.2] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [454.5, 180.8] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [455.75, 187.4] },
+]
+
+[[force]]
+label = "Rifle post by the tower"
+side = "german"
+name = "Rifle post by the tower"
+echelon = "squad"
+formation = "line"
+interval_m = 2.2
+at = [454, 159]
+facing = 176
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = 176 }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [454.0, 159.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [454.6, 161.16] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [453.35, 156.84] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [455.06, 163.34] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = [470, 176]
+run_on_s = 30
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.24 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 22, at_least = 3 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 32 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

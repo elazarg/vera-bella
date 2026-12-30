@@ -1,0 +1,316 @@
+# chinese-farm-1973 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The available Centurion stands in for Israeli gun tanks. Crew quality follows the Sinai pack.
+name = "chinese-farm-1973"
+order = 253
+status = "wip"
+title = "Night at the Chinese Farm"
+subtitle = "15 Oct 1973 · Sinai, Egypt"
+section = "history"
+group = "Sinai and Suez"
+biome = "desert"
+summary = "An earlier column has passed the Tirtur and Lexicon junction. Now the Israeli 184th Battalion follows it north. Egyptian tanks and infantry hold the old irrigation works beside the roads."
+look_for = "Stay with one of the rear tanks. Notice how little of the road ahead it can see between the banks and the vehicles in front."
+light = "moon"
+wind = [1, -2]
+sun = { lat = 30.45, lon = 32.4, date = "1973-10-15", time = "21:21", utc_offset_h = 2, north_deg = 0 }
+
+[site]
+date = 19731015
+name = "Tirtur junction"
+region = "Sinai, Egypt"
+lat = 30.45
+lon = 32.4
+campaign = "October War"
+source = "https://yomkipurwar.mod.gov.il/events/Pages/%D7%A7%D7%A8%D7%91%D7%95%D7%AA-%D7%94%D7%97%D7%95%D7%95%D7%94-%D7%94%D7%A1%D7%99%D7%A0%D7%99%D7%AA.aspx"
+scope = "The 21:21 contact at the junction. Centurions stand in for Israeli tanks. Short earth banks represent canal edges. No bridging column, half-tracks or rescue parties."
+
+[gallery]
+seeds = 1
+limit_s = 160
+
+[weather]
+ground = "dusty"
+
+[points]
+tirtur_lexicon = [466, 719]
+lexicon_road = [466, 541]
+
+[map]
+size_m = [1072, 1216]
+cell_m = 4
+relief = "open_field"
+height = "0.003*y + 0.75*sin(x/76) + 0.33*cos((y-x*0.17)/85)"
+
+[[map.vegetation]]
+label = "Lexicon"
+kind = "road"
+where = "abs(x-466)<5"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Tirtur"
+kind = "road"
+where = "abs(y-719-0.08*(x-466))<5"
+height_m = 0
+extinction = 0
+
+[[map.wall]]
+label = "West ditch bank"
+from = [374, 364]
+to = [374, 691]
+height_m = 1.05
+thickness_m = 1.3
+material = "earth"
+
+[[map.wall]]
+label = "South canal cut"
+from = [547, 294]
+to = [547, 570]
+height_m = 1
+thickness_m = 1.6
+material = "earth"
+
+[[map.wall]]
+label = "North canal cut"
+from = [559, 741]
+to = [559, 950]
+height_m = 1.18
+thickness_m = 1.5
+material = "earth"
+
+[[map.wall]]
+label = "Cross channel"
+from = [589, 682]
+to = [927, 686]
+height_m = 1.25
+thickness_m = 1.6
+material = "earth"
+
+[[map.wall]]
+label = "Irrigation bank"
+from = [673, 858]
+to = [966, 862]
+height_m = 1.18
+thickness_m = 1.5
+material = "earth"
+
+[[map.building]]
+label = "Pump house"
+outline = [[733, 913], [755, 913], [755, 930], [733, 930]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Farm store"
+outline = [[807, 937], [844, 937], [844, 959], [807, 959]]
+height_m = 4
+thickness_m = 0.48
+material = "stone"
+
+[[platform]]
+label = "184th Battalion · Lexicon road 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [468, 581]
+facing = { toward = [465, 884] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [465, 884] }
+
+[[platform]]
+label = "184th Battalion · Lexicon road 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [467, 488]
+facing = { toward = [466, 813] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [466, 813] }
+
+[[platform]]
+label = "184th Battalion · Lexicon road 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [464, 397]
+facing = { toward = [466, 759] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [466, 759] }
+
+[[platform]]
+label = "184th Battalion · Lexicon road 4"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [468, 293]
+facing = { toward = [468, 694] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [468, 694] }
+
+[[platform]]
+label = "184th Battalion · Lexicon road 5"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [465, 214]
+facing = { toward = [466, 628] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [466, 628] }
+
+[[platform]]
+label = "184th Battalion · Lexicon road 6"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [459, 112]
+facing = { toward = [465, 562] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [465, 562] }
+
+[[platform]]
+label = "Dug-in tanks 1"
+type = "T-55"
+side = "egypt"
+at = [639, 794]
+facing = { toward = [464, 588] }
+dug_in = true
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [639, 794] }
+
+[[platform]]
+label = "Dug-in tanks 2"
+type = "T-55"
+side = "egypt"
+at = [599, 636]
+facing = { toward = [464, 588] }
+dug_in = true
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [599, 636] }
+
+[[force]]
+label = "Canal bank · north"
+side = "egypt"
+name = "Canal bank · north"
+echelon = "team"
+formation = "line"
+at = [555, 743]
+facing = { toward = [463, 610] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+at = [555, 739]
+foxhole_cover_m = 0.75
+
+[[force.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+at = [555, 743]
+foxhole_cover_m = 0.75
+
+[[force.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+at = [555, 747]
+foxhole_cover_m = 0.75
+
+[[force]]
+label = "Canal bank · south"
+side = "egypt"
+name = "Canal bank · south"
+echelon = "team"
+formation = "line"
+at = [540, 517]
+facing = { toward = [464, 415] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+at = [540, 513]
+foxhole_cover_m = 0.75
+
+[[force.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+at = [540, 517]
+foxhole_cover_m = 0.75
+
+[[force.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+at = [540, 521]
+foxhole_cover_m = 0.75
+
+[[force]]
+label = "West ditch"
+side = "egypt"
+name = "West ditch"
+echelon = "team"
+formation = "line"
+at = [380, 624]
+facing = { toward = [470, 438] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+at = [380, 620]
+foxhole_cover_m = 0.77
+
+[[force.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+at = [380, 624]
+foxhole_cover_m = 0.77
+
+[[force.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+at = [380, 628]
+foxhole_cover_m = 0.77
+
+[outcome]
+kind = "attack"
+attacker = "israel"
+objective = "tirtur_lexicon"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 6 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 122, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

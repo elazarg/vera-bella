@@ -1,0 +1,117 @@
+# Historical setting from the American Battlefield Trust (NPS VA088). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 238
+status = "wip"
+title = "Five Forks · The return"
+subtitle = "1 Apr 1865 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Union infantry reach the turned-back end of the Confederate earthworks east of Five Forks. The far end of the return disappears into woods."
+look_for = "Follow the outside files of the flanking movement. Can they come around the angle before the nearer approach makes contact?"
+wind = [0.96, -1.1]
+sun = { lat = 37.1392, lon = -77.61, date = "1865-04-01", time = "16:55", utc_offset_h = -5.17, north_deg = 39 }
+
+[site]
+date = 18650401
+name = "Five Forks"
+region = "Virginia"
+lat = 37.1392
+lon = -77.61
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/maps/five-forks-april-1-1865"
+scope = "The eastern return near White Oak Road. Both forces fight on foot. The cavalry pressure elsewhere and Confederate command absences are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/five-forks.toml"
+
+[[map.vegetation]]
+label = "Oak and pine woods"
+where = "x > 213 + 18 * sin(y / 33) || x < 129 || y < 147"
+height_m = 15
+extinction = 0.043
+kind = "forest"
+
+[[map.vegetation]]
+label = "White Oak Road"
+where = "abs(y - 328 - 0.14 * (x - 200)) < 3.5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.trench]]
+label = "Turned end of the works"
+trace = [[97, 334], [159, 291], [187, 297], [228, 312], [249, 347]]
+width_m = 1.8
+depth_m = 0.75
+parapet_m = 0.34
+
+[[force]]
+name = "Confederate refused flank"
+formed = "confederate_line"
+companies = 4
+at = [195, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate road detachment"
+formed = "confederate_line"
+companies = 2
+at = [153, 295]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union flank movement"
+formed = "union_line"
+companies = 5
+at = [228, 131]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [214, 312] }
+
+[[force]]
+name = "Union road advance"
+formed = "union_line"
+companies = 3
+at = [170, 99]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [171, 308] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [195, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

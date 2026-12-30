@@ -1,0 +1,100 @@
+# salamanca-1812 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "salamanca-1812"
+order = 221
+status = "wip"
+title = "Across the French march at Salamanca"
+subtitle = "22 Jul 1812 · Salamanca, Spain"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "Thomières has stretched the French left far out to the west. British infantry of Pakenham’s division come down across the route of the leading column."
+look_for = "Follow the French front rank as the enemy appears off its right shoulder. Who has time to turn and fire?"
+wind = [3, -1]
+sun = { lat = 40.879, lon = -5.671, date = "1812-07-22", time = "16:15", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18120722
+name = "Arapiles"
+region = "Salamanca, Spain"
+lat = 40.879
+lon = -5.671
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/salam.htm"
+scope = "Two small bodies approach on crossing courses west of Arapiles. D’Urban’s horse and the later cavalry charges are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 200
+
+[points]
+west_of_arapiles = [196, 184]
+french_route = [79, 184]
+
+[map]
+size_m = [480, 440]
+cell_m = 4
+relief = "open_field"
+height = "4.6*exp(-((x-268)/185)^2-((y-269)/65)^2) + 0.026*y + 1.2*cos(x/42)"
+
+[[map.vegetation]]
+label = "Stubble"
+kind = "crops"
+where = "y > 182 && y < 245 + 0.28*x"
+height_m = 0.38
+extinction = 0.017
+
+[[map.vegetation]]
+label = "Westward track"
+kind = "track"
+where = "abs(y-183+0.025*(x-208))<3"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Scattered trees"
+kind = "orchard"
+where = "x > 344 && y < 160 + 27*sin(x/40)"
+height_m = 5
+extinction = 0.024
+
+[[force]]
+name = "Pakenham · 3rd Division"
+formed = "peninsular_foot"
+companies = 2
+per_row = 2
+at = [196, 337]
+facing = "south"
+order = { task = "assault", to_y = 145 }
+
+[[force]]
+name = "Thomières · leading infantry"
+formed = "peninsular_ligne"
+companies = 3
+per_row = 1
+at = [292, 184]
+facing = "west"
+order = { task = "assault", to_x = 79 }
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "west_of_arapiles"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

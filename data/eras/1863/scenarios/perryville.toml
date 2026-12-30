@@ -1,0 +1,116 @@
+# Historical setting from the American Battlefield Trust (NPS KY009). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 212
+status = "wip"
+title = "Perryville · The Union left"
+subtitle = "8 Oct 1862 · Kentucky"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "autumn"
+summary = "A Confederate attack reaches the broken hills at the left of the Union line. One wing makes for the crest while another works around the end."
+look_for = "Check the low ground in front of the defenders. When do both attacking wings come into view?"
+wind = [2, -1.5]
+sun = { lat = 37.678, lon = -84.965, date = "1862-10-08", time = "14:35", utc_offset_h = -5.66, north_deg = 75 }
+
+[site]
+date = 18621008
+name = "Perryville"
+region = "Kentucky"
+lat = 37.678
+lon = -84.965
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/maps/perryville-oct-8-1862-215-300-pm"
+scope = "A small flank fight north of Perryville. The battery on the hill and the larger movement along the valley are outside the simulation."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/perryville.toml"
+
+[[map.vegetation]]
+label = "Wooded drainage"
+where = "x > 241 + 22 * sin(y / 40) && y < 278 || x < 95 + y / 10"
+height_m = 14
+extinction = 0.021
+kind = "forest"
+
+[[map.vegetation]]
+label = "Drainage brush"
+where = "abs(y + (x - 188) / 2 - 190) < 7"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[map.vegetation]]
+label = "Farm path"
+where = "abs(x + y / 11 - 145) < 2.6"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.wall]]
+label = "Rail fence"
+from = [190, 358]
+to = [266, 341]
+height_m = 0.71
+thickness_m = 0.32
+material = "timber"
+
+[[force]]
+name = "Union flank line"
+formed = "union_line"
+companies = 4
+at = [204, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate crest assault"
+formed = "confederate_line"
+companies = 5
+at = [191, 117]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [203, 310] }
+
+[[force]]
+name = "Confederate right"
+formed = "confederate_line"
+companies = 2
+at = [253, 150]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [219, 322] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [204, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

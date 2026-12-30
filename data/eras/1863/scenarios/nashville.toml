@@ -1,0 +1,112 @@
+# Historical setting from the American Battlefield Trust (NPS TN038). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 236
+status = "wip"
+title = "Nashville · Shy’s Hill"
+subtitle = "16 Dec 1864 · Tennessee"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "winter"
+summary = "Federal troops close on the end of the Confederate line in the rain. The steep ground near the top of Shy’s Hill obscures part of the approach."
+look_for = "Follow the climb from just below the crest. Which part of the slope stays hidden longest?"
+wind = [1.5, 1.4]
+sun = { lat = 36.0887, lon = -86.8095, date = "1864-12-16", time = "16:00", utc_offset_h = -5.79, north_deg = 214 }
+
+[site]
+date = 18641216
+name = "Nashville"
+region = "Tennessee"
+lat = 36.0887
+lon = -86.8095
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/articles/battle-nashville-enemies-front-and-rear"
+scope = "An ascent on the second day at Nashville. No preliminary cannonade, mounted action or general collapse is prescribed."
+
+[gallery]
+seeds = 1
+limit_s = 560
+
+[weather]
+visibility_m = 390
+ground = "wet"
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/nashville.toml"
+
+[[map.vegetation]]
+label = "Wood below the crest"
+where = "x < 144 + 26 * cos(y / 43) || y < 124 + 29 * cos(x / 29) || x > 252"
+height_m = 12
+extinction = 0.023
+kind = "forest"
+
+[[map.trench]]
+label = "Hasty crest line"
+trace = [[169, 303], [204, 299], [252, 306]]
+width_m = 1.8
+depth_m = 0.44
+parapet_m = 0.12
+
+[[map.vegetation]]
+label = "Brush on the spur"
+where = "abs(x - 213 + y / 8) < 9 && y > 100 && y < 234"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[force]]
+name = "Confederate hill line"
+formed = "confederate_line"
+companies = 4
+at = [203, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union ascent on the left"
+formed = "union_line"
+companies = 4
+at = [163, 140]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [186, 316] }
+
+[[force]]
+name = "Union direct ascent"
+formed = "union_line"
+companies = 5
+at = [208, 87]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [211, 324] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [203, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

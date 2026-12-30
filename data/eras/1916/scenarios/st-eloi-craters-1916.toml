@@ -1,0 +1,413 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "st-eloi-craters-1916"
+order = 400
+status = "wip"
+title = "A line of mine craters"
+subtitle = "St Eloi · 6 April 1916"
+section = "history"
+side_names = ["Canadian", "German"]
+group = "Ypres Salient · 1916"
+summary = "The German counterattack reaches positions held by the 2nd Canadian Division. Between two flooded craters a narrow strip of mud connects the Canadian posts."
+look_for = "Compare the party crossing the crater lip with the group trying to slip round its open end."
+wind = [2, 1]
+sun = { lat = 50.809, lon = 2.892, date = "1916-04-06", time = "05:30", utc_offset_h = 1, north_deg = 70 }
+light = 0.45
+
+[site]
+date = 19160406
+name = "St Eloi"
+region = "West Flanders, Belgium"
+lat = 50.809
+lon = 2.892
+campaign = "Ypres Salient · 1916"
+source = "https://www.warmuseum.ca/firstworldwar/history/battles-and-fighting/land-battles/st-eloi/?anchor=118"
+scope = "First pass. Two mine craters stand in for six. The flooded floors, routes and local rifle strengths are estimates."
+
+[gallery]
+limit_s = 330
+seeds = 1
+
+[weather]
+ground = "wet"
+
+[points]
+saddle = [114, 150]
+
+[map]
+size_m = [230, 240]
+cell_m = 2
+relief = 0.43
+height = "0 - (3 * exp(-(((x - 86) / 17) ^ 2 + ((y - 142) / 17) ^ 2))) - (3.8 * exp(-(((x - 143) / 21) ^ 2 + ((y - 151) / 21) ^ 2))) - (1 * exp(-(((x - 96) / 6) ^ 2 + ((y - 185) / 6) ^ 2))) - (1 * exp(-(((x - 125) / 4) ^ 2 + ((y - 63) / 4) ^ 2))) - (1.2 * exp(-(((x - 83) / 7) ^ 2 + ((y - 82) / 7) ^ 2)))"
+
+[[map.water]]
+label = "Water in the near crater"
+where = "hypot(x - 86, y - 142) < 10"
+depth_m = 0.41
+
+[[map.water]]
+label = "Water below the broken lip"
+where = "hypot(x - 143, y - 151) < 12"
+depth_m = 0.58
+
+[[map.trench]]
+label = "Surviving trench"
+trace = [[29, 166], [57, 162], [61, 169], [86, 164]]
+depth_m = 0.66
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.trench]]
+label = "Cut off by the blast"
+trace = [[156, 171], [170, 165], [204, 166]]
+depth_m = 0.73
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.wall]]
+label = "Thrown earth"
+from = [98, 148]
+to = [109, 154]
+height_m = 0.52
+thickness_m = 1.6
+material = "earth"
+
+[[map.vegetation]]
+label = "Shattered gardens"
+where = "x < 31 && y > 137 + 5*sin(x/8)"
+kind = "brush"
+height_m = 2.6
+extinction = 0.07
+
+[[force]]
+side = "german"
+label = "German crater party"
+name = "German crater party"
+echelon = "squad"
+formation = "line"
+interval_m = 3.2
+at = [117.0, 43.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "saddle"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [117.0, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [101.0, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [104.2, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [107.4, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [110.6, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [113.8, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [120.2, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [123.4, 43.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [126.6, 39.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [129.8, 43.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [133.0, 39.0]
+
+[[force]]
+side = "german"
+label = "German left patrol"
+name = "German left patrol"
+echelon = "squad"
+formation = "line"
+interval_m = 3.0
+at = [46.5, 33.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [74, 161]
+via = [[48, 118]]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [46.5, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [37.5, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [40.5, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [43.5, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [49.5, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [52.5, 33.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [55.5, 33.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [58.5, 33.0]
+
+[[force]]
+side = "british"
+label = "2nd Canadian Division · crater post"
+name = "2nd Canadian Division · crater post"
+echelon = "squad"
+formation = "line"
+interval_m = 4.43
+at = [105, 155]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [105, 155]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [91, 159]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [98, 156]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [102, 152]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [110, 157]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [114, 152]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [119, 154]
+posture = "kneeling"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [122, 159]
+posture = "kneeling"
+
+[[force]]
+side = "british"
+label = "Canadian support"
+name = "Canadian support"
+echelon = "squad"
+formation = "line"
+interval_m = 3.0
+at = [75.5, 206.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = "south"
+
+[[force.orders]]
+id = 1004
+task = "assault"
+obj = "saddle"
+at_s = 77
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [75.5, 206.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [69.5, 206.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [72.5, 206.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [78.5, 206.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [81.5, 206.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [84.5, 206.0]
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = "saddle"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 13, at_least = 3 }
+clear = { side = "defender", within_m = 9 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,194 @@
+# phase-line-bullet-1991 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# Tank and scout types, weapons and crew quality follow the Gulf War pack.
+name = "phase-line-bullet-1991"
+order = 261
+status = "wip"
+title = "Scouts at Phase Line Bullet"
+subtitle = "26 Feb 1991 · Southern Iraq"
+section = "history"
+group = "Gulf War"
+biome = "desert"
+summary = "Alpha Troop of 4-7 Cavalry drives out of blowing sand towards a Republican Guard position. The Bradley scouts come under fire from tanks and fighting vehicles on more than one bearing."
+look_for = "Compare what the crews on the two wings can see through the dust as they approach the shallow depression."
+light = 0.094
+wind = [6, 2]
+sun = { lat = 29.893, lon = 46.873, date = "1991-02-26", time = "18:25", utc_offset_h = 3, north_deg = 0 }
+
+[site]
+date = 19910226
+name = "Phase Line Bullet"
+region = "Southern Iraq"
+lat = 29.893
+lon = 46.873
+campaign = "Gulf War"
+source = "https://www.rand.org/content/dam/rand/pubs/research_reports/RRA200/RRA238-1/RAND_RRA238-1.pdf#page=108"
+scope = "The first contact of two scout platoons. Four M3A2s represent the exposed sections. No TOW missiles, dismounted troops, supporting tanks or subsequent withdrawal."
+
+[gallery]
+seeds = 1
+limit_s = 155
+
+[weather]
+ground = "dusty"
+visibility_m = 285
+obscurant = "dust"
+sgr = 1.45
+
+[points]
+bullet_screen_line = [971, 649]
+hollow = [861, 634]
+
+[map]
+size_m = [1800, 1300]
+cell_m = 6
+relief = "open_field"
+height = "0.0015*x - 2.7*exp(-((x-904)/253)^2-((y-630)/327)^2) + 0.9*sin((y-0.25*x)/133)"
+
+[[map.vegetation]]
+label = "Desert track"
+kind = "track"
+where = "abs(y-693-0.085*(x-1156))<4.6"
+height_m = 0
+extinction = 0
+
+[[map.wall]]
+label = "South berm"
+from = [950, 367]
+to = [971, 409]
+height_m = 1.08
+thickness_m = 1.62
+material = "earth"
+
+[[map.wall]]
+label = "Northern scrape"
+from = [814, 951]
+to = [842, 945]
+height_m = 0.91
+thickness_m = 1.5
+material = "earth"
+
+[[map.wall]]
+label = "East firing position"
+from = [1167, 577]
+to = [1167, 632]
+height_m = 1.41
+thickness_m = 1.9
+material = "earth"
+
+[[platform]]
+label = "A Troop · 2nd Platoon 1"
+type = "M3A2 Bradley"
+side = "us"
+at = [445, 791]
+facing = { toward = [1131, 836] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1131, 836] }
+
+[[platform]]
+label = "A Troop · 2nd Platoon 2"
+type = "M3A2 Bradley"
+side = "us"
+at = [326, 680]
+facing = { toward = [1030, 689] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1030, 689] }
+
+[[platform]]
+label = "A Troop · 3rd Platoon 1"
+type = "M3A2 Bradley"
+side = "us"
+at = [397, 552]
+facing = { toward = [1058, 540] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1058, 540] }
+
+[[platform]]
+label = "A Troop · 3rd Platoon 2"
+type = "M3A2 Bradley"
+side = "us"
+at = [279, 470]
+facing = { toward = [997, 428] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [997, 428] }
+
+[[platform]]
+label = "BMP positions 1"
+type = "BMP-1"
+side = "iraq"
+at = [1072, 780]
+facing = { toward = [788, 639] }
+dug_in = true
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1072, 780] }
+
+[[platform]]
+label = "BMP positions 2"
+type = "BMP-1"
+side = "iraq"
+at = [977, 373]
+facing = { toward = [788, 639] }
+dug_in = true
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [977, 373] }
+
+[[platform]]
+label = "BMP positions 3"
+type = "BMP-1"
+side = "iraq"
+at = [836, 980]
+facing = { toward = [788, 639] }
+dug_in = true
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [836, 980] }
+
+[[platform]]
+label = "Heavy positions 1"
+type = "T-72M1"
+side = "iraq"
+at = [1188, 607]
+facing = { toward = [772, 669] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1188, 607] }
+
+[[platform]]
+label = "Heavy positions 2"
+type = "T-72M1"
+side = "iraq"
+at = [1029, 925]
+facing = { toward = [772, 669] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1029, 925] }
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = "bullet_screen_line"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 4 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 5 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 165, at_least = 2 }
+vehicles_clear = { side = "defender", within_m = 260 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,453 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "mount-sorrel-1916"
+order = 401
+status = "wip"
+title = "Through the broken line"
+subtitle = "Mount Sorrel · 2 June 1916"
+section = "history"
+side_names = ["Canadian", "German"]
+group = "Ypres Salient · 1916"
+summary = "After the German bombardment, scattered Canadians of the 3rd Division hold fragments of the ridge. German parties approach on opposite sides of a copse."
+look_for = "A break in the parapet looks like a shortcut. See which side of the trees first draws fire."
+wind = [2, 1]
+sun = { lat = 50.827, lon = 2.95, date = "1916-06-02", time = "12:00", utc_offset_h = 1, north_deg = 100 }
+
+[site]
+date = 19160602
+name = "Mount Sorrel"
+region = "West Flanders, Belgium"
+lat = 50.827
+lon = 2.95
+campaign = "Ypres Salient · 1916"
+source = "https://veterans.gc.ca/en/remembrance/memorials/overseas/hill-62-sanctuary-wood-canadian-memorial"
+scope = "First pass. The action opens after the bombardment. Broken earthworks represent damage, with no division-wide reserve."
+
+[gallery]
+limit_s = 360
+seeds = 1
+
+[points]
+ridge_break = [138, 194]
+
+[map]
+size_m = [250, 290]
+cell_m = 2
+relief = 0.35
+height = "0.025*y + 4.1 * exp(-(((x - 121) / 104) ^ 2 + ((y - 183) / 52) ^ 2)) + 0 - (1.2 * exp(-(((x - 139) / 7) ^ 2 + ((y - 173) / 7) ^ 2))) - (1.2 * exp(-(((x - 161) / 10) ^ 2 + ((y - 186) / 10) ^ 2)))"
+
+[[map.vegetation]]
+label = "Wood below the ridge"
+where = "hypot(x - 113,y - 94) < 31 + 4*cos(x/4)"
+kind = "forest"
+height_m = 9
+extinction = 0.13
+
+[[map.vegetation]]
+label = "Torn branches"
+where = "y > 207 && x < 89 + 11*sin(y/8)"
+kind = "brush"
+height_m = 2.9
+extinction = 0.08
+
+[[map.trench]]
+label = "Western fragment"
+trace = [[31, 185], [67, 185], [72, 189], [85, 189], [90, 183], [125, 183]]
+depth_m = 0.85
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.trench]]
+label = "Eastern fragment"
+trace = [[172, 187], [199, 187], [199, 192], [231, 192]]
+depth_m = 0.9
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.trench]]
+label = "Rear connection"
+trace = [[147, 213], [143, 236], [123, 240], [127, 259]]
+depth_m = 1.1
+width_m = 1.35
+parapet_m = 0.16
+
+[[force]]
+side = "german"
+label = "German right column"
+name = "German right column"
+echelon = "squad"
+formation = "line"
+interval_m = 4.03
+at = [172.0, 47.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "ridge_break"
+via = [[165, 124]]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [172.0, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [152.0, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [156.0, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [160.0, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [164.0, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [168.0, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [176.0, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [180.0, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [184.0, 42.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [188.0, 47.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [192.0, 42.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [196.0, 47.0]
+
+[[force]]
+side = "german"
+label = "German left column"
+name = "German left column"
+echelon = "squad"
+formation = "line"
+interval_m = 3.81
+at = [60.1, 46.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [90, 183]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [60.1, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [44.9, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [48.7, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [52.5, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [56.3, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [63.9, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [67.7, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [71.5, 49.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [75.3, 46.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 1
+at = [79.1, 49.0]
+
+[[force]]
+side = "british"
+label = "3rd Canadian Division · left"
+name = "3rd Canadian Division · left"
+echelon = "squad"
+formation = "line"
+interval_m = 4.4
+at = [108.0, 183.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [108.0, 183.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [94.8, 183.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [99.2, 183.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [103.6, 183.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [112.4, 183.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [116.8, 183.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [121.2, 183.0]
+
+[[force]]
+side = "british"
+label = "3rd Canadian Division · right"
+name = "3rd Canadian Division · right"
+echelon = "squad"
+formation = "line"
+interval_m = 4.08
+at = [181.9, 187.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [181.9, 187.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [173.8, 187.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [177.8, 187.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [186.1, 187.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [190.2, 187.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [194.2, 187.0]
+
+[[force]]
+side = "british"
+label = "Ridge support"
+name = "Ridge support"
+echelon = "team"
+formation = "line"
+interval_m = 4.0
+at = [146.0, 232.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [146.0, 232.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [142.0, 232.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [150.0, 232.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+grenades = 1
+at = [154.0, 232.0]
+posture = "kneeling"
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = "ridge_break"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 17, at_least = 3 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

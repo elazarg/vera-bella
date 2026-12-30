@@ -1,0 +1,604 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "wireless-ridge-1982"
+order = 414
+status = "wip"
+title = "Along Wireless Ridge"
+subtitle = "Wireless Ridge · 14 June 1982"
+section = "history"
+group = "Falklands War"
+summary = "D Company of 2 Para closes from the western end of Wireless Ridge. Argentine infantry have two sets of works and a short route back along the high ground."
+look_for = "The forward post can give up its first position without leaving the ridge. See who gets to the next bank first."
+wind = [5, 1]
+sun = { lat = -51.671, lon = -57.932, date = "1982-06-14", time = "01:20", utc_offset_h = -4, north_deg = 267 }
+light = "moon"
+
+[site]
+date = 19820614
+name = "Wireless Ridge"
+region = "East Falkland"
+lat = -51.671
+lon = -57.932
+campaign = "Falklands War"
+source = "https://paradata.org.uk/content/4663545"
+scope = "First pass. D Company’s advance along the ridge. Local orders compress the fighting withdrawal. The light tanks, artillery and other companies are omitted."
+
+[gallery]
+limit_s = 489
+seeds = 1
+
+[weather]
+ground = "wet"
+
+[points]
+second_bank = [152, 257]
+
+[map]
+size_m = [286, 388]
+cell_m = 2
+relief = 0.37
+height = "17.7 * exp(-(((x - 134) / 79) ^ 2 + ((y - 201) / 331) ^ 2)) + 5.4 * exp(-(((x - 151) / 63) ^ 2 + ((y - 168) / 42) ^ 2)) + 4.8 * exp(-(((x - 149) / 88) ^ 2 + ((y - 294) / 69) ^ 2))"
+
+[[map.vegetation]]
+label = "Crest path"
+where = "abs(x - 121 - 0.1*y)<2.6"
+kind = "road"
+height_m = 0
+extinction = 0
+
+[[map.trench]]
+label = "Forward cut"
+trace = [[83, 158], [123, 158], [131, 165], [184, 165]]
+depth_m = 0.71
+width_m = 1.35
+parapet_m = 0.28
+
+[[map.trench]]
+label = "Second bank"
+trace = [[101, 251], [125, 257], [191, 257], [214, 250]]
+depth_m = 0.76
+width_m = 1.35
+parapet_m = 0.24
+
+[[map.wall]]
+label = "Outcrop"
+from = [107.5, 125]
+to = [113.62, 127]
+height_m = 1.31
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [113.62, 127]
+to = [116.5, 125.3]
+height_m = 0.9432
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [180.0, 140]
+to = [188.16, 142]
+height_m = 0.9
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [188.16, 142]
+to = [192.0, 140.3]
+height_m = 0.648
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [125.0, 210]
+to = [134.52, 212]
+height_m = 1.17
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [134.52, 212]
+to = [139.0, 210.3]
+height_m = 0.8424
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [182.5, 238]
+to = [189.98, 240]
+height_m = 1.08
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [189.98, 240]
+to = [193.5, 238.3]
+height_m = 0.7776
+thickness_m = 1
+material = "stone"
+
+[[map.vegetation]]
+label = "Peat and grass"
+where = "(x<78 || x>209) && y>87"
+kind = "brush"
+height_m = 0.73
+extinction = 0.056
+
+[[force]]
+side = "uk"
+label = "D Company 2 Para · left"
+name = "D Company 2 Para · left"
+echelon = "squad"
+formation = "line"
+interval_m = 4.43
+at = [98.8, 54.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = [129, 257]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [98.8, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [81.2, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [85.6, 59.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [90.0, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [94.4, 59.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [103.2, 59.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [107.6, 54.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [112.0, 59.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [116.4, 54.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [120.8, 59.0]
+
+[[force]]
+side = "uk"
+label = "D Company 2 Para · right"
+name = "D Company 2 Para · right"
+echelon = "squad"
+formation = "line"
+interval_m = 5.11
+at = [176.4, 46.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [173, 257]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [176.4, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [156.1, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [161.2, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [166.2, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [171.3, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [181.6, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [186.7, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [191.8, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [196.8, 46.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [201.9, 50.0]
+
+[[force]]
+side = "uk"
+label = "D Company 2 Para · support"
+name = "D Company 2 Para · support"
+echelon = "squad"
+formation = "line"
+interval_m = 4.4
+at = [143.0, 35.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "support_by_fire"
+pos = [148, 91]
+target = [158, 163]
+
+[[force.orders]]
+id = 1003
+task = "assault"
+obj = "second_bank"
+at_s = 158
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [143.0, 35.0]
+
+[[force.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 300
+at = [129.8, 31.0]
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [134.2, 35.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [138.6, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [147.4, 31.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [151.8, 35.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [156.2, 31.0]
+
+[[force]]
+side = "argentina"
+label = "Argentine forward party"
+name = "Argentine forward party"
+echelon = "squad"
+formation = "line"
+interval_m = 6.4
+at = [153.8, 165.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.orders]]
+id = 1005
+task = "withdraw"
+to = [174, 281]
+at_s = 74
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [153.8, 165.0]
+
+[[force.man]]
+role = "AutoRifleman"
+weapon = "FN FAP"
+spare = 100
+at = [134.6, 165.0]
+
+[[force.man]]
+role = "AsstAutoRifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [141.0, 165.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [147.4, 165.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [160.2, 165.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [166.6, 165.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [173.0, 165.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [179.4, 165.0]
+
+[[force]]
+side = "argentina"
+label = "Argentine covering party"
+name = "Argentine covering party"
+echelon = "squad"
+formation = "line"
+interval_m = 5.6
+at = [102.2, 158.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1006
+task = "defend"
+facing = "south"
+
+[[force.orders]]
+id = 1007
+task = "withdraw"
+to = [117, 294]
+at_s = 112
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [102.2, 158.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [91.0, 158.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [96.6, 158.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [107.8, 158.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [113.4, 158.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [119.0, 158.0]
+
+[[force]]
+side = "argentina"
+label = "Argentine rear position"
+name = "Argentine rear position"
+echelon = "squad"
+formation = "line"
+interval_m = 6.7
+at = [153.0, 257.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1008
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [153.0, 257.0]
+
+[[force.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 300
+at = [132.9, 257.0]
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [139.6, 257.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [146.3, 257.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [159.7, 257.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [166.4, 257.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 1
+at = [173.1, 257.0]
+
+[outcome]
+kind = "attack"
+attacker = "uk"
+objective = "second_bank"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+after_s = 158
+near = { side = "attacker", within_m = 19, at_least = 4 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

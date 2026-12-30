@@ -1,0 +1,141 @@
+# cote-304-1940 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# Pak 36s represent the German anti-tank guns. Exact models and sites are assumed.
+name = "cote-304-1940"
+order = 237
+status = "wip"
+title = "Back onto Hill 304"
+subtitle = "14 Jun 1940 · Meuse, France"
+section = "history"
+group = "Battle of France"
+biome = "summer"
+summary = "Northwest of Verdun, the first company of the 43rd tank battalion makes a series of counterattacks. One light tank section now climbs into the German anti-tank position."
+look_for = "Follow the third Renault as the hill hides the leading pair. At what range can the gun crews see the tanks coming over the top?"
+wind = [-1, 2]
+sun = { lat = 49.209, lon = 5.212, date = "1940-06-14", time = "11:45", utc_offset_h = 1, north_deg = 0 }
+
+[site]
+date = 19400614
+name = "Côte 304"
+region = "Meuse, France"
+lat = 49.209
+lon = 5.212
+campaign = "Battle of France"
+source = "https://www.chars-francais.net/index.php/classement-individuel/somua-s35?catid=19&id=260%3A1940-43e-bcc-jmo&view=article"
+scope = "One three-tank section on the contested height. No infantry support, bombardment, recovery of wounded men or subsequent attacks."
+
+[gallery]
+seeds = 1
+limit_s = 205
+
+[points]
+cote_304 = [393, 578]
+
+[map]
+size_m = [790, 930]
+cell_m = 4
+relief = "open_field"
+height = "26*exp(-((y-534)/285)^2 - ((x-363)/498)^2) + 1.5*sin(x/34) + 0.42*cos(y/19)"
+
+[[map.vegetation]]
+label = "West wood"
+kind = "forest"
+where = "x<217+32*cos(y/53)"
+height_m = 12
+extinction = 0.073
+
+[[map.vegetation]]
+label = "East wood"
+kind = "forest"
+where = "x>564 + 41*sin(y/51) && y>225"
+height_m = 14
+extinction = 0.085
+
+[[map.vegetation]]
+label = "Scrub on the shoulder"
+kind = "brush"
+where = "x>454 && x<551 && y>354 && y<532"
+height_m = 1.17
+extinction = 0.041
+
+[[map.vegetation]]
+label = "Ridge trail"
+kind = "track"
+where = "abs(x-441+0.16*(y-236))<3.6"
+height_m = 0
+extinction = 0
+
+[[platform]]
+label = "43e BCC · 1re Cie 1"
+type = "Renault R35"
+side = "france"
+at = [345, 245]
+facing = { toward = [353, 590] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [353, 590] }
+
+[[platform]]
+label = "43e BCC · 1re Cie 2"
+type = "Renault R35"
+side = "france"
+at = [403, 207]
+facing = { toward = [413, 630] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [413, 630] }
+
+[[platform]]
+label = "43e BCC · 1re Cie 3"
+type = "Renault R35"
+side = "france"
+at = [432, 147]
+facing = { toward = [461, 589] }
+hatch_open = true
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [461, 589] }
+
+[[platform]]
+label = "Northern slope 1"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [326, 615]
+facing = { toward = [365, 420] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [326, 615] }
+
+[[platform]]
+label = "Northern slope 2"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [507, 575]
+facing = { toward = [365, 420] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [507, 575] }
+
+[outcome]
+kind = "attack"
+attacker = "france"
+objective = "cote_304"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 3 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 96, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

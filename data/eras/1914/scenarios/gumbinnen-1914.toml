@@ -1,0 +1,438 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "gumbinnen-1914"
+order = 410
+status = "wip"
+title = "A counterstroke in East Prussia"
+subtitle = "Gumbinnen · 20 August 1914"
+section = "history"
+group = "East Prussia · 1914"
+summary = "A German counterattack meets advancing elements of the Russian First Army. Two farm tracks converge at a low rise in the fields."
+look_for = "Compare the approaches. Which group sees movement through the trees before entering the lane?"
+wind = [2, 1]
+sun = { lat = 54.6, lon = 22.2, date = "1914-08-20", time = "07:05", utc_offset_h = 1, north_deg = 277 }
+
+[site]
+date = 19140820
+name = "Gumbinnen"
+region = "East Prussia, now Kaliningrad Region"
+lat = 54.6
+lon = 22.2
+campaign = "East Prussia · 1914"
+source = "https://www.historyofwar.org/articles/battles_gumbinnen.html"
+scope = "First pass. An illustrative meeting on François’s sector. Crops and farm buildings are estimates. Both armies use the same pack rifle."
+
+[gallery]
+limit_s = 420
+seeds = 1
+
+[points]
+crossing = [197, 182]
+
+[map]
+size_m = [407, 364]
+cell_m = 2
+relief = 0.24
+height = "6.4 * exp(-(((x - 187) / 117) ^ 2 + ((y - 177) / 71) ^ 2)) + 3.9 * exp(-(((x - 77) / 56) ^ 2 + ((y - 209) / 106) ^ 2)) - 2.2 * exp(-(((x - 290) / 41) ^ 2 + ((y - 184) / 127) ^ 2))"
+
+[[map.vegetation]]
+label = "Farm tracks"
+where = "abs(x-166-0.17*y)<2.8 || abs(y-211+0.15*x)<2.3"
+kind = "road"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Orchard"
+where = "x>106 && x<165 && y>154 && y<212"
+kind = "forest"
+height_m = 5.5
+extinction = 0.045
+
+[[map.building]]
+label = "Farm"
+outline = [[221, 193], [238, 193], [238, 205], [221, 205]]
+height_m = 3.3
+thickness_m = 0.42
+material = "brick"
+roof = "tile"
+
+[[map.building]]
+label = "Byre"
+outline = [[237, 169], [256, 169], [256, 180], [237, 180]]
+height_m = 3
+thickness_m = 0.42
+material = "timber"
+roof = "thatch"
+
+[[map.wall]]
+label = "Yard boundary"
+from = [219, 165]
+to = [219, 188]
+height_m = 0.87
+thickness_m = 0.6
+material = "stone"
+
+[[map.vegetation]]
+label = "Crop"
+where = "x>277 && y>55 && y<246"
+kind = "brush"
+height_m = 1
+extinction = 0.05
+
+[[force]]
+side = "germany"
+label = "German I Corps · leading infantry"
+name = "German I Corps · leading infantry"
+echelon = "squad"
+formation = "line"
+interval_m = 6.2
+at = [179.0, 40.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "crossing"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [179.0, 40.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [141.8, 40.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [148.0, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [154.2, 40.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [160.4, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [166.6, 40.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [172.8, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [185.2, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [191.4, 40.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [197.6, 46.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [203.8, 40.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [210.0, 46.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [216.2, 40.0]
+
+[[force]]
+side = "germany"
+label = "German I Corps · left section"
+name = "German I Corps · left section"
+echelon = "squad"
+formation = "line"
+interval_m = 6.02
+at = [77.0, 62.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [164, 178]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [77.0, 62.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [53.0, 62.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [59.0, 66.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [65.0, 62.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [71.0, 66.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [83.0, 66.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [89.0, 62.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [95.0, 66.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [101.0, 62.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [107.0, 66.0]
+
+[[force]]
+side = "russia"
+label = "Russian First Army · road party"
+name = "Russian First Army · road party"
+echelon = "squad"
+formation = "line"
+interval_m = 5.2
+at = [220.0, 321.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "assault"
+obj = "crossing"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [220.0, 321.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [188.8, 321.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [194.0, 325.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [199.2, 321.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [204.4, 325.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [209.6, 321.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [214.8, 325.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [225.2, 325.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [230.4, 321.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [235.6, 325.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [240.8, 321.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [246.0, 325.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [251.2, 321.0]
+
+[[force]]
+side = "russia"
+label = "Russian First Army · outer section"
+name = "Russian First Army · outer section"
+echelon = "squad"
+formation = "line"
+interval_m = 5.0
+at = [293.0, 286.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "assault"
+obj = [237, 192]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [293.0, 286.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [273.0, 286.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [278.0, 290.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [283.0, 286.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [288.0, 290.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [298.0, 290.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [303.0, 286.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [308.0, 290.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [313.0, 286.0]
+
+[outcome]
+kind = "meeting"
+attacker = "germany"
+objective = "crossing"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 20, at_least = 4 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

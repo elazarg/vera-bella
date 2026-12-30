@@ -1,0 +1,267 @@
+# walcheren-causeway · First pass. The site pin locates the action approximately.
+# The British pack supplies small arms and doctrine for the Allied sections.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "walcheren-causeway"
+order = 223
+status = "wip"
+title = "Along the Walcheren causeway"
+subtitle = "31 Oct 1944 · Zeeland, Netherlands"
+section = "history"
+side_names = ["Canadian", "German"]
+group = "The Scheldt"
+biome = "autumn"
+summary = "The Black Watch of Canada advances west from South Beveland. A raised railway, a cratered road and the tidal flats confine the approach to Walcheren."
+look_for = "Compare the railway file and the road file as the mortar fire shifts along the causeway."
+initial_positions = "unit"
+light = "day"
+wind = [4, 1]
+
+[site]
+date = 19441031
+name = "Sloedam"
+region = "Zeeland, Netherlands"
+lat = 51.503
+lon = 3.704
+campaign = "The Scheldt"
+source = "https://www.canada.ca/content/dam/themes/defence/caf/militaryhistory/dhh/official/book-1948-army-1939-1945-en.pdf#page=267"
+scope = "The last stretch of the Black Watch advance. British sections stand in for the Canadians. Soft ground approximates the mudflats. The mortar schedule is estimated."
+
+[gallery]
+seeds = 1
+limit_s = 480
+
+[weather]
+ground = "wet"
+
+[map]
+size_m = [516, 312]
+cell_m = 2
+relief = "open_field"
+height = "1.25 * exp(-((y - 145) / 11)^2) + 2.12 * exp(-((y - 168) / 9)^2) + 1.2 * exp(-((x - 90) / 24)^2) - 0.8 * exp(-((x - 251) / 8)^2 - ((y - 143) / 5)^2)"
+
+[[map.vegetation]]
+label = "Tidal mud"
+where = "x > 114 && (y < 129 || y > 186)"
+height_m = 0.12
+extinction = 0.009
+kind = "open"
+ground = 0.16
+
+[[map.water]]
+label = "Southern runnel"
+polygon = [[137, 63], [341, 96], [516, 85], [516, 107], [337, 112], [141, 79]]
+depth_m = 1.05
+
+[[map.water]]
+label = "Northern runnel"
+polygon = [[129, 227], [273, 210], [516, 218], [516, 231], [272, 224], [130, 241]]
+depth_m = 0.88
+
+[[map.vegetation]]
+label = "Reeds on the west bank"
+where = "x < 120 && (y > 192 || y < 104)"
+height_m = 1.9
+extinction = 0.09
+kind = "brush"
+ground = 0.65
+
+[[map.vegetation]]
+label = "Brick road"
+where = "abs(y - 145) < 4.2"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Railway ballast"
+where = "abs(y - 168) < 3"
+height_m = 0
+extinction = 0
+kind = "track"
+
+[[map.vegetation]]
+label = "Cycle path"
+where = "abs(y - 134) < 1.6"
+height_m = 0
+extinction = 0
+kind = "track"
+
+[[map.wall]]
+label = "Crater lip"
+from = [213, 150]
+to = [226, 150]
+height_m = 0.4
+thickness_m = 0.66
+material = "earth"
+
+[[map.wall]]
+from = [113, 157]
+to = [116, 176]
+height_m = 0.75
+thickness_m = 0.95
+material = "earth"
+
+[[fire]]
+by = "Walcheren bank"
+munition = "8 cm Wgr. 34"
+from = [380, 151]
+to = [250, 151]
+start_s = 24
+end_s = 67
+rounds_per_min = 9
+sd_along_m = 24
+sd_across_m = 20
+
+[[fire]]
+by = "Walcheren bank"
+munition = "8 cm Wgr. 34"
+from = [251, 157]
+to = [169, 160]
+start_s = 119
+end_s = 182
+rounds_per_min = 6
+sd_along_m = 19
+sd_across_m = 22
+
+[[force]]
+label = "Black Watch, railway file"
+side = "british"
+name = "Black Watch, railway file"
+echelon = "squad"
+formation = "file"
+interval_m = 4
+at = [342, 166]
+facing = -179.73
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [132, 165] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [342.0, 166.35] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [346.0, 165.67] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [350.0, 166.39] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [354.0, 165.71] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [358.0, 166.43] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [362.0, 165.74] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [366.0, 166.46] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [370.0, 165.78] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [374.0, 166.5] },
+]
+
+[[force]]
+label = "Black Watch, road file"
+side = "british"
+name = "Black Watch, road file"
+echelon = "squad"
+formation = "file"
+interval_m = 3
+at = [367, 144]
+facing = 179.75
+quality = "trained"
+arrive_s = 9
+briefed = true
+order = { task = "assault", obj = [134, 145] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [367.0, 144.35] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [370.0, 143.64] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [373.0, 144.32] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [376.0, 143.61] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [379.0, 144.3] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [382.0, 143.58] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [385.0, 144.27] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [388.0, 143.56] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [391.0, 144.25] },
+]
+
+[[force]]
+label = "Black Watch, cycle path"
+side = "british"
+name = "Black Watch, cycle path"
+echelon = "squad"
+formation = "file"
+interval_m = 3.5
+at = [412, 134]
+facing = -179.57
+quality = "trained"
+arrive_s = 61
+briefed = true
+order = { task = "assault", obj = [146, 132] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [412.0, 134.35] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [415.5, 133.68] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [419.0, 134.4] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [422.5, 133.73] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [426.0, 134.46] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [429.5, 133.78] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [433.0, 134.51] },
+]
+
+[[force]]
+label = "West end gun"
+side = "german"
+name = "West end gun"
+echelon = "squad"
+formation = "line"
+interval_m = 2.7
+at = [103, 149]
+facing = "east"
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = "east" }
+man = [
+    { role = "SquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [103.0, 149.0] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [102.55, 146.3] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [103.5, 151.7] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [102.25, 143.6] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [103.17, 154.4] },
+]
+
+[[force]]
+label = "Walcheren bank"
+side = "german"
+name = "Walcheren bank"
+echelon = "squad"
+formation = "line"
+interval_m = 2.9
+at = [111, 181]
+facing = -8
+quality = "trained"
+posture = "standing"
+briefed = true
+order = { task = "defend", facing = -8 }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [111.0, 181.0], foxhole_cover_m = 0.03 },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [110.15, 178.19], foxhole_cover_m = 0.03 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [111.9, 183.8], foxhole_cover_m = 0.03 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [109.45, 175.36], foxhole_cover_m = 0.03 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [111.98, 186.72], foxhole_cover_m = 0.03 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [110.33, 172.31], foxhole_cover_m = 0.03 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [111.94, 189.65], foxhole_cover_m = 0.03 },
+]
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = [145, 153]
+run_on_s = 20
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.28 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 24, at_least = 4 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 34 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

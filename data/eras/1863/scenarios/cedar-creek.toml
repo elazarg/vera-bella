@@ -1,0 +1,122 @@
+# Historical setting from the National Park Service (VA122). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 234
+status = "wip"
+title = "Cedar Creek · Dawn in the camps"
+subtitle = "19 Oct 1864 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "autumn"
+summary = "In the mist after an early crossing, Confederate infantry appear near the Union camps. A small guard has formed ahead of a second group."
+look_for = "Compare the first reports at the two Union lines. How much warning does the rear line get?"
+wind = [0.3, 0.5]
+sun = { lat = 39.0187, lon = -78.3047, date = "1864-10-19", time = "06:00", utc_offset_h = -5.22, north_deg = 33 }
+
+[site]
+date = 18641019
+name = "Cedar Creek"
+region = "Virginia"
+lat = 39.0187
+lon = -78.3047
+campaign = "American Civil War"
+source = "https://www.nps.gov/articles/000/bearing-the-brunt.htm"
+scope = "A dawn encounter with partially formed defenders. The creek crossing is complete. Camp interiors and Sheridan’s afternoon counterattack are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+[weather]
+visibility_m = 132
+ground = "wet"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/cedar-creek.toml"
+
+[[map.vegetation]]
+label = "Wood on the approach"
+where = "y < 143 + 24 * sin(x / 37) || x < 126 + 21 * sin(y / 47)"
+height_m = 12
+extinction = 0.031
+kind = "forest"
+
+[[map.vegetation]]
+label = "Camp road"
+where = "abs(x - 226 + y / 19) < 3.6"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "Farm building 140-338"
+outline = [[140, 338], [154, 338], [154, 345], [140, 345]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[map.wall]]
+label = "Pasture fence"
+from = [143, 294]
+to = [176, 301]
+height_m = 0.76
+thickness_m = 0.32
+material = "timber"
+
+[[force]]
+name = "Union camp guard"
+formed = "union_line"
+companies = 3
+at = [188, 262]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union rally line"
+formed = "union_line"
+companies = 3
+at = [200, 327]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate line above the creek"
+formed = "confederate_line"
+companies = 5
+at = [194, 153]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[[force]]
+name = "Confederate camp flank"
+formed = "confederate_line"
+companies = 3
+at = [246, 166]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [219, 315] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [188, 262]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,161 @@
+# corunna-1809 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "corunna-1809"
+order = 213
+status = "wip"
+title = "Above the houses of Elviña"
+subtitle = "16 Jan 1809 · Galicia, Spain"
+section = "history"
+group = "Peninsular War"
+biome = "winter"
+summary = "Mermet’s infantry have driven the British light company out of Elviña. Two French columns emerge from the houses onto the exposed ground below Bentinck’s brigade."
+look_for = "Compare the two exits from the village. The rising ground leaves the heads of the columns in view for different lengths of time."
+wind = [2, -2]
+sun = { lat = 43.332, lon = -8.412, date = "1809-01-16", time = "14:15", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18090116
+name = "Elviña"
+region = "Galicia, Spain"
+lat = 43.332
+lon = -8.412
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/coruna.htm"
+scope = "The first push up Monte Mero ends at the British line. The artillery on the far heights and the evacuation from A Coruña are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 250
+
+[weather]
+ground = "wet"
+
+[points]
+monte_mero = [216, 310]
+
+[map]
+size_m = [430, 460]
+cell_m = 4
+relief = "open_field"
+height = "0.087*y + 3.8*exp(-((x-226)/42)^2-((y-198)/53)^2) + 0.004*x"
+
+[[map.building]]
+label = "Elviña 1"
+outline = [[140, 88], [161, 88], [161, 103], [140, 103]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Elviña 2"
+outline = [[166, 66], [178, 66], [178, 93], [166, 93]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Elviña 3"
+outline = [[177, 106], [189, 106], [189, 120], [177, 120]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Elviña 4"
+outline = [[211, 74], [222, 74], [222, 111], [211, 111]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Elviña 5"
+outline = [[243, 92], [260, 92], [260, 104], [243, 104]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Elviña 6"
+outline = [[250, 115], [263, 115], [263, 131], [250, 131]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Elviña 7"
+outline = [[273, 44], [290, 44], [290, 86], [273, 86]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.vegetation]]
+label = "Road out of Elviña"
+kind = "road"
+where = "abs(x - 197 + 0.17*(y-100)) < 4"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Walled plots"
+kind = "orchard"
+where = "x > 266 && y < 230"
+height_m = 6
+extinction = 0.048
+
+[[map.wall]]
+label = "Garden edge"
+from = [243, 136]
+to = [310, 156]
+height_m = 1.4
+thickness_m = 0.44
+material = "stone"
+
+[[force]]
+name = "Mermet · left column"
+formed = "peninsular_ligne"
+companies = 2
+per_row = 1
+at = [201, 116]
+facing = "north"
+order = { task = "assault", to_y = 333 }
+
+[[force]]
+name = "Mermet · right column"
+formed = "peninsular_ligne"
+companies = 1
+per_row = 1
+at = [231, 122]
+facing = "north"
+order = { task = "assault", to_y = 333 }
+
+[[force]]
+name = "Bentinck · 50th and 42nd"
+formed = "peninsular_foot"
+companies = 3
+per_row = 3
+at = [216, 310]
+facing = "south"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = "monte_mero"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

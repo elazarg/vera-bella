@@ -1,0 +1,273 @@
+# juno-nan-white · First pass. The site pin locates the action approximately.
+# The British pack supplies small arms and doctrine for the Allied sections.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "juno-nan-white"
+order = 217
+status = "wip"
+title = "Nan White beach at Bernières"
+subtitle = "6 Jun 1944 · Calvados, France"
+section = "history"
+side_names = ["Canadian", "German"]
+group = "Normandy"
+biome = "summer"
+summary = "B Company of the Queen’s Own Rifles lands east of its objective. A German pillbox overlooks the open sand between the Canadians and the seawall."
+look_for = "See whether the first men reach shelter against the seawall before the following group catches up."
+initial_positions = "unit"
+light = "day"
+ambient_db = 58
+wind = [4, -2]
+
+[site]
+date = 19440606
+name = "Bernières-sur-Mer"
+region = "Calvados, France"
+lat = 49.336
+lon = -0.42
+campaign = "Normandy"
+source = "https://www.junobeach.org/veteran-stories/canada-in-wwii-articles-albert-wilson-kennedy"
+scope = "A dash from the tide line, scored at the wall. British sections portray the Canadians. Low walls stand in for the pillbox. Craft, armour and obstacles are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 315
+
+[map]
+size_m = [368, 320]
+cell_m = 2
+relief = 0.045
+height = "0.007 * (320 - y) + 1.7 / (1 + exp((y - 116) / 3))"
+
+[sun]
+lat = 49.336
+lon = -0.42
+date = "1944-06-06"
+time = "08:05"
+utc_offset_h = 2
+
+[[map.water]]
+label = "Channel"
+polygon = [[0, 297], [121, 288], [249, 291], [368, 280], [368, 320], [0, 320]]
+depth_m = 2
+
+[[map.vegetation]]
+label = "Wet sand"
+where = "y > 118"
+height_m = 0
+extinction = 0
+kind = "open"
+ground = 0.86
+
+[[map.vegetation]]
+label = "Seafront road"
+where = "abs(y - 86) < 4.5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "House behind the beach"
+outline = [[75, 34], [95, 34], [95, 47], [75, 47]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Waterfront house"
+outline = [[142, 41], [160, 41], [160, 53], [142, 53]]
+height_m = 6.8
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Villa"
+outline = [[247, 36], [261, 36], [261, 52], [247, 52]]
+height_m = 6.3
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Store"
+outline = [[281, 48], [302, 48], [302, 59], [281, 59]]
+height_m = 3
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.wall]]
+from = [3, 116]
+to = [132, 116]
+height_m = 1.08
+thickness_m = 0.54
+material = "stone"
+
+[[map.wall]]
+from = [138, 116]
+to = [365, 116]
+height_m = 1.08
+thickness_m = 0.54
+material = "stone"
+
+[[map.wall]]
+from = [217, 106]
+to = [227, 106]
+height_m = 0.59
+thickness_m = 1.2
+material = "stone"
+
+[[map.wall]]
+from = [215, 92]
+to = [215, 110]
+height_m = 2.1
+thickness_m = 1.1
+material = "stone"
+
+[[map.wall]]
+from = [229, 93]
+to = [229, 108]
+height_m = 2.1
+thickness_m = 1.1
+material = "stone"
+
+[[force]]
+label = "Queen’s Own, left group"
+side = "british"
+name = "Queen’s Own, left group"
+echelon = "squad"
+formation = "line"
+interval_m = 2.6
+at = [213, 253]
+facing = -94.84
+quality = "trained"
+briefed = true
+order = { task = "move", to = [202, 123], formation = "line", pace = "rush" }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [213.0, 253.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [210.45, 253.67] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [215.55, 252.28] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [207.88, 254.19] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [218.17, 252.39] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [205.18, 253.11] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [220.79, 252.61] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [202.64, 253.88] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [223.4, 252.57] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [200.0, 253.6] },
+]
+
+[[force]]
+label = "Queen’s Own, right group"
+side = "british"
+name = "Queen’s Own, right group"
+echelon = "squad"
+formation = "line"
+interval_m = 3.1
+at = [148, 251]
+facing = -82.76
+quality = "trained"
+briefed = true
+order = { task = "move", to = [164, 125], formation = "line", pace = "quick" }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [148.0, 251.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [144.87, 251.06] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [151.14, 250.89] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [141.75, 250.96] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [154.17, 251.61] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [138.84, 249.28] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [157.19, 252.44] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [135.7, 249.44] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [160.24, 253.01] },
+]
+
+[[force]]
+label = "Queen’s Own, following file"
+side = "british"
+name = "Queen’s Own, following file"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [169, 275]
+facing = -88.08
+quality = "trained"
+arrive_s = 29
+briefed = true
+order = { task = "move", to = [174, 126], formation = "wedge", pace = "quick" }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [169.0, 275.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [165.41, 277.5] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [172.44, 276.79] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [161.83, 279.85] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [175.86, 279.4] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [158.31, 280.6] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [179.27, 282.13] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [154.72, 283.21] },
+]
+
+[[force]]
+label = "Pillbox crew"
+side = "german"
+name = "Pillbox crew"
+echelon = "squad"
+formation = "line"
+interval_m = 1.9
+at = [222, 104]
+facing = "north"
+quality = "trained"
+posture = "standing"
+briefed = true
+order = { task = "defend", facing = "north" }
+man = [
+    { role = "SquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [222.0, 104.0] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [223.9, 103.55] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [220.1, 104.5] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [225.8, 103.25] },
+]
+
+[[force]]
+label = "Seafront rifle post"
+side = "german"
+name = "Seafront rifle post"
+echelon = "squad"
+formation = "line"
+interval_m = 3.2
+at = [123, 108]
+facing = 68
+quality = "trained"
+posture = "standing"
+briefed = true
+order = { task = "defend", facing = 68 }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [123.0, 108.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [125.8, 106.38] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [120.22, 109.66] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [128.65, 104.91] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [117.13, 110.56] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = [182, 125]
+run_on_s = 40
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.31 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 31, at_least = 5 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 41 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

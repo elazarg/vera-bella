@@ -1,0 +1,148 @@
+# Historical setting from the National Park Service (VA028). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 214
+status = "wip"
+title = "Fredericksburg · Marye’s Heights"
+subtitle = "13 Dec 1862 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "winter"
+summary = "Infantry emerge from Fredericksburg into the open space below Marye’s Heights. A stone wall borders the sunken road at the foot of the rise."
+look_for = "From behind the wall, look for the moment that the leading formation shields the men behind it."
+wind = [0.4, -0.8]
+sun = { lat = 38.2946, lon = -77.4665, date = "1862-12-13", time = "13:00", utc_offset_h = -5.16, north_deg = 99 }
+
+[site]
+date = 18621213
+name = "Fredericksburg"
+region = "Virginia"
+lat = 38.2946
+lon = -77.4665
+campaign = "American Civil War"
+source = "https://www.nps.gov/places/the-sunken-road.htm"
+scope = "One approach to the sunken road. A ditch and stonework stand in for the road cut. The canal crossings and artillery are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 510
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "everyone"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/fredericksburg.toml"
+
+[[map.vegetation]]
+label = "Trees behind the heights"
+where = "y > 360 + 21 * sin(x / 43)"
+height_m = 14
+extinction = 0.027
+kind = "forest"
+
+[[map.building]]
+label = "Farm building 122-50"
+outline = [[122, 50], [136, 50], [136, 57], [122, 57]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[map.building]]
+label = "Farm building 260-71"
+outline = [[260, 71], [277, 71], [277, 81], [260, 81]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[map.building]]
+label = "Farm building 288-49"
+outline = [[288, 49], [301, 49], [301, 57], [288, 57]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[map.vegetation]]
+label = "Sunken road"
+where = "abs(y - 301) < 3.6"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.trench]]
+label = "Road cut"
+trace = [[105, 301], [284, 301]]
+width_m = 4.2
+depth_m = 0.49
+parapet_m = 0.04
+
+[[map.wall]]
+label = "Road wall north"
+from = [120, 297]
+to = [211, 297]
+height_m = 1.05
+thickness_m = 0.48
+material = "stone"
+
+[[map.wall]]
+label = "Road wall south"
+from = [214, 297]
+to = [285, 297]
+height_m = 1.03
+thickness_m = 0.48
+material = "stone"
+
+[[force]]
+name = "Confederate stone wall line"
+formed = "confederate_line"
+companies = 6
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union leading line"
+formed = "union_line"
+companies = 6
+at = [201, 81]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[[force]]
+name = "Union second line"
+formed = "union_line"
+companies = 4
+at = [192, 39]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

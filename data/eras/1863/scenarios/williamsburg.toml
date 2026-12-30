@@ -1,0 +1,120 @@
+# Historical setting from the American Battlefield Trust (NPS VA010). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 204
+status = "wip"
+title = "Williamsburg · Fort Magruder"
+subtitle = "5 May 1862 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Hooker’s advance runs into a prepared position on the roads out of Yorktown. The redoubt sits between open ground and a wet wood."
+look_for = "See how quickly a column on the road can bring its rear companies into the exchange."
+wind = [-2, 0.8]
+sun = { lat = 37.2634, lon = -76.6658, date = "1862-05-05", time = "08:45", utc_offset_h = -5.11, north_deg = 45 }
+
+[site]
+date = 18620505
+name = "Williamsburg"
+region = "Virginia"
+lat = 37.2634
+lon = -76.6658
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/maps/williamsburg-may-5-1862"
+scope = "A short face of the fort with an adjoining ditch. No emplaced artillery, counterattack or fighting on the other road."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+[weather]
+visibility_m = 520
+ground = "wet"
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/williamsburg.toml"
+
+[[map.vegetation]]
+label = "Approach woods"
+where = "x < 159 + 13 * sin(y / 32) || x > 247 + 12 * cos(y / 18) || y < 125"
+height_m = 14
+extinction = 0.03
+kind = "forest"
+
+[[map.vegetation]]
+label = "Yorktown road"
+where = "abs(x - 192 - y / 20) < 4"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.trench]]
+label = "Fort Magruder face"
+trace = [[148, 321], [177, 299], [218, 299], [238, 314]]
+width_m = 1.8
+depth_m = 0.7
+parapet_m = 0.36
+
+[[map.trench]]
+label = "Flanking ditch"
+trace = [[238, 314], [294, 310], [331, 333]]
+width_m = 1.8
+depth_m = 0.5
+parapet_m = 0.27
+
+[[force]]
+name = "Confederate earthwork line"
+formed = "confederate_line"
+companies = 5
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union road advance"
+formed = "union_line"
+companies = 6
+per_row = 3
+at = [188, 110]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [202, 309] }
+
+[[force]]
+name = "Union flank party"
+formed = "union_line"
+companies = 2
+at = [255, 125]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 324 }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

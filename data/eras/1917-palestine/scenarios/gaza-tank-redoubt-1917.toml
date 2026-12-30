@@ -1,0 +1,408 @@
+# Dismounted Imperial Camel Corps and tank approach
+# https://wm.awm.gov.au/read/rough-rude-coarse-men
+# https://www.awm.gov.au/collection/C2278398
+# J. F. C. Fuller, Tanks in the Great War, chapter XI
+# https://www.gutenberg.org/files/49808/49808-h/49808-h.htm
+
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "gaza-tank-redoubt-1917"
+order = 412
+status = "wip"
+title = "The tank ahead of the line"
+subtitle = "Tank Redoubt · 19 April 1917"
+section = "history"
+side_names = ["Australian and British", "Ottoman"]
+group = "Sinai and Palestine · 1917"
+summary = "At Second Gaza a British tank leads Australian cameleers on foot towards the redoubt near Khirbet Sihan. The infantry start in two widely separated groups."
+look_for = "Track the tank and the faster men on either side. Who reaches the edge of the work first?"
+biome = "desert"
+wind = [2, 1]
+sun = { lat = 31.462, lon = 34.487, date = "1917-04-19", time = "06:25", utc_offset_h = 2, north_deg = 340 }
+light = 0.74
+
+[site]
+date = 19170419
+name = "Tank Redoubt"
+region = "Southern Palestine"
+lat = 31.462
+lon = 34.487
+campaign = "Sinai and Palestine · 1917"
+source = "https://collection.awm.gov.au/C2106208"
+scope = "First pass. Final approach only. A British Mark I uses the Australian side and the pack’s male variant. Its historical loss is unscripted. Artillery is omitted."
+
+[gallery]
+limit_s = 510
+seeds = 1
+
+[weather]
+ground = "dusty"
+
+[points]
+tank_redoubt = [162, 249]
+
+[map]
+size_m = [316, 341]
+cell_m = 2
+relief = 0.23
+height = "0.018*y + 10.3 * exp(-(((x - 173) / 114) ^ 2 + ((y - 263) / 78) ^ 2)) - 1.7 * exp(-(((x - 78) / 49) ^ 2 + ((y - 142) / 27) ^ 2))"
+
+[[map.trench]]
+label = "Main redoubt"
+trace = [[99, 280], [97, 252], [111, 249], [192, 249], [213, 258], [214, 286], [157, 298], [132, 291]]
+depth_m = 1.02
+width_m = 1.55
+parapet_m = 0.29
+
+[[map.trench]]
+label = "Eastern bay"
+trace = [[225, 248], [238, 242], [278, 242]]
+depth_m = 0.8
+width_m = 1.35
+parapet_m = 0.16
+
+[[map.wire]]
+label = "Surviving obstacles"
+from = [69, 214]
+to = [263, 217]
+depth_m = 4
+pass_speed_mps = 0.07
+gaps = [[48, 8], [93, 16], [149, 9]]
+
+[[map.vegetation]]
+label = "Dry channel"
+where = "abs(y-127-12*sin(x/28))<4 && x<87"
+kind = "brush"
+height_m = 0.74
+extinction = 0.04
+
+[[platform]]
+label = "British tank detachment"
+type = "Mark I (male)"
+side = "australia"
+at = [163, 128]
+facing = "north"
+crew_weapon = "Webley Mk VI"
+order = { task = "assault", obj = "tank_redoubt" }
+
+[[force]]
+side = "australia"
+label = "1st Australian Camel Battalion · left"
+name = "1st Australian Camel Battalion · left"
+echelon = "squad"
+formation = "line"
+interval_m = 4.4
+at = [111.0, 63.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = [136, 249]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [111.0, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [89.0, 59.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [93.4, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [97.8, 59.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [102.2, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [106.6, 59.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [115.4, 59.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [119.8, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [124.2, 59.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [128.6, 63.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [133.0, 59.0]
+
+[[force]]
+side = "australia"
+label = "1st Australian Camel Battalion · right"
+name = "1st Australian Camel Battalion · right"
+echelon = "squad"
+formation = "line"
+interval_m = 4.92
+at = [212.6, 45.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [197, 251]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [212.6, 45.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [192.9, 45.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [197.8, 48.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [202.8, 45.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [207.7, 48.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [217.4, 48.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [222.3, 45.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [227.2, 48.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [232.2, 45.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [237.1, 48.0]
+
+[[force]]
+side = "ottoman"
+label = "Ottoman redoubt garrison"
+name = "Ottoman redoubt garrison"
+echelon = "squad"
+formation = "line"
+interval_m = 6.8
+at = [147.6, 249.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [147.6, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [113.6, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [120.4, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [127.2, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [134.0, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [140.8, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [154.4, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [161.2, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [168.0, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [174.8, 249.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [181.6, 249.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [188.4, 249.0]
+
+[[force]]
+side = "ottoman"
+label = "Ottoman eastern bay"
+name = "Ottoman eastern bay"
+echelon = "squad"
+formation = "line"
+interval_m = 5.52
+at = [253.2, 242.0]
+facing = { toward = [137, 136] }
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = { toward = [137, 136] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [253.2, 242.0]
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 500
+at = [242.2, 242.0]
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 60
+at = [247.8, 242.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [258.8, 242.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [264.2, 242.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [269.8, 242.0]
+
+[outcome]
+kind = "attack"
+attacker = "australia"
+objective = "tank_redoubt"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+after_s = 93
+near = { side = "attacker", within_m = 21, at_least = 4 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

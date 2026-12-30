@@ -1,0 +1,214 @@
+# hamminkeln-landing · First pass. The site pin locates the action approximately.
+# The British pack supplies small arms and doctrine for the Allied sections.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "hamminkeln-landing"
+order = 225
+status = "wip"
+title = "The fields at Hamminkeln"
+subtitle = "24 Mar 1945 · Lower Rhine, Germany"
+section = "history"
+group = "Operation Varsity"
+biome = "winter"
+summary = "British airlanding troops emerge from gliders by a railway embankment. German fire comes from farms at the edge of the fields."
+look_for = "Look for the first men over the embankment. What can they see through the drifting smoke?"
+initial_positions = "unit"
+light = "day"
+wind = [2, 1]
+
+[site]
+date = 19450324
+name = "Hamminkeln"
+region = "Lower Rhine, Germany"
+lat = 51.726
+lon = 6.6
+campaign = "Operation Varsity"
+source = "https://paradata.org.uk/content/4639953-acting-sergeant-frank-sparrow"
+scope = "A composite of the landings near the railway. Starts on foot with a local rally point. No gliders, parachute drops or antiaircraft guns."
+
+[gallery]
+seeds = 1
+limit_s = 380
+
+[map]
+size_m = [420, 364]
+cell_m = 2
+relief = "open_field"
+height = "0.004 * y + 2.25 * exp(-((x - 225 + y * 0.115) / 8)^2) + 0.36 * sin(x / 41)"
+
+[[map.vegetation]]
+label = "Orchard on the lane"
+polygon = [[59, 201], [135, 201], [135, 292], [59, 292]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Landing field"
+where = "x > 231 && y < 269"
+height_m = 0.34
+extinction = 0.019
+kind = "crops"
+
+[[map.vegetation]]
+label = "Farm road"
+where = "abs(y - 183 - 0.028 * x) < 3.7"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Embankment"
+where = "abs(x - 225 + y * 0.115) < 2.8"
+height_m = 0
+extinction = 0
+kind = "track"
+
+[[map.building]]
+label = "Farm facing the field"
+outline = [[87, 148], [113, 148], [113, 160], [87, 160]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Barn"
+outline = [[67, 165], [79, 165], [79, 180], [67, 180]]
+height_m = 4
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Outbuilding"
+outline = [[151, 239], [170, 239], [170, 251], [151, 251]]
+height_m = 4
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.trench]]
+trace = [[237, 0], [219, 168]]
+width_m = 1.35
+depth_m = 0.58
+parapet_m = 0.08
+fire_step = false
+
+[[smoke]]
+kind = "hc"
+at = [116, 217]
+sigma_m = 32
+height_m = 14
+centre_depth = 2.4
+emit_until_s = 27
+
+[[smoke]]
+kind = "hc"
+at = [241, 114]
+sigma_m = 29
+height_m = 16
+centre_depth = 2
+emit_until_s = 24
+
+[[force]]
+label = "Airlanding platoon"
+unit = "british_airlanding_platoon"
+name = "Airlanding platoon"
+squad_prefix = "Airlanding platoon "
+at = [301, 175]
+facing = "west"
+quality = "veteran"
+briefed = true
+place = [[332.0, 168.0], [333.2, 168.0], [332.0, 170.2], [333.2, 170.2], [322.0, 165.0], [323.8, 167.4], [322.0, 169.8], [323.8, 172.2], [322.0, 174.6], [323.8, 177.0], [312.0, 213.0], [313.9, 215.3], [312.0, 217.6], [313.9, 219.9], [312.0, 222.2], [313.9, 224.5], [297.0, 126.0], [298.9, 128.3], [297.0, 130.6], [298.9, 132.9], [297.0, 135.2], [298.9, 137.5]]
+order = { task = "assault", obj = [139, 190] }
+
+[[force]]
+label = "Farm gun position"
+side = "german"
+name = "Farm gun position"
+echelon = "squad"
+formation = "line"
+interval_m = 2.5
+at = [120, 151]
+facing = 11
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = 11 }
+man = [
+    { role = "SquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [120.0, 151.0] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [120.04, 148.46] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [120.01, 153.55] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [120.22, 145.95] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [119.21, 155.94] },
+]
+
+[[force]]
+label = "Track picket"
+side = "german"
+name = "Track picket"
+echelon = "squad"
+formation = "line"
+interval_m = 2.8
+at = [181, 212]
+facing = "east"
+quality = "trained"
+posture = "prone"
+briefed = true
+order = { task = "defend", facing = "east" }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [181.0, 212.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [180.55, 209.2] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [181.5, 214.8] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [180.25, 206.4] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [181.17, 217.6] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [181.55, 203.6] },
+]
+
+[[force]]
+label = "South field rifles"
+side = "german"
+name = "South field rifles"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [211, 102]
+facing = 20
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = 20 }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [211.0, 102.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [211.77, 98.56] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [210.27, 105.46] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [212.69, 95.17] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [208.77, 108.64] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = [139, 190]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.29 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 31, at_least = 3 }
+clear = { side = "defender", within_m = 20 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 41 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

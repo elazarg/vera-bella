@@ -1,0 +1,209 @@
+# bezange-ridge · First pass. The site pin locates the action approximately.
+# Historical setting from the US Army account linked below.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "bezange-ridge"
+order = 209
+status = "wip"
+title = "Panthers in the fog at Bézange"
+subtitle = "19 Sep 1944 · Moselle, France"
+section = "history"
+group = "Lorraine"
+biome = "late"
+summary = "Four Shermans of Company C, 37th Tank Battalion, reach a ridge before eight Panthers emerge from the morning fog."
+look_for = "Compare the first contact ranges across the crest. A small fold in the field hides part of the German line."
+initial_positions = "unit"
+light = "day"
+wind = [2, 0]
+
+[site]
+date = 19440919
+name = "Bézange-la-Petite"
+region = "Moselle, France"
+lat = 48.731
+lon = 6.594
+campaign = "Lorraine"
+source = "https://www.ibiblio.org/hyperwar/USA/USA-E-Lorraine/USA-E-Lorraine-5.html"
+scope = "The opening clash west of the village. Tank variants and visibility are estimates. The later American change of position is omitted."
+
+[gallery]
+seeds = 1
+limit_s = 330
+
+[weather]
+visibility_m = 520
+
+# Assume the leaders were warned about the approach named in their orders.
+[[enemy_estimate]]
+side = "us"
+bearing_deg = 0
+kind = "armour"
+confidence = "possible"
+audience = "leadership"
+
+[map]
+size_m = [800, 568]
+cell_m = 4
+relief = "open_field"
+height = "14 * exp(-((x - 188 + y * 0.075) / 135)^2) + 1.9 * sin(x / 77) * cos(y / 69) + 0.004 * y"
+
+[[map.vegetation]]
+label = "Wood below the high ground"
+where = "x < 119 && y > 378 || x > 524 && y < 103"
+height_m = 14
+extinction = 0.088
+kind = "forest"
+
+[[map.vegetation]]
+label = "Harvested fields"
+where = "x > 236 && y < 414"
+height_m = 0.39
+extinction = 0.024
+kind = "crops"
+
+[[map.vegetation]]
+label = "Edge of the village"
+polygon = [[681, 430], [784, 430], [784, 521], [681, 521]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Farm cart track"
+where = "abs(y - 283 - 18 * sin(x / 98)) < 3"
+height_m = 0
+extinction = 0
+kind = "track"
+
+[[map.vegetation]]
+label = "Road past the ridge"
+where = "abs(y - 475 + 0.08 * x) < 3.8"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[platform]]
+label = "Company C, Sherman 1"
+type = "M4A3(75)W"
+side = "us"
+at = [217, 178]
+facing = 0
+hatch_open = true
+order = { task = "defend", pos = [217, 178] }
+
+[[platform]]
+label = "Company C, Sherman 2"
+type = "M4A3(75)W"
+side = "us"
+at = [205, 247]
+facing = 0
+hatch_open = true
+order = { task = "defend", pos = [205, 247] }
+
+[[platform]]
+label = "Company C, Sherman 3"
+type = "M4A3(75)W"
+side = "us"
+at = [210, 323]
+facing = 0
+hatch_open = true
+order = { task = "defend", pos = [210, 323] }
+
+[[platform]]
+label = "Company C, Sherman 4"
+type = "M4A3(75)W"
+side = "us"
+at = [199, 385]
+facing = 0
+hatch_open = true
+order = { task = "defend", pos = [199, 385] }
+
+[[platform]]
+label = "113th Panzer Brigade, Panther 1"
+type = "Pz.Kpfw. V Panther Ausf. G"
+side = "german"
+at = [584, 221]
+facing = { toward = [182, 240] }
+order = { task = "move", to = [182, 240], formation = "line" }
+
+[[platform]]
+label = "113th Panzer Brigade, Panther 2"
+type = "Pz.Kpfw. V Panther Ausf. G"
+side = "german"
+at = [560, 294]
+facing = { toward = [182, 287] }
+order = { task = "move", to = [182, 287], formation = "line" }
+
+[[platform]]
+label = "113th Panzer Brigade, Panther 3"
+type = "Pz.Kpfw. V Panther Ausf. G"
+side = "german"
+at = [599, 352]
+facing = { toward = [182, 324] }
+order = { task = "move", to = [182, 324], formation = "line" }
+
+[[platform]]
+label = "113th Panzer Brigade, Panther 4"
+type = "Pz.Kpfw. V Panther Ausf. G"
+side = "german"
+at = [638, 393]
+facing = { toward = [182, 350] }
+order = { task = "move", to = [182, 350], formation = "line" }
+
+[[platform]]
+label = "113th Panzer Brigade, Panther 5"
+type = "Pz.Kpfw. V Panther Ausf. G"
+side = "german"
+at = [672, 169]
+facing = { toward = [182, 207] }
+order = { task = "move", to = [182, 207], formation = "line" }
+
+[[platform]]
+label = "113th Panzer Brigade, Panther 6"
+type = "Pz.Kpfw. V Panther Ausf. G"
+side = "german"
+at = [712, 263]
+facing = { toward = [182, 267] }
+order = { task = "move", to = [182, 267], formation = "line" }
+
+[[platform]]
+label = "113th Panzer Brigade, Panther 7"
+type = "Pz.Kpfw. V Panther Ausf. G"
+side = "german"
+at = [728, 345]
+facing = { toward = [182, 320] }
+order = { task = "move", to = [182, 320], formation = "line" }
+
+[[platform]]
+label = "113th Panzer Brigade, Panther 8"
+type = "Pz.Kpfw. V Panther Ausf. G"
+side = "german"
+at = [751, 402]
+facing = { toward = [182, 356] }
+order = { task = "move", to = [182, 356], formation = "line" }
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = [212, 291]
+run_on_s = 35
+
+[[outcome.end]]
+result = "attacker_broken"
+knocked_out = { side = "attacker", at_least = 6 }
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 4 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 76, at_least = 2 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+vehicles_near = { side = "defender", within_m = 151, at_least = 1 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

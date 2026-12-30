@@ -1,0 +1,240 @@
+# noville-highway · First pass. The site pin locates the action approximately.
+# Historical setting from the US Army account linked below.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "noville-highway"
+order = 212
+status = "wip"
+title = "The highway into Noville"
+subtitle = "19 Dec 1944 · Luxembourg Province, Belgium"
+section = "history"
+group = "The Ardennes"
+biome = "winter"
+summary = "As the fog lifts north of Noville, tanks of the 3rd Panzer Regiment approach Team Desobry on the Houffalize road."
+look_for = "Compare the crews moving down the paved road with the pair trying the soft fields on the west."
+initial_positions = "unit"
+light = "day"
+wind = [2, 0]
+
+[site]
+date = 19441219
+name = "Noville"
+region = "Luxembourg Province, Belgium"
+lat = 50.067
+lon = 5.761
+campaign = "The Ardennes"
+source = "https://www.ibiblio.org/hyperwar/USA/USA-E-Ardennes/USA-E-Ardennes-19.html"
+scope = "Part of the northern armour attack. The pack’s Panzer IVs and Shermans stand in for the mixed forces. No tank destroyers, bogging losses or eastern assault."
+
+[gallery]
+seeds = 1
+limit_s = 390
+
+[weather]
+visibility_m = 1500
+ground = "wet"
+
+[map]
+size_m = [596, 768]
+cell_m = 4
+relief = "open_field"
+height = "0.0055 * y + 2.5 * sin(x / 96) + 3 * exp(-((y - 463) / 103)^2) - 1.4 * exp(-((x - 207) / 54)^2)"
+
+[[map.vegetation]]
+label = "Wood patches"
+where = "x > 486 && y > 566 || x < 97 && y < 420"
+height_m = 16
+extinction = 0.094
+kind = "forest"
+
+[[map.vegetation]]
+label = "Trees behind the first row"
+polygon = [[172, 62], [239, 62], [239, 154], [172, 154]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Soft fields"
+where = "y > 220 && x < 447"
+height_m = 0.23
+extinction = 0.013
+kind = "open"
+ground = 0.61
+
+[[map.vegetation]]
+label = "Bastogne to Houffalize"
+where = "abs(x - 295 - 0.072 * y) < 5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Street through Noville"
+where = "abs(y - 131 - 0.028 * x) < 4 && x > 138"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "Road house"
+outline = [[273, 168], [290, 168], [290, 179], [273, 179]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Outbuilding"
+outline = [[319, 181], [329, 181], [329, 189], [319, 189]]
+height_m = 3
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "House at corner"
+outline = [[318, 151], [339, 151], [339, 162], [318, 162]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Barn"
+outline = [[359, 163], [378, 163], [378, 174], [359, 174]]
+height_m = 4
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "House"
+outline = [[268, 100], [287, 100], [287, 114], [268, 114]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Stable"
+outline = [[403, 108], [413, 108], [413, 117], [403, 117]]
+height_m = 3
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Outer farm"
+outline = [[181, 184], [205, 184], [205, 199], [181, 199]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.wall]]
+from = [234, 181]
+to = [263, 178]
+height_m = 0.8
+thickness_m = 0.45
+material = "stone"
+
+[[platform]]
+label = "Team Desobry, roadside Sherman"
+type = "M4A3(75)W"
+side = "us"
+at = [304, 191]
+facing = 85
+hatch_open = true
+order = { task = "defend", pos = [304, 191] }
+
+[[platform]]
+label = "Team Desobry, west Sherman"
+type = "M4A3(75)W"
+side = "us"
+at = [218, 196]
+facing = 71
+hatch_open = true
+order = { task = "defend", pos = [218, 196] }
+
+[[platform]]
+label = "Team Desobry, east Sherman"
+type = "M4A3(75)W"
+side = "us"
+at = [391, 179]
+facing = 98
+order = { task = "defend", pos = [391, 179] }
+
+[[platform]]
+label = "3rd Panzer Regiment, tank 1"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [338, 607]
+facing = { toward = [309, 181] }
+order = { task = "move", to = [309, 181], formation = "line" }
+
+[[platform]]
+label = "3rd Panzer Regiment, tank 2"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [342, 663]
+facing = { toward = [305, 181] }
+order = { task = "move", to = [305, 181], formation = "line" }
+
+[[platform]]
+label = "3rd Panzer Regiment, tank 3"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [347, 723]
+facing = { toward = [317, 181] }
+order = { task = "move", to = [317, 181], formation = "line" }
+
+[[platform]]
+label = "3rd Panzer Regiment, tank 4"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [236, 648]
+facing = { toward = [239, 181] }
+order = { task = "move", to = [239, 181], formation = "line" }
+
+[[platform]]
+label = "3rd Panzer Regiment, tank 5"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [180, 681]
+facing = { toward = [252, 181] }
+order = { task = "move", to = [252, 181], formation = "line" }
+
+[[platform]]
+label = "3rd Panzer Regiment, tank 6"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [395, 691]
+facing = { toward = [358, 181] }
+order = { task = "move", to = [358, 181], formation = "line" }
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = [307, 160]
+run_on_s = 35
+
+[[outcome.end]]
+result = "attacker_broken"
+knocked_out = { side = "attacker", at_least = 4 }
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 3 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 92, at_least = 2 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+vehicles_near = { side = "defender", within_m = 120, at_least = 1 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

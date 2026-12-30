@@ -1,0 +1,111 @@
+# Historical setting from the National Park Service (VA046). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 224
+status = "wip"
+title = "Wilderness · Saunders Field"
+subtitle = "5 May 1864 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Union infantry leave the thick growth along the Orange Turnpike to cross Saunders Field. Opposite them another belt of timber hides most of the Confederate line."
+look_for = "As the right emerges first, can it identify the line in the trees before the left-hand companies clear the road?"
+wind = [-0.6, 0.3]
+sun = { lat = 38.31725, lon = -77.7583, date = "1864-05-05", time = "13:10", utc_offset_h = -5.18, north_deg = 99 }
+
+[site]
+date = 18640505
+name = "Wilderness"
+region = "Virginia"
+lat = 38.31725
+lon = -77.7583
+campaign = "American Civil War"
+source = "https://www.nps.gov/places/saunders-field.htm"
+scope = "The first crossing of the field. The spreading fires, captured guns and actions along the Plank Road are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+[weather]
+visibility_m = 430
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/wilderness.toml"
+
+[[map.vegetation]]
+label = "Wilderness growth"
+where = "y < 127 - 0.15 * (x - 200) || y > 287 - 10 * sin(x / 19) || x < 118 || x > 316 - 0.12 * y"
+height_m = 14
+extinction = 0.076
+kind = "forest"
+
+[[map.vegetation]]
+label = "Undergrowth"
+where = "x < 168 && y < 215 || x > 278 && y > 208"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[map.vegetation]]
+label = "Orange Turnpike"
+where = "abs(x - 201 + (y - 200) / 21) < 4"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Confederate wood line"
+formed = "confederate_line"
+companies = 6
+at = [198, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union north of the turnpike"
+formed = "union_line"
+companies = 4
+at = [223, 112]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 315 }
+
+[[force]]
+name = "Union south of the turnpike"
+formed = "union_line"
+companies = 4
+at = [177, 136]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [188, 309] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [198, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

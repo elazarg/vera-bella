@@ -1,0 +1,160 @@
+# stonne-1940 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# Pak 36s represent the German anti-tank guns. Exact models and sites are assumed.
+name = "stonne-1940"
+order = 231
+status = "wip"
+title = "The bend below Stonne"
+subtitle = "16 May 1940 · Ardennes, France"
+section = "history"
+group = "Battle of France"
+biome = "summer"
+summary = "After fighting in the main street, the French heavy tank Eure leaves Stonne. A German gun covers the bend at the Pain de Sucre. A second stands farther downhill."
+look_for = "Follow the turn of the hull as well as the turret. Can the crew bring the low-mounted 75 mm to bear down the slope?"
+wind = [2, 1]
+sun = { lat = 49.551, lon = 4.928, date = "1940-05-16", time = "06:40", utc_offset_h = 1, north_deg = 24 }
+
+[site]
+date = 19400516
+name = "Stonne"
+region = "Ardennes, France"
+lat = 49.551
+lon = 4.928
+campaign = "Battle of France"
+source = "https://www.chars-francais.net/index.php/classement-individuel/chars-b1-et-b1-bis?catid=22&id=487%3A337-eure&view=article"
+scope = "One B1 bis against two anti-tank guns on the way out of the village. The earlier fight with German tanks and any damage it caused are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 130
+
+[points]
+lower_road = [424, 230]
+hairpin = [300, 220]
+
+[map]
+size_m = [560, 440]
+cell_m = 4
+relief = "open_field"
+height = "0.063*max(0,460-x) + 9*exp(-((x-260)/66)^2-((y-290)/62)^2) - 0.04*(y-200)"
+
+[[map.building]]
+label = "Stonne 1"
+outline = [[35, 202], [56, 202], [56, 237], [35, 237]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Stonne 2"
+outline = [[72, 211], [104, 211], [104, 229], [72, 229]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Stonne 3"
+outline = [[118, 213], [137, 213], [137, 235], [118, 235]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Stonne 4"
+outline = [[153, 159], [172, 159], [172, 178], [153, 178]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Stonne 5"
+outline = [[165, 221], [192, 221], [192, 233], [165, 233]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Stonne 6"
+outline = [[89, 140], [125, 140], [125, 164], [89, 164]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.vegetation]]
+label = "Road below Stonne"
+kind = "road"
+where = "abs(y-187-0.17*(x-133)-6*sin(x/41)) < 4"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Wooded bank"
+kind = "forest"
+where = "x > 211 && y > 264 + 19*cos(x/43)"
+height_m = 11
+extinction = 0.083
+
+[[map.vegetation]]
+label = "Steep pasture"
+kind = "brush"
+where = "x > 192 && y < 146 + 13*cos(x/37)"
+height_m = 1.2
+extinction = 0.05
+
+[[map.wall]]
+label = "Orchard wall"
+from = [174, 218]
+to = [223, 232]
+height_m = 1.5
+thickness_m = 0.56
+material = "stone"
+
+[[platform]]
+label = "41e BCC · Eure"
+type = "Char B1 bis"
+side = "france"
+at = [133, 187]
+facing = { toward = [453, 234] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [453, 234] }
+
+[[platform]]
+label = "Pain de Sucre gun"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [301, 235]
+facing = { toward = [168, 190] }
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [301, 235] }
+
+[[platform]]
+label = "Lower road gun"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [411, 220]
+facing = { toward = [271, 209] }
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [411, 220] }
+
+[outcome]
+kind = "attack"
+attacker = "france"
+objective = "lower_road"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 1 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 46, at_least = 1 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

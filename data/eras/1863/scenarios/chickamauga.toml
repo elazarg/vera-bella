@@ -1,0 +1,125 @@
+# Historical setting from the American Battlefield Trust (NPS GA004). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 221
+status = "wip"
+title = "Chickamauga · Snodgrass Hill"
+subtitle = "20 Sep 1863 · Georgia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "late"
+summary = "After the break in the Union right, infantry gather on the high ground near the Snodgrass farm. The attack reaches them through wooded folds."
+look_for = "Stand behind the shorter defending flank. Which slope does it cover, and where does the ridge block its view?"
+wind = [0.4, -1.9]
+sun = { lat = 34.9272, lon = -85.2706, date = "1863-09-20", time = "16:15", utc_offset_h = -5.68, north_deg = 5 }
+
+[site]
+date = 18630920
+name = "Chickamauga"
+region = "Georgia"
+lat = 34.9272
+lon = -85.2706
+campaign = "American Civil War"
+source = "https://www.battlefields.org/learn/civil-war/battles/chickamauga"
+scope = "An afternoon attempt on the ridge. This starts after the main breakthrough and leaves out the later Union withdrawal."
+
+[gallery]
+seeds = 1
+limit_s = 500
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/chickamauga.toml"
+
+[[map.vegetation]]
+label = "Oak slopes"
+where = "x < 235 + 12 * cos(y / 28) || y < 244 - 15 * sin(x / 35) || x > 339"
+height_m = 15
+extinction = 0.03
+kind = "forest"
+
+[[map.vegetation]]
+label = "Brush in the fold"
+where = "abs(x + 0.14 * (y - 200) - 227) < 10 && y < 278"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[map.vegetation]]
+label = "Snodgrass farm path"
+where = "abs(x - 276 + y / 11) < 2 && y > 185"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "Farm building 281-340"
+outline = [[281, 340], [294, 340], [294, 346], [281, 346]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[force]]
+name = "Union stand on the spur"
+formed = "union_line"
+companies = 5
+at = [194, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union flank"
+formed = "union_line"
+companies = 2
+at = [239, 288]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate slope line"
+formed = "confederate_line"
+companies = 5
+at = [186, 110]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [191, 315] }
+
+[[force]]
+name = "Confederate pressure on the spur"
+formed = "confederate_line"
+companies = 3
+at = [239, 167]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [224, 316] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [194, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,290 @@
+# mortain-roadblock · First pass. The site pin locates the action approximately.
+# Historical setting from the US Army account linked below.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "mortain-roadblock"
+order = 206
+status = "wip"
+title = "The northern roadblock at Mortain"
+subtitle = "7 Aug 1944 · Manche, France"
+section = "history"
+group = "Normandy"
+biome = "summer"
+summary = "The 120th Infantry has split a company between roadblocks. An antitank detachment reinforces one of the northern posts."
+look_for = "Follow the lead vehicle past the orchard. Can the gun crew keep a view down the bend?"
+initial_positions = "unit"
+light = "day"
+wind = [2, 0]
+
+[site]
+date = 19440807
+name = "Mortain"
+region = "Manche, France"
+lat = 48.658
+lon = -0.941
+campaign = "Normandy"
+source = "https://www.ibiblio.org/hyperwar/USA/USA-E-Breakout/USA-E-Breakout-24.html"
+scope = "One encounter on the northern road. Two Panzer IVs and one 57 mm gun stand in for a larger column and the antitank pieces."
+
+[gallery]
+seeds = 1
+limit_s = 540
+
+[weather]
+visibility_m = 390
+
+# Assume the leaders were warned about the approach named in their orders.
+[[enemy_estimate]]
+side = "us"
+bearing_deg = 90
+kind = "armour"
+confidence = "possible"
+audience = "leadership"
+
+[map]
+size_m = [416, 552]
+cell_m = 4
+relief = "open_field"
+hedge = "bocage"
+height = "0.012 * y + 1.2 * sin(y / 64) + 4.5 * exp(-((x - 341) / 61)^2)"
+
+[[map.vegetation]]
+label = "Wooded hillside"
+where = "x > 314 + 21 * sin(y / 40) || x < 79 && y > 283"
+height_m = 17
+extinction = 0.09
+kind = "forest"
+
+[[map.vegetation]]
+label = "Orchard inside the bend"
+polygon = [[208, 249], [270, 248], [287, 394], [236, 367]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Field west of the road"
+where = "x < 142 && y < 300"
+height_m = 0.67
+extinction = 0.032
+kind = "crops"
+
+[[map.vegetation]]
+label = "Road into Mortain"
+where = "abs(x - 162 - 0.15 * y - 7 * sin(y / 43)) < 4.7"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.wall]]
+from = [164, 157]
+to = [159, 257]
+height_m = 0.72
+thickness_m = 0.95
+material = "earth"
+
+[[map.wall]]
+from = [164, 157]
+to = [159, 257]
+height_m = 1.7
+thickness_m = 0.9
+material = "hedge"
+
+[[map.wall]]
+from = [159, 257]
+to = [56, 295]
+height_m = 0.72
+thickness_m = 0.95
+material = "earth"
+
+[[map.wall]]
+from = [159, 257]
+to = [56, 295]
+height_m = 1.6
+thickness_m = 0.9
+material = "hedge"
+
+[[map.wall]]
+from = [220, 120]
+to = [244, 213]
+height_m = 0.72
+thickness_m = 0.95
+material = "earth"
+
+[[map.wall]]
+from = [220, 120]
+to = [244, 213]
+height_m = 1.73
+thickness_m = 0.9
+material = "hedge"
+
+[[map.building]]
+label = "Outbuildings"
+outline = [[92, 60], [112, 60], [112, 71], [92, 71]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Roadside house"
+outline = [[226, 67], [241, 67], [241, 76], [226, 76]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.wall]]
+from = [207, 111]
+to = [235, 114]
+height_m = 0.77
+thickness_m = 0.45
+material = "stone"
+
+[[force]]
+label = "120th Infantry, roadblock"
+side = "us"
+name = "120th Infantry, roadblock"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [194, 136]
+facing = "north"
+quality = "trained"
+posture = "prone"
+briefed = true
+order = { task = "defend", facing = "north" }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [194.0, 136.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [197.5, 135.55] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [190.5, 136.5] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [201.0, 135.25] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [187.0, 136.17] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [204.5, 136.55] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [183.5, 135.73] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [208.0, 136.0] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [180.0, 135.55] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [211.5, 136.5] },
+]
+
+[[force]]
+label = "Left flank picket"
+side = "us"
+name = "Left flank picket"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [136, 196]
+facing = 52
+quality = "trained"
+posture = "standing"
+briefed = true
+order = { task = "defend", facing = 52 }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [136.0, 196.0], foxhole_cover_m = 0.08 },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [138.48, 193.49], foxhole_cover_m = 0.08 },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [133.55, 198.55], foxhole_cover_m = 0.08 },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [141.05, 191.1], foxhole_cover_m = 0.08 },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [130.59, 200.44], foxhole_cover_m = 0.08 },
+]
+
+[[force]]
+label = "Infantry west of the road"
+side = "german"
+name = "Infantry west of the road"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [144, 410]
+facing = -85.06
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [167, 144] }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [144.0, 410.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [140.29, 412.31] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [147.34, 411.97] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [136.59, 414.47] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [150.61, 414.76] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [133.03, 415.03] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [153.88, 417.66] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [129.3, 417.44] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [157.16, 420.3] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [125.67, 418.8] },
+]
+
+[[force]]
+label = "Orchard detachment"
+side = "german"
+name = "Orchard detachment"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [254, 394]
+facing = -102.21
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [201, 149] }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [254.0, 394.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [250.67, 395.18] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [257.32, 392.77] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [247.32, 396.21] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [260.81, 392.35] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [243.62, 395.68] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [264.32, 392.04] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [240.32, 396.96] },
+]
+
+[[platform]]
+label = "57 mm gun detachment"
+type = "57 mm Gun M1"
+side = "us"
+at = [175, 118]
+facing = 83
+dug_in = true
+camouflaged = true
+order = { task = "defend", pos = [175, 118] }
+
+[[platform]]
+label = "Lead Panzer IV"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [223, 448]
+facing = { toward = [180, 137] }
+order = { task = "move", to = [180, 137], formation = "line" }
+
+[[platform]]
+label = "Second Panzer IV"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [234, 521]
+facing = { toward = [185, 172] }
+order = { task = "move", to = [185, 172], formation = "line" }
+arrive_s = 17
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = [181, 145]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 32, at_least = 3 }
+clear = { side = "defender", within_m = 29 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 42 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,222 @@
+# outpost-116-1973 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The account gives the Israeli perspective. Types and crew quality follow the 1973 pack.
+name = "outpost-116-1973"
+order = 241
+status = "wip"
+title = "South of Outpost 116"
+subtitle = "6 Oct 1973 · Southern Golan Heights"
+section = "history"
+group = "Golan Heights"
+biome = "late"
+summary = "A Syrian armoured column passes north of the outpost. Tanks from Israel’s 74th Battalion are on higher ground south of it, looking across the route."
+look_for = "Compare the first sighting from the high position with the view from a Syrian tank at the head of the column. The ground rises between them."
+wind = [-3, 1]
+sun = { lat = 32.893, lon = 35.862, date = "1973-10-06", time = "16:45", utc_offset_h = 2, north_deg = 0 }
+
+[site]
+date = 19731006
+name = "Outpost 116"
+region = "Southern Golan Heights"
+lat = 32.893
+lon = 35.862
+campaign = "October War"
+source = "https://yomkipurwar.mod.gov.il/events/Pages/%D7%A7%D7%A8%D7%91-%D7%AA%D7%9C-%D7%A1%D7%90%D7%A7%D7%99.aspx"
+scope = "An Israeli platoon and part of the Syrian column on the Tel Saki front. The outpost garrison, other infantry, artillery and earlier obstacle crossing are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 245
+
+[weather]
+ground = "dusty"
+
+[points]
+western_track = [530, 1422]
+outpost_116 = [1151, 1013]
+
+[map]
+size_m = [3000, 2100]
+cell_m = 8
+relief = "open_field"
+height = "0.012*(2900-x) + 22*exp(-((y-397)/510)^2-((x-836)/656)^2) + 4.6*sin((x+y*0.47)/215) + 2.1*cos(y/163)"
+
+[[map.vegetation]]
+label = "Westbound track"
+kind = "track"
+where = "abs(y-1410-37*sin(x/264))<5"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Road behind the line"
+kind = "road"
+where = "abs(x-463+0.19*(y-1155))<5"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Low basalt scrub"
+kind = "brush"
+where = "y<810 + 80*sin(x/320) && x<1860"
+height_m = 0.71
+extinction = 0.021
+
+[[map.wall]]
+label = "Outpost bank"
+from = [1095, 1035]
+to = [1185, 1051]
+height_m = 1.9
+thickness_m = 2
+material = "earth"
+
+[[map.wall]]
+label = "Bank return"
+from = [1185, 1051]
+to = [1226, 991]
+height_m = 1.9
+thickness_m = 2
+material = "earth"
+
+[[map.building]]
+label = "Observation post"
+outline = [[1148, 1009], [1158, 1009], [1158, 1018], [1148, 1018]]
+height_m = 3
+thickness_m = 0.48
+material = "stone"
+
+[[platform]]
+label = "Syrian advance guard 1"
+type = "T-55"
+side = "syria"
+at = [2120, 1410]
+facing = { toward = [385, 1390] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [385, 1390] }
+
+[[platform]]
+label = "Syrian advance guard 2"
+type = "T-55"
+side = "syria"
+at = [2180, 1501]
+facing = { toward = [462, 1522] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [462, 1522] }
+
+[[platform]]
+label = "Syrian advance guard 3"
+type = "T-55"
+side = "syria"
+at = [2260, 1343]
+facing = { toward = [432, 1366] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [432, 1366] }
+
+[[platform]]
+label = "Syrian advance guard 4"
+type = "T-55"
+side = "syria"
+at = [2360, 1411]
+facing = { toward = [538, 1420] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [538, 1420] }
+
+[[platform]]
+label = "Following tanks 1"
+type = "T-55"
+side = "syria"
+at = [2470, 1484]
+facing = { toward = [552, 1537] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [552, 1537] }
+
+[[platform]]
+label = "Following tanks 2"
+type = "T-55"
+side = "syria"
+at = [2560, 1364]
+facing = { toward = [581, 1355] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [581, 1355] }
+
+[[platform]]
+label = "Following tanks 3"
+type = "T-55"
+side = "syria"
+at = [2676, 1463]
+facing = { toward = [665, 1483] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [665, 1483] }
+
+[[platform]]
+label = "Following tanks 4"
+type = "T-55"
+side = "syria"
+at = [2755, 1523]
+facing = { toward = [680, 1578] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [680, 1578] }
+
+[[platform]]
+label = "74th Battalion · F Company 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [764, 498]
+facing = { toward = [2088, 1422] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [764, 498] }
+
+[[platform]]
+label = "74th Battalion · F Company 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [897, 516]
+facing = { toward = [2088, 1422] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [897, 516] }
+
+[[platform]]
+label = "74th Battalion · F Company 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1003, 468]
+facing = { toward = [2088, 1422] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1003, 468] }
+
+[outcome]
+kind = "attack"
+attacker = "syria"
+objective = "western_track"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 8 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 3 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 250, at_least = 3 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

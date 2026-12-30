@@ -1,0 +1,303 @@
+# le-hamel-hospital · First pass. The site pin locates the action approximately.
+# The British pack supplies small arms and doctrine for the Allied sections.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "le-hamel-hospital"
+order = 218
+status = "wip"
+title = "The hospital at Le Hamel"
+subtitle = "6 Jun 1944 · Calvados, France"
+section = "history"
+group = "Normandy"
+biome = "summer"
+summary = "The 1st Hampshires have worked inland from Gold Beach. B Company turns towards Le Hamel from the south and comes under fire from the hospital."
+look_for = "Watch the section moving along the wall. Its view of the hospital changes at the gate."
+initial_positions = "unit"
+light = "day"
+wind = [2, 0]
+
+[site]
+date = 19440606
+name = "Le Hamel"
+region = "Calvados, France"
+lat = 49.341
+lon = -0.585
+campaign = "Normandy"
+source = "https://www.royalhampshireregiment.org/about-the-museum/timeline/d-day-1944/"
+scope = "B Company’s approach before an engineer tank intervened. A single block and gun positions represent the hospital frontage."
+
+[gallery]
+seeds = 1
+limit_s = 390
+
+[map]
+size_m = [364, 336]
+cell_m = 4
+relief = "open_field"
+height = "0.016 * (336 - y) + 0.6 * sin(x / 61) * cos(y / 42)"
+
+[[map.vegetation]]
+label = "Road south of Le Hamel"
+where = "abs(y - 77 + 0.059 * x) < 4.8"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Village lane"
+where = "abs(x - 217 + 0.09 * y) < 3.5 && y > 63"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.vegetation]]
+label = "Orchard on the approach"
+polygon = [[33, 90], [133, 90], [133, 180], [33, 180]]
+height_m = 6
+extinction = 0.045
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Scrub by the beach"
+where = "y > 294 && x > 139"
+height_m = 1.16
+extinction = 0.068
+kind = "brush"
+
+[[map.building]]
+label = "Hospital"
+outline = [[124, 249], [175, 249], [175, 269], [124, 269]]
+height_m = 7
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Wing"
+outline = [[120, 225], [133, 225], [133, 246], [120, 246]]
+height_m = 5.2
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Village"
+outline = [[218, 216], [233, 216], [233, 229], [218, 229]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Stable"
+outline = [[258, 221], [281, 221], [281, 231], [258, 231]]
+height_m = 4
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "Farm"
+outline = [[247, 170], [266, 170], [266, 181], [247, 181]]
+height_m = 5
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.building]]
+label = "House"
+outline = [[72, 186], [91, 186], [91, 198], [72, 198]]
+height_m = 5.6
+thickness_m = 0.4
+material = "stone"
+roof = "tile"
+
+[[map.wall]]
+from = [95, 131]
+to = [180, 138]
+height_m = 0.93
+thickness_m = 0.45
+material = "stone"
+
+[[map.wall]]
+from = [188, 139]
+to = [202, 140]
+height_m = 0.89
+thickness_m = 0.45
+material = "stone"
+
+[[map.wall]]
+from = [134, 218]
+to = [152, 218]
+height_m = 0.74
+thickness_m = 0.45
+material = "stone"
+
+[[map.wall]]
+from = [172, 218]
+to = [185, 218]
+height_m = 0.74
+thickness_m = 0.45
+material = "stone"
+
+[[force]]
+label = "B Company, gate section"
+side = "british"
+name = "B Company, gate section"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [165, 92]
+facing = 94.86
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [153, 233] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [165.0, 92.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [168.71, 89.69] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [161.65, 90.04] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [172.41, 87.52] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [158.38, 87.25] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [175.97, 86.95] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [155.11, 84.35] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [179.69, 84.54] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [151.82, 81.72] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [183.31, 83.17] },
+]
+
+[[force]]
+label = "B Company, orchard section"
+side = "british"
+name = "B Company, orchard section"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [69, 88]
+facing = 69.59
+quality = "trained"
+arrive_s = 10
+briefed = true
+order = { task = "assault", obj = [117, 217] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [69.0, 88.0] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [72.12, 86.36] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [65.89, 89.69] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [75.3, 84.86] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [62.5, 90.6] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [79.03, 84.85] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [59.07, 91.41] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [82.12, 83.12] },
+]
+
+[[force]]
+label = "B Company, lane section"
+side = "british"
+name = "B Company, lane section"
+echelon = "squad"
+formation = "file"
+interval_m = 2.8
+at = [211, 101]
+facing = 96.47
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [195, 242] }
+man = [
+    { role = "SquadLeader", weapon = "Sten Mk V", spare = 128, grenades = 2, at = [211.35, 101.04] },
+    { role = "AsstSquadLeader", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [210.97, 98.18] },
+    { role = "MgGunner", weapon = "Bren Mk II", spare = 168, grenades = 2, at = [211.98, 95.48] },
+    { role = "MgAssistant", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [211.6, 92.61] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [212.61, 89.91] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [212.23, 87.05] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [213.24, 84.35] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [212.86, 81.49] },
+    { role = "Rifleman", weapon = "Rifle No. 4 Mk I", spare = 100, grenades = 2, at = [213.87, 78.78] },
+]
+
+[[force]]
+label = "Hospital gun post"
+side = "german"
+name = "Hospital gun post"
+echelon = "squad"
+formation = "line"
+interval_m = 2.1
+at = [161, 240]
+facing = "south"
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = "south" }
+man = [
+    { role = "SquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [161.0, 240.0] },
+    { role = "MgGunner", weapon = "MG 42", spare = 550, grenades = 2, at = [158.9, 240.45] },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, grenades = 2, at = [163.1, 239.5] },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, grenades = 2, at = [156.8, 240.75] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [165.2, 239.83] },
+]
+
+[[force]]
+label = "Rifles at the wing"
+side = "german"
+name = "Rifles at the wing"
+echelon = "squad"
+formation = "line"
+interval_m = 2.6
+at = [109, 219]
+facing = -77
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = -77 }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [109.0, 219.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [106.37, 218.85] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [111.65, 219.1] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [103.76, 218.56] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [114.1, 220.0] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [101.52, 216.71] },
+]
+
+[[force]]
+label = "Lane guard"
+side = "german"
+name = "Lane guard"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [211, 244]
+facing = -94
+quality = "trained"
+posture = "kneeling"
+briefed = true
+order = { task = "defend", facing = -94 }
+man = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 128, grenades = 2, at = [211.0, 244.0] },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60, grenades = 2, at = [207.54, 244.69] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [214.46, 243.26] },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, grenades = 2, at = [204.07, 245.24] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = [178, 234]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.28 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 25, at_least = 3 }
+clear = { side = "defender", within_m = 27 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 35 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

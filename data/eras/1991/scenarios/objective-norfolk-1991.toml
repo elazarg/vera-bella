@@ -1,0 +1,162 @@
+# objective-norfolk-1991 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# Tank and scout types, weapons and crew quality follow the Gulf War pack.
+name = "objective-norfolk-1991"
+order = 262
+status = "wip"
+title = "Through the dark towards Norfolk"
+subtitle = "27 Feb 1991 · Southern Iraq"
+section = "history"
+group = "Gulf War"
+biome = "desert"
+summary = "After passing through the cavalry, Task Force 2-34 Armor advances east in the dark. Part of a US platoon comes across Iraqi tanks whose guns face away from its line of approach."
+look_for = "Follow the leading Abrams as it crosses the shallow rise. Who spots whom first, and when does the second Iraqi turret turn?"
+light = "dark_night"
+wind = [3, -3]
+sun = { lat = 29.783, lon = 46.864, date = "1991-02-27", time = "01:20", utc_offset_h = 3, north_deg = 0 }
+
+[site]
+date = 19910227
+name = "Objective Norfolk"
+region = "Southern Iraq"
+lat = 29.783
+lon = 46.864
+campaign = "Gulf War"
+source = "https://www.govinfo.gov/content/pkg/GOVPUB-D101-PURL-gpo70922/pdf/GOVPUB-D101-PURL-gpo70922.pdf#page=314"
+scope = "A close contact based on McRae’s platoon. The pin marks the approach sector. Tank positions and bearings are estimates. No infantry, prisoners or other US formations."
+
+[gallery]
+seeds = 1
+limit_s = 140
+
+[weather]
+ground = "wet"
+rain_mm_h = 1.2
+visibility_m = 820
+obscurant = "rain"
+sgr = 1.5
+
+[points]
+norfolk_position = [1283, 724]
+rise = [759, 653]
+
+[map]
+size_m = [1904, 1360]
+cell_m = 6
+relief = "open_field"
+height = "1.56*exp(-((x-758+0.18*(y-657))/166)^2) + 0.0015*y + 0.49*cos((x-0.37*y)/127)"
+
+[[map.wall]]
+label = "South-facing revetment"
+from = [1185, 664]
+to = [1237, 657]
+height_m = 1.23
+thickness_m = 1.75
+material = "earth"
+
+[[map.wall]]
+label = "Second revetment"
+from = [1347, 779]
+to = [1392, 764]
+height_m = 1.17
+thickness_m = 1.72
+material = "earth"
+
+[[map.wall]]
+label = "Return bank"
+from = [1392, 764]
+to = [1410, 817]
+height_m = 1.16
+thickness_m = 1.8
+material = "earth"
+
+[[map.vegetation]]
+label = "Service track"
+kind = "track"
+where = "abs(x-1158-0.27*y)<4.8"
+height_m = 0
+extinction = 0
+
+[[platform]]
+label = "Task Force 2-34 · tanks 1"
+type = "M1A1"
+side = "us"
+at = [501, 848]
+facing = { toward = [1467, 838] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1467, 838] }
+
+[[platform]]
+label = "Task Force 2-34 · tanks 2"
+type = "M1A1"
+side = "us"
+at = [543, 711]
+facing = { toward = [1450, 724] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1450, 724] }
+
+[[platform]]
+label = "Task Force 2-34 · tanks 3"
+type = "M1A1"
+side = "us"
+at = [410, 574]
+facing = { toward = [1336, 580] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1336, 580] }
+
+[[platform]]
+label = "Task Force 2-34 · tanks 4"
+type = "M1A1"
+side = "us"
+at = [334, 450]
+facing = { toward = [1284, 509] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [1284, 509] }
+
+[[platform]]
+label = "Forward position"
+type = "T-72M1"
+side = "iraq"
+at = [1213, 689]
+facing = { toward = [1060, 139] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1213, 689] }
+
+[[platform]]
+label = "Second position"
+type = "T-72M1"
+side = "iraq"
+at = [1377, 801]
+facing = { toward = [973, 204] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [1377, 801] }
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = "norfolk_position"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 4 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "defender_broken"
+knocked_out = { side = "defender", at_least = 2 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 175, at_least = 2 }
+vehicles_clear = { side = "defender", within_m = 225 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

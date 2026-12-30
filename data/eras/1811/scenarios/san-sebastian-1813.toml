@@ -1,0 +1,164 @@
+# san-sebastian-1813 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "san-sebastian-1813"
+order = 225
+status = "wip"
+title = "Across the flats at San Sebastián"
+subtitle = "31 Aug 1813 · Gipuzkoa, Spain"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "The bombardment lifts near low tide. The first party of the 4th Foot starts across the exposed estuary bed for the long breach in the town wall."
+look_for = "Watch the gap between the leading party and its support. Can men shelter at the base of the breach while the defenders fire from the flank?"
+wind = [-2, 3]
+sun = { lat = 43.323, lon = -1.98, date = "1813-08-31", time = "10:55", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18130831
+name = "San Sebastián"
+region = "Gipuzkoa, Spain"
+lat = 43.323
+lon = -1.98
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/sebastian.htm"
+scope = "The run to the main breach. A ramp and a rear wall model the obstacle. The later Portuguese assault, renewed bombardment and explosion are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 200
+
+[weather]
+ground = "wet"
+
+[points]
+main_breach = [168, 213]
+flank = [191, 162]
+
+[map]
+size_m = [504, 416]
+cell_m = 4
+relief = "open_field"
+height = "max(0,min(8,(207-x)*0.18)) + 0.3*cos(y/31)"
+
+[[map.water]]
+label = "Urumea channel"
+polygon = [[437, 0], [504, 0], [504, 416], [370, 416], [421, 267], [449, 99]]
+depth_m = 1.8
+
+[[map.wall]]
+label = "Southern curtain"
+from = [186, 10]
+to = [186, 153]
+height_m = 7.4
+thickness_m = 2
+material = "stone"
+
+[[map.wall]]
+label = "Northern curtain"
+from = [186, 244]
+to = [186, 399]
+height_m = 7.4
+thickness_m = 2
+material = "stone"
+
+[[map.wall]]
+label = "Inner barrier"
+from = [133, 147]
+to = [133, 267]
+height_m = 6
+thickness_m = 2
+material = "stone"
+
+[[map.building]]
+label = "Town 1"
+outline = [[41, 103], [68, 103], [68, 171], [41, 171]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Town 2"
+outline = [[80, 134], [105, 134], [105, 192], [80, 192]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Town 3"
+outline = [[54, 236], [102, 236], [102, 257], [54, 257]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Town 4"
+outline = [[91, 276], [133, 276], [133, 308], [91, 308]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.vegetation]]
+label = "Exposed flats"
+kind = "open"
+where = "x>205 && x<422"
+height_m = 0
+extinction = 0
+
+[[force]]
+name = "4th Foot · leading party"
+formed = "peninsular_foot"
+companies = 1
+per_row = 1
+at = [324, 213]
+facing = "west"
+order = { task = "assault", to_x = 151 }
+
+[[force]]
+name = "Robinson · following wave"
+formed = "peninsular_foot"
+companies = 2
+per_row = 1
+at = [408, 200]
+facing = "west"
+order = { task = "assault", to_x = 149 }
+
+[[force]]
+name = "Rampart guard"
+formed = "peninsular_ligne"
+companies = 1
+per_row = 1
+at = [157, 208]
+facing = "east"
+order = { task = "defend" }
+
+[[force]]
+name = "Southern flank"
+formed = "peninsular_ligne"
+companies = 1
+per_row = 1
+at = [190, 162]
+facing = "north"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "main_breach"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

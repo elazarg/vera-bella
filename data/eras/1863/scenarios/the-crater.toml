@@ -1,0 +1,125 @@
+# Historical setting from the National Park Service (VA070). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 232
+status = "wip"
+title = "Petersburg · The Crater"
+subtitle = "30 Jul 1864 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Union troops have reached the hole blown in the Petersburg defences. A Confederate counterattack comes toward the breach from inside the line."
+look_for = "Watch what the men in the cut can see across the lip. Compare it with the view at either intact stretch of works."
+wind = [1.1, 1.6]
+sun = { lat = 37.21848, lon = -77.3778, date = "1864-07-30", time = "08:45", utc_offset_h = -5.16, north_deg = 55 }
+
+[site]
+date = 18640730
+name = "The Crater"
+region = "Virginia"
+lat = 37.21848
+lon = -77.3778
+campaign = "American Civil War"
+source = "https://www.nps.gov/pete/learn/historyculture/battle-of-the-crater.htm"
+scope = "Mahone’s counterattack just north of the crater. A wide ditch represents the lip of the crater. No mine blast or mass crowding inside the pit is modeled."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+[weather]
+visibility_m = 340
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "everyone"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/the-crater.toml"
+
+[[map.trench]]
+label = "Broken line west"
+trace = [[85, 314], [132, 301], [168, 302]]
+width_m = 1.8
+depth_m = 0.85
+parapet_m = 0.37
+
+[[map.trench]]
+label = "Broken line east"
+trace = [[231, 303], [291, 301], [339, 321]]
+width_m = 1.8
+depth_m = 0.85
+parapet_m = 0.37
+
+[[map.trench]]
+label = "Crater lip"
+trace = [[174, 305], [190, 300], [210, 300], [226, 308]]
+width_m = 9
+depth_m = 1.42
+parapet_m = 0.52
+
+[[map.trench]]
+label = "Communication trench"
+trace = [[241, 303], [248, 359], [270, 409]]
+width_m = 1.8
+depth_m = 0.78
+parapet_m = 0.25
+
+[[map.vegetation]]
+label = "Torn ground"
+where = "y < 330 && y > 265 && x < 255 && x > 148"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[force]]
+name = "Union detachment at the breach"
+formed = "union_line"
+companies = 5
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate counterattack"
+formed = "confederate_line"
+companies = 4
+at = [180, 160]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [186, 308] }
+
+[[force]]
+name = "Confederate right wing"
+formed = "confederate_line"
+companies = 3
+at = [241, 132]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [216, 317] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

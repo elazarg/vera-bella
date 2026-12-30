@@ -1,0 +1,115 @@
+# Historical setting from the National Park Service (VA063). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 228
+status = "wip"
+title = "Petersburg · The Dimmock Line"
+subtitle = "15 Jun 1864 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "An evening push strikes the thin outer defences east of Petersburg. The Union formations approach a short, projecting section of the line."
+look_for = "Follow the smaller attacking group. Where can it get out of sight of the occupied stretch of works?"
+wind = [1.6, -0.6]
+sun = { lat = 37.2337, lon = -77.3637, date = "1864-06-15", time = "19:00", utc_offset_h = -5.16, north_deg = 113 }
+
+[site]
+date = 18640615
+name = "Petersburg"
+region = "Virginia"
+lat = 37.2337
+lon = -77.3637
+campaign = "American Civil War"
+source = "https://www.nps.gov/pete/learn/historyculture/the-opening-assaults.htm"
+scope = "A single redoubt on the eastern front in June. No siege trenches have appeared yet. The garrison uses standard 1863 infantry."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "union"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/petersburg.toml"
+
+[[map.vegetation]]
+label = "Trees on the flank"
+where = "x > 237 + 11 * sin(y / 25) && y < 246 || x < 142 - 0.13 * y"
+height_m = 13
+extinction = 0.037
+kind = "forest"
+
+[[map.trench]]
+label = "Parapet of the redoubt"
+trace = [[110, 310], [149, 325], [181, 299], [220, 299], [257, 331], [319, 328]]
+width_m = 1.8
+depth_m = 0.85
+parapet_m = 0.42
+
+[[map.trench]]
+label = "Open ditch"
+trace = [[159, 302], [180, 290], [223, 289], [245, 303]]
+width_m = 2.3
+depth_m = 0.73
+parapet_m = 0.06
+
+[[map.vegetation]]
+label = "Road from the city"
+where = "abs(x - 211 + 0.09 * (y - 320)) < 3 && y > 312"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Confederate works detachment"
+formed = "confederate_line"
+companies = 3
+at = [202, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Union assault line"
+formed = "union_line"
+companies = 5
+at = [178, 134]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [191, 320] }
+
+[[force]]
+name = "Union right"
+formed = "union_line"
+companies = 3
+at = [239, 115]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [219, 312] }
+
+[outcome]
+kind = "attack"
+attacker = "union"
+objective = [202, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

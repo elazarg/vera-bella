@@ -1,0 +1,302 @@
+# festieux-1940 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# Pak 36s represent the German anti-tank guns. Exact models and sites are assumed.
+name = "festieux-1940"
+order = 233
+status = "wip"
+title = "The northern exit from Festieux"
+subtitle = "20 May 1940 · Aisne, France"
+section = "history"
+group = "Battle of France"
+biome = "summer"
+summary = "German infantry have closed around Festieux. French D2s attempt to open a way out while an anti-tank gun remains concealed beyond the last houses."
+look_for = "Watch from the second tank. A stopped leader can block the view ahead even after the gun has fired."
+wind = [2, 1]
+sun = { lat = 49.524, lon = 3.754, date = "1940-05-20", time = "11:50", utc_offset_h = 1, north_deg = 0 }
+
+[site]
+date = 19400520
+name = "Festieux"
+region = "Aisne, France"
+lat = 49.524
+lon = 3.754
+campaign = "Battle of France"
+source = "https://www.chars-francais.net/index.php/documentation/bibliographie/ouvrages-generaux?catid=19&id=273%3A1940-345e-cacc&view=article"
+scope = "One part of the breakout by the 345th company. The gun is placed on the northern approach by inference. No bombardment or transfer of survivors."
+
+[gallery]
+seeds = 1
+limit_s = 160
+
+[points]
+north_exit = [278, 424]
+
+[map]
+size_m = [530, 590]
+cell_m = 4
+relief = "open_field"
+height = "1.4*sin(x/91) + 0.033*y + 1.25*exp(-((y-346)/85)^2)"
+
+[[map.building]]
+label = "Festieux 1"
+outline = [[149, 98], [189, 98], [189, 134], [149, 134]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Festieux 2"
+outline = [[189, 131], [208, 131], [208, 186], [189, 186]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Festieux 3"
+outline = [[212, 191], [231, 191], [231, 224], [212, 224]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Festieux 4"
+outline = [[187, 271], [225, 271], [225, 297], [187, 297]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Festieux 5"
+outline = [[221, 303], [236, 303], [236, 325], [221, 325]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Festieux 6"
+outline = [[296, 148], [312, 148], [312, 195], [296, 195]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Festieux 7"
+outline = [[298, 235], [320, 235], [320, 270], [298, 270]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Festieux 8"
+outline = [[297, 323], [313, 323], [313, 351], [297, 351]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Festieux 9"
+outline = [[342, 279], [376, 279], [376, 304], [342, 304]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.building]]
+label = "Festieux 10"
+outline = [[365, 330], [383, 330], [383, 361], [365, 361]]
+height_m = 5
+thickness_m = 0.48
+material = "stone"
+
+[[map.vegetation]]
+label = "North road"
+kind = "road"
+where = "abs(x-260-0.024*(y-245))<4"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Market street"
+kind = "road"
+where = "abs(y-227-0.06*(x-256))<3.5"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Orchard beyond the village"
+kind = "orchard"
+where = "x>316 && x<425 && y>377 && y<531"
+height_m = 6
+extinction = 0.048
+
+[[map.vegetation]]
+label = "Kitchen gardens"
+kind = "crops"
+where = "x>166 && x<232 && y>349 && y<443"
+height_m = 1.1
+extinction = 0.025
+
+[[map.wall]]
+label = "Low wall"
+from = [180, 353]
+to = [225, 353]
+height_m = 1.1
+thickness_m = 0.44
+material = "stone"
+
+[[map.wall]]
+label = "East garden"
+from = [324, 359]
+to = [393, 359]
+height_m = 1.17
+thickness_m = 0.46
+material = "stone"
+
+[[platform]]
+label = "345e CACC 1"
+type = "Char D2"
+side = "france"
+at = [259, 243]
+facing = { toward = [266, 469] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [266, 469] }
+
+[[platform]]
+label = "345e CACC 2"
+type = "Char D2"
+side = "france"
+at = [273, 186]
+facing = { toward = [276, 425] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [276, 425] }
+
+[[platform]]
+label = "345e CACC 3"
+type = "Char D2"
+side = "france"
+at = [240, 137]
+facing = { toward = [255, 389] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [255, 389] }
+
+[[platform]]
+label = "345e CACC 4"
+type = "Char D2"
+side = "france"
+at = [261, 103]
+facing = { toward = [256, 344] }
+crew_weapon = "Pistolet Mle 1935A"
+quality = "trained"
+order = { task = "assault", obj = [256, 344] }
+
+[[platform]]
+label = "Road edge gun"
+type = "3.7 cm Pak 36"
+side = "germany"
+at = [275, 385]
+facing = { toward = [264, 301] }
+dug_in = true
+camouflaged = true
+crew_weapon = "Kar 98k"
+quality = "trained"
+order = { task = "defend", pos = [275, 385] }
+
+[[force]]
+label = "Garden post"
+side = "germany"
+name = "Garden post"
+echelon = "team"
+formation = "line"
+at = [212, 358]
+facing = { toward = [254, 231] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [207, 359]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 34"
+spare = 450
+at = [212, 358]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [214, 359]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [219, 357]
+foxhole_cover_m = 0
+
+[[force]]
+label = "Orchard party"
+side = "germany"
+name = "Orchard party"
+echelon = "team"
+formation = "line"
+at = [336, 364]
+facing = { toward = [277, 209] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [331, 365]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 34"
+spare = 450
+at = [336, 364]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [338, 365]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [343, 363]
+foxhole_cover_m = 0
+
+[outcome]
+kind = "attack"
+attacker = "france"
+objective = "north_exit"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 4 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 54, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

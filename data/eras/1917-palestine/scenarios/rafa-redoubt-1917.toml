@@ -1,0 +1,445 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "rafa-redoubt-1917"
+order = 410
+status = "wip"
+title = "The final rise at Rafa"
+subtitle = "El Magruntein · 9 January 1917"
+section = "history"
+side_names = ["New Zealand Mounted Rifles", "Ottoman"]
+group = "Sinai and Palestine · 1917"
+summary = "New Zealand Mounted Rifles have come round the Ottoman defences at Rafa. Now on foot, they face a bare slope below the earthworks of the 31st Infantry Regiment."
+look_for = "Compare the section covering the rise with the two groups heading for the parapet. There is no wire here."
+biome = "desert"
+wind = [2, 1]
+sun = { lat = 31.267, lon = 34.223, date = "1917-01-09", time = "16:25", utc_offset_h = 2, north_deg = 137 }
+light = 0.77
+
+[site]
+date = 19170109
+name = "El Magruntein"
+region = "Sinai frontier"
+lat = 31.267
+lon = 34.223
+campaign = "Sinai and Palestine · 1917"
+source = "https://nzhistory.govt.nz/war/sinai-campaign/rafa"
+scope = "First pass. The last open slope. The Australian side represents dismounted New Zealanders. The mounted approach and distant relief force are omitted."
+
+[gallery]
+limit_s = 410
+seeds = 1
+
+[points]
+redoubt = [146, 246]
+
+[map]
+size_m = [332, 335]
+cell_m = 2
+relief = 0.35
+height = "0.018*y + 10.2 * exp(-(((x - 141) / 126) ^ 2 + ((y - 246) / 89) ^ 2))"
+
+[[map.trench]]
+label = "Earthwork"
+trace = [[91, 297], [87, 255], [101, 246], [170, 246], [193, 259], [195, 283], [158, 300], [109, 296]]
+depth_m = 0.96
+width_m = 1.42
+parapet_m = 0.32
+
+[[map.trench]]
+label = "Outer trench"
+trace = [[210, 243], [228, 233], [269, 233], [285, 245]]
+depth_m = 0.85
+width_m = 1.18
+parapet_m = 0.24
+
+[[map.vegetation]]
+label = "Low crop"
+where = "y<118+23*sin(x/33)"
+kind = "brush"
+height_m = 0.46
+extinction = 0.024
+
+[[force]]
+side = "australia"
+label = "Auckland Mounted Rifles · on foot"
+name = "Auckland Mounted Rifles · on foot"
+echelon = "squad"
+formation = "line"
+interval_m = 5.9
+at = [112.0, 70.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "redoubt"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [112.0, 70.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [82.5, 65.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [88.4, 70.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [94.3, 65.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [100.2, 70.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [106.1, 65.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [117.9, 65.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [123.8, 70.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [129.7, 65.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [135.6, 70.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [141.5, 65.0]
+
+[[force]]
+side = "australia"
+label = "Canterbury Mounted Rifles · on foot"
+name = "Canterbury Mounted Rifles · on foot"
+echelon = "squad"
+formation = "line"
+interval_m = 6.0
+at = [187.0, 55.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [179, 250]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [187.0, 55.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [157.0, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [163.0, 55.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [169.0, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [175.0, 55.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [181.0, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [193.0, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [199.0, 55.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [205.0, 50.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [211.0, 55.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [217.0, 50.0]
+
+[[force]]
+side = "australia"
+label = "NZ Mounted Rifles · covering troop"
+name = "NZ Mounted Rifles · covering troop"
+echelon = "squad"
+formation = "line"
+interval_m = 5.0
+at = [49.0, 88.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "support_by_fire"
+pos = [49, 88]
+target = [134, 246]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [49.0, 88.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [34.0, 88.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [39.0, 88.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [44.0, 88.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [54.0, 88.0]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 60
+at = [59.0, 88.0]
+posture = "prone"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 60
+at = [64.0, 88.0]
+posture = "prone"
+
+[[force]]
+side = "ottoman"
+label = "31st Infantry · redoubt"
+name = "31st Infantry · redoubt"
+echelon = "squad"
+formation = "line"
+interval_m = 6.49
+at = [134.8, 246.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [134.8, 246.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [108.8, 246.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [115.2, 246.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [121.8, 246.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [128.2, 246.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [141.2, 246.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [147.8, 246.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [154.2, 246.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [160.8, 246.0]
+posture = "kneeling"
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [167.2, 246.0]
+posture = "kneeling"
+
+[[force]]
+side = "ottoman"
+label = "31st Infantry · outwork"
+name = "31st Infantry · outwork"
+echelon = "team"
+formation = "line"
+interval_m = 5.1
+at = [251.0, 233.0]
+facing = { toward = [160, 92] }
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = { toward = [160, 92] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [251.0, 233.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [240.8, 233.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [245.9, 233.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [256.1, 233.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [261.2, 233.0]
+
+[outcome]
+kind = "attack"
+attacker = "australia"
+objective = "redoubt"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 17, at_least = 3 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,117 @@
+# Historical setting from the National Park Service (VA021). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 207
+status = "wip"
+title = "Malvern Hill · Open slope"
+subtitle = "1 Jul 1862 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "A Confederate formation leaves the shelter of timber and moves across the open ground below the Union line. The wing on its left starts farther back."
+look_for = "From the crest, watch how much of the approach stays visible between the first shots and the final advance."
+wind = [-2.4, 0.4]
+sun = { lat = 37.4137, lon = -77.2506, date = "1862-07-01", time = "17:15", utc_offset_h = -5.15, north_deg = 182 }
+
+[site]
+date = 18620701
+name = "Malvern Hill"
+region = "Virginia"
+lat = 37.4137
+lon = -77.2506
+campaign = "American Civil War"
+source = "https://www.nps.gov/rich/learn/historyculture/mhbull.htm"
+scope = "A single infantry approach. The powerful Union artillery that shaped the battle is absent, so the cost of the advance is especially uncertain."
+
+[gallery]
+seeds = 1
+limit_s = 540
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/malvern-hill.toml"
+
+[[map.vegetation]]
+label = "Wood line below the hill"
+where = "y < 85 + 19 * sin(x / 25) || x < 84"
+height_m = 16
+extinction = 0.039
+kind = "forest"
+
+[[map.vegetation]]
+label = "Quaker road"
+where = "abs(x + 0.25 * y - 326) < 2.8"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[map.building]]
+label = "Farm building 272-367"
+outline = [[272, 367], [282, 367], [282, 374], [272, 374]]
+height_m = 4
+thickness_m = 0.3
+roof = "timber"
+material = "timber"
+
+[[map.wall]]
+label = "Farm fence"
+from = [260, 352]
+to = [302, 367]
+height_m = 0.72
+thickness_m = 0.32
+material = "timber"
+
+[[force]]
+name = "Union crest line"
+formed = "union_line"
+companies = 6
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate advance"
+formed = "confederate_line"
+companies = 5
+at = [204, 74]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[[force]]
+name = "Confederate supporting wing"
+formed = "confederate_line"
+companies = 3
+at = [160, 48]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [166, 319] }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,108 @@
+# Historical setting from the National Park Service (TN003). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 203
+status = "wip"
+title = "Shiloh · The Hornet’s Nest"
+subtitle = "6 Apr 1862 · Tennessee"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Successive Confederate lines come out of the woods against a Union position along a little-used road at Shiloh."
+look_for = "Compare the first exchange at the field edge with the approach through the trees on the right."
+wind = [0.5, -1.1]
+sun = { lat = 35.1383, lon = -88.3354, date = "1862-04-06", time = "12:15", utc_offset_h = -5.89, north_deg = 312 }
+
+[site]
+date = 18620406
+name = "Shiloh"
+region = "Tennessee"
+lat = 35.1383
+lon = -88.3354
+campaign = "American Civil War"
+source = "https://www.nps.gov/places/hornets-nest-tour-stop-10.htm"
+scope = "One wooded sector of the Hornet’s Nest. The road is a shallow track. Massed guns and the eventual encirclement are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 420
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/shiloh.toml"
+
+[[map.vegetation]]
+label = "Wooded field margins"
+where = "x < 145 + 17 * sin(y / 41) || x > 218 + 8 * sin(y / 14) || y < 136 + 19 * cos(x / 29) || y > 279 + 6 * cos(x / 20)"
+height_m = 16
+extinction = 0.026
+kind = "forest"
+
+[[map.vegetation]]
+label = "Blackjack thicket"
+where = "x > 180 && abs(y - 276 - 9 * sin(x / 28)) < 9"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[map.vegetation]]
+label = "Old track"
+where = "abs(y - 301 + 0.12 * (x - 204)) < 2.8"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Union road line"
+formed = "union_line"
+companies = 6
+at = [200, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate field line"
+formed = "confederate_line"
+companies = 6
+at = [200, 145]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[[force]]
+name = "Supporting line"
+formed = "confederate_line"
+companies = 3
+at = [222, 85]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [200, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

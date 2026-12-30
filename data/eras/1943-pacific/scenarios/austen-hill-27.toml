@@ -1,0 +1,251 @@
+# austen-hill-27 · First pass. The site pin locates the action approximately.
+# Historical setting from the US Army account linked below.
+# This pack models rifle squads. Heavier weapons are omitted or represented by light automatic weapons as noted.
+# Grade D estimates for the local ground, weather, positions, strengths, loads, orders and timing.
+name = "austen-hill-27"
+order = 231
+status = "wip"
+title = "The bare crest of Hill 27"
+subtitle = "2 Jan 1943 · Guadalcanal, Solomon Islands"
+section = "history"
+group = "Guadalcanal"
+biome = "jungle"
+summary = "The 132nd Infantry has surprised the defenders on Mount Austen. Japanese troops to the north counterattack before the Americans can finish digging in."
+look_for = "Compare the exposed crest and the reverse slope. Does the second American group get forward under fire?"
+initial_positions = "unit"
+light = "day"
+ambient_db = 46
+wind = [0.7, 0.3]
+
+[site]
+date = 19430102
+name = "Mount Austen"
+region = "Guadalcanal, Solomon Islands"
+lat = -9.48
+lon = 159.97
+campaign = "Guadalcanal"
+source = "https://www.ibiblio.org/hyperwar/USA/USA-P-Guadalcanal/USA-P-Guadalcanal-10.html"
+scope = "The daytime counterattack on the rocky summit. Shallow cuts represent unfinished positions. Mortars, artillery and the night battle are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 415
+
+[map]
+size_m = [330, 392]
+cell_m = 2
+relief = "open_field"
+height = "35 * exp(-((x - 166) / 114)^2 - ((y - 163) / 126)^2) + 0.007 * y + 1.2 * sin(x / 28)"
+
+[[map.vegetation]]
+label = "Jungle around the Gifu"
+where = "y > 281 + 13 * cos(x / 26) || x < 65 || x > 274"
+height_m = 27
+extinction = 0.15
+kind = "forest"
+brush = 0.33
+
+[[map.vegetation]]
+label = "Tall grass on the approach"
+where = "y > 226 && y < 269 && x > 61 && x < 271"
+height_m = 1.44
+extinction = 0.093
+kind = "brush"
+
+[[map.vegetation]]
+label = "Rock and thin grass"
+where = "hypot(x - 164, y - 173) < 59"
+height_m = 0.23
+extinction = 0.01
+kind = "open"
+ground = 0.88
+
+[[map.trench]]
+trace = [[108, 183], [129, 180]]
+width_m = 0.93
+depth_m = 0.32
+parapet_m = 0.07
+fire_step = false
+
+[[map.trench]]
+trace = [[200, 180], [213, 177]]
+width_m = 1
+depth_m = 0.37
+parapet_m = 0.06
+fire_step = false
+
+[[force]]
+label = "132nd Infantry, exposed crest"
+side = "us"
+name = "132nd Infantry, exposed crest"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [151, 184]
+facing = "north"
+quality = "trained"
+posture = "prone"
+briefed = true
+order = { task = "defend", facing = "north" }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [151.0, 184.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [154.5, 183.55] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [147.5, 184.5] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [158.0, 183.25] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [144.0, 184.17] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [161.5, 184.55] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [140.5, 183.73] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [165.0, 184.0] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [137.0, 183.55] },
+]
+
+[[force]]
+label = "132nd Infantry, right flank"
+side = "us"
+name = "132nd Infantry, right flank"
+echelon = "squad"
+formation = "line"
+interval_m = 3.5
+at = [211, 171]
+facing = 103
+quality = "trained"
+posture = "prone"
+briefed = true
+order = { task = "defend", facing = 103 }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [211.0, 171.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [214.51, 171.35] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [207.48, 170.7] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [217.99, 171.84] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [204.14, 169.59] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [221.11, 173.9] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [200.83, 168.37] },
+]
+
+[[force]]
+label = "Men on the reverse slope"
+side = "us"
+name = "Men on the reverse slope"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [182, 82]
+facing = 96.01
+quality = "trained"
+arrive_s = 33
+briefed = true
+order = { task = "assault", obj = [172, 177] }
+man = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [182.0, 82.0] },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88, grenades = 2, at = [185.76, 79.76] },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 180, grenades = 2, at = [178.69, 79.97] },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [189.49, 77.67] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [175.48, 77.12] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [193.07, 77.17] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [172.27, 74.16] },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, grenades = 2, at = [196.83, 74.83] },
+]
+
+[[force]]
+label = "Northern slope party"
+side = "japanese"
+name = "Northern slope party"
+echelon = "squad"
+formation = "line"
+interval_m = 3
+at = [158, 313]
+facing = -87.03
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [165, 178] }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [158.0, 313.0] },
+    { role = "AsstSquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [154.98, 313.29] },
+    { role = "AutoRifleman", weapon = "Type 96 LMG", spare = 240, grenades = 2, at = [161.02, 312.66] },
+    { role = "AsstAutoRifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [151.97, 313.44] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [164.0, 313.14] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [149.04, 311.98] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [166.97, 313.74] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [146.02, 312.38] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [169.96, 314.07] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [143.05, 311.72] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [172.94, 314.53] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [140.03, 311.9] },
+]
+
+[[force]]
+label = "Right flank party"
+side = "japanese"
+name = "Right flank party"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [86, 264]
+facing = -67.89
+quality = "trained"
+briefed = true
+order = { task = "assault", obj = [125, 168] }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [86.0, 264.0] },
+    { role = "AsstSquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [81.77, 265.11] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [88.61, 266.86] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [77.6, 266.08] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [90.92, 270.5] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [74.03, 265.57] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [93.18, 274.23] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [69.76, 266.77] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [95.53, 277.73] },
+]
+
+[[force]]
+label = "Eastern approach"
+side = "japanese"
+name = "Eastern approach"
+echelon = "squad"
+formation = "wedge"
+interval_m = 3.5
+at = [233, 306]
+facing = -101.4
+quality = "trained"
+arrive_s = 24
+briefed = true
+order = { task = "assault", obj = [207, 177] }
+man = [
+    { role = "SquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [233.0, 306.0] },
+    { role = "AsstSquadLeader", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [230.09, 309.26] },
+    { role = "AutoRifleman", weapon = "Type 96 LMG", spare = 240, grenades = 2, at = [236.76, 306.95] },
+    { role = "AsstAutoRifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [227.14, 312.37] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [240.69, 308.7] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [223.89, 313.92] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [244.63, 310.57] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [220.99, 317.28] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [248.53, 312.18] },
+    { role = "Rifleman", weapon = "Type 38 rifle", spare = 60, grenades = 2, at = [217.89, 319.6] },
+]
+
+[outcome]
+kind = "attack"
+attacker = "japanese"
+objective = [165, 171]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.3 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.23 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 29, at_least = 4 }
+clear = { side = "defender", within_m = 27 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 39 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

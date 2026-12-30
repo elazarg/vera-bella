@@ -1,0 +1,425 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "benxihu-shaho-1904"
+order = 413
+status = "wip"
+title = "The end of the line"
+subtitle = "Benxihu · 8 October 1904"
+section = "history"
+group = "Russo-Japanese War"
+summary = "Russian troops advance at night against the Umezawa Brigade at the eastern end of the Japanese line. A steep draw divides the forward posts."
+look_for = "Follow the Russian column in the draw. Will the Japanese outposts see it before it reaches the saddle?"
+wind = [2, 1]
+sun = { lat = 41.315, lon = 123.753, date = "1904-10-08", time = "23:40", utc_offset_h = 8, north_deg = 167 }
+light = "moon"
+
+[site]
+date = 19041008
+name = "Benxihu"
+region = "Liaoning, China"
+lat = 41.315
+lon = 123.753
+campaign = "Russo-Japanese War"
+source = "https://www.jacar.go.jp/exhibition/nichiro2/sensoushi/rikujou06_detail.html"
+scope = "First pass. The right flank at the opening of the Sha Ho fighting. The route and outposts are conjectural. Both armies use 1916 rifle proxies."
+
+[gallery]
+limit_s = 410
+seeds = 1
+
+[points]
+saddle = [122, 192]
+
+[map]
+size_m = [277, 281]
+cell_m = 2
+relief = 0.35
+height = "0.027*y + 12.7 * exp(-(((x - 63) / 43) ^ 2 + ((y - 188) / 74) ^ 2)) + 15.5 * exp(-(((x - 212) / 45) ^ 2 + ((y - 205) / 93) ^ 2)) - 2.2 * exp(-(((x - 144) / 31) ^ 2 + ((y - 89) / 116) ^ 2))"
+
+[[map.vegetation]]
+label = "Wooded western slope"
+where = "x<64+17*sin(y/14) && y<141"
+kind = "forest"
+height_m = 9
+extinction = 0.14
+
+[[map.vegetation]]
+label = "Ridge scrub"
+where = "x>204+12*sin(y/10)"
+kind = "forest"
+height_m = 6.7
+extinction = 0.07
+
+[[map.water]]
+label = "Stream"
+where = "abs(x-143-7*cos(y/14))<2 && y<148"
+depth_m = 0.19
+
+[[map.vegetation]]
+label = "Stream bank"
+where = "abs(x-143-7*cos(y/14))<8 && y<163"
+kind = "brush"
+height_m = 1.4
+extinction = 0.114
+
+[[map.vegetation]]
+label = "Track over the saddle"
+where = "abs(x-162+0.21*y)<2.4"
+kind = "road"
+height_m = 0
+extinction = 0
+
+[[force]]
+side = "russia"
+label = "Russian vanguard"
+name = "Russian vanguard"
+echelon = "squad"
+formation = "line"
+interval_m = 3.54
+at = [142.2, 63.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "saddle"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [142.2, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [128.2, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [131.8, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [135.2, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [138.8, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [145.8, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [149.2, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [152.8, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [156.2, 63.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [159.8, 67.0]
+
+[[force]]
+side = "russia"
+label = "Russian ridge patrol"
+name = "Russian ridge patrol"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [77.0, 82.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [104, 181]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [77.0, 82.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [61.0, 82.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [65.0, 87.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [69.0, 82.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [73.0, 87.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [81.0, 87.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [85.0, 82.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [89.0, 87.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [93.0, 82.0]
+
+[[force]]
+side = "japan"
+label = "Umezawa Brigade · left post"
+name = "Umezawa Brigade · left post"
+echelon = "squad"
+formation = "line"
+interval_m = 4.19
+at = [94.9, 185.3]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [94.9, 185.3]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [86.6, 186.3]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [90.7, 185.8]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [99.1, 184.7]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [103.3, 184.2]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [107.4, 183.7]
+foxhole_cover_m = 0
+
+[[force]]
+side = "japan"
+label = "Umezawa Brigade · right post"
+name = "Umezawa Brigade · right post"
+echelon = "squad"
+formation = "line"
+interval_m = 5.01
+at = [157.5, 188.7]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1003
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [157.5, 188.7]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [147.6, 187.3]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [152.6, 188.0]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [162.5, 189.3]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [167.4, 190.0]
+foxhole_cover_m = 0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [172.4, 190.7]
+foxhole_cover_m = 0
+
+[[force]]
+side = "japan"
+label = "Umezawa Brigade · local support"
+name = "Umezawa Brigade · local support"
+echelon = "squad"
+formation = "line"
+interval_m = 3.25
+at = [138.4, 243.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.orders]]
+id = 1005
+task = "assault"
+obj = "saddle"
+at_s = 135
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [138.4, 243.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [128.8, 239.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [132.0, 243.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [135.2, 239.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [141.6, 239.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [144.8, 243.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [148.0, 239.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [151.2, 243.0]
+
+[outcome]
+kind = "attack"
+attacker = "russia"
+objective = "saddle"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 17, at_least = 3 }
+clear = { side = "defender", within_m = 10 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

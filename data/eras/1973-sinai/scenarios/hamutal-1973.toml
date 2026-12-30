@@ -1,0 +1,255 @@
+# hamutal-1973 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The available Centurion stands in for Israeli gun tanks. Crew quality follows the Sinai pack.
+name = "hamutal-1973"
+order = 251
+status = "wip"
+title = "The dunes at Hamutal"
+subtitle = "8 Oct 1973 · Sinai, Egypt"
+section = "history"
+group = "Sinai and Suez"
+biome = "desert"
+summary = "The 429th and 198th Battalions try to regain the dune positions east of the canal. Egyptian infantry have brought guided missiles up onto the ridges."
+look_for = "Watch the missiles in flight. The tanks in the hollows may disappear from view before a missile reaches them."
+wind = [3, -1]
+sun = { lat = 30.563, lon = 32.423, date = "1973-10-08", time = "15:40", utc_offset_h = 2, north_deg = 0 }
+
+[site]
+date = 19731008
+name = "Hamutal"
+region = "Sinai, Egypt"
+lat = 30.563
+lon = 32.423
+campaign = "October War"
+source = "https://yomkipurwar.mod.gov.il/events/Pages/%D7%94%D7%A7%D7%A8%D7%91-%D7%A2%D7%9C-%D7%9E%D7%AA%D7%97%D7%9E%D7%99-%D7%9E%D7%9B%D7%A9%D7%99%D7%A8-%D7%95%D7%97%D7%9E%D7%95%D7%98%D7%9C.aspx"
+scope = "One approach to Hamutal during the joint attack. Centurions represent both Israeli detachments. The adjoining action at Makhshir and the later attacks are omitted."
+
+[gallery]
+seeds = 1
+limit_s = 260
+
+[weather]
+ground = "dusty"
+
+[points]
+hamutal_ridge = [835, 833]
+southern_fold = [1558, 612]
+
+[map]
+size_m = [3030, 1680]
+cell_m = 8
+relief = "open_field"
+height = "19*exp(-((x-671-0.19*y)/261)^2) + 8*exp(-((x-1661+0.22*y)/204)^2-((y-520)/430)^2) + 1.25*cos((x-0.14*y)/95) + 0.006*y"
+
+[[map.vegetation]]
+label = "Crossing route"
+kind = "track"
+where = "abs(y-982-0.14*(x-1000))<5"
+height_m = 0
+extinction = 0
+
+[[map.vegetation]]
+label = "Track along the dunes"
+kind = "track"
+where = "abs(x-901-0.17*y+27*sin(y/142))<4"
+height_m = 0
+extinction = 0
+
+[[map.wall]]
+label = "North scrape"
+from = [952, 1085]
+to = [986, 1080]
+height_m = 0.81
+thickness_m = 1.1
+material = "earth"
+
+[[map.wall]]
+label = "South scrape"
+from = [716, 566]
+to = [741, 642]
+height_m = 0.83
+thickness_m = 1.4
+material = "earth"
+
+[[platform]]
+label = "429th · northern group 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2559, 944]
+facing = { toward = [792, 916] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [792, 916] }
+
+[[platform]]
+label = "429th · northern group 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2379, 1045]
+facing = { toward = [850, 1013] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [850, 1013] }
+
+[[platform]]
+label = "429th · northern group 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2613, 1214]
+facing = { toward = [918, 1128] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [918, 1128] }
+
+[[platform]]
+label = "198th · southern group 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2440, 769]
+facing = { toward = [825, 755] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [825, 755] }
+
+[[platform]]
+label = "198th · southern group 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2640, 658]
+facing = { toward = [759, 672] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [759, 672] }
+
+[[platform]]
+label = "198th · southern group 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2580, 554]
+facing = { toward = [804, 537] }
+hatch_open = true
+crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [804, 537] }
+
+[[platform]]
+label = "Egyptian missile teams 1"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [942, 1030]
+facing = { toward = [2340, 822] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+order = { task = "defend", pos = [942, 1030] }
+
+[[platform]]
+label = "Egyptian missile teams 2"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [847, 782]
+facing = { toward = [2340, 822] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+order = { task = "defend", pos = [847, 782] }
+
+[[platform]]
+label = "Egyptian missile teams 3"
+type = "9K11 Malyutka (man-pack)"
+side = "egypt"
+at = [768, 541]
+facing = { toward = [2340, 822] }
+dug_in = true
+crew_weapon = "AKM"
+quality = "trained"
+order = { task = "defend", pos = [768, 541] }
+
+[[force]]
+label = "Egyptian infantry · north"
+side = "egypt"
+name = "Egyptian infantry · north"
+echelon = "team"
+formation = "line"
+at = [987, 943]
+facing = { toward = [2353, 1004] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+at = [987, 939]
+foxhole_cover_m = 0.8
+
+[[force.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+at = [987, 943]
+foxhole_cover_m = 0.8
+
+[[force.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+at = [987, 947]
+foxhole_cover_m = 0.8
+
+[[force]]
+label = "Egyptian infantry · south"
+side = "egypt"
+name = "Egyptian infantry · south"
+echelon = "team"
+formation = "line"
+at = [873, 659]
+facing = { toward = [1992, 664] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "AKM"
+spare = 90
+at = [873, 655]
+foxhole_cover_m = 0.75
+
+[[force.man]]
+role = "Grenadier"
+weapon = "RPG-7"
+spare = 4
+at = [873, 659]
+foxhole_cover_m = 0.75
+
+[[force.man]]
+role = "Rifleman"
+weapon = "AKM"
+spare = 90
+at = [873, 663]
+foxhole_cover_m = 0.75
+
+[outcome]
+kind = "attack"
+attacker = "israel"
+objective = "hamutal_ridge"
+
+[[outcome.end]]
+result = "defender_held"
+knocked_out = { side = "attacker", at_least = 6 }
+run_on_s = 8
+
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 220, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

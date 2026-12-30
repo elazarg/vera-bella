@@ -1,0 +1,111 @@
+# Historical setting from the National Park Service (VA032). The local
+# front, axis, time, atmosphere and strength are estimates. See docs/battle-catalogue.md.
+# Formation and equipment proxies follow the 1863 pack throughout the war.
+order = 216
+status = "wip"
+title = "Chancellorsville · Hazel Grove"
+subtitle = "3 May 1863 · Virginia"
+section = "history"
+side_names = ["Union", "Confederate"]
+group = "American Civil War"
+biome = "summer"
+summary = "Union troops are giving up the clearing at Hazel Grove. A Confederate advance through the woods comes up against the last infantry near its edge."
+look_for = "Follow the rear guard as the approach opens up. Which end of the line has the shorter field of view?"
+wind = [1.2, -0.8]
+sun = { lat = 38.3035, lon = -77.6513, date = "1863-05-03", time = "05:15", utc_offset_h = -5.18, north_deg = 154 }
+
+[site]
+date = 18630503
+name = "Chancellorsville"
+region = "Virginia"
+lat = 38.3035
+lon = -77.6513
+campaign = "American Civil War"
+source = "https://www.nps.gov/frsp/learn/historyculture/cvillehist-fvhgsf.htm"
+scope = "A brief rear guard action at the clearing. The order to evacuate is assumed. There is no artillery deployment, relief or subsequent bombardment."
+
+[gallery]
+seeds = 1
+limit_s = 300
+
+[weather]
+visibility_m = 650
+
+# An assumption about the briefed sector. No actual enemy positions.
+[[enemy_estimate]]
+side = "confederate"
+kind = "infantry"
+bearing_deg = 90
+audience = "leadership"
+confidence = "possible"
+
+[map]
+size_m = [400, 480]
+cell_m = 4
+relief = "open_field"
+height_file = "terrain/chancellorsville.toml"
+
+[[map.vegetation]]
+label = "Wilderness thickets"
+where = "y < 216 - 32 * cos(x / 42) || x < 99 + y / 6 || x > 263 + 19 * cos(y / 27)"
+height_m = 14
+extinction = 0.055
+kind = "forest"
+
+[[map.vegetation]]
+label = "Young scrub"
+where = "x < 173 && y < 305"
+height_m = 1.0
+extinction = 0.032
+kind = "brush"
+
+[[map.vegetation]]
+label = "Grove road"
+where = "abs(x - 205 + 17 * sin(y / 63)) < 3.5"
+height_m = 0
+extinction = 0
+kind = "road"
+
+[[force]]
+name = "Union rear guard"
+formed = "union_line"
+companies = 3
+at = [196, 300]
+facing = "south"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "defend" }
+
+[[force]]
+name = "Confederate clearing party"
+formed = "confederate_line"
+companies = 3
+at = [165, 145]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", obj = [175, 319] }
+
+[[force]]
+name = "Confederate approach"
+formed = "confederate_line"
+companies = 4
+at = [213, 120]
+facing = "north"
+quality = { hold_mrad = 2.5, training_months = 8, proficiency = 0.6, cohesion = 0.7 }
+order = { task = "assault", to_y = 319 }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [196, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.2 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

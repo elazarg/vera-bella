@@ -1,0 +1,532 @@
+# First pass. Coordinates locate the action approximately. The local relief,
+# roster sizes, timings and positions are schematic, with no fitted outcome.
+name = "hill-203-port-arthur-1904"
+order = 414
+status = "wip"
+title = "The south-west fort"
+subtitle = "203 Metre Hill · 5 December 1904"
+section = "history"
+group = "Russo-Japanese War"
+summary = "Japanese 7th Division infantry make another attempt on the south-western work of 203 Metre Hill. A second Russian position sits across a dip on the summit."
+look_for = "Compare the two ways up the steep face. Can a party reaching the first earthwork stay out of sight of the second?"
+wind = [2, 1]
+sun = { lat = 38.829, lon = 121.193, date = "1904-12-05", time = "11:15", utc_offset_h = 8, north_deg = 233 }
+
+[site]
+date = 19041205
+name = "203 Metre Hill"
+region = "Liaoning, China"
+lat = 38.829
+lon = 121.193
+campaign = "Russo-Japanese War"
+source = "https://www.jacar.go.jp/exhibition/nichiro2/sensoushi/rikujou08_detail.html"
+scope = "First pass. The last ascent at Port Arthur. The heavy guns and harbour are outside the scene. The two rifle models are shared 1916 substitutes."
+
+[gallery]
+limit_s = 590
+seeds = 1
+
+[points]
+southwest_work = [122, 224]
+
+[map]
+size_m = [312, 334]
+cell_m = 2
+relief = 0.48
+height = "0.069*y + 21 * exp(-(((x - 118) / 67) ^ 2 + ((y - 233) / 70) ^ 2)) + 17 * exp(-(((x - 231) / 62) ^ 2 + ((y - 260) / 66) ^ 2)) + 0 - (1.2 * exp(-(((x - 112) / 6) ^ 2 + ((y - 194) / 6) ^ 2))) - (1.2 * exp(-(((x - 169) / 6) ^ 2 + ((y - 182) / 6) ^ 2))) - (1.5 * exp(-(((x - 91) / 7) ^ 2 + ((y - 136) / 7) ^ 2)))"
+
+[[map.trench]]
+label = "South-west work"
+trace = [[84, 253], [84, 229], [98, 224], [151, 224], [157, 251], [125, 261]]
+depth_m = 1.05
+width_m = 1.85
+parapet_m = 0.27
+
+[[map.trench]]
+label = "Other summit"
+trace = [[205, 281], [202, 257], [217, 247], [260, 247], [271, 262]]
+depth_m = 1.07
+width_m = 1.8
+parapet_m = 0.28
+
+[[map.wire]]
+label = "Broken wire"
+from = [49, 197]
+to = [192, 196]
+depth_m = 4
+pass_speed_mps = 0.07
+gaps = [[33, 8], [75, 13], [109, 4]]
+
+[[map.wall]]
+label = "Outcrop"
+from = [58.5, 141]
+to = [67.34, 143]
+height_m = 1.11
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [67.34, 143]
+to = [71.5, 141.3]
+height_m = 0.7992
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [195.5, 183]
+to = [202.98, 185]
+height_m = 1.42
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [202.98, 185]
+to = [206.5, 183.3]
+height_m = 1.0224
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [114.5, 173]
+to = [119.26, 175]
+height_m = 1.12
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [119.26, 175]
+to = [121.5, 173.3]
+height_m = 0.8064
+thickness_m = 1
+material = "stone"
+
+[[map.wall]]
+label = "Outcrop"
+from = [150.0, 226]
+to = [154.08, 228]
+height_m = 1.18
+thickness_m = 1.35
+material = "stone"
+
+[[map.wall]]
+label = "Rock face"
+from = [154.08, 228]
+to = [156.0, 226.3]
+height_m = 0.8496
+thickness_m = 1
+material = "stone"
+
+[[map.vegetation]]
+label = "Low hillside scrub"
+where = "x>218 && y<134+13*sin(x/8)"
+kind = "brush"
+height_m = 0.78
+extinction = 0.035
+
+[[force]]
+side = "japan"
+label = "7th Division · leading party"
+name = "7th Division · leading party"
+echelon = "squad"
+formation = "line"
+interval_m = 3.92
+at = [100.0, 97.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1000
+task = "assault"
+obj = "southwest_work"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [100.0, 97.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [80.5, 94.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [84.5, 97.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [88.3, 94.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [92.2, 97.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [96.2, 94.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [104.0, 94.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [107.8, 97.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [111.8, 94.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [115.7, 97.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [119.5, 94.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [123.5, 97.0]
+
+[[force]]
+side = "japan"
+label = "7th Division · right party"
+name = "7th Division · right party"
+echelon = "squad"
+formation = "line"
+interval_m = 3.9
+at = [181.0, 67.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1001
+task = "assault"
+obj = [146, 230]
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [181.0, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [161.5, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [165.4, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [169.3, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [173.2, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [177.1, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [184.9, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [188.8, 67.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [192.7, 63.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [196.6, 67.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [200.5, 63.0]
+
+[[force]]
+side = "japan"
+label = "7th Division · second line"
+name = "7th Division · second line"
+echelon = "squad"
+formation = "line"
+interval_m = 4.0
+at = [89.0, 29.0]
+facing = "north"
+briefed = true
+
+[[force.orders]]
+id = 1002
+task = "defend"
+facing = "north"
+
+[[force.orders]]
+id = 1003
+task = "assault"
+obj = [114, 226]
+at_s = 112
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [89.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [69.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [73.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [77.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [81.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [85.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [93.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [97.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [101.0, 29.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [105.0, 29.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [109.0, 29.0]
+
+[[force]]
+side = "russia"
+label = "Russian summit garrison"
+name = "Russian summit garrison"
+echelon = "squad"
+formation = "line"
+interval_m = 6.0
+at = [124.0, 224.0]
+facing = "south"
+briefed = true
+
+[[force.orders]]
+id = 1004
+task = "defend"
+facing = "south"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [124.0, 224.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [100.0, 224.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [106.0, 224.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [112.0, 224.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [118.0, 224.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [130.0, 224.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [136.0, 224.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [142.0, 224.0]
+
+[[force.man]]
+role = "AsstSquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [148.0, 224.0]
+
+[[force]]
+side = "russia"
+label = "Russian second work"
+name = "Russian second work"
+echelon = "squad"
+formation = "line"
+interval_m = 6.8
+at = [233.6, 247.0]
+facing = { toward = [120, 188] }
+briefed = true
+
+[[force.orders]]
+id = 1005
+task = "defend"
+facing = { toward = [120, 188] }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Gewehr 98"
+spare = 60
+at = [233.6, 247.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [220.0, 247.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [226.8, 247.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [240.4, 247.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [247.2, 247.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Gewehr 98"
+spare = 60
+at = [254.0, 247.0]
+
+[outcome]
+kind = "attack"
+attacker = "japan"
+objective = "southwest_work"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 17, at_least = 3 }
+clear = { side = "defender", within_m = 12 }
+run_on_s = 15
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.22 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.18 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

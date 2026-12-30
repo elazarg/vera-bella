@@ -1,0 +1,109 @@
+# rolica-1808 · Approximate site pin. The linked account describes the action.
+# Local terrain, strengths, positions, timing, weather and orders are estimates (grade D).
+# The selected companies use the reduced establishments in org/peninsula.toml.
+name = "rolica-1808"
+order = 211
+status = "wip"
+title = "The gully at Roliça"
+subtitle = "17 Aug 1808 · Leiria, Portugal"
+section = "history"
+group = "Peninsular War"
+biome = "summer"
+summary = "Lake’s 29th presses up a gully above Columbeira. French infantry hold the lip and a second party looks across the climb."
+look_for = "Follow the head of the 29th. Which part of the hillside can the men there see before the rest of the column comes up?"
+wind = [2, 1]
+sun = { lat = 39.297, lon = -9.193, date = "1808-08-17", time = "10:00", utc_offset_h = 0, north_deg = 0 }
+
+[site]
+date = 18080817
+name = "Columbeira"
+region = "Leiria, Portugal"
+lat = 39.297
+lon = -9.193
+campaign = "Peninsular War"
+source = "https://www.peninsularwar.org/rolica.htm"
+scope = "Two detachments of the 29th climb a schematic ravine. The supporting 9th and the wider turning movement are outside the scene."
+
+[gallery]
+seeds = 1
+limit_s = 260
+
+[points]
+columbeira_brow = [206, 148]
+spur = [257, 193]
+
+[map]
+size_m = [420, 500]
+cell_m = 4
+relief = "open_field"
+height = "0.15 * min(360, 500-y) - 12 * exp(-((x-205)/40)^2 - ((y-297)/119)^2) + 1.2*sin((x+y)/47)"
+
+[[map.vegetation]]
+label = "Thorn scrub"
+kind = "brush"
+where = "x < 134 + 15*sin(y/23) && y < 358"
+height_m = 1.2
+extinction = 0.036
+
+[[map.vegetation]]
+label = "Upper slope"
+kind = "orchard"
+where = "x > 310 && y > 230"
+height_m = 6
+extinction = 0.048
+
+[[map.vegetation]]
+label = "Climbing path"
+kind = "track"
+where = "abs(x-208-4*sin(y/22)) < 3"
+height_m = 0
+extinction = 0
+
+[[force]]
+name = "Lake · 29th Foot"
+formed = "peninsular_foot"
+companies = 2
+per_row = 1
+at = [205, 354]
+facing = "south"
+order = { task = "assault", to_y = 122 }
+
+[[force]]
+name = "Delaborde · crest"
+formed = "peninsular_ligne"
+companies = 1
+per_row = 1
+at = [206, 148]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+name = "Delaborde · spur"
+formed = "peninsular_ligne"
+companies = 1
+per_row = 1
+at = [257, 193]
+facing = "west"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "columbeira_brow"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 35, at_least = 12 }
+clear = { side = "defender", within_m = 40 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true
