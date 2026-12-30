@@ -39,13 +39,28 @@ function frontages(walls) {
   return L.filter(f => f.s1 - f.s0 > 4);
 }
 
-export function houseLayout(walls) {
+export function houseLayout(walls,railway=false) {
   // The replay omits roof materials. Limit the compact pitched-roof rule
   // to the snowy biome, leaving desert compounds and concrete forts alone.
   const farms = BIO.snow ? farmOutlines(walls) : [];
-  const piers = new Set();
+  const towers=railway ? farmOutlines(walls,12).filter(h=>h.hgt>9) : [];
+  const towerWalls=new Set();
+  if (towers.length) {
+    // Low sills share both endpoints with the adjacent tower piers.
+    const ends=new Set();
+    for (const f of towers) for (const e of f.ring) for (const {w} of e.spans) {
+      towerWalls.add(w);
+      ends.add(w.ax+','+w.ay);
+      ends.add(w.bx+','+w.by);
+    }
+    for (const w of walls) {
+      if (w.mat==='Stone' && w.hgt<3 && ends.has(w.ax+','+w.ay) && ends.has(w.bx+','+w.by))
+        towerWalls.add(w);
+    }
+  }
+  const piers = new Set(towerWalls);
   for (const f of farms) for (const e of f.ring) for (const s of e.spans) piers.add(s.w);
-  return {farms,piers};
+  return {farms,piers,towers,towerWalls};
 }
 
 // quad(corners[4], normal, colour 0-255, [[u, v, mat] x4]) as in scene.js buildWalls.

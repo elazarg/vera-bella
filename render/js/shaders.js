@@ -63,13 +63,18 @@ const SH = {
 terrainVS: `#version 300 es
 layout(location=0) in vec3 a_p; layout(location=1) in vec3 a_n; layout(location=2) in float a_ao;
 uniform mat4 u_vp; uniform float u_dz; out vec3 v_w; out vec3 v_n; out float v_ao;
-uniform vec2 u_size; uniform bool u_margin;
+uniform vec2 u_vegN; uniform float u_cell; uniform bool u_margin;
 void main(){
   v_w=a_p; v_n=a_n; v_ao=a_ao;
   // In field footage unfold the map's vertical skirt into a faded backdrop.
   // The upper row still meets the surveyed edge at its precise height.
   if (u_margin && a_ao < -.5) {
-    if (a_ao < -1.5) v_w.xy += (a_p.xy-.5*u_size)*(22000./min(u_size.x,u_size.y));
+    if (a_ao < -1.5) {
+      // Continue each profile straight out. A radial fan lets cliffs
+      // drift across the river while the depth texture stays parallel.
+      vec2 node=round(a_p.xy/u_cell);
+      v_w.xy+=11000.*(step(u_vegN-1.,node)-step(node,vec2(0.)));
+    }
     v_ao=-3.; v_n=vec3(0.,0.,1.);
   }
   gl_Position = u_vp*vec4(v_w,1.); gl_Position.z += 1.4*u_dz;
@@ -171,7 +176,8 @@ void main(){
   // Keep authored vegetation, roads and all activity inside the survey.
   vec2 terrainUV = margin ? 1.-abs(mod(uv,2.)-1.) : uv;
   vec3 alb = texture(u_alb, terrainUV).rgb;
-  vec4 veg = margin ? vec4(0.) : texture(u_veg, (wp/u_cell + 0.5)/u_vegN);
+  vec4 veg = texture(u_veg, (wp/u_cell + 0.5)/u_vegN);
+  if (margin) veg=vec4(0.,0.,veg.b,0.);
   float vh = veg.r*25.0;
   float crop = u_snow>.5 ? 0. : smoothstep(0.35,0.6,vh)*(1.0-smoothstep(2.0,3.0,vh));
   float rows = 0.5+0.5*sin(dot(wp, vec2(0.2,0.98))*8.37 + vn(wp*0.05)*2.0);
@@ -355,6 +361,20 @@ void main(){
     alb = mix(alb*vec3(.93,.90,.97),base,surface*(.88-.23*field));
     n = normalize(n + vec3(micro,0.)*surface*.81);
     alb *= 1.+surface*(.18*siltVar+.11*sodVar+.09*grit);
+  }
+  if (!u_desert && veg.b>.01 && u_haze.a<0.) {
+    // A wind-ruffled surface below the decking. Use the depth mask,
+    // including beneath the flat bridge mark on older overview rasters.
+    float water=smoothstep(.16,.83,veg.b);
+    float gust=grain(turned/vec2(25.,7.),fw/7.);
+    float wave=grain(turned*vec2(.86,2.3),fw*2.3);
+    float chop=grain(wp*vec2(4.,9.),fw*9.);
+    vec3 river=mix(vec3(.232,.321,.306),vec3(.102,.226,.262),water);
+    river*=1.+.17*gust+.29*wave+.26*chop;
+    alb=mix(alb,river,water);
+    landNormal=normalize(mix(landNormal,vec3(0.,0.,1.),water));
+    n=normalize(mix(n,vec3(.16*wave,.11*wave+.13*chop,1.),water));
+    wet*=1.-water;
   }
   if (u_trackArea.z>0. && !margin) {
     vec2 trail=(wp-u_trackArea.xy)*u_trackArea.z;
@@ -553,11 +573,65 @@ void roofCut() {
 // mat: 0 stone/brick, 1 earth bank, 1.25 loose spoil, 1.375 snowy roadside, 2 sandbags, 3 planks, 4 cut earth;
 // buildings and dressings (js/buildings.js, scene.js): 8 rendered house wall with windows, 9 roof
 // tiles, 10 stone house front (upper windows), 11 brick house front (upper windows), 12 coping,
-// 13 brick wall, 14 brick house wall with windows.
+// 13 brick wall, 14 brick house wall with windows. Bridge materials
+// 15 paved deck, 16 timber deck, 17 metal deck, 18 truss, 19 fittings, 20 stone towers.
 // v is height above the foot for walls, and minus the depth below ground inside a dug position.
 void main(){
   vec3 n = normalize(v_n); vec3 c = v_c; float u = v_m.x, v = v_m.y, mat = v_m.z;
   if (abs(mat-.25) < .01 || abs(mat-13.25) < .01) roofCut();
+  if (mat>=14.5) {
+    mat=floor(mat+.5);
+    if (mat==18.) {
+      if (u_haze.a>=0.) discard; // leave the crossing clear on the map
+      roofCut();
+    }
+    vec2 q=v_m.xy;
+    float fw=length(fwidth(q));
+    if (mat==20.) {
+      if (v>2.4) roofCut();
+      vec2 plane=vec2(v_w.x+v_w.y,v_w.z);
+      float soot=vn(vec2(plane.x*1.65,plane.y*.13));
+      float courses=floor(plane.y/.31);
+      vec2 st=plane/vec2(.64,.31)+vec2(.5*mod(courses,2.),0.);
+      vec2 edge=min(fract(st),1.-fract(st));
+      float block=1.-smoothstep(.09,.44,length(fwidth(plane)));
+      c*=.73+.27*soot+.2*vn(plane*.6);
+      c*=mix(1.,(.77+.43*hsh(floor(st)))*(.68+.32*smoothstep(.0,.046,min(edge.x,edge.y))),block);
+      if (v>4. && abs(n.z)<.1) {
+        float slit=abs(fract(u/3.)-.5);
+        float slot=1.-smoothstep(.026,.044,slit);
+        c*=1.-.83*slot*(1.-smoothstep(.43,.5,abs(v-7.6)));
+      }
+    } else if (mat<17.5) {
+      float patches=vn(v_w.xy*.51)-.5;
+      float dust=.66*grain(q*1.8,fw*1.8)+.8*grain(q*8.2,fw*8.2);
+      float wheel=1.-smoothstep(.26,.68,abs(abs(v)-1.15+.2*patches));
+      if (mat==16.) {
+        float grainAlong=grain(q*vec2(27.,1.3),fw*27.);
+        float plank=u/.23, seam=min(fract(plank),1.-fract(plank));
+        float mask=1.-smoothstep(.032,.21,fw);
+        float shade=.8+.33*hsh(vec2(floor(plank),floor(v/3.5)));
+        float groove=.39*exp(-1.5*pow(seam/max(.048,fwidth(plank)),2.))*.048/max(.048,fwidth(plank));
+        c*=mix(1.,shade*(1.-groove)+.13*grainAlong,mask);
+      } else if (mat==17.) {
+        float strip=fract(u/.48);
+        float seam=min(strip,1.-strip);
+        float tread=.66+.34*smoothstep(.0,.035,seam);
+        c*=mix(1.,tread,1.-smoothstep(.05,.48,fw));
+        c*=.94+.14*vn(vec2(u/7.,v*6.));
+      } else if (u_scans) {
+        c*=clamp(1.+.94*(diffuseAt(q*.28,5.).g-.45),.68,1.29);
+      }
+      c*=1.+.22*patches+.23*dust-.17*wheel;
+    } else {
+      float wear=vn(v_w.xy+v_w.z*vec2(.9,.51));
+      c*=.86+.24*wear;
+      if (mat==18.) c=mix(c,vec3(.34,.214,.15),.36*smoothstep(.56,.92,wear));
+    }
+    float ndl=max(dot(n,u_sun),0.);
+    vec3 light=u_amb*(.79+.19*n.z)+u_sunCol*ndl*shadowAt(v_w,n);
+    o=vec4(haze(c*light),1.); return;
+  }
   if (mat > 7.5) {
     float m = floor(mat + 0.5), glass = 0.0, seed = floor(u/9.0);
     if (m == 9.0) { // roof tiles, opened by the canopy aids like the trees

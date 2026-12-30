@@ -30,6 +30,12 @@ direct switch. Aerial range depends on map size and screen shape, with
 an upper limit of 460 m. **J** gives a separate full-map view. A copied
 link can also resume partway through a descent.
 
+For a crossing, try [Remagen](http://127.0.0.1:8765/?scene=remagen-span&seed=1).
+Follow the first file between the towers and zoom in under the truss.
+The deck and the people on it use the same grade. On the tactical map
+the overhead steel disappears. The canopy controls can also cut it away
+in the field. [Crossing geometry and sources](../docs/bridge-viewer.md).
+
 The **Scenarios** control opens the live catalogue. A row starts with a
 random seed. Its details accept a nonnegative integer, including zero.
 A URL such as `?scene=el-firdan&seed=7` reruns that experiment.

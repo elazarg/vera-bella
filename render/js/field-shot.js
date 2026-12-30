@@ -24,6 +24,17 @@ export function liveOpening([ax, ay], [gx, gy], vehiclePos, frameGroup=false) {
       [230, 82, -14, 66, 7, .5, -.5],
     ]}};
   }
+  // Frame the western approach, landing towers and central span on one
+  // diagonal, then settle over the squad as it advances onto the bridge.
+  if (M.scenario==='remagen-span' && M.persons[0]?.side===side && Number.isFinite(M.X[0])) {
+    const narrow=cam.W<cam.H;
+    return {field:{person:0,keys:[
+      [0, 172, narrow?-75:-63, narrow?41:29, narrow?26:39, -2, 0],
+      [9, 148, narrow?-75:-64, narrow?43:32, narrow?21:33, -2, 0],
+      [34, 78, -75, 54, 14, 0, 0],
+      [74, 62, -79, 62, 8, 0, 0],
+    ]}};
+  }
   // Look up the village road to the pine line. Follow a member of Zug 2
   // as the front moves off. Keep him in frame on a portrait screen.
   if (M.scenario==='lanzerath-farms' && M.persons[81]?.side===side && Number.isFinite(M.X[81])) {

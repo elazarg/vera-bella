@@ -13,6 +13,8 @@ import { cross, nrm, sub } from './mesh.js';
 import { setupFigures } from './figures.js';
 import { SHM } from './shadow.js';
 import { aidsPreFrame, drawXray } from './aids.js';
+import { bridgeTerrain, deckHeight } from './bridge-layout.js';
+import { buildBridges, bridgeTower } from './bridges.js';
 import { buildHouses, houseLayout } from './buildings.js';
 import { farmPaths } from './farm-paths.js';
 import { treeExclusion } from './farm-roofs.js';
@@ -30,7 +32,10 @@ function groundH(x, y) { // raw metres
   const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * t.nx + i, H = t.height;
   return lerp(lerp(H[k], H[k + 1], u), lerp(H[k + t.nx], H[k + t.nx + 1], u), v);
 }
-const groundZ = (x, y) => groundH(x, y) * TUNE.zEx;
+const groundZ = (x, y) => {
+  const road=TER.decks && deckHeight(TER.decks,x,y);
+  return (road ?? groundH(x,y))*TUNE.zEx;
+};
 function vegAt(x, y) { const t = TER, i = clamp(Math.round(x / t.cell), 0, t.nx - 1), j = clamp(Math.round(y / t.cell), 0, t.ny - 1); return [t.vegH[j * t.nx + i], t.vegK[j * t.nx + i]]; }
 
 // Terrain mesh: every node of the height grid (and a skirt round the edge), in one vertex buffer.
@@ -666,7 +671,7 @@ function buildWalls(scen, zones, road) {
   };
   const wsh = scen.wallShadows, shUV = scen.atlas.items.wshadow;
   const walls = TER.walls.concat(parapetWalls(scen.feat.exc));
-  const layout = houseLayout(TER.walls);
+  const layout = houseLayout(TER.walls,TER.decks?.some(d=>d.railway));
   if (road?.village) farmPaths(layout.farms,TER.walls,scen.surface,TER.h);
   if (LOOK.E.revet !== 'sandbag') buildSpoil(scen.feat.exc, zones, groundZ, B.soil, quad);
   const trenchWalls = new Set(scen.feat.trenches.flatMap(({ A, B }) => [A, B]));
@@ -714,7 +719,8 @@ function buildWalls(scen, zones, road) {
     }
     const tall = w.hgt >= 3 && (kindMat === 'Stone' || kindMat === 'Brick');
     if (tall) contact([w.ax, w.ay], [w.bx, w.by], w.th * .5);
-    const mat = ditch ? 1.375 : bags ? 2 : earth || hedge ? 1 : kindMat === 'Timber' ? 3 : tall ? (kindMat === 'Brick' ? 11 : 10) : kindMat === 'Brick' ? 13 : 0;
+    const tower=layout.towerWalls.has(w);
+    const mat = tower ? 20 : ditch ? 1.375 : bags ? 2 : earth || hedge ? 1 : kindMat === 'Timber' ? 3 : tall ? (kindMat === 'Brick' ? 11 : 10) : kindMat === 'Brick' ? 13 : 0;
     const coping = (mat === 0 || mat === 13) && w.hgt >= 0.6;
     let col = wl?.col || (bags ? [150, 132, 98] : earth ? B.soil : hedge ? (w.th >= 1.4 ? mix3(B.soil, mix3(B.hedge, [30, 34, 22], 0.4), 0.45) : mix3(B.hedge, [30, 34, 22], 0.4)) : kindMat === 'Brick' ? [150, 84, 62] : kindMat === 'Timber' ? [110, 86, 60] : B.stone);
     // a hedge stands on its bank: a bocage bank (thick hedges: Normandy's banks are 1-2 m, with 3-5 m
@@ -725,7 +731,8 @@ function buildWalls(scen, zones, road) {
     const steps = Math.max(1, Math.ceil(L / (hedge || earth ? .52 : 3)));
     // A farm pier admits only whole 3.3 m texture bays, leaving the
     // corners clear. A low barn has no decorative second storey.
-    const pier = tall && layout.piers.has(w);
+    if (tower) col=[89,84,78];
+    const pier = tall && !tower && layout.piers.has(w);
     const span = pier ? (hgt>=4.3 && L>=2.35 ? 3.3*Math.round(L/3.3) : 0) : L;
     const faceHeight = pier && span ? 5.56 : hgt;
     for (let s = 0; s < steps; s++) {
@@ -806,7 +813,10 @@ function buildWalls(scen, zones, road) {
     }
     quad(p, n, c, m);
   }, groundZ, layout);
-  scen.underRoof = treeExclusion(layout.farms);
+  if (TER.decks) buildBridges(TER.decks,TUNE.zEx,quad);
+  for (const f of layout.towers) bridgeTower(f,groundZ,quad);
+  const inside=treeExclusion(layout.farms.concat(layout.towers));
+  scen.underRoof=TER.decks ? (x,y,r)=>inside?.(x,y,r) || deckHeight(TER.decks,x,y)!=null : inside;
   const data = new Float32Array(V);
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -896,7 +906,9 @@ function buildScene() {
   for (const k in BUILD_MS) delete BUILD_MS[k];
   let tLap = performance.now();
   const lap = k => { const n = performance.now(); BUILD_MS[k] = (BUILD_MS[k] || 0) + n - tLap; tLap = n; };
-  set({ TER: M.ter }); set({ LOOK: buildLook() });
+  set({ TER: M.ter });
+  if (TER.bridges?.length) set({TER:bridgeTerrain(TER,M.scenario,groundH)});
+  set({ LOOK: buildLook() });
   const palette = name => BIOMES[LOOK.E.biomeAliases?.[name] ?? name];
   set({ BIO: daylight(palette(M.meta.biome) || palette(manifestBiome.get(M.scenario)) || palette(SCENARIO_BIOME[M.scenario]) || palette(LOOK.E.biome) || BIOMES.summer) });
   const desert = BIO === BIOMES.desert;

@@ -27,10 +27,10 @@ function side(a,b,walls) {
 
 // Require four unambiguous sides of a single masonry building. Courtyards,
 // rows of adjoining buildings and open frontages stay with the old inference.
-export function farmOutlines(walls) {
+export function farmOutlines(walls,maxHeight=7) {
   const groups=new Map(), houses=[];
   for (const w of walls) {
-    if (w.hgt<3 || w.hgt>7 || (w.mat!=='Stone' && w.mat!=='Brick')) continue;
+    if (w.hgt<3 || w.hgt>maxHeight || (w.mat!=='Stone' && w.mat!=='Brick')) continue;
     const key=[w.hgt,w.th,w.mat].join('/');
     if (!groups.has(key)) groups.set(key,[]);
     groups.get(key).push(w);
