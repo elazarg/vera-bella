@@ -13,14 +13,15 @@ supply movements. The outcome depends on who holds the junction.
 
 ## Take the watch
 
-The officers change over at 48 seconds. At **1:05** choose which accepted
-request gets the first 24 rounds. The reserve squad covers the other post
-if its request has also reached the book. A successful first delivery
-leaves 16 rounds in stores. Use **People** to follow the **Reserve escort**, then use **Log**
-to compare the time the post receives the ammunition with the time
-headquarters learns of the delivery.
+The officers change over at 48 seconds. At **1:05** decide whether to
+loan the scout to the quartermaster, then choose which accepted request
+gets the first 24 rounds. The reserve squad covers the other post if its
+request has also reached the book. A successful first delivery leaves
+16 rounds in stores. Use **People** to follow the **Reserve escort**, then
+use **Log** to compare the time the post receives the ammunition with
+the time headquarters learns of the delivery.
 
-These are simulated seconds from seed 1 with default settings.
+These are simulated seconds from seed 1 with the scout available for loan.
 
 | Choice | First delivery | First receipt | Second delivery | Second receipt |
 |---|---|---:|---|---:|
@@ -36,6 +37,20 @@ second trip through the firefight at a different time. In this run the
 west post received its ammunition sooner. All three runs ended with the
 defenders holding. Other seeds can change the losses and timing.
 
+## Keep the scout with the squad
+
+Try [the same decision with the full reserve](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&scout=reserve&sel=101&t=64.9&play=0).
+With oldest first, the scout reaches the west post at **118.0 seconds**
+instead of 223.4. He has to hear and understand the reserve order like
+the other riflemen. The carrier goes directly to the east post, still
+stopping under fire. He delivers at 126.0 seconds and brings the receipt
+back at 169.7. If he falls, there is no escort to recover the load.
+
+The choice also works with [a 25-second wait](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&dispatch=wait&scout=reserve&t=89&play=0).
+In this run the scout reaches the west post at 142.7 seconds. The west
+post gets its ammunition at 276.6 seconds, 29.6 seconds later than it
+did with the scout on loan.
+
 In [seed 14](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=14&t=110&play=0),
 the exchange closes at 115.2 seconds. The carrier keeps the load and
 delivers it alone. In [seed 2 after waiting](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=2&dispatch=wait&sel=101&t=213&play=0),
@@ -45,9 +60,10 @@ He resumes the move when steady and reaches the reserve at 253.5 seconds.
 ## Who has the load?
 
 - The **officer** chooses among requests received and checked by signals.
-  The **quartermaster** can borrow one named reserve rifleman at stores
-  for the first issue. The quartermaster cannot choose a different post,
-  send the rest of the reserve or authorize additional stock.
+  Unless the officer keeps the scout, the **quartermaster** can borrow
+  that rifleman at stores for the first issue. The quartermaster cannot
+  choose a different post, send the rest of the reserve or authorize
+  additional stock.
 - The **carrier** and **escort** need four clear seconds to collect the
   issue. Each stops independently under fire, waiting until steady and
   at least three seconds clear of nearby strikes. A halt interrupts
@@ -82,6 +98,14 @@ single Scout, Rifleman or Grenadier from the reserve with the carrier's
 weapon, within 2.5 m of stores and outside the lead slot. Pick a reachable
 exchange point away from stores. This arrangement is optional. The two
 blank-fire exercises retain their existing rules.
+
+For native runs, add `--variant relief_keep_scout` to any one priority,
+or use it alone for oldest first. This option requires a configured escort.
+In the browser the matching link parameter is `scout=reserve`. The
+recording's `relief.keep_scout` boolean stores the requested choice.
+If the incoming officer misses the decision, the original watch retains
+its authority. A `scout_kept` entry records the officer and scout when
+the watch actually assigns the first load, including any delay.
 
 The eight [journal fields](battalion-roles.md#reproduce-and-inspect) stay
 the same. `escort` and `escort_released` name the quartermaster and scout.

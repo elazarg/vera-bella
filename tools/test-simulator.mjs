@@ -447,6 +447,7 @@ try {
   await run("click('#duty [data-decide]')");
   await until("find('#duty [data-policy=right]:enabled') && viewer.tNow===49.9");
   assert.equal(await run("viewer.M.relief.roles.size"),11);
+  assert.equal(await run("!!find('#duty [data-scout]')"),false);
   await run("click('#duty [data-policy=right]')");
   await until("viewer.M.relief?.policy==='right' && viewer.playing");
   await run("click('#play'); jump(86)");
@@ -489,6 +490,22 @@ try {
   await watchTime(78,followStatus(4,'24 to East'));
   assert.ok(await run("find('#duty').innerText.includes('0 · 0 confirmed') && find('#duty').innerText.includes('16 rounds')"));
   console.log('ok   Crossroads, taking cover, following the escort, delivery, receipt and rewind');
+
+  // Keep the same post priority, change only the scout's assignment.
+  await run("click('#duty [data-decide]')");
+  await until("viewer.tNow===64.9 && find('#duty [data-scout=reserve]:enabled')");
+  await run("click('#duty [data-scout=reserve]')");
+  assert.equal(await run("find('#duty [data-scout=reserve]').getAttribute('aria-pressed')"),'true');
+  await run("click('#duty [data-policy=auto]')");
+  await until("viewer.M.relief?.keep_scout===true && viewer.playing");
+  await run("click('#play')");
+  await watchTime(99,followStatus(4,'24 to East'));
+  assert.ok(await run("location.search.includes('scout=reserve') && find('#duty').innerText.includes('Kept with squad')"));
+  await run("history.back()");
+  await until("viewer.M.relief?.keep_scout===false && viewer.tNow===64.9 && find('#duty [data-scout=escort]:enabled')");
+  assert.equal(await run("find('#duty [data-scout=escort]').getAttribute('aria-pressed')"),'true');
+  assert.ok(await run("!viewer.playing && !location.search.includes('scout=')"));
+  console.log('ok   scout kept in reserve, original carrier retains the load, Back restores escort');
 
   // Run a short scenario to completion. Its first twelve seconds have
   // no craters. Those must be added when later samples arrive.

@@ -85,7 +85,11 @@ the decision. The default takes the oldest accepted request. Use
 `dispatch=left`, `dispatch=right` or `dispatch=wait` to share a choice.
 Back returns to the earlier priority at the same clock time. The controls
 use the unit names from the scenario. At Crossroads, `left` is West and
-`right` is East. Click the highlighted status to follow the bearer. At a
+`right` is East. Choose **Stay with squad** before dispatch to keep the
+reserve scout with the rifle squad. Links preserve that choice with
+`scout=reserve` (the `relief_keep_scout` variant). The relief officer
+must be on duty to make the change. The scout normally escorts the first
+load. Click the highlighted status to follow the bearer. At a
 handoff, the scout takes over the load and becomes the new follow target
 for that button. The camera stays with the person you already chose.
 

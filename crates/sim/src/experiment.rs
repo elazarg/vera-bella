@@ -26,6 +26,11 @@ pub struct Experiment {
 impl Experiment {
     /// Resolve the effective experiment from the requested options.
     pub fn resolve(sc: &Scenario, cfg: &ScenarioConfig, lod_requested: bool, umpire: &Umpire) -> Experiment {
+        // Live browser runs select their pack directly, bypassing CLI option checks.
+        if !cfg.variants.is_empty() {
+            crate::battalion::relief::validate_choices(sc.battalion_relief.as_ref(), cfg)
+                .unwrap_or_else(|why| panic!("{why}"));
+        }
         Experiment { sc: sc.clone(), cfg: cfg.clone(), lod: lod_requested && !crate::drills::is_drill(sc), umpire: umpire.clone() }
     }
 

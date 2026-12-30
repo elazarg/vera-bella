@@ -383,7 +383,7 @@ async function fetchReplay(url, token, signal, e) {
   return readRecording(url, e, signal, status);
 }
 // src: a URL (string) or a File. Resolves true once shown, false if it failed or was superseded.
-async function openReplay(src, { initial = false, history: hist = null, extend = false, keepView = false, chapter, seed, dispatch,
+async function openReplay(src, { initial = false, history: hist = null, extend = false, keepView = false, chapter, seed, dispatch, keepScout,
   habituation = hasHabituation(M?.meta?.options), attention = hasSharedAttention(M?.meta?.options) } = {}) {
   const view = keepView && M ? viewParams(currentView()) : null;
   // Back and Forward should show both sides of a comparison at this instant.
@@ -397,7 +397,8 @@ async function openReplay(src, { initial = false, history: hist = null, extend =
     status((isFile ? 'Reading ' : 'Loading ') + label + '…');
     entry = isFile ? undefined : GAL.entries.find(e => sameURL(e.src, src));
     if (entry?.sim?.pending) entry = simulation(entry, seed ?? freshSeed(M?.meta.seed), habituation, attention,
-      dispatch ?? (M?.scenario===entry.scenario ? M.relief?.policy : undefined));
+      dispatch ?? (M?.scenario===entry.scenario ? M.relief?.policy : undefined),
+      keepScout ?? (M?.scenario===entry.scenario && M.relief?.keep_scout));
     if (extend) {
       // An independent simulation. Saved points contain the original deadline.
       const args = [...entry.sim.args], i = args.indexOf('--limit');

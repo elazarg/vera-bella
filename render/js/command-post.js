@@ -30,7 +30,7 @@ function choice(r,policy) {
 const postNames={request:'Runner sent',accepted:'In the book',empty:'Out of rounds',assigned:'Assigned',
   loaded:'In transit',delivered:'Delivered',resumed:'Firing again',refused:'Refused'};
 const compact=matchMedia('(max-width:760px), (max-height:540px)');
-let owner, tab, folded, last, busy=false;
+let owner, tab, folded, last, busy=false, keepScout=false;
 
 export function frameDuty() {
   // The two forward posts and HQ define the working area. Ground outside
@@ -74,13 +74,13 @@ async function choose(policy) {
   const scene=M.scenario, seed=M.meta.seed;
   const checkpoint=Math.max(0,M.relief.decision_s-.1);
   seek(checkpoint);
-  if (policy!==M.relief.policy) {
+  if (policy!==M.relief.policy || keepScout!==!!M.relief.keep_scout) {
     busy=true;
     last=null;
     updateDuty();
     try {
       if (!await GAL.openReplay(entry.src,{history:'push',keepView:true,seed,
-        extend:M.watch?.extended,dispatch:policy})) return;
+        extend:M.watch?.extended,dispatch:policy,keepScout})) return;
     } finally {
       busy=false;
       last=null;
@@ -117,7 +117,7 @@ function book(r,s,live,deciding) {
     receipt:'Handing in receipt',returned:'Unloading'
   })[status.kind] || 'On duty';
   const escort=({assigned:'On escort duty', unavailable:'Unavailable', released:'Released to reserve',
-    rejoined:'With reserve',
+    rejoined:'With reserve', reserve:'Kept with squad',
     carrying:s.bearer===s.escort ? 'Took over' : 'Returning', returning:'Returning to stores'})[s.escortState];
   const reserve=s.reserve ? (s.reserve.kind==='joined'?'At ':'Sent to ')+r.names[s.reserve.post]+' post' : 'Standing by';
   const row=(key,value,id)=>`<div><dt>${key}</dt><dd>${r.roles.has(id) ?
@@ -125,7 +125,12 @@ function book(r,s,live,deciding) {
   let action='';
   if (deciding) {
     const pick=p=>`<button data-policy="${p}" ${priority.includes(p) && !s.queue.some(e=>priority[e.post]===p) ? 'disabled' : ''}>${choice(r,p)}</button>`;
-    action=`<div class="dispatch"><h3>Who gets the first load?</h3>
+    const scout=r.keep_scout===undefined ? '' : `<fieldset class="watchScout">
+      <legend>Reserve scout</legend>
+      <div><button data-scout="escort" aria-pressed="${!keepScout}">Escort load</button>
+        <button data-scout="reserve" aria-pressed="${keepScout}">Stay with squad</button></div>
+    </fieldset>`;
+    action=scout+`<div class="dispatch"><h3>Who gets the first load?</h3>
       <p>${s.queue.length} in the book · Up to ${r.load} rounds</p>
       <div>${pick('left')}${pick('right')}${pick('wait')}${pick('auto')}</div></div>`;
   } else if (live) {
@@ -137,10 +142,10 @@ function book(r,s,live,deciding) {
   return `<div class="dutyPosts">${s.posts.map(request).join('')}</div>
     <dl>${row('Watch',officer?.role || 'Awaiting orders')}${row('In stores',s.stock+' rounds')}
     ${row(s.bearer!=null && s.bearer===s.escort ? 'Escort' : 'Carrier',transfer,s.bearer)}
-    ${escort && s.bearer!==s.escort ? row('Escort',s.halted.has(s.escort) ? 'Taking cover' : escort,s.escort) : ''}
+    ${escort && s.bearer!==s.escort ? row(s.escortState==='reserve' ? 'Scout' : 'Escort',s.halted.has(s.escort) ? 'Taking cover' : escort,s.escort) : ''}
     ${row('Reserve',reserve)}
     ${s.aid ? row('Aid party',s.aid.text) : ''}
-    ${row('Delivered',s.delivered+' · '+s.confirmed+' confirmed')}</dl>
+    ${deciding && !s.delivered ? '' : row('Delivered',s.delivered+' · '+s.confirmed+' confirmed')}</dl>
     ${action}
     ${!deciding && recent ? logLine(r,recent) : ''}`;
 }
@@ -157,12 +162,14 @@ export function updateDuty() {
     owner=key;
     tab='watch';
     folded=compact.matches && !deciding;
+    keepScout=!!r.keep_scout;
     last=null;
   }
+  if (!deciding) keepScout=!!r.keep_scout;
   const watch=dutyAt(r,tNow);
   panel.hidden=false;
   const token=[watch.journal.length,tab,folded,busy,deciding,live,Selection.id,
-    tNow>=r.decision_s,r.policy,innerWidth,innerHeight].join('|');
+    tNow>=r.decision_s,r.policy,keepScout,innerWidth,innerHeight].join('|');
   if (last===token) return;
   last=token;
   panel.classList.toggle('folded',folded);
@@ -205,6 +212,7 @@ panel.onclick=e=>{
       cam.follow=cam.followVeh=Selection.id=Selection.veh=-1;
     }
   }
+  if (d.scout) keepScout=d.scout==='reserve';
   if (d.policy) return void choose(d.policy);
   updateDuty();
 };

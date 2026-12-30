@@ -9,6 +9,7 @@ export function decodeRelief(raw, persons) {
   if (raw == null) return null;
   const person=id=>natural(id) && id<persons.length;
   const bad=()=>{throw Error('Invalid battalion duty record');};
+  if (raw.keep_scout!==undefined && typeof raw.keep_scout!=='boolean') bad();
   if (!policies.includes(raw.policy) || ![raw.load,raw.stock].every(natural) || !raw.load ||
       ![raw.decision_s,raw.relief_s,raw.wait_s].every(seconds) || raw.relief_s>raw.decision_s ||
       !Array.isArray(raw.roles) || !Array.isArray(raw.events)) bad();
@@ -58,6 +59,7 @@ export function dutyAt(watch,time) {
         queue.delete(request); carrier=e; bearer=e.other;
         halted.clear();
         break;
+      case 'scout_kept': escort=e.other; escortState='reserve'; break;
       case 'escort': escort=e.other; escortState='assigned'; break;
       case 'escort_lost': escort=id; escortState='unavailable'; halted.delete(id); break;
       case 'escort_released': escort=e.other; escortState='released'; halted.delete(escort); break;
@@ -85,7 +87,7 @@ export function dutyAt(watch,time) {
         break;
       case 'released': carrier=null; bearer=undefined; halted.clear(); break;
       case 'reserve': case 'joined':
-        if (kind==='joined' && id===escort) escortState='rejoined';
+        if (kind==='joined' && id===escort && escortState==='released') escortState='rejoined';
         reserve=e;
         break;
     }

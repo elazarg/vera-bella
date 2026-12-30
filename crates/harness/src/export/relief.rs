@@ -8,7 +8,7 @@ pub(super) fn write(s: &mut String, watch: &Watch) {
     let def = watch.spec;
     write!(
         s,
-        r#","relief":{{"decision_s":{},"relief_s":{},"wait_s":{},"policy":"{}","stock":{},"load":{},"roles":["#,
+        r#","relief":{{"decision_s":{},"relief_s":{},"wait_s":{},"policy":"{}","stock":{},"load":{}"#,
         def.decision_s,
         def.relief_s,
         def.wait_s,
@@ -17,6 +17,10 @@ pub(super) fn write(s: &mut String, watch: &Watch) {
         def.load
     )
     .unwrap();
+    if def.relay.is_some() {
+        write!(s, r#","keep_scout":{}"#, watch.keep_scout).unwrap();
+    }
+    s.push_str(r#","roles":["#);
     for (i, (id, role, unit)) in watch.roles.iter().enumerate() {
         if i > 0 {
             s.push(',');
@@ -87,6 +91,7 @@ fn relief_roles_round_trip_through_the_standalone_export() {
     write(&mut recorded, sim.relief.as_deref().unwrap());
     assert!(doc.contains(&recorded));
     assert!(recorded.contains(r#""policy":"wait""#));
+    assert!(!recorded.contains("keep_scout"));
     assert!(recorded.contains(r#"[50.0,"wait","#));
     assert!(recorded.contains(r#"[75.0,"assigned","#));
     assert_eq!(recorded.matches(r#""receipt""#).count(), 2);
@@ -145,12 +150,44 @@ fn engagement_cuts_keep_the_current_bearer_and_never_announce_the_receipt_early(
         write(&mut prefix, sim.relief.as_deref().unwrap());
         assert!(prefix.contains(r#""Quartermaster""#));
         assert!(prefix.contains(r#""Reserve escort""#));
+        assert!(prefix.contains(r#""keep_scout":false"#));
         assert_eq!(prefix.contains(r#""escort","#), limit > 65.0);
         assert_eq!(prefix.contains(r#""relay","#), limit >= 110.0);
         assert_eq!(prefix.contains(r#""delivered","#), limit >= 145.0);
         assert_eq!(prefix.contains(r#""receipt","#), limit >= 175.0);
         assert_eq!(prefix.contains(r#""escort_released","#), limit >= 175.0);
         assert!(file.emit(&sim, "").contains(&prefix));
+        live.restart_in_place(&e, &sim);
+        assert!(live.emit(&sim, "").contains(&prefix));
+    }
+}
+
+#[test]
+fn the_scout_choice_is_metadata_until_the_first_commitment() {
+    use super::replay::Recorder;
+    use crate::opts::{experiment, parse, scenario};
+    let args = [
+        "--scenario", "battalion-crossroads", "--variant", "relief_keep_scout",
+        "--variant", "relief_wait", "--limit", "100",
+    ];
+    let (o, _) = parse(&args.map(str::to_owned));
+    let sc = scenario(&o);
+    let e = experiment(&o, &sc, 1);
+    let mut sim = e.sim(&(sc.terrain)(), true);
+    let mut live = Recorder::new(&o, &e, &sim, sc.name, sc.summary);
+    live.start(&sim);
+    for limit in [64.0, 89.0, 94.0] {
+        while sim.w.t < limit {
+            let end = e.advance(&mut sim);
+            live.observe(&sim, end);
+        }
+        let mut prefix = String::new();
+        write(&mut prefix, sim.relief.as_deref().unwrap());
+        assert!(prefix.contains(r#""keep_scout":true"#));
+        assert!(prefix.contains(r#""policy":"wait""#));
+        assert_eq!(prefix.contains(r#"[90.0,"scout_kept","#), limit > 90.0);
+        assert!(!prefix.contains(r#""escort","#));
+        assert!(live.emit(&sim, "").contains(&prefix));
         live.restart_in_place(&e, &sim);
         assert!(live.emit(&sim, "").contains(&prefix));
     }

@@ -20,7 +20,7 @@ export function dutyPolicy(options) {
   return policies.find(p=>options?.variants?.includes('relief_'+p)) || 'auto';
 }
 
-export function simulation(entry, seed, habituation=false, attention=false, dispatch='auto') {
+export function simulation(entry, seed, habituation=false, attention=false, dispatch='auto', keepScout=false) {
   if (!entry?.sim?.pending) return entry;
   const args = [...entry.sim.args], index = args.indexOf('--seed');
   if (index < 0 || index+1 === args.length || !Number.isSafeInteger(seed) || seed < 0) {
@@ -28,7 +28,8 @@ export function simulation(entry, seed, habituation=false, attention=false, disp
   }
   args[index+1] = String(seed);
   const options = {...entry.options,seed};
-  for (const [enabled,name] of [[habituation,'auditory_habituation'],[attention,'shared_attention']]) {
+  for (const [enabled,name] of [[habituation,'auditory_habituation'],[attention,'shared_attention'],
+      [keepScout && entry.scenario==='battalion-crossroads','relief_keep_scout']]) {
     if (enabled && !options.variants?.includes(name)) {
       args.push('--variant',name);
       options.variants = [...(options.variants || []),name];
@@ -62,6 +63,9 @@ export function runURL(address, entry, seed, keepView=false) {
   const choice=dutyPolicy(entry.options);
   if (isDuty(entry.scenario) && choice!=='auto') url.searchParams.set('dispatch',choice);
   else url.searchParams.delete('dispatch');
+  if (entry.scenario==='battalion-crossroads' && entry.options?.variants?.includes('relief_keep_scout')) {
+    url.searchParams.set('scout','reserve');
+  } else url.searchParams.delete('scout');
   url.searchParams.set('seed',seed);
   return url.href;
 }

@@ -9,6 +9,8 @@ use rb_core::person::{NerveState, Posture};
 pub(super) struct Detail {
     escort: PersonId,
     at: V2,
+    /// Effective only once a serving officer made the decision.
+    pub(super) withheld: bool,
     first: Option<Slip>,
     reserve: Option<Box<dyn Controller>>,
     lost: bool,
@@ -23,7 +25,16 @@ fn exposed(w: &World, id: PersonId) -> bool {
 
 impl Detail {
     pub(super) fn new(escort: PersonId, at: V2) -> Self {
-        Self { escort, at, first: None, reserve: None, lost: false, returning: None, held: [false; 2] }
+        Self {
+            escort,
+            at,
+            withheld: false,
+            first: None,
+            reserve: None,
+            lost: false,
+            returning: None,
+            held: [false; 2],
+        }
     }
 
     pub(super) fn detached(&self, id: PersonId) -> bool {
@@ -40,6 +51,20 @@ impl Detail {
         }
         self.first = Some(slip);
         let (q, e) = (watch.stores, self.escort);
+        // This is a restriction on the loan. The scout still needs to
+        // hear the squad's order and the carrier keeps all safety checks.
+        if self.withheld {
+            watch.record(
+                sim.w.t,
+                "scout_kept",
+                watch.desk.officer,
+                Some(e),
+                Some(slip),
+                0,
+                "Kept the scout with the reserve. The carrier has the full run",
+            );
+            return;
+        }
         if !together(&sim.w, q, e) || !free(&sim.w, e) {
             watch.record(
                 sim.w.t,

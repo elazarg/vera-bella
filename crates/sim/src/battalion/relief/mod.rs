@@ -16,6 +16,18 @@ use rb_data::scenario::ReliefDef;
 use std::collections::VecDeque;
 
 pub const VARIANTS: [&str; 3] = ["relief_left", "relief_right", "relief_wait"];
+pub const KEEP_SCOUT: &str = "relief_keep_scout";
+
+/// The option to withhold the escort is independent of post priority.
+pub fn validate_choices(spec: Option<&ReliefDef>, cfg: &ScenarioConfig) -> Result<(), &'static str> {
+    if cfg.variant(KEEP_SCOUT) && !spec.is_some_and(|s| s.relay.is_some()) {
+        return Err("relief_keep_scout requires a battalion watch with a reserve escort");
+    }
+    if spec.is_some() && VARIANTS.iter().filter(|v| cfg.variant(v)).count() > 1 {
+        return Err("choose only one relief decision");
+    }
+    Ok(())
+}
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Policy {
@@ -133,6 +145,7 @@ enum Paper {
 pub struct Watch {
     pub spec: ReliefDef,
     pub policy: Policy,
+    pub keep_scout: bool,
     pub roles: Vec<(PersonId, &'static str, String)>,
     pub events: Vec<Record>,
     pub desk: Desk,
@@ -254,6 +267,7 @@ pub(crate) fn setup(sim: &mut Sim, spec: ReliefDef, cfg: &ScenarioConfig) {
     let mut watch = Watch {
         spec,
         policy: Policy::from_config(cfg),
+        keep_scout: cfg.variant(KEEP_SCOUT),
         roles,
         events: vec![],
         initial_stock: stock,

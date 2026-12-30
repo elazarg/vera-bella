@@ -47,7 +47,7 @@ assert.deepEqual(at(3).journal,r.events.slice(0,2)); // rewind with the full run
 assert.equal(at(3).officer,0);
 assert.equal(people[3].duty,'Carrier');
 assert.equal(decodeRelief(undefined,[]),null);
-for (const bad of [{policy:'guess'},{load:0},{stock:NaN},{relief_s:11},{roles:[[4,'Who','HQ']]},
+for (const bad of [{policy:'guess'},{keep_scout:'yes'},{load:0},{stock:NaN},{relief_s:11},{roles:[[4,'Who','HQ']]},
     {roles:[raw.roles[0],raw.roles[0]]},{events:[events[2],events[1]]},
     {events:[[3,'lost',2,5,0,1,0,'']]},{events:[[1,'watch',0,-1,2,-1,0,'']]}]) {
   assert.throws(()=>decodeRelief({...raw,...bad}, people),/battalion/);
@@ -89,6 +89,20 @@ assert.equal(atPost(50).escortState,'released');
 assert.equal(atPost(76).escortState,'rejoined');
 assert.equal(atPost(24).bearer,3);
 assert.equal(atPost(24).escortState,'assigned');
+// A request to keep the scout only takes effect if the relief officer
+// actually commits at dispatch. No delivery or stock debit is implied.
+const kept=decodeRelief({...raw,keep_scout:true,events:[
+  [8,'watch',0,-1,-1,-1,0,'On duty'],
+  [10,'scout_kept',1,2,1,1,0,'Stays with the reserve'],
+  [12,'reserve',1,2,0,2,0,'Sent to West'],
+  [18,'joined',2,0,0,2,0,'At West'],
+]},people);
+assert.equal(dutyAt(kept,9).escortState,undefined);
+assert.equal(dutyAt(kept,10).escortState,'reserve');
+assert.equal(dutyAt(kept,18).escort,2);
+assert.equal(dutyAt(kept,18).reserve.kind,'joined');
+assert.equal(dutyAt(kept,18).stock,32);
+assert.equal(dutyAt(kept,18).bearer,undefined);
 for (const rounds of [0,24]) {
   const run=detail([...(rounds ? [loaded] : []),[20,'takeover',2,3,1,1,rounds,'Carrier down']]);
   assert.equal(dutyAt(run,20).bearer,2);
@@ -123,7 +137,16 @@ assert.deepEqual(base.sim.args,['--seed','1']);
 const engagement=simulation({...base,scenario:'battalion-crossroads'},1,false,false,'left');
 assert.equal(dutyPolicy(engagement.options),'left');
 assert.equal(new URL(runURL(page,engagement,1,true)).searchParams.get('dispatch'),'left');
-const other=simulation({...base,scenario:'brecourt'},1,false,false,'right');
+const reserve=simulation({...base,scenario:'battalion-crossroads'},14,true,true,'left',true);
+assert.equal(dutyPolicy(reserve.options),'left');
+assert.deepEqual(reserve.sim.args.slice(-4),['--variant','relief_keep_scout','--variant','relief_left']);
+const branch=runURL(page,reserve,14,true);
+assert.equal(new URL(branch).searchParams.get('scout'),'reserve');
+assert.equal(new URL(branch).searchParams.get('dispatch'),'left');
+assert.equal(new URL(runURL(branch,engagement,1,true)).searchParams.has('scout'),false);
+assert.equal(simulation(base,1,false,false,'auto',true).sim.args.includes('relief_keep_scout'),false);
+const other=simulation({...base,scenario:'brecourt'},1,false,false,'right',true);
+assert.equal(new URL(runURL(branch,other,1,true)).searchParams.has('scout'),false);
 assert.deepEqual(other.sim.args,base.sim.args);
 assert.equal(new URL(runURL(page,other,1,true)).searchParams.has('dispatch'),false);
 console.log('ok   duty book, physical stock, receipts, rewind, validation, dispatch options and links');

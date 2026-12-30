@@ -740,6 +740,10 @@ instants on the simulation clock. `wait_s` is the optional delay. `load` and
   stock at `loaded`, reaches the post at `delivered` and is confirmed at
   `receipt`. An undelivered return credits `returned`. Events prefixed
   `aid_` describe the litter party.
+- On watches with a reserve scout, the optional boolean `keep_scout`
+  records the requested assignment. Only the `scout_kept` event confirms
+  that the relief officer kept the scout with the squad. Its first two
+  people are the officer and the scout.
 - `escort` and `escort_released` name the quartermaster and the borrowed
   rifleman. `escort_lost` names the unavailable rifleman. `halt` and
   `continue` apply per person. `relay` and `takeover` name the new bearer,

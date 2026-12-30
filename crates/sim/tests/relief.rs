@@ -1,5 +1,5 @@
 use rb_core::PersonId;
-use rb_sim::battalion::relief::{Policy, Record, Watch};
+use rb_sim::battalion::relief::{validate_choices, Policy, Record, Watch, KEEP_SCOUT};
 use rb_sim::{
     experiment::Experiment,
     scenario::{find, ScenarioConfig},
@@ -9,8 +9,8 @@ use rb_sim::{
 fn exercise(name: &str, seed: u64, variant: &str) -> (Experiment, Sim) {
     let sc = find(name).unwrap();
     let mut cfg = ScenarioConfig { seed, time_limit_s: sc.gallery_limit_s, ..Default::default() };
-    if !variant.is_empty() {
-        cfg.set_variant(variant);
+    for flag in variant.split_whitespace() {
+        cfg.set_variant(flag);
     }
     let e = Experiment::resolve(&sc, &cfg, true, &Default::default());
     let sim = e.sim(&(sc.terrain)(), false);
@@ -237,6 +237,91 @@ fn authorization_lost_on_the_return_leg_does_not_lift_the_patient() {
 }
 
 const CROSSROADS: &str = "battalion-crossroads";
+
+#[test]
+fn withholding_the_scout_requires_an_escort_but_allows_each_priority() {
+    let mut cfg = ScenarioConfig::default();
+    cfg.set_variant(KEEP_SCOUT);
+    for name in [WATCH, "drill-battalion-relief", "brecourt"] {
+        assert!(validate_choices(find(name).unwrap().battalion_relief.as_ref(), &cfg).is_err());
+    }
+    let sc = find(CROSSROADS).unwrap();
+    let watch = sc.battalion_relief.as_ref();
+    assert!(validate_choices(watch, &cfg).is_ok());
+    for priority in rb_sim::battalion::relief::VARIANTS {
+        let mut combined = cfg.clone();
+        combined.set_variant(priority);
+        assert!(validate_choices(watch, &combined).is_ok());
+    }
+    cfg.set_variant("relief_left");
+    cfg.set_variant("relief_right");
+    assert!(validate_choices(watch, &cfg).is_err());
+}
+
+#[test]
+fn keeping_the_scout_changes_only_the_loan_at_the_first_assignment() {
+    let (e, mut s) = exercise(CROSSROADS, 1, KEEP_SCOUT);
+    let (other, mut loan) = exercise(CROSSROADS, 1, "");
+    let guard = worker(&s, "Reserve escort");
+    let carrier = worker(&s, "Carrier");
+    until(&e, &mut s, 64.9);
+    until(&other, &mut loan, 64.9);
+    assert_eq!(watch(&s).roles, watch(&loan).roles);
+    assert_eq!(watch(&s).events, watch(&loan).events);
+    assert_eq!(watch(&s).desk, watch(&loan).desk);
+    for (p, q) in s.w.persons.iter().zip(&loan.w.persons) {
+        assert_eq!((p.pos, p.facing, &p.belief.orders), (q.pos, q.facing, &q.belief.orders));
+    }
+    through(&e, &mut s, "loaded", 90.0);
+    let kept = records(&s, "scout_kept")[0];
+    let assigned = records(&s, "assigned")[0];
+    assert_eq!((kept.t, kept.actor, kept.slip), (assigned.t, assigned.actor, assigned.slip));
+    assert_eq!((kept.other, kept.rounds), (Some(guard), 0));
+    assert_eq!(s.controllers[guard.0 as usize].kind(), "battalion reserve");
+    assert!(records(&s, "halt").iter().any(|r| r.actor == carrier));
+    assert_eq!(stock(&s, carrier), 24);
+    until(&e, &mut s, 190.0);
+    let joined = records(&s, "joined").into_iter().find(|r| r.actor == guard).unwrap();
+    assert_ne!(joined.slip.unwrap().post, records(&s, "assigned")[0].slip.unwrap().post);
+    assert!(joined.t < records(&s, "receipt")[0].t);
+    assert_eq!(records(&s, "delivered")[0].actor, carrier);
+    assert_eq!(records(&s, "receipt")[0].other, Some(carrier));
+    assert_eq!(records(&s, "assigned").len(), 2);
+    assert_eq!(records(&s, "scout_kept").len(), 1);
+    for kind in ["escort", "escort_lost", "escort_released", "relay", "takeover"] {
+        assert!(records(&s, kind).is_empty(), "{kind}");
+    }
+}
+
+#[test]
+fn waiting_then_keeping_the_scout_leaves_no_backup_even_at_stores() {
+    let (e, mut s) = exercise(CROSSROADS, 1, "relief_wait relief_keep_scout");
+    let carrier = worker(&s, "Carrier");
+    until(&e, &mut s, 89.9);
+    assert_eq!(records(&s, "wait")[0].t, 65.0);
+    assert!(records(&s, "scout_kept").is_empty());
+    through(&e, &mut s, "assigned", 91.0);
+    assert_eq!(records(&s, "scout_kept")[0].t, 90.0);
+    s.w.person_mut(carrier).body.dead = true;
+    until(&e, &mut s, 110.0);
+    assert_eq!(records(&s, "interrupted")[0].actor, carrier);
+    assert!(records(&s, "takeover").is_empty());
+    assert!(records(&s, "loaded").is_empty());
+    assert_eq!(watch(&s).desk.stock, 40);
+}
+
+#[test]
+fn an_absent_relief_officer_cannot_override_the_original_watch() {
+    let (e, mut s) = exercise(CROSSROADS, 1, "relief_wait relief_keep_scout");
+    let new = worker(&s, "Relief officer");
+    s.w.person_mut(new).out_of_action = true;
+    until(&e, &mut s, 72.0);
+    assert!(records(&s, "handover").is_empty());
+    assert_eq!(records(&s, "refused")[0].actor, new);
+    assert!(records(&s, "wait").is_empty());
+    assert!(records(&s, "scout_kept").is_empty());
+    assert_eq!(records(&s, "escort").len(), 1);
+}
 
 fn through(e: &Experiment, s: &mut Sim, kind: &'static str, by: f64) {
     while s.w.t < by && !watch(s).events.iter().any(|r| r.kind == kind) {

@@ -128,7 +128,8 @@ async function visit() {
   const extend = !!entry?.sim?.pending && params.get('extended') === '1';
   const habituation = params.get('hearing') === 'adaptive';
   const attention = params.get('attention') === 'shared';
-  const shown = await openReplay(src, {initial:true,seed:chosen,extend,habituation,attention,dispatch:params.get('dispatch') || 'auto'});
+  const shown = await openReplay(src, {initial:true,seed:chosen,extend,habituation,attention,
+    dispatch:params.get('dispatch') || 'auto',keepScout:params.get('scout')==='reserve'});
   if (shown && !direct && !standalone && !GAL.featured && GAL.entries.length) toggleGallery(true);
 }
 function fileOpen(e) {

@@ -637,6 +637,11 @@ body:has(#duty:not([hidden])) #ticker { display:none; }
 #duty dt { color:var(--faint); }
 #duty .watchFollow { padding:2px 3px; margin:-2px -3px; color:var(--brass); font-weight:500; }
 #duty dd { margin:0; text-align:right; font-weight:500; }
+#duty fieldset.watchScout { border:0; margin:10px 0 0; padding:0; }
+#duty .watchScout legend { padding:0; font:600 15px/1.35 var(--serif); }
+#duty .watchScout div { display:grid; grid-template-columns:1fr 1fr; border:1px solid #96afa342; border-radius:4px; margin-top:4px; padding:2px; }
+#duty .watchScout button { color:var(--dim); font-size:12px; min-height:30px; padding:4px 2px; }
+#duty .watchScout button[aria-pressed=true] { color:var(--brass); background:#c5b78c24; font-weight:600; }
 #duty .dispatch h3 { font:600 16px/1.35 var(--serif); margin:10px 0 0; color:var(--ink); }
 #duty .dispatch p { font-size:11px; margin:1px 0 8px; color:var(--dim); }
 #duty .watchDecision, #duty .dispatch button { border:1px solid #e6c17491; padding:8px; color:var(--brass); font-size:12px; font-weight:600; }
@@ -651,7 +656,7 @@ body:has(#duty:not([hidden])) #ticker { display:none; }
 @media (max-width:760px), (max-height:540px) {
   #duty { max-height:calc(100dvh - var(--above-bar) - 92px); }
   body:has(#inspect.open) #duty, body:has(#duty:not([hidden]):not(.folded)) #minimap { display:none; }
-  #duty .watchRole, #duty .dispatch button, #duty .watchDecision { min-height:40px; }
+  #duty .watchRole, #duty .watchScout button, #duty .dispatch button, #duty .watchDecision { min-height:40px; }
 }
 @media (max-width:520px) {
   body:has(#duty:not([hidden]):not(.folded)) #tally { display:none; }
@@ -660,6 +665,9 @@ body:has(#duty:not([hidden])) #ticker { display:none; }
   #duty .watchHeader { font-size:16px; }
 }
 
+@media (max-height:700px) {
+  #duty.deciding:has(.watchScout) dl { display:none; }
+}
 #siteBrief { display:none; font:12px/1.4 var(--sans); color:var(--dim); margin-top:6px; }
 #brief.expanded #siteBrief:not(:empty) { display:block; }
 #siteBrief a { color:var(--brass); white-space:nowrap; }

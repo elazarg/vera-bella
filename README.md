@@ -48,8 +48,9 @@ engine, scenario data and options. Large engagements can take longer to start
 or seek. The units act under AI control. You can inspect their decisions.
 
 [Take the watch at Crossroads](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&t=64.9&play=0).
-Choose a post to supply in this fictional 177-person engagement. Follow the
-carrier and the scout from the reserve. Click the gold delivery status to
+In this fictional 177-person engagement, choose **Escort load** or **Stay
+with squad** for the reserve scout, then choose a post to supply. Use Back
+to try the other assignment on the same seed. Click the gold delivery status to
 find whoever has the load. [How the relay works](docs/battalion-engagement.md).
 
 In [Battalion watch](http://127.0.0.1:8765/?scene=drill-battalion-watch&seed=1&t=84.9&play=0)

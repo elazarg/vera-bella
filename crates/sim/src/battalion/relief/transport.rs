@@ -30,6 +30,9 @@ impl Watch {
             self.decided = true;
             if who == self.incoming && free(&sim.w, who) {
                 choice = self.policy;
+                if let Some(relay) = &mut self.relay {
+                    relay.withheld = self.keep_scout;
+                }
             } else {
                 self.record(
                     t,
