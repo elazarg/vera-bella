@@ -606,6 +606,27 @@ impl Formed {
     }
 }
 
+/// A stationary routed opponent can look as though he is cowering.
+/// The ordinary drill excludes only an opponent visibly in flight.
+fn surrender_cue(display: rb_core::ports::Display, ignore_cowering: bool) -> bool {
+    use rb_core::ports::Display;
+    match display {
+        Display::Fleeing => false,
+        Display::Cowering => !ignore_cowering,
+        Display::None => true,
+    }
+}
+
+#[test]
+fn only_the_visible_cowering_cue_changes_in_the_experiment() {
+    use rb_core::ports::Display;
+    for exclude in [false, true] {
+        assert!(!surrender_cue(Display::Fleeing, exclude));
+        assert!(surrender_cue(Display::None, exclude));
+        assert_eq!(surrender_cue(Display::Cowering, exclude), !exclude);
+    }
+}
+
 impl Controller for Formed {
     fn kind(&self) -> &'static str { "close order" }
     fn reason(&self) -> &str { if let Some(f) = &self.foot { return f.reason() } self.reason }
@@ -639,9 +660,9 @@ impl Controller for Formed {
         // Routed: away from the enemy as fast as he can go; he gives himself up to an enemy on him.
         if me.nerve == NerveState::Broken {
             let side = me.side;
-            // (to an enemy he sees on him and standing his ground, not to one running too)
+            let ignore_cowering = crate::util::on(&crate::util::IGNORE_COWERING_AT_SURRENDER);
             let close = obs.percepts.iter().any(|x| matches!(x, rb_core::ports::Percept::Saw { pos, side: Some(s), down: false, cues, .. }
-                if *s != side && pos.dist(me.pos) < co.surrender_m && cues.display != rb_core::ports::Display::Fleeing));
+                if *s != side && pos.dist(me.pos) < co.surrender_m && surrender_cue(cues.display, ignore_cowering)));
             if close { self.reason = "surrenders"; return vec![Act::Surrender] }
             let away = match self.frame { Some(f) => f.facing + std::f64::consts::PI, None => me.facing + std::f64::consts::PI };
             let away = obs.belief.threat_bearing.map_or(away, |b| b + std::f64::consts::PI);

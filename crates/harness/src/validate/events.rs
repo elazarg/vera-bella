@@ -214,12 +214,9 @@ fn event_count(c: &Ctx, b: &Band) -> Stat {
     Stat::new(Fin::Mean, vec![num, den])
 }
 
-/// One seed of a track-based band. Ratios carry both counts even when the
-/// individual ratio is undefined. Quantile samples stay in the pooled #stat.
-pub(super) fn evidence(c: &Ctx, b: &Band, scenario: &str, r: &RunSummary, st: &Stat) -> String {
-    use crate::export::json_str;
-    let value = st.value();
-    let status = match b.metric {
+/// Distinguish missing events from measured zeros while the track is still available.
+pub(super) fn status(c: &Ctx, b: &Band, r: &RunSummary, value: f64) -> &'static str {
+    match b.metric {
         "event_time" => {
             let (ts, since, _) = time_spec(b.args, true).expect("checked time");
             let e = Env::new(c, b, r);
@@ -238,14 +235,7 @@ pub(super) fn evidence(c: &Ctx, b: &Band, scenario: &str, r: &RunSummary, st: &S
         }
         _ if !value.is_finite() => "no_observation",
         _ => "observed",
-    };
-    let counts = match st.fin {
-        Fin::Mean => format!("\"numerator\":{},\"denominator\":{}", st.sums[0], st.sums[1]),
-        Fin::Quantile => format!("\"observations\":{}", st.sums.len()),
-        _ => unreachable!("event metric"),
-    };
-    let value = if value.is_finite() { value.to_string() } else { "null".into() };
-    format!("{{\"scenario\":{},\"seed\":{},\"value\":{value},\"status\":\"{status}\",{counts}}}", json_str(scenario), r.seed)
+    }
 }
 
 /// A pack-wide band's selection: no side (each scenario has its own attacker) and no point by

@@ -14,6 +14,73 @@
 //! man refined later finds exactly the state the dense tables held for him.
 use crate::{FriendCue, PairSmoke, SightEntry, Track};
 
+/// A dense row may hold thousands of sight lines but just a handful of active
+/// tracks. A friend's last cue reading is irrelevant to every enemy. Keep only
+/// the slot number in the row and recycle the storage as tracks end. Slots
+/// are never used for ordering, so a row can be rebuilt in any insertion order.
+#[derive(Clone, Debug)]
+pub(super) struct SparseColumn<T> {
+    index: Vec<u32>,
+    values: Vec<T>,
+    free: Vec<u32>,
+}
+
+const ABSENT: u32 = u32::MAX;
+
+impl<T> Default for SparseColumn<T> {
+    fn default() -> Self { Self { index: Vec::new(), values: Vec::new(), free: Vec::new() } }
+}
+
+impl<T> SparseColumn<T> {
+    fn occupied(&self) -> impl Iterator<Item = usize> + '_ {
+        self.index.iter().enumerate().filter_map(|(i, &v)| (v != ABSENT).then_some(i))
+    }
+
+    #[inline]
+    pub fn has(&self, i: usize) -> bool { self.index[i] != ABSENT }
+
+    #[inline]
+    pub fn get(&self, i: usize) -> Option<&T> { self.values.get(self.index[i] as usize) }
+
+    #[inline]
+    pub fn store(&mut self, i: usize, x: T) {
+        let k = &mut self.index[i];
+        if *k == ABSENT {
+            if let Some(j) = self.free.pop() { *k = j; }
+            else {
+                // At most one reading per target, which is itself a u32 ID.
+                *k = self.values.len() as u32;
+                self.values.push(x);
+                return
+            }
+        }
+        self.values[*k as usize] = x;
+    }
+
+    #[inline]
+    pub fn remove(&mut self, i: usize) {
+        if self.has(i) {
+            self.free.push(self.index[i]);
+            self.index[i] = ABSENT;
+        }
+    }
+
+    fn resize(&mut self, len: usize) {
+        for i in len..self.index.len() { self.remove(i); }
+        self.index.resize(len, ABSENT);
+    }
+
+    fn clear(&mut self) {
+        self.index.fill(ABSENT);
+        self.values.clear();
+        self.free.clear();
+    }
+
+    fn bytes(&self) -> usize {
+        (self.index.capacity() + self.free.capacity()) * 4 + self.values.capacity() * std::mem::size_of::<T>()
+    }
+}
+
 /// One observer's pairs, as parallel arrays (the layout of the former tables, which the hot
 /// loops walk: the enemy loop tests every enemy in range for a track, the friend loop every
 /// friend's last-in-range step and cue reading): `trk` (visual track), `fseen` (his step at
@@ -41,9 +108,9 @@ pub(crate) struct Row {
     /// the row's length that would break the space bound turns the row sparse again.
     written: Vec<bool>,
     filled: usize,
-    pub trk: Vec<Option<Track>>,
+    pub trk: SparseColumn<Track>,
     pub fseen: Vec<u32>,
-    pub fcue: Vec<FriendCue>,
+    pub fcue: SparseColumn<FriendCue>,
     pub sight: Vec<Option<SightEntry>>,
     pub esmoke: Vec<PairSmoke>,
     pub fdwell: Vec<f64>,
@@ -70,7 +137,7 @@ impl Row {
         }
     }
 
-    fn len(&self) -> usize { self.trk.len() }
+    fn len(&self) -> usize { self.fseen.len() }
 
     /// Entry of target `t`, if any (in a dense row, every target below its length).
     #[inline]
@@ -118,9 +185,9 @@ impl Row {
     }
 
     fn resize(&mut self, len: usize) {
-        self.trk.resize(len, None);
+        self.trk.resize(len);
         self.fseen.resize(len, u32::MAX);
-        self.fcue.resize(len, FriendCue::default());
+        self.fcue.resize(len);
         self.sight.resize(len, None);
         self.esmoke.resize(len, PairSmoke::default());
         self.fdwell.resize(len, f64::NAN);
@@ -165,32 +232,34 @@ impl Row {
 
     /// Entry `i` := entry `k` of `o`.
     fn copy_from(&mut self, i: usize, o: &Row, k: usize) {
-        self.trk[i] = o.trk[k]; self.fseen[i] = o.fseen[k]; self.fcue[i] = o.fcue[k];
+        if let Some(&track) = o.trk.get(k) { self.trk.store(i, track); }
+        if let Some(&cue) = o.fcue.get(k) { self.fcue.store(i, cue); }
+        self.fseen[i] = o.fseen[k];
         self.sight[i] = o.sight[k]; self.esmoke[i] = o.esmoke[k]; self.fdwell[i] = o.fdwell[k];
     }
 
     /// The track on target `t`.
     #[inline]
-    pub fn track(&self, t: usize) -> Option<Track> { self.ix(t).and_then(|i| self.trk[i]) }
+    pub fn track(&self, t: usize) -> Option<Track> { self.ix(t).and_then(|i| self.trk.get(i)).copied() }
 
     /// End the track on target `t` (nothing is stored for a pair never written).
     #[inline]
-    pub fn drop_track(&mut self, t: usize) { if let Some(i) = self.ix(t) { self.trk[i] = None; } }
+    pub fn drop_track(&mut self, t: usize) { if let Some(i) = self.ix(t) { self.trk.remove(i); } }
 
-    #[inline]
-    pub fn set_track(&mut self, t: usize, tr: Track) { let i = self.slot(t); self.trk[i] = Some(tr); }
+    #[cfg(test)]
+    pub fn set_track(&mut self, t: usize, tr: Track) { let i = self.slot(t); self.trk.store(i, tr); }
 
     /// End every track.
-    pub fn clear_tracks(&mut self) { self.trk.iter_mut().for_each(|x| *x = None) }
+    pub fn clear_tracks(&mut self) { self.trk.clear() }
 
     /// Targets of the pairs with a track, ascending.
     pub fn tracked(&self, out: &mut Vec<u32>) {
         out.clear();
         if self.dense {
-            out.extend(self.trk.iter().enumerate().filter(|(_, x)| x.is_some()).map(|(t, _)| t as u32));
+            out.extend(self.trk.occupied().map(|t| t as u32));
             return
         }
-        out.extend(self.tgt.iter().zip(&self.trk).filter(|(_, x)| x.is_some()).map(|(&t, _)| t));
+        out.extend(self.trk.occupied().map(|i| self.tgt[i]));
         out.sort_unstable();
     }
 
@@ -209,8 +278,8 @@ impl Row {
     /// Approximate heap bytes held.
     pub fn bytes(&self) -> usize {
         use std::mem::size_of;
-        self.slots.capacity() * 4 + self.tgt.capacity() * 4 + self.trk.capacity() * size_of::<Option<Track>>()
-            + self.fseen.capacity() * 4 + self.fcue.capacity() * size_of::<FriendCue>() + self.sight.capacity() * size_of::<Option<SightEntry>>()
+        self.slots.capacity() * 4 + self.tgt.capacity() * 4 + self.trk.bytes() + self.written.capacity()
+            + self.fseen.capacity() * 4 + self.fcue.bytes() + self.sight.capacity() * size_of::<Option<SightEntry>>()
             + self.esmoke.capacity() * size_of::<PairSmoke>() + self.fdwell.capacity() * 8
     }
 }
@@ -218,6 +287,72 @@ impl Row {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sparse_columns_recycle_only_vacant_slots() {
+        let mut r = Row::default();
+        let track = |t| Track { since: t as f64, bias: (0., 0.) };
+        for t in 0..500 {
+            r.set_track(t, track(t));
+            assert_eq!(r.track(t).unwrap().since, t as f64);
+            r.drop_track(t);
+            r.drop_track(t);
+        }
+        assert!(r.dense);
+        assert_eq!(r.trk.values.len(), 1);
+        assert!(r.fcue.values.is_empty());
+        for t in [3, 77, 316] {
+            r.set_track(t, track(t));
+            let i = r.slot(t);
+            r.fcue.store(i, FriendCue { at: t as f64, ..Default::default() });
+        }
+        r.truncate_targets(100);
+        r.set_track(110, track(110));
+        r.set_track(316, track(500));
+        let cue = |r: &Row, t| r.ix(t).and_then(|i| r.fcue.get(i)).map(|c| c.at);
+        assert_eq!(cue(&r, 316), None);
+        assert_eq!(cue(&r, 77), Some(77.));
+        assert_eq!(r.track(110).unwrap().since, 110.);
+        assert_eq!(r.track(316).unwrap().since, 500.);
+        r.clear_tracks();
+        assert!(r.track(77).is_none());
+        assert_eq!(cue(&r, 77), Some(77.));
+    }
+
+    #[test]
+    fn tracks_and_readings_survive_reindexing_like_dense_tables() {
+        let mut rng = rb_core::Rng::stream(42, &[5]);
+        let mut row = Row::default();
+        let mut tracks = vec![None; 2048];
+        let mut cues = tracks.clone();
+        let mut seen = Vec::new();
+        for step in 1..=1200 {
+            let t = (rng.f64() * 96.) as usize + if step % 31 == 0 { 1800 } else { 0 };
+            let time = step as f64;
+            match step % 7 {
+                0 | 1 => { row.drop_track(t); tracks[t] = None; }
+                2 if step % 3 == 0 => {
+                    row.truncate_targets(t);
+                    cues[t..].fill(None);
+                    tracks[t..].fill(None);
+                }
+                3 | 4 => {
+                    let i = row.slot(t);
+                    row.fcue.store(i, FriendCue { at: time, ..Default::default() });
+                    cues[t] = Some(time);
+                }
+                _ => { row.set_track(t, Track { since: time, bias: (0., 0.) }); tracks[t] = Some(time); }
+            }
+            if step % 10 != 0 { continue }
+            row.tracked(&mut seen);
+            let expected: Vec<_> = tracks.iter().enumerate().filter_map(|(i,t)| t.map(|_| i as u32)).collect();
+            assert_eq!(seen, expected);
+            for i in 0..tracks.len() {
+                assert_eq!(row.track(i).map(|tr| tr.since), tracks[i]);
+                assert_eq!(row.ix(i).and_then(|k| row.fcue.get(k)).map(|c| c.at), cues[i]);
+            }
+        }
+    }
 
     #[test]
     fn row_matches_dense() {

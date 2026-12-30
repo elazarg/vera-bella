@@ -4,10 +4,10 @@ use super::{Command, Group};
 use crate::{opts::sim_opts_with, runner::run_other_packs};
 
 pub const CMD: Command = Command { name: "validate", group: Group::Sim, run: main, help:
-"  rb validate [--runs N] [--stats]                  measurements and reference ranges for review
-                                                    --stats: each band's sums too, full precision (validate-quick)
-                                                    --only S[,S...]: only these scenarios of the selected pack
-                                                    (--era ID) and their own bands; pack-wide bands are skipped
+"  rb validate [--runs N] [--seed0 N]               measurements and reference ranges for review
+            [--stats]                              full precision statistics, experiment and per-seed evidence
+            [--only S[,S...]]                      run only these scenarios and skip pack-wide bands
+                                                    select the pack with --era ID or --pack DIR
 " };
 
 fn main(args: &[String]) {

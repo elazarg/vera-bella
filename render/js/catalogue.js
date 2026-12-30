@@ -48,7 +48,9 @@ const COLOURS = Object.fromEntries(Object.entries(colours).filter(([k]) => k !==
 const ERAS = Object.fromEntries(Object.entries(eras.eras).map(([k, { browser, ...look }]) => [k, look]));
 const UNIFORMS = eras.uniforms.map(({ era, side, ...look }) => [era, new RegExp(side, 'i'), look]);
 // Replay browser: era filter labels by pack id.
-const ERA_INFO = Object.fromEntries(Object.entries(eras.eras).filter(([, e]) => e.browser).map(([k, e]) => [k, e.browser]));
+const ERA_INFO = { ...eras.browser,
+  ...Object.fromEntries(Object.entries(eras.eras).filter(([, e]) => e.browser).map(([k, e]) => [k, e.browser])),
+};
 const SECTIONS = scen.sections.map(s => [s.id, s.label, s.blurb]);
 const KIND_SEC = scen.kinds;
 const CAT = scen.scenarios;

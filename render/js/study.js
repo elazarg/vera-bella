@@ -1,4 +1,4 @@
-import { firdan, chapters, seconds, background, reading } from './firdan.js';
+import { chapters, seconds, background, reading } from './firdan.js';
 import { canal } from './canal.js';
 import { clamp, fmtT } from './math.js';
 import { PlaybackClock } from './playback.js';
@@ -7,15 +7,15 @@ const dialog = document.createElement('dialog');
 dialog.id = 'study';
 dialog.setAttribute('aria-labelledby','battleName');
 const $ = id => dialog.querySelector('#'+id);
-const duration = firdan.duration_s;
+const duration = chapters.length * seconds;
 let time, running, frame, index, map, closeStudy;
 const clock = new PlaybackClock();
 function build() {
   document.body.append(dialog);
   dialog.innerHTML = `
-    <header><div><div class="kicker">Historical map study · October War</div>
+    <header><div><div class="kicker">Historical background · October War</div>
       <h1 id="battleName">El Firdan <span>6–8 October 1973</span></h1></div>
-      <button id="exitStudy" autofocus>‹ Replays</button>
+      <button id="exitStudy" autofocus>Close background</button>
     </header>
     <div class="studyBody">
       <section class="mapPanel" aria-label="Battle map">
@@ -156,6 +156,6 @@ export function showStudy(params,exit) {
   pause();
   const pane = params.get('view');
   if (pane === 'doctrine' || pane === 'sources') view(pane);
-  else if (params.get('play') === '1' || (!params.has('play') && !params.has('t') && !matchMedia('(prefers-reduced-motion: reduce)').matches)) play();
+  else if (params.get('play') === '1') play();
   else view('story');
 }

@@ -106,6 +106,47 @@ fn fuse(p1: V2, e1: f64, p2: V2, e2: f64) -> (V2, f64) {
     (p1 * (w1 / s) + p2 * (w2 / s), (1.0 / s).sqrt())
 }
 
+// A volley can trigger millions of these comparisons. Reject only
+// impossible associations before the exact log-range and bearing tests.
+// |ln(a/b)| >= 2 |a-b|/(a+b) for positive a,b, and cos(x) >= 1-x²/2.
+// Leave a wide rounding margin and use the original test near the edge.
+#[inline]
+fn outside_sound(d: V2, distance: f64, r: f64, axis: V2, z: f64, sl: f64, sa: f64, u: f64) -> bool {
+    let rf = distance.max(1.0);
+    let z2 = z*z;
+    let delta = rf-r;
+    let sum = rf+r;
+    let range = z2*(sl*sl+u*u).max(1e-12);
+    if 4.0*delta*delta > (range+1e-9)*sum*sum { return true; }
+    let ua = u.min(1.4);
+    let angle = z2*(sa*sa+ua*ua).max(1e-12);
+    d.dot(axis) < distance*(1.0-0.5*angle-1e-9)
+}
+
+#[test]
+fn fast_sound_rejections_leave_borderline_marks_for_the_original_tests() {
+    let (sl,sa) = (0.17_f64, 0.08_f64);
+    for bearing in [-3.12_f64, -0.35, 0.0, 2.56] {
+        let axis = V2::from_angle(bearing);
+        for r in [1.0, 3.0, 125.0, 2400.0] {
+            for u in [0.0_f64, 0.05, 0.6, 3.5] {
+                for z in [0.01, 1.0, 2.5, 3.0] {
+                    let (dr,da) = (z * sl.hypot(u), z * sa.hypot(u.min(1.4)));
+                    for a in [-1.001, -1.0, -0.9999999999, 0.0, 0.9999999999, 1.0, 2.0] {
+                        for f in [-2.0, -1.0, -0.9999999999, 0.0, 0.9999999999, 1.0, 1.1] {
+                            let d = V2::from_angle(bearing+a*da) * (r*(f*dr).exp());
+                            if outside_sound(d,d.len(),r,axis,z,sl,sa,u) {
+                                assert!((d.len().max(1.0)/r).ln().abs() >= dr
+                                    || rb_core::geom::angle_diff(d.angle(), bearing).abs() >= da);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Is a shot heard at `bearing` (1-sd `bearing_err`), range by ear `r`, from where his own men
 /// are known to be? A friend mark, or a friendly group's mark, seen within FRIEND_SHOT_AGE_S,
 /// within FRIEND_SHOT_Z sd in bearing and in log-range, the sd widened by the uncertainty of the
@@ -117,10 +158,13 @@ fn fuse(p1: V2, e1: f64, p2: V2, e2: f64) -> (V2, f64) {
 pub(crate) fn friends_there(b: &Belief, me: V2, bearing: f64, bearing_err: f64, r: f64, t: Time) -> bool {
     let (age, z) = (k::FRIEND_SHOT_AGE_S.v(), k::FRIEND_SHOT_Z.v());
     let sl = k::range_est_ln_sd(r);
+    let axis = V2::from_angle(bearing);
     let at = |p: V2, seen: Time, extent: f64| {
         let d = p - me;
-        let rf = d.len().max(1.0);
+        let distance = d.len();
+        let rf = distance.max(1.0);
         let u = (k::FRIEND_SLACK_M.v() + k::AGE_ERR_RATE.v() * (t - seen).max(0.0) + extent) / rf;
+        if outside_sound(d,distance,r,axis,z,sl,bearing_err,u) { return false; }
         (rf / r).ln().abs() < z * sl.hypot(u) && rb_core::geom::angle_diff(d.angle(), bearing).abs() < z * bearing_err.hypot(u.min(1.4))
     };
     b.friends.iter().any(|f| t - f.at < age && f.status != FriendStatus::Down && at(f.pos, f.at, 0.0))
@@ -159,11 +203,15 @@ fn fuse_heard(me: V2, pos: V2, err: f64, bearing: f64, bearing_err: f64, r: f64)
 fn heard_assoc(b: &Belief, my_side: rb_core::Side, me: V2, bearing: f64, bearing_err: f64, r: f64) -> Option<usize> {
     let sl = k::range_est_ln_sd(r);
     let mut best: Option<(usize, f64)> = None;
+    let axis = V2::from_angle(bearing);
     for (j, c) in b.contacts.iter().enumerate() {
         if c.side == Some(my_side) || c.down { continue }
         let d = c.pos - me;
-        let rc = d.len().max(1.0);
+        let distance = d.len();
+        let rc = distance.max(1.0);
         let sc = c.err_m / (rc * std::f64::consts::SQRT_2);
+        let limit = best.map_or(k::HEARD_ASSOC_Z.v(), |(_,z)| z);
+        if outside_sound(d,distance,r,axis,limit,sl,bearing_err.min(1.4),sc) { continue; }
         let zl = (rc / r).ln() / sl.hypot(sc).max(1e-6);
         // z >= |zl| (hypot is never below either argument): a contact out
         // of the gate in log-range alone needs no bearing (atan2).
@@ -505,16 +553,14 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 upsert_friend(b, &mut nt.fidx, who, pos, t, status, Some(friend.aboard));
                 if down && prevs != Some(FriendStatus::Down) && who != my_id { nt.friends_newly_down.push((who, pos)); }
             }
+            // Ongoing background still wakes a listener (readiness). It
+            // carries no new position to associate, report or fire on.
+            Percept::BackgroundFire => b.background_fire_at = Some(t),
+            Percept::UnplacedFire { at, during } => {
+                if let Some(a) = &mut b.attention { a.unplaced = Some((at, during)); }
+            }
             Percept::HeardShot { bearing, bearing_err, range_est_m, class, key, foe } => {
                 let r = range_est_m.max(1.0);
-                let est = me + V2::from_angle(bearing) * r;
-                // RMS radial error: in range, the true range is the estimate times a log-normal
-                // factor (sd s), whose RMS departure from 1 is sqrt(e^{2s^2} - 2e^{s^2/2} + 1)
-                // (0.47 for s = ln 1.5, not s = 0.41: a short estimate is further off than s
-                // times itself); across, the chord of the bearing error.
-                let sl = k::range_est_ln_sd(r);
-                let rms_range = ((2.0 * sl * sl).exp() - 2.0 * (0.5 * sl * sl).exp() + 1.0).max(0.0).sqrt();
-                let err = (r * rms_range).hypot(r * bearing_err.min(1.4).sin());
                 // Friend or foe: a report recognised as one of ours or theirs settles it; else a
                 // shot from a contact known to be friendly; else one from where his own men are
                 // known to be (a friend or a friendly group seen there lately).
@@ -564,6 +610,14 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                         }
                         None if !placed => {}
                         None => {
+                            let est = me + V2::from_angle(bearing) * r;
+                            // RMS radial error: in range, the true range is the estimate times a log-normal
+                            // factor (sd s), whose RMS departure from 1 is sqrt(e^{2s^2} - 2e^{s^2/2} + 1)
+                            // (0.47 for s = ln 1.5, not s = 0.41: a short estimate is further off than s
+                            // times itself); across, the chord of the bearing error.
+                            let sl = k::range_est_ln_sd(r);
+                            let rms_range = ((2.0 * sl * sl).exp() - 2.0 * (0.5 * sl * sl).exp() + 1.0).max(0.0).sqrt();
+                            let err = (r * rms_range).hypot(r * bearing_err.min(1.4).sin());
                             let key = new_key(made);
                             nt.synth.push(b.contacts.len() as u32);
                             b.contacts.push(Contact { key, pos: est, err_m: err, last_seen: t, visible: false, side: None, class, last_fired: t, down: false, heard_only: true, source: ContactSource::Heard, mounted: false });
@@ -685,11 +739,17 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 // where the report says, as last seen then; one he sees keeps his own sight.
                 Report::Armour { .. } if r.quality == rb_core::c2::Reception::Garbled => {}
                 Report::Armour { key: Some(key), at, observed_at } => {
-                    let enemy = Some(rb_core::Side(1 - my_side.0.min(1)));
-                    match b.vehicles.iter_mut().find(|v| v.key == key) {
-                        Some(v) => if !v.visible && observed_at > v.last_seen { v.pos = at; v.last_seen = observed_at; v.heard_only = false; },
-                        None => b.vehicles.push(rb_core::belief::VehicleContact { key, pos: at, err_m: k::REPORT_ERR_M.v(), side: enemy, class: Some(rb_core::platform::PlatformClass::Tank), heading: (r.msg.origin - at).angle(), turret_bearing: None, moving: false, visible: false, heard_only: false, last_seen: observed_at, last_heard: -1e9, last_fired: -1e9, knocked_out: false, type_name: None }),
-                    }
+                    let partial = if r.quality == rb_core::c2::Reception::Partial { 30.0 * std::f64::consts::SQRT_2 } else { 0.0 };
+                    // All receivers share the speaker's error in describing the place.
+                    // The channel separately distorts a partially received message.
+                    let mut rng = rb_core::Rng::stream(seed, &[rb_core::rng::tag::PERCEPTION, 0xA44, sender.0 as u64, r.msg.sequence]);
+                    let sd = k::REPORT_ERR_M.v() / std::f64::consts::SQRT_2;
+                    let at = at + V2::new(rng.gauss(0.0, sd), rng.gauss(0.0, sd));
+                    let err_m = k::REPORT_ERR_M.v().hypot(partial) + k::AGE_ERR_RATE.v() * (t - observed_at).max(0.0);
+                    b.note_vehicle_report(rb_core::belief::VehicleReport {
+                        key, sender, side: rb_core::Side(1 - my_side.0.min(1)),
+                        class: rb_core::platform::PlatformClass::Tank, pos: at, err_m, observed_at,
+                    });
                 }
                 Report::Contact { .. } if r.quality == rb_core::c2::Reception::Garbled => {}
                 Report::Contact { at, observed_at, .. } | Report::Armour { key: None, at, observed_at } => {
@@ -751,6 +811,13 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
         if !c.visible && c.last_seen < t { c.err_m = (c.err_m + k::AGE_ERR_RATE.v() * dt).min(cap.max(c.err_m)); }
     }
     b.contacts.retain(|c| c.visible || t - c.last_seen <= k::FORGET_S.v());
+    // Use the same conservative spread as a remembered person. A fresh
+    // sound has its own, usually much larger, localisation error.
+    for v in &mut b.vehicles {
+        if !v.visible && v.last_seen.max(v.last_heard) < t {
+            v.err_m = (v.err_m + k::AGE_ERR_RATE.v() * dt).min(k::AGE_ERR_CAP_M.v().max(v.err_m));
+        }
+    }
 
     cues.isolated = !b.friends.iter().any(|f| f.status != FriendStatus::Down && t - f.at <= k::ISOLATION_AGE_S.v() && f.pos.dist(me) <= k::ISOLATION_R_M.v());
     cues

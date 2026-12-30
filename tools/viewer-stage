@@ -2,7 +2,7 @@
 """tools/viewer-stage [--out DIR] [--max-mb 30] [--batch-mb 60] [--gzip-level 6]: stage the viewer and the current
 gallery for publishing as the "Vera Bella — battle view" artifact (docs/08-dev-loop.md §9).
 
-Copies the viewer (render/index.html, css/, js/, catalogue/, textures/*.png) and the gallery
+Copies the viewer (render/index.html, css/, js/, catalogue/, textures/*.png, textures/*.webp) and the gallery
 (render/gallery/index.json and the replays and films it lists; for an entry simulated in the page,
 render/LIVE.md, the points it can resume from, and render/sim/ once) into DIR (default
 ~/.cache/rb-viewer-stage). Replays over 10 MB or the file cap are compressed with gzip when it
@@ -202,7 +202,7 @@ def main():
     json.dump(man, open(idx, "w"))
     viewer = [("index.html", os.path.join(ROOT, "index.html"))]
     # (sim/: the engine and the packs of the simulated entries, tools/gallery-live.mjs)
-    for pat in ("css/*.css", "js/*.js", "catalogue/*.json", "textures/*.png", "sim/*.json"):
+    for pat in ("css/*.css", "js/*.js", "catalogue/*.json", "textures/*.png", "textures/*.webp", "sim/*.json"):
         viewer += [(os.path.relpath(p, ROOT), os.path.realpath(p)) for p in sorted(glob.glob(os.path.join(ROOT, pat)))]
     viewer.append(("gallery/index.json", idx))
     batches, cur, size = [], [], 0

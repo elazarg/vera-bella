@@ -1,150 +1,284 @@
-// Beliefs: what a man believes (replay `fbel`, `ebel`, `sightings`; render/SCHEMA.md "Beliefs") and
-// the "as he believes" view (B, or the bar's Belief button) of the selected man:
-//   - his comrades and the enemy drawn where HE believes them (a mark he follows live: where the
-//     man is; an old mark: where the man was when last seen, heard or reported), faded by the
-//     mark's age; a thin line from the believed place to the true one (a small hollow ring);
-//   - nobody drawn whom he has no mark of;
-//   - contacts known only by sound and not tied to a man: a "?" with the error circle;
-//   - the enemy bodies reported to him (a headquarters' sightings): where, how many, which way,
-//     when seen and when the report came.
-// The inspector (any selected man) counts what he knows: comrades marked and how fresh, the
-// enemy in sight and remembered, the reports held. Works on any replay that has the sections.
+// The observer's own position and current seat are the sole links back to
+// the physical world. Draw everyone else from observation records.
 import { M, Selection, tNow } from './state.js';
-import { SIDES, TUNE } from './config.js';
 import { clamp, fmtT } from './math.js';
 import { PS, personAt, sampleAt } from './query.js';
-import { cam, project } from './camera.js';
+import { cam, centerGround, depth, project, pixelsPerMetre, updateCamera } from './camera.js';
 import { groundZ } from './scene.js';
+import { aboardAt, vehicleState, vehiclePos, vehicleTask } from './vehicles.js';
+import { alertAt, priorAt, backgroundAt, attentionAt, observations, picture, describe } from './observations.js';
 
-const BV = { on: false };
-const FRESH_S = 30; // a mark "fresh" in the inspector's count (rb friend-track's default)
-const compass = deg => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][((Math.round(deg / 45) % 8) + 8) % 8];
-
-function decodeBeliefs(M, d) {
-  M.bel = null;
-  if (!d.fbel && !d.ebel && !d.sightings) return;
-  const np = M.np, B = { leadersOnly: d.fbel_of === 'leaders', fb: Float64Array.from(d.fbel || []), eb: Float64Array.from(d.ebel || []), fi: [], ei: [], si: [], tDown: new Float64Array(np).fill(Infinity) };
-  for (let h = 0; h < np; h++) { B.fi.push([]); B.ei.push([]); B.si.push([]); }
-  for (let k = 0; k < B.fb.length; k += 7) { const h = B.fb[k + 1]; if (h >= 0 && h < np) B.fi[h].push(k); }
-  for (let k = 0; k < B.eb.length; k += 8) { const h = B.eb[k + 1]; if (h >= 0 && h < np) B.ei[h].push(k); }
-  for (const s of d.sightings || []) if (s.h >= 0 && s.h < np) B.si[s.h].push(s);
-  // a man down believes nothing new: his picture is frozen when he falls (the export writes no rows after)
-  for (const e of M.events) if ((e.kind === 'down' || e.kind === 'died') && e.a >= 0 && e.a < np) B.tDown[e.a] = Math.min(B.tDown[e.a], e.t);
-  M.bel = B;
+export const BV = {on:false, focus:null, fit:false};
+export function decodeBeliefs(model, d) {
+  cache = null;
+  model.bel = observations(d,model.np,model.events);
 }
-const hasBeliefs = () => !!M?.bel;
+export const hasBeliefs = () => !!M?.bel;
 
-// His marks at t: { f: Map(who -> {k, x, y, at}), e: Map(key -> {k, x, y, seen, err}), s: Map(witness -> sighting) }.
-let cache = null;
-function stateOf(h, t) {
-  const B = M.bel;
-  if (!cache || cache.B !== B || cache.h !== h || t < cache.t) cache = { B, h, t: -Infinity, fk: 0, ek: 0, sk: 0, f: new Map(), e: new Map(), s: new Map() };
-  const C = cache, fi = B.fi[h], ei = B.ei[h], si = B.si[h], fb = B.fb, eb = B.eb;
-  for (; C.fk < fi.length && fb[fi[C.fk]] <= t; C.fk++) { const o = fi[C.fk], k = fb[o + 3]; if (k < 0) C.f.delete(fb[o + 2]); else C.f.set(fb[o + 2], { k, x: fb[o + 4], y: fb[o + 5], at: fb[o + 6], t: fb[o] }); }
-  for (; C.ek < ei.length && eb[ei[C.ek]] <= t; C.ek++) { const o = ei[C.ek], k = eb[o + 3]; if (k < 0) C.e.delete(eb[o + 2]); else C.e.set(eb[o + 2], { k, x: eb[o + 4], y: eb[o + 5], seen: eb[o + 6], err: eb[o + 7], t: eb[o] }); }
-  for (; C.sk < si.length && si[C.sk].t <= t; C.sk++) { const s = si[C.sk]; C.s.set(s.report.witness, s); }
-  C.t = t; return C;
+// Selecting a vehicle uses its current commander. Selecting a crew member
+// uses their own eyes and ears, including after leaving their vehicle.
+function holder(i,k,t) {
+  if (i >= 0 && M.persons[i]) return {h:i,vehicle:aboardAt(i,t)?.[2] ?? -1};
+  const v = M.platforms?.[k];
+  if (!v) return {h:-1,vehicle:-1};
+  const slot = v.crew.findIndex(([role])=>role === 'commander');
+  const h = vehicleTask(k,t)?.observer ?? v.gun?.detachment?.[0] ?? vehicleState(k,t).crew[slot] ?? -1;
+  return {h,vehicle:k};
 }
 
-const st0 = { ...PS };
-function trueAt(i, t) { const [s0, s1, fr] = sampleAt(M, t); return personAt(M, i, s0, s1, fr, st0); }
-// Opacity for a mark of this age, s: 1 when live, falling to 0.3 over a few minutes.
-const fade = age => age <= 0 ? 1 : 0.3 + 0.7 * Math.exp(-age / 90);
+function marks(h,vehicle,t) {
+  const b = M.bel;
+  if (!b || !M.persons[h]) return [];
+  const result = [];
+  for (const m of picture(b,h,t).values()) {
+    if (vehicle >= 0 && m.key === '2/'+vehicle) continue;
+    result.push(describe(m,t,b.down[h]));
+  }
+  return result;
+}
 
-// The view this frame, or null: {h, of(i) -> [x, y, alpha, age] | null}. frame.js draws person i
-// there (or not at all when null); the holder himself is drawn as he is.
-function beliefView() {
-  if (!BV.on || !M?.bel || Selection.id < 0) return null;
-  const h = Selection.id, t = tNow, tb = Math.min(t, M.bel.tDown[h]), C = stateOf(h, tb), np = M.np;
-  // a thinned (gallery) replay keeps only leaders' comrade marks: a private's comrades are drawn
-  // as they are (NaN: frame.js keeps the true place)
-  const side = M.persons[h].side, comradesTrue = M.bel.leadersOnly && !M.persons[h].leader;
-  return {
-    h, t: tb, comradesTrue,
-    of(i) {
-      if (i === h) return null;
-      if (comradesTrue && M.persons[i].side === side) return [NaN, NaN, 1, 0];
-      const f = C.f.get(i);
-      if (f) { if (f.k & 4) { const s = trueAt(i, tb); return [s.x, s.y, 1, 0]; } return [f.x, f.y, fade(t - f.at), t - f.at]; }
-      const e = C.e.get(i);
-      if (e && i < np) { if (e.k & 1) { const s = trueAt(i, tb); return [s.x, s.y, 1, 0]; } return [e.x, e.y, fade(t - e.seen) * (e.k & 2 ? 0.6 : 1), t - e.seen]; }
-      return null;
-    },
+let cache, focusOwner;
+export function beliefView() {
+  // Missing observations give an empty picture. An active Belief view
+  // must never silently turn into an unrestricted view.
+  if (!BV.on) return null;
+  const {id,veh} = Selection, book = M.bel;
+  if (cache && cache.model === M && cache.book === book && cache.id === id &&
+      cache.veh === veh && cache.t === tNow) return cache;
+  const {h,vehicle:seat} = holder(id,veh,tNow), person = M.persons[h];
+  const down = book?.down[h] ?? Infinity, frozen = down <= tNow;
+  const time = Math.min(down,tNow);
+  const vehicle = !person || frozen ? -1 : seat;
+  const list = marks(h,vehicle,time);
+  const alert = book && alertAt(book,h,time);
+  const background = book && backgroundAt(book,h,time);
+  const attention = book && person && attentionAt(book,h,tNow);
+  const known = {friendly:0, hostile:0, unknown:0};
+  for (const m of list) known[m.affiliation]++;
+  // Once there is evidence, leave the field and inspector to that evidence.
+  // Friendly positions alone say nothing about the expected opposition.
+  const prior = book && person && !alert && !known.hostile && !known.unknown ?
+    priorAt(book,h,time) : null;
+  let pos = frozen ? book.stopped.get(h) : vehicle >= 0 ? vehiclePos(vehicle,time) : null;
+  // An older recording might lack a stop position. Stay within the
+  // samples for that moment and never substitute a later location.
+  if (!pos && person && time>=M.T[0] && time<=M.T.at(-1)) {
+    const st = personAt(M,h,...sampleAt(M,time),{...PS});
+    if (Number.isFinite(st.x+st.y)) pos = [st.x,st.y];
+  }
+  // Use only orders adopted by this observer, and decisions already made.
+  // Unsent scenario instructions and another seat's orders stay hidden.
+  let latest,active,reason;
+  const trace=M.traceBy?.[h] || [];
+  for (const r of trace) {
+    if (r.t > time) break;
+    if (r.kind === 'adopt') latest=r;
+    else if (r.kind === 'active') active=r;
+    else if (r.kind === 'reason') reason=M.reasons[r.x];
+  }
+  // A briefing may include later phases. Only call an order active if
+  // the controller has picked it and the observer has already received it.
+  let current;
+  if (active && active.x >= 0) {
+    current=trace.findLast(r=>r.kind==='adopt' && r.t<=time && r.x===active.x);
+  }
+  const issued=current || latest;
+  const order=issued?.text, orderAt=current ? active.t : issued?.t;
+  const orderTitle=current ? 'Order in force' : 'Last order';
+  const commanding = person && vehicle >= 0 && holder(-1,vehicle,tNow).h === h ?
+    vehicleTask(vehicle,Math.min(tNow,down))?.why : null;
+  const task = commanding || reason;
+  const notice = !person ? 'No commander in this seat' :
+    !book ? 'Observer data unavailable' :
+    frozen ? 'Last picture at '+fmtT(down)+' · observation ended' :
+    book.legacy ? 'Older recording · last saved marks only' :
+    book.leadersOnly && !person.leader ? 'Friendly positions omitted from this recording' : '';
+  if (focusOwner !== h || !list.some(m=>m.key===BV.focus)) BV.focus = null;
+  focusOwner = h;
+  cache = {model:M,book,t:tNow,id,veh,h,vehicle,person,list,known,pos,alert,background,attention,prior,order,orderTitle,orderAt,task,frozen,notice};
+  return cache;
+}
+
+export function beliefRows(h,t) {
+  if (!M.bel) return [];
+  const list = marks(h,holder(h,-1,t).vehicle,t);
+  let friendly=0, hostile=0, unknown=0, seen=0, heard=0, reports=0, old=0;
+  for (const m of list) {
+    if (m.affiliation === 'friendly') { friendly++; continue; }
+    if (m.affiliation === 'hostile') hostile++; else unknown++;
+    if (m.live) seen++;
+    else if (m.source === 'sound') heard++;
+    else if (m.source === 'report') reports++;
+    else old++;
+  }
+  return [
+    ['Friendly marks', M.bel.leadersOnly && !M.persons[h].leader ? 'Omitted in this recording' : String(friendly)],
+    ['Other contacts',hostile+' hostile · '+unknown+' unknown'],
+    ['Evidence',seen+' in sight · '+heard+' heard · '+reports+' reported · '+old+' last seen'],
+  ];
+}
+
+// Fit only observation coordinates in the unobscured part of the window.
+// Never look at an actor track to move a contact or predict where it went.
+export function fitPicture(v, right, bottom) {
+  BV.fit = false;
+  const points = v.list.filter(m=>!BV.focus || m.key===BV.focus).map(m=>[m.x,m.y]);
+  if (v.pos) points.push(v.pos);
+  if (!points.length) return;
+  const top = Math.min(120,bottom*.22);
+  cam.follow = cam.followVeh = -1;
+  cam.shot = cam.anchor = null;
+  cam.lift = 0;
+  if (cam.field) cam.tilt = Math.max(cam.tilt,1.26);
+  const c=Math.cos(cam.yaw),s=Math.sin(cam.yaw);
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for (const [x,y] of points) {
+    const u=x*c+y*s,w=y*c-x*s;
+    x0=Math.min(x0,u); x1=Math.max(x1,u); y0=Math.min(y0,w); y1=Math.max(y1,w);
+  }
+  const factor = cam.field ? .72 : .82;
+  const fit=factor*Math.min(right/Math.max(1,x1-x0),(bottom-top)/Math.max(1,y1-y0));
+  const cap=points.length < 2 ? cam.zoom : v.vehicle >= 0 ? 4 : 14;
+  cam.zoomT = cam.zoom = clamp(Math.min(cap,fit),cam.minZoom,cam.maxZoom);
+  updateCamera();
+  centerGround(((x0+x1)*c-(y0+y1)*s)/2,((x0+x1)*s+(y0+y1)*c)/2,1,right/2,(bottom+top)/2);
+}
+
+// Use the same shape and colour key on the main canvas and the inset.
+// An open outline is a past observation or a report. The dark backing
+// keeps markers visible on pale sand, foliage and the tactical map.
+const color = {friendly:'#9bdfcb',hostile:'#ffa580',unknown:'#ffe3a0'};
+function symbol(g,m,x,y,r) {
+  g.beginPath();
+  if (m.vehicle) g.rect(x-r*1.12,y-r*.82,r*2.24,r*1.64);
+  else if (m.affiliation === 'unknown' || m.report) {
+    g.moveTo(x,y-r*1.26); g.lineTo(x+r*1.26,y); g.lineTo(x,y+r*1.26); g.lineTo(x-r*1.26,y); g.closePath();
+  } else g.arc(x,y,r,0,Math.PI*2);
+  g.lineWidth = r > 3 ? 4 : 2; g.strokeStyle = 'rgba(18,22,20,.86)'; g.stroke();
+  g.fillStyle = m.live ? color[m.affiliation] : 'rgba(18,22,20,.75)'; g.fill();
+  g.lineWidth = r > 3 ? 1.65 : 1; g.strokeStyle = color[m.affiliation]; g.stroke();
+  if (m.down) {
+    g.beginPath(); g.moveTo(x-r,y-r); g.lineTo(x+r,y+r); g.moveTo(x-r,y+r); g.lineTo(x+r,y-r);
+    g.strokeStyle = m.live ? '#1d211e' : color[m.affiliation]; g.stroke();
+  }
+}
+
+export function drawBeliefMinimap(g,v,X,Y) {
+  g.save();
+  for (const m of v.list) symbol(g,m,X(m.x),Y(m.y),1.7);
+  if (v.pos) {
+    const x=X(v.pos[0]),y=Y(v.pos[1]);
+    g.fillStyle='#171d1c'; g.strokeStyle='#fff'; g.lineWidth=1.5;
+    g.beginPath(); g.arc(x,y,3.7,0,7); g.fill(); g.stroke();
+  }
+  g.restore();
+}
+
+const projected = [];
+export function focusMark(x,y) {
+  if (!BV.on) return;
+  let best=16;
+  BV.focus=null;
+  for (const p of projected) {
+    const d = Math.hypot(p.x-x,p.y-y);
+    if (d<best) { best=d; BV.focus=p.m.key; }
+  }
+}
+
+export function markText(m) {
+  const label = m.label + (m.down ? ' down' : '');
+  const age = m.live ? '' : m.age < 1 ? ' just now' : ' '+(m.age < 60 ? m.age+'s' : fmtT(m.age))+' ago';
+  return label+' · '+m.sourceText.toLowerCase()+age+(m.reportedID?' · identified by report':'');
+}
+
+// Project uncertainty into the ground plane. A ring crossing the
+// camera's near plane needs to break at the horizon.
+function errorRing(g,m,z,selected) {
+  const radius = m.err * pixelsPerMetre(m.x,m.y,z);
+  if (radius < 8 || (!selected && radius > cam.W*.36)) return;
+  g.save(); g.strokeStyle=color[m.affiliation]; g.lineWidth=selected?1.6:1;
+  g.globalAlpha *= selected ? .9 : .48;
+  g.setLineDash(m.source==='report'?[5,4]:[2,4]);
+  g.beginPath();
+  let pen=false;
+  for (let j=0;j<=48;j++) {
+    const a=j*Math.PI/24, x=m.x+m.err*Math.cos(a), y=m.y+m.err*Math.sin(a);
+    if (cam.field && depth(x,y,z) <= cam.near) { pen=false; continue; }
+    const xy = project(x,y,z);
+    if (pen) g.lineTo(...xy); else g.moveTo(...xy);
+    pen=true;
+  }
+  g.stroke(); g.restore();
+}
+
+// An arc gives direction only. It always stays beside the observer,
+// even when zoomed out. Project the two rays into the current camera.
+function directionArc(g,pos,heading,expected=false) {
+  const [x,y]=pos,z=groundZ(x,y)+.45;
+  if (cam.close || (cam.field && depth(x,y,z)<=cam.near+1)) return;
+  const [px,py]=project(x,y,z);
+  const ray=a=>{
+    const [u,v]=project(x+Math.cos(a),y+Math.sin(a),z);
+    return Math.atan2(v-py,u-px);
   };
+  // The wide, broken arc is a briefing or an assumption from orders.
+  // Keep it in screen pixels so zoom never suggests a distance.
+  const half=expected ? Math.PI/4 : Math.PI/16;
+  const start=ray(heading+half), end=ray(heading-half);
+  g.save(); g.lineCap='round';
+  g.beginPath(); g.arc(px,py,expected ? 44 : 28,start,end);
+  if (expected) {
+    // Keep the observer's label legible where it crosses the arc.
+    g.globalCompositeOperation='destination-over';
+    g.setLineDash([5,7]);
+    g.strokeStyle='#bddcff'; g.lineWidth=2; g.stroke();
+    g.strokeStyle='#142435c9'; g.lineWidth=4.5; g.stroke();
+  } else {
+    g.strokeStyle='#261d16ce'; g.lineWidth=6; g.stroke();
+    g.strokeStyle='#ffbe7a'; g.lineWidth=3.1; g.stroke();
+  }
+  g.restore();
 }
 
-// Inspector rows for person i at t (any replay with the sections; nothing otherwise).
-function beliefRows(i, t) {
-  if (!M?.bel) return [];
-  const tb = Math.min(t, M.bel.tDown[i]), C = stateOf(i, tb), side = M.persons[i].side;
-  const mates = M.persons.filter(p => p.side === side && p.id !== i).length;
-  let fresh = 0, oldest = 0, n = 0;
-  for (const [who, f] of C.f) { if (M.persons[who]?.side !== side) continue; n++; const age = f.k & 4 ? 0 : t - f.at; if (age < FRESH_S) fresh++; oldest = Math.max(oldest, age); }
-  let live = 0, old = 0, heard = 0;
-  for (const [, e] of C.e) { if (e.k & 1) live++; else if (e.k & 2) heard++; else old++; }
-  const rows = [M.bel.leadersOnly && !M.persons[i].leader ? ['Comrades known', 'not recorded (thinned replay: leaders only)', ''] : ['Comrades known', `${fresh} of ${mates} fresh (<${FRESH_S} s), ${n} marked${n ? `; oldest mark ${fmtT(oldest)}` : ''}`, n < mates / 2 ? 'warn' : ''],
-    ['Enemy known', `${live} in sight or just seen, ${old} remembered, ${heard} heard only`]];
-  if (C.s.size) {
-    rows.push(['Reports held', `${C.s.size} witness${C.s.size > 1 ? 'es' : ''}`, 'lead']);
-    for (const s of [...C.s.values()].sort((a, b) => b.report.observed_at - a.report.observed_at).slice(0, 4)) rows.push([`  ${fmtT(s.received_at)}`, sightText(s.report) + ` (from ${M.persons[s.sender]?.name || '#' + s.sender})`]);
-  }
-  return rows;
-}
-function sightText(r) {
-  const n = `${r.count} men${r.mounted ? ` (${r.mounted} mounted)` : ''}`, hd = r.heading_deg != null ? `going ${compass(r.heading_deg)}` : 'way unknown';
-  return `${n}, ${hd}, seen ${r.first_seen < r.observed_at ? fmtT(r.first_seen) + '-' : ''}${fmtT(r.observed_at)}${r.complete ? ', count complete' : ''}`;
-}
-
-// The overlay: true places and the lines to them, heard-only contacts, reported bodies, a banner.
-const scr = (x, y, lift = 0) => project(x, y, groundZ(x, y) + lift);
-const SIDE_CSS = (s, a = 1) => { const c = SIDES[s % SIDES.length].marker; return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
-function drawBeliefOverlay(og) {
-  const V = beliefView(); if (!V) return;
-  const h = V.h, C = stateOf(h, V.t), t = tNow, W = cam.W, H = cam.H, side = M.persons[h].side;
-  og.save(); og.lineWidth = 1;
-  let nf = 0, ne = 0;
-  for (let i = 0; i < M.np; i++) {
-    if (i === h) continue;
-    const b = V.of(i); if (!b) continue;
-    if (M.persons[i].side === side) nf++; else ne++;
-    if (b[0] !== b[0]) continue; // drawn as he is
-    const s = trueAt(i, t), [bx, by] = scr(b[0], b[1]), [tx, ty] = scr(s.x, s.y);
-    if (Math.hypot(tx - bx, ty - by) < 3) continue;
-    if ((bx < -40 && tx < -40) || (bx > W + 40 && tx > W + 40) || (by < -40 && ty < -40) || (by > H + 40 && ty > H + 40)) continue;
-    og.strokeStyle = SIDE_CSS(M.persons[i].side, 0.55); og.setLineDash([2, 3]); og.beginPath(); og.moveTo(bx, by); og.lineTo(tx, ty); og.stroke(); og.setLineDash([]);
-    og.strokeStyle = 'rgba(236,227,204,.7)'; og.beginPath(); og.arc(tx, ty, 3, 0, 7); og.stroke();
-  }
-  // contacts not tied to a man (a shot heard): '?' and the error circle
-  og.font = 'bold 11px "Courier New", monospace'; og.textAlign = 'center';
-  for (const [key, e] of C.e) {
-    if (key < M.np) continue;
-    const [x, y] = scr(e.x, e.y), r = Math.max(4, e.err * cam.zoom), a = fade(t - e.seen);
-    if (x < -r || x > W + r || y < -r || y > H + r) continue;
-    og.strokeStyle = `rgba(230,120,90,${0.6 * a})`; og.beginPath(); og.arc(x, y, r, 0, 7); og.stroke();
-    og.fillStyle = `rgba(240,200,170,${a})`; og.fillText('?', x, y + 4); ne++;
-  }
-  // enemy bodies reported to him
-  og.font = '10px "Courier New", monospace';
-  for (const [, s] of C.s) {
-    const r = s.report, [x, y] = scr(r.at[0], r.at[1]), [hx, hy] = scr(r.head[0], r.head[1]), rad = Math.max(6, r.err_m * cam.zoom), a = fade(t - r.observed_at);
-    og.strokeStyle = `rgba(236,227,204,${0.8 * a})`; og.setLineDash([5, 3]); og.beginPath(); og.arc(x, y, rad, 0, 7); og.stroke(); og.setLineDash([]);
-    og.lineWidth = 2; og.beginPath(); og.moveTo(x, y); og.lineTo(hx, hy); og.stroke(); og.lineWidth = 1;
-    if (r.heading_deg != null) { // an arrowhead at the head, along the way it goes (map frame from true bearing)
-      const sun = M.meta?.sun, north = sun ? (sun.north_deg ?? (sun.bearing_deg - sun.az_deg)) : 0, g = (r.heading_deg + north) * Math.PI / 180, ux = Math.sin(g), uy = Math.cos(g);
-      const [ax, ay] = scr(r.head[0] + ux * 40, r.head[1] + uy * 40), dx = ax - hx, dy = ay - hy, L = Math.hypot(dx, dy) || 1, px = dx / L, py = dy / L;
-      og.beginPath(); og.moveTo(hx + px * 10, hy + py * 10); og.lineTo(hx - py * 5, hy + px * 5); og.lineTo(hx + py * 5, hy - px * 5); og.closePath(); og.fillStyle = `rgba(236,227,204,${a})`; og.fill();
+export function drawBeliefOverlay(g,v) {
+  projected.length=0;
+  if (!v) return;
+  g.save(); g.lineJoin='round';
+  if (Number.isFinite(v.alert?.heading) && v.pos) directionArc(g,v.pos,v.alert.heading);
+  else if (v.prior && v.pos) directionArc(g,v.pos,v.prior.heading,true);
+  if (v.frozen && v.pos) {
+    const [x,y]=v.pos, z=groundZ(x,y)+.5;
+    if (!cam.field || depth(x,y,z)>cam.near) {
+      const [px,py]=project(x,y,z);
+      g.fillStyle='#1d2727'; g.strokeStyle='#fff'; g.lineWidth=1.8;
+      g.beginPath(); g.arc(px,py,7,0,Math.PI*2); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(px-3,py-3); g.lineTo(px+3,py+3);
+      g.moveTo(px-3,py+3); g.lineTo(px+3,py-3); g.stroke();
     }
-    const txt = `${sightText(r)}; in ${fmtT(s.received_at)}`, w = og.measureText(txt).width + 8;
-    og.fillStyle = 'rgba(24,22,17,.85)'; og.fillRect(x - w / 2, y - rad - 18, w, 14); og.fillStyle = `rgba(236,227,204,${Math.max(0.6, a)})`; og.fillText(txt, x, y - rad - 8);
   }
-  // banner
-  const P = M.persons[h], down = M.bel.tDown[h] <= t;
-  const txt = `AS ${P.name.toUpperCase()} BELIEVES${down ? ` (down since ${fmtT(M.bel.tDown[h])})` : ''} · ${V.comradesTrue ? 'comrades as they are (not recorded for him)' : nf + ' comrades'}, ${ne} enemy marked · B: the truth`;
-  og.font = '11px "Courier New", monospace'; const w = og.measureText(txt).width + 16;
-  const by = H - 104, bx = Math.max(W / 2, 484 + w / 2); // above the bar, right of the feed (ui.js ticker)
-  og.fillStyle = 'rgba(24,22,17,.88)'; og.fillRect(bx - w / 2, by, w, 20); og.strokeStyle = SIDE_CSS(side, 0.9); og.strokeRect(bx - w / 2 + 0.5, by + 0.5, w - 1, 19);
-  og.fillStyle = '#ece3cc'; og.fillText(txt, bx, by + 14);
-  og.restore();
+  for (const m of v.list) {
+    const z = groundZ(m.x,m.y)+.5;
+    if (cam.field && depth(m.x,m.y,z) <= cam.near) continue;
+    const [x,y] = project(m.x,m.y,z);
+    if (!(x>=-10 && y>=-10 && x<=cam.W+10 && y<=cam.H+10)) continue;
+    projected.push({x,y,m});
+    if (v.list.length <= 25 || m.key===BV.focus) errorRing(g,m,z,m.key===BV.focus);
+  }
+  let focus;
+  for (const p of projected) {
+    const {x,y,m}=p;
+    if (m.key === BV.focus) { focus=p; continue; }
+    g.globalAlpha = m.live ? 1 : .45+.5*Math.exp(-m.age/70);
+    symbol(g,m,x,y,m.affiliation==='friendly'?3:4.3);
+  }
+  if (focus) {
+    const {m,x,y}=focus;
+    g.globalAlpha=1; symbol(g,m,x,y,6);
+    g.font='12px system-ui'; g.textAlign='center';
+    const text=markText(m), w=Math.min(cam.W-16,g.measureText(text).width+18);
+    const px=clamp(x,w/2+6,cam.W-w/2-6), py=y<42 ? y+18 : y-38;
+    g.fillStyle='rgba(16,22,20,.9)'; g.fillRect(px-w/2,py,w,23);
+    g.fillStyle=color[m.affiliation]; g.fillText(text,px,py+16,w-12);
+  }
+  g.restore();
 }
-
-export { BV, beliefRows, beliefView, decodeBeliefs, drawBeliefOverlay, hasBeliefs };

@@ -13,6 +13,7 @@
 // pointed forward at the gallop. Far away a horse is a short stroke of its coat colour.
 // Formed squares: a unit whose leader reports `square_forming` or `square` has its outline drawn
 // on the ground round its men (solid when formed, dashed while forming), in the side's colour.
+import { inSquareOutline, unitReportAt } from './roster.js';
 import { M, Selection } from './state.js';
 import { SIDES, TUNE } from './config.js';
 import { clamp, h2, lerp } from './math.js';
@@ -56,7 +57,7 @@ function decodeUform(d) {
   return U;
 }
 const recAt = (o, t) => { const L = o.rows; let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].t <= t) lo = m + 1; else hi = m; } return L[Math.max(0, lo - 1)]; };
-function uformAt(unit, t) { const L = M.uform && M.uform.get(unit); if (!L) return ''; let s = ''; for (const r of L) { if (r.t > t) break; s = r.state; } return s; }
+function uformAt(unit, t) { return unitReportAt(M.uform, unit, t)?.state || ''; }
 
 // The seat of person i at t: the height his figure is raised by (0 on foot), and his horse's gait.
 const SEAT = { raise: 0, gait: 0, bob: 0, horse: null };
@@ -211,7 +212,7 @@ function drawSquares(C) {
     const state = uformAt(unit, t); if (state !== 'square' && state !== 'square_forming') continue;
     const U = M.units[unit]; if (!U) continue;
     const mem = []; collect(unit, mem);
-    const P = []; for (const i of mem) { personAt(M, i, s0, s1, fr, ST); if (ST.status < 2 && Number.isFinite(ST.x)) P.push([ST.x, ST.y]); }
+    const P = []; for (const i of mem) { personAt(M, i, s0, s1, fr, ST); if (inSquareOutline(ST, M.prisoners?.get(i), t)) P.push([ST.x, ST.y]); }
     if (P.length < 8) continue;
     let best = null;
     for (let a = 0; a < Math.PI / 2; a += Math.PI / 36) {
@@ -239,9 +240,9 @@ function collect(unit, out) { const U = M.units[unit]; if (!U) return; for (cons
 function horseRows(i, t) {
   if (!M.hs) return [];
   const o = M.hs.byRider.get(i); if (!o) return [];
-  const r = recAt(o, t), P = M.persons[i], f = uformAt(P.unit, t);
+  const r = recAt(o, t);
   const out = [['Horse', `${o.type || 'horse'}, ${r.mounted ? 'ridden' : 'not ridden'}, ${GAIT[r.gait] || r.gait}, ${STATE[r.state] || r.state}`]];
-  out.push(['Arms', [o.lance ? 'lance' : '', o.blade.replace(/_/g, ' ')].filter(Boolean).join(', ') || '—'], ['Formation', f ? f.replace('_', ' ') : '—']);
+  out.push(['Arms', [o.lance ? 'lance' : '', o.blade.replace(/_/g, ' ')].filter(Boolean).join(', ') || '—']);
   return out;
 }
 

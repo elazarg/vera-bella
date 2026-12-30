@@ -9,20 +9,17 @@
 //   replays of render/gallery/index.json; paths relative to render/)
 //
 // Also checks pack looks, replay-specific moment labels, and raw and gzip transport variants.
-// Headless chrome as in tools/shot.mjs (Playwright's chrome-headless-shell, SwiftShader).
-import { spawn } from 'node:child_process';
-import { readdirSync, existsSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+// Headless chrome as in tools/shot.mjs (Chrome or Chromium, SwiftShader).
+import { headless } from './headless.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { serveViewer, render as root } from './viewer-server.mjs';
 import { readFile } from 'node:fs/promises';
-import { join, extname, dirname } from 'node:path';
-import { homedir } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
-const port = +opt('--port', 8780);
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'render');
+const port = +opt('--port', 0);
 let [fileA, fileB] = args;
 if (!fileA) {
   const manifest = join(root, 'gallery', 'index.json');
@@ -39,18 +36,21 @@ const transports = new Map([
   ['raw.part1', [raw.subarray(0, 1)]], ['raw.part2', [raw.subarray(1)]],
   ['gzip.part1', [gzip.subarray(0, 1)]], ['gzip.part2', [gzip.subarray(1)]],
 ]);
-const types = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.png': 'image/png' };
 const stat = { aAborted: false, aFinished: false, aChunks: 0 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const server = createServer(async (req, res) => {
-  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+const server = await serveViewer({port, fixture: async (p, req, res) => {
+  if (p === '/fast/B.json') {
+    res.writeHead(200, {'content-type':'application/json', 'content-length':raw.length});
+    res.end(raw);
+    return true;
+  }
   const payload = p.startsWith('/transport/') && transports.get(p.slice('/transport/'.length));
   if (payload) {
     const [bytes, encoding] = payload;
     res.setHeader('content-type', 'application/octet-stream');
     res.setHeader('content-length', bytes.length);
     if (encoding) res.setHeader('content-encoding', encoding);
-    res.end(bytes); return;
+    res.end(bytes); return true;
   }
   if (p === '/slow/A.json') { // headers at once, then 20 chunks 250 ms apart
     const body = await readFile(join(root, fileA)), n = 20, step = Math.ceil(body.length / n);
@@ -58,44 +58,18 @@ const server = createServer(async (req, res) => {
     req.on('close', () => { if (!stat.aFinished) stat.aAborted = true; });
     res.on('close', () => { if (!stat.aFinished) stat.aAborted = true; });
     for (let i = 0; i < n; i++) {
-      if (stat.aAborted) return;
+      if (stat.aAborted) return true;
       res.write(body.subarray(i * step, (i + 1) * step)); stat.aChunks++;
       await sleep(250);
     }
-    stat.aFinished = true; res.end(); return;
+    stat.aFinished = true; res.end(); return true;
   }
-  const f = p === '/fast/B.json' ? fileB : (p === '/' ? 'index.html' : p);
-  try { const body = await readFile(join(root, f)); res.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream' }); res.end(body); }
-  catch { res.writeHead(404); res.end(); }
-}).listen(port, '127.0.0.1');
+  return false;
+}});
 
-const pw = join(homedir(), '.cache', 'ms-playwright');
-const shellDir = existsSync(pw) && readdirSync(pw).filter(d => d.startsWith('chromium_headless_shell')).sort().pop();
-if (!shellDir) { console.error('no chromium_headless_shell in ~/.cache/ms-playwright'); process.exit(1); }
-const bin = join(pw, shellDir, 'chrome-headless-shell-linux64', 'chrome-headless-shell');
-const dbg = port + 1;
-const chrome = spawn(bin, ['--headless', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--remote-debugging-port=${dbg}`, '--window-size=800,600', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-const done = code => { try { chrome.kill(); } catch {} server.close(); process.exit(code); };
-setTimeout(() => { console.error('test-loading: timeout'); done(1); }, 180000);
-
-let wsUrl;
-for (let i = 0; i < 600 && !wsUrl; i++) {
-  await sleep(100);
-  try { const t = await (await fetch(`http://127.0.0.1:${dbg}/json`)).json(); wsUrl = t.find(x => x.type === 'page')?.webSocketDebuggerUrl; } catch {}
-}
-if (!wsUrl) { console.error('could not reach the browser'); done(1); }
-const ws = new WebSocket(wsUrl); let id = 0; const pending = new Map(); let built = null;
-const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-ws.onmessage = ev => {
-  const m = JSON.parse(ev.data);
-  if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
-  if (m.method === 'Runtime.consoleAPICalled') { const s = m.params.args.map(a => a.value ?? a.description).join(' '); if (/scene built/.test(s)) built?.(); }
-  if (m.method === 'Runtime.exceptionThrown') console.log('page error:', m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
-};
-await new Promise(r => ws.onopen = r);
-await send('Runtime.enable'); await send('Page.enable');
-const builtP = new Promise(r => built = r);
-await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?replay=fast/B.json&veg=0&shadows=0&sel=9999999&follow=0.5&speed=2` });
+const {send, built:builtP, finish} = await headless();
+const done = code => { server.close(); finish(code); };
+await send('Page.navigate', { url: `${server.url}/index.html?replay=fast/B.json&veg=0&shadows=0&sel=9999999&follow=0.5&speed=2` });
 await builtP; // a replay is shown: later loads run behind it, progress in #status
 
 const script = `(async () => {
@@ -118,7 +92,7 @@ const script = `(async () => {
   const secondText = momentsList.textContent;
   set({ M: shown }); toggleMoments(false);
   const moments = firstText.includes('First: first shot (Section First)') && secondText.includes('Second: first shot (Section Second)');
-  const { personLooks, platformLook } = await import('./js/look.js');
+  const { eraLook, personLooks, platformLook } = await import('./js/look.js');
   const appearance = {
     meta: { look: { army: { custom: { jacket: [10, 20, 30], pack: 'none' } }, weapon: { bow: { arm: 'bow', length_m: 1.9, pack: [40, 50, 60] } }, platform: { cart: { shape: 'wheeled', paint: [70, 80, 90] } } } },
     units: [{ army: 'custom' }], persons: [{ unit: 0, side: 0, weapon: 'bow' }], platforms: [{ type: 'cart' }],
@@ -126,7 +100,9 @@ const script = `(async () => {
   const person = personLooks(appearance, [{ helm: 'm1', marker: [1, 2, 3] }], [false]);
   const style = person.S(0), weapon = person.W(0, { longLen: 1.1 }, { kind: 0 });
   platformLook(appearance);
-  const looks = String(style.jacket) === '10,20,30' && style.helm === 'bare' && !style.noPack &&
+  const france = eraLook({pack:'1940-france',era:'1940-france',look:{bases:['1944']}},'1940-france');
+  const looks = france.label === '1940' && france.year === 1940 &&
+    !france.neutral && france.powder === 'smokeless' && String(style.jacket) === '10,20,30' && style.helm === 'bare' && !style.noPack &&
     weapon.arm === 'bow' && weapon.len === 1.9 && appearance.platforms[0].shape === 'wheeled' && String(appearance.platforms[0].paint) === '70,80,90';
   const hist = []; for (const k of ['pushState', 'replaceState']) { const f = history[k].bind(history); history[k] = (s, t, u) => { hist.push(u); return f(s, t, u); }; }
   const el = document.getElementById('status'), seen = [];
@@ -145,8 +121,8 @@ const script = `(async () => {
   // Build each scene and verify its decoded state. Defer drawing frames between these opens to
   // leave the software GPU free for scene builds, then restore drawing to check playback.
   const raf = window.requestAnimationFrame;
-  let deferredFrame;
-  window.requestAnimationFrame = frame => { deferredFrame = frame; return 0; };
+  const deferred = new Set();
+  window.requestAnimationFrame = frame => { deferred.add(frame); return 0; };
   const { setupGallery } = await import('./js/browser.js');
   setupGallery({ entries: [
     { file: 'nested/logical.json', parts: ['single.json.gz'] },
@@ -163,9 +139,12 @@ const script = `(async () => {
   const blob = await (await fetch('transport/single.json.gz')).blob();
   result.transports.file = await verify(new File([blob], 'replay.json.gz'));
   window.requestAnimationFrame = raf;
-  if (deferredFrame) window.requestAnimationFrame(deferredFrame);
+  for (const callback of deferred) window.requestAnimationFrame(callback);
   document.getElementById('play').click();
-  await new Promise(r => setTimeout(r, 500));
+  // The playback clock establishes a baseline on the first frame. Slow
+  // software renderers can spend more than half a second on that frame.
+  const firstPlay = performance.now() + 15000;
+  while (!state.tNow && performance.now() < firstPlay) await new Promise(requestAnimationFrame);
   result.played = state.tNow > 0;
   const example = 'examples/index.json';
   const guide = await (await fetch(example)).json();
@@ -259,11 +238,20 @@ const script = `(async () => {
   await frame();
   result.zoom &&= positions() === fit && rows() === 3;
   const yearAxis = document.getElementById('yearAxis');
+  const compact = !yearAxis.clientWidth;
+  if (compact) {
+    document.querySelector('#galScale').click();
+    await frame(); // the year ruler is drawn when its ResizeObserver sees the expanded width
+  }
   const whole = yearAxis.textContent;
   document.getElementById('yearIn').click();
   result.yearZoom = whole !== yearAxis.textContent && rows() === 3;
   document.getElementById('yearFit').click();
   result.yearZoom &&= whole === yearAxis.textContent;
+  if (compact) {
+    document.getElementById('galScale').click();
+    result.yearZoom &&= document.getElementById('galYears').clientWidth > 0;
+  }
   document.querySelector('#galYears [data-year="1944"]').click();
   result.atlas &&= rows() === 2;
   document.querySelector('#galMap .pin').click();
@@ -278,12 +266,23 @@ const script = `(async () => {
   // the replay underneath it or leave a simulated seed in the inspector.
   set({playing:false});
   const previous = state.M;
-  const {firdan,chapters,seconds} = await import('./js/firdan.js');
+  const {chapters,seconds} = await import('./js/firdan.js');
   const {GAL} = await import('./js/browser.js');
-  setupGallery({entries:[firdan]},'study/index.json');
-  await GAL.openReplay(GAL.entries[0].src,{initial:true});
+  setupGallery({entries:[
+    {scenario:'el-firdan',file:'bridgehead.json',pack:{id:'1973-sinai'}},
+    {scenario:'el-firdan-no-missiles',file:'no-missiles.json',pack:{id:'1973-sinai'}},
+    {scenario:'el-firdan-1973',file:'study:el-firdan-1973',study:true}
+  ]},'study/index.json');
+  document.getElementById('gal').click();
+  const locationBefore = location.href, timeBefore = state.tNow;
+  result.study = GAL.entries.length===2 && rows()===1 &&
+    document.querySelectorAll('#previewSeed option').length===2 && !!document.querySelector('#galPeek .readBackground');
+  document.querySelector('#galPeek .readBackground').click();
+  for (let i=0; i<120 && !document.querySelector('#study[open]'); i++) {
+    await new Promise(r => setTimeout(r,25));
+  }
   const study = document.querySelector('#study');
-  result.study = study.open && state.M===previous;
+  result.study &&= study.open && state.M===previous && locationBefore === location.href;
   for (const [i,c] of chapters.entries()) {
     study.querySelectorAll('[data-step]')[i].click();
     result.study &&= study.querySelector('#studyHeading').textContent===c.heading &&
@@ -294,8 +293,38 @@ const script = `(async () => {
   study.querySelector('[data-view=sources]').click();
   result.study &&= study.querySelectorAll('#sources a').length===3;
   study.querySelector('#exitStudy').click();
-  result.study &&= !study.open && state.M===previous && GAL.open;
+  result.study &&= !study.open && state.M===previous && GAL.open && location.href===locationBefore && timeBefore===state.tNow;
   document.getElementById('galClose').click();
+  // Decode failures must not clear a scene the user can still inspect.
+  const keep = state.M, keepScene = state.SCENE, keepURL = location.href;
+  const broken = new File([JSON.stringify({persons:[],terrain:{w:1,h:1}})],'broken.json');
+  const rejected = !await L.openReplay(broken,{history:'push'});
+  result.damaged = rejected && keep === state.M && keepScene === state.SCENE && keepURL === location.href &&
+    document.getElementById('status').textContent.includes('Invalid replay');
+  const {pageReady} = await import('./js/pages.js');
+  const page = {frames2:[{t:1,p:[0,10,20,0,0,0]},{t:2,p:[]}]};
+  let note = '';
+  const pages = {index:0, chunks:[{from:0,to:1},{from:1,to:2}], status:s=>note=s, load:async()=>page,
+    request:{index:1,data:{frames2:[{t:1,p:[4,10,20,0,0,0]}]}}};
+  const T = new Float64Array([0,1]), model = {pages,T,np:1,events:[],bel:null};
+  set({tNow:2,playing:true});
+  result.pageError = !pageReady(model) && model.T===T && pages.index===0 && !pages.request &&
+    !state.playing && state.tNow===1 && note.includes('retry');
+  set({tNow:2});
+  pageReady(model);
+  await Promise.resolve();
+  result.pageRetry = pageReady(model) && pages.index===1 && model.T!==T && model.X[0]===1 && note==='';
+  const {decodeRecordingTracks} = await import('./js/tracks.js');
+  const local = {np:1}, frames2 = Array.from({length:11},(_,t)=>({t,p:[]}));
+  frames2[0].p = [0,40,50,0,0,0];
+  frames2[10].p = [0,100,0,0,0,0];
+  decodeRecordingTracks(local,{frames2,meta:{track_err_m:.1}},5);
+  let centered = 0;
+  local.pages.arrived = () => { centered++; };
+  set({tNow:8});
+  result.localSeek = pageReady(local) && local.T[0]===6 && local.X[2]===12 && centered===1;
+  set({tNow:0});
+  result.localSeek &&= pageReady(local) && local.T[0]===0 && local.X[1]===5 && centered===1;
   // Reproduce a full era menu even in a clean checkout with just the examples.
   set({ playing: false });
   setupGallery({ entries: Array.from({length:18}, (_, i) => ({
@@ -305,7 +334,7 @@ const script = `(async () => {
   return JSON.stringify(result);
 })()`;
 const r = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true });
-if (!r.result || r.result.type !== 'string') { console.error('evaluate failed:', JSON.stringify(r).slice(0, 500)); done(1); }
+if (!r.result || r.result.type !== 'string') { console.error('evaluate failed:', JSON.stringify(r).slice(0, 500)); process.exit(1); }
 const res = JSON.parse(r.result.value);
 const layouts = [];
 for (const [width, height] of [[375,667], [390,844], [844,390]]) {
@@ -331,7 +360,11 @@ const checks = [
   ['gallery filters do not leak into the exercises', res.filters],
   ['Back restores the named exercise with one precise moment per shared transfer event', res.transferMoments],
   ['following a participant before arrival preserves the camera', res.rewind],
-  ['pack looks resolve army, weapon, platform and neutral defaults', res.looks],
+  ['pack looks separate the 1940 title from its inherited 1944 uniforms', res.looks],
+  ['damaged local recording leaves replay, scene and navigation intact', res.damaged],
+  ['damaged page pauses at the boundary without changing loaded samples', res.pageError],
+  ['local recording seeks forward and backward across a long interpolated movement', res.localSeek],
+  ['seeking again loads the repaired interval and clears the warning', res.pageRetry],
   ['moment labels and list use the new replay even when the count is unchanged', res.moments],
   ['B shown (openReplay(B) true)', res.rb === true],
   ['A superseded (openReplay(A) false)', res.ra === false],

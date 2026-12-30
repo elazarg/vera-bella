@@ -9,3 +9,4 @@
 /render/gallery/1973/*.json
 /render/replay.json
 /render/drill.json
+__pycache__/

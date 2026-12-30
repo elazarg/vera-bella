@@ -55,4 +55,4 @@ class Batch {
   dispose() { gl.deleteBuffer(this.buf); gl.deleteVertexArray(this.vao); this.data = null; }
 }
 
-export { Batch, MSAA, PR, gl, glc, lineQuad, texFromCanvas };
+export { Batch, compile, MSAA, PR, gl, glc, lineQuad, texFromCanvas };

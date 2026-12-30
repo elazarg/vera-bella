@@ -124,6 +124,54 @@ def completed(s):
             and s.get("summary") is not None)
 
 
+def contribution_value(fin, sums):
+    # Mirror validate::Stat::value. Floors and complements are applied after pooling.
+    num, den = sums[:2]
+    if fin == "ratio-max1":
+        return num / max(den, 1)
+    if fin == "means-ratio":
+        runs = sums[2]
+        return (num / runs) / max(den / runs, 0.1) if runs else None
+    if not den:
+        return None
+    return 1 - num / den if fin == "one-minus-ratio" else num / den
+
+
+def check_contributions(saved, seeds):
+    fin = saved["fin"]
+    label = saved["label"]
+    if fin == "quantile":
+        # Individual medians do not determine the pooled median.
+        n = sum(r["observations"] for r in seeds)
+        require(n == saved.get("observations", n) and (n == 0) == (saved["value"] is None)
+                and all(type(r["observations"]) is int and r["observations"] >= 0
+                        and (r["observations"] == 0) == (r["value"] is None)
+                        for r in seeds), f"{label}: inconsistent quantile counts")
+        return
+    require(fin in ("mean", "ratio", "ratio-max1", "one-minus-ratio", "means-ratio"),
+            f"{label}: unknown seed statistic")
+
+    def same(a, b):
+        if a is None or b is None:
+            return a is b
+        return math.isfinite(a) and math.isfinite(b) and math.isclose(a, b, rel_tol=1e-12, abs_tol=1e-12)
+
+    columns = ["numerator", "denominator"]
+    if fin == "means-ratio":
+        columns.append("runs")
+    totals = [sum(r[k] for r in seeds) for k in columns]
+    pooled = saved.get("stat_sums", totals)
+    require(len(totals) == len(pooled) and all(same(a, b) for a, b in zip(totals, pooled))
+            and (fin != "mean" or totals[1] == saved["mean_n"])
+            and same(contribution_value(fin, totals), saved["value"]),
+            f"{label}: seed contributions disagree with the pooled result")
+    for row in seeds:
+        sums = [row[k] for k in columns]
+        require(all(math.isfinite(v) for v in sums) and (fin != "means-ratio" or row["runs"] == 1)
+                and ("value" not in row or same(contribution_value(fin, sums), row["value"])),
+                f"{label}: inconsistent measurement for seed {row['seed']}")
+
+
 def measure(b, saved, runs):
     full = "fin" in saved
     for name in ("lo", "hi"):
@@ -140,12 +188,7 @@ def measure(b, saved, runs):
                 and len({r["seed"] for r in seeds}) == runs
                 and all(r["scenario"] == b["scenario"] for r in seeds),
                 f"{b['label']}: mismatched seed evidence")
-        if saved["fin"] == "mean":
-            n = sum(r["denominator"] for r in seeds)
-            total = sum(r["numerator"] for r in seeds)
-            require(n == saved["mean_n"] and ((n == 0 and value is None) or
-                    (n > 0 and value is not None and math.isclose(total / n, value, rel_tol=1e-12, abs_tol=1e-12))),
-                    f"{b['label']}: seed contributions disagree with the pooled result")
+        check_contributions(saved, seeds)
         info["seed_statuses"] = dict(Counter(r["status"] for r in seeds))
     if b["metric"] == "event_time":
         n = saved.get("mean_n")

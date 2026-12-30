@@ -1,5 +1,8 @@
 // Decode: replay JSON (v2, with v1 fallback; render/SCHEMA.md) -> Model (dense typed arrays).
+import { checkRecording, checkSamples, gridSize, raster, prisonerEvents, horseContactIndex } from './recording.js';
+import { decodeRecordingTracks, decodeTracks } from './tracks.js';
 import { decodeCouriers } from './messages.js';
+import { displaySides } from './roster.js';
 import { TER } from './state.js';
 import { decodeEngineering } from './engineering.js';
 import { decodeHorses } from './horses.js';
@@ -7,6 +10,7 @@ import { decodeBeliefs } from './beliefs.js';
 import { decodeMoments } from './moments.js';
 import { decodeGrounds, courseEvents } from './grounds.js';
 import { decodeAirlift, serviceTicker } from './airlift.js';
+import { conditionChanges } from './impacts.js';
 import { decodeCare } from './care.js';
 
 // Model: everything the view needs, in dense arrays. Built once per replay.
@@ -22,16 +26,16 @@ const POSTURE = ['standing', 'kneeling', 'prone'];
 const STATUS = ['unhurt', 'lightly wounded', 'down', 'dead'];
 
 function decodeTerrain(d) {
-  const T = d.terrain, t2 = d.terrain2;
+  const n = gridSize(d), T = d.terrain, t2 = d.terrain2;
   const ter = { w: T.w, h: T.h, walls: [] };
   if (t2) {
     ter.cell = t2.cell; ter.nx = t2.nx; ter.ny = t2.ny;
-    const n = t2.nx * t2.ny; ter.height = new Float32Array(n);
+    ter.height = new Float32Array(n);
     let acc = 0; for (let k = 0; k < n; k++) { acc += t2.h_cm[k]; ter.height[k] = acc / 100; }
-    const unrle = (a, scale) => { const out = new Float32Array(n); let k = 0; for (let i = 0; i < a.length; i += 2) { const v = a[i] * scale; for (let j = 0; j < a[i + 1]; j++) out[k++] = v; } return out; };
-    ter.vegH = unrle(t2.veg_h_dm, 0.1); ter.vegK = unrle(t2.veg_k_milli, 0.001);
+    ter.vegH = raster(t2.veg_h_dm, n, 0.1, 'vegetation height');
+    ter.vegK = raster(t2.veg_k_milli, n, 0.001, 'vegetation extinction');
     // Standing water (schema v2 `water`, additive): depth at every node, m; null on dry maps.
-    ter.water = d.water ? unrle(d.water.depth_dm, 0.1) : null;
+    ter.water = d.water ? raster(d.water.depth_dm, n, 0.1, 'water depth') : null;
   } else { // v1: half-resolution rasters, no vegetation height (guessed from extinction)
     ter.cell = T.cell * 2; ter.nx = T.sx; ter.ny = T.sy;
     ter.height = Float32Array.from(T.height);
@@ -86,12 +90,14 @@ function footDepth(x, y, posture, down) {
 }
 
 function decode(d, terrain) {
+  checkRecording(d);
   const M = { version: d.schema_version || 1 };
   M.scenario = d.meta?.scenario || d.scenario || 'unknown';
   M.summary = d.summary || ''; M.outcome = d.outcome || ''; M.stop = d.stop || null;
   M.meta = d.meta || { sides: ['US', 'German'], wind: [3, 0], attacker: 0 }; M.light = d.light;
   M.ter = terrain || decodeTerrain(d);
   M.units = d.units || [];
+  M.sideNames = displaySides(M.meta, M.units);
   M.persons = d.persons.map((p, i) => ({ id: i, name: p.name, side: p.side, unit: p.unit, billet: p.billet || '', weapon: p.weapon || '', wclass: p.wclass || guessClass(p.billet), leader: !!p.leader }));
   M.np = M.persons.length;
   M.care = decodeCare(d, M);
@@ -104,8 +110,11 @@ function decode(d, terrain) {
   M.pgunRaw = d.pgun || []; // towed guns' state (docs/21 §8; js/atguns.js)
   M.missiles = d.missiles || []; // guided missiles' flights (docs/66; js/vehicles.js)
   M.events = (d.events2 || (d.events || []).map(e => [e[0], 'note', -1, -1, e[1]])).map(e => ({ t: e[0], kind: e[1], a: e[2], b: e[3], text: e[4] }));
-  if (d.frames2 && d.frames2.length) decodeV2(M, d); else decodeV1(M, d);
-  M.duration = d.duration || M.T[M.ns - 1];
+  M.prisoners = prisonerEvents(M,d);
+  M.horseContacts = horseContactIndex(d);
+  M.conditionChanges = conditionChanges(M.platforms,M.events);
+  if (d.frames2 && d.frames2.length) decodeV2(M, d, !!terrain); else decodeV1(M, d);
+  M.duration = d.duration ?? d.frames2?.at(-1)?.t ?? M.T[M.ns - 1];
   decodeHorses(d, M); // horses, their gaits and states, units' formations (docs/22 §7; js/horses.js)
   decodeEngineering(d, M); // wire belts and their gaps over time, mines, lanes, charges (docs/20 §8; js/engineering.js)
   // per-person shot times (for firing poses) and wounds
@@ -125,7 +134,7 @@ function decode(d, terrain) {
   for (const e of M.events) { if (e.a >= 0 && e.a < M.np) M.eventsBy[e.a].push(e); if (e.b >= 0 && e.b < M.np && e.b !== e.a) M.eventsBy[e.b].push(e); }
   decodeTrace(M, d);
   decodeCouriers(M, d); // carried messages and their handing-over (js/messages.js)
-  decodeBeliefs(M, d); // what each man believes (js/beliefs.js; fbel, ebel, sightings)
+  decodeBeliefs(M, d); // what each man believes (js/beliefs.js; fbel, ebel, vbel, gbel, sightings)
   decodeMoments(M, d); // what happened: the run's record, units' states, reports (js/moments.js)
   return M;
 }
@@ -151,46 +160,8 @@ function decodeTrace(M, d) {
 function replyKindSent(text) { return /SayAgain/.test(text) ? 'sayagain' : /Unable/.test(text) ? 'unable' : 'ack'; }
 function guessClass(b) { return b === 'MgGunner' ? 'Gpmg' : b === 'AutoRifleman' ? 'Lmg' : 'Rifle'; }
 
-export function decodeTracks(M, d) {
-  const F = d.frames2, ns = F.length, np = M.np;
-  M.hz = d.meta?.hz || 2; M.ns = ns; M.T = new Float64Array(ns);
-  const X = new Float32Array(ns * np), Y = new Float32Array(ns * np), FA = new Float32Array(ns * np), K = new Int32Array(ns * np), A = new Int32Array(ns * np), D = new Float32Array(ns * np);
-  const cx = new Int32Array(np), cy = new Int32Array(np), cf = new Int32Array(np), ck = new Int32Array(np), ca = new Int32Array(np), cd = new Float64Array(np);
-  // A man not yet on the field (a unit waiting to arrive, docs/11 §2.7) has no record before his
-  // arrival: his place is NaN until his first record (frame.js does not draw him).
-  const seen = new Uint8Array(np);
-  // Keyed tracks (meta.track_err_m, render/SCHEMA.md frames2): a man's records are keys and he
-  // moves on the straight line between consecutive keys (held after his last); the samples
-  // between two keys are filled in when the later key arrives. State and ammunition are held from
-  // the key before (they change only at keys). Older files: each record holds until the next.
-  const keyed = d.meta?.track_err_m > 0, ks = keyed ? new Int32Array(np) : null;
-  for (let s = 0; s < ns; s++) {
-    const f = F[s]; M.T[s] = f.t;
-    const p = f.p;
-    for (let k = 0; k < p.length; k += 6) {
-      const i = p[k]; const nx = cx[i] + p[k + 1], ny = cy[i] + p[k + 2];
-      if (seen[i]) cd[i] += Math.hypot(nx - cx[i], ny - cy[i]) / 10;
-      else cd[i] = d.distances?.[i] || 0;
-      if (keyed && seen[i] && s - ks[i] > 1) { // back-fill the samples since his previous key
-        const s0 = ks[i], t0 = M.T[s0], dt = f.t - t0, f0 = cf[i] * Math.PI / 32;
-        let df = p[k + 3] * Math.PI / 32 - f0; df = Math.atan2(Math.sin(df), Math.cos(df));
-        const d0 = D[s0 * np + i];
-        for (let q = s0 + 1; q < s; q++) {
-          const u = (M.T[q] - t0) / dt, o = q * np + i;
-          X[o] = (cx[i] + (nx - cx[i]) * u) / 10; Y[o] = (cy[i] + (ny - cy[i]) * u) / 10; FA[o] = f0 + df * u; D[o] = d0 + (cd[i] - d0) * u;
-        }
-      }
-      if (keyed) ks[i] = s;
-      cx[i] = nx; cy[i] = ny; cf[i] = p[k + 3]; ck[i] = p[k + 4]; ca[i] = p[k + 5]; seen[i] = 1;
-    }
-    const o = s * np;
-    for (let i = 0; i < np; i++) { X[o + i] = seen[i] ? cx[i] / 10 : NaN; Y[o + i] = seen[i] ? cy[i] / 10 : NaN; FA[o + i] = cf[i] * Math.PI / 32; K[o + i] = ck[i]; A[o + i] = ca[i]; D[o + i] = cd[i]; }
-  }
-  Object.assign(M, { X, Y, FA, K, A, D });
-}
-
-function decodeV2(M, d) {
-  decodeTracks(M, d);
+function decodeV2(M, d, liveWindow) {
+  if (liveWindow) decodeTracks(M, d); else decodeRecordingTracks(M, d);
   const shots = [], hits = [], near = [], gren = [], booms = [], wounds = [], leaders = [];
   const clouds = new Map();
   for (const f of d.timeline || d.frames2) {
@@ -216,6 +187,7 @@ function decodeV2(M, d) {
 }
 
 function decodeV1(M, d) { // 1 Hz frames, no facing: facing from motion, then from shot direction
+  checkSamples(d.frames, M.np, true);
   const F = d.frames, ns = F.length, np = M.np;
   M.hz = 1; M.ns = ns; M.T = new Float64Array(ns);
   const X = new Float32Array(ns * np), Y = new Float32Array(ns * np), FA = new Float32Array(ns * np), K = new Int32Array(ns * np), A = new Int32Array(ns * np), D = new Float32Array(ns * np);

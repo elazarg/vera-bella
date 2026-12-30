@@ -2,7 +2,7 @@
 // to the moment and the place. Built from kinds only, never from a scenario's name:
 //   - the run's record (the replay's `moments`, from rb-sim stats::record, docs/38 §13.1): per side
 //     the first sight of an enemy, first shot, first hit, first man down; per unit the first man
-//     routed and the first to give himself up; every vehicle knocked out;
+//     routed and the first prisoner; every vehicle knocked out;
 //   - the units' states (`uform`, rb-core Controller::formation_state): a formed body halting to
 //     fire, recoiling, rallying, retiring; a section checked; a square formed (a squadron's gaits
 //     walk, trot, canter and gallop are left out: pace, not a state);
@@ -18,22 +18,24 @@ import { fmtTick } from './math.js';
 
 const PACE = new Set(['walk', 'trot', 'canter', 'gallop', '']);
 const STATE_TEXT = { halted: 'halts', recoil: 'recoils', recoiling: 'falls back', rally: 'rallies', retire: 'retires', retiring: 'retires', checked: 'is checked', square: 'is in square', square_forming: 'forms square', charge: 'charges' };
-const FIRST = { sight: 'first sight of the enemy', shot: 'first shot', hit: 'first hit on the enemy', casualty: 'first man down', rout: 'first man routed', surrender: 'gives himself up', knocked_out: 'vehicle knocked out' };
+const FIRST = { sight: 'first sight of the enemy', shot: 'first shot', hit: 'first hit on the enemy', casualty: 'first man down', rout: 'first man routed', surrender: 'first prisoner', knocked_out: 'vehicle knocked out' };
 // colour of a kind's mark (sRGB)
 const COL = { course: [255, 144, 117], sight: [214, 214, 200], shot: [226, 196, 120], hit: [232, 150, 96], casualty: [214, 90, 72], rout: [190, 120, 220], surrender: [130, 170, 220], knocked_out: [240, 70, 50], unit: [236, 200, 90], report: [239, 230, 207], care: [123, 205, 169] };
-const LEGEND = { course: 'course', sight: 'first sight', shot: 'first shot', hit: 'first hit', casualty: 'first down', rout: 'routed', surrender: 'surrender', knocked_out: 'knock-out', unit: 'unit state', report: 'report', care: 'patient transfer' };
+const LEGEND = { course: 'course', sight: 'first sight', shot: 'first shot', hit: 'first hit', casualty: 'first down', rout: 'routed', surrender: 'prisoner', knocked_out: 'knock-out', unit: 'unit state', report: 'report', care: 'patient transfer' };
 
 function decodeMoments(model, d) {
-  const sideName = s => model.meta.sides?.[s] || `Side ${s + 1}`;
+  const sideName = s => (model.sideNames || model.meta.sides)?.[s] || `Side ${s + 1}`;
   const unitName = u => model.units?.[u]?.name || `unit ${u}`;
   const personName = i => { const p = model.persons[i]; return p ? `${unitName(p.unit)} ${p.name}` : ''; };
+  const prisoner = who => model.prisoners?.get(who)?.text || personName(who)+' becomes a prisoner';
   const L = [];
   if (Array.isArray(d.moments)) {
     for (const [t, kind, side, who, other, x, y, n] of d.moments) {
       const many = n > 1 ? ` (first of ${n})` : '';
       let text;
       if (kind === 'knocked_out') text = `${model.platforms?.[who]?.name || 'vehicle'} knocked out${other >= 0 ? ` by ${personName(other)}` : ''}`;
-      else if (kind === 'rout' || kind === 'surrender') text = `${personName(who)} ${kind === 'rout' ? 'routs' : 'gives himself up'}${many}`;
+      else if (kind === 'rout') text = `${personName(who)} routs${many}`;
+      else if (kind === 'surrender') text = prisoner(who) + many;
       else if (side < 0 && who < 0) text = kind;
       else text = `${sideName(side)}: ${FIRST[kind] || kind}${who >= 0 && kind !== 'casualty' ? ` (${personName(who)})` : ''}${kind === 'casualty' && who >= 0 ? `: ${personName(who)}` : ''}`;
       L.push({ t, kind, side, who: kind === 'knocked_out' ? -1 : who, veh: kind === 'knocked_out' ? who : -1, x, y, text });
@@ -44,7 +46,7 @@ function decodeMoments(model, d) {
       const pa = model.persons[e.a], pb = model.persons[e.b];
       if (e.kind === 'hit' && pa && pb && pa.side !== pb.side) first(`hit${pa.side}`, e, `${sideName(pa.side)}: first hit on the enemy (${personName(e.a)})`, e.a, { kind: 'hit', side: pa.side });
       else if ((e.kind === 'down' || e.kind === 'died') && pa) first(`cas${pa.side}`, e, `${sideName(pa.side)}: first man down: ${personName(e.a)}`, e.a, { kind: 'casualty', side: pa.side });
-      else if (e.kind === 'surrender' && pa) first(`sur${pa.unit}`, e, `${personName(e.a)} gives himself up`, e.a, { kind: 'surrender', side: pa.side });
+      else if (e.kind === 'surrender' && pa) first(`sur${pa.unit}`, e, prisoner(e.a), e.a, { kind: 'surrender', side: pa.side });
       else if (e.kind === 'vehicle' && /knocked out/i.test(e.text)) L.push({ t: e.t, kind: 'knocked_out', who: -1, veh: model.platforms.findIndex(v => e.text.startsWith(v.name + ':')), x: null, y: null, text: e.text });
     }
   }

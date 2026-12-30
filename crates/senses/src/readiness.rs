@@ -18,7 +18,7 @@ fn cue(p: &Person, ps: &[Percept], ib: &[Received], asleep: bool) -> Option<bool
     // Fire at him or near him, a burst, a shot heard: any of these is an alarm, asleep or awake.
     // A report is far over any waking threshold at the ranges a shot is heard at all (docs/42
     // §30: arousal 50-80 dB(A) against a rifle's 150+ dB at 1 m).
-    let fire = ps.iter().any(|x| matches!(x, Percept::Hit { .. } | Percept::NearMiss { .. } | Percept::Blast { .. } | Percept::Burst { .. } | Percept::HeardShot { .. } | Percept::Incoming { .. }));
+    let fire = ps.iter().any(|x| matches!(x, Percept::Hit { .. } | Percept::NearMiss { .. } | Percept::Blast { .. } | Percept::Burst { .. } | Percept::HeardShot { .. } | Percept::BackgroundFire | Percept::UnplacedFire { .. } | Percept::Incoming { .. }));
     if fire { return Some(true) }
     // His own side's voice, whistle or runner: a comrade giving the alarm. Asleep, only what is
     // loud enough to wake him (a shout, a whistle, a man shaking him); awake, anything said.
@@ -120,6 +120,18 @@ mod tests {
         assert_eq!(Readiness::named("asleep"), Some(Readiness::Asleep));
         assert_eq!(Readiness::named("awake"), None);
         assert!(Readiness::Posts.acting(0.0) && !Readiness::Rest.acting(1e9) && !Readiness::Asleep.acting(1e9));
+    }
+
+    #[test]
+    fn general_and_unplaced_fire_keep_the_same_readiness_alarm_as_a_located_shot() {
+        let wake = |sound| {
+            let mut p = man(Readiness::Asleep);
+            assert!(!before(&mut p, &[sound], &[], 10.0, 7));
+            p.nerve.readiness
+        };
+        let expected = wake(shot());
+        assert_eq!(wake(Percept::BackgroundFire), expected);
+        assert_eq!(wake(Percept::UnplacedFire { at:9.5, during:rb_core::belief::AttentionKind::Task }), expected);
     }
 
     #[test]

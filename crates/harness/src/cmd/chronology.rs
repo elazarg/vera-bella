@@ -3,8 +3,13 @@
 use super::{Command, Group};
 use crate::export::{json_str, options_json, replay::Recorder};
 use crate::opts::{experiment, own_flag, scenario, sim_opts_with};
+use rb_core::control::{Act, Controller, Observation};
 use rb_core::{events::Event, UnitId, World, V2};
 use std::fmt::Write;
+use std::sync::{Arc, Mutex};
+
+#[path = "chronology/surrender.rs"]
+mod surrender;
 
 pub const CMD: Command = Command {
     name: "chronology",
@@ -13,7 +18,9 @@ pub const CMD: Command = Command {
     help: "  rb chronology --scenario NAME [--seed N] [--limit S]  first presence, movement and events by person (JSON)
             [--replay-out FILE]                     also record this run with the replay flags
             [--travel-from S]                       measure travel on every tick from S until stop
-            [--leader-every S]                      compare remembered and actual leader positions every S seconds and at stop\n",
+            [--leader-every S]                      compare remembered and actual leader positions every S seconds and at stop
+            [--surrender-views]                     movement and visible enemies at each personal surrender request
+            [--motion-of PERSON]                    one roster ID's movements, requests and refusals at tick resolution\n",
 };
 
 // A reviewer's comparison after the tick. The controller never sees the
@@ -63,6 +70,14 @@ impl LeaderSamples {
             write!(s, r#"{{"leader":{}"#, id.0).unwrap();
             if let Some(at) = actual {
                 write!(s, r#","actual_gap_m":{:.2}"#, p.pos.dist(at)).unwrap();
+                // The ordinary memory of a friend's position can be old
+                // even while the two are aboard the same vehicle. Record
+                // that fact separately, without changing either belief.
+                if let (Some(a), Some(b)) = (w.aboard_of(p.id), w.aboard_of(id)) {
+                    if a.platform == b.platform {
+                        write!(s, r#","shared_platform":{}"#, a.platform.0).unwrap();
+                    }
+                }
             }
             if let Some(mark) = p.belief.friend(id) {
                 write!(
@@ -79,6 +94,141 @@ impl LeaderSamples {
             s.push('}');
         }
         s.push_str("]}");
+    }
+}
+
+/// A decision is timestamped at the start of its tick. Preserve even
+/// empty lists. A request alone does not establish that it succeeded.
+fn decision(s: &mut String, obs: &Observation, ctrl: &dyn Controller, acts: &[Act]) {
+    if !s.is_empty() {
+        s.push(',');
+    }
+    let order = ctrl
+        .active_order()
+        .map_or_else(|| "null".to_owned(), |id| json_str(&id.to_string()));
+    write!(
+        s,
+        r#"{{"t":{:.6},"posture":"{:?}","reason":{},"order":{order},"requests":["#,
+        obs.t,
+        obs.me.posture,
+        json_str(ctrl.reason())
+    )
+    .unwrap();
+    for (i, act) in acts.iter().enumerate() {
+        if i != 0 {
+            s.push(',');
+        }
+        write!(s, r#"{{"kind":{}"#, json_str(act.kind())).unwrap();
+        let result = match act {
+            Act::Posture(to) => write!(s, r#","to":"{to:?}""#),
+            Act::March { to, speed } => write!(
+                s,
+                r#","to":[{:.6},{:.6}],"speed_m_s":{speed:.6}"#,
+                to.x, to.y
+            ),
+            Act::Move { to, pace } => {
+                write!(s, r#","to":[{:.6},{:.6}],"pace":"{pace:?}""#, to.x, to.y)
+            }
+            Act::Face(angle) => write!(s, r#","radians":{angle:.6}"#),
+            Act::Square(placed) => write!(s, r#","placed":{placed}"#),
+            Act::Ranks(fall_in) => write!(s, r#","fall_in":{fall_in}"#),
+            _ => Ok(()),
+        };
+        result.unwrap();
+        s.push('}');
+    }
+    s.push_str("]}");
+}
+
+/// A close look at one person without the position quantisation or the
+/// short-reason filter of a replay. The initial state and each change are
+/// timestamped at the world boundary. A held arrival has no map position.
+/// The controller's most recent reason can persist between decisions.
+struct Motion {
+    who: usize,
+    state: String,
+    rows: String,
+    decisions: Arc<Mutex<String>>,
+}
+
+impl Motion {
+    fn new(person: &str, sim: &mut rb_sim::Sim) -> Self {
+        let who = person
+            .parse::<usize>()
+            .ok()
+            .filter(|&i| i < sim.w.persons.len())
+            .unwrap_or_else(|| {
+                crate::devtools::die("--motion-of needs a person ID on the initial roster")
+            });
+        let decisions = Arc::new(Mutex::new(String::new()));
+        let rows = Arc::clone(&decisions);
+        let original = sim.controllers.remove(who);
+        let watched = crate::observer::observe(original, move |obs, ctrl, acts| {
+            decision(&mut rows.lock().unwrap(), obs, ctrl, acts);
+        });
+        sim.controllers.insert(who, watched);
+        let mut log = Self {
+            who,
+            decisions,
+            state: String::new(),
+            rows: String::new(),
+        };
+        log.observe(sim, false);
+        log
+    }
+
+    fn observe(&mut self, sim: &rb_sim::Sim, stop: bool) {
+        let w = &sim.w;
+        let i = self.who;
+        let state = if w.arrivals.held(i) {
+            r#""present":false"#.to_owned()
+        } else {
+            let p = &w.persons[i];
+            let ctrl = &sim.controllers[i];
+            // A request to stand sets the posture immediately. The clock
+            // for the action may continue after a second knockdown.
+            use rb_core::person::Busy;
+            let (activity, end) = match p.busy {
+                Busy::Free => ("free", None),
+                Busy::Reloading { until } => ("reloading", Some(until)),
+                Busy::ClearingStoppage { until } => ("clearing", Some(until)),
+                Busy::Speaking { until } => ("speaking", Some(until)),
+                Busy::Throwing { until } => ("throwing", Some(until)),
+                Busy::Treating { until, .. } => ("treating", Some(until)),
+                Busy::ChangingPosture { until } => ("changing_posture", Some(until)),
+            };
+            let until = end.map_or_else(|| "null".to_owned(), |t| format!("{t:.6}"));
+            let point = |v: V2| format!("[{:.6},{:.6}]", v.x, v.y);
+            let goal = p.move_to.map_or_else(|| "null".to_owned(), point);
+            let fire = p
+                .belief
+                .under_fire_at
+                .map_or_else(|| "null".to_owned(), |t| format!("{t:.6}"));
+            let order = ctrl
+                .active_order()
+                .map_or_else(|| "null".to_owned(), |id| json_str(&id.to_string()));
+            let platform = w
+                .aboard_of(p.id)
+                .map_or_else(|| "null".to_owned(), |a| a.platform.0.to_string());
+            format!(
+                r#""present":true,"pos":{},"goal":{goal},"under_fire_at":{fire},"nerve":"{:?}","casualty":{},"posture":"{:?}","activity":"{activity}","busy_until_s":{until},"in_square":{},"out_of_action":{},"platform":{platform},"order":{order},"reason":{}"#,
+                point(p.pos),
+                p.nerve.state,
+                p.is_casualty(),
+                p.posture,
+                p.nerve.in_square,
+                p.out_of_action,
+                json_str(ctrl.reason())
+            )
+        };
+        if state == self.state && !stop {
+            return;
+        }
+        if !self.rows.is_empty() {
+            self.rows.push(',');
+        }
+        write!(self.rows, r#"{{"t":{:.6},{state}}}"#, w.t).unwrap();
+        self.state = state;
     }
 }
 
@@ -272,6 +422,8 @@ fn main(args: &[String]) {
             ("--replay-out", true),
             ("--travel-from", true),
             ("--leader-every", true),
+            ("--motion-of", true),
+            ("--surrender-views", false),
         ],
     );
     if o.scenario == "all"
@@ -298,6 +450,8 @@ fn main(args: &[String]) {
     let sc = &scenario(&o);
     let e = experiment(&o, sc, o.cfg.seed);
     let mut sim = e.sim(&(sc.terrain)(), true);
+    let mut motion = own_flag(&o, "--motion-of").map(|value| Motion::new(value, &mut sim));
+    let views = own_flag(&o, "--surrender-views").map(|_| surrender::Views::attach(&mut sim));
     // Share the world and terminal tick. The first-event observer still
     // sees every tick, even between the replay's sparse position samples.
     let mut replay = own_flag(&o, "--replay-out").map(|file| {
@@ -324,6 +478,9 @@ fn main(args: &[String]) {
         let t = sim.w.t;
         let end = e.advance(&mut sim);
         observer.sample(&sim.w, t);
+        if let Some(log) = &mut motion {
+            log.observe(&sim, end.is_some());
+        }
         if let Some(series) = &mut leaders {
             series.observe(&sim, end.is_some());
         }
@@ -355,11 +512,43 @@ fn main(args: &[String]) {
             .join(",");
         format!(r#","travel_from_s":{start},"travel":[{rows}]"#)
     });
+    crate::export::prisoners::write_prisoners(&mut extra, &sim.w.log.events);
+    crate::export::horse_contacts::write_contacts(&mut extra, &sim.horse_contacts);
     if let Some(series) = leaders {
         write!(
             extra,
             r#","leader_every_s":{},"leader_samples":[{}]"#,
             series.interval, series.rows
+        )
+        .unwrap();
+    }
+    if let Some(views) = views {
+        views.write(&mut extra);
+    }
+    if let Some(log) = motion {
+        let refusals = sim
+            .w
+            .log
+            .events
+            .iter()
+            .filter_map(|event| match event {
+                Event::ActRefused { t, who, act, why } if who.0 as usize == log.who => {
+                    Some(format!(
+                        r#"{{"t":{t:.6},"kind":{},"why":{}}}"#,
+                        json_str(act),
+                        json_str(why)
+                    ))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        write!(
+            extra,
+            r#","motion":{{"person":{},"samples":[{}],"decisions":[{}],"refusals":[{refusals}]}}"#,
+            log.who,
+            log.rows,
+            log.decisions.lock().unwrap()
         )
         .unwrap();
     }

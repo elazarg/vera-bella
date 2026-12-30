@@ -1,15 +1,43 @@
 // Browse without creating a GL context, downloading a run or starting a worker.
-import { firdan } from './firdan.js';
+import { readSeed } from './simulation.js';
 import { M } from './state.js';
 import { GAL, galKey, setupGallery, toggleGallery } from './browser.js';
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const gallery = q.get('gallery') || 'gallery/index.json';
-let loaded = false;
-let study, returningTo, visitId = 0;
-async function openStudy(initial) {
+const starter = 'examples/starter.json';
+let standalone = false, lastRequest, player;
+function showLibrary(message = '') {
+  ++visitId;
+  player?.cancelLoad();
+  document.body.classList.add('library');
+  $('loading').style.display = 'none';
+  $('galNotice').textContent = message;
+  $('galNotice').hidden = !message;
+  $('galClose').textContent = M ? (M.session ? 'Return to simulation' : 'Return to replay') : GAL.simulator ? 'Start simulation' : 'Watch featured';
+  $('galClose').title = $('galClose').textContent;
+  $('galClose').hidden = !M;
+  toggleGallery(true);
+}
+function browse() {
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.search = '';
+    if (q.get('gallery')) url.searchParams.set('gallery', q.get('gallery'));
+    history.replaceState(null, '', url);
+  }
+  showLibrary();
+}
+$('loadBrowse').onclick = browse;
+$('loadRetry').onclick = () => {
+  if (lastRequest) openReplay(...lastRequest);
+  else location.reload();
+};
+let study, visitId = 0;
+async function openStudy(initial = false) {
   const id = ++visitId;
+  player?.cancelLoad();
   const url = new URL(location.href);
   const params = initial ? url.searchParams : new URLSearchParams();
   try {
@@ -24,46 +52,43 @@ async function openStudy(initial) {
     return false;
   }
   if (id !== visitId) return false;
-  if (!M) {
-    document.body.classList.add('library');
-    $('loading').style.display = 'none';
-    $('galClose').textContent = 'Watch featured';
-  }
-  if (!GAL.open) toggleGallery(true);
-  const galleryURL = location.pathname + (params.has('gallery') ? '?gallery='+encodeURIComponent(params.get('gallery')) : '');
-  if (!initial && location.protocol !== 'file:') {
-    returningTo = location.href;
-    const g = url.searchParams.get('gallery');
-    url.search = '';
-    if (g) url.searchParams.set('gallery',g);
-    url.searchParams.set('scene',firdan.scenario);
-    history.pushState(null,'',url);
-  }
+  // This is a reading overlay. Leave the chosen scenario, worker,
+  // camera, filters and current time exactly where the reader left them.
+  if (!M && !GAL.open) showLibrary();
   study.showStudy(params, () => {
-    if (returningTo) return history.back();
     study.dismissStudy();
-    if (location.protocol !== 'file:') history.replaceState(null,'',galleryURL);
-    $('galList').querySelector('.row.pk button')?.focus();
+    if (initial && location.protocol !== 'file:') {
+      const back = new URL(location.href);
+      back.search = '';
+      if (params.has('gallery')) back.searchParams.set('gallery',params.get('gallery'));
+      if (document.documentElement.hasAttribute('data-watch')) back.searchParams.set('library','all');
+      history.replaceState(null,'',back);
+    }
   });
   return true;
 }
+GAL.showBackground = openStudy;
 async function openReplay(src, options) {
-  if (src === firdan.file) return openStudy(options?.initial);
-  ++visitId;
-  returningTo = null;
+  const id = ++visitId;
+  lastRequest = [src, options];
   study?.dismissStudy();
   document.body.classList.remove('library');
   if (GAL.open) toggleGallery(false);
   if (!M) {
+    $('loadActions').hidden = true;
     $('loading').style.display = 'flex';
     $('lmsg').textContent = 'Preparing viewer…';
   }
   try {
-    const player = await import('./player.js');
-    loaded = true;
-    return await player.openReplay(src, options);
+    player ??= await import('./player.js');
+    if (id !== visitId) return false;
+    const shown = await player.openReplay(src, options);
+    if (!shown && id === visitId && !M) $('loadActions').hidden = false;
+    return shown;
   } catch (error) {
+    if (id !== visitId) return false;
     $('lmsg').textContent = 'Viewer unavailable. ' + error.message;
+    $('loadActions').hidden = false;
     console.error(error);
     return false;
   }
@@ -72,31 +97,39 @@ GAL.openReplay = openReplay;
 
 async function visit() {
   const params = new URLSearchParams(location.search);
-  if (!params.has('replay') && params.get('scene') === firdan.scenario) return openStudy(true);
+  // Older bookmarks used a synthetic scene id for this historical note.
+  if (params.get('background') === 'el-firdan' ||
+      (!params.has('replay') && params.get('scene') === 'el-firdan-1973')) return openStudy(true);
   ++visitId;
   study?.dismissStudy();
-  const resume = returningTo === location.href;
-  returningTo = null;
-  if (resume) return; // preserve the gallery and any suspended replay
-  const named = GAL.entries.find(e => e.scenario === params.get('scene'));
+  const scene = params.get('scene'), seed = params.get('seed');
+  const named = scene && GAL.entries.find(e => e.scenario === scene &&
+    (!params.has('variant') || (e.variant||'')===params.get('variant')) &&
+    (e.sim?.pending || !seed || String(e.seed) === seed));
   const direct = params.get('replay') || named?.src;
-  if (!direct && GAL.historical && [...params.keys()].every(k=>k==='gallery')) {
-    document.body.classList.add('library');
-    $('loading').style.display = 'none';
-    $('galClose').textContent = M ? 'Return to replay' : 'Watch featured';
-    $('galClose').title = $('galClose').textContent;
-    toggleGallery(true);
+  if (!direct && scene) {
+    showLibrary((GAL.simulator ? 'No scenario found for “' : 'No recording found for “') + scene + '”' + (seed ? ' with seed ' + seed : '') + '.');
     return;
   }
-  const src = direct || GAL.featured?.src || GAL.entries[GAL.order[0] ?? 0]?.src || 'replay.json';
-  const shown = await openReplay(src, {initial:true});
-  if (params.get('replay') && !shown && !M && GAL.featured && src !== GAL.featured.src &&
-      await openReplay(GAL.featured.src, {initial:true, history:'replace'})) {
-    const note = 'That recording is unavailable. Showing ' + GAL.featured.title + '.';
-    $('status').textContent = note;
-    $('status').style.display = 'block';
+  const view = ['t', 'moment', 'play', 'sel', 'veh', 'follow', 'zoom', 'ui', 'camera'].some(k => params.has(k)) ||
+    (!location.search && document.documentElement.hasAttribute('data-watch'));
+  if (!direct && !standalone && (GAL.err || (GAL.historical && !view))) {
+    showLibrary(GAL.err);
+    return;
   }
-  if (!direct && !GAL.featured && GAL.entries.length) toggleGallery(true);
+  const src = direct || (standalone && 'replay.json') || GAL.featured?.src || GAL.entries[GAL.order[0] ?? 0]?.src || 'replay.json';
+  const entry = GAL.entries.find(e=>e.src===src);
+  let chosen;
+  if (entry?.sim?.pending) {
+    chosen = readSeed(seed);
+    if (chosen === null) return showLibrary('Use a nonnegative integer for the simulation seed.');
+    if (chosen === undefined && params.has('replay')) chosen = entry.seed;
+  }
+  const extend = !!entry?.sim?.pending && params.get('extended') === '1';
+  const habituation = params.get('hearing') === 'adaptive';
+  const attention = params.get('attention') === 'shared';
+  const shown = await openReplay(src, {initial:true,seed:chosen,extend,habituation,attention});
+  if (shown && !direct && !standalone && !GAL.featured && GAL.entries.length) toggleGallery(true);
 }
 function fileOpen(e) {
   const file = e.target.files[0];
@@ -111,23 +144,33 @@ addEventListener('drop', e=>{
   if (file) openReplay(file, {history:'replace'});
 });
 addEventListener('keydown', e=>{
-  if (loaded || e.ctrlKey || e.altKey || e.metaKey || e.target.closest('input,select,button')) return;
+  if (player || document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey || e.target.closest('input,select,textarea') || (e.key === 'Enter' && e.target.closest('button,summary'))) return;
   const k = e.key.toLowerCase();
-  if (k === 'g' && !GAL.open) toggleGallery(true);
+  if (k === 'g' && !GAL.open) browse();
   else if (k === '/' && GAL.open) { e.preventDefault(); $('galSearch').focus(); }
   else if (galKey(k)) e.preventDefault();
 });
 addEventListener('popstate', visit);
-try {
-  const response = await fetch(gallery);
-  if (!response.ok) throw Error('HTTP ' + response.status);
+async function readGallery(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw Object.assign(Error('HTTP ' + response.status), {status:response.status});
   const manifest = await response.json();
-  // This authored map is part of the viewer. Keep exports of unrelated
-  // packs and custom exercise galleries confined to their own selections.
-  if (manifest.entries?.some(e=>e?.pack?.id === '1973') &&
-      !manifest.entries.some(e=>e?.scenario===firdan.scenario)) manifest.entries.push(firdan);
-  setupGallery(manifest, gallery);
+  if (!Array.isArray(manifest?.entries) || !manifest.entries.some(e => typeof e?.file === 'string' && e.file)) throw Error('No recordings listed');
+  setupGallery(manifest, url);
+}
+
+// A generated gallery takes priority. Keep the old single-file workflow on
+// servers with only replay.json. Explicit links never open a substitute run.
+try {
+  await readGallery(gallery);
 } catch (error) {
-  GAL.err = 'No replay list found at ' + gallery + ' (' + error.message + ').';
+  if (!q.get('gallery') && (error.status === 404 || error.status === 410)) {
+    if (!q.get('scene') && !q.get('replay')) {
+      const probe = await fetch('replay.json', {method:'HEAD'}).catch(() => null);
+      standalone = probe?.ok && !probe.headers.get('content-type')?.includes('text/html');
+    }
+    try { await readGallery(starter); }
+    catch { GAL.err = 'No replay library found. Open a recording from your computer.'; }
+  } else GAL.err = 'Could not open ' + gallery + ' (' + error.message + ').';
 }
 visit();

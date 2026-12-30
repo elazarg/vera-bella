@@ -1,0 +1,17 @@
+series,seed,path_m,displacement_m,inside_goals,inside_cover,m_with_inside_goal,casualty_at_stop,orders
+before,7,0.0,0.0,0,0,0.0,False,1
+after,7,0.0,0.0,0,0,0.0,False,1
+before,10,299.612,12.997,12,12,50.36,False,1
+after,10,213.805,7.792,0,0,0.0,False,1
+before,11,38.379,0.631,12,12,19.494,False,1
+after,11,13.267,7.087,0,0,0.0,False,1
+before,12,232.018,12.678,15,15,96.073,False,1
+after,12,30.309,0.256,0,0,0.0,False,1
+before,13,0.0,0.0,0,0,0.0,False,1
+after,13,117.497,13.099,0,0,0.0,False,1
+before,14,0.0,0.0,0,0,0.0,False,1
+after,14,0.0,0.0,0,0,0.0,False,1
+before,15,22.887,0.161,0,0,0.0,False,1
+after,15,180.707,0.146,0,0,0.0,False,1
+before,16,0.0,0.0,0,0,0.0,False,1
+after,16,5.931,5.931,0,0,0.0,False,1

@@ -496,3 +496,22 @@ range**:
 Kommerscheidt moved in its unbanded counts only (hits 916 -> 883). The Napoleonic battles were not
 in the reference panel; Hougoumont's job was stopped at the 30-minute cap (its speed is unchanged:
 200 s of seed 1 took 448 s before and 446 s after).
+
+## 67.15 A full repeat and 24 further seeds (2026-12-30)
+
+[Two groups of runs, seed-level observations and commands](research/montcornet/README.md)
+follow up §67.14. Each run reached 2,400 seconds. The four-seed repeat lost
+1.25 R35s per run and seeds 5–28 lost 2.00. Both are below the C3 reference.
+The reference still covers losses from a longer action. The other four pooled
+results lie inside their respective ranges. The scenario remains a work in progress.
+
+The [loss records](research/montcornet/events.csv) place all 53 knockouts
+in 2e Cie. The simulation recorded 48 with no able crew aboard, four with fire
+aboard and one destroyed. Two R35s were lost without a perforation. In seed 3
+a wounded driver could no longer walk and the commander was already dead.
+In seed 20 the driver left an unconscious commander aboard.
+
+The starter library includes all 40 minutes of seeds 1, 2, 3, 16 and 20.
+The [replay guide](research/montcornet/README.md#watch-the-crew) points to the
+relevant crews at the time of loss. The viewer shows 1940 for this pack while
+retaining its 1944 material base.

@@ -1,4 +1,4 @@
-# Family review at a8d72df, reconciled through b1f8c9f. Keys persist across packs. The first member is
+# Family review at a8d72df, reconciled through 97d6a80. Keys persist across packs. The first member is
 # just a name, never an extra observation. Unregistered cases stay separate.
 # "purposeful" records a documented selection for coverage (docs/43 intro).
 # "unknown" means no sampling frame established. Neither implies poor sources.
@@ -10,6 +10,8 @@ rorke = { selection="purposeful", members=["1879/rorke-first-assaults", "1879/ro
 flers = { selection="unknown", members=["1916/flers-d1-1916", "1916/flers-d1-notank-1916"] }
 raid = { selection="unknown", members=["1916/raid-1916"] }
 haukila = { selection="purposeful", members=["1940/haukila-night-cut", "1940/haukila-roadblock-5jan", "1940/haukila-roadblock-armour", "1940/haukila-roadblock-west"] }
+# The reason for selecting this engagement is given in docs/67 §67.1.
+montcornet = { selection="purposeful", members=["1940-france/montcornet"] }
 jungle-patrol = { selection="unknown", members=["1943-pacific/jungle-patrol-day"] }
 brecourt = { selection="unknown", members=["1944/brecourt", "1944/brecourt-real"] }
 kommerscheidt = { selection="unknown", members=["1944/kommerscheidt", "1944/kommerscheidt-real"] }
@@ -26,6 +28,8 @@ maida = { selection="unknown", members=["napoleonic/maida-1806"] }
 quatre-bras = { selection="unknown", members=["napoleonic/quatre-bras-1815", "napoleonic/quatre-bras-1815-69th"] }
 
 wire-1916 = { selection="drill", members=["1916/drill-wire-shelling-1916"] }
+# The seven fitted checks and the held-out check share the trials in docs/66 §4.
+atgm-range = { selection="drill", members=["1973/drill-atgm-range"] }
 mine-blunder = { selection="drill", members=["1944/drill-mine-blunder"] }
 mine-lane = { selection="drill", members=["1944/drill-mine-lane"] }
 wire-bangalore = { selection="drill", members=["1944/drill-wire-bangalore"] }

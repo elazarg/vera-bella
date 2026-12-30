@@ -10,29 +10,21 @@
 //!
 //! [`TankHunt`]: a man with an anti-tank weapon works toward the flank of an enemy tank he
 //! knows of to within his weapon's range and fires from kneeling once aimed.
-use crate::util::current_order;
-use rb_core::belief::ContactKey;
+use crate::platform_orders::PlatformOrders;
+use rb_core::belief::{ContactKey, ContactSource, VehicleContact};
 use rb_core::c2::{Addressee, Channel, Command, Content, Net, Order, Report, Task};
 use rb_core::control::{Act, AimPoint, Observation, VehicleView};
 use rb_core::data::WeaponClass;
 use rb_core::person::{NerveState, Pace, Posture};
-use rb_core::platform::{RoundKind, SlotRole};
-use rb_core::{Time, V2, V3};
+use rb_core::platform::{PlatformClass, RoundKind, SlotRole};
+use rb_core::{Side, Time, V2, V3};
 
 /// A tank halting short of mines it has seen stops this much further back than a man would
 /// (its front ~3 m ahead of its centre; grade D).
 const MINE_HALT_EXTRA_M: f64 = 4.0;
 
 // --- Tanks with infantry (docs/15) ------------------------------------------------------------
-// (The 1944 figures; the crew drill reads them from the pack's tank table: `coop_range_m`,
-// `urged_s`, `hold_s`, `indicated_s`, `with_infantry`; docs/33 §8.)
-/// Friendly infantry counted as the tank's own: seen within this along and across its route, m.
-pub const COOP_RANGE_M: f64 = 500.0;
-/// "Move up" from the infantry overrides waiting for this long, s; "hold" holds this long, s.
-pub const URGED_S: f64 = 45.0;
-pub const HOLD_S: f64 = 45.0;
-/// A target shown by the infantry (tracer, telephone, hull, radio) is engaged this long, s.
-pub const INDICATED_S: f64 = 45.0;
+// Cooperation range and order durations come from the pack's tank table (docs/33 §8).
 /// Enemy armour seen is called on the tank net once per vehicle per this long, s.
 pub const ARMOUR_CALL_S: f64 = 120.0;
 /// An enemy anti-tank gun (docs/21): remembered this long after it was last seen, s; we are in
@@ -168,7 +160,7 @@ TankDoctrine {} optional {
     /// Closing with the Enemy, 1994, on the hedgerows and villages; grade C, the figure D).
     inf_lead_close_m: 15.0,
     /// In open country under fire (or with the enemy known near), the tank moves in bounds of this,
-    /// m, halting to overwatch this long, s (grade D).
+    /// m, halting to overwatch this long, s (zero disables these halts, grade D).
     bound_m: 120.0,
     overwatch_s: 15.0,
     /// Keeping the line: on an advance a tank goes no more than this ahead of the foremost other
@@ -273,12 +265,16 @@ AntiTankDoctrine {
 }
 }
 
-fn rank(r: SlotRole) -> u8 { match r { SlotRole::Commander => 0, SlotRole::Gunner => 1, SlotRole::Loader => 2, SlotRole::Driver => 3, SlotRole::BowGunner => 4, SlotRole::Passenger => 5 } }
-
 /// Does he command his vehicle (the first able man by seat)?
 pub fn commands(v: &VehicleView) -> bool {
-    let best = v.crew.iter().enumerate().filter(|(_, c)| c.1).min_by_key(|(s, c)| (rank(c.0), *s)).map(|(s, _)| s);
+    let best = v.crew.iter().enumerate().filter(|(_, c)| c.1).min_by_key(|(s, c)| (c.0.command_rank(), *s)).map(|(s, _)| s);
     best == Some(v.slot as usize)
+}
+
+/// A warning can help classify a shape in view. Fire at a remembered position
+/// requires the crew commander to have identified and located it personally.
+fn firing_mark(c: &VehicleContact, t: Time, memory: f64) -> bool {
+    c.own_firing_mark() && (c.visible || t - c.last_seen < memory)
 }
 
 /// The place an order sends a vehicle to, and the area it is to fire on.
@@ -483,12 +479,87 @@ fn clear_of_friends(obs: &Observation, td: &TankDoctrine, at: V2) -> bool {
         && !obs.belief.friends.iter().any(|f| t - f.at < 120.0 && f.status != rb_core::belief::FriendStatus::Down && f.pos.dist(at) < td.clear_of_infantry_m)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Overwatch { FireOrInfantry, VehicleSight, VehicleReport, Briefing }
+
+/// A strong briefing about resistance ahead may justify the unit's
+/// ordinary observation halts in open country. A weak expectation affects
+/// free search alone. Neither offers a position or an aiming mark.
+fn briefing_warning(b: &rb_core::belief::Belief, side: Side, t: Time, advance: V2) -> Option<Overwatch> {
+    let e = b.search_hint(t,side)?;
+    (e.order.is_none() && e.weight(t)>=0.5 && V2::from_angle(e.bearing).dot(advance.norm())>=0.7)
+        .then_some(Overwatch::Briefing)
+}
+
+/// An advance can warrant observation even when the gun cannot get a good shot.
+/// Use the crew's own engagement envelope over the next bound as a proxy for
+/// danger (grade D). No access to the other side's weapons, arcs or orders.
+fn vehicle_warning(td: &TankDoctrine, marks: &[VehicleContact], side: Side, t: Time, pos: V2, to: V2) -> Option<Overwatch> {
+    let step = to - pos;
+    let end = pos + step.norm() * step.len().min(td.bound_m);
+    let reach = td.ap_range_m.max(td.he_range_m);
+    let mut warning = None;
+    for c in marks {
+        if c.side.is_none_or(|s| s == side) || c.knocked_out || c.heard_only || c.source == ContactSource::Heard { continue }
+        if !c.class.is_some_and(|k| k.armoured() || k == PlatformClass::Gun) { continue }
+        // A visible shape whose identity came over the net is still a report.
+        // Use the indication window for it, from observation time, and require
+        // a location within one bound. A personal sighting takes precedence.
+        let identified = c.visually_identified && c.source == ContactSource::Seen;
+        let memory = if identified { ATG_MEMORY_S } else { td.indicated_s.min(ATG_MEMORY_S) };
+        if !(0.0..memory).contains(&(t - c.last_seen)) || (!identified && c.err_m > td.bound_m) { continue }
+        if rb_core::geom::point_segment(c.pos, pos, end).0 > reach { continue }
+        if identified { return Some(Overwatch::VehicleSight) }
+        warning = Some(Overwatch::VehicleReport);
+    }
+    warning
+}
+
+/// Each seat has a place in the shelter of the wreck. Two men who
+/// disagree about the direction of fire can still choose different places.
+/// Only their own vehicle's layout and heading enter the drill.
+#[derive(Default)]
+struct BailPlace {
+    heading: f64,
+    row: u8,
+    column: u8,
+    abreast: u8,
+}
+
+impl BailPlace {
+    fn from_vehicle(v: &VehicleView) -> Self {
+        // Allow shoulders and gear, with another row for large crews (grade D).
+        let places = (1.0 + (v.width_m - 0.4) / 0.9).max(1.0) as u8;
+        let row = v.slot / places;
+        let abreast = (v.crew.len() - (row * places) as usize).min(places as usize) as u8;
+        Self { heading: v.heading, row, column: v.slot % places, abreast }
+    }
+
+    fn across(&self) -> f64 { self.column as f64 - 0.5 * (self.abreast as f64 - 1.0) }
+
+    fn shelter(&self, threat: V2) -> V2 {
+        // Repeat the seat order at roughly one-metre intervals around the
+        // old four-metre circle. Take the nearest place for this seat on
+        // the sheltered side. A continuous offset from each man's own
+        // bearing sent neighbours to the same place when bearings differed.
+        let radius = 4.0 + 1.5 * self.row as f64;
+        if self.abreast <= 1 { return -threat * radius }
+        let n = self.abreast as f64;
+        let sectors = (std::f64::consts::TAU * radius / n).round().max(1.0);
+        let period = std::f64::consts::TAU / sectors;
+        let base = self.heading - self.across() * period / n;
+        let sector = ((threat.angle() - base) / period).round();
+        -V2::from_angle(base + sector * period) * radius
+    }
+}
+
 /// The crew drill of a man aboard a vehicle.
 #[derive(Default)]
 pub struct Crew {
     pub why: &'static str,
     /// He got out of a knocked-out vehicle: he keeps away from it and the enemy.
     pub bailed: Option<V2>,
+    bail_place: BailPlace,
     /// 0: just out; 1: behind the hull; 2: crawling back clear.
     bail_stage: u8,
     /// Backing out of a frontal threat's sight: the place backed to, and holding until.
@@ -496,6 +567,8 @@ pub struct Crew {
     /// Commanding the vehicle at the last step (for the replay), and what he engages.
     pub commanding: bool,
     pub target: Option<AimPoint>,
+    pub(super) order_id: Option<u64>,
+    orders: PlatformOrders,
     /// A target the infantry showed him, and when.
     indicated: Option<(V2, Time)>,
     /// "Move up" heard until; "hold" heard until.
@@ -540,7 +613,42 @@ pub struct Crew {
 }
 
 impl Crew {
+    /// Warnings change the pace of an advance. Do not carry distance across
+    /// quiet stretches or let repeated reports prolong a halt.
+    fn overwatch_halt(&mut self, td: &TankDoctrine, t: Time, pos: V2, warning: Option<Overwatch>) -> bool {
+        let Some(warning) = warning.filter(|_| td.overwatch_s > 0.0 && td.bound_m > 0.0) else {
+            self.bound_from = None;
+            self.overwatch_until = 0.0;
+            return false
+        };
+        let from = self.bound_from.get_or_insert(pos);
+        if t >= self.overwatch_until && pos.dist(*from) > td.bound_m {
+            *from = pos;
+            self.overwatch_until = t + td.overwatch_s;
+        }
+        if t < self.overwatch_until {
+            self.why = match warning {
+                Overwatch::FireOrInfantry => "overwatch halt",
+                Overwatch::Briefing => "observation halt on the approach warned of in briefing",
+                Overwatch::VehicleSight => "overwatch halt: enemy armour or gun sighted",
+                Overwatch::VehicleReport => "overwatch halt: enemy armour or gun reported",
+            };
+            return true
+        }
+        if self.why == "watch" {
+            self.why = match warning {
+                Overwatch::FireOrInfantry => self.why,
+                Overwatch::Briefing => "advance by bounds on the approach warned of in briefing",
+                Overwatch::VehicleSight => "advance by bounds: enemy armour or gun sighted",
+                Overwatch::VehicleReport => "advance by bounds: enemy armour or gun reported",
+            };
+        }
+        false
+    }
+
     pub fn step(&mut self, obs: &Observation, v: &VehicleView, doc: &crate::DoctrineParams) -> Vec<Act> {
+        self.order_id = None;
+        self.orders.listen(obs);
         let t = obs.t;
         let td = &doc.tank;
         let me = obs.me;
@@ -551,6 +659,7 @@ impl Crew {
             self.why = "bail out";
             if self.bailed.is_some() { return vec![] } // getting out already
             self.bailed = Some(v.pos);
+            self.bail_place = BailPlace::from_vehicle(v);
             return vec![Act::Dismount];
         }
         self.commanding = commands(v);
@@ -580,7 +689,8 @@ impl Crew {
             let shut = under_fire || close_inf;
             if v.hatch_open && shut { acts.push(Act::Hatch(false)); } else if !v.hatch_open && !shut && v.role == SlotRole::Commander && obs.belief.under_fire_at.is_none_or(|u| t - u > 90.0) { acts.push(Act::Hatch(true)); }
         }
-        let order = current_order(obs, &[&obs.belief.orders], &[]);
+        let (order, _) = self.orders.select(obs);
+        self.order_id = order.as_ref().map(|o| o.id);
         let (place, area) = order.as_ref().map_or((None, None), |o| task_place(&o.task));
         let withdrawing = order.as_ref().is_some_and(|o| matches!(o.task, Task::Withdraw { .. }));
         // Fire and shift (`shift_rounds`): the firing point he holds is the order's place until
@@ -684,13 +794,13 @@ impl Crew {
         let faced = obs.belief.vehicles.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && !c.heard_only && c.class.is_some_and(|k| k.armoured()) && t - c.last_seen < ECONOMY_SEEN_S).count().max(1) as f64;
         // Targets: enemy armour first (the most dangerous: closest, with its gun on us).
         let foe = obs.belief.vehicles.iter()
-            .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && (c.visible || t - c.last_seen < 15.0) && !c.heard_only)
+            .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && firing_mark(c, t, 15.0))
             .filter(|c| c.class.is_some_and(|k| k.armoured()))
             .map(|c| {
                 let r = c.pos.dist(v.pos);
                 let to_us = (v.pos - c.pos).angle();
                 let aim = c.turret_bearing.unwrap_or(c.heading);
-                let on_us = rb_core::geom::angle_diff(aim, to_us).abs() < 0.3;
+                let on_us = c.visually_identified && rb_core::geom::angle_diff(aim, to_us).abs() < 0.3;
                 // Which face it shows us, and whether our gun beats it there (a type we know).
                 let front = rb_core::geom::angle_diff(c.heading, to_us).abs() < 0.8;
                 let fa = v.foes.iter().find(|f| f.key == c.key);
@@ -736,7 +846,7 @@ impl Crew {
         // radio was the tanks' great advantage over infantry: SCR-508/528, Fu 5; docs/15).
         if td.call_armour > 0.0 && obs.me.speaking_until.is_none() && !matches!(obs.me.busy, rb_core::person::Busy::Speaking { .. }) {
             self.called.retain(|c| t - c.1 < ARMOUR_CALL_S);
-            if let Some(c) = obs.belief.vehicles.iter().find(|c| c.side.is_some_and(|s| s != me.side) && c.visible && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && !self.called.iter().any(|x| x.0 == c.key)) {
+            if let Some(c) = obs.belief.vehicles.iter().find(|c| c.side.is_some_and(|s| s != me.side) && c.visible && c.visually_identified && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && !self.called.iter().any(|x| x.0 == c.key)) {
                 self.called.push((c.key, t));
                 acts.push(Act::Say { channel: Channel::Radio { net: Net::Tank }, to: Addressee::All, content: Content::Report(Report::Armour { key: Some(c.key), at: c.pos, observed_at: t }) });
             }
@@ -854,7 +964,7 @@ impl Crew {
             .filter(|p| rb_core::geom::angle_diff(v.heading, (*p - v.pos).angle()).abs() > td.face_armour_rad);
         if !fired && foe.is_none() {
             let atg = obs.belief.vehicles.iter()
-                .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.class == Some(rb_core::platform::PlatformClass::Gun) && !c.heard_only && (c.visible || t - c.last_seen < ATG_MEMORY_S))
+                .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.class == Some(rb_core::platform::PlatformClass::Gun) && firing_mark(c, t, ATG_MEMORY_S))
                 .map(|c| (c.pos.dist(v.pos), c)).filter(|x| x.0 < td.he_range_m).min_by(|a, b| a.0.total_cmp(&b.0));
             if let Some((r, c)) = atg {
                 let to_gun = (c.pos - v.pos).norm();
@@ -983,6 +1093,7 @@ impl Crew {
         // unless they call it on ("move up"), and holds when they say so. Bounds with halts to
         // overwatch once the enemy is about.
         let advancing = order.as_ref().is_some_and(|o| matches!(o.task, Task::Move { .. } | Task::Assault { .. }));
+        let mut overwatch = None;
         if let (Some(p), true) = (drive_to, advancing) {
             let d = (p - v.pos).norm();
             // The attacker's deployment (`deploy_m`): in column behind the vehicle ahead until
@@ -1011,7 +1122,6 @@ impl Crew {
             let mut along: Vec<f64> = if td.with_infantry > 0.0 { our_infantry(obs, v.pos, td.coop_range_m).iter().map(|q| (*q - v.pos).dot(d)).collect() } else { vec![] };
             let close = close_country(obs.map, v.pos, d);
             let defile = in_defile(obs.map, v.pos, d);
-            if defile { self.bound_from = None; }
             if t < self.hold_until {
                 drive_to = None;
                 self.why = "hold: the infantry said so";
@@ -1048,16 +1158,18 @@ impl Crew {
                     self.line_wait_since = None;
                 } else { self.line_wait_since = None; }
             } else { self.line_wait_since = None; }
-            // Bounds and overwatch halts in open country once the enemy is about.
-            let enemy_about = obs.belief.under_fire_at.is_some_and(|u| t - u < 120.0) || !enemy_inf.is_empty();
-            if drive_to.is_some() && !close && !defile && enemy_about {
-                if t < self.overwatch_until { drive_to = None; self.why = "overwatch halt"; }
-                else {
-                    let from = *self.bound_from.get_or_insert(v.pos);
-                    if v.pos.dist(from) > td.bound_m { self.bound_from = Some(v.pos); self.overwatch_until = t + td.overwatch_s; drive_to = None; self.why = "overwatch halt"; }
+            // A vehicle warning alone does not interrupt a column, an explicit
+            // "move up", or an assault whose drill specifies continuous bounds.
+            if let Some(to) = drive_to.filter(|_| !close && !defile) {
+                if obs.belief.under_fire_at.is_some_and(|u| t - u < 120.0) || !enemy_inf.is_empty() {
+                    overwatch = Some(Overwatch::FireOrInfantry);
+                } else if !in_column && !pressing && t >= self.urged_until {
+                    overwatch = vehicle_warning(td, &obs.belief.vehicles, me.side, t, v.pos, to)
+                        .or_else(|| briefing_warning(obs.belief,me.side,t,to-v.pos));
                 }
-            } else if drive_to.is_none() { self.bound_from = None; }
+            }
         }
+        if self.overwatch_halt(td, t, v.pos, overwatch) { drive_to = None; }
         if let (Some((to, _, _)), false, true) = (self.flanking, halt || holding, v.can_move) {
             drive_to = Some(to);
             self.why = "to its flank: our gun did nothing from here";
@@ -1094,16 +1206,24 @@ impl Crew {
         // the fire that knocked the vehicle out is what killed bailed-out crews); then, once the
         // fire has slackened, crawl back out of it (grade T).
         let threat = obs.belief.threat_bearing.map(V2::from_angle).unwrap_or_else(|| (wreck - me.pos).norm());
+        let away = |distance, offset| {
+            let centre = obs.map.clamp(wreck - threat * distance);
+            let offset = obs.map.clamp(offset);
+            if rb_core::nav::leg_blocked(obs.map, centre, offset)
+                || rb_core::nav::outside(obs.map, offset).is_some() { centre } else { offset }
+        };
         match self.bail_stage {
             0 => {
                 self.bail_stage = 1;
                 self.why = "bailed out: behind the hull";
-                return Some(vec![Act::Move { to: obs.map.clamp(wreck - threat * 4.0), pace: Pace::Rush }]);
+                let to = away(4.0, wreck + self.bail_place.shelter(threat));
+                return Some(vec![Act::Move { to, pace: Pace::Rush }]);
             }
             1 if me.moving_to.is_none() && obs.belief.under_fire_at.is_none_or(|u| obs.t - u > 45.0) => {
                 self.bail_stage = 2;
                 self.why = "bailed out: crawl clear";
-                return Some(vec![Act::Move { to: obs.map.clamp(wreck - threat * 100.0), pace: Pace::Crawl }]);
+                let to = away(100.0, wreck - threat * 100.0 + threat.perp() * (0.9 * self.bail_place.across()));
+                return Some(vec![Act::Move { to, pace: Pace::Crawl }]);
             }
             _ => {}
         }
@@ -1195,7 +1315,7 @@ impl TankHunt {
         let me = obs.me;
         let to_me = (me.pos - pos).angle();
         if r < 200.0 && rb_core::geom::angle_diff(gun, to_me).abs() < 0.4 && !crate::util::in_cut(obs.map, me.pos) {
-            if let Some(c) = obs.map.cover_near(me.pos, pos, 20.0).filter(|c| c.dist(me.pos) > 1.5) {
+            if let Some(c) = crate::util::cover_from_here(obs.map, me.pos, pos, 20.0).filter(|c| c.dist(me.pos) > 1.5) {
                 self.why = "stalk: into cover from its gun";
                 if me.moving_to.is_some_and(|m| m.dist(c) < 2.0) { return Some(vec![]) }
                 return Some(vec![Act::Move { to: c, pace: Pace::Crawl }]);
@@ -1211,5 +1331,119 @@ impl TankHunt {
         self.why = if placed { "close assault: to its rear" } else { "stalk tank" };
         if me.moving_to.is_some_and(|m| m.dist(to) < 3.0) { return Some(vec![]) }
         Some(vec![Act::Move { to: obs.map.clamp(to), pace }])
+    }
+}
+
+#[cfg(test)]
+mod overwatch_tests {
+    use super::*;
+    use rb_core::PersonId;
+
+    fn report() -> VehicleContact {
+        VehicleContact {
+            key: ContactKey(8), source: ContactSource::Reported(PersonId(7)),
+            visually_identified: false, visible: false, heard_only: false,
+            side: Some(Side(1)), class: Some(PlatformClass::Tank), knocked_out: false,
+            pos: V2::new(500.0, 20.0), err_m: 30.0, last_seen: 10.0,
+            last_heard: -1e9, last_fired: -1e9, heading: 0.0, turret_bearing: None,
+            moving: false, type_name: None,
+        }
+    }
+
+    #[test]
+    fn a_report_alone_cannot_trigger_ap_or_a_search_with_he() {
+        for (class, memory) in [(PlatformClass::Tank, 15.0), (PlatformClass::Gun, ATG_MEMORY_S)] {
+            let mut c = VehicleContact { class: Some(class), ..report() };
+            assert!(!firing_mark(&c, 11.0, memory));
+            // The indicated shape comes into view and is then lost.
+            c.source = ContactSource::Seen;
+            c.visible = true;
+            assert!(firing_mark(&c, 11.0, memory));
+            c.visible = false;
+            assert!(!firing_mark(&c, 11.0, memory));
+            c.visually_identified = true;
+            assert!(firing_mark(&c, 11.0, memory));
+            assert!(!firing_mark(&c, 10.0 + memory, memory));
+            // Even a vehicle he knew can now be elsewhere on a report.
+            c.source = ContactSource::Reported(PersonId(8));
+            assert!(!firing_mark(&c, 11.0, memory));
+            c.source = ContactSource::Heard;
+            assert!(!firing_mark(&c, 11.0, memory));
+        }
+    }
+
+    #[test]
+    fn sight_and_report_use_their_own_memory_from_observation_time() {
+        let td = TankDoctrine { indicated_s: 20.0, ..Default::default() };
+        let warning = |t, marks: &[VehicleContact]| vehicle_warning(&td, marks, Side(0), t, V2::ZERO, V2::new(800.0, 0.0));
+        let mut mark = report();
+        assert_eq!(warning(15.0, &[mark.clone()]), Some(Overwatch::VehicleReport));
+        // Seeing the indicated shape does not mean identifying it personally.
+        mark.visible = true;
+        mark.source = ContactSource::Seen;
+        assert_eq!(warning(15.0, &[mark.clone()]), Some(Overwatch::VehicleReport));
+        mark.visible = false;
+        assert_eq!(warning(30.0, &[mark.clone()]), None);
+        mark.visually_identified = true;
+        mark.class = Some(PlatformClass::Gun);
+        assert_eq!(warning(30.0, &[mark.clone()]), Some(Overwatch::VehicleSight));
+        assert_eq!(warning(15.0, &[report(), mark.clone()]), Some(Overwatch::VehicleSight));
+        assert_eq!(warning(10.0 + ATG_MEMORY_S, &[mark]), None);
+    }
+
+    #[test]
+    fn only_credible_hostile_marks_near_the_next_bound_count() {
+        let td = TankDoctrine::default();
+        let warning = |mark| vehicle_warning(&td, &[mark], Side(0), 20.0, V2::ZERO, V2::new(3000.0, 0.0));
+        for ignored in [
+            VehicleContact { side: None, ..report() },
+            VehicleContact { side: Some(Side(0)), ..report() },
+            VehicleContact { class: None, ..report() },
+            VehicleContact { class: Some(PlatformClass::Truck), ..report() },
+            VehicleContact { knocked_out: true, ..report() },
+            VehicleContact { heard_only: true, ..report() },
+            VehicleContact { source: ContactSource::Heard, last_heard: 20.0, ..report() },
+            VehicleContact { err_m: td.bound_m + 1.0, ..report() },
+            VehicleContact { pos: V2::new(td.ap_range_m + td.bound_m + 1.0, 0.0), ..report() },
+        ] {
+            assert_eq!(warning(ignored), None);
+        }
+        // An approaching tank can be relevant before we are in range to fire.
+        let mark = VehicleContact { pos: V2::new(td.ap_range_m + 0.5 * td.bound_m, 0.0), ..report() };
+        assert_eq!(warning(mark.clone()), Some(Overwatch::VehicleReport));
+        assert_eq!(vehicle_warning(&td, &[mark], Side(0), 20.0, V2::ZERO, V2::new(-500.0, 0.0)), None);
+    }
+
+    #[test]
+    fn a_strong_briefing_can_change_the_approach_without_a_known_target() {
+        use rb_core::belief::{Belief, EnemyExpectation, ExpectedEnemy};
+        let mut b = Belief::default();
+        let east = V2::new(200.0,0.0);
+        b.expectation = Some(EnemyExpectation::briefing(0.0,ExpectedEnemy::Resistance,0.38));
+        assert_eq!(briefing_warning(&b,Side(0),0.0,east),None);
+        b.expectation = Some(EnemyExpectation::briefing(0.0,ExpectedEnemy::Resistance,0.62));
+        assert_eq!(briefing_warning(&b,Side(0),0.0,east),Some(Overwatch::Briefing));
+        assert_eq!(briefing_warning(&b,Side(0),0.0,-east),None);
+        assert_eq!(briefing_warning(&b,Side(0),300.0,east),None);
+        assert!(b.vehicles.is_empty() && b.contacts.is_empty());
+    }
+
+    #[test]
+    fn a_warning_bounds_the_advance_without_permanent_or_inherited_halts() {
+        let mut crew = Crew { why: "watch", ..Default::default() };
+        let td = TankDoctrine { bound_m: 80.0, overwatch_s: 8.0, ..Default::default() };
+        let warning = Some(Overwatch::VehicleReport);
+        let end = V2::new(81.0, 0.0);
+        assert!(!crew.overwatch_halt(&td, 10.0, V2::ZERO, warning));
+        assert!(crew.why.contains("reported"));
+        assert!(crew.overwatch_halt(&td, 25.0, end, warning));
+        assert!(crew.overwatch_halt(&td, 32.0, end, Some(Overwatch::VehicleSight)));
+        assert!(!crew.overwatch_halt(&td, 33.0, end, warning));
+        assert!(!crew.overwatch_halt(&td, 34.0, end, None));
+        assert!(!crew.overwatch_halt(&td, 90.0, V2::ZERO, warning));
+        assert!(crew.overwatch_halt(&td, 105.0, end, warning));
+        assert!(!crew.overwatch_halt(&td, 106.0, end, None));
+        assert!(!crew.overwatch_halt(&TankDoctrine { overwatch_s: 0.0, ..td }, 107.0, end, warning));
+        assert!(crew.bound_from.is_none());
     }
 }

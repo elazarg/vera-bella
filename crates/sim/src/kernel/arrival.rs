@@ -3,6 +3,7 @@
 //! the file built them and gives its orders. Nothing here runs in a world without cues.
 use super::Sim;
 use rb_core::arrival::HOLD_OFFSET_M;
+use rb_core::events::Event;
 use rb_core::V2;
 
 impl Sim {
@@ -78,7 +79,10 @@ impl Sim {
             self.w.arrivals.orders[k].given_at = Some(t);
             ord.issued_at = t;
             self.w.unit_mut(ord.to).orders.push(ord.clone());
-            for h in holders { self.w.person_mut(h).belief.orders.push(ord.clone()); }
+            for h in holders {
+                self.w.person_mut(h).belief.orders.push(ord.clone());
+                self.w.log.push(Event::OrderGivenOnCue { t, who: h, order: ord.id, task: ord.task.describe() });
+            }
         }
     }
 }

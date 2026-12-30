@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quatre Bras · Vera Bella</title>
+<style>
+:root {
+  --ink:#102e31; --teal:#006660; --gold:#edb862; --line:#c7cbbd; --dim:#4a605e;
+  --paper:#f5f3ea; --red:#9f4228; --blue:#275978; --white:#fffef8;
+  font:15px/1.45 system-ui,sans-serif; color:var(--ink); background:var(--paper);
+}
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body,h1,h2,h3,p,figure { margin:0 }
+button,input { font:inherit; color:inherit; accent-color:var(--gold) }
+button,a,input[type="range"] { cursor:pointer }
+button { background:none; border:1px solid var(--line); border-radius:5px; padding:7px 13px; font-weight:600 }
+button:disabled { cursor:default; opacity:.42 }
+button[aria-pressed=true] { background:var(--ink); color:white; border-color:var(--ink) }
+button:hover:not(:disabled) { box-shadow:inset 0 0 0 1px var(--teal) }
+:focus-visible { outline:3px solid #e79139; outline-offset:3px }
+a { color:var(--teal); text-underline-offset:3px }
+h1,h2,.brand { font:normal 32px/1.1 Georgia,serif }
+h1 { font-size:clamp(34px,3.5vw,52px); letter-spacing:-.026em }
+h2 { font-size:27px }
+h3,.caps,th { font:650 11px/1.5 system-ui,sans-serif; letter-spacing:.09em; text-transform:uppercase }
+.caps { color:var(--teal); margin-bottom:6px }
+.wrap { width:min(1190px,92%); margin:auto }
+.bar,.row,nav,.switch,.legend,.number { display:flex; gap:10px; align-items:center }
+.bar,.row { justify-content:space-between }
+.bar,.row,nav,.legend { flex-wrap:wrap }
+header,.controls { background:var(--ink); color:white }
+header .bar { padding:16px 0 }
+.brand { display:flex; gap:13px; align-items:center; font-size:26px }
+.brand small { font:650 11px/1 system-ui,sans-serif; color:var(--gold); padding-left:14px; border-left:1px solid #54746f; text-transform:uppercase; letter-spacing:.13em }
+header a { color:white; font-weight:600; font-size:14px }
+header .brand a { font:inherit }
+.intro { padding:26px 0 21px; align-items:end; gap:15px }
+.switch { border:1px solid #9ea99e; background:var(--white); border-radius:6px; padding:3px; gap:3px }
+.switch button { border:none; font-size:14px; padding:8px 12px }
+.split { display:grid; grid-template-columns:minmax(0,1.72fr) minmax(344px,1fr); gap:32px; align-items:start }
+figure { border:1px solid #a2afa0; border-radius:6px; overflow:hidden; background:var(--white) }
+.head { padding:10px 15px; font-size:13px }
+.head button { padding:6px 10px }
+#view { flex-wrap:wrap }
+#view button { font-size:13px }
+.key { display:inline-block; width:10px; height:10px; margin-right:5px; background:var(--red) }
+.key.french { background:var(--blue); border-radius:50% }
+.legend { gap:6px 17px }
+.legend b { font-weight:600 }
+.legend .down { color:#5b6055; font-size:17px; font-weight:normal }
+canvas { width:100%; height:clamp(295px,42vh,455px); display:block; cursor:crosshair; background:#e8ebd9; border-top:1px solid var(--line) }
+.controls { display:grid; grid-template-columns:40px minmax(0,1fr) 40px 67px; align-items:center; gap:10px; padding:9px 14px }
+.controls button { padding:3px; border-color:#6d8a85; font-size:20px; line-height:1.45 }
+.controls button:hover:not(:disabled) { border-color:var(--gold); color:var(--gold) }
+.controls input { width:100%; margin:0; min-height:32px }
+output,.mono { font:600 15px/1.3 ui-monospace,monospace; font-variant-numeric:tabular-nums }
+output { text-align:right; font-size:16px }
+.inspect { display:flex; align-items:center; gap:14px; padding:12px 14px; font-size:13px; min-height:66px }
+.number { gap:6px; flex:none }
+.number input { width:69px; min-height:34px; border:1px solid var(--line); border-radius:4px; padding:4px 5px; background:white }
+#who { color:var(--dim) }
+.note, .hint { font-size:13px; color:var(--dim) }
+.note { margin-top:10px }
+aside .row { align-items:baseline; gap:5px }
+#company { font-size:14px; margin:4px 0 12px; min-height:21px }
+#companies { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:4px; margin:11px 0 8px }
+#companies button { border-radius:4px; padding:8px 0; font-size:14px; position:relative; background:#fffef7 }
+#companies .forming { background:repeating-linear-gradient(135deg,#eed292,#eed292 3px,#fae7bd 3px,#fae7bd 6px); border-color:#b18937 }
+#companies .square { background:var(--teal); color:white; border-color:#0b5149 }
+#companies button[aria-pressed=true] { box-shadow:0 0 0 2px var(--ink); color:var(--ink); outline-offset:4px }
+#companies .square[aria-pressed=true] { color:white }
+.counts { border-block:1px solid var(--line); padding:13px 0; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:18px }
+.counts div { color:var(--dim); font-size:13px }
+.counts b { display:block; font:normal 33px/1.1 Georgia,serif; color:var(--ink); font-variant-numeric:lining-nums tabular-nums }
+#custody { margin:-10px 0 15px; padding-inline:0 }
+#sequence { margin-top:9px }
+#sequence > * { display:flex; width:100%; align-items:baseline; justify-content:space-between; padding:7px 9px; gap:8px; font:14px/1.4 system-ui,sans-serif; border:0; border-radius:0; border-bottom:1px solid var(--line) }
+#sequence button { color:var(--teal) }
+#sequence button[aria-current=true] { background:#d9e7df; color:var(--ink); font-weight:650 }
+#sequence div { color:var(--dim) }
+#sequence .mono { font-size:13px; color:inherit }
+aside .note { padding-inline:8px }
+.lower { margin:26px 0 0; border-top:1px solid var(--line); padding-top:19px }
+.lower p { margin:7px 0 12px; max-width:90ch }
+.scroll { max-width:100%; overflow:auto }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums }
+th,td { text-align:right; padding:7px 10px; border-bottom:1px solid var(--line) }
+th { color:var(--dim) }
+td:first-child,th:first-child { text-align:left }
+tr[aria-current=true] td { background:#e0e8d9 }
+table button { border:0; color:var(--teal); padding:3px; text-decoration:underline; text-underline-offset:3px; white-space:nowrap }
+details { margin-block:18px }
+summary { font-weight:650; color:var(--teal); cursor:pointer }
+footer { padding:20px 0 30px; border-top:1px solid var(--line); color:var(--dim); font-size:13px }
+footer p { max-width:100ch; margin-bottom:12px }
+footer a { margin-right:15px; display:inline-block; padding-bottom:8px }
+.study { margin-top:14px; gap:22px 40px }
+.study > div { min-width:0 }
+.study .keys { font-size:14px; margin-bottom:7px }
+.keys b::before { content:""; display:inline-block; width:20px; margin-right:7px; vertical-align:middle; border-top:3px solid }
+.allhits { color:var(--red) }
+.unique { color:var(--blue) }
+.keys .unique::before { border-top-style:dashed }
+#trend,#linePlot { display:block; width:100%; overflow:visible; font:12px system-ui,sans-serif; font-variant-numeric:tabular-nums; fill:var(--dim) }
+#trend line,#linePlot line { vector-effect:non-scaling-stroke }
+#strikes { display:flex; gap:6px; flex-wrap:wrap }
+#strikes button { padding:6px 9px; font-size:13px; font-variant-numeric:tabular-nums; min-height:34px }
+#strikes button[aria-pressed=false] { color:var(--teal) }
+#strike { color:var(--red); font-weight:600; font-size:14px }
+#strike:empty { display:none }
+#gathering { padding:12px 15px; font-size:14px; background:#f4ecd1; border-top:1px solid #c8bc95 }
+#together { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:4px 12px }
+#together label { font-size:13px }
+#gathering select { min-height:34px; font:inherit; color:inherit; background:#fffef7; border:1px solid #a19c83; border-radius:4px }
+#gathering p { font-size:13px; margin:5px 0 9px }
+#groupSteps { display:flex; flex-wrap:wrap; gap:5px }
+#groupSteps button { min-height:34px; font-size:13px; padding:5px 9px }
+@media(max-width:480px) {
+  #gathering { padding:10px }
+  #groupSteps { display:grid; grid-template-columns:1fr 1fr }
+}
+#impact { border-top:1px solid var(--line); padding:12px 15px; background:#e8efe9; font-size:14px }
+#impact p { margin:0 }
+#impact button { padding:2px 5px; color:var(--teal); border:0; text-decoration:underline; background:transparent; font-size:13px }
+#impact a { white-space:nowrap }
+#stages { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 8px;gap:8px }
+#stages div { padding:6px 9px; background:var(--white); border-radius:3px; border-left:3px solid var(--line) }
+#stages div:nth-child(3) { border-color:var(--red) }
+#stages small { display:block;color:var(--dim) }
+#ticks .note { margin-top:8px }
+@media(max-width:560px) {
+  #stages { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #impact { padding:10px }
+}
+#featured { color:var(--teal) }
+#decisions { border-block:1px solid var(--line); padding:18px 0; margin-bottom:17px }
+#decisions p { max-width:86ch }
+#decisions .row,#decisions .actions { display:flex; align-items:center; flex-wrap:wrap; gap:7px 13px }
+#decisions button { font-size:14px }
+#prisoners { border-left:3px solid var(--gold); padding-inline:13px; margin-block:16px; font-size:14px; max-width:96ch }
+#outcomes tr:hover td { background:#dce6d6 }
+#outcomes button { min-height:35px }
+@media (max-width:980px) {
+  .wrap { width:94% }
+  .split { grid-template-columns:minmax(0,1.4fr) 330px; gap:20px }
+  .head { gap:4px 10px; padding:9px 12px }
+  .legend { gap:5px 10px }
+}
+@media (max-width:780px) {
+  .wrap { width:calc(100% - 32px) }
+  .intro { padding-block:18px; gap:12px }
+  .split { grid-template-columns:minmax(0,1fr) }
+  canvas { height:clamp(245px,61vw,400px) }
+  .head { font-size:12px }
+  .legend { flex:1 1 170px }
+  .brand small { display:none }
+  .brand { font-size:23px }
+  header .bar { padding:12px 0 }
+  header a { font-size:13px }
+  nav { justify-content:space-between; width:100% }
+  .switch button { padding:7px 10px }
+  .controls { padding:7px 11px; gap:8px; grid-template-columns:35px minmax(0,1fr) 35px 62px }
+  .inspect { min-height:72px; padding:8px 10px; gap:10px }
+  .number { flex-direction:column; align-items:start; gap:2px }
+  th,td { padding:6px 8px }
+  .scroll table { font-size:14px; min-width:530px }
+  #outcomes td:first-child { position:sticky; left:0; background-color:var(--paper); z-index:1 }
+  #outcomes tr[aria-current=true] td:first-child { background:#e0e8d9 }
+  #trend,#linePlot { font-size:18px }
+  .study .keys { font-size:13px }
+}
+@media (max-width:480px) {
+  .switch button { padding:8px 7px }
+  nav { gap:7px }
+  .switch { gap:1px }
+  header .bar { gap:5px }
+  #companies button { padding-block:10px }
+  .head { padding:9px 11px }
+  .head .legend { gap:3px 10px }
+  #view { width:100%; justify-content:space-between }
+  #view button { flex:1; padding:6px 4px }
+  .legend .down { font-size:13px }
+}
+/* Count distinct people, shade by the fraction of their starting group. */
+.companyStudy { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(295px,1fr); gap:clamp(20px,4vw,60px); align-items:start; margin-top:15px }
+.groupsTable { table-layout:fixed; border-collapse:separate; border-spacing:3px }
+.groupsTable th,.groupsTable td { border:0; padding:0; text-align:center }
+.groupsTable th:first-child { width:100px; text-align:left }
+.groupsTable th[scope=colgroup] { color:var(--ink); font:normal 20px/1.4 Georgia,serif; text-transform:none; letter-spacing:0; border-bottom:1px solid var(--line) }
+.groupsTable th[scope=row] { font:500 14px/1.2 system-ui,sans-serif; letter-spacing:0; text-transform:none }
+.groupsTable th[scope=col] { padding:5px 0; font-weight:650 }
+.groupsTable b { font-weight:600 }
+.groupsTable button { font-variant-numeric:tabular-nums; text-decoration:none; color:#173d3b; font-size:15px; border-radius:3px; height:34px; width:100%; border:1px solid transparent }
+.groupsTable button.zero { border-color:#d9ded4; background:#eeefe7; color:#526865; font-weight:400 }
+.groupsTable .some { background:#c8e0d0 }
+.groupsTable .several { background:#84bdae; color:#0b292b }
+.groupsTable .half { background:#20756d; color:white }
+.groupsTable .most { background:#094846; color:white }
+.groupsTable button:hover:not(:disabled),.groupsTable button[aria-current=true] { box-shadow:inset 0 0 0 2px #e48931; border-color:var(--ink) }
+.groupsTable button:focus-visible { outline-offset:0 }
+.companyStudy .filters { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:18px }
+.companyStudy .filters h3 { color:var(--dim); margin:2px 0 6px }
+#groupNote { padding:16px 18px; background:var(--white); border:1px solid var(--line); border-radius:6px }
+#groupName { font:normal 22px/1.15 Georgia,serif }
+#groupNote p { margin-top:9px }
+#groupNote button { background:var(--ink); color:white; border-color:var(--ink) }
+#groupNote button:hover { color:var(--gold) }
+.companyStudy .keyLine { display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:12px; color:var(--dim); margin-top:9px }
+.keyLine i { width:15px; height:13px; border-radius:2px; display:inline-block }
+#groupMeter { display:block; font:normal 31px/1.3 Georgia,serif; color:var(--teal); margin-top:8px; font-variant-numeric:tabular-nums }
+@media(max-width:840px){
+  .companyStudy { grid-template-columns:minmax(0,1fr); gap:16px }
+  .companyStudy .filters { margin:0 }
+  .groupPick { display:contents }
+  .groupPick .filters { order:-1 }
+  #groupNote { padding:14px }
+  .groupsTable th:first-child { width:82px }
+}
+@media(max-width:500px){
+  .groupsTable { border-spacing:2px }
+  .groupsTable th:first-child { width:65px }
+  .groupsTable th[scope=row] { font-size:12px }
+  .groupsTable button { font-size:14px; padding:0 }
+  .groupsTable th[scope=colgroup] { font-size:18px }
+  .companyStudy .filters { gap:7px 12px; justify-content:space-between }
+  .companyStudy .switch { gap:1px }
+  .companyStudy .switch button { font-size:14px; padding:7px }
+}
+@media print {
+  header,nav,#view,.controls button,input,footer a { display:none }
+  .wrap { width:100% }
+  .scroll { overflow:visible }
+  canvas { height:300px }
+  table,figure { break-inside:avoid }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><!--GUIDE_HOME-->Vera Bella <small>Historical review</small></div>
+  <a id="packet" download>Review packet ↓</a>
+</div></header>
+<main class="wrap">
+  <div class="intro row">
+    <div>
+      <p class="caps">Quatre Bras · 16 June 1815</p>
+      <h1>When did the square form?</h1>
+    </div>
+    <nav aria-label="Choose an engagement and seed">
+      <div class="switch" id="case" role="group" aria-label="British infantry">
+        <button>42nd</button><button>69th</button>
+      </div>
+      <span class="hint">Seed</span>
+      <div class="switch" id="seed" role="group" aria-label="Seed">
+        <button>1</button><button>2</button><button>3</button>
+      </div>
+    </nav>
+  </div>
+  <div class="split">
+    <div>
+      <figure>
+        <div class="head row">
+          <div class="legend">
+            <b><i class="key"></i><span id="foot"></span></b>
+            <b><i class="key french"></i><span id="horse"></span></b>
+            <span><b class="down">×</b> Down or out</span>
+          </div>
+          <div id="view" class="switch" role="group" aria-label="Map scale">
+            <button data-view="field">Field</button>
+            <button data-view="infantry">Infantry</button>
+            <button data-view="person">Person</button>
+          </div>
+        </div>
+        <canvas id="field" role="img" aria-label="Recorded positions"></canvas>
+        <figcaption class="controls">
+          <button id="prev" aria-label="Previous snapshot">‹</button>
+          <input id="time" type="range" min="0" step="1" aria-label="Recorded snapshots">
+          <button id="next" aria-label="Next snapshot">›</button>
+          <output id="clock" for="time"></output>
+        </figcaption>
+        <div class="inspect">
+          <label class="number">Person <input type="number" min="0" step="1" id="person"></label>
+          <span id="who" aria-live="polite"></span>
+        </div>
+        <div id="gathering" hidden>
+          <div id="together">
+            <b id="groupCount"></b>
+            <label>Follow <select id="groupPerson" aria-label="Follow one person in the group"></select></label>
+          </div>
+          <p id="groupPlace"></p>
+          <div id="groupSteps" role="group" aria-label="Before and after the surrenders"></div>
+        </div>
+        <div id="impact" hidden>
+          <div id="atImpact"></div>
+          <div id="ticks" hidden>
+            <h3 id="stageTitle"></h3>
+            <div id="stages"></div>
+            <p class="note"><span id="decision"></span><a href="posture.csv" download>All 13 ticks ↓</a></p>
+          </div>
+        </div>
+      </figure>
+      <p class="note" id="replayLink" hidden><a id="full">Inspect this moment in 3D →</a> · Full recording, WebGL 2</p>
+      <p class="note">Choose a dot or enter a roster number. The clock steps between selected moments.
+        Positions follow the saved tracks, starting at 0:01. Shading marks the rye.
+        In <b>Person</b> view the map follows one person. At a strike, the two labelled rings
+        show the positions recorded at impact. The nearby dots follow the sampled tracks.
+        In a corner, the labels count people who share a position rounded to 0.1 m.
+        Nerve and health use the latest sample. An event can appear before the next sample updates the map.</p>
+    </div>
+    <aside aria-label="Recorded states and actions">
+      <div class="row"><h2>Ten companies</h2><span id="report" class="hint"></span></div>
+      <div id="companies" role="group" aria-label="Highlight one company"></div>
+      <div id="company"></div>
+      <div class="counts" aria-live="polite">
+        <div><b id="ridden"></b>People ridden down</div>
+        <div><b id="all"></b>Ride-downs</div>
+        <div><b id="given"></b>Prisoners taken</div>
+      </div>
+      <p id="custody" class="note"></p>
+      <h2>Recorded sequence</h2>
+      <div id="sequence"></div>
+      <p class="note">Choose a time to see the field. A dash means the recording has no such observation.</p>
+    </aside>
+  </div>
+  <section class="lower">
+    <div class="row">
+      <h2>How often was the same person struck?</h2>
+      <a href="incidents.csv" download>Incidents CSV ↓</a>
+    </div>
+    <div class="split study">
+      <div>
+        <div class="legend keys">
+          <b class="allhits" id="totalEvents"></b><b class="unique" id="totalPeople"></b>
+        </div>
+        <svg id="trend" viewBox="0 0 580 170" role="img"></svg>
+        <p class="note" id="rank"></p>
+      </div>
+      <div>
+        <h3 id="featured"></h3>
+        <p id="story"></p>
+        <div id="strikes" role="group" aria-label="Ride-downs of the most frequently struck person"></div>
+        <p id="strike" aria-live="polite"></p>
+        <p class="note" id="choice">Choose a time to locate this person on the map.
+          Shown here is the person with the most reported ride-downs in this run.</p>
+      </div>
+    </div>
+  </section>
+  <section class="lower" id="byCompany" aria-labelledby="groupHeading">
+    <div class="row">
+      <h2 id="groupHeading">Compare the companies</h2>
+      <a href="companies.csv" download>Companies CSV ↓</a>
+    </div>
+    <p>Each column shows one run. Counts refer to people in their original company.
+      Darker cells mark a larger share. Select a number for details or to find the group on the map.</p>
+    <div class="companyStudy">
+      <div>
+        <table class="groupsTable" id="groups" aria-label="British participants by company, regiment and seed"></table>
+        <div class="keyLine groupsTable">
+          <span>Share of group</span><span>0%</span>
+          <i class="some"></i><i class="several"></i><i class="half"></i><i class="most"></i>
+          <span>100%</span><span> · Staff includes all others on the British side.</span>
+        </div>
+      </div>
+      <div class="groupPick">
+        <div class="filters">
+          <div><h3>People</h3>
+            <div id="groupMetric" class="switch" role="group" aria-label="People counted">
+              <button data-count="prisoners">Prisoners</button>
+              <button data-count="ridden_down">Ridden down</button>
+              <button data-count="both">Both</button>
+            </div>
+          </div>
+          <div><h3>Through</h3>
+            <div id="groupTime" class="switch" role="group" aria-label="Count through this time">
+              <button data-to="180">3:00</button>
+              <button data-to="600">10:00</button>
+              <button data-to="1800">30:00</button>
+            </div>
+          </div>
+        </div>
+        <div id="groupNote">
+          <div role="status">
+            <h3 class="caps" id="groupRun"></h3>
+            <div id="groupName"></div>
+            <b id="groupMeter"></b>
+            <span id="groupMeasure"></span>
+            <p id="groupDetail"></p>
+          </div>
+          <button id="locateGroup"></button>
+        </div>
+        <p class="note">Prisoners include people who later died. <b>Both</b> counts people recorded as prisoners
+          and ridden down by the chosen time, in either order. A strike from a falling horse is separate.</p>
+      </div>
+    </div>
+  </section>
+  <section class="lower">
+    <div class="row"><h2>Ten minutes or thirty?</h2><a href="summary.csv" download>Summary CSV ↓</a></div>
+    <p>The gallery ends at 10:00. The review follows each run up to 30:00 or its own stopping point.
+      Compare distinct British participants at the two cutoffs. Select an entry in the first column to inspect that run.</p>
+    <div class="scroll" role="region" aria-label="Compare the six runs" tabindex="0">
+      <table>
+        <thead><tr><th rowspan="2">Unit · seed</th><th colspan="2">Ridden down</th>
+          <th colspan="2">Prisoners</th><th colspan="2">How they became prisoners</th><th rowspan="2">End</th></tr>
+          <tr><th>10 min</th><th>At end</th><th>10 min</th><th>At end</th><th>Surrendered</th><th>Taken as casualties</th></tr></thead>
+        <tbody id="outcomes"></tbody>
+      </table>
+    </div>
+    <p id="prisoners"></p>
+    <div id="decisions" hidden>
+      <h2>What prompted the surrender?</h2>
+      <p>In the 42nd, seed 1, 29 men surrendered together in one corner of the map and 57 in another.
+        Choose a group and follow one man over the preceding 12 seconds.</p>
+      <div class="row">
+        <div class="actions">
+          <button data-cluster="659">10:59 · Southwest</button>
+          <button data-cluster="714.5">11:54.5 · Southeast</button>
+        </div>
+      </div>
+    </div>
+    <p class="note">The held-out question in both scenarios is how many of the British troops became
+      prisoners. The reference range in the pack is 0–1%. Each run covers the full 30-minute observation window.</p>
+    <details id="lineTest">
+      <summary>When does the simulation count the battalion as broken?</summary>
+      <div class="split study">
+        <div>
+          <div class="legend keys"><b class="allhits">Routed or prisoner</b><b class="unique">Prisoner</b></div>
+          <svg id="linePlot" viewBox="0 0 580 170" role="img"></svg>
+        </div>
+        <div>
+          <h3 id="lineTitle"></h3>
+          <p id="linePeak"></p>
+          <button id="locatePeak"></button>
+        </div>
+      </div>
+      <p>Once a second, after the actions on that tick, the simulation counts everyone on the British side
+        who is routed or a prisoner. It counts each person once, even if both apply. At half the original
+        strength the battalion counts as broken. The 42nd has a reference for this measure.
+        The same count is shown for the 69th for comparison.</p>
+      <p>The map shows the next whole second. A soldier can rally or be taken prisoner in between.</p>
+    </details>
+    <details>
+      <summary>How could a soldier be knocked down twice in a second?</summary>
+      <p>In the 69th, seed 1, follow <button id="example">#384 at 8:20.5</button>.
+        The soldier was prone at the start of the tick. His controller asked him to stand in square.
+        Movement and the horse collision test came next. The posture at impact and the posture at the
+        next tick can differ, even within a tenth of a second.</p>
+      <p>The coloured dots follow sampled tracks. For all three runs of the 69th and the first run of the 42nd, a separate observer records the horse, the two positions
+        used in the collision test and the soldier’s posture at impact. The angle is measured from the
+        direction he faces to the centre of the horse before it moves. Zero means facing the horse.
+        You can <a href="posture.csv" download>inspect the 13 ticks</a> or download the complete incident list.</p>
+    </details>
+    <details id="commands">
+      <summary>Who heard the order to stay in line?</summary>
+      <p id="message"></p>
+      <div class="scroll" role="region" aria-label="Addressed receipts by command" tabindex="0">
+        <table><thead><tr><th>Speaker</th><th>Sent</th><th>Clear</th><th>Partial</th><th>Garbled</th></tr></thead>
+          <tbody id="receipts"></tbody></table>
+      </div>
+    </details>
+    <details>
+      <summary>What can the evidence establish?</summary>
+      <p>The 42nd faces lancers approaching from the front. The 69th receives an instruction to stand in line
+        while cuirassiers approach its flank. A different regiment, terrain and enemy accompany the change in orders.
+        The difference between the two engagements cannot measure the effect of one order.</p>
+      <p>A first detection is a glimpse by one observer. An identified mounted contact is the first retained
+        live mark in which a British participant recognises both the side and the mount of a French rider.
+        The mark can outlast a glimpse. Reports and sound alone are excluded.</p>
+      <p>A company reports square when its officer expects the last file to have reached its place.
+        Each soldier has a separate flag for reaching his place. The horse also checks the direction he faces.
+        A soldier with this flag can still be ridden down, sometimes repeatedly.</p>
+      <p>The counters beside the map refer to the British side through the selected time.
+        Only the middle counter counts events. The curves below cover the whole run. The dark line follows the map clock.</p>
+      <p>Someone can surrender or be taken prisoner as a casualty. The original replay calls both a surrender.
+        For each event, the study checks the original detailed log for the capture note naming an adversary.
+        Both types enter the prisoner count. A prisoner may be wounded or die later. A day’s missing-person
+        return cannot be read directly from this count.</p>
+      <p>These records come from a simulation. Each packet contains the full review question and per-person evidence.
+        The historical assessment remains open.</p>
+    </details>
+  </section>
+</main>
+<footer class="wrap">
+  <p>Vera Bella · Revision 97d6a808879d · Napoleonic pack · Each packet is a gzip-compressed JSON file.</p>
+  <a href="42nd.json.gz" download>42nd packet ↓</a><a href="69th.json.gz" download>69th packet ↓</a>
+</footer>
+<script>
+'use strict';
+const data = /*RUNS*/null;
+const $ = id => document.getElementById(id);
+const runs = data.runs;
+const names = ['well','wounded','down','dead','out'];
+const nerve = ['steady','pinned','shaken','routed','falling back'];
+const titles = ['Grenadier','No. 1','No. 2','No. 3','No. 4','No. 5','No. 6','No. 7','No. 8','Light'];
+const regiment = run => run.scenario.endsWith('69th') ? '69th' : '42nd';
+const moment = t => {
+  const n = Math.round(t*10);
+  return Math.floor(n/600) + ':' + String(Math.floor(n/10)%60).padStart(2,'0') + (n%10 ? '.' + n%10 : '');
+};
+const chosen = (button, yes) => button.setAttribute('aria-pressed',String(yes));
+const cells = (row, ...values) => values.forEach(v=>row.insertCell().textContent=v);
+const victims = (r,kind,t) => new Set(r.incidents.filter(e=>e[0]<=t && e[1]===kind).map(e=>e[2])).size;
+const field = $('field');
+let run, subject, unit, frame, points = [], labels = [], view = 'infantry';
+const contactsAtSelection = () => (run.contacts||[]).filter(h=>h.t===frame.t &&
+  (h.person===subject || h.rider===subject));
+function plotter(svg){
+  return (tag,attrs,text)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+    if(text!=null)node.textContent=text;
+    svg.append(node);
+    return node;
+  };
+}
+function lineTest() {
+  const svg=$('linePlot'), add=plotter(svg);
+  svg.replaceChildren();
+  const strength=run.people.filter(([s])=>!s).length, limit=Math.ceil(strength/2);
+  const [when,total,routed,out]=run.line.reduce((a,b)=>a[1]>=b[1]?a:b);
+  const high=Math.max(limit,total);
+  const X=t=>40+520*t/run.end, Y=n=>139-109*n/high;
+  for(const n of [0,Math.round(limit/2),limit]){
+    add('line',{x1:40,x2:560,y1:Y(n),y2:Y(n),stroke:n===limit?'#835f18':'#b5bcae',
+      'stroke-dasharray':n===limit?'5 4':'none'});
+    add('text',{x:32,y:Y(n)+4,'text-anchor':'end'},n);
+  }
+  add('text',{x:557,y:Y(limit)-8,'text-anchor':'end',fill:'#735116'},'Half the battalion');
+  for(const t of [...new Set([0,600,1200,run.end])].filter(t=>t<=run.end))
+    add('text',{x:X(t),y:158,'text-anchor':'middle'},moment(t));
+  for(const [field,color,dash] of [[1,'#9f4228','none'],[3,'#275978','5 3']]){
+    let d='M40 139';
+    for(const row of run.line)d+='H'+X(row[0]).toFixed(2)+'V'+Y(row[field]).toFixed(2);
+    add('path',{d:d+'H560',fill:'none',stroke:color,'stroke-width':2.4,'stroke-dasharray':dash});
+  }
+  add('circle',{cx:X(when),cy:Y(total),r:4.2,fill:'#9f4228',stroke:'white','stroke-width':1.2});
+  add('text',{x:X(when)+8,y:Y(total)-10,fill:'#833a22'},total+' at '+moment(when));
+  $('lineTitle').textContent=regiment(run)+' · Seed '+run.seed+' · '+(total>=limit?'Threshold reached':'Below the threshold');
+  const overlap=routed+out-total;
+  const description='The highest count was '+total+' of '+strength+' at '+moment(when)+'. '+
+    routed+' routed, '+out+' prisoners, '+overlap+' in both counts.';
+  $('linePeak').textContent=description;
+  svg.setAttribute('aria-label',description+' The threshold was '+limit+'.');
+  $('locatePeak').textContent='See the field at '+moment(Math.min(when+1,run.end));
+  $('locatePeak').onclick=()=>{
+    view='field';unit=null;
+    go(Math.min(when+1,run.end));
+    showContact();
+  };
+}
+// Show changes at their actual event times. The diagram stops at the
+// end of the recording, even when the review window would allow more.
+function trend() {
+  const incidents=run.strikes.filter(e=>e[1]==='ridden');
+  const falls=run.strikes.length-incidents.length;
+  const inPlace=incidents.filter(e=>e[4]==='in his place in square').length;
+  const people=new Set(), last=new Map();
+  let repeated=0, same=0;
+  const prior=new Map();
+  for(const h of run.contacts||[]) {
+    if(h.falling)continue;
+    const previous=prior.get(h.person);
+    if(previous && h.t-previous.t<=1+1e-9 && h.rider===previous.rider)same++;
+    prior.set(h.person,h);
+  }
+  const high=incidents.length<=5?5:Math.ceil(incidents.length/(incidents.length>100?50:10))*(incidents.length>100?50:10);
+  const X=t=>40+520*t/run.end, Y=n=>138-119*n/high;
+  let all='M40 138', unique=all;
+  for(const [index,[t,,who]] of incidents.entries()){
+    if(last.has(who)&&t-last.get(who)<=1+1e-9)repeated++;
+    last.set(who,t);
+    all+='H'+X(t).toFixed(2)+'V'+Y(index+1).toFixed(2);
+    if(!people.has(who)){
+      people.add(who);
+      unique+='H'+X(t).toFixed(2)+'V'+Y(people.size).toFixed(2);
+    }
+  }
+  const svg=$('trend');
+  svg.replaceChildren();
+  const add=plotter(svg);
+  for(const n of [0,Math.round(high/2),high]){
+    add('line',{x1:40,x2:560,y1:Y(n),y2:Y(n),stroke:'#b5bcae'});
+    add('text',{x:32,y:Y(n)+4,'text-anchor':'end'},n);
+  }
+  for(const t of [0,600,1200,run.end].filter((t,i,a)=>t<=run.end && a.indexOf(t)===i)){
+    add('text',{x:X(t),y:158,'text-anchor':'middle'},moment(t));
+  }
+  if(run.end>600){
+    add('line',{x1:X(600),x2:X(600),y1:17,y2:138,stroke:'#818d84','stroke-dasharray':'3 3'});
+    add('text',{x:X(600)+6,y:11},'Gallery ends');
+  }
+  for(const [path,color,dash] of [[all,'#9f4228','none'],[unique,'#275978','6 3']]){
+    add('path',{d:path+'H560',stroke:color,'stroke-width':2.5,'stroke-dasharray':dash,fill:'none','vector-effect':'non-scaling-stroke'});
+  }
+  add('line',{id:'at',y1:13,y2:138,stroke:'#1d3638','stroke-width':1.3});
+  add('circle',{id:'atMarker',cy:13,r:4,fill:'#1d3638'});
+  $('totalEvents').textContent=incidents.length+' ride-downs';
+  $('totalPeople').textContent=people.size+' distinct people';
+  svg.setAttribute('aria-label',incidents.length+' ride-downs of '+people.size+
+    ' British participants by '+moment(run.end)+'. '+repeated+' strikes within one second of a previous strike on that person.');
+  $('rank').textContent=incidents.length?('On '+inPlace+' of '+incidents.length+
+    ' occasions, the soldier’s own state placed him in square. '+repeated+
+    ' strikes came within one second of the previous ride-down of the same person. '+
+    (run.contacts && repeated?'The same horse accounts for '+same+' of those repeats. ':'')+
+    'The curves exclude strikes from falling horses ('+falls+').'):
+    'No ride-downs recorded. Strikes from falling horses ('+falls+') are counted separately.';
+  const id=run.focus, featured=incidents.filter(e=>e[2]===id);
+  $('featured').textContent=regiment(run)+' · Seed '+run.seed+(id==null?'':' · #'+id);
+  $('choice').hidden=!featured.length;
+  $('story').textContent=featured.length?run.units[run.people[id][1]]+' · '+featured.length+
+    (featured.length===1?' ride-down':' ride-downs'):'No individual incident to inspect.';
+  if (featured.length && run.contacts) {
+    const number=new Set(run.contacts.filter(h=>h.person===id && !h.falling).map(h=>h.rider)).size;
+    $('story').textContent+=' by '+number+(number===1?' horse':' horses');
+  }
+  $('strikes').replaceChildren();
+  for(const [t,,,v,state] of featured){
+    const b=document.createElement('button');
+    b.textContent=moment(t);
+    b.dataset.at=t;
+    b.title=moment(t)+' · '+v.toFixed(1)+' m/s · '+state;
+    b.onclick=()=>{
+      unit=null;subject=id;$('person').value=id;
+      view='person';
+      go(t);
+      showContact();
+    };
+    $('strikes').append(b);
+  }
+}
+function incidentClock(){
+  const x=40+520*frame.t/run.end;
+  $('at').setAttribute('x1',x);$('at').setAttribute('x2',x);
+  $('atMarker').setAttribute('cx',x);
+  $('strike').textContent='';
+  for(const b of $('strikes').children){
+    const selected=subject===run.focus && +b.dataset.at===frame.t;
+    chosen(b,selected);
+    if(selected)$('strike').textContent=b.title;
+  }
+}
+function showContact() {
+  // Keep the controls, detail and impact record in sight on a short screen.
+  const panel=field.closest('figure'), intro=document.querySelector('.intro');
+  const bottom=(data.viewer ? $('replayLink') : panel).getBoundingClientRect().bottom;
+  if (bottom<innerHeight && panel.getBoundingClientRect().top>=0)return;
+  if (bottom-intro.getBoundingClientRect().top<=innerHeight-10)intro.scrollIntoView();
+  else if(bottom-panel.getBoundingClientRect().top<=innerHeight-10)panel.scrollIntoView();
+  else scrollBy(0,bottom-innerHeight+10);
+}
+function impact() {
+  const hits = contactsAtSelection();
+  $('impact').hidden=!hits.length;
+  $('atImpact').replaceChildren();
+  $('ticks').hidden=true;
+  for(const h of hits) {
+    const p=document.createElement('p'), partner=document.createElement('button');
+    const other=h.person===subject ? h.rider : h.person;
+    partner.textContent='Select #'+other;
+    partner.onclick=()=>inspect(other,null);
+    p.textContent='At '+moment(h.t)+', '+(h.falling?'the falling horse of #':'the horse of #')+h.rider+
+      ' struck #'+h.person+' at '+h.speed_m_s.toFixed(1)+' m/s. #'+h.person+' was '+h.posture.toLowerCase()+
+      (h.reloading?' and reloading':'')+'. The horse was '+(h.facing_offset_rad*180/Math.PI).toFixed(1)+
+      '° from his facing. ';
+    p.append(partner);
+    $('atImpact').append(p);
+    const tick=run.ticks?.find(r=>r.time_s===h.t && r.person===h.person && r.rider===h.rider);
+    if(!tick)continue;
+    $('ticks').hidden=false;
+    $('stageTitle').hidden=subject===tick.person;
+    $('stageTitle').textContent='Posture of #'+tick.person;
+    $('stages').replaceChildren();
+    for(const [stage,value] of [['Start',tick.before],['Requested',tick.requested || '—'],
+                               ['At impact',tick.at_impact],['Next tick',tick.after]]) {
+      const item=document.createElement('div'), key=document.createElement('small'), v=document.createElement('b');
+      key.textContent=stage;v.textContent=value;
+      item.append(key,v);$('stages').append(item);
+    }
+    const same=tick.activity_before==='reloading' && tick.activity_after==='reloading' &&
+      tick.busy_until_s_before===tick.busy_until_s_after;
+    $('decision').textContent=(tick.requested?(tick.refused?'Refused · '+tick.refused+'. ':'No posture refusal recorded. '):
+      'No request to change posture in this tick. ')+(same?'The reload clock stayed at '+tick.busy_until_s_after.toFixed(2)+' s. ':'');
+  }
+}
+// Coalesce repeated seeks. Browsers can silently ignore rapid history
+// updates, leaving a stale time or person when the reader bookmarks a view.
+let bookmarkTimer, nextBookmark=0;
+function bookmark(params) {
+  clearTimeout(bookmarkTimer);
+  const hash='#'+params;
+  if(hash===location.hash)return;
+  const wait=nextBookmark-performance.now();
+  const apply=()=>{
+    nextBookmark=performance.now()+250;
+    try {history.replaceState(null,'',hash);} catch { /* local sandbox */ }
+  };
+  if(wait>0)bookmarkTimer=setTimeout(apply,wait);
+  else apply();
+}
+function setAddress() {
+  $('replayLink').hidden=!(data.viewer && run.contacts);
+  if(data.viewer) {
+    const query=new URLSearchParams({scene:run.scenario,seed:run.seed,t:frame.t,play:0,
+      sel:subject,follow:subject,zoom:22,tab:'state'});
+    $('full').href=regiment(run)+'.html?'+query;
+  }
+  const params=new URLSearchParams({unit:regiment(run),seed:run.seed,t:frame.t,person:subject,view});
+  if(unit!=null)params.set('company',run.companies.indexOf(unit));
+  bookmark(params);
+}
+// The two largest groups of personal surrenders, in event order for ties.
+// People on the same spot can be impossible to distinguish by clicking.
+function surrenderGroups(r) {
+  const people=new Map();
+  for(const {t,captor,person} of r.prisoners) {
+    if(captor!=null)continue;
+    if(!people.has(t))people.set(t,[]);
+    people.get(t).push(person);
+  }
+  return [...people].filter(([t,ids])=>ids.length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,2);
+}
+function nearCorner([t,ids]){
+  // Pick a track by geography alone. An observer can miss a person nearby.
+  const at=run.frames.find(f=>f.t===t).xy;
+  const [width,height]=run.map.map(v=>v*10);
+  const east=at[3*ids[0]]>width/2, north=at[3*ids[0]+1]>height/2;
+  const dx=i=>Math.abs(at[i*3]-(east?width:0)), dy=i=>Math.abs(at[i*3+1]-(north?height:0));
+  if(!ids.every(i=>Math.max(dx(i),dy(i))<=10))return;
+  let nearest, dist=Infinity;
+  for(let i=0;i<run.people.length;i++) {
+    if(!run.people[i][0])continue;
+    const d=Math.hypot(dx(i),dy(i));
+    if(d<dist){nearest=i;dist=d;}
+  }
+  const corner=(north?'north':'south')+(east?'east':'west');
+  return {nearest,corner,east,north};
+}
+function groupAtSelection(){
+  for(const group of surrenderGroups(run)){
+    const [t,ids]=group;
+    if(frame.t<t-12||frame.t>t+1)continue;
+    const corner=nearCorner(group);
+    if(ids.includes(subject)||corner?.nearest===subject)return {t,ids,corner};
+  }
+}
+function describeGroup() {
+  const group=groupAtSelection();
+  $('gathering').hidden=!group;
+  if(!group)return;
+  const {t,ids,corner}=group;
+  const {xy}=frame;
+  const at=which=>[xy[which*3],xy[which*3+1]];
+  const [x,y]=at(subject);
+  const nearby=ids.filter(i=>Math.hypot(at(i)[0]-x,at(i)[1]-y)<=10).length;
+  const routed=ids.filter(i=>frame.nerve[i]==='3').length;
+  const places=new Set(ids.map(i=>at(i).join(','))).size;
+  $('groupCount').textContent=ids.length+' surrenders at '+moment(t);
+  const options=ids.map(i=>new Option('#'+i,String(i),false,i===subject));
+  if(corner)options.push(new Option('#'+corner.nearest+' · French',String(corner.nearest),false,corner.nearest===subject));
+  $('groupPerson').replaceChildren(...options);
+  $('groupPerson').onchange=()=>inspect(+$('groupPerson').value,null);
+  if(corner){
+    const other=corner.nearest;
+    $('groupPlace').textContent='At '+moment(frame.t)+', '+ids.length+' men share '+places+
+      ' recorded positions by the '+corner.corner+' corner. '+
+      (routed===ids.length?'All are marked as routed. ':routed+' are marked as routed. ')+
+      'The blue trail follows #'+other+', the Frenchman nearest this corner at '+moment(t)+'.';
+  } else {
+    $('groupPlace').textContent='At '+moment(frame.t)+', '+(nearby-1)+' others in this group are within 1 m of #'+subject+
+      '. The latest sample marks '+routed+' of the '+ids.length+' as routed.';
+  }
+  $('groupSteps').replaceChildren();
+  for(const [when,label] of [[t-12,'12 s before'],[t-1,'1 s before'],[t,'Surrender'],[t+1,'1 s after']]){
+    if(!run.frames.some(f=>f.t===when))continue;
+    const b=document.createElement('button');
+    b.textContent=label;
+    b.onclick=()=>{view='person';go(when);};
+    chosen(b,frame.t===when);
+    $('groupSteps').append(b);
+  }
+}
+function draw() {
+  const ctx = field.getContext('2d');
+  const w=field.clientWidth, h=field.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(devicePixelRatio || 1,3);
+  field.width=Math.round(w*dpr); field.height=Math.round(h*dpr);
+  ctx.scale(dpr,dpr);
+  const flank = regiment(run)==='69th';
+  const [mw,mh]=run.map;
+  const detail=view==='person', formation=view==='infantry';
+  const contacts=detail ? contactsAtSelection() : [];
+  const group=detail ? groupAtSelection() : null;
+  const corner=group?.corner;
+  const {xy}=frame;
+  let cx=formation ? (flank?400:450) : mw/2;
+  let cy=formation ? (flank?300:200) : mh/2;
+  if (detail) {
+    cx=xy[3*subject]/10;
+    cy=xy[3*subject+1]/10;
+    if (contacts.length) {
+      const {person_at,horse_at}=contacts[0];
+      cx=(person_at[0]+horse_at[0])/2;
+      cy=(person_at[1]+horse_at[1])/2;
+    }
+  }
+  const scale=detail ? (contacts.length>1?Math.min(w/7,h/5.5):Math.min(w/12,h/9)) : formation ? Math.min(w/255,h/170) : Math.min((w-20)/mw,(h-20)/mh);
+  if(detail && !contacts.length){
+    // Keep some margin visible at a corner without losing most of the map.
+    if(corner){
+      cx=corner.east?mw:0;
+      cy=corner.north?mh:0;
+    }
+    const mx=w*.28/scale, my=h*.28/scale;
+    cx=Math.max(mx,Math.min(mw-mx,cx));
+    cy=Math.max(my,Math.min(mh-my,cy));
+  }
+  const X=x=>w/2+(x-cx)*scale, Y=y=>h/2-(y-cy)*scale;
+  const line=(a,b,c,d,color,width=1)=>{
+    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  };
+  ctx.fillStyle='#f6f4e8';
+  ctx.fillRect(X(0),Y(mh),mw*scale,mh*scale);
+  // The two authored rectangles of rye face different directions.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(flank?X(640):X(0),Y(mh),(flank?mw-640:mw)*scale,(flank?mh:mh-205)*scale);
+  ctx.clip();
+  ctx.fillStyle='#e8dfbb';ctx.fillRect(0,0,w,h);
+  for(let x=-h;x<w;x+=7)line(x,h,x+h,0,'#ae9c6333');
+  ctx.restore();
+  const grid=detail?1:formation?25:100;
+  const xMin=Math.max(0,cx-w/(2*scale)),yMin=Math.max(0,cy-h/(2*scale));
+  for(let x=Math.ceil(xMin/grid)*grid;x<mw&&X(x)<=w;x+=grid)line(X(x),Y(0),X(x),Y(mh),'#3757411c');
+  for(let y=Math.ceil(yMin/grid)*grid;y<mh&&Y(y)>=0;y+=grid)line(X(0),Y(y),X(mw),Y(y),'#3757411c');
+  ctx.strokeStyle='#9da698';ctx.lineWidth=1;
+  ctx.strokeRect(X(0),Y(mh),mw*scale,mh*scale);
+  let trail=[];
+  if(corner) {
+    const j=corner.nearest*3;
+    trail=run.frames.filter(f=>f.t>=group.t-12&&f.t<=frame.t&&Number.isInteger(f.t-group.t))
+      .map(f=>[f.xy[j]/10,f.xy[j+1]/10]);
+    for(let i=0;i<trail.length;i++) {
+      const [x,y]=trail[i];
+      if(i){
+        const [x0,y0]=trail[i-1];
+        line(X(x0),Y(y0),X(x),Y(y),'#f6f4e8',4);
+        line(X(x0),Y(y0),X(x),Y(y),'#174d78',1.7);
+      }
+      ctx.beginPath();ctx.arc(X(x),Y(y),i?2.3:4,0,2*Math.PI);
+      ctx.fillStyle=i?'#174d78':'#fff';ctx.fill();
+      ctx.strokeStyle='#174d78';ctx.lineWidth=1.3;ctx.stroke();
+    }
+  }
+  const r=detail ? 4.6 : Math.max(1.3,Math.min(3.3,scale*1.2));
+  points=[];labels=[];
+  let inView=0;
+  const status=xy[subject*3+2];
+  const sight=[run.detection,run.identified].find(m=>m&&m[1]===subject&&frame.t===Math.max(1,m[0]));
+  if(sight){
+    // These are both recorded positions, not the observer's estimate.
+    const a=subject*3,b=sight[2]*3;
+    ctx.setLineDash([4,4]);
+    line(X(xy[a]/10),Y(xy[a+1]/10),X(xy[b]/10),Y(xy[b+1]/10),'#102d30',1.5);
+    ctx.setLineDash([]);
+  }
+  function dot(i) {
+    const offset=i*3, x=X(xy[offset]/10), y=Y(xy[offset+1]/10);
+    if (x<0||x>w||y<0||y>h)return;
+    const [side,group]=run.people[i];
+    points.push([i,x,y]);
+    inView++;
+    ctx.globalAlpha = contacts.length ? .42 : unit!=null && group!==unit && i!==subject ? .22 : .95;
+    ctx.fillStyle=side?'#174d78':'#99371f';
+    if(xy[offset+2]>=2) {
+      line(x-r,y-r,x+r,y+r,'#50524a',1.25);
+      line(x+r,y-r,x-r,y+r,'#50524a',1.25);
+    } else if(side) {
+      ctx.beginPath();ctx.arc(x,y,r+.2,0,Math.PI*2);ctx.fill();
+    } else ctx.fillRect(x-r,y-r,2*r,2*r);
+    ctx.globalAlpha=1;
+  }
+  for(let i=0;i<run.people.length;i++) if(unit==null||run.people[i][1]!==unit)dot(i);
+  if(unit!=null) for(let i=0;i<run.people.length;i++) if(run.people[i][1]===unit)dot(i);
+  const at=points.find(p=>p[0]===subject);
+  function ring(at) {
+    if(!at)return;
+    ctx.beginPath();ctx.arc(at[1],at[2],r+5,0,Math.PI*2);
+    ctx.strokeStyle='white';ctx.lineWidth=4;ctx.stroke();
+    ctx.strokeStyle='#102d30';ctx.lineWidth=2;ctx.stroke();
+  }
+  if (!contacts.length && !corner) ring(at);
+  else {
+    // An impact can fall between two track keys, and a fallen horse can
+    // be separated from its assigned rider. Don't move either track.
+    const mark=(at,label,dx,dy,color,id)=>{
+      const x=X(at[0]),y=Y(at[1]);
+      ctx.font='600 13px system-ui';
+      const length=ctx.measureText(label).width+14;
+      const left=Math.min(w-length-5,Math.max(5,x+(dx>0?23:-23-length)));
+      let top=Math.max(5,Math.min(h-30,y+(dy>0?28:-52)));
+      const free=t=>t>=4&&t<h-27&&!labels.some(b=>Math.abs(t-b.top)<27&&
+        left<b.left+b.length+3&&left+length>b.left-3);
+      for (const shift of [0,27,-27,54,-54,81,-81]) {
+        if(free(top+shift)){top+=shift;break;}
+      }
+      labels.push({id,x,y,left,top,length});
+      const x1=left+(dx>0?0:length);
+      line(x,y,x1,top+12,'white',4);
+      line(x,y,x1,top+12,color,1.7);
+      ctx.beginPath();ctx.arc(x,y,8,0,2*Math.PI);
+      ctx.strokeStyle='white';ctx.lineWidth=5;ctx.stroke();
+      ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,3,0,2*Math.PI);
+      ctx.fillStyle=color;ctx.fill();
+      ctx.fillRect(left,top,length,24);
+      ctx.textAlign='center';ctx.fillStyle='white';ctx.fillText(label,left+length/2,top+17);
+    };
+    if(corner){
+      const d=corner.east?-1:1;
+      const person=group.ids.includes(subject)?subject:group.ids[0];
+      const [x,y]=[xy[person*3]/10,xy[person*3+1]/10];
+      const other=corner.nearest,j=other*3;
+      const n=group.ids.filter(i=>xy[i*3]===xy[person*3]&&xy[i*3+1]===xy[person*3+1]).length;
+      const label='#'+person+(n>1?' + '+(n-1)+' here':'');
+      mark([x,y],label,d,1,'#963c22',person);
+      mark([xy[j]/10,xy[j+1]/10],'#'+other+' · '+nerve[frame.nerve[other]],d,-1,'#174d78',other);
+      if(trail.length>3) {
+        const [a,b]=trail[0];
+        const xx=X(a),yy=Y(b);
+        if(xx>28&&xx<w-28&&yy>26&&yy<h-26) {
+          ctx.font='600 12px system-ui';ctx.textAlign='center';
+          ctx.fillStyle='#174d78';ctx.fillText(moment(group.t-12),xx,yy-11);
+        }
+      }
+    }
+    for (const h of contacts) {
+      const [x,y]=h.person_at,[hx,hy]=h.horse_at;
+      const dx=hx>=x?1:-1,dy=hy<=y?1:-1;
+      mark(h.person_at,'#'+h.person,-dx,-dy,'#963c22',h.person);
+      if(!labels.some(b=>b.id===h.rider))mark(h.horse_at,'Horse of #'+h.rider,dx,dy,'#174d78',h.rider);
+    }
+  }
+  if(sight)ring(points.find(p=>p[0]===sight[2]));
+  ctx.font='600 11px system-ui';ctx.fillStyle='#203b38';ctx.textAlign='center';
+  ctx.fillText('N',w-23,22);
+  ctx.beginPath();ctx.moveTo(w-23,26);ctx.lineTo(w-17,44);
+  ctx.lineTo(w-23,40);ctx.lineTo(w-29,44);ctx.closePath();ctx.fill();
+  const step=detail?1:formation?25:100, length=step*scale;
+  line(18,h-16,18+length,h-16,'#203b38',1.6);
+  for(let x of [18,18+length])line(x,h-21,x,h-16,'#203b38',1.6);
+  ctx.fillText(step+' m',18+length/2,h-24);
+  ctx.textAlign='right';
+  ctx.fillText(inView+' / '+run.people.length+' in view',w-14,h-15);
+  const hits=run.incidents.filter(e=>e[0]<=frame.t&&e[1]==='ridden'&&e[2]===subject).length;
+  const person=run.people[subject], label=run.units[person[1]];
+  $('who').textContent=label+' · '+names[status]+' · '+xy[3*subject]/10+' m east, '+xy[3*subject+1]/10+
+    ' m north'+(hits?' · Ridden down × '+hits:'')+(at?'':' · Outside view');
+  if(sight){
+    const mark=run.first_mark;
+    let note=sight===run.detection?' detected #':' held an identified mounted contact for #';
+    if(sight===run.detection && mark && mark[0]<=frame.t){
+      note+=''+sight[2]+' · Side '+(mark[1]&32?'known':'unknown')+' in the '+moment(mark[0])+' mark';
+    } else note+=sight[2];
+    $('who').textContent=label+' · At '+moment(sight[0])+', #'+subject+note+'. The line joins recorded positions.';
+  }
+  if(!sight && status<2)$('who').textContent+=' · '+nerve[frame.nerve[subject]];
+  const incident=run.strikes.find(h=>h[0]===frame.t && h[2]===subject);
+  if(incident)$('who').textContent+=' · '+incident[3].toFixed(1)+' m/s · '+incident[4];
+  const prisoner=run.prisoners.find(r=>r.person===subject && r.t<=frame.t);
+  if(prisoner){
+    $('who').textContent+=' · '+(prisoner.captor==null?'Surrendered':'Taken by #'+prisoner.captor)+' at '+moment(prisoner.t);
+    if(prisoner.death!=null && prisoner.death<=frame.t)$('who').textContent+=' · Died at '+moment(prisoner.death);
+  }
+  field.setAttribute('aria-label',moment(frame.t)+'. '+inView+' people in view. Selected #'+subject+' · '+$('who').textContent);
+}
+function inspect(i,highlight) {
+  subject=i;
+  $('person').value=i;
+  unit=highlight;
+  update();
+}
+field.addEventListener('click', e=>{
+  const rect=field.getBoundingClientRect();
+  const px=e.clientX-rect.left,py=e.clientY-rect.top;
+  const label=labels.find(b=>(px>=b.left&&px<=b.left+b.length&&py>=b.top&&py<=b.top+24)||
+      Math.hypot(px-b.x,py-b.y)<9);
+  if(label)return inspect(label.id,null);
+  let best=15, selected;
+  for(const [i,x,y] of points){
+    const d=Math.hypot(px-x,py-y);
+    if(d<best){selected=i; best=d;}
+  }
+  if(selected!=null)inspect(selected,null);
+});
+$('person').onchange=()=>{
+  const i=$('person').valueAsNumber;
+  if(Number.isInteger(i)&&i>=0&&i<run.people.length)inspect(i,null);
+  else $('person').value=subject;
+};
+function go(t){
+  const i=run.frames.findIndex(f=>f.t>=t);
+  $('time').value=i<0 ? run.frames.length-1 : i;
+  update();
+}
+function update() {
+  for(const b of $('view').children)chosen(b,b.dataset.view===view);
+  const i=+$('time').value;
+  frame=run.frames[i];
+  const t=frame.t;
+  $('time').setAttribute('aria-valuetext',moment(t));
+  $('clock').textContent=moment(t);
+  $('prev').disabled=!i;
+  $('next').disabled=i===run.frames.length-1;
+  const states=new Map();
+  for(const [when,k,state] of run.formation)if(when<=t)states.set(k,state);
+  const status=s=>s==='square'?'in square':s==='square_forming'?'forming square':'no square reported';
+  const n=run.companies.filter(k=>states.get(k)==='square').length;
+  $('report').textContent=n+' reporting square';
+  [...$('companies').children].forEach((b,j)=>{
+    const k=run.companies[j], state=states.get(k);
+    b.className=state==='square'?'square':state==='square_forming'?'forming':'';
+    b.title=titles[j]+' company · '+status(state);
+    b.setAttribute('aria-label',b.title);
+    chosen(b,k===unit);
+  });
+  $('company').textContent=unit==null?'Striped companies are forming. Green ones report square.':run.units[unit]+' · '+status(states.get(unit));
+  $('ridden').textContent=victims(run,'ridden',t);
+  const captives=run.prisoners.filter(p=>p.t<=t);
+  const died=captives.filter(p=>p.death!=null&&p.death<=t).length;
+  $('given').textContent=captives.length;
+  $('custody').hidden=!died;
+  $('custody').textContent=(captives.length-died)+' of these prisoners are alive at '+moment(t)+
+    '. The 3D viewer counts the living.';
+  $('all').textContent=run.strikes.filter(([s,k])=>s<=t&&k==='ridden').length;
+  incidentClock();
+  impact();
+  describeGroup();
+  setAddress();
+  for(const b of $('sequence').querySelectorAll('button')){
+    if(Math.max(1,+b.dataset.at)===t)b.setAttribute('aria-current','true');
+    else b.removeAttribute('aria-current');
+  }
+  draw();
+}
+function sequence() {
+  const firstForm=name=>run.formation.find(f=>f[2]===name)?.[0];
+  const firstHit=kind=>run.incidents.find(e=>e[1]===kind);
+  const surrender=run.prisoners.find(p=>p.captor==null);
+  const taken=run.prisoners.find(p=>p.captor!=null);
+  const lines=[
+    ['First detection',run.detection?.[0],run.detection?.[1]],
+    ['Mounted contact identified',run.identified?.[0],run.identified?.[1]],
+    ['First charge reported',firstForm('charge')],
+    ['Forming square',firstForm('square_forming')],
+    ['Square reported',firstForm('square')],
+    ['First ride-down',firstHit('ridden')?.[0],firstHit('ridden')?.[2]],
+    ['First surrender',surrender?.t,surrender?.person],
+    ['First casualty taken',taken?.t,taken?.person],
+    ['Colour taken',firstHit('colour')?.[0],firstHit('colour')?.[2]],
+  ];
+  const clusters=surrenderGroups(run);
+  for (const [t,ids] of clusters){
+    // The first surrender already has a button. Keep one line per time.
+    if(t!==surrender?.t)lines.push([ids.length+' surrenders together',t,ids[0]]);
+  }
+  $('sequence').replaceChildren();
+  lines.sort((a,b)=>(a[1]??Infinity)-(b[1]??Infinity));
+  for(const [label,t,who] of lines){
+    const el=document.createElement(t==null?'div':'button');
+    el.textContent=label;
+    const stamp=document.createElement('span');stamp.className='mono';
+    stamp.textContent=t==null?'—':moment(t);el.append(stamp);
+    if(t!=null){
+      el.dataset.at=t;
+      el.onclick=()=>{
+        unit=null;
+        if(who!=null){
+          subject=who;$('person').value=who;
+          if(label==='First detection'||label==='Mounted contact identified')view='field';
+          if(clusters.some(([at,ids])=>at===t&&ids.includes(who)))view='person';
+        }
+        if(who==null)view='infantry';
+        go(t);
+        if(who!=null && !points.some(p=>p[0]===who)){view='field';update();}
+        if(!$('gathering').hidden)showContact();
+        else if(matchMedia('(max-width:780px)').matches)field.scrollIntoView({block:'center'});
+      };
+    }
+    $('sequence').append(el);
+  }
+}
+function choose(next,t) {
+  run=next;unit=null;
+  const reg=regiment(run);
+  $('packet').href=reg+'.json.gz';
+  $('packet').textContent=reg+' packet ↓';
+  $('foot').textContent=run.units[run.infantry];
+  $('horse').textContent=run.units[run.cavalry];
+  for(const b of $('seed').children)chosen(b,+b.textContent===run.seed);
+  for(const b of $('case').children)chosen(b,b.textContent===reg);
+  for(const [i,row] of [...$('outcomes').rows].entries())row.setAttribute('aria-current',String(runs[i]===run));
+  const hit=run.incidents.find(e=>e[1]==='ridden');
+  subject=hit?.[2]??run.detection?.[1]??0;
+  $('person').max=run.people.length-1;
+  $('person').value=subject;
+  $('companies').replaceChildren();
+  run.companies.forEach((k,j)=>{
+    const b=document.createElement('button');
+    b.textContent=j===0?'G':j===9?'L':j;
+    b.onclick=()=>{
+      if(view==='person')view='infantry';
+      inspect(run.people.findIndex(p=>p[1]===k),unit===k?null:k);
+    };
+    $('companies').append(b);
+  });
+  $('commands').hidden=!run.words.length;
+  $('receipts').replaceChildren();
+  for(const m of run.words){
+    const q=[0,0,0];
+    for(const r of m.heard)q[r[2]]++;
+    cells($('receipts').insertRow(),run.units[run.people[m.sender][1]]+' · #'+m.sender,moment(m.t),...q);
+  }
+  if(run.words.length)$('message').textContent='The first three seconds contain '+run.words.length+
+    ' spoken commands to form line. Each row is one send. Counts refer to addressed receipts. Someone who hears the word twice can appear in two rows.';
+  const wounded=run.prisoners.filter(p=>p.first_wound!=null||p.death!=null).length;
+  const died=run.prisoners.filter(p=>p.death!=null).length;
+  const before=run.prisoners.filter(p=>p.first_wound!=null&&p.first_wound<p.t).length;
+  const strength=run.people.filter(([side])=>side===0).length;
+  const share=(100*run.prisoners.length/strength).toFixed(1);
+  const mounted=run.prisoners.filter(p=>p.mounted===true).length;
+  const captured=run.prisoners.filter(p=>p.captor!=null).length;
+  $('prisoners').textContent=reg+' · Seed '+run.seed+' · '+(run.prisoners.length?
+    run.prisoners.length+' of '+strength+' British participants became prisoners ('+share+'%). '+
+    before+' had already been wounded. By the end of the run, '+wounded+
+    ' had a recorded wound or death, including '+died+' who died.':
+    'No British prisoners recorded.')+
+    (captured?' In '+mounted+' of '+captured+' captures of casualties, the last sample at or before capture showed the captor mounted.':'');
+  sequence();
+  trend();
+  lineTest();
+  $('time').max=run.frames.length-1;
+  go(t??hit?.[0]??120);
+}
+// Each run has a different schedule of map frames. The company comparison
+// uses three cutoffs present in all six recordings, independent of the map.
+function companyComparison() {
+  const measures = {prisoners:'Prisoners', ridden_down:'People ridden down', both:'People in both counts'};
+  const grid=$('groups'), head=grid.createTHead();
+  const regiments = [...new Set(runs.map(regiment))];
+  const columns = regiments.flatMap(label=>runs.filter(r=>regiment(r)===label));
+  const top=head.insertRow(), seeds=head.insertRow(), body=grid.createTBody();
+  const header=(row,label,scope)=>{
+    const th=document.createElement('th');
+    th.textContent=label;th.scope=scope;row.append(th);
+    return th;
+  };
+  header(top,'Unit','col');
+  for(const reg of regiments) {
+    const list=columns.filter(r=>regiment(r)===reg);
+    header(top,reg==='69th'?'69th Foot':'42nd Highlanders','colgroup').colSpan=list.length;
+  }
+  header(seeds,'Seed','col');
+  for(const r of columns)header(seeds,r.seed,'col');
+  const all=[...titles,'Staff'];
+  let metric='prisoners', cutoff=1800;
+  const options=[];
+  let selected;
+  for(const [index,title] of all.entries()){
+    const row=body.insertRow();
+    header(row,title,'row');
+    for(const trial of columns){
+      const td=row.insertCell();
+      const values=data.groups.filter(g=>g.scenario===trial.scenario && g.seed===trial.seed && g.index===index);
+      if(!values.length){td.textContent='—';continue;}
+      const button=document.createElement('button');
+      td.append(button);
+      const item={index,title,trial,values,button};
+      options.push(item);
+      button.onclick=event=>{
+        selected=item;
+        refresh();
+        const note=$('groupNote');
+        if(event.detail && note.getBoundingClientRect().bottom>innerHeight &&
+            note.getBoundingClientRect().bottom-button.getBoundingClientRect().top<innerHeight){
+          note.scrollIntoView({block:'nearest'});
+        }
+      };
+      if(regiment(trial)==='69th' && trial.seed===1 && title==='Light')selected=item;
+    }
+  }
+  selected??=options[0];
+  function refresh(){
+    for(const b of $('groupMetric').children)chosen(b,b.dataset.count===metric);
+    for(const b of $('groupTime').children)chosen(b,+b.dataset.to===cutoff);
+    for(const item of options) {
+      const {button,values,trial,title}=item;
+      const g=values.find(r=>r.through_s===Math.min(cutoff,trial.end));
+      const value=g[metric], fraction=value/g.strength;
+      button.textContent=value;
+      button.className=!value?'zero':fraction<.25?'some':fraction<.5?'several':fraction<.75?'half':'most';
+      button.setAttribute('aria-current',String(item===selected));
+      button.title=regiment(trial)+' · Seed '+g.seed+' · '+title+' · '+moment(g.through_s)+
+        ' · '+measures[metric]+' · '+value+' of '+g.strength;
+      button.setAttribute('aria-label',button.title);
+      if(item!==selected)continue;
+      $('groupRun').textContent=regiment(trial)+' · Seed '+g.seed+' · Through '+moment(g.through_s);
+      $('groupName').textContent=g.company.replace(/ Coy$/,' Company');
+      $('groupMeter').textContent=value+' of '+g.strength+' · '+(fraction*100).toFixed(1)+'%';
+      $('groupMeasure').textContent=measures[metric];
+      $('groupDetail').textContent=g.ride_down_events+' ride-down'+(g.ride_down_events===1?'':'s')+
+        ' involving '+g.ridden_down+(g.ridden_down===1?' person. ':' people. ')+
+        g.personal_surrenders+' surrendered. '+g.captured_casualties+
+        (g.captured_casualties===1?' was taken as a casualty.':' were taken as casualties.');
+      $('locateGroup').textContent='Show on map at '+moment(g.through_s)+' ↑';
+    }
+  }
+  $('locateGroup').onclick=()=>{
+    const {trial,index}=selected, group=trial.companies[index];
+    const member=([side,k])=>side===0 && (group==null ? !trial.companies.includes(k) : k===group);
+    view='infantry';
+    choose(trial,Math.min(cutoff,trial.end));
+    // Prefer an affected member when possible, including staff assigned to
+    // the battalion or a higher command outside the ten companies.
+    const among=(kind)=>new Set(trial.incidents.filter(([t,k,p])=>t<=frame.t &&
+        k===kind && member(trial.people[p])).map(e=>e[2]));
+    const taken=among('prisoner'), ridden=among('ridden');
+    const match=metric==='both'?[...taken].find(i=>ridden.has(i)):
+        (metric==='prisoners'?taken:ridden).values().next().value;
+    const id=match??trial.people.findIndex(member);
+    inspect(id,group??null);
+    if(!points.some(p=>p[0]===id)){view='field';update();}
+    $('time').focus({preventScroll:true});
+    field.scrollIntoView({block:'center'});
+  };
+  for(const b of $('groupMetric').children)b.onclick=()=>{metric=b.dataset.count;refresh();};
+  for(const b of $('groupTime').children)b.onclick=()=>{cutoff=+b.dataset.to;refresh();};
+  refresh();
+}
+function start(){
+  companyComparison();
+  for(const r of runs){
+    const row=$('outcomes').insertRow();
+    const b=document.createElement('button');
+    b.textContent=regiment(r)+' · Seed '+r.seed;
+    b.onclick=()=>{choose(r);$('case').scrollIntoView({block:'start'});};
+    row.insertCell().append(b);
+    for(const k of ['ridden','prisoner'])cells(row,r.end>=600?victims(r,k,600):'—',victims(r,k,r.end));
+    const s=r.prisoners.filter(p=>p.captor==null).length;
+    cells(row,s,r.prisoners.length-s,moment(r.end));
+  }
+  for(const b of $('seed').children)b.onclick=()=>choose(runs.find(r=>r.seed===+b.textContent&&regiment(r)===regiment(run)),frame.t);
+  for(const b of $('case').children)b.onclick=()=>choose(runs.find(r=>regiment(r)===b.textContent&&r.seed===run.seed),frame.t);
+  $('time').oninput=update;
+  $('prev').onclick=()=>{$('time').stepDown();update();};
+  $('next').onclick=()=>{$('time').stepUp();update();};
+  for(const b of $('view').children)b.onclick=()=>{view=b.dataset.view;update();};
+  {
+    $('decisions').hidden=false;
+    const first=runs.find(r=>regiment(r)==='42nd'&&r.seed===1);
+    for(const b of $('decisions').querySelectorAll('button')){
+      const t=+b.dataset.cluster;
+      b.onclick=()=>{
+        view='person';
+        choose(first,t);inspect(first.prisoners.find(p=>p.t===t&&p.captor==null).person,null);
+        showContact();
+      };
+    }
+  }
+  const entry=runs.find(r=>regiment(r)==='69th'&&r.seed===1);
+  $('example').onclick=()=>{
+    view='person';
+    choose(entry,500.5);inspect(384,null);
+    showContact();
+  };
+  const address=new URLSearchParams(location.hash.slice(1));
+  if(['field','infantry','person'].includes(address.get('view')))view=address.get('view');
+  const current=runs.find(r=>regiment(r)===address.get('unit') && r.seed===+address.get('seed'))||entry;
+  const at=Number(address.get('t')), person=Number(address.get('person'));
+  choose(current,address.has('t')&&Number.isFinite(at)&&at>=0&&at<=current.end?at:undefined);
+  if(address.has('person')&&Number.isInteger(person)&&person>=0&&person<current.people.length){
+    const k=address.has('company')?current.companies[+address.get('company')]:null;
+    inspect(person,current.people[person][1]===k?k:null);
+  }
+  new ResizeObserver(draw).observe(field);
+  if(view==='person' && (!$('impact').hidden||!$('gathering').hidden))requestAnimationFrame(showContact);
+}
+start();
+</script>
+</body>
+</html>

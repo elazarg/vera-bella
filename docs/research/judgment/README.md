@@ -2,6 +2,23 @@
 
 15 December 2026 · Simulation 59e6966 (`git show 59e69666b0c4cc7cb8cf83b07f866d0d9a1f9895`) · [Individual judgments and evidence hashes](reviews.json) · [Review tool](../../../tools/battle-review)
 
+**Which cases still need review?** Run `tools/battle-review coverage` with
+Git history available. It checks each registered packet against its digest,
+revision, case and run settings. The counts distinguish a packet awaiting
+review, a case with opinions at an earlier revision and a case with no
+registered packet. Reviews of retired cases stay visible outside the current
+total. Add `--json` to find a particular register or see the individual
+judgments. Consult the named registers for reasons and limits.
+
+**[What did the infantry see at Quatre Bras?](quatre-bras/README.md)** ·
+Six full runs of the two remaining ready cases have packets awaiting
+judgment. To give a fresh opinion, use the [reading copy](#prepare-a-reading-copy)
+before looking at the new study of horse contacts and surrenders.
+
+**[From the post to the manor](positions/README.md)** · At La Fière, a
+squad leader repeatedly sought cover inside a closed building. Compare
+eight paired runs and check what a driver knew about his own commander.
+
 **[Who heard the change of command at La Fière?](succession/README.md)** ·
 An older wound report overrode a clear announcement of leadership.
 Four reruns show how the assignment reached the group and where
@@ -22,6 +39,63 @@ also confirm a problem with short trips at Kommerscheidt and La Fière.
 **[Follow-up with matched runs](recheck/README.md)** · After two movement changes,
 both new reviewers found Brécourt credible within its limited scope. Concerns
 remain at Flers and La Fière. The original observations and judgments follow.
+
+## Read the register offline
+
+```sh
+tools/battle-review coverage --html out/reviews.html
+```
+
+Open `out/reviews.html` in a browser with GZip decompression support. Creating
+the file needs Git history. Reading it needs neither Git nor a server. The
+builder checks each registered set of runs and includes the exact scenario
+file at its own revision. A case can have several rounds. The menu identifies
+each by its directory and revision, without assigning a combined grade.
+
+* Filter for **Awaiting review** or **No packet**. The first group has
+  evidence to read. In the second group the reader can still show what the
+  scenario specifies at the selected inventory revision.
+* For cases with runs, choose a formation and a first observation. The lines
+  stop when each run ends. Drag the clock to see how many people recorded
+  that event by that time. The denominator includes everyone assigned to
+  the original formation. The **Entered the field** setting shows arrivals.
+* Select a seed. The list below the plot orders people by their first
+  observation. **Last 5 min** shows events in the preceding five minutes
+  through the cursor or the earlier end of that run. It excludes the left
+  boundary and includes time zero if the interval would begin before zero.
+  **Unobserved** finds people without the chosen event in the entire run.
+* Enter a roster number to compare that person's complete history across
+  seeds. Changing the cursor only affects the count and the search interval.
+  The comparison, replay samples and any direct measurements cover the full
+  record. In later packets **Leader marks** compares the stored position
+  with the actual position of the same person at that instant. The numbers
+  identify the original roster within a packet. They need not identify the
+  same person across revisions.
+* **Scenario notes** and **Packet** give the original inputs. **Evidence and
+  revision** includes their digests. An opinion belongs to the displayed
+  round. The reader keeps earlier opinions folded and shows the reason
+  and the limits separately for each reviewer.
+
+### Prepare a reading copy
+
+Give each new reviewer a fresh copy without prior opinions. Choose the
+packet before reading the results. The following example contains one
+case, its prompt, the exact scenario notes and the three runs.
+
+```sh
+tools/battle-review brief docs/research/judgment/quatre-bras/napoleonic/quatre-bras-1815-69th.json.gz \
+  --out out/69th.html
+```
+
+`brief` checks the packet's case, options, rosters and simulation revision.
+It also works with a newly collected packet before registration. Compare
+the printed digest of the uncompressed JSON with the one you recorded when
+preparing the packet. The single HTML file includes no register, other
+rounds or prior verdicts. It neither stores nor submits an opinion. For a
+review of a registered packet, verify the register separately with `status`
+or `coverage`.
+
+## Original review at `59e6966`
 
 **Keep new gameplay on hold.** Two independent LLM reviewers found the broad behavior credible at Omaha Dog White and in the compressed opening at Lanzerath. Both raised questions at Brécourt, La Fière and Flers. They disagreed on Kommerscheidt. Sixteen other held-out historical cases still need review, including both ready Quatre Bras cases.
 
@@ -93,6 +167,10 @@ The tool also accepts chronologies alone. Give each reviewer the packet and the 
 * `runs[].people` gives first events, including presence and first displacement from the start. A wound can leave someone able to participate. A receipt can include overhearing. A missing first event means it was never recorded in that window.
 * `runs[].samples` uses five-minute intervals and the actual stop, indexed by person ID within each sample. `sample_columns` names the fields. The two distances are rounded metres from the first sampled position and from the scenario marker. They cannot establish the path taken or the person's intent. The [replay format](../../../render/SCHEMA.md) describes the compressed tracks and status codes. Null marks someone absent from the track at that time.
 * Status is sampled at the endpoint. Activity counts cover the interval since the preceding sample, including the right endpoint. The first includes time zero. Addressed receipts include broadcasts, partial and garbled messages. The trace retains overheard orders only. Adoptions at zero include instructions already held. An active order change can include clearing an order.
+* New chronologies carry [prisoner records](../../../render/SCHEMA.md#prisoners)
+  when present. The aggregate includes both people who surrendered and
+  casualties whom the enemy reached. Older replay wording does not distinguish
+  them. The Quatre Bras follow-up checks the original detailed logs.
 * The [later packets](recheck/README.md) also separate recipients, message quality and orders. They include distance travelled along the recorded path and the nearest recorded distance to the marker. Read fields by name from each packet's `sample_columns`. The original packets retain the first eight fields.
 * From `185ad10`, each sample's `states` records each person's first appearance and subsequent changes of condition or nerve. Read the array using `state_columns`. The time is the replay observation, which can lag the simulation event. Travel is cumulative since the first recorded position.
 * `traffic` groups messages by **send time** and original content. `sent`, `received` and `received_clear` count distinct messages sent, reaching at least one addressee and reaching at least one clearly, respectively. A receipt can arrive in a later interval up to the run's stop. Quality totals count individual addressed receipts. The per-person sample counts receipts by **receipt time**. Short commands differ from numbered orders. Reports exclude replies. Content the export cannot identify remains unknown.

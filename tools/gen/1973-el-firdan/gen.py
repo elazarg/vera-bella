@@ -2,6 +2,7 @@
 """Writes data/eras/1973-sinai/scenarios/el-firdan*.toml and its terrain (docs/65).
 
   python3 -I tools/gen/1973-el-firdan/gen.py --out data/eras/1973-sinai/scenarios/el-firdan.toml
+  python3 -I tools/gen/1973-el-firdan/gen.py --no-missiles --out data/eras/1973-sinai/scenarios/el-firdan-no-missiles.toml
   ... --terrain-from RAW --terrain-out data/eras/1973-sinai/terrain/el-firdan.toml
       (RAW: the crop of `tools/dem-crop --fetch --lat 30.6635 --lon 32.351 --width-m 4000
        --depth-m 3000 --spacing-m 30 --rotation-deg 0`; the canal zone is re-levelled here)
@@ -13,12 +14,16 @@ import argparse, math, random, re
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--out')
-ap.add_argument('--name', default='el-firdan')
-ap.add_argument('--title-note', default='')
+ap.add_argument('--name')
+ap.add_argument('--title-note')
 ap.add_argument('--no-missiles', action='store_true')
 ap.add_argument('--terrain-from')
 ap.add_argument('--terrain-out')
 a = ap.parse_args()
+if a.name is None:
+    a.name = 'el-firdan-no-missiles' if a.no_missiles else 'el-firdan'
+if a.title_note is None:
+    a.title_note = ' VARIANT: the first build, without the missile teams (docs/65 §65.13).' if a.no_missiles else ''
 
 # The canal's frame. Centre line of the old canal from OpenStreetMap way 5038117 in map metres:
 # x = X0 + K * y. `u` is the distance east of it, at right angles.
@@ -116,6 +121,24 @@ seeds = 1
 # (vehicles raise it); the wind a light northerly (D).
 [weather]
 ground = "dusty"
+
+# Starting expectations, identical in both variants. The confidence and how far
+# the briefing spread are assumptions (D). In docs/65 §65.4 [RAB], Yaguri's
+# officers lacked news of Adini's failure. Allow for opposition on the canal
+# approach without telling crews which weapons they might face.
+[[enemy_estimate]]
+side = "israel"
+bearing_deg = 180
+kind = "resistance"
+confidence = "possible"
+
+# The Egyptian division had advance warning [GAW] p. 49 and had seen the
+# morning attack (docs/65 §§65.1, 65.4). Assume word reached the defenders.
+[[enemy_estimate]]
+side = "egypt"
+bearing_deg = 0
+kind = "armour"
+confidence = "likely"
 
 [points]
 bridge = {P(BRIDGE)}

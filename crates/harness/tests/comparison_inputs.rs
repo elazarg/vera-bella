@@ -110,6 +110,28 @@ fn validation_keeps_drill_options_and_evidence_in_seed_order() {
 }
 
 #[test]
+fn ordinary_validation_bands_expose_the_raw_contributions_before_division() {
+    let run = |stats: bool| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_rb"));
+        cmd.args(["validate", "--era", "1944", "--only", "brecourt",
+            "--limit", "1", "--runs", "2", "--seed0", "7"]).env("RB_THREADS", "2");
+        if stats { cmd.arg("--stats"); }
+        let result = cmd.output().unwrap();
+        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+        String::from_utf8(result.stdout).unwrap()
+    };
+    let text = run(true);
+    let rows: Vec<_> = text.lines().filter(|l| l.starts_with("#evidence-json ")).collect();
+    let losses = rows.iter().find(|l| l.contains(r#""metric":"attacker_incapacitated""#)).unwrap();
+    assert_eq!(losses.matches(r#""value":0,"status":"observed","numerator":0,"denominator":1"#).count(), 2);
+    assert!(losses.find(r#""seed":7,"#).unwrap() < losses.find(r#""seed":8,"#).unwrap());
+    let ratios = rows.iter().find(|l| l.contains(r#""metric":"defender_attacker_losses""#)).unwrap();
+    assert_eq!(ratios.matches(r#""numerator":0,"denominator":0,"runs":1"#).count(), 2);
+    assert_eq!(run(false).lines().collect::<Vec<_>>(),
+               text.lines().filter(|l| !l.starts_with('#')).collect::<Vec<_>>());
+}
+
+#[test]
 fn listener_answers_two_sources_differently_from_two_voices() {
     let witnesses = |args: &[&str]| {
         let run = Command::new(env!("CARGO_BIN_EXE_rb"))

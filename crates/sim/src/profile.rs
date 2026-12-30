@@ -35,6 +35,12 @@ pub struct Profile {
     pub decisions: u64,
     /// Person perception steps taken (per-person rates: a man due at a perception step).
     pub perceived: u64,
+    /// Shot reports audible to listeners, and how many remained background.
+    pub heard: u64,
+    pub background: u64,
+    pub unplaced: u64,
+    /// New commitments, in visual, sound, message, task order.
+    pub focus: [u64; 4],
     /// Person perception steps by engagement state (contact, alert, quiet) and by wake.
     pub by_state: [u64; 4],
 }
@@ -53,6 +59,14 @@ impl Profile {
         let man_s = sim_s * self.person_ticks as f64 / self.ticks.max(1) as f64;
         let mut s = format!("== stage profile: {} ticks, {:.0} s simulated, {} persons, {} perceptions ({:.2} s mean interval), {} decisions; kernel {:.3} s ({:.0}x real time)\n",
             self.ticks, sim_s, persons, self.perceived, man_s / (self.perceived.max(1) as f64), self.decisions, tot, sim_s / tot);
+        if self.heard != 0 {
+            s += &format!("  audible shot reports {}  background {} ({:.1}%)  individual {}\n",
+                self.heard, self.background, 100.0*self.background as f64/self.heard as f64, self.heard-self.background-self.unplaced);
+        }
+        if self.focus != [0; 4] || self.unplaced > 0 {
+            let [visual, sound, message, task] = self.focus;
+            s += &format!("  shared attention    visual {visual}  sound {sound}  message {message}  task {task}  unplaced {0}\n", self.unplaced);
+        }
         let bs = self.by_state; let tot_s = bs.iter().sum::<u64>().max(1) as f64;
         s += &format!("  man-steps by state (share of person perception slots): contact {:.0}%, alert {:.0}%, quiet {:.0}%, inactive {:.0}%\n",
             100.0 * bs[0] as f64 / tot_s, 100.0 * bs[1] as f64 / tot_s, 100.0 * bs[2] as f64 / tot_s, 100.0 * bs[3] as f64 / tot_s);

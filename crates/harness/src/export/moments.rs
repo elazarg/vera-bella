@@ -2,7 +2,7 @@
 //! record (rb-sim `stats::record`, docs/38 §13.1), for the viewer's marks on the timeline and its
 //! list of moments. General: chosen by the record's kinds, never by a scenario. Per side the first
 //! sight of an enemy, the first shot, the first hit on an enemy and the first man out of the fight;
-//! per unit its first man routed and its first man to give himself up; every vehicle knocked out.
+//! per unit its first man routed and its first prisoner; every vehicle knocked out.
 //! Each row carries how many marks of its kind and key the run has (`n`), so the list can say "the
 //! first of 31".
 use rb_sim::stats::record::{record, Kind, NONE};

@@ -19,6 +19,19 @@ fn run(args: &str, expected: i32) -> String {
 }
 
 #[test]
+fn trace_identifies_an_order_given_on_cue_without_a_message() {
+    let args = "trace --scenario drill-kit-arrival --seed 1";
+    assert!(!run(&format!("{args} --limit 89"), 0).contains("Withdraw to"));
+    let trace = run(&format!("{args} --limit 600"), 0);
+    let issued = trace
+        .lines()
+        .find(|line| line.contains("ADOPTED  order ") && line.contains("Withdraw to (100, 10)"))
+        .expect("the withdrawal appears at issue");
+    assert!(issued.contains("on cue") && !issued.contains("msg"), "{issued}");
+    assert!(!trace.contains("Germans close"));
+}
+
+#[test]
 fn ambiguous_or_empty_selection_never_becomes_an_experiment() {
     for command in ["run", "replay", "ab --b"] {
         assert!(
@@ -120,7 +133,15 @@ fn one_run_exports_the_same_chronology_and_replay_as_separate_runs() {
     let single = capture("chronology", &[]);
     let sampled = capture(
         "chronology",
-        &["--leader-every", "12", "--replay-out", "sampled.json"],
+        &[
+            "--leader-every",
+            "12",
+            "--surrender-views",
+            "--motion-of",
+            "0",
+            "--replay-out",
+            "sampled.json",
+        ],
     );
     capture("replay", &["--out", "single.json"]);
     let combined_replay = std::fs::read(dir.join("paired/replay.json")).unwrap();
@@ -146,6 +167,9 @@ fn one_run_exports_the_same_chronology_and_replay_as_separate_runs() {
             .unwrap()
     );
     assert_eq!(extra.matches(r#""people":["#).count(), 3);
+    assert!(extra.contains(r#""surrender_views":[]"#));
+    assert!(extra.contains(r#""decisions":["#));
+    assert!(extra.contains(r#""refusals":["#));
     for t in [12, 24, 35] {
         assert!(extra.contains(&format!(r#""t":{t}.000000,"people":["#)));
     }
@@ -161,4 +185,47 @@ fn leader_history_reports_only_once_at_the_deadline() {
     for invalid in ["0", "0.1", "NaN"] {
         assert!(run(&format!("{args} {invalid}"), 2).contains("positive whole seconds"));
     }
+}
+
+#[test]
+fn motion_follows_one_person_without_changing_the_run() {
+    let args = "chronology --scenario hedgerow --limit 2 --travel-from 1";
+    let plain = run(args, 0);
+    let watched = run(&format!("{args} --motion-of 0"), 0);
+    let (rest, log) = watched
+        .split_once(r#","motion":{"person":0,"samples":["#)
+        .unwrap();
+    assert_eq!(rest, plain.trim_end().strip_suffix('}').unwrap());
+    assert!(log.starts_with(r#"{"t":0.000000,"present":true,"pos":["#));
+    for field in [
+        "reason",
+        "posture",
+        "activity",
+        "busy_until_s",
+        "in_square",
+        "out_of_action",
+    ] {
+        assert!(log.contains(&format!(r#""{field}":"#)), "{field}");
+    }
+    assert_eq!(log.matches(r#""t":2.000000,"#).count(), 1);
+    assert!(log.contains(r#""decisions":[{"t":0.000000,"posture":"#));
+    assert!(log.contains(r#""requests":["#));
+    for invalid in ["-1", "1.5", "7000000"] {
+        assert!(run(&format!("{args} --motion-of {invalid}"), 2).contains("person ID"));
+    }
+}
+
+#[test]
+fn leader_observations_distinguish_sharing_a_vehicle() {
+    let text = run(
+        "chronology --scenario singling --limit 2 --leader-every 1",
+        0,
+    );
+    let (_, samples) = text.split_once(r#""leader_samples":["#).unwrap();
+    assert!(samples.contains(r#""shared_platform":0"#));
+    let foot = run(
+        "chronology --scenario hedgerow --limit 2 --leader-every 1",
+        0,
+    );
+    assert!(!foot.contains("shared_platform"));
 }

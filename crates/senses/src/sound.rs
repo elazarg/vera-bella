@@ -31,7 +31,7 @@ pub(crate) struct MoveSounds {
     /// Running vehicles this step: (position, level at 1 m, dB).
     veh: Vec<(V2, f64)>,
     imp: Vec<f64>,
-    imp_call: u64,
+    pub(super) imp_call: u64,
 }
 
 #[inline]

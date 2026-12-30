@@ -12,12 +12,17 @@ function script(id) {
   return html.split('id="'+id+'">')[1].split('</script>')[0];
 }
 let reply;
-const self={postMessage: data=>{reply=structuredClone(data);}};
+const progress=[];
+const self={postMessage:data=>{
+  if (data.progress!==undefined) progress.push(data.progress);
+  else reply=structuredClone(data);
+}};
 runInNewContext(script('worker'),{self,atob,Blob,Response,TextDecoder,DecompressionStream,WebAssembly});
 async function step(data) {
   reply=null;
   await self.onmessage({data});
   if(reply.error) throw Error(reply.error);
+  if(reply.ledger) return reply;
   if(!reply.state.review){
     for(const j of reply.state.jobs) {
       assert.deepEqual(Object.keys(j),['id','site','kg','opened','due','bird','courier','issued','ack','reported']);
@@ -91,4 +96,25 @@ if(rb) {
   const native=JSON.parse(execFileSync(rb,['day','--seed','1','--tape',r.tape]));
   assert.deepEqual(native,final);
 }
-console.log('Day Office · restricted journal, handback, custody, scores and deterministic replay passed');
+const open=saved=>step({wasm:script('module'),ledger:JSON.stringify(saved)});
+const choices=tape=>({...final,review:{...r,tape}});
+await assert.rejects(step({ledger:'{}'}),/separate worker/);
+await assert.rejects(step({wasm:script('module'),ledger:'{broken'}),/JSON file/);
+await assert.rejects(open(initial),/missing/);
+await assert.rejects(open({...final,seed:-1}),/missing/);
+await assert.rejects(open({...final,policy:'Never'}),/missing/);
+await assert.rejects(open({...final,tick:5}),/completed/);
+await assert.rejects(open(choices('1:200')),/skip a decision/);
+await assert.rejects(open(choices('0:3,1:200,0:201')),/Invalid time/);
+await assert.rejects(open(choices('0:200,288000:201')),/Invalid time/);
+await assert.rejects(open(choices('0:202')),/Invalid time/);
+await assert.rejects(open(choices('0:1.2')),/incomplete/);
+await assert.rejects(open(choices('0:199')),/open ticket/);
+await assert.rejects(open({...final,review:{...r,onTime:r.onTime+1}}),/different ledger/);
+progress.length=0;
+const saved=await open(Object.fromEntries(Object.entries(final).reverse()));
+assert.equal(saved.version,true);
+assert.deepEqual(saved.ledger,final);
+assert(progress.length>1 && progress.every((v,i)=>v>(progress[i-1]??0)));
+assert.equal(progress.at(-1),initial.close);
+console.log('Day Office · restricted journal, handback, custody, saved choices, ledger validation and deterministic replay passed');

@@ -2,6 +2,9 @@
 
 **Current priority, 15 December 2026.** New gameplay waits for positive agent reviews of sensible behavior across multiple runs of the held-out battles. See the [review record and remaining cases](research/judgment/README.md). Use new seeds to investigate concerns. Historical outcomes and numerical bands serve as context only.
 
+See the [proposed computational budget and role sequence](69-real-time-design.md) for
+how the current simulator, dispatch exercises and planned seats can share one clock.
+
 What to add next and in what order, decided on 2026-12-09. The method is docs/12: fit the
 current battles, add the next one with the parameters frozen, and judge whether the result is
 "reasonably possible". Adding a battle is not an attempt to re-enact it. This plan draws on an

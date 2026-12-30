@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // tools/gallery-live.mjs: the gallery's simulated entries (render/LIVE.md, "Any scenario").
 //
+//   catalogue --wasm FILE --out DIR
+//       Index every scenario in the local packs, including work in progress, without running
+//       them ahead of time. Write a new gallery/index.json and sim/ under DIR.
 //   measure --wasm FILE --work DIR [--rev REV] [--jobs N] [--packs ID,..] [--only STEM,..] [--wip all] [--merge]
 //       List the gallery's runs of every pack of REV (default HEAD; never the working tree)
 //       with the engine itself, run each to its end in Node and write DIR/runs.json: outcome,
@@ -40,17 +43,27 @@ function walk(dir, out = []) {
   }
   return out;
 }
-function chain(eras, id) {
-  const base = /^base\s*=\s*"([^"]+)"/m.exec(read(join(eras, id, 'pack.toml'), 'utf8'));
-  return [...(base ? chain(eras, base[1]) : []), id];
-}
 function packBytes(eras, id) {
-  const ids = chain(eras, id), fields = [String(ids.length)];
-  for (const one of ids) {
+  // A pack may borrow individual tables from a third pack as well as
+  // inheriting its base. Both must be present in the isolated WASM host.
+  const packs = new Map(), visiting = new Set();
+  function include(one) {
+    if (packs.has(one)) return;
+    if (!/^[\w-]+$/.test(one) || visiting.has(one)) throw new Error(`Invalid pack dependency: ${one}`);
+    visiting.add(one);
     const root = join(eras, one);
     const files = walk(root).map(p => [relative(root, p).split('\\').join('/'), read(p, 'utf8')]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-    fields.push(one, String(files.length), ...files.flat());
+    for (const [path, text] of files) {
+      const base = path === 'pack.toml' && /^\s*base\s*=\s*["']([\w-]+)["']/m.exec(text);
+      if (base) include(base[1]);
+      for (const [, pack] of text.matchAll(/^\s*like\s*=\s*["']([\w-]+):/gm)) include(pack);
+    }
+    visiting.delete(one);
+    packs.set(one, files);
   }
+  include(id);
+  const fields = [String(packs.size)];
+  for (const [one, files] of packs) fields.push(one, String(files.length), ...files.flat());
   if (fields.some(f => f.includes('\0'))) throw new Error(`pack ${id}: a file holds a NUL`);
   return Buffer.from(fields.join('\0'));
 }
@@ -60,6 +73,39 @@ function packIds(eras) {
   return { builtin: order, all: [...order, ...rest] };
 }
 const stemOf = file => file.replace(/\.live$/, '').replace(/\.g[^.]*\.json$/, '');
+
+// Read the working tree explicitly for a local viewer. `measure` below
+// continues to operate on committed input and records actual run results.
+function catalogue() {
+  const out = resolve(flag('out')), eras = join(ROOT, 'data/eras');
+  const engine = read(resolve(flag('wasm'))), module = new WebAssembly.Module(engine);
+  const entries = [], packs = [], files = new Map([['engine.json', engine]]);
+  for (const id of packIds(eras).all) {
+    const bytes = packBytes(eras, id);
+    const shelf = new SimEngine(module, bytes, id, []).shelf();
+    if (!shelf.length) continue;
+    files.set(id + '.pack.json', bytes);
+    packs.push(shelf[0].entry.pack);
+    for (const { entry, args, limit_s } of shelf) {
+      entries.push({ ...entry, live:true, duration_s:limit_s, sim:{args, snapshots:[], pending:true} });
+    }
+  }
+  const names = new Set(entries.map(e => e.file));
+  if (!names.size || names.size !== entries.length) throw new Error('Empty catalogue or duplicate filenames');
+  const sim = { engine:'sim/engine.json', engine_sha256:sha(engine), bytes:0, runs:entries.length };
+  mkdirSync(join(out, 'gallery'), {recursive:true});
+  mkdirSync(join(out, 'sim'), {recursive:true});
+  for (const [name, raw] of files) {
+    const bytes = gzipSync(raw, {level:6});
+    write(join(out, 'sim', name), bytes, {flag:'wx'});
+    sim.bytes += bytes.length;
+  }
+  const featured = entries.find(e=>e.scenario==='brecourt') || entries[0];
+  const index = {format:'rb-gallery', version:1, packs, sim, featured:featured.file, total_bytes:0, entries};
+  write(join(out,'gallery/index.json'), JSON.stringify(index), {flag:'wx'});
+  const scenarios = new Set(entries.map(e=>e.scenario));
+  console.error(`${scenarios.size} scenarios in ${packs.length} packs, ${entries.length} live runs`);
+}
 
 // ---- one run ----
 function one() {
@@ -257,6 +303,7 @@ async function publish() {
 }
 
 if (mode === 'one') console.log(JSON.stringify(one()));
+else if (mode === 'catalogue') catalogue();
 else if (mode === 'measure') await measure();
 else if (mode === 'publish') await publish();
 else { console.error(read(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 18).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(2); }

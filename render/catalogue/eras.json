@@ -1,4 +1,8 @@
 {
+  "browser": {
+    "1940-france": { "label": "1940", "long": "Battle of France", "year": 1940 },
+    "1815-kgl": { "label": "1815", "long": "King’s German Legion", "year": 1815 }
+  },
   "eras": {
     "1916": {
       "label": "1916",
@@ -143,7 +147,7 @@
       "carry": "shoulder",
       "revet": "earth",
       "duck": false,
-      "browser": { "label": "1806", "long": "Napoleonic wars", "year": 1806 }
+      "browser": { "label": "Napoleonic", "long": "Napoleonic wars", "year": 1806 }
     }
   },
   "uniforms": [

@@ -16,10 +16,11 @@
 //
 // The canopy aids (js/aids.js) set VEG.mode: 1 cut-away circles at the cursor and the selection, 2
 // trunks and branches only, 3 translucent canopy, 0 full.
-import { BIO, M, SCENE, TER, playing } from './state.js';
+import { bindSurfaces, foliage, haze } from './environment.js';
+import { BIO, M, SCENE, TER, playing, tNow } from './state.js';
 import { TUNE } from './config.js';
 import { clamp, fbm, gauss, h2, h3, lerp, mix3, vnoise } from './math.js';
-import { VP, cam, camR, camU, camF, project, replaySun, sunAngles, sunDir } from './camera.js';
+import { VP, cam, camR, camU, camF, depth, pixelsPerMetre, project, replaySun, sunAngles, sunDir } from './camera.js';
 import { Batch, MSAA, gl, glc } from './gl.js';
 import { SH } from './shaders.js';
 import { SHM, bindShadow } from './shadow.js';
@@ -83,7 +84,11 @@ class TB {
   // A card (quad) centred at c with in-plane axes a, b (half sizes included); lighting normal ln.
   card(c, a, b, ln, col, ao, sway, cell) {
     const P = [add(add(c, a, -1), b, -1), add(add(c, a, 1), b, -1), add(add(c, a, 1), b, 1), add(add(c, a, -1), b, 1)], U = [[0, 0], [1, 0], [1, 1], [0, 1]];
-    for (const k of [0, 1, 2, 0, 2, 3]) this.V(this.fol, P[k], ln, col, 1, ao, sway, cell, U[k][0], U[k][1]);
+    // Light a leafy spray as a soft crown. A single face normal lights
+    // every leaf together and exposes the plane at oblique angles.
+    const curve = cell === 0 || cell === 3 ? .74 / Math.hypot(...a) : 0;
+    const N = curve ? P.map(p => nrm(add(ln, add(p, c, -1), curve))) : null;
+    for (const k of [0, 1, 2, 0, 2, 3]) this.V(this.fol, P[k], N ? N[k] : ln, col, 1, ao, sway, cell, U[k][0], U[k][1]);
   }
   // Inner foliage shell: an icosahedron, lumpy, normals from the crown centre.
   shell(c, r, col, ao, sway, rnd, cen) {
@@ -135,8 +140,10 @@ function clump(B, c, r, rnd, seed, col, cen, crownR, cell, lod, sway, cardK = 1,
     const p = add(c, nrm(d), r * (0.5 + 0.45 * rnd(seed * 13 + k)));
     const cn = nrm(add(nrm(add(p, cen, -1)), nrm(d), 1.0));
     const tn = nrm(add(cn, [gauss(rnd(seed + k * 7 + 1), rnd(seed + k * 7 + 2)) * 0.6, gauss(rnd(seed + k * 7 + 3), rnd(seed + k * 7 + 4)) * 0.6, 0.4], 1));
-    const a = perp(tn), b = crs(tn, a), sz = r * (0.82 + 0.45 * rnd(seed * 5 + k)), rot = rnd(seed * 11 + k) * 6.2832;
-    const A = add([0, 0, 0], a, Math.cos(rot) * sz), Bv = crs(tn, A);
+    const a = perp(tn), b = crs(tn, a), sz = r * (.54 + .4 * rnd(seed * 5 + k)), rot = rnd(seed * 11 + k) * 6.2832;
+    // Rotate through both basis vectors. Scaling by cos alone collapsed
+    // quarter-turned sprays and aligned all the rest.
+    const A = add(add([0, 0, 0], a, Math.cos(rot) * sz), b, Math.sin(rot) * sz), Bv = crs(tn, A);
     B.card(p, A, Bv, cn, col.map(v => v * (0.9 + 0.2 * rnd(seed * 3 + k))), clamp(ao + 0.12 * rnd(k), 0, 1), sway, cell);
   }
 }
@@ -299,35 +306,97 @@ function hedgeUnit(S, P, seed, lod, H = 2) {
       }
     }
   }
+  // Overhanging side shoots break up the lip of the bank. Coppice starts
+  // down on its face, with smaller clumps of bramble at ground level.
+  if (tall && !bare && !lod) for (const sign of [-1,1]) {
+    for (let i=0;i<7;i++) {
+      const k = i+525+(sign+1)*400, y = (.58+rnd(k)*.64)*sign;
+      const x = -1.4+(i+rnd(k+2))*2.8/7;
+      const z = -.32-rnd(k+4)*1.03;
+      const tip = [x,y,z];
+      const col = mix3(P.hedge,P.leaf2,rnd(k+3)*.72);
+      B.tube([[x,.13*sign,.3],[x-.09,y*.85,z*.55],tip],[.021,.012,.003],3,P.bark,.18,H);
+      clump(B,tip,.41+rnd(k+5)*.50,rnd,seed*7+k,col,[x,0,z-.33],1.3,3,0,.26,1.4,.29);
+    }
+  }
   return B.data();
 }
 
 // ---------------------------------------------------------------------------------------------
-// Leaf card textures, 2x2 cells of 256 px: 0 broad leaves, 1 needle spray, 2 bare twigs, 3 small leaves.
-function leafTexture() {
-  const N = 512, C = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+// Cards carry hundreds of individual leaves. Store scanned luminance and
+// two components of leaf tilt in RGB. Vary tilt by shoot and roll each
+// leaf along its midrib. Mipmapping averages normals at long range.
+function leafStamps(scan) {
+  const leaves = [[20,24,49,95],[159,1,89,134],[264,46,55,82],[71,151,98,133],[259,141,75,127],[2,215,82,99]];
+  const tile = 48, variants = 8;
+  const cv = document.createElement('canvas');
+  cv.width = tile*variants;
+  cv.height = tile*leaves.length;
+  const g = cv.getContext('2d', {willReadFrequently:true});
+  const sx = scan.width / 360, sy = scan.height / 360;
+  for (let j=0; j<leaves.length; ++j) {
+    const [x,y,w,h] = leaves[j];
+    for (let i=0; i<variants; ++i) g.drawImage(scan,x*sx,y*sy,w*sx,h*sy,i*tile,j*tile,tile,tile);
+  }
+  const pixels = g.getImageData(0,0,cv.width,cv.height), d = pixels.data;
+  for (let i=0;i<variants;i++) {
+    const a = i*2.39996, x = Math.cos(a), y = Math.sin(a);
+    for (let v=0;v<cv.height;v++) for (let u=0;u<tile;u++) {
+      const k=4*(v*cv.width+i*tile+u);
+      const roll = 48*(u/tile-.5), tilt = 78+42*(v%tile/tile-.5);
+      d[k] = .22*d[k]+.68*d[k+1]+.10*d[k+2];
+      d[k+1] = 128 + x*tilt - y*roll;
+      d[k+2] = 128 + y*tilt + x*roll;
+    }
+  }
+  g.putImageData(pixels,0,0);
+  return {cv, tile, variants, count:leaves.length};
+}
+
+// 2x2 cells, 256 px for the map, 512 px for a scanned leaf spray.
+// 0 broad leaves, 1 needle spray, 2 bare twigs, 3 small leaves.
+function leafTexture(scan) {
+  const N = scan ? 1024 : 512, C = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
   const g = cv.getContext('2d');
+  if (scan) g.scale(2,2);
   const rnd = (a, b) => h2(a * 131 + 7, b);
-  const leafy = (ox, oy, n, Lmin, Lmax, wk, seed) => {
-    g.save(); g.translate(ox + C / 2, oy + C / 2);
-    // twig spine
-    g.strokeStyle = 'rgb(92,80,64)'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, C * 0.45); g.quadraticCurveTo(C * 0.05, 0, -C * 0.02, -C * 0.4); g.stroke();
-    for (let k = 0; k < n; k++) {
-      const r = Math.sqrt(rnd(seed, k)) * C * 0.4, a = rnd(seed, k + 500) * 6.2832;
-      const x = Math.cos(a) * r * 0.85, y = Math.sin(a) * r;
-      if (Math.hypot(x, y) > C * 0.46) continue;
-      const L = Lmin + (Lmax - Lmin) * rnd(seed, k + 900), ang = Math.atan2(y, x) + (rnd(seed, k + 1300) - 0.5) * 1.6;
-      const lv = Math.round(150 + 105 * rnd(seed, k + 1700)), gl_ = Math.round(lv * (0.92 + 0.08 * rnd(seed, k + 2100)));
-      g.save(); g.translate(x, y); g.rotate(ang);
-      g.fillStyle = `rgb(${lv},${gl_},${Math.round(lv * 0.82)})`;
-      g.beginPath(); g.ellipse(L * 0.5, 0, L * 0.5, L * wk * 0.5, 0, 0, 7); g.fill();
-      g.strokeStyle = `rgba(40,40,30,0.35)`; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(L * 0.9, 0); g.stroke();
-      g.restore();
+  const stamps = scan && leafStamps(scan);
+  const spray = (ox,oy,seed,size) => {
+    g.save(); g.translate(ox+128,oy+128);
+    g.beginPath(); g.rect(-126,-126,252,252); g.clip();
+    // A branched silhouette and a denser core preserve gaps between
+    // shoots in the mip chain. Each oak leaf now spans roughly 10 cm.
+    const branches = 49;
+    for (let j=0;j<branches;j++) {
+      const angle=j*2.4+.45*rnd(seed,j);
+      const reach=(.76+.39*rnd(seed,j+61))*Math.sqrt(j/branches)*94;
+      const x=Math.cos(angle)*reach, y=Math.sin(angle)*reach;
+      g.strokeStyle='rgba(64,128,128,.94)'; g.lineWidth=1-.64*reach/100;
+      g.beginPath(); g.moveTo(0,6); g.lineTo(x,y); g.stroke();
+      for (let i=0;i<25;i++) {
+        const k=seed*1301+27*j+i, a=rnd(seed,k)*6.283;
+        const d=Math.sqrt(rnd(k,3))*21, len=(.55+.65*rnd(k,4))*size;
+        const facing = rnd(seed,Math.floor(i/4)+j*7);
+        g.save();
+        g.translate(x+Math.sin(a)*d,y+Math.cos(a)*d);
+        g.rotate(-a+Math.PI+(rnd(k,5)-.5)*2);
+        if (stamps) {
+          const {cv,tile,count,variants}=stamps;
+          const u=Math.floor(variants*facing), v=Math.floor(count*rnd(k,9));
+          g.drawImage(cv,u*tile+1,v*tile+1,tile-2,tile-2,-len*.36,-len,len*(.38+.45*rnd(k,6)),len);
+        } else {
+          // Same channels, cheaper silhouettes on the map or while scans load.
+          const tilt=facing*6.283, luma=100+70*rnd(k,8);
+          g.fillStyle=`rgb(${luma},${128+76*Math.cos(tilt)},${128+76*Math.sin(tilt)})`;
+          g.beginPath(); g.ellipse(0,-len*.5,len*.26,len*.5,0,0,7); g.fill();
+        }
+        g.restore();
+      }
     }
     g.restore();
   };
-  leafy(0, 0, 150, 26, 44, 0.48, 1);       // broad leaves
-  leafy(C, C, 320, 13, 20, 0.6, 3);         // small leaves (hedge, orchard)
+  spray(0,0,1,scan ? 11.5 : 13);
+  spray(C,C,3,scan ? 11 : 12);
   { // needle spray: a stem with side shoots, each fringed with needles
     g.save(); g.translate(C + C / 2, C * 0.95);
     const spray = (x, y, a, len, depth) => {
@@ -567,7 +636,10 @@ function buildVegetation(groundZ, hedges) {
       const tt = (k + 0.5) / n, x = w.ax + dx * tt, y = w.ay + dy * tt, v = set[Math.floor(h3(Math.round(w.ax), Math.round(w.ay), k) * set.length)];
       const flip = h2(k, Math.round(w.ax + w.ay)) < 0.5 ? Math.PI : 0;
       const grow = boc ? Math.max(w.hgt - bank, 3 + 2 * vnoise(x / 11 + 0.37, y / 11 + 5.1)) : Math.max(0.6, w.hgt - bank);
-      push(x, y, 1, v, 0, { sx: L / n / 2.8 * 1.15, sy: w.th * (boc ? 0.75 : 0.85) / 1.2, sz: grow / H0 * (0.9 + 0.2 * h2(k, 3)), ang: ang + flip });
+      const spread = boc ? .72 + .65*vnoise(x/4+21,y/4-12) : .85;
+      const lean = boc ? (vnoise(x/6-20,y/6+7)-.5)*.56 : 0;
+      push(x-uy*lean, y+ux*lean, 1, v, 0, { sx: L / n / 2.8 * 1.15, sy: w.th * spread / 1.2,
+        sz: grow / H0 * (.83 + .34*h2(k, 3)), ang: ang + flip + (h2(k,4)-.5)*.32 });
       I.z[I.z.length - 1] += bank;
     }
     const gap = boc ? 9 : 40;
@@ -613,11 +685,16 @@ function vegPreFrame() {
   const marg = 30 * z;
   // ground rectangle in view (generous), in tiles
   const halfW = W / 2 / z, halfD = H / 2 / z / sp;
-  const R = Math.hypot(halfW, halfD) + 30;
+  const R = cam.field ? 720 + cam.distance : Math.hypot(halfW, halfD) + 30;
   const t0x = clamp(Math.floor((cam.tx - R) / V.TS), 0, V.tw - 1), t1x = clamp(Math.floor((cam.tx + R) / V.TS), 0, V.tw - 1);
   const t0y = clamp(Math.floor((cam.ty - R) / V.TS), 0, V.th - 1), t1y = clamp(Math.floor((cam.ty + R) / V.TS), 0, V.th - 1);
   const cuts = VEG.cuts, dpr = Math.min(2, window.devicePixelRatio || 1);
-  let nVis = 0, nCand = 0; const sel = V.sel, key = V.key, cls = V.cls;
+  // Sunlight can reach the visible ground from behind the camera. Keep a
+  // separate caster list in light space so distant trees do not enter the
+  // high-detail shadow pass, or compete for the on-screen mesh budget.
+  const casters = V.casters ??= new Uint32Array(V.sel.length);
+  const Lm = SHM.M;
+  let nCast = 0, nVis = 0, nCand = 0; const sel = V.sel, key = V.key, cls = V.cls;
   const forceAll3D = VEG.mode === 2;
   for (let ty = t0y; ty <= t1y; ty++) for (let tx = t0x; tx <= t1x; tx++) {
     const L = V.tiles[ty * V.tw + tx];
@@ -625,10 +702,18 @@ function vegPreFrame() {
       const q = L[m], v = V.variants[A.v[q]], hgt = v.H * A.s[q] * A.sz[q];
       if (v.imp && TUNE.vegDensity < 1 && fract(A.seed[q] * 13.7) > TUNE.vegDensity) continue; // fewer trees (Quality plate); hedges whole
       const [sx, sy] = project(A.x[q], A.y[q], A.z[q]);
-      const top = sy - hgt * cp * z;
-      if (sx < -marg - hgt * 0.4 * z || sx > W + marg + hgt * 0.4 * z || top > H + marg || sy < -marg) continue;
+      const scale = pixelsPerMetre(A.x[q],A.y[q],A.z[q]), top = sy - hgt*cp*scale;
+      const border = cam.field ? (2+hgt*.72)*scale : marg+hgt*.4*z;
+      if (cam.field && SHM.on) {
+        const x=A.x[q], y=A.y[q], z=A.z[q]+hgt*.5;
+        const margin=1+(hgt*.92+1.5)/SHM.ext;
+        if (Math.abs(x*Lm[0]+y*Lm[4]+Lm[12]) < margin &&
+            Math.abs(x*Lm[1]+y*Lm[5]+z*Lm[9]+Lm[13]) < margin) casters[nCast++] = q;
+      }
+      if (sx < -border || sx > W+border || top > H+border || sy < -border) continue;
+      if (!cam.field && SHM.on) casters[nCast++] = q;
       sel[nVis++] = q;
-      const px = hgt * z;
+      const px = hgt * scale;
       let c; // 0 hi mesh, 1 lo mesh, 2 impostor
       if (!v.imp) c = px * 0.5 > 26 ? 0 : 1;
       else if (forceAll3D) c = px > 60 ? 0 : 1;
@@ -636,7 +721,7 @@ function vegPreFrame() {
       else {
         let near = false;
         for (let k = 0; k < 2; k++) { const o = k * 4; if (cuts[o + 3] > 0) { const ccx = cuts[o] / dpr, ccy = H - cuts[o + 1] / dpr, rr = cuts[o + 2] / dpr + hgt * 0.45 * z; const my = (sy + top) / 2; if ((sx - ccx) ** 2 + (my - ccy) ** 2 < rr * rr) near = true; } }
-        c = 3; key[nCand++] = near ? -1 : (sx - W / 2) ** 2 + ((sy + top) / 2 - H / 2) ** 2; // candidate for a full mesh
+        c = 3; key[nCand++] = near ? -1 : cam.field ? Math.abs(depth(A.x[q],A.y[q],A.z[q])) : (sx - W / 2) ** 2 + ((sy + top) / 2 - H / 2) ** 2; // candidate for a full mesh
         if (near) c = 4;
       }
       cls[q] = c;
@@ -656,7 +741,7 @@ function vegPreFrame() {
   }
   const start = new Int32Array(nv * 2); let tot = 0;
   for (let b = 0; b < nv * 2; b++) { start[b] = tot; tot += cnt[b]; }
-  const D = instData(tot + nVis), fill = start.slice(), yaw0 = cam.yaw0;
+  const D = instData(tot + nCast), fill = start.slice(), yaw0 = cam.yaw0;
   for (let m = 0; m < nVis; m++) {
     const q = sel[m], c = cls[q], v = V.variants[A.v[q]];
     const ang = Number.isNaN(A.ang[q]) ? yaw0 + A.rk[q] * Math.PI / 2 : A.ang[q];
@@ -670,17 +755,17 @@ function vegPreFrame() {
     D[o + 4] = Math.cos(ang); D[o + 5] = Math.sin(ang); D[o + 6] = A.tint[q]; D[o + 7] = A.seed[q];
     D[o + 8] = A.sx[q]; D[o + 9] = A.sy[q]; D[o + 10] = A.sz[q]; D[o + 11] = 0;
   }
-  // shadow casters: every plant in view as a light mesh, after the 3D blocks
+  // Shadow instances follow the visible meshes.
   let sh = 0; V.shadowFirst = tot; V.shadowCounts = new Int32Array(nv); V.shadowStart = new Int32Array(nv);
   if (SHM.on) {
-    const sc = new Int32Array(nv); for (let m = 0; m < nVis; m++) sc[A.v[sel[m]]]++;
+    const sc = new Int32Array(nv); for (let m = 0; m < nCast; m++) sc[A.v[casters[m]]]++;
     let acc = tot; for (let b = 0; b < nv; b++) { V.shadowStart[b] = acc; acc += sc[b]; }
     const f2 = V.shadowStart.slice();
-    for (let m = 0; m < nVis; m++) {
-      const q = sel[m], o = f2[A.v[q]]++ * IST, ang = Number.isNaN(A.ang[q]) ? yaw0 + A.rk[q] * Math.PI / 2 : A.ang[q];
+    for (let m = 0; m < nCast; m++) {
+      const q = casters[m], o = f2[A.v[q]]++ * IST, ang = Number.isNaN(A.ang[q]) ? yaw0 + A.rk[q] * Math.PI / 2 : A.ang[q];
       D[o] = A.x[q]; D[o + 1] = A.y[q]; D[o + 2] = A.z[q]; D[o + 3] = A.s[q]; D[o + 4] = Math.cos(ang); D[o + 5] = Math.sin(ang); D[o + 6] = 1; D[o + 7] = A.seed[q]; D[o + 8] = A.sx[q]; D[o + 9] = A.sy[q]; D[o + 10] = A.sz[q]; D[o + 11] = 0;
     }
-    V.shadowCounts = sc; sh = nVis;
+    V.shadowCounts = sc; sh = nCast;
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferData(gl.ARRAY_BUFFER, D.subarray(0, (tot + sh) * IST), gl.STREAM_DRAW);
   imp.upload();
@@ -690,16 +775,24 @@ function vegPreFrame() {
 }
 const fract = x => x - Math.floor(x);
 
+let grove;
+function leafAtlas() {
+  if (!cam.field || !foliage.leaves) return V.leaf;
+  if (grove === undefined) {
+    try { grove = leafTexture(foliage.leaves); }
+    catch (e) { // Some browsers restrict canvas pixel reads.
+      console.warn('Using procedural leaves', e);
+      grove = null;
+    }
+  }
+  return grove || V.leaf;
+}
 function treeUniforms(p) {
+  bindSurfaces(p);
   gl.uniform3fv(p.u.u_sunCol, BIO.sun); gl.uniform3fv(p.u.u_amb, BIO.amb);
   gl.uniform1f(p.u.u_snow, BIO.snow ? 1 : 0);
-  gl.activeTexture(gl.TEXTURE0 + LEAF_UNIT); gl.bindTexture(gl.TEXTURE_2D, V.leaf); gl.uniform1i(p.u.u_leaf, LEAF_UNIT); gl.activeTexture(gl.TEXTURE0);
+  gl.activeTexture(gl.TEXTURE0 + LEAF_UNIT); gl.bindTexture(gl.TEXTURE_2D, leafAtlas()); gl.uniform1i(p.u.u_leaf, LEAF_UNIT); gl.activeTexture(gl.TEXTURE0);
   bindShadow(p);
-}
-// Aerial haze as frame.js sets it for its programs (more of it the more ground is on screen).
-function hazeU(p) {
-  const span = cam.H / cam.zoom / Math.sin(TUNE.pitch), hz = BIO.snow ? [0.8, 0.84, 0.9] : [0.68, 0.7, 0.68];
-  gl.uniform4f(p.u.u_haze, hz[0], hz[1], hz[2], clamp((span - 200) / 1800, 0, 0.4) * (TUNE.smoke === 2 ? 1 : TUNE.smoke * .24)); gl.uniform1f(p.u.u_resY, glc.height);
 }
 const view = () => [-camF[0] * Math.cos(TUNE.pitch), -camF[1] * Math.cos(TUNE.pitch), Math.sin(TUNE.pitch)];
 // Main pass: called where the scenery sprites were drawn (frame.js: SCENE.static.sb.draw()), with
@@ -711,9 +804,9 @@ function drawVegetation() {
   gl.uniform3fv(p.u.u_sun, sunDir); gl.uniform3fv(p.u.u_view, view());
   gl.uniform1i(p.u.u_mode, VEG.mode); gl.uniform1i(p.u.u_msaa, MSAA ? 1 : 0); gl.uniform4fv(p.u.u_cut, VEG.cuts);
   const wd = M.meta.wind || [2, 0];
-  gl.uniform2f(p.u.u_wind, Math.min(1, Math.hypot(wd[0], wd[1]) / 4 + 0.35), performance.now() / 1000);
+  gl.uniform2f(p.u.u_wind, Math.min(1, Math.hypot(wd[0], wd[1]) / 4 + 0.35), tNow);
   gl.uniform4fv(p.u.u_flash, SCENE.flash || [0, 0, 0, 0]);
-  hazeU(p);
+  haze(p);
   const nv = V.variants.length, trunks = VEG.mode === 2;
   for (let b = 0; b < nv; b++) {
     const v = V.variants[b];
@@ -725,7 +818,7 @@ function drawVegetation() {
     const q = P.imp; gl.useProgram(q.p);
     gl.uniformMatrix4fv(q.u.u_vp, false, VP); gl.uniform3fv(q.u.u_R, camR); gl.uniform3fv(q.u.u_U, camU);
     gl.activeTexture(gl.TEXTURE0 + IMP_UNIT); gl.bindTexture(gl.TEXTURE_2D, V.impTex); gl.uniform1i(q.u.u_imp, IMP_UNIT); gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(q.u.u_mode, VEG.mode); gl.uniform1i(q.u.u_msaa, MSAA ? 1 : 0); gl.uniform4fv(q.u.u_cut, VEG.cuts); hazeU(q);
+    gl.uniform1i(q.u.u_mode, VEG.mode); gl.uniform1i(q.u.u_msaa, MSAA ? 1 : 0); gl.uniform4fv(q.u.u_cut, VEG.cuts); haze(q);
     V.imp.draw();
   }
   gl.bindVertexArray(null);
@@ -741,9 +834,11 @@ function vegBlobShadows(uv) {
 function drawVegShadow(LM) {
   if (!V || !VEG.on || !V.shadowCounts) return;
   const p = progs().depth; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.u_vp, false, LM);
-  gl.activeTexture(gl.TEXTURE0 + LEAF_UNIT); gl.bindTexture(gl.TEXTURE_2D, V.leaf); gl.uniform1i(p.u.u_leaf, LEAF_UNIT); gl.activeTexture(gl.TEXTURE0);
-  gl.uniform2f(p.u.u_wind, 0, 0);
-  for (let b = 0; b < V.variants.length; b++) drawInstanced(V.variants[b].shGL, V.shadowStart[b], V.shadowCounts[b], VEG.mode === 2);
+  gl.activeTexture(gl.TEXTURE0 + LEAF_UNIT); gl.bindTexture(gl.TEXTURE_2D, leafAtlas()); gl.uniform1i(p.u.u_leaf, LEAF_UNIT); gl.activeTexture(gl.TEXTURE0);
+  const wd=M.meta.wind || [2,0];
+  gl.uniform3fv(p.u.u_leafSun, cam.field ? sunDir : [0,0,0]);
+  gl.uniform2f(p.u.u_wind, cam.field ? Math.min(1,Math.hypot(...wd)/4+.35) : 0, tNow);
+  for (let b = 0; b < V.variants.length; b++) drawInstanced(cam.field ? V.variants[b].hiGL : V.variants[b].shGL, V.shadowStart[b], V.shadowCounts[b], VEG.mode === 2);
   gl.bindVertexArray(null);
 }
 function disposeVegetation() {

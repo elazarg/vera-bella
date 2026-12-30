@@ -242,6 +242,51 @@ fn prepare(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenario]
     match errs.into_iter().next() { Some(e) => Err(e), None => Ok((bands, oro)) }
 }
 
+/// Report raw contributions before any floor, complement or division. Quantile
+/// observations stay in the pooled statistic, including their original precision.
+fn seed_row(scenario: &str, seed: u64, st: &Stat, status: impl FnOnce(f64) -> &'static str) -> String {
+    use crate::export::json_str;
+    let counts = match st.fin {
+        Fin::Mean | Fin::Ratio | Fin::RatioMax1 | Fin::OneMinusRatio =>
+            format!("\"numerator\":{},\"denominator\":{}", st.sums[0], st.sums[1]),
+        Fin::MeansRatio =>
+            format!("\"numerator\":{},\"denominator\":{},\"runs\":{}", st.sums[0], st.sums[1], st.sums[2]),
+        Fin::Quantile => format!("\"observations\":{}", st.sums.len()),
+        Fin::PhMin | Fin::PhMax => unreachable!("pack-wide reference table"),
+    };
+    let value = st.value();
+    let status = status(value);
+    let value = if value.is_finite() { value.to_string() } else { "null".into() };
+    format!("{{\"scenario\":{},\"seed\":{seed},\"value\":{value},\"status\":\"{status}\",{counts}}}", json_str(scenario))
+}
+
+/// Read ordinary summaries only when evidence was requested. Keep the original
+/// full-context calculation authoritative. Some metrics use a fallback on an
+/// empty sample or a floor on a pooled strength. Omit evidence if the seed
+/// statistics cannot reconstruct this particular measurement.
+fn summary_evidence(ctx: &Ctx, b: &Band, metric: &Metric, full: &Stat) -> Option<Vec<String>> {
+    let scenario = b.scenario?;
+    if ctx.runs.is_empty() { return None }
+    let mut rows = Vec::with_capacity(ctx.runs.len());
+    let mut sums = vec![0.; if full.fin == Fin::Quantile { 0 } else { full.sums.len() }];
+    let mut observations = 0;
+    for r in ctx.runs {
+        let c = Ctx { runs: std::slice::from_ref(r), ..*ctx };
+        let st = (metric.value)(&c, b);
+        if st.fin != full.fin || st.consts != full.consts { return None }
+        if st.fin == Fin::Quantile {
+            observations += st.sums.len();
+        } else {
+            if st.sums.len() != sums.len() || !st.sums.iter().all(|x| x.is_finite()) { return None }
+            for (sum, x) in sums.iter_mut().zip(&st.sums) { *sum += x; }
+        }
+        rows.push(seed_row(scenario, r.seed, &st, |v| if v.is_finite() { "observed" } else { "no_observation" }));
+    }
+    let matches = if full.fin == Fin::Quantile { observations == full.sums.len() }
+        else { sums.iter().zip(&full.sums).all(|(a, b)| (a - b).abs() <= 1e-12 * b.abs().max(1.)) };
+    matches.then_some(rows)
+}
+
 /// The event module alone consumes tracks and marks. Reduce them before
 /// releasing each worker's run, then pool in registry and seed order. A zero
 /// denominator in a seed can still come with a nonzero numerator.
@@ -261,16 +306,21 @@ impl Measurements {
     }
 
     fn report(&self, i: usize, b: &Band, ctx: &Ctx, stats: bool) {
-        // Ordinary summary metrics and zero-run listings still use the full context.
-        let Some(st) = &self.pooled else {
-            return band(b, &(find_for(b).expect("metric checked").value)(ctx, b), stats)
+        use crate::export::json_str;
+        let rows = if let Some(st) = &self.pooled {
+            band(b, st, stats);
+            if !stats { return }
+            self.evidence.join(",")
+        } else {
+            let metric = find_for(b).expect("metric checked");
+            let st = (metric.value)(ctx, b);
+            band(b, &st, stats);
+            if !stats { return }
+            let Some(rows) = summary_evidence(ctx, b, metric, &st) else { return };
+            rows.join(",")
         };
-        band(b, st, stats);
-        if stats {
-            use crate::export::json_str;
-            println!("#evidence-json {{\"version\":1,\"band\":{i},\"metric\":{},\"label\":{},\"seeds\":[{}]}}",
-                json_str(b.metric), json_str(b.label), self.evidence.join(","));
-        }
+        println!("#evidence-json {{\"version\":1,\"band\":{i},\"metric\":{},\"label\":{},\"seeds\":[{rows}]}}",
+            json_str(b.metric), json_str(b.label));
     }
 }
 
@@ -335,7 +385,7 @@ pub fn run(a: &crate::opts::Opts) {
             let attacker = if m.scope == Scope::All { rb_core::Side(0) } else { sc.attacker };
             let c = Ctx { runs: &[&r], attacker, oro: &oro, shown: &RefCell::new(vec![]) };
             let st = (m.value)(&c, b);
-            let row = stats.then(|| events::evidence(&c, b, sc.name, &r, &st));
+            let row = stats.then(|| seed_row(sc.name, r.seed, &st, |v| events::status(&c, b, &r, v)));
             (i, st, row)
         }).collect();
         r.rec = rb_sim::stats::record::Record {

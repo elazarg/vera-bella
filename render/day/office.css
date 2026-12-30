@@ -124,3 +124,74 @@ td.site {color:var(--site);font-weight:bold}
   .balance {padding:16px}.balance div {width:45%}
   .section small {text-align:right}footer {font-size:9px}
 }
+/* Read the same evidence at closing and in the local archive. */
+dialog.wide {width:min(1110px,94vw);max-width:none}
+#archive.wide h2 {font-size:26px}
+#loadLedger {display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+#loadLedger label {flex:1 1 260px;min-width:0;margin:0}
+#checkShift {min-height:46px}
+#checkProgress {width:100%;margin-top:16px;accent-color:var(--green)}
+#checkStatus {font-weight:600}
+#archive .return {margin-top:15px}
+#checked .balance {margin-top:24px}
+#replay {background:var(--card)}
+#replay:hover {background:var(--paper)}
+details {margin-top:16px}
+summary {cursor:pointer;font-weight:600;font-size:14px}
+details .muted {margin:9px 0}
+.scroll:focus-visible {outline:3px solid #b47937;outline-offset:2px}
+th:first-child,td.site {position:sticky;left:0;box-shadow:1px 0 var(--line)}
+td.site {background:var(--card)}
+tr:hover td {background:#f3efe4}
+.trace {margin:18px 0;padding:16px 22px}
+.trace label {display:flex;align-items:center;gap:12px;margin:0;font:normal 22px var(--serif);letter-spacing:-.02em}
+.trace select {width:auto;min-width:0;max-width:100%;font:14px system-ui,sans-serif;margin:0}
+.news {margin:10px 0 38px;font-size:14px}
+.scale {height:16px;display:flex;position:relative;background:var(--paper)}
+.stage0 {background:#a89b7c}.stage1 {background:var(--blue)}.stage2 {background:var(--green)}
+.stage3 {background:repeating-linear-gradient(-45deg,#bed5d2 0 5px,#d9e9e5 5px 10px)}
+.deadline {position:absolute;left:clamp(38px,var(--due),100% - 38px);top:-26px;color:var(--red);font:600 12px var(--mono);transform:translateX(-50%);white-space:nowrap}
+.scale i {position:absolute;left:var(--due);top:-4px;bottom:-4px;width:2px;background:var(--red);box-shadow:0 0 0 1px var(--card);transform:translateX(-50%)}
+.scale i:before {content:"";position:absolute;top:-2px;left:-3px;width:8px;height:8px;background:var(--red);transform:rotate(45deg)}
+.bounds {display:flex;justify-content:space-between;gap:4px;margin-top:9px;font:12px var(--mono);color:var(--quiet)}
+.intervals {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:17px;border-top:1px solid var(--line);padding-top:12px;font-size:12px}
+.intervals small {display:block;letter-spacing:.04em;margin-bottom:3px}
+.intervals i {display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.intervals b {font:16px/1.4 var(--mono)}
+@media(max-width:750px) {
+  #archive {padding:20px}
+  .trace {padding:14px}
+  .trace label {font-size:19px;flex-wrap:wrap;gap:7px}
+  .trace select {font-size:13px}
+  .intervals {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .intervals b {font-size:14px}
+  .bounds {font-size:11px}
+  .round {display:grid;grid-template-columns:repeat(2,1fr);gap:3px}
+  .round span:last-child {grid-column:1/-1;color:var(--quiet)}
+  .balance button {width:100%}
+}
+@media(max-width:520px) {
+  .bar {height:auto;flex-direction:column;align-items:flex-start;padding:8px 0;gap:4px}
+  .brand svg {width:31px}
+  .brand b {display:inline;font-size:10px;padding-left:12px;margin-left:8px}
+  .brand {gap:9px}
+  nav {width:100%;gap:6px}
+  nav button {flex:1 1 auto;padding-inline:5px}
+  nav button:first-child {border-color:#fff4d950}
+  .trace label {display:block}.trace select {margin-top:8px;width:100%}
+  .balance {align-items:flex-end}
+  #archive .balance strong {font-size:26px}
+  #archive .balance small,.intervals small {font-size:10px;letter-spacing:0}
+  #archive .section h2 {font-size:22px}
+  .section {flex-wrap:wrap}
+}
+@media(max-width:365px) {
+  .stamp {width:41px}.stamp svg {width:38px}
+  .job {gap:6px;padding-right:7px}
+  .job strong {font-size:19px}.due strong {font-size:16px}
+  #archive {padding:15px}.trace {padding:10px}
+  #archive .bounds {font-size:10px}
+  .intervals {gap:7px}
+  .intervals b {font-size:12px}
+}
+@media(prefers-reduced-motion:reduce) {button {transition:none}}

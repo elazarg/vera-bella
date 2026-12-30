@@ -1,5 +1,105 @@
 # Live Rust simulation in the main viewer
 
+## Full local simulator
+
+Run `tools/watch` from the root after installing the Rust
+`wasm32-unknown-unknown` target. It builds the browser engine, reads the
+local packs, writes `out/watch/index.html` and serves the simulator on
+loopback. Use `tools/watch --port 8080` to select another port. With a
+prebuilt module, the equivalent standalone export is
+
+```sh
+python3 -B tools/viewer-offline --watch \
+  --catalogue target/wasm32-unknown-unknown/release/examples/browser.wasm \
+  --out out/watch/index.html
+```
+
+`tools/gallery-live.mjs catalogue --wasm FILE --out DIR` is the indexing
+step. Use a fresh output directory. It calls the engine's `shelf()` on
+all local packs, including those outside the built-in list and those
+borrowing tables from a third pack. It includes unfinished scenarios and
+labels them. Outcomes and trajectories are unknown at launch. The
+`sim.pending` flag distinguishes these entries from the measured gallery
+described below. The displayed duration is a ceiling until the worker
+reports an end.
+
+The **Scenarios** control opens the live catalogue. A row starts with a
+random seed. Its details accept a nonnegative integer, including zero.
+A URL such as `?scene=el-firdan&seed=7` reruns that experiment.
+`?library=all` opens the entire list. **New run** draws another seed.
+When served over HTTP the URL records the selected scenario, variant and
+seed. Rerunning at twice the time limit adds `extended=1` to that URL.
+Back and Forward rerun the selected experiments. A seed link needs
+the same engine and inputs to reproduce a run. The chain icon, **Copy view
+link**, captures the current time, selection, camera and Belief mode.
+The browser runs the same seed to that time and pauses. This can take a
+while in a large battle. A loopback link works on the machine running
+the server. Opening an HTML file directly leaves this button hidden.
+
+The catalogue lists playable scenarios only. **El Firdan** has one entry
+with two variants. Choose **With missile teams** or **Without missile
+teams**. The links `?scene=el-firdan` and `?scene=el-firdan-no-missiles`
+still launch the corresponding variant. The **Historical background**
+button appears in the catalogue details and on the battlefield. It opens a schematic map with a narrative and sources. Closing
+it returns to the same filters or resumes the simulation at the same time.
+
+A large simulation without published snapshots avoids duplicating
+a starting memory image above the 192 MiB checkpoint budget. A rewind
+beyond the cached windows then recreates the starting state from the
+original module, pack and arguments.
+
+## Reading Belief
+
+Pause with **Space**, select a person or vehicle and press **B**. A
+vehicle selection follows the acting commander or gun leader. Pick a
+crew seat for one person's observations. **Fit** frames their contacts.
+Select a mark to locate the estimate. Press **B** again to compare with
+the full scene. **P** follows the subject in third person from either
+view. Drag to orbit. **P** or **Esc** restores the previous camera.
+
+- Teal marks are friendly, yellow unknown and orange hostile. Solid marks
+  are current impressions. Open marks show earlier or indirect evidence.
+  The list gives the source, age and estimated distance. Dotted circles
+  show position error.
+- A broad dashed blue arc shows where the observer expects opposition.
+  **Briefing** means someone gave them that warning at the start.
+  **From orders** means they inferred it from their own task. *Possible*
+  and *likely* describe how much weight the expectation carries. It can
+  be wrong. It gives no position or distance and leaves the counts unchanged.
+- A recent warning or an unknown or hostile mark takes precedence over
+  the expectation. A short solid orange arc shows a suspected threat
+  direction. Someone can notice incoming fire without knowing its origin.
+  Both arcs stay close to the observer in Aerial and Map.
+- A visible shape may have an identity supplied by a report. Crew members
+  can pass delayed, fallible warnings. The recipient must acquire a target
+  through their own sights to engage it directly. A conscious wounded
+  observer can keep receiving information. Once observation ends, the
+  picture stays at that location with the evidence available at that time.
+- The terrain is shared map context. Other actors, their effects and
+  global combat statistics are hidden. **Order in force** refers to the
+  order that controller is acting on. **Last order** is the latest one
+  held when no active order is available. The inspector shows sampled
+  evidence. The model also contains information that this view omits,
+  including estimates of mines and safe lanes. Older recordings can only
+  show the observations they saved.
+
+Try [El Firdan at the start](http://127.0.0.1:8765/?scene=el-firdan&seed=1&veh=32&camera=aerial&belief=1&t=0&play=0).
+The commander expects possible resistance to the west and has no contact
+marks. Both variants use the same [opening estimates](../docs/11-scenario-authoring.md#210-expecting-opposition).
+The scenario author chose the confidence and who heard the briefing.
+The order specifies an objective near the canal.
+
+At [30 seconds](http://127.0.0.1:8765/?scene=el-firdan&seed=1&veh=32&camera=aerial&belief=1&t=30&play=0),
+compare **Commander** with **Gunner**. Distant armour
+can be detected while the smaller, stationary missile teams go
+unrecognized. Visibility, recognition, reporting delays and responses
+to warnings are model assumptions. Neither the placement of individual
+vehicles nor the appearance of the sand is an aerial reconstruction of
+the historical battle. The [scenario notes](../docs/65-el-firdan-1973.md)
+explain the historical evidence and limits.
+
+## Three-sector export
+
 The offline live export runs the observer simulation in a single dedicated Web Worker. The browser receives the Rust module, the selected scenario packs and the viewer assets. There are no recorded trajectories. Press **G** to select Nanshan, Stallupönen or Barrosa. Use the timeline to seek or the chapter buttons to change view. A green segment marks the buffered interval and diamonds mark saved restart points.
 
 ## Build and check
@@ -51,11 +151,59 @@ The gallery of the published viewer simulates most of its entries in the page in
 
 `crates/harness/examples/browser.rs` exports `open`, `advance`, `emit`, `restart`, `result` and `shelf` beside `start` and `sample`. `open` takes a pack with the packs it stands on and the arguments `rb replay` takes, and builds the same experiment as the native command. The run is recorded by `Recorder` (`crates/harness/src/export/replay.rs`), which is the exporter of `rb replay` split into steps: `emit` returns the replay document of the run so far in the recorded format ([SCHEMA.md](SCHEMA.md)), so the page shows vehicles, guns, horses, wire and mines, beliefs, the order trace, care, moments and the whole log exactly as it shows a recording. The event log is kept, because drills, vehicles and the end-of-run statistics read it.
 
-`render/js/sim-worker.js` is the worker. The page asks for a time; the worker answers with the document of a window that holds it. Between requests it simulates up to 120 seconds beyond the requested time. The bright rail shows the current window and the pale rail shows additional simulated time. A run whose recorder holds more than 6 MB begins a new window on a whole minute: the person, vehicle, horse and belief tracks of a window begin at its start, while events, messages, the trace, care and vehicle hits always cover the run from its beginning. Closed windows are kept and served again, so going back needs no simulation.
+`render/js/sim-worker.js` answers time requests with a window of samples.
+The bright rail shows the current window and the pale rail shows additional
+simulated time. In runs with at least 768 people the worker returns the real
+initial positions before advancing. The viewer requests the first movement
+sample while setting up the scene. Other runs can send up to 12 simulated
+seconds on opening. A seek needs a sample beyond the requested whole second
+for interpolation, unless the simulation has ended. Once those samples are
+ready, the worker checks the cost of the last advance before spending more
+of a 330 ms look-ahead budget. A single advance may itself take longer. Under load the
+page holds the clock while the worker catches up.
+
+While paused the worker normally advances up to 120 seconds beyond the request.
+It reduces that to 30 seconds for runs with at least 768 people or after closing
+a document larger than 24 MiB of text. Look-ahead affects scheduling only.
+The simulation applies the same ticks regardless of machine speed.
+
+The recorder checks retained history at whole minutes (over 6 MiB) and every
+15 seconds (over 24 MiB). At a cut, the next window carries current observations,
+recent poses, stride distances and vehicle tracks forward. Messages, trace,
+care, hits and the event log cover the run from the beginning. Marks for large
+live runs are [grouped by observer](SCHEMA.md#beliefs-v3-additive).
+A seek can reuse a closed document. If the worker is ahead, the viewer
+can decode one adjacent window up to 1.5 wall seconds (at most 6 simulated
+seconds) before reaching it. The visible model, inspector and activity
+spans switch together at the shared sample. A seek outside both windows
+releases the prefetched one. The worker cache retains at most 256 Mi units of
+JavaScript string length. The count is in UTF-16 code units, independent of
+the engine's internal storage. Oversized windows can be delivered directly.
+
+### Comparing hearing on one seed
+
+In **Belief** or **Details**, highlighted buttons show which experiments are on.
+Changing either setting reruns this scenario and seed. It keeps the other
+setting, observer and camera, then pauses at the same time or the earlier
+end of the new run. Select a person to keep that individual across runs.
+Selecting a vehicle follows its commander, who may change. The scenario
+picker also offers both settings before launch.
+
+- **Habituation** (`hearing=adaptive`) can leave a familiar pattern of
+  distant fire in the background. The noise still masks other sounds.
+- **Shared attention** (`attention=shared`) gives a person one brief focus.
+  A sight or sound can direct free search. A message or a new task can
+  temporarily take time from scanning. A dated notice of distant fire
+  without a bearing says nothing about where it came from.
+
+[Try both together](http://127.0.0.1:8765/?scene=hedgerow&seed=2&sel=39&belief=1&camera=aerial&t=199&play=0&hearing=adaptive&attention=shared).
+At 3:19 Rifleman 39 has heard a familiar pattern and is now listening
+north. Those are separate observations. A warning or a contact may give
+a different direction. [How the experiments work](../docs/37-senses.md#13-shared-attention).
 
 ### Saved points
 
-A copy of the engine's memory between calls is a point the run can resume from. The worker keeps such copies as it closes windows. A gallery entry can also name published ones (`sim.snapshots`): each is the gzip of the memory at that time as its difference from the memory at the start, which the page has anyway once the run is opened. With the engine built with `--features zeroing` (freed memory is zeroed) a saved point is roughly the live state: 0.2 MB for a platoon drill at 5:00, 0.7 MB for Brécourt at 7:30, 1.8 MB for Nanshan at 15:00, 3.3 MB for Kommerscheidt at 5:00 (without zeroing 0.35, 1.9, 5.4 and 6.4 MB). `tools/gallery-live.mjs` publishes a saved point only after the run resumed from its file reached the next saved point with the same memory, byte for byte, and from the last one the same end (result and log) as the uninterrupted run.
+A copy of the engine's memory between calls is a point the run can resume from. The worker retains up to 192 MiB of checkpoint images including the initial copy. Larger runs can replay from the start. This budget excludes the live simulation, log, documents and UI. When loading a published point the worker applies its decompressed difference directly to Wasm memory, recreating the initial state if necessary. A gallery entry can also name published ones (`sim.snapshots`): each is the gzip of the memory at that time as its difference from the memory at the start, which is reproducible from the same inputs. With the engine built with `--features zeroing` (freed memory is zeroed) a saved point is roughly the live state: 0.2 MB for a platoon drill at 5:00, 0.7 MB for Brécourt at 7:30, 1.8 MB for Nanshan at 15:00, 3.3 MB for Kommerscheidt at 5:00 (without zeroing 0.35, 1.9, 5.4 and 6.4 MB). `tools/gallery-live.mjs` publishes a saved point only after the run resumed from its file reached the next saved point with the same memory, byte for byte, and from the last one the same end (result and log) as the uninterrupted run.
 
 ### Which entries are simulated
 

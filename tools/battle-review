@@ -7,6 +7,7 @@ import gzip
 import json
 import math
 from pathlib import Path
+import re
 import runpy
 import sys
 import tomllib
@@ -160,20 +161,9 @@ def activity(replay, samples=None):
     return events
 
 
-def snapshots(run, replay):
-    """Sample delta-coded tracks as specified in render/SCHEMA.md, including the last tick."""
-    meta, frames = replay["meta"], replay["frames2"]
-    require(meta["build"] == run["build"] and meta["pack"] == run["pack"]
-            and meta["pack_hash"] == run["hash"] and options(meta) == options(run)
-            and meta["scenario"] == run["options"]["scenario"] and meta["seed"] == run["options"]["seed"]
-            and replay["stop"] == run["stop"] and replay["outcome"] == run["end"]
-            and len(replay["persons"]) == len(run["people"]), "replay and chronology disagree")
-    end = run["stop"]["end_s"]
-    require(frames and abs(frames[-1]["t"] - end) < .01, "incomplete replay")
-    times = [*range(300, math.ceil(end), 300), end]
-    samples = [dict(t=t, people=[None] * len(run["people"]), states=[],
-                    extent=[None] * len(run["people"])) for t in times]
-    tracks = [[] for _ in run["people"]]
+def recorded_tracks(frames, size):
+    """Per-person keys in decimetres, with condition, travel in metres and nerve."""
+    tracks = [[] for _ in range(size)]
     for frame in frames:
         data = frame["p"]
         require(len(data) % 6 == 0, "broken person record")
@@ -189,6 +179,86 @@ def snapshots(run, replay):
             nerve = ((packed >> 4) & 3) + 4 * ((packed >> 22) & 1)
             require(nerve < len(NERVE), "invalid nerve state")
             track.append((frame["t"], x + dx, y + dy, status, length, NERVE[nerve]))
+    return tracks
+
+
+def at_time(track, j, t, keyed):
+    """Interpolate motion between position keys. Hold condition and nerve."""
+    at, x, y, status, length, nerve = track[j]
+    if keyed and j + 1 < len(track):
+        then, nx, ny, _, next_length, _ = track[j+1]
+        frac = (t - at) / (then - at)
+        x, y = x + frac * (nx-x), y + frac * (ny-y)
+        length += frac * (next_length - length)
+    return x, y, status, length, nerve
+
+
+def check_contacts(run, source, replay=None):
+    """Validate optional horse identities. A sliding horse can strike either side."""
+    rows = run.get("horse_contacts", [])
+    require(isinstance(rows, list), f"{source} invalid horse contact list")
+    if replay is not None:
+        require(rows == replay.get("horse_contacts", []), f"{source} different horse contacts")
+    if not rows:
+        return
+
+    def number(x):
+        return type(x) in (int, float) and math.isfinite(x)
+
+    def point(p):
+        return isinstance(p, list) and len(p) == 2 and all(map(number, p))
+
+    last = 0
+    total = len(run["people"])
+    for row in rows:
+        t, who, by = row["t"], row["person"], row["rider"]
+        speed, angle = row["speed_m_s"], row["facing_offset_rad"]
+        require(number(t) and last <= t <= run["end_s"] and
+                type(who) is int and type(by) is int and 0 <= who < total and 0 <= by < total and who != by and
+                number(speed) and speed >= 0 and number(angle) and 0 <= angle <= math.pi + 1e-9 and
+                all(type(row[k]) is bool for k in ("falling", "in_square", "broken", "reloading")) and
+                row["posture"] in ("Standing", "Kneeling") and point(row["person_at"]) and point(row["horse_at"]),
+                f"{source} invalid horse contact")
+        last = t
+    if replay is None:
+        return
+    riders = {h[0] for h in replay.get("horses", [])}
+    sides = [p["side"] for p in replay["persons"]]
+    pattern = re.compile(r": (ridden down|struck by a falling horse) at (\d+\.\d+) m/s \([^)]+\)$")
+    events = [(t, who, m.group(1), float(m.group(2))) for t, kind, who, _, text in replay["events2"]
+              if kind == "horse" and (m := pattern.search(text))]
+    require(len(rows) == len(events), f"{source} unmatched horse contacts")
+    for h, (t, who, label, speed) in zip(rows, events):
+        require(abs(h["t"] - t) <= .00501 and h["person"] == who and h["rider"] in riders and
+                h["falling"] == (label != "ridden down") and abs(h["speed_m_s"]-speed) <= .050001 and
+                (h["falling"] or sides[who] != sides[h["rider"]]), f"{source} horse contact and event disagree")
+
+
+def snapshots(run, replay):
+    """Sample delta-coded tracks as specified in render/SCHEMA.md, including the last tick."""
+    meta, frames = replay["meta"], replay["frames2"]
+    require(meta["build"] == run["build"] and meta["pack"] == run["pack"]
+            and meta["pack_hash"] == run["hash"] and options(meta) == options(run)
+            and meta["scenario"] == run["options"]["scenario"] and meta["seed"] == run["options"]["seed"]
+            and replay["stop"] == run["stop"] and replay["outcome"] == run["end"]
+            and len(replay["persons"]) == len(run["people"]), "replay and chronology disagree")
+    check_contacts(run, "replay", replay)
+    require(replay.get("prisoners", []) == run.get("prisoners", []),
+            "prisoner records differ between chronology and replay")
+    if "prisoners" in run:
+        observed = [e for e in replay["events2"] if e[1] == "surrender"]
+        require(len(observed) == len(run["prisoners"]), "missing prisoner event")
+        for row, (t, _, who, by, _) in zip(run["prisoners"], observed):
+            require(row["person"] == who and abs(t - row["t"]) <= .00501 and
+                    (row["captor"] if row["captor"] is not None else -1) == by and
+                    (by == -1 or replay["persons"][who]["side"] != replay["persons"][by]["side"]),
+                    "prisoner and event disagree")
+    end = run["stop"]["end_s"]
+    require(frames and abs(frames[-1]["t"] - end) < .01, "incomplete replay")
+    times = [*range(300, math.ceil(end), 300), end]
+    samples = [dict(t=t, people=[None] * len(run["people"]), states=[],
+                    extent=[None] * len(run["people"])) for t in times]
+    tracks = recorded_tracks(frames, len(run["people"]))
     events = activity(replay, samples)
     for who, track in enumerate(tracks):
         if not track:
@@ -204,12 +274,7 @@ def snapshots(run, replay):
             j = bisect_right(stamps, t) - 1
             if j < 0:
                 continue
-            at, x, y, status, length, _ = track[j]
-            if "track_err_m" in meta and j + 1 < len(track):
-                then, nx, ny, _, next_length, _ = track[j+1]
-                frac = (t - at) / (then - at)
-                x, y = x + frac * (nx-x), y + frac * (ny-y)
-                length += frac * (next_length - length)
+            x, y, status, length, _ = at_time(track, j, t, meta.get("track_err_m", 0) > 0)
             pos = (x/10, y/10)
             counts = Counter()
             for when, fields in events[who]:
@@ -264,12 +329,91 @@ def check_leaders(run, filename):
                 continue
             leader = row["leader"]
             require(type(leader) is int and 0 <= leader < n and leader != who
+                    and ("shared_platform" not in row or
+                         (type(row["shared_platform"]) is int and row["shared_platform"] >= 0 and
+                          "actual_gap_m" in row))
                     and row.get("mark_s", t) <= t
                     and ("mark_s" in row) == ("believed_gap_m" in row)
                     and ("error_m" in row) == ("mark_s" in row and "actual_gap_m" in row)
                     and all(math.isfinite(row[k]) and row[k] >= 0
                             for k in ("actual_gap_m", "believed_gap_m", "error_m") if k in row),
                     f"{filename} invalid leader record for {who} at {t}")
+
+
+def check_motion(run, filename):
+    """Validate the optional tick trace without treating an absent arrival as stationary."""
+    if "motion" not in run:
+        return
+    trace = run["motion"]
+    who, samples = trace["person"], trace["samples"]
+    require(type(who) is int and 0 <= who < len(run["people"]) and
+            isinstance(samples, list) and samples and samples[0]["t"] == 0 and
+            samples[-1]["t"] == run["end_s"], f"{filename} wrong motion subject or window")
+
+    def number(x):
+        return type(x) in (int, float) and math.isfinite(x)
+
+    def point(p):
+        return isinstance(p, list) and len(p) == 2 and all(map(number, p))
+
+    last = -1
+    posture = {"posture", "activity", "busy_until_s", "in_square", "out_of_action"}
+    extended = any(posture.intersection(sample) for sample in samples)
+    for row in samples:
+        t = row["t"]
+        require(number(t) and t > last and type(row["present"]) is bool,
+                f"{filename} invalid motion sample at {t}")
+        last = t
+        if not row["present"]:
+            require(set(row) == {"t", "present"}, f"{filename} data before arrival at {t}")
+            continue
+        if extended:
+            until = row.get("busy_until_s")
+            require(posture <= row.keys() and row["posture"] in ("Standing", "Kneeling", "Prone")
+                    and type(row["in_square"]) is bool and type(row["out_of_action"]) is bool
+                    and ((row["activity"] == "free" and until is None)
+                         or (row["activity"] in ("reloading", "clearing", "speaking", "throwing",
+                                                "treating", "changing_posture") and number(until))),
+                    f"{filename} invalid posture or activity for {who} at {t}")
+        order, vehicle, fire = row["order"], row["platform"], row["under_fire_at"]
+        require(point(row["pos"]) and (row["goal"] is None or point(row["goal"])) and
+                (order is None or isinstance(order, str) and order.isascii() and order.isdecimal()) and
+                (vehicle is None or type(vehicle) is int and vehicle >= 0) and
+                (fire is None or number(fire) and fire <= t) and
+                type(row["casualty"]) is bool and isinstance(row["nerve"], str) and
+                isinstance(row["reason"], str), f"{filename} invalid motion for {who} at {t}")
+
+    # Early observers only recorded changes at tick boundaries. With the
+    # later observer, a decision can include several requests or none.
+    if "decisions" not in trace and "refusals" not in trace:
+        return
+    require(isinstance(trace.get("decisions"), list) and isinstance(trace.get("refusals"), list),
+            f"{filename} incomplete decision or refusal record")
+    last = -1
+    for row in trace["decisions"]:
+        t, order = row["t"], row["order"]
+        require(number(t) and last < t < run["end_s"] and isinstance(row["requests"], list)
+                and isinstance(row["reason"], str) and row["posture"] in ("Standing", "Kneeling", "Prone")
+                and (order is None or isinstance(order, str) and order.isascii() and order.isdecimal()),
+                f"{filename} invalid decision for {who} at {t}")
+        last = t
+        for act in row["requests"]:
+            kind = act["kind"]
+            require(isinstance(kind, str) and kind and
+                    (kind != "move" or point(act["to"]) and act["pace"] in ("Crawl", "Walk", "Quick", "Rush")) and
+                    (kind != "march" or point(act["to"]) and number(act["speed_m_s"])) and
+                    (kind != "posture" or act["to"] in ("Standing", "Kneeling", "Prone")) and
+                    (kind != "face" or number(act["radians"])) and
+                    (kind != "square" or type(act["placed"]) is bool) and
+                    (kind != "ranks" or type(act["fall_in"]) is bool),
+                    f"{filename} invalid request for {who} at {t}")
+    last = 0
+    for row in trace["refusals"]:
+        t = row["t"]
+        require(number(t) and last <= t <= run["end_s"] and
+                all(isinstance(row[k], str) and row[k] for k in ("kind", "why")),
+                f"{filename} invalid refusal for {who} at {t}")
+        last = t
 
 
 def check_run(run, info, rev, seed, previous):
@@ -286,8 +430,22 @@ def check_run(run, info, rev, seed, previous):
             f"{filename} has a different window or an incomplete stop")
     require(run["people"] and [p["id"] for p in run["people"]] == list(range(len(run["people"]))),
             f"{filename} has a broken roster")
+    prisoners = run.get("prisoners", [])
+    require(isinstance(prisoners, list), f"{filename} invalid prisoner records")
+    seen = set()
+    for row in prisoners:
+        who, by, t = (row[k] for k in ("person", "captor", "t"))
+        require(type(t) in (int, float) and 0 <= t <= run["end_s"]
+                and type(who) is int and 0 <= who < len(run["people"]) and who not in seen
+                and (by is None or (type(by) is int and 0 <= by < len(run["people"]) and by != who)),
+                f"{filename} invalid prisoner record")
+        seen.add(who)
+    check_contacts(run, filename)
     check_leaders(run, filename)
+    check_motion(run, filename)
     if previous:
+        require(run.get("motion", {}).get("person") == previous.get("motion", {}).get("person"),
+                "mixed motion subjects")
         require(run.get("leader_every_s") == previous.get("leader_every_s"),
                 "mixed leader sampling intervals")
         require(run["hash"] == previous["hash"] and
@@ -315,28 +473,34 @@ def packet(info, rev, seeds, directory, replays=None):
                 extent_columns=EXTENT_COLUMNS if replays else [], runs=runs)
 
 
-def read_reviews(directory, rev, cases):
+def check_packet(data, rev, cases, case):
+    seeds = data["seeds"]
+    require(case in cases and data["schema"] == 1 and data["revision"] == rev
+            and all(data[k] == v for k, v in cases[case].items())
+            and [r["options"]["seed"] for r in data["runs"]] == seeds
+            and len(set(seeds)) == len(seeds) >= 2, f"{case} wrong run set")
+    for seed, run in zip(seeds, data["runs"]):
+        check_run(run, cases[case], rev, seed, data["runs"][0])
+
+
+def read_reviews(directory, rev, cases, book=None, reader=None):
     """Bind each written opinion to one packet, never combine opinions into a grade."""
     path = directory / "reviews.json"
     require(directory.is_dir(), f"missing directory {directory}")
-    if not path.exists():
-        return {}
-    book = json.loads(path.read_bytes())
+    if book is None:
+        if not path.exists():
+            return {}
+        book = json.loads(path.read_bytes())
     require(book["revision"] == rev, "reviews are for another revision")
     reviewed = {}
     for entry in book["cases"]:
         case = entry["case"]
         require(case in cases and case not in reviewed, f"unknown or duplicate case {case}")
-        raw = gzip.decompress((directory / (case + ".json.gz")).read_bytes())
+        compressed = (directory / (case + ".json.gz")).read_bytes()
+        raw = gzip.decompress(compressed)
         require(digest(raw) == entry["sha256"], f"{case} evidence changed")
         data = json.loads(raw)
-        seeds = data["seeds"]
-        require(data["schema"] == 1 and data["revision"] == rev
-                and all(data[k] == v for k, v in cases[case].items())
-                and [r["options"]["seed"] for r in data["runs"]] == seeds
-                and len(set(seeds)) == len(seeds) >= 2, f"{case} wrong run set")
-        for seed, run in zip(seeds, data["runs"]):
-            check_run(run, cases[case], rev, seed, data["runs"][0])
+        check_packet(data, rev, cases, case)
         opinions = {}
         for review in entry["reviews"]:
             agent = review["reviewer"].strip()
@@ -344,13 +508,77 @@ def read_reviews(directory, rev, cases):
                     ("positive", "concerns", "insufficient") and review["reason"].strip()
                     and review["limits"].strip(), f"{case} incomplete or duplicate review")
             opinions[agent] = review["judgment"]
+        if reader is not None:
+            reader.collect(directory, data, compressed, entry)
         reviewed[case] = opinions
     return reviewed
 
 
+def review_state(reviews, case):
+    if case not in reviews:
+        return "unreviewed"
+    if not reviews[case]:
+        return "packet verified, unreviewed"
+    return ", ".join(f"{agent} {verdict}" for agent, verdict in reviews[case].items())
+
+
+def coverage(directory, rev, cases, reader=None):
+    """Verify each round at its own revision. Only match the case names across rounds."""
+    registers = sorted(directory.rglob("reviews.json"))
+    require(registers, f"no reviews.json registers under {directory}")
+    inventories = {rev: cases}
+    index = defaultdict(list)
+    for path in registers:
+        book = json.loads(path.read_bytes())
+        original = book["revision"]
+        require(isinstance(original, str) and audit.revision(original) == original,
+                f"{path} must identify the full simulation revision")
+        if original not in inventories:
+            inventories[original] = catalogue(original)
+        verified = read_reviews(path.parent, original, inventories[original], book, reader)
+        for entry in book["cases"]:
+            name = entry["case"]
+            index[name].append(dict(register=path.relative_to(directory).as_posix(),
+                                    revision=original, sha256=entry["sha256"], opinions=verified[name]))
+
+    rows = []
+    for case in sorted(set(cases) | set(index)):
+        info = cases.get(case, {})
+        records = index[case]
+        rows.append(dict(case=case, readiness=info.get("readiness"), reference_limit_s=info.get("reference_limit_s"),
+                         listed=case in cases, records=records))
+    listed = [r for r in rows if r["listed"]]
+    prepared = [r for r in listed if r["records"]]
+    reviewed = [r for r in prepared if any(x["opinions"] for x in r["records"])]
+    here = [r for r in reviewed if any(x["revision"] == rev and x["opinions"] for x in r["records"])]
+    counts = dict(registers=len(registers), packets=sum(map(len, index.values())),
+                  opinions=sum(len(x["opinions"]) for entries in index.values() for x in entries),
+                  listed=len(listed), reviewed=len(reviewed), reviewed_at_revision=len(here),
+                  packets_only=len(prepared)-len(reviewed), missing=len(listed)-len(prepared))
+    return dict(revision=rev, counts=counts, cases=rows)
+
+
+def report_coverage(report):
+    n = report["counts"]
+    print(f'{n["registers"]} verified registers · {n["packets"]} registered packets · '
+          f'{n["opinions"]} written opinions across all revisions')
+    print(f'Held-out historical cases at {report["revision"]}')
+    for row in report["cases"]:
+        packets = row["records"]
+        written = sum(len(r["opinions"]) for r in packets)
+        here = sum(len(r["opinions"]) for r in packets if r["revision"] == report["revision"])
+        label = row["readiness"] if row["listed"] else "archived"
+        note = (f"{written} opinions ({here} at this revision)" if written else
+                "packet verified, unreviewed" if packets else "no registered packet")
+        print(f'{row["case"]:<43} {label:>8}   {note}')
+    print(f'{n["listed"]} listed · {n["reviewed"]} with opinions on record '
+          f'({n["reviewed_at_revision"]} at this revision) · {n["packets_only"]} awaiting review · '
+          f'{n["missing"]} without registered packets')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rev", default="HEAD", help="clean simulation revision")
+    parser.add_argument("--rev", help="clean simulation revision (default HEAD, or the packet revision for brief)")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("list", help="list held-out historical cases, including work in progress")
     build = sub.add_parser("packet", help="prepare evidence, without grading")
@@ -359,11 +587,42 @@ def main():
     build.add_argument("--replays", type=Path, help="directory of replay-NAME.SEED.json files")
     build.add_argument("--seeds", type=int, nargs="+", required=True)
     build.add_argument("--out", type=Path, required=True, help="new or existing review directory")
+    handout = sub.add_parser("brief", help="make an offline reading copy of one packet without opinions")
+    handout.add_argument("packet", type=Path, help="a single .json.gz evidence file")
+    handout.add_argument("--out", type=Path, required=True, help="destination HTML file")
+    history = sub.add_parser("coverage", help="verify all registered rounds and list evidence by case")
+    history.add_argument("directory", nargs="?", type=Path, default=audit.ROOT / "docs/research/judgment")
+    history.add_argument("--json", action="store_true", help="include packet digests, revisions and separate opinions")
+    history.add_argument("--html", type=Path, help="also write an offline reader with all verified packets")
     status = sub.add_parser("status", help="verify saved opinions and show gaps")
     status.add_argument("directory", type=Path)
     args = parser.parse_args()
-    rev = audit.revision(args.rev)
+    if args.action == "brief":
+        import review_reader
+        compressed = args.packet.read_bytes()
+        raw = gzip.decompress(compressed)
+        data = json.loads(raw)
+        rev = audit.revision(args.rev or data["revision"])
+        check_packet(data, rev, catalogue(rev), data["case"])
+        require(args.packet.resolve() != args.out.resolve(), "reading copy would overwrite its packet")
+        review_reader.write(args.out, review_reader.brief(data, compressed, digest(raw)))
+        print(f"{args.out}  SHA-256 of packet JSON {digest(raw)}")
+        return
+    rev = audit.revision(args.rev or "HEAD")
     cases = catalogue(rev)
+    if args.action == "coverage":
+        reader = None
+        if args.html:
+            import review_reader
+            reader = review_reader.Register()
+        report = coverage(args.directory, rev, cases, reader)
+        if reader is not None:
+            review_reader.write(args.html, reader.html(args.directory, cases, report))
+        if args.json:
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+        else:
+            report_coverage(report)
+        return
     if args.action == "packet":
         require(args.case in cases, f"unknown held-out battle {args.case}")
         data = packet(cases[args.case], rev, args.seeds, args.input, args.replays)
@@ -379,7 +638,7 @@ def main():
     for case, info in sorted(cases.items()):
         row = f"{case:<43} {info['readiness']:>5} {info['reference_limit_s']:>6g}s"
         if args.action == "status":
-            row += "  " + (", ".join(f"{a} {j}" for a, j in reviews.get(case, {}).items()) or "unreviewed")
+            row += "  " + review_state(reviews, case)
         print(row)
 
 

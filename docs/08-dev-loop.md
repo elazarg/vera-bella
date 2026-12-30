@@ -241,9 +241,44 @@ despite identical speech, and the limits of the memory measurement.
 
 ## 4. Tests
 
+For a standalone checkout with Git history, run `tools/check` at the repository root.
+It builds the locked workspace, runs the native and documentation tests, constructs
+every pack under `data/eras` with WIP enabled, and checks the Python, shell and
+JavaScript tools. The panel audit reads the bands at HEAD and the family register
+on disk. A separate check compares the statistics from `rb validate --stats`
+against every scenario measurement in the working tree, including cavalry.
+It uses two seeds with a one-second cutoff to exercise missing data and the
+pooled arithmetic. The short runs carry no historical weight. The replay audit
+checks the shipped recordings. The tests leave the local gallery alone. Use Python 3.11+, Node 20.19+ or 22.12+, and rustup with the pinned
+toolchain. On a shared build tree, keep native builds on the queue.
+
+| Command | What it covers |
+| --- | --- |
+| `tools/check --quick` | Scripts, archived research, provenance, codecs and playback calculations, without a Rust build |
+| `tools/check --quick --browser` | Also exercises the viewer over loopback and as a local file in Chrome or Chromium. Set `CHROME_BIN` to select the executable. |
+| `tools/check --wasm` | Default checks plus browser checkpoints and a Day Office comparison with the native command |
+| `tools/check --benchmarks` | Default checks plus the five perception benchmarks, one at a time |
+| `tools/check --all` | Default checks plus the browser, WebAssembly, perception benchmarks and verification of every registered review packet |
+
+Install the additional target once with `rustup target add wasm32-unknown-unknown`
+for the WebAssembly checks. The browser tests use a fresh temporary profile. The
+historical regression tests use named revisions, so a shallow checkout may need
+more Git history. Run `tools/battle-review coverage` on its own to check the
+registers under `docs/research/judgment`. Each round uses the inventory at the
+recorded simulation revision. Use `--rev <commit>` before `coverage` to
+change the inventory used for the final count. The register files themselves
+come from the working tree. With `--all`, the browser opens every round from
+the [offline register](research/judgment/README.md#read-the-register-offline),
+checks the displayed counts against the original packets and tests a reading
+copy with no previous opinions.
+
 - `tools/test.sh [cargo flags] [-- test flags]` builds as `cargo test --release` and runs every
   test binary at the same time, then prints one line per binary and the output of failures.
-  Use it in the loop; `cargo test --release` gives the same verdict. A build that fails prints
+  Pass `-- --no-capture` or `-- --show-output` to see output from successful tests too.
+  For just the large crowd benchmark use
+  `tools/test.sh --locked -p rb-senses --lib -- --ignored --nocapture bench_crowd`.
+  Times are observations on the current host. There is no speed threshold.
+  `cargo test --release` gives the same verdict. A build that fails prints
   the compiler's errors as rustc renders them (each once, the first 40 lines per crate; cargo's
   own last lines when there is no compiler error, e.g. a build script or manifest), then
   `test.sh: BUILD FAILED (cargo exit N): no test was run`, exit status 2; failed tests end with
@@ -316,18 +351,39 @@ accepts older reports without them.
   and the first time that rule held. Compare those last two times to see any run-on.
   The pack ID, pack hash and build ID identify the inputs as far as the binary knows them.
   A dirty or unknown build still needs the source snapshot for reproduction.
-* Each band evaluated by `validate/events.rs` with runs has `#evidence-json` after its
-  `#stat`. The zero-based `band` indexes the pack's validation bands. Each seed names
-  its scenario, since pack-wide counts include the same seed in several scenarios.
-  For a mean or ratio, sum the numerators and denominators separately before dividing.
-  A seed with a zero denominator can contribute to the numerator. Quantile rows give
-  observation counts and individual quantiles. Pool using the samples in `#stat`.
+* `#evidence-json` follows the `#stat` of event bands and scenario summary bands
+  with runs. The zero-based `band` identifies the entry in the pack. Each seed
+  names its scenario because a pack-wide event metric can repeat a seed across
+  several scenarios. Ordinary pack-wide summaries and empty listings omit
+  evidence. A summary whose individual contributions do not reproduce its full
+  statistic also omits the breakdown. The original calculation remains authoritative.
+* Add the raw `numerator` and `denominator` columns separately. A seed with a zero
+  denominator can still contribute to the numerator. Divide the totals for `mean`
+  and `ratio`. For `ratio-max1`, floor the pooled denominator at one. For
+  `one-minus-ratio`, subtract the pooled ratio from one. For `means-ratio`, divide
+  each sum by the total `runs` before flooring the denominator mean at 0.1.
+  Quantile rows give observation counts and individual quantiles. Recompute
+  the pooled quantile from the samples in `#stat`.
 * `observed` includes a measured zero. A missing time can be `event_absent`,
   `missing_reference` or `used_end` when the band substitutes the end of the run.
   A conditional share can be `ineligible`. Counts distinguish `missing_window` from
   `zero_denominator`. Other undefined measurements report `no_observation`.
-  The audit checks the pooled mean against the contributions and summarizes these
-  statuses. Older panels retain their original precision and have no seed breakdown.
+  The audit checks additive totals, individual values, pooled results and
+  quantile counts. It also summarizes these statuses. Older panels retain their original precision and have no seed breakdown.
+
+Build a single-file report from one or more complete `validate --stats` outputs.
+
+```sh
+python3 -B tools/panel evidence docs/research/montcornet/seeds-*.txt --out out/montcornet.html
+```
+
+Open the HTML directly to switch between scenarios, groups, measures and seeds.
+Each experiment stays separate, even when the seed numbers repeat. The report
+shows scenario measures only. It checks pooled contributions and quantile samples
+before writing the file, marks missing observations, and warns about a different
+requested time limit. Use the raw log for pack-wide bands, exact samples or a
+build without experiment metadata. The [Montcornet follow-up](research/montcornet/README.md)
+includes commands to reproduce the example.
 
 Workers measure events before releasing the track and marks of each run. The pool keeps
 summaries, per-band statistics and requested evidence in scenario and seed order. Peak
@@ -461,6 +517,8 @@ tools/panel --with crates/doctrine/src/tank.rs --only-pack 1944,1973 --out ~/.ca
 tools/panel diff docs/panel/baseline-c7f1270.json new.json   # changed measurements and windows
 tools/panel report old.json new.json                # measurements at their own revisions
 tools/battle-review list                            # historical cases with held-out measurements
+tools/battle-review coverage                        # verify rounds at their own revisions
+tools/battle-review coverage --html out/reviews.html  # compare the original packets offline
 tools/battle-review --rev 59e6966 status docs/research/judgment
 tools/panel show X.json --all                       # every band of a saved panel
 tools/panel collect X.json.pending                  # wait again for a panel that was interrupted

@@ -6,9 +6,11 @@ use crate::physique;
 use crate::profile::{Profile, Stage};
 use std::time::Instant;
 use crate::stats::Stats;
+mod attention;
 mod barrel;
 mod musket;
 mod bodyspace;
+mod traffic;
 mod protection;
 pub mod cavalry;
 mod walls;
@@ -17,6 +19,7 @@ pub mod engineering;
 pub mod platform;
 pub mod platform_route;
 mod platform_senses;
+mod crew_calls;
 pub mod weather;
 pub mod atgun;
 mod guided;
@@ -166,6 +169,9 @@ pub struct Sim {
     pub policy: FidelityPolicy,
     pub lod: crate::fidelity::LodState,
     pub stats: Stats,
+    /// Export-only detail for the existing "horse: ridden down" and
+    /// "struck by a falling horse" notes. Never consulted by a controller.
+    pub horse_contacts: Vec<cavalry::HorseContact>,
     care: care::CareState,
     pub grounds: Option<Box<crate::drills::grounds::Grounds>>,
     stimuli: Vec<Stimulus>,
@@ -195,7 +201,9 @@ pub struct Sim {
     /// order ids they held before. Reused buffers.
     adopt_check: Vec<u32>,
     held_orders: Vec<(u32, u64)>,
-    /// Last reason and active order logged per person (verbose logs only).
+    /// Per-observer novelty history for the shared attention experiment.
+    attention: Option<Vec<attention::History>>,
+    /// Last logged reason and last active order (also maintained for quiet runs).
     last_reason: Vec<String>,
     last_order: Vec<Option<u64>>,
     /// Per-stage timers (`rb run --profile`); None: no timestamps are taken.
@@ -240,6 +248,7 @@ pub struct Sim {
     pub close: musket::CloseState,
     /// Body space (`bodyspace`, docs/29 §9.2): inert unless the pack switches it on.
     pub body: bodyspace::BodySpace,
+    traffic: traffic::Traffic,
     /// Vehicles' pending boardings and dismounts (`platform`, docs/14).
     pub plat: platform::PlatState,
     vehicle_sight: platform_senses::VehicleSightCache,
@@ -290,6 +299,13 @@ pub fn pandolf_w(m: f64, l: f64, v: f64, grade_pct: f64, eta: f64) -> f64 {
 }
 
 impl Sim {
+    /// In the controlled field-post exercise each round has independent
+    /// space to walk. They share service queues but never impede each
+    /// other en route. Keep this local to this simulation instance.
+    pub(crate) fn separate_walking_routes(&mut self) {
+        self.traffic.separate_routes = true;
+    }
+
     /// A wound's effect on a man's fire and on his will (`WOUND_WILL`, docs/41 §4), once per
     /// wound inflicted in the `span` s up to now: his handling cut by its pain (rb-effects
     /// `body::pain_handling`), and, if he can still walk, a draw of whether he goes back out of
@@ -326,12 +342,20 @@ impl Sim {
         let believed = w.terrain.rules.believed_maps.then(Default::default);
         let eng = engineering::EngState::new(&w);
         seed_friend_marks(&mut w);
+        // A briefing or an already-held task can influence the very
+        // first observation, before any controller has taken a turn.
+        for (i,p) in w.persons.iter_mut().enumerate() {
+            if w.arrivals.held(i) { continue; }
+            let parent = w.units.get(p.unit.0 as usize).and_then(|u| u.parent);
+            p.belief.initial_expectation(p.pos, p.unit, parent, w.t);
+        }
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
+            horse_contacts: vec![],
             care: care::CareState::default(),
             grounds: None,
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None, end_met: None, quiet: Default::default(),
-            speaking: vec![None; n], sent: vec![0; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), body: Default::default(), walls: Default::default(), believed, plat: Default::default(), vehicle_sight: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
+            speaking: vec![None; n], sent: vec![0; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], attention: None, last_reason: vec![String::new(); n], last_order: vec![None; n],
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), body: Default::default(), traffic: Default::default(), walls: Default::default(), believed, plat: Default::default(), vehicle_sight: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -377,6 +401,10 @@ impl Sim {
             self.models.senses.perceive_scheduled(&self.w, &stimuli, &sched, &mut self.percepts);
             self.percepts.resize(self.w.persons.len(), vec![]);
             self.toc(Stage::Perceive, t0);
+            if let Some(prof) = self.prof.as_mut() {
+                (prof.heard, prof.background) = self.models.senses.hearing_counts();
+                if self.attention.is_some() { prof.unplaced = self.models.senses.unplaced_count(); }
+            }
             let t0 = self.tic();
             // Only the men due integrate; the others' messages wait in their inbox.
             let n = self.w.persons.len();
@@ -384,6 +412,7 @@ impl Sim {
             for (i, ib) in inbox.iter_mut().enumerate() { if sched.due(i) { std::mem::swap(ib, &mut self.inbox_belief[i]); } }
             self.note_held_orders(&inbox);
             self.models.senses.integrate_scheduled(&mut self.w, &self.percepts, &inbox, &sched);
+            self.traffic.observe(&self.w, &self.care, &sched, &self.percepts);
             if !self.w.platforms.is_empty() {
                 let t_platform = self.tic();
                 self.platform_senses(&sched);
@@ -790,7 +819,7 @@ impl Sim {
             }
             for i in decided {
                 let i = i as usize;
-                if self.w.log.verbose { self.sample_reason(i); }
+                self.note_decision(i);
                 self.inbox_ctrl[i].clear();
                 self.refused[i].clear();
             }
@@ -798,14 +827,22 @@ impl Sim {
         }
     }
 
-    /// Log the controller's dominant reason, and the order it acts on, when they change (verbose
-    /// logs only; one event per change, never per decision).
-    fn sample_reason(&mut self, i: usize) {
+    /// Only the holder's own decision can turn a pending task into a
+    /// search cue. Quiet runs and verbose replays must agree.
+    fn note_decision(&mut self, i: usize) {
         let o = self.controllers[i].active_order();
+        if self.attention.is_some() { self.attend(i, o); }
         if o != self.last_order[i] {
             self.last_order[i] = o;
-            self.w.log.events.push(Event::ActiveOrder { t: self.w.t, who: p_id(i), order: o });
+            if let Some(id) = o {
+                let p = &mut self.w.persons[i];
+                p.belief.expectation_on_order(id, p.pos, self.w.t);
+            }
+            if self.w.log.verbose {
+                self.w.log.events.push(Event::ActiveOrder { t: self.w.t, who: p_id(i), order: o });
+            }
         }
+        if !self.w.log.verbose { return; }
         let r = self.controllers[i].reason();
         if r.is_empty() || r == self.last_reason[i] { return }
         self.last_reason[i].clear();
@@ -880,7 +917,11 @@ impl Sim {
                 if ps == Posture::Standing && nerve == NerveState::Pinned { return self.refuse(who, "pinned: stays down") }
                 if p.posture != ps { self.change_posture(who, ps); let pm = self.w.person_mut(who); if pm.pace != Pace::Crawl || ps != Posture::Prone { pm.move_to = None; } }
             }
-            Act::Face(a) => { self.swing_onto(who, a); self.w.person_mut(who).facing = a; }
+            Act::Face(a) => {
+                let a = self.traffic.pose(&self.w, &self.care, who.0 as usize, a, false);
+                self.swing_onto(who, a);
+                self.w.person_mut(who).facing = a;
+            }
             Act::Watch(s) => { self.w.person_mut(who).watch = s; }
             Act::Aim(at) => {
                 let p = self.w.person(who);
@@ -1008,6 +1049,10 @@ impl Sim {
     }
 
     fn change_posture(&mut self, who: PersonId, to: Posture) {
+        if to == Posture::Prone && self.w.person(who).posture != Posture::Prone {
+            let facing = self.traffic.pose(&self.w, &self.care, who.0 as usize, self.w.person(who).facing, true);
+            self.w.person_mut(who).facing = facing;
+        }
         let t = self.w.t;
         let p = self.w.person_mut(who);
         // Rising takes longer under a load and tired (docs/19); going down does not.
@@ -1405,6 +1450,7 @@ impl Sim {
         let hulls = if self.w.platforms.is_empty() { Vec::new() } else { hulls::obstacles(&self.w) };
         // Body space (docs/29 §9.2): the grid of the men who occupy ground.
         let body_on = rb_senses::params::BODY_SPACE.v() >= 0.5;
+        let foot_traffic = self.traffic.enabled();
         if body_on { self.body_space_begin(); }
         for &i in &loose {
             let i = i as usize;
@@ -1436,8 +1482,20 @@ impl Sim {
             let handle = litter.as_ref().and_then(|m| m.ids.iter().position(|&id| id == i));
             let held = handle.is_some() && !litter.as_ref().unwrap().ready;
             let Some(dest) = p.move_to.filter(|_| can_move && !held) else {
-                let p = &mut self.w.persons[i]; p.vel = V2::ZERO; p.rush_s = (p.rush_s - dt * 0.5).max(0.0);
-                self.book_energy(i, 0.0, 0.0, dt);
+                let shift = if foot_traffic && p.posture==Posture::Prone && matches!(p.busy,Busy::ChangingPosture { .. }) {
+                    self.traffic.settle(&self.w, &self.care, &hulls, i)
+                } else { V2::ZERO };
+                let p = &mut self.w.persons[i];
+                p.rush_s = (p.rush_s - dt * 0.5).max(0.0);
+                if shift == V2::ZERO {
+                    p.vel = V2::ZERO;
+                    self.book_energy(i, 0.0, 0.0, dt);
+                } else {
+                    p.pos = p.pos + shift;
+                    p.vel = shift * (1.0/dt);
+                    let v = p.vel.len();
+                    self.book_energy_gait(i, v, 0.0, true, dt);
+                }
                 continue
             };
             let d = dest - p.pos;
@@ -1512,11 +1570,26 @@ impl Sim {
                 litter.as_mut().unwrap().proposals[handle] = Some((dir, v, slope));
                 continue;
             }
+            let (step, v, face, blocked) = if foot_traffic {
+                self.traffic.step(&self.w, &self.care, &hulls, i, dir, v, dest, dist)
+            } else { (dir, v, face, false) };
+            if blocked {
+                // The spot did not become free. Return the failed move to
+                // its owner instead of completing a task at a distance.
+                let id = self.w.persons[i].id;
+                self.w.persons[i].move_to = None;
+                self.current_act = Some(Act::Move { to: dest, pace });
+                self.refuse(id, "move obstructed");
+                self.current_act = None;
+                if let Some(wake) = self.wake.get_mut(i) { *wake = true; }
+            }
+            let slope = if step == dir { slope } else { self.w.terrain.slope(self.w.persons[i].pos, step) };
+            let dir = step;
             let p = &mut self.w.persons[i];
             p.vel = dir * v;
             p.pos = p.pos + p.vel * dt;
             p.facing = face;
-            if pace == Pace::Rush { p.rush_s += dt } else { p.rush_s = (p.rush_s - dt * 0.5).max(0.0) }
+            if pace == Pace::Rush && v > 0.0 { p.rush_s += dt } else { p.rush_s = (p.rush_s - dt * 0.5).max(0.0) }
             self.book_energy_gait(i, v, slope * 100.0, pace == Pace::Crawl, dt);
         }
         if let Some(motion) = litter { self.translate_litter(motion, dt); }

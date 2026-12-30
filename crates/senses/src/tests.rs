@@ -77,6 +77,81 @@ fn calib_firing_rifleman() {
 }
 
 #[test]
+fn visual_attention_respects_the_watch_the_near_field_and_other_observers() {
+    use rb_core::belief::{Attention, AttentionKind, EnemyExpectation, ExpectedEnemy, Focus};
+    let mut w = pair(1, 300.0, Posture::Standing);
+    w.t = 1.5;
+    let rate = |w: &World| {
+        let (obs, tgt) = (&w.persons[0], &w.persons[1]);
+        crate::hazard(w, obs, tgt, obs.pos.dist(tgt.pos), 1.0)
+    };
+    let watched = rate(&w);
+    w.persons[0].watch = None;
+    let scanning = rate(&w);
+    w.persons[0].belief.attention = Some(Box::new(Attention {
+        focus: Some(Focus { since: 1.0, until: 2.0, kind: AttentionKind::Sound(rb_core::belief::AttendedSound::Movement), sector: Some(0) }),
+        ..Default::default()
+    }));
+    assert!(rate(&w) > scanning, "a sound to the east draws the search east");
+    w.persons[0].watch = Some((0.0, 0.5));
+    assert_eq!(rate(&w), watched);
+    w.persons[0].watch = None;
+    w.persons[0].belief.expectation = Some(EnemyExpectation::briefing(1.5, ExpectedEnemy::Infantry, 0.6));
+    let obs = &w.persons[0];
+    assert_eq!(crate::visual_search(obs, w.t, STEP, 4.0), (1.0, obs.belief.search_bias(w.t, obs.side)));
+
+    // Reading a message takes time from deliberate search. The additive reflex at
+    // arm's length must survive unchanged, including for someone facing elsewhere.
+    w.persons[0].belief = Default::default();
+    w.persons[1].pos = w.persons[0].pos + V2::new(2.0, 0.0);
+    let near = rate(&w);
+    w.persons[0].belief.attention = Some(Box::new(Attention {
+        focus: Some(Focus { since: 1.0, until: 2.0, kind: AttentionKind::Message(rb_core::belief::AttendedMessage::Order), sector: None }),
+        ..Default::default()
+    }));
+    let obs = &w.persons[0];
+    let reflex = crate::near_field(2.0) * crate::target_factor(&w, &w.persons[1], false) * crate::attention_base(obs);
+    let available = obs.belief.free_search(w.t, 0.0, obs.side).0;
+    assert!(rate(&w) < near && (rate(&w) - reflex - available * (near - reflex)).abs() < 1e-12);
+}
+
+#[test]
+fn visual_attention_reduces_new_acquisitions_over_the_elapsed_interval_only() {
+    use rb_core::belief::{Attention, AttentionKind, Focus};
+    let mut w = pair(0, 300.0, Posture::Standing);
+    w.persons[0].watch = None;
+    w.persons[1].vel = V2::new(0.0, 1.4);
+    w.persons[1].last_shot_t = 1.0;
+    w.t = 2.5;
+    w.tick = 25;
+    // The task has already ended at the instant of this look, but occupied half
+    // of the preceding two seconds. Compare the same pair's draw in each world.
+    let mut delayed = 0;
+    for seed in 0..64 {
+        w.seed = seed;
+        let mut out = Vec::new();
+        let mut clear = HumanSenses::new();
+        w.persons[0].belief.attention = None;
+        clear.perceive(&w, &[], 2.0, &mut out);
+        let seen = clear.is_tracking(PersonId(0), PersonId(1));
+        let mut busy = HumanSenses::new();
+        w.persons[0].belief.attention = Some(Box::new(Attention {
+            focus: Some(Focus { since: 1.0, until: 2.0, kind: AttentionKind::Task, sector: None }),
+            ..Default::default()
+        }));
+        busy.perceive(&w, &[], 2.0, &mut out);
+        let acquired = busy.is_tracking(PersonId(0), PersonId(1));
+        assert!(!acquired || seen);
+        if seen && !acquired {
+            delayed += 1;
+            clear.perceive(&w, &[], 2.0, &mut out);
+            assert!(clear.is_tracking(PersonId(0), PersonId(1)), "an existing track needs no new search");
+        }
+    }
+    assert!(delayed > 0);
+}
+
+#[test]
 fn tracking_drops_without_los() {
     let mut w = pair(1, 200.0, Posture::Standing);
     w.persons[1].vel = V2::new(0.0, 1.4);
@@ -272,6 +347,41 @@ fn messages_update_belief() {
     let b = &w.persons[0].belief;
     assert_eq!(b.contacts.len(), 1);
     assert_eq!(b.contacts[0].side, Some(Side(1)), "side from the report kept");
+}
+
+#[test]
+fn a_radio_armour_warning_keeps_its_error_age_and_source() {
+    use rb_core::belief::ContactSource;
+    use rb_core::platform::{platform_key, PlatformClass, PlatformId};
+    let mut w = pair(1, 300.0, Posture::Prone);
+    w.persons.push(person(2, 0, 0, V2::new(100.0, 560.0), Posture::Prone));
+    w.units[0].members.push(PersonId(2));
+    let key = platform_key(PlatformId(3));
+    let at = V2::new(650.0, 500.0);
+    let report = Report::Armour { key: Some(key), at, observed_at: 0.0 };
+    let mut call = msg(2, Addressee::Person(PersonId(0)), Content::Report(report), V2::ZERO);
+    call.msg.channel = Channel::Radio { net: rb_core::c2::Net::Tank };
+    let percepts = [vec![], vec![], vec![]];
+    let mut senses = HumanSenses::new();
+    w.t = 5.0;
+    call.quality = Reception::Garbled;
+    senses.integrate(&mut w, &percepts, &[vec![call.clone()], vec![], vec![]], STEP);
+    assert!(w.persons[0].belief.vehicle(key).is_none());
+    call.quality = Reception::Clear;
+    let inbox = [vec![call], vec![], vec![]];
+    senses.integrate(&mut w, &percepts, &inbox, STEP);
+    let c = w.persons[0].belief.vehicle(key).unwrap().clone();
+    assert_eq!(c.source, ContactSource::Reported(PersonId(2)));
+    assert_eq!((c.side, c.class), (Some(Side(1)), Some(PlatformClass::Tank)));
+    assert_ne!(c.pos, at);
+    assert!(c.err_m > crate::params::REPORT_ERR_M.v());
+    assert!(!c.visible && !c.visually_identified && !c.own_firing_mark());
+    assert_eq!((c.type_name, c.turret_bearing), (None, None));
+    advance(&mut w);
+    senses.integrate(&mut w, &percepts, &inbox, STEP);
+    let again = w.persons[0].belief.vehicle(key).unwrap();
+    assert_eq!((again.pos, again.last_seen), (c.pos, 0.0));
+    assert!(again.err_m > c.err_m);
 }
 
 #[test]
@@ -1259,8 +1369,9 @@ fn bench_crowd_perceive() {
         advance(&mut w);
     }
     let n = out.iter().map(|v| v.len()).sum::<usize>();
-    // (panics so that tools/test.sh prints the line)
-    panic!("BENCH crowd 600v600 perceive: {:.2} ms/call; percepts in last call {n}", tp / steps as f64 * 1e3);
+    assert_eq!(out.len(), 1200, "one result per observer");
+    assert!(n > 0, "the visible crowd should generate percepts");
+    println!("BENCH crowd 600v600 perceive: {:.2} ms/call; percepts in last call {n}", tp / steps as f64 * 1e3);
 }
 
 /// Graded nerve (docs/10): sustained close fire takes a trained man in the open past Shaken to
@@ -1416,4 +1527,19 @@ fn the_night_edge_scales_with_the_man_shown() {
     assert_eq!(lim(Posture::Standing, edge * 0.98, moon), 1.0);
     assert_eq!(lim(Posture::Standing, edge * 1.02, moon), 0.0);
     assert_eq!(lim(Posture::Prone, 900.0, 1.0), 1.0, "by day no edge");
+}
+
+#[test]
+fn no_visible_strike_is_shortened_by_the_smoke_cutoff() {
+    let opaque = -crate::params::SMOKE_OPAQUE.v().ln();
+    for clear in [0.01, 2.0, 120.0, 300.0] {
+        for part in [0.0, 0.001, 0.2, 0.4, 0.8, 0.999999999999, 1.0] {
+            let distance = clear * part;
+            let stop = HumanSenses::strike_depth_limit(opaque, clear, distance);
+            assert!(stop >= 0.0 && stop <= opaque);
+            if stop < opaque {
+                assert!(distance * distance > (clear * (-stop).exp()).powi(2));
+            }
+        }
+    }
 }

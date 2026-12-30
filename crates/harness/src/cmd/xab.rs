@@ -22,7 +22,11 @@ fn metrics(out: &str) -> BTreeMap<String, f64> {
     for l in out.lines() {
         if let (Some(i), Some(j)) = (l.find(" p10 "), l.find(" median ")) {
             let v = l[j + 8..].split_whitespace().next().and_then(|x| x.parse::<f64>().ok()).unwrap_or(f64::NAN);
-            m.insert(l[..i].trim().to_string(), v);
+            // The old label counted the same two routes into captivity.
+            let key = l[..i].trim();
+            let label = key.strip_suffix(" gave themselves up")
+                .map_or_else(|| key.to_string(), |side| format!("{side} taken prisoner"));
+            m.insert(label, v);
         } else if let Some(rest) = l.trim().strip_prefix("outcome: ") {
             m.insert(format!("outcome {}", rest.split_whitespace().next().unwrap_or("?")), 1.0);
         }
@@ -35,7 +39,7 @@ fn metrics(out: &str) -> BTreeMap<String, f64> {
 fn value(m: &BTreeMap<String, f64>, name: &str) -> f64 {
     if let Some(&x) = m.get(name) { return x }
     if name.starts_with("outcome ") { return 0.0 }
-    let army = [" gave themselves up", " shells landed", " gun rounds fired",
+    let army = [" taken prisoner", " shells landed", " gun rounds fired",
                 " vehicle MG bursts", " gun hits on vehicles"]
         .iter().find_map(|suffix| name.strip_suffix(*suffix))
         .or_else(|| name.strip_prefix("men struck by ")?.strip_suffix(" shells"));
@@ -129,11 +133,12 @@ mod tests {
             if n > 0 { text.push_str(&format!("  A gave themselves up p10 {n} median {n} p90 {n}\n")); }
             metrics(&text)
         };
-        let name = "A gave themselves up";
+        let name = "A taken prisoner";
+        assert_eq!(metrics("  A taken prisoner p10 2 median 2 p90 2")[name], counts(2)[name]);
         let diffs = [(0, 2), (1, 1)].map(|(a, b)| value(&counts(b), name) - value(&counts(a), name));
         assert_eq!(diffs, [2.0, 0.0]);
         assert!(value(&counts(0), "A gun hit range (m)").is_nan());
-        assert!(value(&counts(0), "B gave themselves up").is_nan());
+        assert!(value(&counts(0), "B taken prisoner").is_nan());
     }
 
     /// The review's cases (938cc52, finding 4): a failed seed among successful ones is counted

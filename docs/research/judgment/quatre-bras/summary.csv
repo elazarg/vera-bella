@@ -1,0 +1,13 @@
+scenario,seed,through_s,first_detection_s,first_identified_mounted_mark_s,first_charge_s,first_forming_s,first_square_s,companies_ever_in_square,first_ride_down_s,ride_down_events,distinct_ridden_down,falling_horse_events,colours_taken,ridden_in_place,repeated_within_one_second,same_horse_within_one_second,other_horse_within_one_second,ridden_while_reloading,prisoners,personal_surrenders,captured_casualties,captor_observed_mounted,captor_mount_unknown,prisoners_wounded_before,prisoners_wounded_same_tick,prisoners_first_wounded_later,prisoners_dead,prisoners_wound_or_death,peak_routed_or_prisoner,peak_sample_s,routed_at_peak,prisoners_at_peak,defenders
+quatre-bras-1815,1,600,117.0,119,131.0,121.0,129.0,10,141.5,193,107,1,0,191,54,44,10,119,35,33,2,2,0,31,1,0,0,32,167,279,167,29,593
+quatre-bras-1815,1,1800.0,117.0,119,131.0,121.0,129.0,10,141.5,202,107,1,0,191,57,47,10,119,145,140,5,4,0,60,1,0,2,61,167,279,167,29,593
+quatre-bras-1815,2,600,116.5,119,131.0,121.0,128.0,10,141.3,17,10,0,0,17,7,,,,1,1,0,0,0,1,0,0,0,1,1,151,1,1,593
+quatre-bras-1815,2,1800.0,116.5,119,131.0,121.0,128.0,10,141.3,17,10,0,0,17,7,,,,1,1,0,0,0,1,0,0,0,1,1,151,1,1,593
+quatre-bras-1815,3,600,94.0,97,131.0,102.0,113.0,10,141.1,222,90,2,0,164,96,,,,71,63,8,4,0,66,0,0,4,66,78,194,70,67,593
+quatre-bras-1815,3,1800.0,94.0,97,131.0,102.0,113.0,10,141.1,222,90,2,0,164,96,,,,71,63,8,4,0,66,0,0,12,66,78,194,70,67,593
+quatre-bras-1815-69th,1,600,0.0,116,145.0,119.0,130.0,10,139.6,483,146,2,0,472,220,113,107,268,119,112,7,2,0,114,0,1,3,115,120,550,76,119,534
+quatre-bras-1815-69th,1,1800.0,0.0,116,145.0,119.0,130.0,10,139.6,512,153,2,0,499,229,122,107,290,123,114,9,2,0,118,0,1,23,119,124,713,50,123,534
+quatre-bras-1815-69th,2,600,0.0,116,145.0,119.0,130.0,10,154.0,567,194,1,0,558,247,149,98,354,179,163,16,5,0,164,0,1,2,165,183,517,168,178,534
+quatre-bras-1815-69th,2,1800.0,0.0,116,145.0,119.0,130.0,10,154.0,594,198,1,0,583,257,157,100,357,182,166,16,5,0,167,0,1,17,168,183,517,168,178,534
+quatre-bras-1815-69th,3,600,0.0,116,145.0,119.0,130.0,10,154.9,26,16,0,0,25,8,5,3,18,5,5,0,0,0,5,0,0,1,5,5,189,5,5,534
+quatre-bras-1815-69th,3,1800.0,0.0,116,145.0,119.0,130.0,10,154.9,26,16,0,0,25,8,5,3,18,5,5,0,0,0,5,0,0,2,5,5,189,5,5,534

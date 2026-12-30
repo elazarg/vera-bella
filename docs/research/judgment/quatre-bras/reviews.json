@@ -1,0 +1,15 @@
+{
+  "revision": "97d6a808879d22e4cac0ebff8e4d13a906c5a2dd",
+  "cases": [
+    {
+      "case": "napoleonic/quatre-bras-1815",
+      "sha256": "2dc695e47f6c3907f8ca54afb3cf1db93e004c37710de5ea6562b3095414abbb",
+      "reviews": []
+    },
+    {
+      "case": "napoleonic/quatre-bras-1815-69th",
+      "sha256": "858de6a03d8a80c8ae4399c1b7d2949a128757312d0c95c29e151420668eb52e",
+      "reviews": []
+    }
+  ]
+}

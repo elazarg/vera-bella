@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Validation notebook · Vera Bella</title>
+<style>
+:root { color-scheme:light; --ink:#122c31; --navy:#10282d; --paper:#f5f3eb; --sheet:#fffef9; --rule:#d8dacf; --muted:#526765; --teal:#107266; --gold:#efc67d; --warn:#954816; --serif:Georgia,"Liberation Serif",serif; }
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.48 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+button,select { color:inherit; background:none; font:inherit; cursor:pointer }
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible { outline:3px solid #b76427; outline-offset:3px }
+button { border:none; padding:0 }
+[hidden] { display:none !important }
+header { background:var(--navy); color:white }
+.wrap { width:min(1300px,93%); margin:auto }
+header .wrap,.brand,.row,.chartHead,.note,.choices { display:flex; align-items:center; gap:12px }
+header .wrap { min-height:72px; justify-content:space-between }
+.brand { font:26px var(--serif); white-space:nowrap }
+.brand svg { color:var(--gold); width:38px; height:38px }
+.brand small,.eyebrow,.label,th { font:650 11px/1.5 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.115em }
+.brand small { color:var(--gold); padding:3px 0 3px 16px; border-left:1px solid #385159; margin-left:4px }
+#save { color:#f6f2e5; border:1px solid #527074; border-radius:5px; padding:8px 13px; font-size:13px }
+#save:hover { background:#21444a }
+.eyebrow,.label { color:var(--teal) }
+h1,h2,h3,p { margin:0 }
+h1,h2 { font:normal clamp(30px,3.6vw,49px)/1.08 var(--serif); text-wrap:balance }
+h1 { margin:5px 0 7px; overflow-wrap:anywhere }
+h2 { font-size:clamp(24px,2.25vw,32px); margin:5px 0 20px }
+h3 { font-size:15px; font-weight:650 }
+.row { justify-content:space-between; flex-wrap:wrap }
+#intro { padding:30px 0 25px }
+#intro p,#window,#source,#foot,.muted,td { color:var(--muted); font-size:13px }
+#intro p { font-size:14px }
+.choices { flex-wrap:wrap; align-items:flex-end }
+.choices label { display:grid; gap:5px; max-width:100%; min-width:0 }
+select { background:var(--sheet); border:1px solid #bdc9bf; border-radius:5px; padding:9px 25px 9px 12px; max-width:min(360px,91vw); font-size:14px }
+#warning { color:#7b401d; border-left:3px solid #ba692e; background:#fff0db; padding:10px 15px; margin-bottom:20px }
+#layout { display:grid; grid-template-columns:minmax(290px,32%) minmax(0,1fr); border-block:1px solid #b6c2b9 }
+aside { padding:22px 23px 24px 0 }
+#pickLabel { display:none }
+aside .row { margin-bottom:14px }
+#bands { max-height:740px; overflow:auto; scrollbar-width:thin; scrollbar-color:#aebbb2 transparent }
+.band { width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto; font-size:14px; text-align:left; align-items:start; gap:6px 16px; border-top:1px solid var(--rule); padding:15px 12px 16px 15px }
+.band span:first-child { text-wrap:pretty; font-weight:550; overflow-wrap:anywhere }
+.band strong { font-weight:620 }
+.band small { color:var(--muted); font-size:12px }
+.band small:last-child { text-align:right }
+.band:hover { background:#ecece2 }
+.band[aria-pressed=true] { background:var(--sheet); box-shadow:inset 4px 0 var(--teal) }
+.band:focus-visible { outline-offset:-3px }
+.band .within { color:var(--teal) }
+.band .outside,.outside { color:var(--warn) }
+aside p { margin:20px 14px 0; max-width:46ch }
+article { background:var(--sheet); border-left:1px solid var(--rule); padding:clamp(19px,2.4vw,35px); min-width:0 }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); margin-bottom:16px }
+.stat + .stat { border-left:1px solid var(--rule); padding-left:clamp(10px,2vw,22px) }
+.stat { min-width:0 }
+.stat .label { color:var(--muted); letter-spacing:.075em }
+.stat strong { display:block; font:normal clamp(24px,2.4vw,34px)/1.32 var(--serif); overflow-wrap:anywhere }
+#calculation { font-size:13px; color:var(--muted); border-bottom:1px solid var(--rule); padding-bottom:17px }
+.chartHead { justify-content:space-between; flex-wrap:wrap; margin:20px 0 12px }
+#legend { color:var(--muted); font-size:12px; display:flex; align-items:center; gap:7px }
+#legend[data-line=true]:before { content:""; width:22px; border-block-start:2px dashed var(--warn) }
+#scroll { overflow:auto; padding:14px 4px 8px 0; scrollbar-width:thin; scrollbar-color:#98aea6 transparent }
+#plot { position:relative; height:185px; padding-bottom:30px; margin-left:48px }
+#bars { position:absolute; inset:0 0 30px; display:flex; justify-content:space-around }
+.mark { position:relative; flex:1; min-width:9px; color:var(--muted); font-size:12px }
+.mark .stem { position:absolute; left:50%; transform:translateX(-50%); width:clamp(5px,46%,29px); background:#348677; border-radius:3px 3px 0 0 }
+.mark .stem.zero { background:var(--sheet); border:1.5px solid var(--teal); border-radius:50%; width:7px; height:7px; margin-bottom:-3.5px }
+.mark .num { position:absolute; top:calc(100% + 11px); left:50%; transform:translateX(-50%); font-size:11px }
+.mark:hover,.mark[aria-pressed=true] { background:#10726612; color:var(--ink) }
+.mark[aria-pressed=true] .stem { background:#11383c }
+.mark[aria-pressed=true] .num { font-weight:800; color:var(--ink); text-decoration:underline; text-underline-offset:4px }
+.mark .empty { position:absolute; left:0; right:0; bottom:12px; color:var(--muted) }
+#grid { position:absolute; inset:0 0 30px; pointer-events:none }
+.rule { border-bottom:1px solid #e0e4db; position:absolute; width:100% }
+.rule span { position:absolute; right:calc(100% + 9px); transform:translateY(-50%); font-size:11px; color:var(--muted) }
+#pooled { position:absolute; width:100%; border-top:1.5px dashed var(--warn); pointer-events:none; bottom:0 }
+.note { background:#e8f0eb; padding:12px 14px; flex-wrap:wrap; font-size:13px; border-radius:5px; gap:6px 16px }
+.note span { color:#365551 }
+#included { display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding-top:12px; color:var(--muted); font-size:13px }
+#included button { background:transparent; border:1px solid var(--teal); color:var(--teal); border-radius:4px; padding:6px 10px }
+#included button[aria-pressed=true],#included button:hover { background:var(--teal); color:white }
+#recording { display:flex; gap:10px 15px; align-items:center; flex-wrap:wrap; padding:12px 0 3px; font-size:13px }
+#recording p { width:100%; color:var(--muted) }
+#recording label { flex:1 1 230px; min-width:0 }
+#recording select { width:100%; min-width:0; max-width:100%; text-overflow:ellipsis }
+#recording .actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; align-self:end }
+#recording #leadIn { background:#e8f0eb; color:var(--teal) }
+#recording #leadIn:hover { background:#d5e8df }
+#recording a { color:white; background:var(--teal); padding:10px 14px; border-radius:5px; font-weight:600; text-decoration:none }
+#recording a:hover { background:var(--navy) }
+#source { margin-top:20px; overflow-wrap:anywhere }
+#source .label { display:block; margin-bottom:3px }
+details { border-bottom:1px solid #b6c2b9 }
+summary { padding:15px 0; font-weight:600; cursor:pointer }
+.table { overflow:auto; max-height:470px }
+table { width:100%; border-spacing:0; white-space:nowrap; text-align:left }
+td,th { padding:10px 12px; border-bottom:1px solid var(--rule) }
+th { background:#e6e9df; position:sticky; top:0 }
+td:first-child { color:var(--ink); font-weight:650 }
+tr.active { background:#dfece5 }
+code,pre { font:13px/1.55 ui-monospace,monospace }
+pre { white-space:pre-wrap; overflow-wrap:anywhere }
+#foot { padding:19px 0 32px; overflow-wrap:anywhere }
+@media (max-width:840px) {
+  #layout { grid-template-columns:1fr }
+  aside { padding:12px 0 }
+  #bands,aside p,aside .row { display:none }
+  #pickLabel { display:grid !important; gap:5px }
+  #pick { width:100%; max-width:100%; text-overflow:ellipsis }
+  article { border:1px solid var(--rule); border-bottom:0 }
+  .brand small { display:none }
+  #intro { padding:20px 0 12px }
+  .choices { width:100%; gap:8px }
+  header .wrap { min-height:60px }
+  .brand { font-size:22px; gap:9px }
+  .brand svg { width:30px }
+  .stat .label { font-size:10px; letter-spacing:.015em }
+  #save { font-size:12px; padding:6px 10px }
+  .stat strong { font-size:23px }
+  .stats { grid-template-columns:1fr 1.2fr 1fr }
+  .stat .label { min-height:2.8em }
+  #plot { margin-left:34px }
+  #intro p { font-size:13px }
+  .mark .stem { width:clamp(5px,58%,29px) }
+  #legend { font-size:11px }
+  .chartHead { gap:4px }
+}
+@media (max-width:420px) {
+  article { padding:14px }
+  .stat strong { font-size:clamp(17px,5.1vw,22px) }
+  .stat + .stat { padding-left:8px }
+  .stats { grid-template-columns:1fr 1.12fr .93fr }
+  .stat .label { font-size:10px; letter-spacing:0 }
+  .stat .extra { display:none }
+  .stat .label { min-height:1.6em }
+  .note { gap:4px 12px }
+}
+@media print {
+  header,.choices,#pickLabel,#foot button,#recording,#included { display:none !important }
+  #layout { display:block }
+  aside { padding:0 }
+  #bands { display:grid; grid-template-columns:1fr 1fr }
+  .band { padding:6px }
+  article { break-inside:avoid }
+}
+</style>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 44 44" aria-hidden="true" stroke="currentColor" fill="none">
+        <circle cx="22" cy="22" r="16"/><path d="M22 1L26 18L43 22L26 26L22 43L18 26L1 22L18 18Z"/>
+        <path d="M22 1V22L26 18ZM43 22H22L26 26ZM22 43V22L18 26ZM1 22H22L18 18Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <!--GUIDE_HOME-->Vera Bella <small>Validation notebook</small>
+    </div>
+    <button id="save">Download data ↓</button>
+  </div>
+</header>
+<main class="wrap">
+  <section id="intro" class="row">
+    <div>
+      <div class="eyebrow" id="pack"></div>
+      <h1 id="title"></h1>
+      <p id="window"></p>
+    </div>
+    <div class="choices">
+      <label id="caseLabel"><span class="label">Scenario</span><select id="scenario"></select></label>
+      <label><span class="label">Run group</span><select id="batch"></select></label>
+    </div>
+  </section>
+  <p id="warning" hidden></p>
+  <div id="layout">
+    <aside>
+      <div class="row"><h3>Measurements</h3><span id="count" class="muted"></span></div>
+      <div id="bands"></div>
+      <label id="pickLabel"><span class="label">Measurement</span><select id="pick"></select></label>
+      <p class="muted">Reference ranges apply to the pooled result. They guide historical review. A single seed can fall outside a range even when the pooled result falls inside.</p>
+    </aside>
+    <article>
+      <div class="eyebrow" id="role"></div>
+      <h2 id="label"></h2>
+      <div class="stats" aria-live="polite">
+        <div class="stat"><div class="label">Pooled<span class="extra"> result</span></div><strong id="value"></strong></div>
+        <div class="stat"><div class="label">Reference</div><strong id="range"></strong></div>
+        <div class="stat"><div class="label"><span class="extra">Runs </span>With data</div><strong id="n"></strong></div>
+      </div>
+      <div id="calculation"></div>
+      <section id="breakdown">
+        <div class="chartHead"><h3>Measurements by seed</h3><span id="legend"></span></div>
+        <div id="scroll">
+          <div id="plot">
+            <div id="grid"></div>
+            <div id="bars" role="group" aria-label="Choose a seed"></div>
+            <div id="pooled"></div>
+          </div>
+        </div>
+        <div class="note" id="selected" aria-live="polite"></div>
+        <div id="included" role="group" aria-label="Included recordings" hidden></div>
+        <div id="recording" hidden>
+          <p id="replayNote"></p>
+          <label><span class="label">Replay moment</span><select id="impact"></select></label>
+          <div class="actions">
+            <a id="watch" target="_blank" rel="noopener"></a>
+            <a id="leadIn" target="_blank" rel="noopener">Play lead-in ↗</a>
+          </div>
+          <p id="momentNote" aria-live="polite" hidden></p>
+        </div>
+      </section>
+      <div id="source"><span class="label">Source and interpretation</span><span id="citation"></span></div>
+    </article>
+  </div>
+  <details>
+    <summary>Individual runs and contributions</summary>
+    <div class="table"><table>
+      <thead><tr><th>Seed</th><th>Value</th><th>Contribution</th><th>Observation</th><th>Elapsed</th><th>Outcome</th><th>Stop rule</th></tr></thead>
+      <tbody id="table"></tbody>
+    </table></div>
+  </details>
+  <details><summary>Experiment settings</summary><pre id="options"></pre></details>
+  <p id="foot"></p>
+</main>
+<script type="application/json" id="data">__BATCHES__</script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const data = JSON.parse(el('data').textContent);
+const cases = new Map();
+const element = (tag,text,cls='') => {
+  const node = document.createElement(tag);
+  node.textContent = text; node.className = cls; return node;
+};
+const clean = text => String(text).replaceAll('_',' ');
+const nameOf = s => s.slice(0,1).toUpperCase()+s.slice(1).replaceAll('-',' ');
+const num = value => {
+  if (value == null) return '—';
+  if (value && (Math.abs(value)<.001 || Math.abs(value)>=1e6)) return value.toExponential(2);
+  return value.toLocaleString('en-US',{maximumFractionDigits:3});
+};
+const duration = sec => {
+  if (!sec) return '0 s';
+  const m = Math.floor(sec/60), s = sec%60;
+  return [m && m+' min', s && num(s)+' s'].filter(Boolean).join(' ');
+};
+const range = b => num(b.lo)+'–'+num(b.hi);
+const state = b => b.value == null ? 'No observation' : b.value < b.lo ? 'Below' : b.value > b.hi ? 'Above' : 'Within';
+const tone = b => b.value == null ? 'muted' : state(b)==='Within' ? 'within' : 'outside';
+const shortLabel = (b,s) => {
+  const text = b.label.toLowerCase().startsWith(s.toLowerCase()+': ') ? b.label.slice(s.length+2) : b.label;
+  return text.charAt(0).toUpperCase()+text.slice(1);
+};
+const seedRange = exp => exp.seeds.length===1 ? 'Seed '+exp.seeds[0].seed :
+  'Seeds '+exp.seeds[0].seed+'–'+exp.seeds.at(-1).seed;
+const status = row => row ? clean(row.status) : 'Not reported';
+const contribution = row => !row ? '—' : row.observations != null ? row.observations+(row.observations===1 ? ' sample' : ' samples') :
+  num(row.numerator)+' / '+num(row.denominator);
+const selectedCase = () => data[Number(el('batch').value)];
+const selectedBand = () => selectedCase().bands[Number(el('pick').value)];
+let focusSeed = 0;
+for (const [i,b] of data.entries()) {
+  const label = b.experiment.pack+' · '+b.scenario;
+  if (!cases.has(label)) { cases.set(label,[]); el('scenario').add(new Option(label,label)); }
+  cases.get(label).push(i);
+}
+el('caseLabel').hidden = cases.size===1;
+function chooseCase() {
+  const runs = cases.get(el('scenario').value);
+  const labels = runs.map(i=>seedRange(data[i].experiment));
+  el('batch').replaceChildren(...runs.map((i,k)=>new Option(labels.indexOf(labels[k])===labels.lastIndexOf(labels[k])
+    ? labels[k] : labels[k]+' · '+data[i].source+' · '+(k+1),i)));
+  el('batch').selectedIndex = runs.length-1;
+  chooseBatch(false);
+}
+function chooseBatch(keep) {
+  const {experiment:e,bands,scenario} = selectedCase();
+  const prior = keep && el('pick').selectedOptions[0]?.textContent;
+  el('title').textContent = nameOf(scenario);
+  document.title = nameOf(scenario)+' · Validation notebook · Vera Bella';
+  el('pack').textContent = e.pack+'   /   Validation evidence';
+  const limit = e.options.time_limit_s, deadlines = e.seeds.filter(r=>r.observation==='deadline'||r.observation==='short_deadline').length;
+  el('window').textContent = e.seeds.length+' run'+(e.seeds.length===1?'':'s')+' · '+duration(limit)+' window · '+
+    (deadlines===e.seeds.length ? 'All reached the time limit' : deadlines+' reached the time limit');
+  el('warning').hidden = limit===e.reference_limit_s;
+  el('warning').textContent = 'The reference covers '+duration(e.reference_limit_s)+'. The requested window is '+duration(limit)+'. Interpret the difference with care.';
+  el('count').textContent = bands.length+' total';
+  el('pick').replaceChildren(...bands.map((b,i)=>new Option(shortLabel(b,scenario),i)));
+  el('bands').replaceChildren(...bands.map((b,i)=>{
+    const button = element('button','','band');
+    button.append(element('span',shortLabel(b,scenario)),element('strong',num(b.value)),
+      element('small',state(b)+(b.value==null?'':' reference'),tone(b)),element('small',range(b)));
+    button.onclick = () => { el('pick').selectedIndex = i; chooseBand(); };
+    return button;
+  }));
+  const same = bands.findIndex(b=>prior===shortLabel(b,scenario));
+  el('pick').selectedIndex = same>=0 ? same : Math.max(0,bands.findIndex(b=>tone(b)==='outside'));
+  el('options').textContent = JSON.stringify(e.options,null,2);
+  el('foot').textContent = 'Build '+e.build+' · Pack '+e.pack+' · '+e.pack_hash+' · '+selectedCase().source+
+    ' · Scenario measures only. Results guide review. No seeds or builds are pooled across groups.';
+  focusSeed = 0;
+  chooseBand();
+}
+function calculation(b, rows) {
+  if (b.fin==='quantile') return num(100*b.quantile)+'% quantile from '+b.observations+
+    ' pooled samples. Each seed below has its own quantile when observed.';
+  if (!b.stat_sums) return 'See the validation log for the pooled statistic.';
+  const [a,d,n] = b.stat_sums.map(num);
+  const ratio = a+' ÷ '+d;
+  const formula = {'ratio':ratio,'mean':ratio,'ratio-max1':a+' ÷ max('+d+', 1)',
+    'one-minus-ratio':'1 − ('+ratio+')','means-ratio':'('+a+' ÷ '+n+') ÷ max('+d+' ÷ '+n+', 0.1)'}[b.fin];
+  const suffix = b.value == null ? ' · No pooled observation' : ' = '+num(b.value);
+  return 'Pooled contributions   '+formula+suffix+(rows ? '' : ' · No per-seed breakdown in this log');
+}
+function chooseBand() {
+  const b=selectedBand(), {experiment:e, scenario}=selectedCase(), rows=b.evidence?.seeds;
+  for (const [i,node] of Array.from(el('bands').children).entries()) node.setAttribute('aria-pressed',i===el('pick').selectedIndex);
+  el('role').textContent = [b.role && clean(b.role),b.evidence && clean(b.evidence.metric),
+    state(b)+(b.value==null?'':' reference')].filter(Boolean).join('   ·   ');
+  el('role').className='eyebrow '+tone(b);
+  el('label').textContent = shortLabel(b,scenario);
+  el('value').textContent=num(b.value); el('value').title=String(b.value??'');
+  el('range').textContent=range(b);
+  el('n').textContent=rows ? rows.filter(r=>r.value!=null).length+' / '+rows.length : '—';
+  el('calculation').textContent=calculation(b,rows);
+  el('citation').textContent=b.source;
+  el('table').replaceChildren(...e.seeds.map((r,i)=>{
+    const obs=rows?.[i], tr=document.createElement('tr');
+    for (const v of [r.seed,num(obs?.value),contribution(obs),status(obs),duration(r.duration_s),
+        r.outcome,clean(r.end_rule||r.observation)]) tr.append(element('td',v));
+    return tr;
+  }));
+  el('breakdown').hidden=!rows;
+  if (rows) chart(b,rows);
+}
+function chart(b,rows) {
+  // The reference is a statement about the pooled result. Plot individuals
+  // on their own scale, with a rule at the actual pooled value.
+  let min=0,max=0;
+  for (const row of [...rows,b]) if (row.value!=null) { min=Math.min(min,row.value); max=Math.max(max,row.value); }
+  const unit=10**Math.floor(Math.log10((max-min||1)/4));
+  const step=unit*[1,2,2.5,5,10].find(n=>n*unit>=(max-min||1)/4);
+  const lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step || (min<0?0:1);
+  const height=v=>100*(v-lo)/(hi-lo);
+  const digits=rows.at(-1).seed.length;
+  const span=digits>5 ? digits*7+8 : 9;
+  el('plot').style.minWidth=rows.length*span+'px';
+  el('grid').replaceChildren();
+  for(let i=0;i<=Math.round((hi-lo)/step);i++) {
+    const v=lo+i*step, line=element('div','','rule');
+    line.style.bottom=height(v)+'%';
+    line.append(element('span',num(Math.abs(v)<step*1e-6?0:v)));
+    el('grid').append(line);
+  }
+  el('bars').replaceChildren(...rows.map((r,i)=>{
+    const bar=element('button','','mark');
+    const text='Seed '+r.seed+' · '+(r.value==null ? status(r) : num(r.value));
+    bar.title=text; bar.setAttribute('aria-label',text);
+    if (r.value!=null) {
+      const stem=element('span','',r.value===0 ? 'stem zero' : 'stem');
+      stem.style.bottom=height(Math.min(0,r.value))+'%';
+      if (r.value!==0) stem.style.height='max(2px,'+Math.abs(height(r.value)-height(0))+'%)';
+      bar.append(stem);
+    } else bar.append(element('span','×','empty'));
+    bar.append(element('span',r.seed,'num'));
+    bar.onclick=()=>showSeed(i);
+    bar.onkeydown=event=>{
+      const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:rows.length-1}[event.key];
+      if (Number.isInteger(next)) {
+        event.preventDefault(); showSeed(Math.max(0,Math.min(rows.length-1,next)));
+        el('bars').children[focusSeed].focus();
+      }
+    };
+    return bar;
+  }));
+  el('pooled').hidden=b.value==null;
+  el('legend').dataset.line=String(b.value!=null);
+  el('pooled').style.bottom='calc(30px + (100% - 30px) * '+(height(b.value??0)/100)+')';
+  el('legend').textContent=(b.value==null?'No pooled observation':'Pooled result '+num(b.value))+
+    (rows.some(r=>r.value==null)?'    ·    × missing':'');
+  el('scroll').scrollLeft=0;
+  labelBars();
+  showSeed(focusSeed);
+}
+function labelBars() {
+  const bars=el('bars').children;
+  if (!bars.length) return;
+  const step=Math.max(1,Math.ceil((bars[bars.length-1].lastChild.textContent.length*7+6)/Math.max(1,bars[0].clientWidth)));
+  for (let j=0;j<bars.length;j++) bars[j].lastChild.hidden=(j%step)!==0;
+}
+new ResizeObserver(labelBars).observe(el('bars'));
+function showSeed(i) {
+  const r=selectedBand().evidence.seeds[i], s=selectedCase().experiment.seeds[i];
+  focusSeed=i;
+  for(let j=0;j<el('bars').children.length;j++) {
+    const bar=el('bars').children[j];
+    bar.tabIndex=i===j?0:-1;
+    bar.setAttribute('aria-pressed',i===j);
+    el('table').children[j].classList.toggle('active',i===j);
+  }
+  el('selected').replaceChildren(element('strong','Seed '+r.seed),
+    element('span','Value '+num(r.value)+' · '+status(r)),
+    element('span','Contribution '+contribution(r)),element('span',duration(s.duration_s)+' · '+clean(s.observation)));
+  // An optional companion viewer is supplied only after the research study
+  // has checked each complete recording against the selected experiment.
+  const trial=selectedCase(), replay=trial.replays?.[r.seed];
+  const links=el('included'), n=Object.keys(trial.replays || {}).length;
+  links.hidden=!n || n===trial.experiment.seeds.length;
+  if (!links.hidden) {
+    links.replaceChildren(element('span','Replays in this group'));
+    trial.experiment.seeds.forEach(({seed},j)=>{
+      if (!trial.replays[seed]) return;
+      const button=element('button','Seed '+seed);
+      button.setAttribute('aria-pressed',j===i);
+      button.onclick=()=>{
+        showSeed(j);
+        el('bars').children[j].focus({preventScroll:true});
+        el('bars').children[j].scrollIntoView({block:'nearest',inline:'nearest'});
+      };
+      links.append(button);
+    });
+  } else links.replaceChildren();
+  el('recording').hidden=!replay;
+  if (!replay) return;
+  el('replayNote').textContent = replay.description+' · Recording build '+replay.build;
+  el('impact').replaceChildren(...replay.moments.map((m,j)=>new Option(m.label,j)));
+  el('impact').selectedIndex = replay.opening;
+  el('watch').textContent = 'Inspect seed '+r.seed+' ↗';
+  function watch() {
+    const m=replay.moments[el('impact').selectedIndex];
+    el('momentNote').hidden=!m.note;
+    el('momentNote').textContent=m.note || '';
+    const params=new URLSearchParams({scene:trial.scenario,seed:r.seed,t:m.time,veh:m.slot,followVeh:m.slot,
+      speed:1,play:0,zoom:15});
+    const viewer=replay.starter?'../replays.html?':'replays.html?';
+    el('watch').href=viewer+params;
+    params.set('t',m.start);
+    params.set('play','1');
+    el('leadIn').href=viewer+params;
+  }
+  el('impact').onchange=watch;
+  watch();
+}
+el('scenario').onchange=chooseCase;
+el('batch').onchange=()=>chooseBatch(true);
+el('pick').onchange=chooseBand;
+el('save').onclick=()=>{
+  const link=document.createElement('a');
+  link.download='validation-evidence.json';
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
+chooseCase();
+</script>
+</html>

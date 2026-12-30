@@ -125,7 +125,7 @@ pub fn gun_view(w: &World, id: PersonId) -> Option<VehicleView> {
     Some(VehicleView { platform: pid, type_name: ty.name, class: ty.class, slot: slot as u8, role: ty.slots.get(slot).map_or(SlotRole::Passenger, |s| s.role),
         pos: pl.pos, heading: pl.heading, turret_bearing: pl.heading, speed: pl.speed, moving_to: pl.move_to, hatch_open: true, has_hatch: false,
         can_move: !pl.destroyed, gun_ok: pl.gun_ok(ty), burning: pl.burning.is_some(), knocked_out: pl.knocked_out, crew, mounts, coarse: false,
-        length_m: ty.hull.length_m, width_m: ty.hull.width_m, hit_at: pl.hits.last().map(|h| h.t), perforated_at: pl.hits.iter().rev().find(|h| h.perforated).map(|h| h.t),
+        length_m: ty.hull.length_m, width_m: ty.hull.width_m, hit_at: pl.impacts.hit_at, perforated_at: pl.impacts.last_perforation.map(|h| h.t),
         turretless: true, reversing: false, foes: super::platform::assess_foes(w, id, pl, ty),
         gun: Some(GunView { mode: gs.mode, dug_in: gs.dug_in, shifting: pl.slew_to.is_some(), pushing: gs.pushing, servers: srv.len() as u8,
             crew_full: spec.crew_full as u8, min_men: spec.min_men as u8, arc_half: ty.mounts.first().map_or(0.0, |m| m.arc_half), post, at_post: me.pos.dist(post) <= POST_REACH_M,

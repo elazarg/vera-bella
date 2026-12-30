@@ -87,7 +87,7 @@ impl SupplyDoctrine {
         read::only(t, &known, ctx)?;
         let none = |_: &str| None;
         let mut d = SupplyDoctrine::default();
-        let mut num = |k: &str, v: &mut f64| -> Result<()> { if t.get(k).is_some() { *v = read::param(t, k, None, &none, ctx)?.value; } Ok(()) };
+        let num = |k: &str, v: &mut f64| -> Result<()> { if t.get(k).is_some() { *v = read::param(t, k, None, &none, ctx)?.value; } Ok(()) };
         num("take_s", &mut d.take_s)?; num("gather_m", &mut d.gather_m)?; num("refill_below", &mut d.refill_below)?; num("level_below", &mut d.level_below)?;
         num("economy_below", &mut d.economy_below)?; num("economy_interval_k", &mut d.economy_interval_k)?; num("hold_below", &mut d.hold_below)?;
         num("hold_range_m", &mut d.hold_range_m)?; num("call_below", &mut d.call_below)?; num("carrier_returns", &mut d.carrier_returns)?;

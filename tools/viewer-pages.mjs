@@ -8,7 +8,7 @@ import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 
 export function splitRecording(doc) {
-  const { frames2, fbel, ebel, ...header } = doc;
+  const { frames2, fbel, ebel, vbel, gbel, sbel, prior, bgfire, attn, ...header } = doc;
   // The global timeline keeps the event log, effects, and camera-independent
   // tracks intact. Player positions and observations dominate large files.
   header.timeline = frames2.map(({p, ...events}) => events);
@@ -30,7 +30,7 @@ export function splitRecording(doc) {
   // Include the key on either side of each segment, even for a participant
   // stationary for many minutes. Preserve distance for gait and speed.
   const cursors = paths.map(() => 0);
-  const observations = (rows, stride) => {
+  const observations = (rows, stride, single=null) => {
     let k = 0;
     const last = new Map();
     return (from, to) => {
@@ -38,8 +38,8 @@ export function splitRecording(doc) {
       const result = [];
       const append = i => { for (let j=0; j<stride; j++) result.push(rows[i+j]); };
       while (k < rows.length && rows[k] < from) {
-        const key = rows[k+1] + '/' + rows[k+2];
-        if (rows[k+3] < 0) last.delete(key); else last.set(key, k);
+        const key = single ? rows[k+1] : rows[k+1] + '/' + rows[k+2];
+        if (single ? single(k) : rows[k+3]<0) last.delete(key); else last.set(key, k);
         k += stride;
       }
       for (const i of [...last.values()].sort((a,b) => a-b)) append(i);
@@ -47,30 +47,40 @@ export function splitRecording(doc) {
       return result;
     };
   };
-  const friends = observations(fbel, 7), enemies = observations(ebel, 8);
+  // Alerts can still have a fire time with no direction.
+  const alerts = observations(sbel,6,k=>sbel[k+2]<0 && sbel[k+5]<0);
+  const background = observations(bgfire,3,()=>false);
+  const attention = observations(attn,8,()=>false);
+  const priors = observations(prior,6,k=>prior[k+2]<0);
+  const friends = observations(fbel, 7), enemies = observations(ebel, 8), vehicles = observations(vbel, 8), groups = observations(gbel, 8);
   const seconds = Math.min(180, Math.max(30, Math.ceil(doc.duration/4)));
   for (let a = 0; a < frames2.length - 1;) {
     let b = a + 1;
     while (b < frames2.length - 1 && frames2[b].t < frames2[a].t + seconds) b++;
     const from = a ? frames2[a].t : 0, to = b === frames2.length-1 ? doc.duration : frames2[b].t;
     const samples = new Map(), distances = [];
-    for (let j = a; j <= b; j++) samples.set(j, []);
+    // The turn and stance planners read the few keys either side
+    // of a cut. The public time interval and observer records stay put.
+    let begin = a, end = b;
+    while (begin > 0 && frames2[begin].t > from-6) begin--;
+    while (end+1 < frames2.length && frames2[end].t < to+4) end++;
+    for (let j = begin; j <= end; j++) samples.set(j, []);
     paths.forEach((path, id) => {
       let start = cursors[id];
-      while (start+1 < path.length && path[start+1].index <= a) start++;
+      while (start+1 < path.length && path[start+1].index <= begin) start++;
       cursors[id] = start;
       for (let j = start; j < path.length; j++) {
         const {index, k, x, y, distance} = path[j];
-        if (index > b && !doc.meta.track_err_m) break;
+        if (index > end && !doc.meta.track_err_m) break;
         if (!samples.has(index)) samples.set(index, []);
         const p = frames2[index].p;
         if (j === start) distances[id] = distance;
         samples.get(index).push(id, j === start ? x : p[k+1], j === start ? y : p[k+2], p[k+3], p[k+4], p[k+5]);
-        if (index > b) break;
+        if (index > end) break;
       }
     });
     const rows = [...samples].sort(([i],[j]) => i-j).map(([i,p]) => ({t:frames2[i].t,p}));
-    pages.push({from, to, frames2:rows, distances, fbel:friends(from,to), ebel:enemies(from,to)});
+    pages.push({from, to, frames2:rows, distances, fbel:friends(from,to), ebel:enemies(from,to), vbel:vehicles(from,to), gbel:groups(from,to), sbel:alerts(from,to), prior:priors(from,to), bgfire:background(from,to), attn:attention(from,to)});
     a = b;
   }
   return {header, pages};

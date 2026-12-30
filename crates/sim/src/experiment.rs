@@ -9,6 +9,8 @@ use crate::stats::{self, Outcome, RunSummary};
 use crate::Sim;
 use rb_core::terrain::Terrain;
 
+pub const SHARED_ATTENTION_VARIANT: &str = "shared_attention";
+pub const AUDITORY_HABITUATION_VARIANT: &str = "auditory_habituation";
 pub const FORMATION_PERCEPTION_VARIANT: &str = "formation_perception";
 
 #[derive(Clone)]
@@ -36,10 +38,15 @@ impl Experiment {
         w.log.verbose = verbose;
         let ctrls = crate::default_controllers(&w);
         let mut models = crate::default_models();
-        if self.cfg.variant(FORMATION_PERCEPTION_VARIANT) {
-            models.senses = Box::new(rb_senses::HumanSenses::with_formation_perception(true));
+        let formed = self.cfg.variant(FORMATION_PERCEPTION_VARIANT);
+        let habituate = self.cfg.variant(AUDITORY_HABITUATION_VARIANT);
+        if formed || habituate {
+            models.senses = Box::new(rb_senses::HumanSenses::with_formation_perception(formed).auditory_habituation(habituate));
         }
         let mut sim = Sim::new(w, models, ctrls);
+        if self.cfg.variant(SHARED_ATTENTION_VARIANT) {
+            sim.enable_shared_attention();
+        }
         sim.policy.enabled = self.lod;
         sim.quiet.interventions = self.umpire.active();
         if let Some(transfer) = self.sc.casualty_transfer {

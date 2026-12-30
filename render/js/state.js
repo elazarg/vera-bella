@@ -13,7 +13,7 @@ let tNow = 0, playing = false, speed = 4, showMarkers = true;
 const Selection = { id: -1, hover: -1, veh: -1, vhover: -1 }; // veh, vhover: vehicle index (render/js/vehicles.js)
 // Camera depth range (set per scene from the terrain size).
 let depthRange = 4000;
-// Mouse drag on the map in progress (input).
+// Drag or pinch on the map in progress (input).
 let drag = null;
 // Serial of the latest replay load; an older load that finishes late is dropped.
 let loadToken = 0;

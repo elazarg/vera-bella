@@ -35,8 +35,21 @@ function sunAt(s, t) {
   const [az, el] = solarPosition(s.jd0 + t / 86400, s.lat, s.lon), b = mod(az + (s.north_deg || 0), 360), ce = Math.cos(el * RAD);
   return { az_deg: az, el_deg: el, bearing_deg: b, dir: [ce * Math.sin(b * RAD), ce * Math.cos(b * RAD), Math.sin(el * RAD)] };
 }
-// Local mean solar time of day at t, hours (the clock of the place by the sun; the scenario's own
-// clock and UTC offset are not in the replay).
+// Local mean solar time in hours, independent of the scenario's zone.
 function solarClock(s, t) { if (!s || !Number.isFinite(s.jd0)) return null; return mod((mod(s.jd0 + t / 86400 + 0.5, 1) * 1440 + 4 * s.lon) / 60, 24); }
 
-export { solarClock, solarPosition, sunAt };
+// The export rounds the Julian day to six decimals (about 86 ms).
+// Recover the starting second once. Flooring a rounded day at each frame
+// would put exact minute boundaries into the previous minute.
+function hourOfDay(s, t) {
+  if (!Number.isFinite(s?.jd0) || s.jd0 <= 0 || !Number.isFinite(t)) return '';
+  const zoned = Number.isFinite(s.utc_offset_h);
+  if (!zoned && !Number.isFinite(s.lon)) return '';
+  const off = zoned ? s.utc_offset_h : s.lon/15;
+  const start = Math.round(mod(s.jd0 + 0.5,1)*86400);
+  const minute = Math.floor(mod(start + t + off*3600,86400)/60);
+  const hm = String(Math.floor(minute/60)).padStart(2,'0') + ':' + String(minute%60).padStart(2,'0');
+  return zoned ? hm+' UT'+(off>=0 ? '+' : '−')+Math.abs(off) : hm+' local mean';
+}
+
+export { hourOfDay, solarClock, solarPosition, sunAt };

@@ -40,9 +40,17 @@ switch!(I8_PLAN_HEARD, 0.0, "docs/31 §12.5: I5's plan passing, repaired: only o
 // The body's way to a place beyond a wall nobody crosses (agent I10, docs/31 §14; read by rb-sim kernel walls::near_side).
 switch!(I10_WALL_PLACE, 0.0, "docs/31 §14.1: a place beyond a wall no man can climb (deep water, a building, a high stone wall) is reached by the way round, never taken as \"at the wall\"");
 
+// Paired movement study (docs/research/judgment/positions). This rule changes
+// held-out battles, so keep it separate from the default until reviewed.
+switch!(AVOID_SEALED_COVER, 0.0, "Reject a local cover destination separated from the person by a closed chain of unclimbable walls");
+
+// Quatre Bras comparison (docs/research/judgment/quatre-bras). Only the
+// visible display is available, even when the opponent has stopped moving.
+switch!(IGNORE_COWERING_AT_SURRENDER, 0.0, "In close order, a cowering opponent alone cannot elicit a personal surrender");
+
 /// The overridable switches of rb-doctrine (to be re-exported for rb-sim's `apply_params`).
 pub fn tunables() -> Vec<&'static rb_core::data::Tunable> {
-    let mut v = vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE, &I9_SIGHT, &I9_OPEN_RANGE, &I8_RENEW, &I8_RUSH, &I8_DEPLOY, &I8_PLAN_HEARD, &I8_BOUND_ROUTE, &IDENT_CHALLENGE, &I10_WALL_PLACE];
+    let mut v = vec![&I5_PLAN_PASSES, &I5_GO_ON_SILENCED, &I5_FIRE_ANSWER, &I5_WITHDRAW, &I5_FLANK_SAFETY, &I5_POST_GIVES_UP, &I5_ORDER_IN_FORCE, &I6_LAUNCHER_WORKS, &I7_FIRE_RATE, &I9_SIGHT, &I9_OPEN_RANGE, &I8_RENEW, &I8_RUSH, &I8_DEPLOY, &I8_PLAN_HEARD, &I8_BOUND_ROUTE, &IDENT_CHALLENGE, &I10_WALL_PLACE, &AVOID_SEALED_COVER, &IGNORE_COWERING_AT_SURRENDER];
     v.extend(crate::cavalry::tunables());
     v.extend(crate::opening::tunables());
     v
@@ -278,6 +286,13 @@ impl<const K: usize, V: Copy> Memo<K, V> {
     }
 }
 
+/// A move from the person's own position. A formation slot or fallback
+/// search centre need not be on the same side of a wall as the person.
+pub(crate) fn cover_from_here(map: &Terrain, from: V2, threat: V2, radius: f64) -> Option<V2> {
+    if on(&AVOID_SEALED_COVER) { map.cover_from_here(from, threat, radius) }
+    else { map.cover_near(from, threat, radius) }
+}
+
 /// Memoised terrain queries and voice reach of one man's controller (`Memo`). Valid for one
 /// terrain: the map's identity and shape are checked on every use, and a different map clears it.
 #[derive(Clone, Debug, Default)]
@@ -286,6 +301,7 @@ pub(crate) struct TerrainMemo {
     prepared: Memo<3, Option<Posture>>,
     spot: Memo<4, (V2, Posture, bool)>,
     cover: Memo<5, Option<V2>>,
+    cover_walls: Option<(u64, u64)>,
     reach: Memo<1, ((f64, f64), f64)>,
 }
 impl TerrainMemo {
@@ -303,10 +319,28 @@ impl TerrainMemo {
         self.check(map);
         self.spot.get([slot.x.to_bits(), slot.y.to_bits(), facing.to_bits(), radius.to_bits()], || fighting_spot(map, slot, facing, radius))
     }
-    /// `map.cover_near(from, toward, radius)`.
-    pub(crate) fn cover_near(&mut self, map: &Terrain, from: V2, toward: V2, radius: f64) -> Option<V2> {
+    pub(crate) fn cover_near(&mut self, map: &Terrain, at: V2, threat: V2, radius: f64) -> Option<V2> {
+        self.cover(map, at, threat, radius, false)
+    }
+    pub(crate) fn cover_from_here(&mut self, map: &Terrain, from: V2, threat: V2, radius: f64) -> Option<V2> {
+        self.cover(map, from, threat, radius, on(&AVOID_SEALED_COVER))
+    }
+    fn cover(&mut self, map: &Terrain, at: V2, threat: V2, radius: f64, local: bool) -> Option<V2> {
         self.check(map);
-        self.cover.get([from.x.to_bits(), from.y.to_bits(), toward.x.to_bits(), toward.y.to_bits(), radius.to_bits()], || map.cover_near(from, toward, radius))
+        // A breach can reopen a room without changing the number of walls.
+        // Keep checked destinations distinct from unrestricted searches.
+        let walls = (local && map.rules.walls_block).then(|| {
+            let gen = map.walls_gen();
+            (gen, if gen == 0 { map.version } else { 0 })
+        });
+        if self.cover_walls != walls {
+            self.cover_walls = walls;
+            self.cover = Memo::default();
+        }
+        self.cover.get([at.x.to_bits(), at.y.to_bits(), threat.x.to_bits(), threat.y.to_bits(), radius.to_bits()], || {
+            if walls.is_some() { map.cover_from_here(at, threat, radius) }
+            else { map.cover_near(at, threat, radius) }
+        })
     }
     /// Voice reach in noise `noise_db`: ((voice, shout) for an order, shout for a drill command).
     pub(crate) fn reach(&mut self, noise_db: f64) -> ((f64, f64), f64) {
@@ -424,6 +458,8 @@ pub(crate) struct Plan {
     pub motion_kind: MotionKind,
     pub posture: Option<(Posture, u8)>,
     pub face: Option<f64>,
+    /// A reflex towards the estimated threat, distinct from an assigned direction.
+    pub face_threat: bool,
     pub watch: Option<Option<(f64, f64)>>,
     pub weapon: Vec<Act>,
     pub grenade: Option<V2>,
@@ -439,6 +475,8 @@ pub(crate) struct Plan {
 }
 
 impl Plan {
+    pub fn turn_to_threat(&mut self, b: f64) { self.face = Some(b); self.face_threat = true; }
+
     fn set_motion(&mut self, prio: u8, m: Motion, kind: MotionKind, why: &'static str) {
         if self.motion.is_none_or(|(_, p)| prio >= p) {
             self.motion = Some((m, prio));
@@ -506,3 +544,35 @@ pub(crate) fn burst_z(map: &Terrain, at: V2) -> f64 { map.burst_base(at) + 0.3 }
 
 /// Is `p` inside an excavation on the map?
 pub(crate) fn in_cut(map: &Terrain, p: V2) -> bool { map.excavation_at(p).is_some() }
+
+#[cfg(test)]
+mod cover_tests {
+    use super::*;
+    use rb_core::terrain::{Material, Wall};
+
+    #[test]
+    fn cover_reconsiders_a_breach_with_the_same_wall_count() {
+        let mut t = Terrain::flat(200., 200., 4.);
+        t.rules.walls_block = true;
+        let corners = [(80.,70.),(120.,70.),(120.,90.),(80.,90.)].map(|(x,y)| V2::new(x,y));
+        for i in 0..4 {
+            t.walls.push(Wall { a: corners[i], b: corners[(i+1)%4], height_m: 5.,
+                              thickness_m: 0.6, material: Material::Stone });
+        }
+        let from = V2::new(100., 98.);
+        let threat = V2::new(100., 120.);
+        let room = t.cover_near(from, threat, 12.).unwrap();
+        let mut memo = TerrainMemo::default();
+        t.index_walls();
+        assert_eq!(memo.cover(&t, from, threat, 12., true), None);
+        assert_eq!(memo.cover_near(&t, from, threat, 12.), Some(room));
+        assert_eq!(memo.cover(&t, from, threat, 12., true), None);
+        t.alter_wall(0, |w| w.height_m = 1.);
+        assert_eq!(memo.cover(&t, from, threat, 12., true), Some(room));
+        t.walls[0].height_m = 6.;
+        t.index_walls();
+        assert_eq!(memo.cover(&t, from, threat, 12., true), None);
+        t.rules.walls_block = false;
+        assert_eq!(memo.cover(&t, from, threat, 12., true), Some(room));
+    }
+}

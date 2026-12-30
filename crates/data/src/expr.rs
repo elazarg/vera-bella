@@ -11,6 +11,7 @@
 //! `-(a^2)`); atoms: numbers, `x`, `y` (the point, m), `pi`, `( … )` and functions `sin cos tan
 //! exp ln sqrt abs floor ceil` (one argument), `min max hypot atan2` (two). A comparison or
 //! logical operator gives 1 or 0; a condition holds when its value is not 0.
+use rb_core::V2;
 use std::fmt;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -55,6 +56,42 @@ impl Expr {
     pub fn eval(&self, x: f64, y: f64) -> f64 { ev(&self.0, x, y) }
     /// Whether the condition holds at (x, y) (value not 0).
     pub fn holds(&self, x: f64, y: f64) -> bool { self.eval(x, y) != 0.0 }
+
+    /// Conservative, inclusive bounds for use before `holds`. A map imported
+    /// from vector data can have hundreds of long formulas, each guarded by
+    /// comparisons with a small rectangle. Only a comparison required by the
+    /// entire condition may exclude a point. Leave every other term (including
+    /// disjunctions, negation and arithmetic) to the ordinary evaluator.
+    pub(crate) fn bounds(&self) -> (V2, V2) {
+        fn clip(node: &Node, lo: &mut V2, hi: &mut V2) {
+            let Node::Bin(op, a, b) = node else { return };
+            if *op == Op::And {
+                clip(a, lo, hi);
+                clip(b, lo, hi);
+                return
+            }
+            let (axis, value, reversed) = match (&**a, &**b) {
+                (axis, Node::Num(v)) => (axis, *v, false),
+                (Node::Num(v), axis) => (axis, *v, true),
+                _ => return,
+            };
+            let (min, max) = match axis {
+                Node::X => (&mut lo.x, &mut hi.x),
+                Node::Y => (&mut lo.y, &mut hi.y),
+                _ => return,
+            };
+            match (op, reversed) {
+                (Op::Lt | Op::Le, false) | (Op::Gt | Op::Ge, true) => *max = max.min(value),
+                (Op::Gt | Op::Ge, false) | (Op::Lt | Op::Le, true) => *min = min.max(value),
+                (Op::Eq, _) => { *min = min.max(value); *max = max.min(value); }
+                _ => {}
+            }
+        }
+        let mut lo = V2::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
+        let mut hi = V2::new(f64::INFINITY, f64::INFINITY);
+        clip(&self.0, &mut lo, &mut hi);
+        (lo, hi)
+    }
 }
 
 fn b(v: bool) -> f64 { if v { 1.0 } else { 0.0 } }
@@ -194,6 +231,23 @@ impl P<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bounds_keep_every_matching_point_including_exact_edges() {
+        let first = "3 <= x && x < 8 && 4 > y && y >= 1 && (x == 4 || y < 2)";
+        assert_eq!(Expr::parse(first).unwrap().bounds(), (V2::new(3., 1.), V2::new(8., 4.)));
+        for src in [first, "2 < x && 7 >= x && y <= 3", "x == 5 && 3 == y", "x != 4",
+            "x >= 8 || y == 1", "!(x < 4)", "x > y", "x >= 3 && x > 1 && 8 > x && x < 10",
+            "sin(x) < 0 || x > 7", "(x < 5) + (y < 3)", "x < 2 && 4 < x", "0 / 0"] {
+            let e = Expr::parse(src).unwrap();
+            let (lo, hi) = e.bounds();
+            for i in -6..=20 { for j in -6..=20 {
+                let (x, y) = (i as f64 / 2., j as f64 / 2.);
+                assert!(!e.holds(x, y) || (x >= lo.x && x <= hi.x && y >= lo.y && y <= hi.y),
+                    "{src} at ({x}, {y})");
+            }}
+        }
+    }
 
     /// The same bits as the Rust it was copied from (crates/sim terrain builders).
     #[test]

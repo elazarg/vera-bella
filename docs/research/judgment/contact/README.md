@@ -229,6 +229,7 @@ position for that leader. Unknown fields are absent.
 | `believed_gap_m` | Distance from the observer to that remembered position. |
 | `actual_gap_m` | Distance to the same individual's actual position, if present. |
 | `error_m` | Distance between the remembered and actual positions. Both are required. |
+| `shared_platform` | Optional in later builds. Platform ID when both people occupy seats in the same vehicle at the sample. A position remembered from earlier may be irrelevant to the current crew drill. |
 
 The [study script](study.py) verifies the alternate map against the
 [baseline digest](before/manifest.json), the previous measurements, and

@@ -120,34 +120,45 @@ pub fn terrain(m: &MapDef) -> Terrain {
     t.rules.walls_damage = m.walls_damage;
     t.hedge = m.hedge;
     if m.height.is_some() || m.height_file.is_some() || !m.vegetation.is_empty() || !m.water.is_empty() || !m.bridges.is_empty() {
-        for j in 0..t.ny { for i in 0..t.nx {
-            let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
-            let k = j * t.nx + i;
-            match (&m.height_file, &m.height) {
-                (None, Some(h)) => t.height_m[k] = h.eval(x, y) as f32,
-                // Real elevation, the formula (berms, ditches) added on top.
-                (Some(g), h) => t.height_m[k] = (g.at(x, y) + h.as_ref().map_or(0.0, |h| h.eval(x, y))) as f32,
-                (None, None) => {}
+        // Keep the authored layer order and the exact same node coordinates.
+        // Most imported land cover lies outside any one raster row.
+        let layers: Vec<_> = m.vegetation.iter().map(|v| (v, v.area.bounds())).collect();
+        let mut row = Vec::with_capacity(layers.len());
+        for j in 0..t.ny {
+            let y = j as f64 * t.cell_m;
+            row.clear();
+            for &(v, (lo, hi)) in &layers {
+                if y >= lo.y && y <= hi.y { row.push((v, lo.x, hi.x)); }
             }
-            for v in &m.vegetation {
-                if !v.area.holds(x, y) { continue }
-                if let Some((h, e)) = v.optics { t.veg_height_m[k] = h; t.veg_extinction[k] = e; }
-                // Going given: set; optics alone: the law read from them (as before going).
-                match v.going { Some(g) => t.set_going(k, g), None => if let Some(x) = t.going.get_mut(k) { *x = 0 } }
-            }
-            // Water over whatever grows there: men wade at its depth (rb-core `wade_foot`).
-            for (a, d) in &m.water {
-                if a.holds(x, y) {
-                    t.set_going(k, rb_core::terrain::Going { ground: rb_core::terrain::wade_foot(*d).max(0.05), ..rb_core::terrain::Going::OPEN });
-                    if t.water_m.is_empty() { t.water_m = vec![0.0; t.nx * t.ny]; }
-                    t.water_m[k] = *d as f32;
+            for i in 0..t.nx {
+                let x = i as f64 * t.cell_m;
+                let k = j * t.nx + i;
+                match (&m.height_file, &m.height) {
+                    (None, Some(h)) => t.height_m[k] = h.eval(x, y) as f32,
+                    // Real elevation, the formula (berms, ditches) added on top.
+                    (Some(g), h) => t.height_m[k] = (g.at(x, y) + h.as_ref().map_or(0.0, |h| h.eval(x, y))) as f32,
+                    (None, None) => {}
+                }
+                for &(v, lo, hi) in &row {
+                    if x < lo || x > hi || !v.area.holds(x, y) { continue }
+                    if let Some((h, e)) = v.optics { t.veg_height_m[k] = h; t.veg_extinction[k] = e; }
+                    // Going given: set; optics alone: the law read from them (as before going).
+                    match v.going { Some(g) => t.set_going(k, g), None => if let Some(x) = t.going.get_mut(k) { *x = 0 } }
+                }
+                // Water over whatever grows there: men wade at its depth (rb-core `wade_foot`).
+                for (a, d) in &m.water {
+                    if a.holds(x, y) {
+                        t.set_going(k, rb_core::terrain::Going { ground: rb_core::terrain::wade_foot(*d).max(0.05), ..rb_core::terrain::Going::OPEN });
+                        if t.water_m.is_empty() { t.water_m = vec![0.0; t.nx * t.ny]; }
+                        t.water_m[k] = *d as f32;
+                    }
+                }
+                // A bridge's deck over it: a road (docs/11 §2.6).
+                for (a, b, wd) in &m.bridges {
+                    if rb_core::geom::point_segment(V2::new(x, y), *a, *b).0 <= 0.5 * wd { t.set_going(k, rb_core::terrain::Going::kind("road").unwrap()); }
                 }
             }
-            // A bridge's deck over it: a road (docs/11 §2.6).
-            for (a, b, wd) in &m.bridges {
-                if rb_core::geom::point_segment(V2::new(x, y), *a, *b).0 <= 0.5 * wd { t.set_going(k, rb_core::terrain::Going::kind("road").unwrap()); }
-            }
-        }}
+        }
     }
     t.walls.extend(m.walls.iter().cloned());
     t.bridges.extend(m.bridges.iter().copied());
@@ -589,6 +600,17 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
         let k = cue_of(&mut w, a, label);
         rb_core::arrival::Arrivals::hold(&mut w, label, k, &men, &pls);
     }
+    // Brief the starting roster once, including vehicle crews. As with the
+    // position briefing, later arrivals miss it. The same fixed sector goes
+    // to every recipient, independent of either side's location.
+    for estimate in &def.enemy_estimates {
+        for i in 0..w.persons.len() {
+            let p = &w.persons[i];
+            if p.side != Side(estimate.side) || w.arrivals.held(i) { continue }
+            if estimate.leaders_only && w.unit_leader(p.unit) != Some(p.id) { continue }
+            w.persons[i].belief.expectation = Some(estimate.expectation);
+        }
+    }
     w.terrain.rules.believed_maps = terrain.rules.believed_maps;
     w
 }
@@ -805,4 +827,42 @@ pub fn check(pack: &'static Pack) -> (usize, Vec<String>) {
         if defs[..i].iter().any(|e| e.name == d.name) { errs.push(format!("{}: name {}: given twice in this pack", d.path, d.name)) }
     }
     (defs.len(), errs)
+}
+
+#[test]
+fn row_filter_preserves_overlapping_layers_holes_and_exact_edges() {
+    use rb_core::terrain::Going;
+    use rb_data::expr::Expr;
+    use rb_data::scenario::{Area, Vegetation};
+
+    let pack = rb_data::builtin("1944").unwrap();
+    let (path, table) = pack.scenarios.iter().find(|(s, _)| s.ends_with("/drill-ground-relay.toml")).unwrap();
+    let mut m = rb_data::scenario::parse(pack, path, table).unwrap().map;
+    let formula = |s: &str| Area::Formula(Expr::parse(s).unwrap());
+    let rect = |x, y, h| vec![V2::new(x,y), V2::new(x+h,y), V2::new(x+h,y+h), V2::new(x,y+h)];
+    m.vegetation = vec![
+        Vegetation { area: formula("8 <= y && x < 39 && y <= 60"), optics: Some((12., 0.4)), going: Going::kind("forest") },
+        Vegetation { area: Area::polygon(rect(10.,14.,32.), vec![rect(18.,22.,6.)]), optics: None, going: Going::kind("track") },
+        Vegetation { area: formula("(x == 12 || x == 20) && 32 >= y && y >= 12"), optics: Some((1.5, 0.1)), going: None },
+        Vegetation { area: formula("y > 62 || x + y <= 15"), optics: Some((0.7, 0.03)), going: Going::kind("crops") },
+    ];
+    m.water = vec![(formula("y == 26"), 0.7)];
+    m.bridges = vec![(V2::new(28.,24.), V2::new(28.,28.), 2.)];
+    let t = terrain(&m);
+    // Independent scan of all layers, with no row or column filtering.
+    for j in 0..t.ny { for i in 0..t.nx {
+        let k = j * t.nx + i;
+        let (x, y) = (i as f64 * m.cell_m, j as f64 * m.cell_m);
+        let mut optics = (0., 0.);
+        let mut going = None;
+        for v in &m.vegetation {
+            if v.area.holds(x, y) { optics = v.optics.unwrap_or(optics); going = v.going; }
+        }
+        if y == 26. { going = Some(Going { ground: rb_core::terrain::wade_foot(0.7), ..Going::OPEN }); }
+        if x == 28. && (24.0..=28.0).contains(&y) { going = Going::kind("road"); }
+        assert_eq!((t.veg_height_m[k], t.veg_extinction[k]), optics, "at ({x},{y})");
+        assert_eq!(t.water_m[k], if y == 26. { 0.7 } else { 0. });
+        let actual = t.going.get(k).copied().filter(|&v| v != 0).map(|v| t.goings[v as usize - 1]);
+        assert_eq!(actual, going, "at ({x},{y})");
+    }}
 }

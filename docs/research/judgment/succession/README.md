@@ -63,6 +63,10 @@ leader at 240 s while 77 still lists 74. By 300 s both list 75.
 
 ## What remains open
 
+[The follow-up](../positions/README.md) traces the destinations of person
+62 on eight seeds and checks whether 164 and 165 shared the same vehicle.
+The original observations below use the revision above.
+
 Two independent sessions using the same model read the four runs and
 [scenario notes](../../../../data/eras/1944/scenarios/la-fiere.toml)
 without earlier opinions or our message excerpt. **Both had concerns.**

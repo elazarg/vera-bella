@@ -41,4 +41,5 @@ w_prime_kj = { mean = 72.0, sd = 15.0, min = 36.0, max = 120.0, unit = "kJ", gra
 # Terminal ballistics against cover (docs/40, agent A3): one penetration law for any round
 # through earth, timber, brick and stone (rb-effects `cover`), on where the panel moved no band out.
 [params]
+FOOT_TRAFFIC = { value = 1.0, unit = "1", grade = "D", source = "loose-order stepping and yielding around nearby bodies (docs/69)" }
 COVER_PEN = { value = 1.0, unit = "1", grade = "T", source = "switch on: cover by Young's penetration law with FM 5-15 (1944) Table XXIII media (rb-effects cover, docs/40); panel at 95c8fcc: no band leaves (docs/40 §7)" }

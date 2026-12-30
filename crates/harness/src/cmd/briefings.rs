@@ -3,7 +3,7 @@
 use super::{Command, Group};
 use crate::opts::{experiment, own_flag, scenarios, sim_opts_with};
 use rb_core::belief::FriendMark;
-use rb_core::control::{Act, AimPoint, Controller, Observation};
+use rb_core::control::Act;
 use rb_core::world::InitialPositions;
 use rb_sim::experiment::Experiment;
 use rb_sim::Sim;
@@ -59,22 +59,6 @@ struct Decision {
 
 // One slot per person. Even an empty request list is distinct from no decision this tick.
 type Slot = Arc<Mutex<Option<Decision>>>;
-struct Recorder(Box<dyn Controller>, Slot);
-impl Controller for Recorder {
-    fn step(&mut self, obs: &Observation) -> Vec<Act> {
-        let acts = self.0.step(obs);
-        *self.1.lock().unwrap() = Some(Decision {
-            acts: acts.clone(), reason: self.0.reason().to_owned(), order: self.0.active_order(),
-        });
-        acts
-    }
-    fn kind(&self) -> &'static str { self.0.kind() }
-    fn reason(&self) -> &str { self.0.reason() }
-    fn active_order(&self) -> Option<u64> { self.0.active_order() }
-    fn vehicle_task(&self) -> Option<(&'static str, Option<AimPoint>)> { self.0.vehicle_task() }
-    fn formation_state(&self) -> Option<&'static str> { self.0.formation_state() }
-}
-
 struct Run {
     sim: Sim,
     slots: Vec<Slot>,
@@ -85,7 +69,11 @@ impl Run {
         sim.controllers = sim.controllers.into_iter().map(|c| {
             let slot = Slot::default();
             slots.push(slot.clone());
-            Box::new(Recorder(c, slot)) as Box<dyn Controller>
+            crate::observer::observe(c, move |_, ctrl, acts| {
+                *slot.lock().unwrap() = Some(Decision {
+                    acts: acts.to_vec(), reason: ctrl.reason().to_owned(), order: ctrl.active_order(),
+                });
+            })
         }).collect();
         Self { sim, slots }
     }

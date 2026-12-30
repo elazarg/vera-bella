@@ -419,7 +419,11 @@ impl CommsModel for FieldComms {
             if f.msg.emitted_at + f.duration_s <= t + 1e-9 { finished.push(f.msg.clone()); false } else { true }
         });
         let mut out = Vec::new();
-        for msg in finished { resolve(w, msg, self.eavesdrop, 1.0, &mut out); }
+        // Simultaneous voice/whistle receptions share each listener's
+        // acoustic environment. Resolve changes only the event log.
+        // Rebuild on the next tick, even at the very same positions.
+        let mut masks = if finished.len() > 1 { vec![None; w.persons.len()] } else { vec![] };
+        for msg in finished { resolve(w, msg, self.eavesdrop, 1.0, &mut out, &mut masks); }
         out
     }
 
@@ -438,7 +442,7 @@ impl CommsModel for FieldComms {
         let said = if f.duration_s > 0.0 { ((w.t - m.emitted_at) / f.duration_s).clamp(0.0, 1.0) } else { 1.0 };
         w.log.push(Event::MsgInterrupted { t: w.t, id: m.id, sender: m.sender, said });
         let mut out = Vec::new();
-        resolve(w, m, self.eavesdrop, said, &mut out);
+        resolve(w, m, self.eavesdrop, said, &mut out, &mut []);
         Some(out)
     }
 }
@@ -556,7 +560,7 @@ fn carried(w: &World, p: &rb_core::person::Person) -> bool {
 }
 
 /// Resolve a finished (`said` = 1) or broken-off (`said` < 1) transmission for every listener.
-fn resolve(w: &mut World, msg: Message, eavesdrop: bool, said: f64, out: &mut Vec<Delivery>) {
+fn resolve(w: &mut World, msg: Message, eavesdrop: bool, said: f64, out: &mut Vec<Delivery>, masks: &mut [Option<f64>]) {
     let t = w.t;
     let mut msg = msg;
     if said < 1.0 && msg.channel == Channel::Whistle {
@@ -587,7 +591,7 @@ fn resolve(w: &mut World, msg: Message, eavesdrop: bool, said: f64, out: &mut Ve
     let mut results = Vec::with_capacity(rx.len() + over.len());
     for (&r, addressed) in rx.iter().map(|r| (r, true)).chain(over.iter().map(|r| (r, false))) {
         let mut rng = Rng::stream(w.seed, &[tag::COMMS, msg.sender.0 as u64, msg.sequence, r.0 as u64]);
-        let o = receive(w, &msg, r, &mut rng);
+        let o = receive(w, &msg, r, &mut rng, masks);
         results.push((r, addressed, truncate(o, &msg, said, &mut rng)));
     }
     results.sort_by_key(|x| x.0);
@@ -608,7 +612,7 @@ fn resolve(w: &mut World, msg: Message, eavesdrop: bool, said: f64, out: &mut Ve
     }
 }
 
-fn receive(w: &World, msg: &Message, r: PersonId, rng: &mut Rng) -> Outcome {
+fn receive(w: &World, msg: &Message, r: PersonId, rng: &mut Rng, masks: &mut [Option<f64>]) -> Outcome {
     let rp = w.person(r);
     if !rp.can_act() { return Outcome::Lost("receiver incapacitated") }
     let sp = w.person(msg.sender);
@@ -617,7 +621,10 @@ fn receive(w: &World, msg: &Message, r: PersonId, rng: &mut Rng) -> Outcome {
     match msg.channel {
         Channel::Voice { .. } | Channel::Whistle => {
             let l1 = source_level_db(msg.channel).unwrap_or(0.0);
-            let masking = listener_masking_db(w, r);
+            let masking = match masks.get_mut(r.0 as usize) {
+                Some(slot) => *slot.get_or_insert_with(|| listener_masking_db(w, r)),
+                None => listener_masking_db(w, r),
+            };
             // The sight line (the costly part) only matters when the 12 dB of a blocked line can
             // change the outcome: skip it when even the open-ground margin is hopeless, or when
             // even the blocked margin is certain (same outcome either way, exactly).
@@ -837,6 +844,9 @@ fn partial(c: &Content, rng: &mut Rng) -> Content {
         }
         Content::Report(Report::Contact { at, err_m, count, side, observed_at }) => Content::Report(Report::Contact {
             at: jitter(*at, 30.0, rng), err_m: *err_m, count: *count, side: *side, observed_at: *observed_at,
+        }),
+        Content::Report(Report::Armour { key, at, observed_at }) => Content::Report(Report::Armour {
+            key: *key, at: jitter(*at, 30.0, rng), observed_at: *observed_at,
         }),
         Content::Report(Report::Formation(mark)) => {
             let mut mark = *mark;

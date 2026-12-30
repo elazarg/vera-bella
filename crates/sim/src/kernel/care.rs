@@ -49,6 +49,12 @@ pub(super) struct CareState {
     flight: Option<Box<Flight>>,
 }
 
+impl CareState {
+    pub(super) fn attached(&self, id: PersonId) -> bool {
+        self.carries.iter().any(|c| c.carrier==id || c.patient==id)
+    }
+}
+
 impl Sim {
     pub(crate) fn assign_casualty_transfer(&mut self, bearers: Vec<(PersonId, V2)>, patient: PersonId, aid_post: V2, litter_kg: f64, flight: Option<rb_data::scenario::AirliftDef>) {
         self.care.flight = flight.map(|def| Box::new(Flight::new(def, self.w.seed, patient, aid_post, self.w.terrain.depth_m())));

@@ -1,5 +1,6 @@
 // Vehicle detail switches at a projected hull length in CSS pixels. The replay scale
 // and overview symbols are independent of this setting.
+import { preferences } from './preferences.js';
 import { gl } from './gl.js';
 
 export const ARMOUR_UNIT = 10;
@@ -9,24 +10,33 @@ const PRESETS = {
   high: { closeAt: 48, fineAt: 144, textureSize: 1024 },
 };
 const query = new URLSearchParams(location.search).get('tanks');
-const saved = localStorage.getItem('rb.tankDetail');
+const saved = preferences.getItem('rb.tankDetail');
 const preset = name => Object.hasOwn(PRESETS, name);
 let detail = preset(query) ? query : preset(saved) ? saved : 'balanced';
+let chosen = preset(query) || preset(saved);
 let surface = null, requested = false;
 
 const menu = document.getElementById('tankDetail');
 menu.value = detail;
 menu.addEventListener('change', () => {
   if (!preset(menu.value) || menu.value === detail) return;
-  detail = menu.value;
-  localStorage.setItem('rb.tankDetail', detail);
+  chosen = true;
+  setDetail(menu.value);
+  preferences.setItem('rb.tankDetail', detail);
   const url = new URL(location.href);
   url.searchParams.delete('tanks');
   history.replaceState(history.state, '', url);
+});
+export function cameraDetail(field) {
+  if (!chosen) setDetail(field ? 'high' : 'balanced');
+}
+function setDetail(name) {
+  if (name === detail) return;
+  detail = menu.value = name;
   if (surface) gl.deleteTexture(surface);
   surface = null;
   requested = false;
-});
+}
 
 export function tankDetail() { return PRESETS[detail]; }
 

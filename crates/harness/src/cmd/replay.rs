@@ -6,7 +6,7 @@ use std::io::Write;
 
 pub const CMD: Command = Command { name: "replay", group: Group::Sim, run: main, help:
 "  rb replay [--seed N] [variant flags] --out FILE   export a replay (JSON) for the viewer
-            [--hz N] [--no-legacy] [--thin S]       schema v2 track rate (default 2); drop the v1 frames;
+            [--hz N] [--no-legacy] [--thin S]       track rate in Hz (default 2), omit legacy frames,
                                                     one track sample per S s in quiet stretches
 " };
 

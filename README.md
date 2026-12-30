@@ -1,6 +1,6 @@
 # Vera Bella
 
-Vera Bella is a deterministic historical combat simulator with a browser replay viewer.
+Vera Bella is a deterministic historical combat simulator. You can run battles in your browser or on the command line.
 People have bodies, skills, equipment, and beliefs. Crews are made of those same people.
 Orders travel through a chain of command and can arrive late, be misunderstood, or go unheard.
 
@@ -9,6 +9,129 @@ and authority of their billet. Today you can run AI-controlled engagements, insp
 and reports, and compare many runs. You can also play one live role as a dispatch clerk.
 Other roles still use AI controllers. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
+
+[Real-time design and role roadmap](docs/69-real-time-design.md) covers the cost of
+knowledge and movement, the browser benchmarks and the path from dispatch to air operations.
+[Explore the timing results](http://127.0.0.1:8765/design.html) while `tools/watch` is running,
+or open [the standalone page](docs/real-time.html) from disk.
+
+[Start a live simulation](#start-a-live-simulation) ·
+[Field guide](#open-the-field-guide) · [Historical review](#historical-review) ·
+[Play the Day Office](#take-the-desk-in-the-day-office) · [Run a scenario](#run-and-watch-a-scenario) ·
+[Check a change](#check-a-change) · [Code map](#code-map)
+
+## Start a live simulation
+
+[Start Brécourt](http://127.0.0.1:8765/) · [Browse all scenarios](http://127.0.0.1:8765/?library=all) ·
+[Repeat seed 42](http://127.0.0.1:8765/?scene=brecourt&seed=42) ·
+[Watch El Firdan](http://127.0.0.1:8765/?scene=el-firdan&seed=1)
+
+These links use a server on your machine. From the repository root, install
+the WebAssembly target once and run `tools/watch`. The build uses the
+repository's Rust toolchain, Python 3.11+ and Node 20.19+.
+
+```sh
+rustup target add wasm32-unknown-unknown
+tools/watch
+```
+
+The browser runs the Rust simulation locally. The first link starts a fresh
+run from above at normal speed. **G** opens the catalogue, including scenarios
+marked **Work in progress**. **New run** changes the random seed. To repeat a
+run, use **Details → Restart seed**, enter a seed in the scenario's details,
+or reopen the URL from the address bar. The **Copy view link** button
+(chain icon) remembers the selected time, camera and observer. The link
+runs that seed again and opens paused. It needs the same local server,
+engine, scenario data and options. Large engagements can take longer to start
+or seek. The units act under AI control. You can inspect their decisions.
+
+Drag to pan. Right-drag or Shift-drag to change the viewing direction.
+Use **J** for the tactical map, **M** for markers and **U** to hide or
+restore the interface. Scroll or pinch for a closer view. Select a person
+or vehicle and press **F** to follow. **Space** pauses or resumes.
+
+Press **P** for third person. Drag to orbit, then press **P** again to
+restore the previous view. **B** shows what the selected person believes.
+Try [the first tank commander at El Firdan](http://127.0.0.1:8765/?scene=el-firdan&seed=1&veh=32&camera=aerial&belief=1&t=30&play=0).
+Choose **Gunner** to compare observations at the same instant. **Fit**
+frames the observer and the estimated positions. Press **B** again to see
+the full battlefield. [How to read the marks](render/LIVE.md#reading-belief).
+
+Compare [standard hearing](http://127.0.0.1:8765/?scene=hedgerow&seed=2&sel=39&belief=1&camera=aerial&t=197&play=0)
+with [habituation](http://127.0.0.1:8765/?scene=hedgerow&seed=2&sel=39&belief=1&camera=aerial&t=197&play=0&hearing=adaptive).
+Both start paused at 3:17 in Rifleman 39's Belief view. Look for **Familiar
+gunfire**. The [experiment](docs/37-senses.md#12-repeated-gunfire-and-attention)
+affects what the soldier pays attention to. Switch models in **Belief** or
+**Details** to compare the same moment, or choose one in **Scenarios** before starting.
+
+[Compare Gunner 47's view at 2:24](http://127.0.0.1:8765/?scene=hedgerow&seed=2&sel=47&belief=1&camera=aerial&t=144&play=0&attention=shared).
+He looks south and sees four unidentified figures. Switch off
+**Shared attention** to rerun the same seed. The count falls to two.
+Neither picture tells him which side the figures belong to.
+
+[Watch a platoon leader at Lanzerath](http://127.0.0.1:8765/?scene=lanzerath&seed=1&sel=0&belief=1&camera=aerial&t=41.2&play=0&attention=shared).
+At 0:41.2 he's taking in a contact report. He hears distant fire without
+locating it and still reacts to incoming fire. Both experiments are
+optional and can [run together](http://127.0.0.1:8765/?scene=hedgerow&seed=2&sel=39&belief=1&camera=aerial&t=199&play=0&hearing=adaptive&attention=shared).
+
+The build also writes `out/watch/index.html`. Open it directly in a
+WebGL 2 browser to play offline. Use `tools/watch --build-only` to update
+that file without starting a server. The simulator needs no recordings.
+For historical examples and comparisons, [open the field guide](#open-the-field-guide).
+
+## Open the field guide
+
+Follow one rifleman through a hedgerow at Brécourt in two recordings.
+Move the clock, then choose **Inspect both paths** to open the 3D viewer at
+that instant. The [field guide](docs/research/guide/README.md) also includes
+the replay library and three studies of decisions under fire.
+
+Run this from the repository root with Python 3.11 or newer. Open
+`out/guide/index.html` in a browser. The guide works offline. The map and
+charts work without WebGL. Use a WebGL 2 browser for the replays.
+
+```sh
+python3 -B docs/research/guide/build.py --out out/guide
+```
+
+To copy the guide to another computer, add `--zip out/vera-bella-review.zip`
+to the command. Extract it and open `Vera Bella/index.html`.
+
+[![Two paths through the Brécourt hedgerow in the replay viewer. The inspector compares the distance, displacement and timing of Rifleman 8 across two seeds.](docs/research/guide/preview.png)](docs/research/guide/README.md)
+
+## Watch your first replay
+
+Run this from the repository root. The [starter library](render/examples/starter.json)
+is included, so you can start with Python 3 and a WebGL 2 browser before building Rust.
+
+```sh
+python3 -m http.server --bind 127.0.0.1 --directory render 8000
+```
+
+Open the [battle atlas](http://127.0.0.1:8000/) and choose **Brécourt Manor**.
+Choose **Rifleman’s path** as the starting moment and **Play seed 1**.
+The replay pauses at four minutes. Choose **Seed 2** under **Compare paths**,
+then **Fit both**. [Open that comparison directly](http://127.0.0.1:8000/?gallery=examples/starter.json&scene=brecourt&seed=1&t=240&sel=8&tab=path&trail=300&compare=2&play=0).
+Rifleman 8 travels about 161 metres in the first recording and 115 in the second.
+His straight-line displacement is shorter in both. The inspector measures the
+recorded samples, so it can miss movement between them.
+
+For a different question, [inspect a tank at the instant of its knockout](http://127.0.0.1:8000/?gallery=examples/starter.json&scene=montcornet&seed=3&chapter=0&play=0).
+The crew of 2e Cie 1 can no longer operate the tank. Under **Knockout**,
+check the two seats and the number of perforations. Advance to **Driver
+leaves**. The **Crew** section reflects the new time while **Knockout**
+preserves the record at 21:02.1.
+
+[Return to Brécourt at 2:25](http://127.0.0.1:8000/?gallery=examples/starter.json&scene=brecourt&seed=1&t=145&sel=16&tab=state&follow=16&play=0).
+Squad Leader 16 has just been taken prisoner. Select **#10** to see who
+took him. Close the inspector and select **2 prisoners** in the German
+totals. The other man, #17, surrendered at 1:44.
+
+Use **Space** to play, drag to pan, and scroll or pinch to zoom.
+**R** searches the roster by name, unit, number or state. **G** returns to the library.
+**?** shows controls. Press **Ctrl+C** in the terminal to stop the server.
+
+## Historical review
 
 **New gameplay is on hold for historical review.** Independent LLM reviewers judge
 whether people behave sensibly across multiple seeds. Either side can lose.
@@ -22,16 +145,57 @@ cleared the three original examples. [Tracking what people knew](docs/research/j
 explains how a group could lose contact for almost an hour.
 [A handover at La Fière](docs/research/judgment/succession/README.md) shows
 why messages bypassed a wounded leader who had reported taking command.
-Reviewers still question shorter repeated trips and long stops. Seven of
-22 held-out cases have had a review.
+In [eight paired runs](docs/research/judgment/positions/README.md), a squad
+leader repeatedly sought cover inside a closed building. An experimental
+rule removed those requests. Short trips persisted, so it remains off.
+
+The [Quatre Bras study](docs/research/judgment/quatre-bras/README.md)
+follows six full runs of the 42nd Highlanders and the 69th Foot. In one
+run 86 men surrendered at two corners of the map. The two packets await
+independent review. To give a fresh opinion, [prepare a reading copy](docs/research/judgment/README.md#prepare-a-reading-copy)
+before opening the study.
+
+Seven cases have had a review. The current inventory lists 24 held-out historical cases,
+including 17 still marked work in progress. Run `tools/battle-review list`
+for the observation windows. With Git history available, run
+`tools/battle-review coverage` to verify each round at its own revision and
+see which cases still need a review. Add `--json` for the individual records.
+
+To explore the evidence in a browser, run the following with Git history available.
+
+```sh
+tools/battle-review coverage --html out/reviews.html
+```
+
+Open `out/reviews.html`. Choose **Lanzerath ridge**, select **2./FJR 9**
+and keep **50 m from start**. Under **Compare one person**, choose
+**Last 5 min** and switch seeds. In the original packet, zero, 27 and 25
+people first reached that distance during the final five minutes. Choose a
+roster number to inspect the same person across the three runs. For a new
+review, [export a reading copy without previous opinions](docs/research/judgment/README.md#prepare-a-reading-copy).
+
+In [28 full Montcornet runs](docs/research/montcornet/README.md), the tanks
+usually reached both bridges. Mean losses stayed below the historical estimate.
+Of 53 losses, two occurred without a perforating hit. Both recordings are
+in the starter library.
+
+Explore the measurements offline with Python 3.11 or later. These commands
+use saved observations. Open `out/montcornet.html` for the tank losses and
+`out/la-fiere/index.html` for the two movement traces on a shared clock.
+Open `out/quatre-bras/index.html` to inspect the approach of the cavalry.
+
+```sh
+python3 -B tools/panel evidence docs/research/montcornet/seeds-*.txt --out out/montcornet.html
+python3 -B docs/research/judgment/positions/study.py --out out/la-fiere
+python3 -B docs/research/judgment/quatre-bras/study.py --out out/quatre-bras
+```
+
+The [project review](docs/68-project-review.md) covers the findings, what
+changed in the simulator and how to repeat the checks.
 The [battalion project review](docs/64-project-review.md) explains the earlier issues
 with run identity, observation windows and service records.
 
 ## Watch from a laptop
-
-The [original WebGL 2 viewer](render/index.html) draws the terrain, figures,
-trees, vehicles and shadows on your computer. The separate review pages show
-measurements and selected events. Use the viewer to watch the simulation.
 
 **For a headless server**, run this from your laptop. Replace `my-server`
 with your SSH host and `/path/to/vera-bella` with the remote checkout.
@@ -42,12 +206,11 @@ ssh -t -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 my-server \
 ```
 
 Open [the viewer](http://127.0.0.1:8000/) while the connection is open.
-Press **G** for the server's gallery or **Open** for a replay on your laptop.
-Zoom in with the wheel to see 3D figures, drag to pan, use **Q** and **E**
-to rotate and press **Space** to play or pause. The gear controls detail.
-Press **Ctrl+C** in the terminal to stop serving. On a fresh clone, try the
-[included exercises](http://127.0.0.1:8000/?gallery=examples/index.json)
-until you generate a gallery.
+The [WebGL viewer](render/index.html) runs on your laptop. Press **G** for
+the server's gallery or **Open file** for a local recording. If a generated
+gallery or standalone `render/replay.json` is already present, the
+[starter library](http://127.0.0.1:8000/?gallery=examples/starter.json)
+remains available.
 
 **For offline viewing**, export the [gallery](render/gallery/README.md)
 on the server and copy the resulting HTML file to your laptop. Open it
@@ -55,13 +218,20 @@ directly in a recent WebGL 2 browser. The file includes the viewer and
 all selected runs. It can also open other replay files.
 
 ```sh
-python3 tools/viewer-offline --all --out /tmp/vera-bella.html
+python3 -B tools/viewer-offline --all --out /tmp/vera-bella.html
+# To export the starter library even if a local gallery is present
+python3 -B tools/viewer-offline --manifest render/examples/starter.json --all --out out/vera-bella.html
 ```
 
-## Explore all 120 scenarios
+## Explore the scenarios
 
-The [simulation review](docs/research/review/README.md) covers all 19 packs,
-including unfinished cases and the separate support exercises. The
+The current tree contains 124 scenario files in 21 packs. The live browser
+groups these under 123 entries. **El Firdan** offers a choice of runs with
+and without missile teams. Both have their own scenario files and links.
+The archived
+[simulation review](docs/research/review/README.md) covers the 120 scenarios
+in the 19 packs available for that review, including unfinished cases and
+the separate support exercises. The
 [follow-up](docs/research/review/recheck.md) explains why opening reports at
 Rorke’s Drift fell from 1,078 to 98 and how a time limit can change the
 apparent result of a scenario.
@@ -159,13 +329,14 @@ tools/day-office --out /tmp/day.html
 ```
 
 Hand the desk to the AI, take it back or play the whole shift yourself.
-At 16:00, compare what you heard with the signed receipts and replay your
-choices. The [shift notes](docs/research/day/README.md) cover the controls,
+At 16:00, trace a bag from the tray to the receipt and the report.
+Use **Save shift** and try the day again. At closing, **Open shift** checks
+the file locally and shows which signatures changed. The [shift notes](docs/research/day/README.md) cover the controls,
 the paired runs and what the movement model gets wrong about carrying a load.
 
 ## Try the training grounds
 
-Run `python3 -m http.server -d render 8000` and open
+Run `python3 -m http.server --bind 127.0.0.1 --directory render 8000` and open
 [Field day](http://localhost:8000/?gallery=examples/grounds/index.json).
 Press **Play from start**. Race four lengths, add a pack, pass a relay card
 or coordinate runners, bearers and an air ambulance. Click a runner to see
@@ -181,7 +352,7 @@ between recorded runs of the same seed. Run `rb grounds --runs 16` for the
 Two bearers carry a practice patient to a landing pad. Sometimes the helicopter waits
 for them. Sometimes they wait for it. One of the three recorded requests is cancelled.
 
-Run `python3 -m http.server -d render 8000` and open
+Run `python3 -m http.server --bind 127.0.0.1 --directory render 8000` and open
 [The air ambulance](http://localhost:8000/?gallery=examples/airlift/index.json).
 Press **Play** from the approach or jump to **Load**. The arrows beside the seed
 switch between runs. Both the airfield and the receiving hospital are off the map.
@@ -217,7 +388,7 @@ when a famous result might have been unlikely.
 Try the [guided relay](render/examples/index.json) in a fresh checkout with Python 3.
 
 ```sh
-python3 -m http.server -d render 8000
+python3 -m http.server --bind 127.0.0.1 --directory render 8000
 ```
 
 Open [the guided replay](http://localhost:8000/?gallery=examples/index.json) in a WebGL 2
@@ -252,10 +423,10 @@ With Rust installed via rustup and Python 3 available, clone the repository and 
 
 ```sh
 cd vera-bella
-cargo build --release
+cargo build --locked --release --bin rb
 mkdir -p out
 target/release/rb replay --scenario hedgerow --seed 1 --limit 120 --out "$PWD/out/hedgerow.json"
-python3 -m http.server -d render 8000
+python3 -m http.server --bind 127.0.0.1 --directory render 8000
 ```
 
 On a shared checkout, use the queue to build and run the CLI.
@@ -263,14 +434,29 @@ On a shared checkout, use the queue to build and run the CLI.
 ```sh
 tools/rbq run -- run --scenario hedgerow --seed 1 --limit 120 --log
 tools/rbq run -- replay --scenario hedgerow --seed 1 --limit 120 --out "$PWD/out/hedgerow.json"
-python3 -m http.server -d render 8000
+python3 -m http.server --bind 127.0.0.1 --directory render 8000
 ```
 
-Open [the local viewer](http://localhost:8000/) and drop `out/hedgerow.json` onto it. Press
-`G` to browse the gallery if it has been generated. The
+Open [the local viewer](http://127.0.0.1:8000/) and drop `out/hedgerow.json` onto it. Press
+`G` to browse the gallery. The
 [gallery guide](render/gallery/README.md) covers generation and replay links.
 The [live viewer guide](render/LIVE.md) covers running three experimental sectors
 directly in a browser with WebAssembly and optional restart checkpoints.
+
+For a close look at a single person's movements, `--motion-of` records changes of
+position, destination, posture, activity and stated reason at tick resolution.
+`--travel-from`
+measures distance directly in the simulation. See the [paired example](docs/research/judgment/positions/README.md#repeat-the-paired-runs).
+
+```sh
+target/release/rb chronology --scenario la-fiere --seed 12 --limit 1800 \
+  --motion-of 62 --travel-from 300 --leader-every 60 > out/la-fiere.12.json
+```
+
+A [prisoner record](render/SCHEMA.md#prisoners) in the chronology identifies
+the person, the time and, for a captured casualty, the captor. The count in
+the run report combines people who surrendered with casualties taken prisoner.
+A prisoner can also be counted among the wounded.
 
 For any queue example below, pass the arguments after `tools/rbq run --` directly to
 `target/release/rb` on a standalone checkout.
@@ -301,6 +487,19 @@ from the named scenario. Use `--era ID` for pack-wide commands and `RB_WIP=1` to
 work-in-progress scenarios in validation and gallery runs.
 
 ## Check a change
+
+On a standalone checkout with Git history, `tools/check` runs the native,
+pack, tool and replay tests. Use Python 3.11+, Node 20.19+ or 22.12+ and
+the pinned rustup toolchain. See [test options](docs/08-dev-loop.md#4-tests).
+
+```sh
+tools/check --quick          # no Rust build
+tools/check --quick --browser  # also exercise the UI in Chrome or Chromium
+rustup target add wasm32-unknown-unknown
+tools/check --all            # includes WebAssembly, benchmarks and historical review packets
+```
+
+For the shared build queue and scenario-specific checks, use these commands.
 
 ```sh
 tools/rbq run -- check-pack

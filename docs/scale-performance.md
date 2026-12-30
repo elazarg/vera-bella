@@ -2,6 +2,9 @@
 
 The largest documented roster is a **3,321-person synthetic march** with 81 platoons, 324 elements, one side and no contact. The benchmark measures movement and the transition from entity to element fidelity. The project has evidence above company scale under those conditions. Dense perception, concurrent replications and viewer payload processing have separate cost profiles. [Benchmark implementation](../crates/harness/src/cmd/scale.rs) · [Original measurements](05-performance.md#126-cost)
 
+The [real-time design](69-real-time-design.md#what-faster-than-real-time-means) adds
+one-core browser-engine measurements, a dense engagement and a role roadmap.
+
 ## Simulation evidence
 
 The historic benchmarks below cover different reporting windows. The simulated-seconds-per-wall-second figures include the initial period at entity fidelity. The two-minute runs show the effect of switching from dense pair tables to per-observer sparse rows, then using four threads.

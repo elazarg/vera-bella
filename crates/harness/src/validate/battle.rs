@@ -14,7 +14,7 @@ pub const METRICS: &[Metric] = &[
     Metric { name: "defender_incapacitated", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![incap(c, c.def()), n(c)]) },
     Metric { name: "attacker_defender_losses", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::MeansRatio, vec![incap(c, c.att()), incap(c, c.def()), n(c)]) },
     Metric { name: "defender_attacker_losses", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::MeansRatio, vec![incap(c, c.def()), incap(c, c.att()), n(c)]) },
-    // raids (`Kind::Raid`): mean prisoners taken (defenders who gave themselves up), mean share
+    // raids (`Kind::Raid`): mean prisoners taken (defenders who surrendered or were captured), mean share
     // of the raiders incapacitated or taken (`incapacitated` counts the taken: once each), share
     // of runs ending with the raiders back out
     Metric { name: "prisoners_taken", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.runs.iter().map(|r| r.sides[c.def()].surrendered as f64).sum::<f64>(), n(c)]) },

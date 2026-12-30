@@ -67,6 +67,32 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit.exact_interval(5, 4)
 
+    def test_contributions_apply_floors_only_after_pooling(self):
+        for fin, first, second, total in (("ratio", None, 0.25, 0.75),
+                                           ("ratio-max1", 2, 0.25, 0.75),
+                                           ("one-minus-ratio", None, 0.75, 0.25),
+                                           ("means-ratio", 20, 0.25, 0.75)):
+            with self.subTest(fin=fin):
+                sums = [3, 4, 2] if fin == "means-ratio" else [3, 4]
+                saved = dict(label="losses", fin=fin, stat_sums=sums, value=total)
+                rows = [dict(seed=7, numerator=2, denominator=0, runs=1, value=first),
+                        dict(seed=8, numerator=1, denominator=4, runs=1, value=second)]
+                audit.check_contributions(saved, rows)
+                # Even a proportional change preserving the answer must fail.
+                with self.assertRaisesRegex(ValueError, "pooled result"):
+                    audit.check_contributions(dict(saved, stat_sums=[6, 8] + sums[2:]), rows)
+                with self.assertRaisesRegex(ValueError, "seed 8"):
+                    audit.check_contributions(saved, [rows[0], dict(rows[1], value=5)])
+
+    def test_quantile_evidence_preserves_missing_measurements(self):
+        saved = dict(label="range", fin="quantile", observations=3, value=125)
+        rows = [dict(seed=1, observations=3, value=125), dict(seed=2, observations=0, value=None)]
+        audit.check_contributions(saved, rows)
+        with self.assertRaisesRegex(ValueError, "quantile counts"):
+            audit.check_contributions(dict(saved, observations=4), rows)
+        with self.assertRaisesRegex(ValueError, "quantile counts"):
+            audit.check_contributions(saved, [rows[0], dict(rows[1], value=0)])
+
     def test_seed_contributions_reproduce_the_band(self):
         b = dict(metric="event_time", label="arrival", scenario="demo", lo=0, hi=10)
         rows = [dict(scenario="demo", seed=7, status="event_absent", numerator=0, denominator=0),

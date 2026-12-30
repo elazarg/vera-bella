@@ -74,7 +74,13 @@ pub(super) fn obstacles(w: &World) -> Vec<HullObstacle> {
     }).collect()
 }
 
-fn seg_seg(a0: V2, a1: V2, b0: V2, b1: V2) -> f64 {
+/// A proposed local detour must leave the same room as the main path.
+pub(super) fn clearance(hulls: &[HullObstacle], unit: UnitId, from: V2, to: V2) -> bool {
+    hulls.iter().all(|h| h.serving==Some(unit) || !from.dist_lt(h.c,h.near)
+        || seg_seg(from,to,h.a,h.b) >= h.r)
+}
+
+pub(super) fn seg_seg(a0: V2, a1: V2, b0: V2, b1: V2) -> f64 {
     if seg_intersect(a0, a1, b0, b1).is_some() { return 0.0 }
     point_segment(a0, b0, b1).0.min(point_segment(a1, b0, b1).0).min(point_segment(b0, a0, a1).0).min(point_segment(b1, a0, a1).0)
 }

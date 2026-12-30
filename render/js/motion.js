@@ -1,3 +1,5 @@
+import { clamp, smooth } from './math.js';
+
 // Two-segment limb in local body coordinates. Project the bend direction
 // onto the plane perpendicular to the straight limb, then solve the triangle.
 export function hinge(a,b,upper,lower,bend) {
@@ -29,6 +31,41 @@ export function stridePose(P, phase, stride, run) {
     P['toe'+side] = [x+.13,.12*sign,Math.max(.025,foot[2]-.035-.08*lift)];
   }
   return {height,shift,twist:.045*Math.sin(angle)};
+}
+
+// A low crawl pulls on one forearm while the opposite boot pushes off.
+// During that pull their speed in the body frame cancels the replay speed.
+// The free leg folds *out*, keeping its knee near the ground.
+export function crawlPose(P, phase, stride) {
+  const cycle = phase * 2*Math.PI, sway = .034*Math.sin(cycle);
+  const heave = .019*(1-Math.cos(cycle*2));
+  P.pelvis[1] += sway;
+  P.pelvis[2] += heave;
+  for (const point of [P.chest,P.head,P.shL,P.shR]) {
+    point[1] -= .65*sway;
+    point[2] += .5*heave;
+  }
+  for (const side of ['L','R']) {
+    const sign = side === 'L' ? 1 : -1;
+    const u = (phase+(sign<0 ? .5 : 0))%1;
+    const reach = stride*(smooth(.48,1,u)-u);
+    const lift = Math.sin(Math.PI*clamp((u-.48)/.52,0,1))**2;
+    const hip = P['hip'+side];
+    hip[1] += sway;
+    hip[2] += heave;
+    P['foot'+side] = [-.643+reach,sign*(.211+.06*lift),.126+.054*lift];
+    P['toe'+side] = [-.61+reach,sign*(.218+.06*lift),.021+.071*lift];
+    P['el'+(sign<0?'L':'R')] = [.538+reach,-sign*(.28+.05*lift),.063+.065*lift];
+    P['sh'+side][0] -= .05*sign*Math.cos(cycle);
+  }
+  // The piece stays cradled in both hands through the pull.
+  const slide = .044*Math.cos(cycle);
+  P.hL[0] -= .1*Math.cos(cycle);
+  for (const point of [P.hL,P.hR,...(P.gun || []),...(P.bipod || [])]) {
+    point[0] += slide;
+    point[1] -= sway;
+    point[2] += .55*heave;
+  }
 }
 
 // Standing to ground level passes through a weight-bearing kneel. Use a
@@ -82,9 +119,12 @@ export function proneFit(walls) {
       const end = along+length*dot;
       if (Math.max(along,end)<0 || Math.min(along,end)>w.len) continue;
       // Ease in at the edge of contact. Leave the recorded centre untouched.
-      const delta = Math.atan2(w.v,w.u)-f;
+      // Within one or two recorded heading ticks of broadside, tiny looks
+      // across the normal should choose the same tangent in either direction.
+      const alongWall = Math.abs(dot)<.22 ? (w.u || w.v) : dot;
+      const delta = Math.atan2(w.v,w.u)+(alongWall<0 ? Math.PI : 0)-f;
       const amount = Math.min(1,depth/.18);
-      fitted = f+Math.atan(Math.tan(delta))*amount*amount*(3-2*amount);
+      fitted = f+Math.atan2(Math.sin(delta),Math.cos(delta))*amount*amount*(3-2*amount);
       worst = depth;
     }
     return fitted;

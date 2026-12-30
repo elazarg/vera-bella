@@ -371,3 +371,29 @@ fn renumbering_the_log_does_not_change_reception() {
     assert_eq!(sample(1, 0), sample(49, 0));
     assert_ne!(sample(1, 0), sample(1, 1));
 }
+
+#[test]
+fn simultaneous_receptions_share_only_the_mask_at_this_listener_and_time() {
+    let mut w = pair(8.0, 77);
+    let mut c = FieldComms::new();
+    let mut want = Vec::new();
+    // Compare a batch to uncached delivery. Each message and receiver
+    // still has its own individual draw, even in the same background.
+    for wave in 0..3 {
+        let mut messages = Vec::new();
+        for id in 0..12 {
+            let m = msg(&w, wave * 12 + id, 0, shout(), Addressee::Person(PersonId(1)), get_down());
+            c.emit(&w, m.clone());
+            messages.push(m);
+        }
+        w.t += expected_duration(&get_down(), shout());
+        if wave == 1 { let t=w.t; firefight(&mut w, LISTENER, t); }
+        if wave == 2 { w.noise.recent.clear(); }
+        want.clear();
+        for m in messages { resolve(&mut w,m,true,1.0,&mut want,&mut []); }
+        let got = c.step(&mut w,0.1);
+        let replies = |ds:&[Delivery]| ds.iter().map(|d|
+            (d.receiver,d.received.msg.id,d.received.quality)).collect::<Vec<_>>();
+        assert_eq!(replies(&got),replies(&want));
+    }
+}

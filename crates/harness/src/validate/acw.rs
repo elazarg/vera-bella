@@ -1,6 +1,6 @@
 //! A regimental fight of 1863 (docs/25 §4): cartridges expended, prisoners taken, and whether
 //! the defender charged. Over the runs of one scenario.
-use super::{Ctx, Fin, Metric, Scope, Stat};
+use super::{Fin, Metric, Scope, Stat};
 
 pub const METRICS: &[Metric] = &[
     // Rounds fired by the defender per man of its strength (mean over runs).
@@ -12,7 +12,7 @@ pub const METRICS: &[Metric] = &[
         let a = c.att();
         mean(c.runs.iter().map(|r| r.sides[a].rounds as f64 / r.sides[a].strength.max(1) as f64).collect())
     } },
-    // Attackers who gave themselves up, share of the attacker's strength (mean over runs).
+    // Attackers taken prisoner, share of the attacker's strength (mean over runs).
     Metric { name: "attacker_prisoner_share", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| {
         let a = c.att();
         mean(c.runs.iter().map(|r| r.sides[a].surrendered as f64 / r.sides[a].strength.max(1) as f64).collect())

@@ -212,6 +212,8 @@ that person's unit, or `"none"` when there was no shared briefing. People waitin
 arrival cue neither give nor receive these positions. Later arrivals learn through normal
 observations. The briefing leaves the roster, roles and starting orders alone. It gives
 each person a memory at the starting time, with no automatic updates.
+Use [`[[enemy_estimate]]`](#210-expecting-opposition) separately to give people
+a broad expectation about the opposition before anyone has made contact.
 
 Use `rb briefings --scenario NAME --seed 1 --compare` to find the first choice affected
 by the scope. See [the paired exercises](60-briefings.md) for an example. Terrain is a
@@ -809,6 +811,51 @@ runner the instruction to wait for green. `--variant paint` independently
 enables a three-second hold at each amber crossing. These flags have no
 course effect outside these exercises. See the [protocol and recorded
 runs](research/grounds/README.md).
+
+### 2.10 Expecting opposition
+
+The optional `[[enemy_estimate]]` table gives a side one direction to watch.
+For example, both El Firdan variants give the Israeli crews the same warning
+even though the weapons facing them differ.
+
+```toml
+[[enemy_estimate]]
+side = "israel"
+bearing_deg = 180           # map west
+kind = "resistance"         # resistance | infantry | armour
+confidence = "possible"     # possible | likely
+audience = "everyone"       # everyone (default) | leadership
+```
+
+Use at most one table per side. The same sector goes to everyone present on
+that side at setup, including vehicle crews. Use `leadership` to brief only
+the starting unit leaders. Later arrivals miss the briefing. Give a fixed
+angle in [−360°, 360°], counterclockwise from map +x. The engine rounds to
+the nearest 22.5°. The table accepts no target, position, range, count or
+trigger. Document the evidence and any assumptions about who was told.
+
+Without a briefing, an immediate order already held by a person can suggest
+resistance in the direction of defence, assault, suppression or supporting
+fire. A move alone supplies no such hint. Later, a change of active order
+can revise the guess. A briefing takes priority while it retains weight.
+
+The [search model](../crates/core/src/belief/expectation.rs) starts with
+attention weights of 0.26 for an inference, 0.38 for possible opposition
+and 0.62 for likely opposition. These are assumptions about attention.
+They give no probability of finding an enemy. Weight falls linearly towards
+zero over 1,200 s. Below 0.15 the hint lapses.
+
+At weight `w`, free visual search scales the detection rate by
+`1 + 0.4 × w × cos(angle from the expected direction)`. For example,
+a fresh “possible” briefing raises the search rate straight ahead in
+that sector by 15.2% and reduces it in the opposite direction by 15.2%.
+Near-field reflexes, field of view and identification stay unchanged.
+An assigned watch, recent warning or visible active enemy takes precedence.
+For crews whose doctrine allows observation halts, an explicit briefing
+still weighted at least 0.5 can also prompt those halts on an open advance
+within about 45° of the stated direction. It cannot interrupt a column,
+a route through a defile, an urgent move-up or a continuous assault.
+A weaker inference or a “possible” warning only reallocates search effort.
 
 ## 3. Formulas
 

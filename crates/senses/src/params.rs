@@ -712,6 +712,10 @@ pub static WOUND_WILL: Tunable = Tunable::new("WOUND_WILL", 0.0, "1", Grade::T, 
 // Bodies in contact, the second part (docs/41 §10-§13, agent N2; read by the rb-sim kernel
 // `bodyspace` and `musket` and by rb-senses `close_nerve`). Each switch 0 = off: the rules of
 // docs/29 §9 bit for bit.
+/// Local yielding and physical occupancy in loose order. Close-order packs
+/// keep their own body space, underfoot and crowd pressure model.
+pub static FOOT_TRAFFIC: Tunable = Tunable::new("FOOT_TRAFFIC", 0.0, "1", Grade::D, "loose-order stepping and yielding (docs/69)");
+
 /// Fallen men take up ground (switch). On (with BODY_SPACE): a man down, or lying (prone, a man
 /// knocked over in the press), lies on a disc of UNDERFOOT_R_M; a man on foot whose step ends
 /// on n of them goes at UNDERFOOT_PACE_K^n of his pace (stepping over, onto a heap) and falls
@@ -999,7 +1003,7 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &STRESS_MOMENTUM_RATE, &CO_PIN_K, &CO_DOWN_SHOCK, &CO_FLIGHT_RATE, &CAV_FEAR_RATE, &CAV_SQUARE_K, &CAV_LOOSE_K,
         &PIN_FINE, &PIN_FINE_R_M, &AIMED_MISS_M, &PIN_AIM_K, &PIN_RUSH_M, &PIN_CRAWL_M, &PIN_T0_S, &PIN_RISE_S, &PIN_RUSH_MPS, &PIN_COVER_GMIN,
         &PIN_TASK_K, &PIN_COMRADES_K, &PIN_FATIGUE_K, &PIN_STRESS_K, &PIN_G_MIN, &PIN_G_MAX,
-        &STRESS_ENEMY_CLOSE_RATE, &CONTACT_FEAR, &CONTACT_T_MAX, &BODY_SPACE, &BODY_W_M, &BODY_D_M, &SQUEEZE_M_S, &MELEE_REACH, &WOUND_WILL,
+        &STRESS_ENEMY_CLOSE_RATE, &CONTACT_FEAR, &CONTACT_T_MAX, &BODY_SPACE, &FOOT_TRAFFIC, &BODY_W_M, &BODY_D_M, &SQUEEZE_M_S, &MELEE_REACH, &WOUND_WILL,
         &BODY_UNDERFOOT, &UNDERFOOT_R_M, &UNDERFOOT_PACE_K, &UNDERFOOT_TRIP_RATE, &CROWD_PRESS, &CROWD_PUSH_N, &CROWD_FALL_RATE,
         &CO_CONTACT_HOLD, &CO_HOLD_M, &CO_HOLD_BEHIND_M, &CONTACT_SCREEN, &CAV_SQUARE_ORDER, &CAV_ORDER_R_M, &CAV_ORDER_N,
         &CO_BREAK_CLOSING, &CO_HOLD_FIGHTING, &CO_FIGHT_S, &CO_RANKS_FELT, &CO_CLOSE_CHARGE, &CO_CHARGE_REACH_M, &CO_FORMED_R_M, &CO_FORMED_N,

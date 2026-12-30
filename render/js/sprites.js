@@ -516,7 +516,18 @@ function fxSprites(atlas, B) {
   atlas.add('ring', 64, 64, (g, w) => { g.strokeStyle = 'rgba(0,0,0,0.9)'; g.lineWidth = 15; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 8, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 8; g.stroke(); });
   atlas.add('flash', 64, 64, (g, w) => {
     const c = w / 2; const gr = g.createRadialGradient(c, c, 0, c, c, c); gr.addColorStop(0, 'rgba(255,255,235,1)'); gr.addColorStop(0.25, 'rgba(255,214,120,0.9)'); gr.addColorStop(1, 'rgba(255,120,30,0)');
-    g.fillStyle = gr; g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, r = k % 2 ? c * 0.35 : c * (0.75 + 0.25 * h2(k, 3)); g.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } g.fill();
+    // An irregular hot core and soft bloom read as a short exposure at
+    // aerial scale. Keep the source local to the recorded muzzle/impact.
+    g.fillStyle = gr;
+    g.globalAlpha = .43;
+    g.fillRect(0,0,w,w);
+    g.globalAlpha = 1;
+    g.beginPath();
+    for (let k=0;k<48;k++) {
+      const angle=k*Math.PI/24, r=c*(.24+.34*h2(k,3));
+      g.lineTo(c+Math.cos(angle)*r,c+Math.sin(angle)*r);
+    }
+    g.fill();
   });
   for (let v = 0; v < 3; v++) atlas.add('puff' + v, 96, 96, (g, w) => { // smoke/dust puff: noisy soft blob, lit from upper left
     const img = g.createImageData(w, w), c = w / 2;

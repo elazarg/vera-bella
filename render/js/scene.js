@@ -1,4 +1,4 @@
-// Scene: terrain mesh, albedo (with worn ground), walls and their shadows, dug positions,
+// Scene: terrain mesh, albedo, walls and their shadows, dug positions,
 // wire, scenery. Built once per replay (buildScene), freed by disposeScene.
 import { BIO, LOOK, M, SCENE, TER, manifestBiome, set, tNow } from './state.js';
 import { BIOMES, ERAS, SCENARIO_BIOME } from './catalogue.js';
@@ -14,8 +14,10 @@ import { setupFigures } from './figures.js';
 import { SHM } from './shadow.js';
 import { aidsPreFrame, drawXray } from './aids.js';
 import { buildHouses } from './buildings.js';
+import { buildSpoil, clod, spoilMask, spoilZones, traceOffsets } from './earthworks.js';
 import { engWire } from './engineering.js';
 import { nightLight } from './weather.js';
+import { channelProfile, desertRelief } from './desert.js';
 import { VEG, buildVegetation, woodFloor, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegPreFrame } from './vegetation.js';
 
 function groundH(x, y) { // raw metres
@@ -56,7 +58,11 @@ function buildTerrainMesh() {
   let v = nv;
   const edge = (pts, nrm) => {
     const s = v;
-    for (const [i, j] of pts) { const x = i * t.cell, y = j * t.cell, z = H[j * nx + i] * ex; V.set([x, y, z, nrm[0], nrm[1], 0, -1], v++ * 7); V.set([x, y, base, nrm[0], nrm[1], 0, -1], v++ * 7); }
+    for (const [i, j] of pts) {
+      const x = i * t.cell, y = j * t.cell, z = H[j * nx + i] * ex;
+      V.set([x, y, z, nrm[0], nrm[1], 0, -1], v++ * 7);
+      V.set([x, y, base, nrm[0], nrm[1], 0, -2], v++ * 7);
+    }
     for (let q = 0; q < pts.length - 1; q++) { const a = s + q * 2; I[ni++] = a; I[ni++] = a + 1; I[ni++] = a + 2; I[ni++] = a + 1; I[ni++] = a + 3; I[ni++] = a + 2; }
   };
   edge([...Array(nx).keys()].map(i => [i, 0]), [0, -1]);
@@ -108,7 +114,8 @@ function drawTerrain(T, VP) {
     for (let q = 0; q < 8; q++) {
       const x = q & 1 ? c.x1 : c.x0, y = q & 2 ? c.y1 : c.y0, z = q & 4 ? c.z1 + 30 : c.z0 - 2;
       const px = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], py = VP[1] * x + VP[5] * y + VP[9] * z + VP[13];
-      ox0 += px < -1.02; ox1 += px > 1.02; oy0 += py < -1.02; oy1 += py > 1.02;
+      const w = 1.02*(VP[3]*x + VP[7]*y + VP[11]*z + VP[15]);
+      ox0 += px < -w; ox1 += px > w; oy0 += py < -w; oy1 += py > w;
     }
     if (ox0 === 8 || ox1 === 8 || oy0 === 8 || oy1 === 8) { flush(); continue; }
     const [a, n] = c.at[L];
@@ -173,58 +180,65 @@ function parapetWalls(exc) {
 // its mouth at ground level (for the stencil, see render). Revetment, fire step and duckboards
 // follow the era (ERAS); the fire step is on the side facing the attackers' start. Holes with
 // overhead cover stay closed (their logs are on the ground texture).
-function buildCuts(exc) {
+function buildCuts(exc, zones) {
   const V = [], Mo = [], E = LOOK.E;
   const soil = mix3(BIO.soil, [150, 128, 98], 0.15), bags = E.revet === 'sandbag';
   const wallCol = bags ? [150, 132, 98] : soil, wallMat = bags ? 2 : 4, plank = [112, 88, 60];
   const quad = (p, n, c, m) => { for (const k of [0, 1, 2, 0, 2, 3]) V.push(p[k][0], p[k][1], p[k][2], n[0], n[1], n[2], c[0] / 255, c[1] / 255, c[2] / 255, m[k][0], m[k][1], m[k][2]); };
   const at = (p, z) => [p[0], p[1], z];
   const off = (p, n, s) => [p[0] + n[0] * s, p[1] + n[1] * s];
-  const top = (p) => groundZ(p[0], p[1]) + 0.12;
+  const top = (p) => groundZ(p[0], p[1]) + (bags ? .12 : .015);
+  // A wall inside another open cut becomes a riser between the two floors.
+  const face = (e, a, b, za, zb, depth, normal, u0, u1) => {
+    for (const [s,t,other] of zones.wallRuns(e,a,b)) {
+      if (other && other <= depth) continue;
+      const point = (u, upper) => {
+        const p = [lerp(a[0],b[0],u),lerp(a[1],b[1],u)];
+        const floor = lerp(za,zb,u);
+        if (other) return at(p,upper ? floor : floor + depth - other);
+        return at(p,upper ? top(p) : floor);
+      };
+      const x = lerp(u0,u1,s), y = lerp(u0,u1,t);
+      const z0 = other ? -depth : bags ? .12 : .015, z1 = -(other || depth);
+      quad([point(s,true),point(t,true),point(t,false),point(s,false)], normal, wallCol,
+           [[x,z0,wallMat],[y,z0,wallMat],[y,z1,wallMat],[x,z1,wallMat]]);
+    }
+  };
   const [ax, ay] = openingCenter(M);
   for (const e of exc) {
     if (e.cover > 0 || !(e.depth > 0.05) || !(e.w > 0.1)) continue;
     const T = e.trace, hw = e.w / 2, D = e.depth;
     if (T.length === 1) { // round pit
-      const c = T[0], n = clamp(Math.round(hw * 14), 10, 24), fz = groundZ(c[0], c[1]) - D, gc = groundZ(c[0], c[1]) + 0.05;
+      const c = T[0], n = clamp(Math.round(hw * 16), 16, 72), fz = groundZ(c[0], c[1]) - D, gc = groundZ(c[0], c[1]) + 0.05;
       for (let k = 0; k < n; k++) {
         const a0 = k / n * 6.2832, a1 = (k + 1) / n * 6.2832, am = (a0 + a1) / 2;
         const p0 = [c[0] + Math.cos(a0) * hw, c[1] + Math.sin(a0) * hw], p1 = [c[0] + Math.cos(a1) * hw, c[1] + Math.sin(a1) * hw];
         const u0 = a0 * hw, u1 = a1 * hw;
-        quad([at(p0, top(p0)), at(p1, top(p1)), at(p1, fz), at(p0, fz)], [-Math.cos(am), -Math.sin(am), 0], wallCol, [[u0, 0.12, wallMat], [u1, 0.12, wallMat], [u1, -D, wallMat], [u0, -D, wallMat]]);
+        face(e,p0,p1,fz,fz,D,[-Math.cos(am),-Math.sin(am),0],u0,u1);
         quad([at(c, fz), at(p0, fz), at(p1, fz), at(c, fz)], [0, 0, 1], soil, [[0, -D, 4], [u0, -D, 4], [u1, -D, 4], [0, -D, 4]]);
         Mo.push(c[0], c[1], gc, p0[0], p0[1], groundZ(p0[0], p0[1]) + 0.05, p1[0], p1[1], groundZ(p1[0], p1[1]) + 0.05);
       }
       continue;
     }
     // trench or slot: mitred offsets of the trace
-    const N = T.length, nr = [];
-    const segN = (k) => { const dx = T[k + 1][0] - T[k][0], dy = T[k + 1][1] - T[k][1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
-    for (let k = 0; k < N; k++) {
-      let sx = 0, sy = 0;
-      if (k > 0) { const s = segN(k - 1); sx += s[0]; sy += s[1]; }
-      if (k < N - 1) { const s = segN(k); sx += s[0]; sy += s[1]; }
-      const l = Math.hypot(sx, sy) || 1, m = [sx / l, sy / l];
-      const s = segN(Math.min(k, N - 2)), d = m[0] * s[0] + m[1] * s[1];
-      nr.push([m[0] / Math.max(0.4, d), m[1] / Math.max(0.4, d)]);
-    }
+    const N = T.length, { normals, offsets:nr } = traceOffsets(T);
     const mi = N >> 1, side = (ax - T[mi][0]) * nr[mi][0] + (ay - T[mi][1]) * nr[mi][1] >= 0 ? 1 : -1;
     const step = e.step && e.stand > 0.05 && e.stand < D - 0.1, ws = step ? Math.min(0.45, hw * 0.55) : 0;
     const duck = E.duck && D > 1.2;
     let u = 0;
     for (let k = 0; k + 1 < N; k++) {
       const A = T[k], B = T[k + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.01) continue;
-      const sn = segN(k), fA = groundZ(A[0], A[1]) - D, fB = groundZ(B[0], B[1]) - D;
+      const sn = normals[k], fA = groundZ(A[0], A[1]) - D, fB = groundZ(B[0], B[1]) - D;
       const sA = groundZ(A[0], A[1]) - e.stand, sB = groundZ(B[0], B[1]) - e.stand;
       const uv = (v0, v1, m) => [[u, v0, m], [u + L, v0, m], [u + L, v1, m], [u, v1, m]];
       for (const sd of [1, -1]) {
         const pA = off(A, nr[k], hw * sd), pB = off(B, nr[k + 1], hw * sd), inward = [-sn[0] * sd, -sn[1] * sd, 0];
         if (step && sd === side) { // wall down to the fire step, the step, then the riser to the floor
           const qA = off(A, nr[k], (hw - ws) * sd), qB = off(B, nr[k + 1], (hw - ws) * sd);
-          quad([at(pA, top(pA)), at(pB, top(pB)), at(pB, sB), at(pA, sA)], inward, wallCol, uv(0.12, -e.stand, wallMat));
+          face(e,pA,pB,sA,sB,e.stand,inward,u,u+L);
           quad([at(pA, sA), at(pB, sB), at(qB, sB), at(qA, sA)], [0, 0, 1], duck ? plank : soil, uv(-e.stand, -e.stand, duck ? 3 : 4));
           quad([at(qA, sA), at(qB, sB), at(qB, fB), at(qA, fA)], inward, duck ? plank : wallCol, uv(-e.stand, -D, duck ? 3 : wallMat));
-        } else quad([at(pA, top(pA)), at(pB, top(pB)), at(pB, fB), at(pA, fA)], inward, wallCol, uv(0.12, -D, wallMat));
+        } else face(e,pA,pB,fA,fB,D,inward,u,u+L);
       }
       const iL = step && side === 1 ? hw - ws : hw, iR = step && side === -1 ? hw - ws : hw;
       quad([at(off(A, nr[k], iL), fA), at(off(B, nr[k + 1], iL), fB), at(off(B, nr[k + 1], -iR), fB), at(off(A, nr[k], -iR), fA)], [0, 0, 1], mix3(soil, [40, 34, 28], 0.3), uv(-D, -D, 4));
@@ -235,7 +249,7 @@ function buildCuts(exc) {
     }
     for (const [k, k2] of [[0, 1], [N - 1, N - 2]]) { // end walls
       const P = T[k], dx = T[k2][0] - P[0], dy = T[k2][1] - P[1], l = Math.hypot(dx, dy) || 1, a = off(P, nr[k], hw), b = off(P, nr[k], -hw), f = groundZ(P[0], P[1]) - D;
-      quad([at(a, top(a)), at(b, top(b)), at(b, f), at(a, f)], [dx / l, dy / l, 0], wallCol, [[0, 0.12, wallMat], [e.w, 0.12, wallMat], [e.w, -D, wallMat], [0, -D, wallMat]]);
+      face(e,a,b,f,f,D,[dx/l,dy/l,0],0,e.w);
     }
   }
   if (!Mo.length) return null;
@@ -284,39 +298,18 @@ function buildWire(walls) {
   return L;
 }
 
-// Ground worn by feet: metres walked per cell over the whole replay (decoration derived from the
-// tracks), blurred a little. Paths and assembly areas show as trodden grass, snow or mud.
-function wearRaster() {
-  const t = TER, cs = Math.max(1, Math.max(t.w, t.h) / 1024), gw = Math.ceil(t.w / cs), gh = Math.ceil(t.h / cs);
-  let A = new Float32Array(gw * gh); const np = M.np, ns = M.ns, stride = Math.max(1, Math.ceil(np * ns / 3e6));
-  for (let i = 0; i < np; i++) {
-    let px = M.X[i], py = M.Y[i];
-    for (let s = stride; s < ns; s += stride) {
-      const o = s * np + i, x = M.X[o], y = M.Y[o], d = Math.hypot(x - px, y - py);
-      if (d < 0.05) continue;
-      if (d < 40) {
-        const n = Math.ceil(d / (cs * 0.7)), w = d / n / cs;
-        for (let k = 1; k <= n; k++) { const gx = Math.floor((px + (x - px) * k / n) / cs), gy = Math.floor((py + (y - py) * k / n) / cs); if (gx >= 0 && gy >= 0 && gx < gw && gy < gh) A[gy * gw + gx] += w; }
-      }
-      px = x; py = y;
-    }
-  }
-  for (let pass = 0; pass < 2; pass++) { // separable 3-tap box blur
-    const T = new Float32Array(gw * gh);
-    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const k = y * gw + x; T[k] = (A[k] * 2 + (x > 0 ? A[k - 1] : A[k]) + (x < gw - 1 ? A[k + 1] : A[k])) / 4; }
-    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const k = y * gw + x; A[k] = (T[k] * 2 + (y > 0 ? T[k - gw] : T[k]) + (y < gh - 1 ? T[k + gw] : T[k])) / 4; }
-  }
-  return (x, y) => { const gx = clamp(Math.floor(x / cs), 0, gw - 1), gy = clamp(Math.floor(y / cs), 0, gh - 1); return 1 - Math.exp(-A[gy * gw + gx] / 6); };
-}
-
 // under 3D trees the ground is the forest floor (leaf litter and moss), not the canopy's colour
 const FLOOR = [122, 108, 72];
-function buildAlbedo(feat) {
-  const t = TER, ppm = Math.min(2, 2048 / Math.max(t.w, t.h)), wear = wearRaster();
+function buildAlbedo(feat, zones) {
+  const t = TER, ppm = Math.min(2, 2048 / Math.max(t.w, t.h));
   const W = Math.ceil(t.w * ppm), H = Math.ceil(t.h * ppm);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const g = cv.getContext('2d'), img = g.createImageData(W, H), D = img.data, B = BIO;
-  const MT = new Uint8Array(W * H * 4); // material map (terrain shader): worn track, field (crop or plough), forest floor, mud
+  // Both the material texture and the relief inset read this CPU raster.
+  // Keeping it on the CPU avoids a round trip through the WebGL command queue.
+  const g = cv.getContext('2d', {willReadFrequently:true}), img = g.createImageData(W, H), D = img.data, B = BIO;
+  // This raster is shared by every instant and observer. Only spoilMask and
+  // wallContact add disturbed soil to red. Vehicle ruts use ground-tracks.js.
+  const MT = new Uint8Array(W * H * 4); // disturbed soil, field, forest floor, mud
   const vegBil = (x, y, arr) => { const fx = clamp(x / t.cell, 0, t.nx - 1.001), fy = clamp(y / t.cell, 0, t.ny - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * t.nx + i; return lerp(lerp(arr[k], arr[k + 1], u), lerp(arr[k + t.nx], arr[k + t.nx + 1], u), v); };
   for (let py = 0; py < H; py++) {
     const y = t.h - (py + 0.5) / ppm;
@@ -352,8 +345,6 @@ function buildAlbedo(feat) {
         c = mix3(c, mix3(B.soil, [70, 60, 46], n2), smooth(0.55, 0.7, m) * 0.8 * (1 - forest));
         c = mix3(c, [56, 50, 40], smooth(0.68, 0.76, m) * 0.6 * (1 - forest));
       }
-      const wr = wear(x, y) * (1 - forest * 0.6);
-      if (wr > 0.01) c = mix3(c, B.snow ? [178, 180, 186] : mix3(B.dry, B.soil, B.mud ? 0.8 : 0.45 + 0.3 * crop), wr * (B.snow ? 0.6 : 0.5));
       // standing water (schema `water`): a wet margin, then the surface, darker with depth
       const wd = t.water ? vegBil(x, y, t.water) : 0, wet = smooth(0.05, 0.35, wd), dry = 1 - wet;
       if (wd > 0.01) {
@@ -362,7 +353,9 @@ function buildAlbedo(feat) {
       }
       const detail = wet > 0.5 ? 1 : 0.95 + 0.10 * n3, o = (py * W + px) * 4;
       D[o] = c[0] * detail; D[o + 1] = c[1] * detail; D[o + 2] = c[2] * detail; D[o + 3] = 255;
-      MT[o] = clamp(wr * 300, 0, 255) * dry; MT[o + 1] = crop * 255 * dry; MT[o + 2] = forest * 255 * dry; MT[o + 3] = B.mud ? clamp((fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) - 0.5) * 900, 0, 255) * (1 - forest) * dry : 0;
+      MT[o + 1] = crop * 255 * dry;
+      MT[o + 2] = forest * 255 * dry;
+      MT[o + 3] = B.mud ? clamp((fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) - 0.5) * 900, 0, 255) * (1 - forest) * dry : 0;
     }
   }
   g.putImageData(img, 0, 0);
@@ -419,8 +412,37 @@ function buildAlbedo(feat) {
     for (let q = 6 * ppm; q < L; q += 6 * ppm) { const cx = ax + ux * q, cy = ay + uy * q; g.beginPath(); g.moveTo(cx - uy * hw, cy + ux * hw); g.lineTo(cx + uy * hw, cy - ux * hw); g.stroke(); }
     g.lineCap = 'round';
   }
-  cv.mat = { data: MT, W, H };
+  spoilMask(zones, MT, W, H, ppm, t.h);
+  cv.mat = { data: MT, W, H, ppm };
   return cv;
+}
+
+// Dirt under the eaves and a ragged strip of worn ground at each facade.
+// Work in the existing material raster, leaving the overview drawing alone.
+function wallContact({ data, W, H, ppm }) {
+  const footprint = Math.min(.8, .34 / ppm);
+  return (a, b, radius) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    if (!l2) return;
+    const reach = radius + footprint + 3.5;
+    const left = Math.max(0, Math.floor((Math.min(a[0], b[0]) - reach) * ppm));
+    const right = Math.min(W, Math.ceil((Math.max(a[0], b[0]) + reach) * ppm));
+    const top = Math.max(0, Math.floor((TER.h - Math.max(a[1], b[1]) - reach) * ppm));
+    const bottom = Math.min(H, Math.ceil((TER.h - Math.min(a[1], b[1]) + reach) * ppm));
+    for (let py = top; py < bottom; py++) for (let px = left; px < right; px++) {
+      const x = (px + .5) / ppm, y = TER.h - (py + .5) / ppm;
+      const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1);
+      const rx = x - a[0] - dx * t, ry = y - a[1] - dy * t;
+      const d2 = rx * rx + ry * ry;
+      if (d2 >= reach * reach) continue;
+      const rough = .58 * vnoise(x * .49, y * .49) + .42 * vnoise(x * .18 + 21, y * .18);
+      const dirt = 1 - smooth(0, 1.2 + 2.3 * rough, Math.sqrt(d2) - radius - footprint);
+      const k = (py * W + px) * 4;
+      data[k] = Math.max(data[k], dirt * (190 + 62 * rough)); // wear
+      data[k + 1] = Math.min(data[k + 1], 255 * (1 - dirt)); // clear the crop
+      data[k + 3] = Math.max(data[k + 3], dirt * 64);
+    }
+  };
 }
 
 // Textures the terrain shader reads besides the albedo: the material map (unit 9) and the crater
@@ -438,13 +460,25 @@ function rawTex(unit, w, h, ifmt, fmt, type, data, filter) {
   gl.activeTexture(gl.TEXTURE0);
   return tex;
 }
-function buildCraters() {
-  const B = M.booms || []; if (!B.length) return null;
+// The worker supplies new events without rebuilding the static scene. For
+// a given history the explosion list is append-only. Reuse the texture
+// unless that list changes, even when the position samples are replaced.
+function syncCraters(s) {
+  if (s.blasts === M.booms) return;
+  const unchanged = s.blasts?.length === M.booms.length && s.history === M.past?.blasts;
+  s.blasts = M.booms;
+  s.history = M.past?.blasts;
+  if (unchanged) return;
+  if (s.craters) gl.deleteTexture(s.craters.tex);
+  s.craters = buildCraters(s.history?.length ? s.history.concat(s.blasts) : s.blasts);
+}
+function buildCraters(B) {
+  if (!B.length) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const b of B) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); }
   x0 -= 5; y0 -= 5; x1 += 5; y1 += 5;
   const cell = Math.max(0.5, Math.max(x1 - x0, y1 - y0) / 1024), w = Math.ceil((x1 - x0) / cell), h = Math.ceil((y1 - y0) / cell);
-  const D = new Float32Array(w * h * 4), G = (M.grenades || []).filter(g => !g.smoke);
+  const D = new Float32Array(w * h * 4), G = (M.past?.throws || []).concat(M.grenades).filter(g => !g.smoke);
   const order = B.slice().sort((a, b) => a.t - b.t);
   for (const b of order) {
     const gren = G.some(g => g.t <= b.t && b.t - g.t < 8 && Math.hypot(g.x - b.x, g.y - b.y) < 8);
@@ -464,14 +498,18 @@ function seasonCode() { const s = String(BIO.season || '').toLowerCase(); return
 // Once a frame (shadow.js pre hook): the terrain program's time, textures and season.
 function terrainPreFrame() {
   const S = SCENE; if (!S || !S.matTex) return;
+  syncCraters(S);
   const p = PR.terrain; gl.useProgram(p.p);
   gl.activeTexture(gl.TEXTURE0 + MAT_UNIT); gl.bindTexture(gl.TEXTURE_2D, S.matTex);
   gl.activeTexture(gl.TEXTURE0 + CRAT_UNIT); gl.bindTexture(gl.TEXTURE_2D, S.craters ? S.craters.tex : S.matTex);
   gl.activeTexture(gl.TEXTURE0);
   gl.activeTexture(gl.TEXTURE0 + REL_UNIT); gl.bindTexture(gl.TEXTURE_2D, S.rel); gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(p.u.u_rel, REL_UNIT);
+  gl.uniform1i(p.u.u_desert, +S.desert);
+  gl.uniform1i(p.u.u_margin, +(S.desert && cam.field));
+  gl.uniform3fv(p.u.u_channel, S.channel);
   gl.uniform1i(p.u.u_mat, MAT_UNIT); gl.uniform1i(p.u.u_crat, S.craters ? CRAT_UNIT : MAT_UNIT);
-  gl.uniform4fv(p.u.u_cratM, S.craters ? S.craters.M : [0, 0, 1, 0]); gl.uniform1f(p.u.u_t, tNow); gl.uniform1f(p.u.u_season, S.season);
+  gl.uniform1f(p.u.u_t, tNow); gl.uniform1f(p.u.u_season, S.season);
   { const L = p.u.u_cut || p.u['u_cut[0]']; if (L) gl.uniform4fv(L, VEG.mode === 1 ? VEG.cuts : NO_CUT); }
 }
 const NO_CUT = new Float32Array(8);
@@ -479,13 +517,20 @@ const NO_CUT = new Float32Array(8);
 // Slopes for the overview hillshade (terrain shader u_rel): per node, dz/dx and dz/dy over two cells
 // each way (raw metres, no exaggeration), coded g -> 0.5 + 0.5 sign(g) sqrt(|g|/2) in r and g, mipmapped.
 const REL_UNIT = 10;
-function buildReliefTexture() {
-  const t = TER, nx = t.nx, ny = t.ny, H = t.height, A = new Uint8Array(nx * ny * 4), d = 2;
+function buildReliefTexture(desert) {
+  const t = TER, nx = t.nx, ny = t.ny, A = new Uint8Array(nx * ny * 4), d = 2;
+  const sand = desert && desertRelief(t);
+  const H = sand ? sand.surface : t.height;
   const hh = (i, j) => H[clamp(j, 0, ny - 1) * nx + clamp(i, 0, nx - 1)];
   const code = g => clamp(Math.round((0.5 + 0.5 * Math.sign(g) * Math.sqrt(Math.min(2, Math.abs(g)) / 2)) * 255), 0, 255);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = (j * nx + i) * 4;
     A[k] = code((hh(i + d, j) - hh(i - d, j)) / (2 * d * t.cell)); A[k + 1] = code((hh(i, j + d) - hh(i, j - d)) / (2 * d * t.cell)); A[k + 3] = 255;
+    if (sand) {
+      const index = j * nx + i;
+      A[k + 2] = clamp(Math.round(128 + (H[index] - sand.average[index]) * 32), 0, 255);
+      A[k + 3] = sand.coverage[index];
+    }
   }
   const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + REL_UNIT); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -499,7 +544,7 @@ function buildReliefTexture() {
 
 function buildVegTexture() {
   const t = TER, n = t.nx * t.ny, A = new Uint8Array(n * 4);
-  for (let k = 0; k < n; k++) { A[k * 4] = clamp(t.vegH[k] / 25 * 255, 0, 255); A[k * 4 + 1] = clamp(t.vegK[k] * 1000, 0, 255); A[k * 4 + 3] = 255; }
+  for (let k = 0; k < n; k++) { A[k * 4] = clamp(t.vegH[k] / 25 * 255, 0, 255); A[k * 4 + 1] = clamp(t.vegK[k] * 1000, 0, 255); A[k * 4 + 2] = clamp((t.water?.[k] || 0) * 800,0,255); A[k * 4 + 3] = 255; }
   const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, t.nx, t.ny, 0, gl.RGBA, gl.UNSIGNED_BYTE, A);
@@ -518,14 +563,17 @@ function buildEarthBank(w, length, quad, shadow) {
     const u = length * i / steps, x = w.ax + ux * u, y = w.ay + uy * u;
     const end = smooth(0, taper, Math.min(u, length - u));
     const variation = vnoise(x * 0.36 + 11, y * 0.36);
-    const crown = w.hgt * end * (0.965 + variation * 0.07);
-    const halfWidth = width * lerp(0.74, 0.96 + variation * 0.14, end);
+    const crown = w.hgt * end * (0.87 + variation * 0.26);
+    const halfWidth = width * lerp(0.74, 0.75 + variation * 0.5, end);
+    const lean = width * (vnoise(x * 1.26, y * 1.26) - 0.5) * 0.33;
     const points = Array.from({ length: across + 1 }, (_, j) => {
-      const side = 2 * j / across - 1, off = side * halfWidth;
+      const side = 2 * j / across - 1;
+      const off = side * halfWidth * (0.89 + 0.22 * h3(x * 6, y * 6, j)) + lean;
       const px = x - uy * off, py = y + ux * off;
       const shoulder = Math.cos(side * Math.PI / 2) ** 1.4;
-      const height = crown * shoulder * (0.97 + 0.06 * vnoise(px * 1.2, py * 1.2 + 14));
-      return { pos: [px, py, groundZ(px, py) + height - 0.035], uv: [u, height, 1] };
+      const height = crown * shoulder * (0.79 + 0.42 * vnoise(px * 2.8, py * 2.8 + 14));
+      const turf = 0.48 + Math.abs(side) * 0.58 + 0.29 * (variation - 0.5);
+      return { pos: [px, py, groundZ(px, py) + height - 0.035], uv: [turf, height, 1.25] };
     });
     return { x, y, z: groundZ(x, y), crown, points };
   });
@@ -537,6 +585,8 @@ function buildEarthBank(w, length, quad, shadow) {
   for (let i = 0; i < steps; i++) {
     const a = rows[i], b = rows[i + 1], na = normals[i], nb = normals[i + 1];
     const height = (a.crown + b.crown) / 2;
+    const point = a.points[1 + Math.floor(h2(a.x * 7, a.y * 7) * (across - 1))];
+    if (point.uv[1] > .025) clod(point.pos, point.uv, BIO.soil, quad);
     shadow(a.x, a.y, a.z, b.x, b.y, b.z, height, 0.32 * height / w.hgt);
     for (let j = 0; j < across; j++) {
       const p = [a.points[j], b.points[j], b.points[j + 1], a.points[j + 1]];
@@ -545,8 +595,34 @@ function buildEarthBank(w, length, quad, shadow) {
   }
 }
 
-function buildWalls(scen) {
+// In a closed block, frontages on neighbouring sides often give the same
+// house two crossing ridges. Match the clay or slate on those overlapping
+// slopes while keeping a little variation between exposures.
+function roofPalette() {
+  const roofs = new Map();
+  return (a, b, colour) => {
+    const x = (a[0] + b[0]) * .5, y = (a[1] + b[1]) * .5, z = a[2];
+    const i = Math.floor(x / 5), j = Math.floor(y / 5);
+    let near, best = 25;
+    for (let u = i - 1; u <= i + 1; u++) for (let v = j - 1; v <= j + 1; v++) {
+      const cell = roofs.get(u + ',' + v);
+      if (!cell) continue;
+      for (const r of cell) {
+        const d = (x - r.x) ** 2 + (y - r.y) ** 2 + 4 * (z - r.z) ** 2;
+        if (d < best) { near = r; best = d; }
+      }
+    }
+    if (near) return mix3(colour, near.colour, .9);
+    const key = i + ',' + j;
+    if (!roofs.has(key)) roofs.set(key, []);
+    roofs.get(key).push({ x, y, z, colour });
+    return colour;
+  };
+}
+
+function buildWalls(scen, zones) {
   const V = [], B = BIO;
+  const contact = wallContact(scen.surface);
   const quad = (p, n, c, m) => { // p: 4 corners (ccw), n: face or vertex normals, m: 4 [u,v,mat]
     const smoothFace = Array.isArray(n[0]);
     for (const k of [0, 1, 2, 0, 2, 3]) {
@@ -556,6 +632,7 @@ function buildWalls(scen) {
   };
   const wsh = scen.wallShadows, shUV = scen.atlas.items.wshadow;
   const walls = TER.walls.concat(parapetWalls(scen.feat.exc));
+  if (LOOK.E.revet !== 'sandbag') buildSpoil(scen.feat.exc, zones, groundZ, B.soil, quad);
   const trenchWalls = new Set(scen.feat.trenches.flatMap(({ A, B }) => [A, B]));
   const ends = new Map(), key = (x, y) => `${Math.round(x * 10)},${Math.round(y * 10)}`;
   for (const w of walls) for (const end of [key(w.ax, w.ay), key(w.bx, w.by)]) {
@@ -573,11 +650,16 @@ function buildWalls(scen) {
     const shadow = (x0, y0, g0, x1, y1, g1, height, opacity) => {
       wsh.push((x0 + x1) / 2, (y0 + y1) / 2, (g0 + g1) / 2, -height, (x1 - x0) / 2 + ux * 0.3, (y1 - y0) / 2 + uy * 0.3, 0, 0, shUV.u0, shUV.v0, shUV.u1, shUV.v1, 1, 1, 1, opacity);
     };
-    if (earth && !w.parapet && !trenchWalls.has(w) && w.hgt > 0 && L >= 4 && ends.get(key(w.ax, w.ay)) === 1 && ends.get(key(w.bx, w.by)) === 1) {
+    if (earth && w.parapet) { // The continuous earth mesh above also needs a map shadow.
+      shadow(w.ax,w.ay,groundZ(w.ax,w.ay),w.bx,w.by,groundZ(w.bx,w.by),w.hgt,.34);
+      continue;
+    }
+    if (earth && !trenchWalls.has(w) && w.hgt > 0 && L >= 4 && ends.get(key(w.ax, w.ay)) === 1 && ends.get(key(w.bx, w.by)) === 1) {
       buildEarthBank(w, L, quad, shadow);
       continue;
     }
     const tall = w.hgt >= 3 && (kindMat === 'Stone' || kindMat === 'Brick');
+    if (tall) contact([w.ax, w.ay], [w.bx, w.by], w.th * .5);
     const mat = bags ? 2 : earth || hedge ? 1 : kindMat === 'Timber' ? 3 : tall ? (kindMat === 'Brick' ? 11 : 10) : kindMat === 'Brick' ? 13 : 0;
     const coping = (mat === 0 || mat === 13) && w.hgt >= 0.6;
     let col = wl?.col || (bags ? [150, 132, 98] : earth ? B.soil : hedge ? (w.th >= 1.4 ? mix3(B.soil, mix3(B.hedge, [30, 34, 22], 0.4), 0.45) : mix3(B.hedge, [30, 34, 22], 0.4)) : kindMat === 'Brick' ? [150, 84, 62] : kindMat === 'Timber' ? [110, 86, 60] : B.stone);
@@ -586,11 +668,16 @@ function buildWalls(scen) {
     if (hedge) w.bank = w.th >= 1.4 ? clamp(w.hgt * 0.5, 1.0, 1.6) : clamp(w.hgt * 0.15, 0.2, 0.4);
     const hgt = hedge ? w.bank : w.hgt;
     const halfB = (hedge ? (w.th >= 1.4 ? Math.max(w.th * 0.5, w.bank * 0.75) : w.th * 0.4) : w.th / 2), halfT = earth ? halfB * 0.45 : hedge ? halfB * 0.7 : bags ? halfB * 0.75 : halfB * 0.92;
-    const steps = Math.max(1, Math.ceil(L / 3));
+    const steps = Math.max(1, Math.ceil(L / (hedge || earth ? .52 : 3)));
     for (let s = 0; s < steps; s++) {
       const t0 = s / steps, t1 = (s + 1) / steps;
       const x0 = w.ax + dx * t0, y0 = w.ay + dy * t0, x1 = w.ax + dx * t1, y1 = w.ay + dy * t1;
-      const g0 = groundZ(x0, y0), g1 = groundZ(x1, y1), z0 = g0 + hgt, z1 = g1 + hgt;
+      const g0 = groundZ(x0, y0), g1 = groundZ(x1, y1);
+      let z0 = g0 + hgt, z1 = g1 + hgt;
+      if (hedge || earth) {
+        const crown = (x,y) => hgt*((vnoise(x*1.7,y*1.7)-.5)*.31 + (vnoise(x*3.6+5,y*3.6)-.5)*.14);
+        z0+=crown(x0,y0); z1+=crown(x1,y1);
+      }
       // cast shadow on the ground (its direction follows the sun, set per frame in the decal shader)
       shadow(x0, y0, g0, x1, y1, g1, w.hgt, hedge ? 0.32 : earth || bags ? 0.34 : 0.5);
       const u0 = L * t0, u1 = L * t1;
@@ -639,7 +726,25 @@ function buildWalls(scen) {
       }
     }
   }
-  scen.houses = buildHouses(TER.walls, quad, groundZ);
+  // Reuse the exact edges generated for the gables and back walls.
+  const roofColour = roofPalette();
+  scen.houses = buildHouses(TER.walls, (p, n, c, m) => {
+    const mat = m[0][2];
+    if ((mat === 8 || mat === 14) && m[0][1] < 0) contact(p[0], p[1], .1);
+    if (mat === 9) {
+      // Individual pitches differ. Use the actual slope for sunlight, and
+      // carry its length in the fractional material ID for the ridge trim.
+      n = nrm(cross(sub(p[1], p[0]), sub(p[3], p[0])));
+      c = roofColour(p[2], p[3], c);
+      const length = m[2][1];
+      for (const uv of m) uv[2] += Math.min(.4, length * .01);
+    } else if (mat === 13 || (mat === 0 && n[2] >= 0)) {
+      // The chimney, cap and fascia leave with the roof. Keep the lintel
+      // soffits (downward normals) over the recorded openings.
+      for (const uv of m) uv[2] += .25;
+    }
+    quad(p, n, c, m);
+  }, groundZ);
   const data = new Float32Array(V);
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -686,8 +791,8 @@ function buildStaticBatches(scen) {
 // after it; what neither describes is drawn neutral.
 function buildLook() {
   const era = detectEra(M.meta, M.persons), E = eraLook(M.meta, era);
-  const nS = Math.max(M.meta.sides?.length || 0, 1 + M.persons.reduce((m, p) => Math.max(m, p.side), 0));
-  const styles = sideStyles(era, M.meta.sides || [], nS, !!M.meta.look);
+  const nS = Math.max(M.sideNames?.length || 0, 1 + M.persons.reduce((m, p) => Math.max(m, p.side), 0));
+  const styles = sideStyles(era, M.sideNames || [], nS, !!M.meta.look);
   const PL = personLooks(M, styles, styles.matched);
   platformLook(M); setWallLooks(M.meta);
   const slots = [], key = new Map(), pslot = new Int16Array(M.np);
@@ -731,6 +836,7 @@ function buildScene() {
   set({ TER: M.ter }); set({ LOOK: buildLook() });
   const palette = name => BIOMES[LOOK.E.biomeAliases?.[name] ?? name];
   set({ BIO: palette(M.meta.biome) || palette(manifestBiome.get(M.scenario)) || palette(SCENARIO_BIOME[M.scenario]) || palette(LOOK.E.biome) || BIOMES.summer });
+  const desert = BIO === BIOMES.desert;
   const amb = M.meta.light?.ambient ?? M.light?.ambient; // fraction of daylight, if the file says (absent: day)
   if (amb !== undefined && amb < 0.5) { // dusk or night: dim blue moonlight, so flashes and fires carry the scene
     const n = nightLight(amb, BIO); // as lit or as the eye adapts (js/weather.js)
@@ -747,15 +853,20 @@ function buildScene() {
   }
   scen.feat = groundFeatures(); lap('look');
   scen.terrain = buildTerrainMesh(); lap('mesh');
-  scen.albedoCv = buildAlbedo(scen.feat);
+  const zones = spoilZones(scen.feat.exc, TER.walls);
+  scen.albedoCv = buildAlbedo(scen.feat,zones);
   scen.albedo = texFromCanvas(scen.albedoCv); lap('albedo');
-  { const mt = scen.albedoCv.mat; scen.matTex = rawTex(MAT_UNIT, mt.W, mt.H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, mt.data, gl.LINEAR); scen.albedoCv.mat = null; }
-  scen.craters = buildCraters(); scen.season = seasonCode();
-  scen.veg = buildVegTexture(); scen.rel = buildReliefTexture();
-  lap('textures'); scen.walls = buildWalls(scen);
+  scen.surface = scen.albedoCv.mat; scen.albedoCv.mat = null;
+  syncCraters(scen); scen.season = seasonCode();
+  scen.desert = desert;
+  scen.channel = desert ? channelProfile(TER) : [0, 0, 0];
+  scen.veg = buildVegTexture(); scen.rel = buildReliefTexture(desert);
+  lap('textures'); scen.walls = buildWalls(scen,zones);
+  const mt = scen.surface;
+  scen.matTex = rawTex(MAT_UNIT, mt.W, mt.H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, mt.data, gl.LINEAR);
   scen.wallShadows.upload();
   scen.wireLines = engWire(() => tNow) || (scen.wire.length ? buildWire(scen.wire) : null); // belts by kind, gaps opening in time (js/engineering.js)
-  scen.cuts = buildCuts(scen.feat.exc);
+  scen.cuts = buildCuts(scen.feat.exc,zones);
   lap('walls');
   if (!VEG.on) buildScenery(scen); else buildVegetation(groundZ, scen.hedges);
   lap('vegetation');

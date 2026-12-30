@@ -1,5 +1,6 @@
 // Config: side markers and fallback uniforms (SIDES), era detection, side uniforms, tunables.
 // Era looks, uniforms and biome palettes are data: render/catalogue/*.json (catalogue.js).
+import { preferences } from './preferences.js';
 import { ERAS, UNIFORMS } from './catalogue.js';
 
 // Side markers (HUD, rings, minimap) by side index, and the fallback uniform when no era style matches.
@@ -50,7 +51,7 @@ const TUNE = {
   // Figures are drawn at true size by default, so spacing between men reads honestly (a man 5 m
   // from his neighbour is ~3 body heights away). 'Readable' mode (T, or ?scale=big) scales them up
   // to stay at least minFigurePx tall, up to maxFigureScale x, which makes formations look packed.
-  trueScale: (new URLSearchParams(location.search).get('scale') || localStorage.getItem('rb.scale') || 'true') !== 'big',
+  trueScale: (new URLSearchParams(location.search).get('scale') || preferences.getItem('rb.scale') || 'true') !== 'big',
   minFigurePx: 15,
   maxFigureScale: 5,
   bulletV: 760,               // m/s, for tracer travel (decoration only)
@@ -59,7 +60,7 @@ const TUNE = {
   figShadowMax: 200, // with more 3D figures than this they do not cast into the shadow map (blob shadows instead)
   shadowMaxM: 260,            // sun shadow map on while the ground in view fits a circle this wide (radius, m)
   hillshade: new URLSearchParams(location.search).get('hillshade') !== '0', // relief shaded from the sun at overview zoom (below 0.6 px a metre)
-  contours: (new URLSearchParams(location.search).get('contours') ?? localStorage.getItem('rb.contours')) === '1', // contour lines every 10 m (C)
+  contours: (new URLSearchParams(location.search).get('contours') ?? preferences.getItem('rb.contours')) === '1', // contour lines every 10 m (C)
 };
 
 export { SIDES, TUNE, detectEra, sideStyles };

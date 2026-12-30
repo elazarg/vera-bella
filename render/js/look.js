@@ -4,7 +4,7 @@
 // replays and packs without a look. A thing neither says how to draw is drawn as a plain neutral
 // figure (grey cloth, bare head, its weapon by class) and keeps its name in the labels: never as
 // another era's model.
-import { COLOURS, ERAS } from './catalogue.js';
+import { COLOURS, ERAS, ERA_INFO } from './catalogue.js';
 
 // A man nobody describes.
 const NEUTRAL = { jacket: [128, 126, 120], trousers: [112, 110, 104], lower: [100, 98, 92], boots: [62, 58, 52], helmet: [120, 118, 112], helm: 'bare', kit: [96, 92, 84], pack: [104, 100, 92], skin: [176, 150, 128] };
@@ -43,6 +43,12 @@ function eraLook(meta, era) {
   const L = meta.look?.era, cat = ERAS[era] || (meta.look?.bases || []).map(b => ERAS[b]).find(Boolean);
   const E = { ...NEUTRAL_ERA, ...(cat || {}) };
   if (cat) delete E.neutral;
+  // The style can come from a later army. The title belongs to the recorded pack.
+  const info = ERA_INFO[meta.pack];
+  if (info && !ERAS[meta.pack] && (!meta.era || meta.era === meta.pack)) {
+    E.label = info.label;
+    E.year = info.year;
+  }
   if (L) {
     delete E.neutral;
     if (L.label) E.label = L.label;

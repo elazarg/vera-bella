@@ -19,6 +19,7 @@ const places = [
   [19160915, 'Delville Wood', 'Somme', 50.0265, 2.8165, 'flers-d1-1916 flers-d1-notank-1916'],
   [19171031, 'Beersheba', 'Palestine', 31.222, 34.825, 'beersheba-charge'],
   [19400102, 'Haukila', 'Suomussalmi', 64.85, 29.29, 'haukila-night-cut'],
+  [19400517, 'Montcornet', 'Aisne · France', 49.68854, 4.01624, 'montcornet'],
   [19440606, 'Bénouville', 'Normandy', 49.242, -0.2765, 'benouville-canal-bridge'],
   [19440606, 'Merville', 'Normandy', 49.2695, -0.1975, 'merville-paths merville-battery-breach'],
   [19440606, 'Omaha Beach', 'Normandy', 49.37, -0.9, 'omaha-dog-white'],
@@ -27,7 +28,7 @@ const places = [
   [19441104, 'Kommerscheidt', 'Hürtgen Forest', 50.67, 6.41, 'kommerscheidt kommerscheidt-real'],
   [19441206, 'Singling', 'Lorraine', 49.06, 7.2, 'singling'],
   [19441216, 'Lanzerath', 'Ardennes', 50.36, 6.34, 'lanzerath lanzerath-real'],
-  [19731008, 'El Firdan', 'Suez Canal · Egypt', 30.66, 32.33, 'el-firdan-1973 el-firdan el-firdan-no-missiles'],
+  [19731008, 'El Firdan', 'Suez Canal · Egypt', 30.66, 32.33, 'el-firdan el-firdan-no-missiles'],
   [19731009, 'Valley of Tears', 'Golan Heights', 33.165, 35.805, 'valley-of-tears valley-of-tears-crisis'],
   [19820528, 'Darwin Hill', 'East Falkland', -51.805, -58.963, 'goose-green-darwin-hill'],
   [19910226, '73 Easting', 'Iraq', 29.822, 46.775, 'eagle-troop-73-easting'],
@@ -64,15 +65,18 @@ export function drawAtlas(box, rings, entries, view, select) {
   const aspect = Math.cos(cy*Math.PI/180);
   const filter = points.map(p=>p.name).sort().join('|');
   if (filter !== view.filter) Object.assign(view, {filter, zoom:1, x:0, y:0});
-  const fit = Math.max(.1, Math.min(points.length > 1 ? 320 : 65,
-    (w-68)/Math.max(.01, (x1-x0)*aspect), (h-84)/Math.max(.01,y1-y0)));
+  const xMargin = Math.min(80, w * .1), yMargin = Math.min(76, h * .22);
+  const fit = Math.max(.1, Math.min(points.length > 1 ? 320 : 36,
+    (w-2*xMargin)/Math.max(.01, (x1-x0)*aspect), (h-2*yMargin)/Math.max(.01,y1-y0)));
   const scale = fit*view.zoom;
   view.x = Math.max((cx-180)*fit*aspect,Math.min((cx+180)*fit*aspect, view.x));
   view.y = Math.max((-90-cy)*fit,Math.min((90-cy)*fit, view.y));
-  const X = x=>w/2+view.x*view.zoom+(x-cx)*scale*aspect, Y = y=>h/2-14+view.y*view.zoom-(y-cy)*scale;
+  const X = x=>w/2+view.x*view.zoom+(x-cx)*scale*aspect, Y = y=>h/2+view.y*view.zoom-(y-cy)*scale;
   document.getElementById('atlasPlus').disabled = view.zoom >= 128;
   document.getElementById('atlasMinus').disabled = view.zoom <= .5;
-  g.fillStyle = '#182b30'; g.fillRect(0,0,w,h);
+  const sea = g.createLinearGradient(0,0,w,h);
+  sea.addColorStop(0,'#143039'); sea.addColorStop(.53,'#173540'); sea.addColorStop(1,'#10272f');
+  g.fillStyle = sea; g.fillRect(0,0,w,h);
   if (!view.land) {
     view.land = new Path2D();
     for (const ring of rings) {
@@ -82,14 +86,57 @@ export function drawAtlas(box, rings, entries, view, select) {
   }
   g.save();
   g.translate(X(0),Y(0)); g.scale(scale*aspect,-scale);
-  g.fillStyle = '#565946'; g.fill(view.land,'evenodd');
-  g.strokeStyle = '#a89c73'; g.lineWidth = .85/scale; g.stroke(view.land);
+  g.lineJoin = 'round';
+  for (const [width, color] of [[12,'#71a7a216'], [5,'#98bc9e24']]) {
+    g.strokeStyle = color; g.lineWidth = width/scale; g.stroke(view.land);
+  }
+  g.fillStyle = '#46564a'; g.fill(view.land,'evenodd');
+  g.strokeStyle = '#a5a67e'; g.lineWidth = 1/scale; g.stroke(view.land);
   g.restore();
+  // One subdued paper grain repeated in screen space. Panning and zooming
+  // move the map underneath it without rebuilding the tile.
+  if (!view.grain) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 128;
+    const context = tile.getContext('2d');
+    const pixels = context.createImageData(128,128);
+    let state = 123;
+    for (let i=0; i<pixels.data.length; i+=4) {
+      state = (Math.imul(state,1664525) + 1013904223) >>> 0;
+      pixels.data.fill(state & 0x80000000 ? 255 : 0,i,i+3);
+      pixels.data[i+3] = (state >>> 24) % 10;
+    }
+    context.putImageData(pixels,0,0);
+    view.grain = g.createPattern(tile,'repeat');
+  }
+  g.fillStyle = view.grain; g.fillRect(0,0,w,h);
   g.beginPath();
-  const step = scale < 5 ? 20 : scale < 12 ? 10 : scale < 30 ? 5 : 1;
-  for (let x=-180;x<=180;x+=step) { g.moveTo(X(x),0); g.lineTo(X(x),h); }
-  for (let y=-90;y<=90;y+=step) { g.moveTo(0,Y(y)); g.lineTo(w,Y(y)); }
-  g.strokeStyle = '#d3dfd722'; g.stroke();
+  const step = [0.01,.05,.1,.25,.5,1,2,5,10,20,30,45,90].find(n=>n*scale >= 42);
+  const grid = (a,b,min,max) => {
+    const values = [];
+    for (let k=Math.ceil(Math.max(a,min)/step); k<=Math.floor(Math.min(b,max)/step); k++) values.push(k*step);
+    return values;
+  };
+  for (const lon of grid(-X(0)/(scale*aspect),(w-X(0))/(scale*aspect),-180,180)) {
+    g.moveTo(X(lon),0); g.lineTo(X(lon),h);
+  }
+  for (const lat of grid((Y(0)-h)/scale,Y(0)/scale,-90,90)) {
+    g.moveTo(0,Y(lat)); g.lineTo(w,Y(lat));
+  }
+  g.strokeStyle = '#deead821'; g.stroke();
+  g.save();
+  g.font = 'italic 14px Georgia, serif'; g.textAlign = 'center';
+  if (w>=490 && scale<14 && rings.length) {
+    g.fillStyle = '#c7e3ea80';
+    g.fillText('N O R T H   A T L A N T I C',X(-41),Y(37));
+  }
+  if (w>430 && h>210) {
+    g.translate(w-34,38); g.fillStyle = '#f0dbab'; g.font='12px Georgia, serif';
+    g.fillText('N',0,-15);
+    g.beginPath(); g.moveTo(0,-11); g.lineTo(6,10); g.lineTo(0,6); g.lineTo(-6,10); g.closePath(); g.fill();
+    g.fillStyle='#172d31'; g.beginPath(); g.moveTo(0,-8); g.lineTo(4,8); g.lineTo(0,5); g.fill();
+  }
+  g.restore();
   const groups = [];
   for (const p of points) {
     const x=X(p.lon), y=Y(p.lat);
@@ -97,22 +144,34 @@ export function drawAtlas(box, rings, entries, view, select) {
     if (!group) { group = {x,y,places:[]}; groups.push(group); }
     group.places.push(p);
   }
-  // Very close sites can still share a pin at maximum zoom. Give each its
-  // own button with a leader back to the locality when it is the only cluster.
-  if (groups.length === 1 && points.length > 1 && view.zoom === 1 && !view.x && !view.y) {
-    groups.length = 0;
-    g.strokeStyle = '#f9da93';
-    points.sort((a,b)=>a.lon-b.lon).forEach((p,i) => {
-      const x = w*(i+.5)/points.length, y = h/2;
-      g.beginPath(); g.moveTo(X(p.lon),Y(p.lat)); g.lineTo(x,y); g.stroke();
-      groups.push({x,y,places:[p]});
-    });
+  // Separate a few nearby sites when there is room. The dot stays at the
+  // locality and a leader joins it to the displaced button. Large groups
+  // still filter and refit together before they split.
+  if (view.zoom === 1 && !view.x && !view.y) {
+    for (const group of [...groups]) {
+      const {x,y,places} = group;
+      if (places.length < 2 || (groups.length > 1 && (places.length > 3 || w < 450 || h < 200))) continue;
+      const spacing = Math.min(46,(h-72)/places.length);
+      if (spacing < 34) continue;
+      const top = Math.max(48,Math.min(h-51-spacing*(places.length-1),y-spacing*(places.length-1)/2));
+      const split = [...places].sort((a,b)=>b.lat-a.lat).map((p,i) => ({
+        x:Math.max(28,Math.min(w-28,x + (x>w/2 ? -24 : 24))), y:top+i*spacing, places:[p],
+      }));
+      if (split.some(p=>groups.some(b=>b!==group && Math.hypot(b.x-p.x,b.y-p.y)<38))) continue;
+      groups.splice(groups.indexOf(group),1,...split);
+      for (const pin of split) {
+        const p = pin.places[0], x0 = X(p.lon), y0 = Y(p.lat);
+        g.beginPath(); g.moveTo(x0,y0); g.lineTo(pin.x,pin.y);
+        g.strokeStyle = '#f7d999cd'; g.stroke();
+        g.beginPath(); g.arc(x0,y0,2,0,Math.PI*2); g.fillStyle='#ffe1a7'; g.fill();
+      }
+    }
   }
   const unused = new Set(box.querySelectorAll('.pin'));
   let previous = canvas;
   view.pins ??= new Map();
   const used = groups.map(({x,y})=>[x-17,y-17,x+17,y+17]);
-  used.push([0,h-39,128,h]);
+  used.push([0,h-52,150,h],[0,0,140,44],[w-70,0,w,66],[w-196,h-45,w,h]);
   for (const {x,y,places} of groups) {
     if (x < 0 || y < 0 || x > w || y > h) continue;
     const names = places.map(p=>p.name).join(', ');
@@ -121,7 +180,7 @@ export function drawAtlas(box, rings, entries, view, select) {
     const items = entries.filter(e=>places.includes(e.site));
     pin.className = 'pin';
     pin.style.left = x+'px'; pin.style.top = y+'px';
-    pin.textContent = items.length > 1 ? items.length : '•';
+    pin.textContent = items.length > 1 ? items.length : '●';
     pin.title = names;
     pin.setAttribute('aria-label', 'Show ' + names);
     pin.onclick = ()=>select(places);
@@ -131,14 +190,14 @@ export function drawAtlas(box, rings, entries, view, select) {
     previous = pin;
     view.pins.set(names,pin);
     const regions = new Set(places.map(p=>p.region));
-    const label = places.length === 1 ? names : regions.size === 1 ? places[0].region : '';
+    const label = places.length === 1 ? names : regions.size === 1 ? places[0].region : places.length <= 2 ? places.map(p=>p.name).join(' / ') : '';
     if (!label) continue;
-    g.font = 'bold 13px Georgia, serif';
+    g.font = '500 12px system-ui, sans-serif';
     const width = g.measureText(label).width + 8;
-    for (const [left,top] of [[x+18,y-10],[x-width-18,y-10],[x-width/2,y+18],[x-width/2,y-38]]) {
+    for (const [left,top] of [[x-width-24,y-10],[x+24,y-10],[x-width/2,y+22],[x-width/2,y-42]]) {
       if (left<2 || left+width>w-2 || top<1 || top+20>h-1 ||
         used.some(([a,b,c,d])=>left<c && left+width>a && top<d && top+20>b)) continue;
-      g.fillStyle='#122125de'; g.fillRect(left,top,width,20);
+      g.fillStyle='#0f242ae6'; g.fillRect(left,top,width,20);
       g.fillStyle='#fff1d0'; g.fillText(label,left+4,top+14);
       used.push([left,top,left+width,top+20]); break;
     }
@@ -187,7 +246,7 @@ export function panZoom(box,move,reset,zoom=move) {
   });
   const point = e => {
     const r = box.getBoundingClientRect();
-    return [e.clientX-r.left-r.width/2, e.clientY-r.top-r.height/2+14];
+    return [e.clientX-r.left-r.width/2, e.clientY-r.top-r.height/2];
   };
   box.addEventListener('wheel', e => {
     if (e.metaKey) return;

@@ -124,6 +124,25 @@ pub enum Phase {
     Done,
 }
 
+/// A fresh status update can wait briefly while the leader attends to a
+/// competing cue. Count from preparation, even if the voice was busy (grade D).
+const STATUS_WAIT_S: Time = 1.0;
+
+struct PendingReport {
+    report: Report,
+    queued: Time,
+    retry: bool,
+}
+
+impl PendingReport {
+    fn ready(&self, t: Time, focused: bool) -> bool {
+        // A refused transmission already passed this check. Retrying it
+        // should never start another second of waiting.
+        !focused || self.retry || t + 1e-9 >= self.queued + STATUS_WAIT_S
+            || !matches!(self.report, Report::InPosition | Report::Complete | Report::Casualties { .. })
+    }
+}
+
 /// The squad / team leader layer.
 pub struct SquadLeaderDrill {
     doc: Arc<DoctrineParams>,
@@ -136,7 +155,7 @@ pub struct SquadLeaderDrill {
     supporting: bool,
     displacing: bool,
     shouts: VecDeque<Command>,
-    pending: Vec<(Report, Time)>,
+    pending: Vec<PendingReport>,
     /// The unit he has reported taking command of (a successor's `Report::Command`).
     announced: Option<UnitId>,
     contact_reacted: bool,
@@ -287,7 +306,7 @@ impl SquadLeaderDrill {
         let t = obs.t;
         for (act, why) in &obs.me.refused {
             match act {
-                Act::Say { content: Content::Report(r), .. } => self.report(r.clone(), t),
+                Act::Say { content: Content::Report(r), .. } => self.queue_report(r.clone(), t, true),
                 Act::Say { content: Content::Order(_), to: Addressee::Unit(_), .. } => {
                     self.relayed = false;
                     self.brief_at = None;
@@ -399,8 +418,12 @@ impl SquadLeaderDrill {
     }
 
     fn report(&mut self, r: Report, t: Time) {
-        self.pending.retain(|(p, _)| std::mem::discriminant(p) != std::mem::discriminant(&r));
-        self.pending.push((r, t));
+        self.queue_report(r, t, false);
+    }
+
+    fn queue_report(&mut self, report: Report, queued: Time, retry: bool) {
+        self.pending.retain(|p| std::mem::discriminant(&p.report) != std::mem::discriminant(&report));
+        self.pending.push(PendingReport { report, queued, retry });
     }
 
     fn shout(&mut self, c: Command) {
@@ -414,7 +437,7 @@ impl SquadLeaderDrill {
         // A superior out of sight of the unit learns of the succession only from it (docs/01 P3).
         if obs.billet.is_leader && obs.billet.unit_members.first() != Some(&obs.me.id) && self.announced != Some(obs.billet.unit) {
             self.announced = Some(obs.billet.unit);
-            self.pending.insert(0, (Report::Command { unit: obs.billet.unit }, obs.t));
+            self.pending.insert(0, PendingReport { report: Report::Command { unit: obs.billet.unit }, queued: obs.t, retry: false });
         }
         let me = obs.me;
         let t = obs.t;
@@ -580,13 +603,19 @@ impl SquadLeaderDrill {
                 plan.say(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::Unit(obs.billet.unit), content: Content::Order(word) });
                 plan.note(40, "reorganising: redistribute ammunition");
             } else {
-                self.pending.retain(|(r, at)| !matches!(r, Report::Contact { .. }) || t - at <= 120.0);
+                self.pending.retain(|p| !matches!(p.report, Report::Contact { .. }) || t - p.queued <= 120.0);
                 if let (Some(sup), false) = (obs.billet.superior, self.pending.is_empty()) {
                     if let Some(sp) = sit.friend_pos(obs, sup) {
                         if let Some(ch) = voice_for(me.pos.dist(sp), sit.reach) {
-                            let (r, _) = self.pending.remove(0);
-                            plan.say(Act::Say { channel: ch, to: Addressee::Person(sup), content: Content::Report(r) });
-                            plan.note(38, "reporting to the platoon leader");
+                            let focused = obs.belief.attention.as_deref().is_some_and(|a| a.busy(obs.t));
+                            // A waiting status update must not block a warning behind it.
+                            if let Some(i) = self.pending.iter().position(|p| p.ready(t, focused)) {
+                                let report = self.pending.remove(i).report;
+                                plan.say(Act::Say { channel: ch, to: Addressee::Person(sup), content: Content::Report(report) });
+                                plan.note(38, "reporting to the platoon leader");
+                            } else {
+                                plan.note(37, "holding a status report while attention is elsewhere");
+                            }
                         }
                     }
                 }
@@ -760,8 +789,8 @@ impl SquadLeaderDrill {
         self.rush = None;
         self.shout(Command::GetDown);
         if o_id != 0 {
-            self.pending.retain(|(r, _)| !matches!(r, Report::Unable(_)));
-            self.pending.insert(0, (Report::Unable(MsgId(o_id)), t));
+            self.pending.retain(|p| !matches!(p.report, Report::Unable(_)));
+            self.pending.insert(0, PendingReport { report: Report::Unable(MsgId(o_id)), queued: t, retry: false });
         }
     }
 

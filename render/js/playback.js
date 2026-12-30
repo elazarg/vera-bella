@@ -32,5 +32,7 @@ export function pastActivity(history, origin, count) {
       }
     }
   }
-  return {start,personal,vehicle,windows:windows.reverse()};
+  windows.reverse();
+  return {start,personal,vehicle,windows,
+    blasts:windows.flatMap(w=>w.blasts || []), throws:windows.flatMap(w=>w.throws || [])};
 }

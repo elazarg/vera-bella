@@ -12,14 +12,16 @@
 // overview zoom a map symbol with status badges (overlay canvas). The inspector text of a
 // vehicle: its commander's task and target (`ptask`) and its last shot, crew by seat, parts,
 // ammunition, the hit list; a selected vehicle shows a faint aim line to its target.
-import { BIO, LOOK, M, SCENE, Selection } from './state.js';
+import { BIO, LOOK, M, SCENE, Selection, TER } from './state.js';
+import { indexImpacts, impactsAt, latestImpacts, lossAt, lossRule, lossState, platformStateAt, seatsAtLoss } from './impacts.js';
 import { SIDES, TUNE } from './config.js';
-import { clamp, fmtT, h2, lerp, rgb } from './math.js';
+import { clamp, fmtT, fmtTick, h2, lerp, rgb } from './math.js';
 import { PS, personAt, sampleAt } from './query.js';
-import { cam, project } from './camera.js';
+import { vehicles, mark as markField, pickMark } from './field-markers.js';
+import { cam, depth, project, pixelsPerMetre } from './camera.js';
 import { gl, texFromCanvas } from './gl.js';
 import { groundZ } from './scene.js';
-import { MeshBuilder, freeVAO, meshVAO } from './mesh.js';
+import { MeshBuilder, cross, freeVAO, meshVAO, nrm } from './mesh.js';
 import { buildMarks, buildModel, freeModel, isPostwarTank } from './models.js';
 import { ARMOUR_UNIT, armourSurface, tankDetail } from './vehicle-detail.js';
 import { tankFittings } from './tank-fittings.js';
@@ -35,16 +37,18 @@ const MOB = /Engine|Transmission|Track/, FIRE = /MainGun|TurretRing/;
 function prep() {
   if (M.vx && M.vx.src === M) return M.vx;
   const P = M.platforms || [], n = P.length, X = { src: M, pst: P.map(() => []), shots: P.map(() => []), task: P.map(() => []), dist: [], stateAt: [], spec: [], aboard: new Map(), crew0: [] };
+  X.impacts = indexImpacts(P,M.events);
   for (const r of M.pstatRaw || []) { const [t, k, speed, crew, hatch, comps, ammo] = r; if (k < n) X.pst[k].push({ t, speed, crew, hatch, comps, ammo }); }
   for (const s of M.pshotsRaw || []) { const [t, k, mount, by, round, fx, fy, ax, ay, tk, tid] = s; if (k < n) X.shots[k].push({ t, mount, by, round, fx, fy, ax, ay, tk: tk || '', tid: tid ?? -1 }); }
   // the commander's task and target (docs/15; absent in older files)
-  for (const r of M.ptaskRaw || []) { const [t, k, why, tk, tid, tx, ty] = r; if (k < n) X.task[k].push({ t, why, tk, tid, tx, ty }); }
+  for (const r of M.ptaskRaw || []) { const [t, k, why, tk, tid, tx, ty, observer] = r; if (k < n) X.task[k].push({ t, why, tk, tid, tx, ty, observer }); }
   // launches of guided missiles by launcher (replay `missiles`, docs/66): their flight is drawn from its track, not as a shell's tracer
   X.msl = P.map(() => []); for (const m of M.missiles || []) if (m.platform < n) X.msl[m.platform].push(m.launched);
   P.forEach((v, k) => {
     // records missing (a replay written before pstat): crew from the static list, hatches shut
     if (!X.pst[k].length) X.pst[k].push({ t: 0, speed: 0, crew: v.crew.map(c => c[1]), hatch: v.crew.map(() => 0), comps: v.components.map(() => 'O').join(''), ammo: [] });
     X.pst[k][0].t = Math.min(0, X.pst[k][0].t);
+    seatsAtLoss(X.pst[k],v.loss);
     X.crew0[k] = v.crew.map((c, s) => { for (const r of X.pst[k]) if (r.crew[s] >= 0) return r.crew[s]; return c[1]; });
     // aboard intervals per person: [t0, t1, k, slot]
     const pst = X.pst[k];
@@ -61,6 +65,9 @@ function prep() {
       const a = M.ptrack[s];
       if (s) { const b = M.ptrack[s - 1]; d[s] = d[s - 1] + Math.hypot(a[o] - b[o], a[o + 1] - b[o + 1]); }
       for (let q = 1; q <= 3; q++) if (a[o + 4] >= q && first[q] === Infinity) first[q] = a[0];
+    }
+    if (v.loss) {
+      for (let q = 1; q <= lossState(v.loss); q++) first[q] = Math.min(first[q],v.loss.t);
     }
     X.dist[k] = d; X.stateAt[k] = first; X.spec[k] = specOf(v);
   });
@@ -91,15 +98,24 @@ function trackSampleAt(t) {
   return Math.max(0, lo - 1);
 }
 
+// Static practice targets can be inspected but are excluded from force counts.
+export function vehicleCategory(k, t, sample=M.ptrack[trackSampleAt(t)]) {
+  const v = M.platforms[k];
+  if (v.target) return 'target';
+  if (!sample) return 'unseen';
+  return platformStateAt(v,t,sample[1 + k * 5 + 4]) >= 1 ? 'lost' : 'remaining';
+}
+
 export function vehicleTally(t) {
   const tally = [[0, 0], [0, 0]];
   const sample = M.ptrack[trackSampleAt(t)];
   if (!sample) return tally;
   M.platforms.forEach((v, k) => {
-    if (v.target) return;
-    const side = tally[v.side];
+    const status = vehicleCategory(k,t,sample);
+    if (status === 'target') return;
+    const side = tally[v.side] ??= [0,0];
     side[0]++;
-    if (sample[1 + k * 5 + 4] >= 1) side[1]++;
+    if (status === 'lost') side[1]++;
   });
   return tally;
 }
@@ -110,8 +126,13 @@ function poseAt(k, t) {
   const i = trackSampleAt(t);
   const a = tr[i], b = tr[Math.min(i + 1, tr.length - 1)];
   const o = 1 + k * 5, f = b[0] > a[0] ? clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0;
-  const ang = (u, v) => { let d = v - u; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return u + d * f; };
-  return [lerp(a[o], b[o], f), lerp(a[o + 1], b[o + 1], f), ang(a[o + 2], b[o + 2]), ang(a[o + 3], b[o + 3]), a[o + 4]];
+  const ang = (u, v) => {
+    let d = (v - u) % (2 * Math.PI);
+    if (d > Math.PI) d -= 2 * Math.PI;
+    if (d < -Math.PI) d += 2 * Math.PI;
+    return u + d * f;
+  };
+  return [lerp(a[o], b[o], f), lerp(a[o + 1], b[o + 1], f), ang(a[o + 2], b[o + 2]), ang(a[o + 3], b[o + 3]), platformStateAt(M.platforms[k],t,a[o + 4])];
 }
 function distAt(k, t) {
   const tr = M.ptrack, d = prep().dist[k]; if (!tr.length) return 0;
@@ -140,6 +161,8 @@ const TUR = {
   centurion: [[0, .90, .64, .50, .94, -.63, -1, .74], [.36, .96, .66, .53, 1, -.62, -1, .74], [.85, .66, .52, .36, .85, -.61, -.94, .64], [1, .54, .45, .25, .76, -.55, -.88, .58]],
   t55: [[0, .90, .60, .38, .92, -.40, -.95, .53], [.24, 1, .63, .42, 1, -.43, -1, .6], [.70, .81, .50, .32, .86, -.33, -.83, .50], [1, .42, .30, .20, .59, -.30, -.55, .36]],
   t62: [[0, .91, .63, .47, .96, -.49, -.99, .58], [.25, 1, .66, .48, 1, -.49, -1, .62], [.72, .80, .55, .40, .89, -.43, -.92, .56], [1, .45, .39, .23, .65, -.38, -.73, .45]],
+  r35: [[0, .84, .5, .18, .94, -.4, -.93, .54], [.3, 1, .54, .27, 1, -.44, -1, .51],
+    [.83, .82, .47, .31, .80, -.44, -.87, .48], [1,.62,.27,.24,.67,-.33,-.72,.35]],
   box: [[0, 1, 1, 1, 1, -1, -1, 1], [1, .9, .9, .9, .9, -.9, -.9, .9]],
   // 1991 (V4): the M1's flat faceted turret with the bustle full width; the T-72's low cast dome;
   // the BMP-1's small cone; the Bradley's box.
@@ -156,18 +179,20 @@ const LOOK_SPEC = {
   panther: (t, v, c) => ({ kind: 'panther', paint: 'dg', tw: 0.66, f: c + 0.62, wheels: { n: 8, r: 0.42, style: 'interleaved' }, skirts: true, tur: TUR.panther, gun: { len: 4.6, r: 0.055, brake: 0.11 }, mantlet: 'round' }),
   tiger: (t, v, c) => ({ kind: 'tiger', paint: 'dg', tw: 0.72, f: c + 0.62, wheels: { n: 8, r: 0.4, style: 'interleaved' }, tur: TUR.tiger, gun: { len: 4.1, r: 0.07, brake: 0.13 }, mantlet: 'flat' }),
   pz4: (t, v, c) => ({ kind: 'pz4', paint: 'dg', tw: 0.4, f: c + 0.55, wheels: { n: 8, r: 0.235, style: 'pairs' }, skirts: true, tskirts: true, tur: TUR.pz4, gun: { len: 3.0, r: 0.05, brake: 0.1 }, mantlet: 'box' }),
-  centurion: (t, v, c, L) => ({ kind: 'centurion', paint: 'stone', f: c + 0.58 * v.hull.height_m, wheels: { n: 6, r: 0.33 }, skirts: true, tur: TUR.centurion, gun: { len: L * 0.47, r: 0.06, collar: 0.36 } }),
-  t55: (t, v, c, L) => ({ kind: 't55', paint: 'olive', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t55, gun: { len: L * 0.50, r: 0.055, collar: 0.85 } }),
+  centurion: (t, v, c, L) => ({ kind: 'centurion', paint: 'stone', tw:v.hull.width_m*.179, f:c+.49*v.hull.height_m, wheels:{ n:6, r:L*.051 }, skirts:true, tur:TUR.centurion, gun:{ len:L*.47, r:.06, collar:.36 } }),
+  t55: (t, v, c, L) => ({ kind: 't55', paint: 'olive', tw:v.hull.width_m*.174, f:c+.52*v.hull.height_m, wheels:{ n:5, r:L*.065 }, tur:TUR.t55, gun:{ len:L*.50, r:.055, collar:.85 } }),
   t62: (t, v, c, L) => ({ kind: 't62', paint: 'sage', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t62, gun: { len: L * 0.55, r: 0.06, collar: 0.59 } }),
   m1a1: (t, v, c, L) => ({ kind: 'm1', paint: 'sand', f: c + 0.42 * v.hull.height_m, wheels: { n: 7, r: 0.32 }, skirts: true, tur: TUR.m1, gun: { len: L * 0.62, r: 0.065, collar: 0.5 } }),
   t72: (t, v, c, L) => ({ kind: 't72', paint: v.side === 0 ? 'sand' : 'iraq', f: c + 0.5 * v.hull.height_m, wheels: { n: 6, r: 0.36 }, skirts: true, tur: TUR.t72, gun: { len: L * 0.62, r: 0.06, collar: 0.6 } }),
   bmp1: (t, v, c, L) => ({ kind: 'bmp', paint: v.side === 0 ? 'sand' : 'iraq', f: c + 0.55 * v.hull.height_m, wheels: { n: 6, r: 0.33 }, tur: TUR.bmp1, gun: { len: 2.1, r: 0.045, brake: 0 } }),
   bradley: (t, v, c, L) => ({ kind: 'bradley', paint: 'sand', f: c + 0.45 * v.hull.height_m, wheels: { n: 6, r: 0.3 }, skirts: true, tur: TUR.bradley, gun: { len: 2.7, r: 0.035, brake: 0 } }),
+  r35: () => ({ kind:'r35', paint:'french', tw:.27, f:.91, wheels:{ n:5, r:.225 }, tur:TUR.r35, gun:{ len:.52, r:.037, brake:'' } }),
   rhomboid: () => ({ kind: 'rhomboid', paint: 'solomon', skirts: false, gun: { len: 1.75, r: 0.04, brake: '' } }), // rhomboid tanks of 1916-18 (models.js rhomboid)
 };
 LOOK_SPEC.mk1 = LOOK_SPEC.mk2 = LOOK_SPEC.mk4 = LOOK_SPEC.mk5 = LOOK_SPEC.rhomboid;
 // The fallback: a pattern on the type and name (replays without `look`), in the order they were tried.
 function lookOfName(t, v) {
+  if (/\br[ -]?35\b/.test(t) && v.turret) return 'r35';
   if (/m4|sherman/.test(t)) return /76/.test(t) ? 'sherman76' : 'sherman75';
   if (/stug|sturmgesch/.test(t)) return 'stug';
   if (/panther/.test(t)) return 'panther';
@@ -191,12 +216,17 @@ function specOf(v) {
   // when the platform carries them (render/SCHEMA.md "platforms", proposed V3), else a pattern on
   // the type name (older replays; a type the patterns do not know is a plain box with its turret).
   const look = LOOK_SPEC[v.look] ? v.look : v.shape === 'rhomboid' && !v.turret ? 'rhomboid' : v.shape && v.shape !== 'turreted' ? null : lookOfName(t, v);
-  if (look) Object.assign(S, LOOK_SPEC[look](t, v, c, L));
+  if (look && (look !== 'r35' || v.turret)) Object.assign(S, LOOK_SPEC[look](t, v, c, L));
   if (isGun(v)) Object.assign(S, { kind: 'atgun', paint: v.side === 1 ? 'dg' : 'od', tur: null, skirts: false }); // towed gun (js/atguns.js)
   if (!v.turret) S.tur = null;
   const f = S.f, hi = hw - S.tw, R = (z, xf, xr, w, cf = 0, cr = 0) => [z, xf, xr, w, cf, cr];
   const g = (d, h) => Math.tan(d * D2R) * h; // run of a plate laid back d degrees over a rise h
   switch (S.kind) {
+    case 'r35':
+      S.lower = [R(c, L*.36, -L*.392, hi-.05), R(c+.26, L*.451, -L*.445, hi), R(f,L*.455,-L*.461,hi)];
+      S.upper = [R(f, L*.461,-L*.464,hw-.032), R(f+.08,L*.446,-L*.45,hw-.038),
+        R(T-.19,L*.343,-L*.395,hw-.122), R(T-.06,L*.301,-L*.185,hw-.174), R(T,L*.26,-L*.145,hw-.25)];
+      break;
     case 'sherman': S.lower = [R(c, L / 2 - 0.55, -L / 2 + 0.35, hi), R((c + f) / 2, L / 2 - 0.15, -L / 2 + 0.1, hi, 0.12), R(f, L / 2 - 0.02, -L / 2 + 0.02, hi)];
       S.upper = [R(f, L / 2 - 0.02, -L / 2 + 0.02, hw - 0.02, 0.1, 0.05), R(T, L / 2 - g(47, T - f), -L / 2 + 0.15, hw - 0.07, 0.06, 0.05)]; break;
     case 'pz4': { const hs = Math.min(hw - 0.12, hi + 0.18);
@@ -211,7 +241,18 @@ function specOf(v) {
     case 'tiger': S.lower = [R(c, L / 2 - 0.45, -L / 2 + 0.35, hi), R(f, L / 2 - 0.05, -L / 2 + 0.1, hi)];
       S.upper = [R(f, L / 2 - 0.05, -L / 2 + 0.1, hw - 0.02), R(f + 0.14, L / 2 - 0.5, -L / 2 + 0.1, hw - 0.02), R(T, L / 2 - 0.52, -L / 2 + 0.12, hw - 0.02)]; break;
     case 'centurion':
-    case 't55':
+    case 't55': {
+      // The bins and thin fenders overhang a considerably narrower armour
+      // box. Retain the replay's roof height, turret ring and crew stations.
+      const cent = S.kind==='centurion';
+      S.lower = [R(c,.398*L,-.415*L,hi-.12,.17,.13),
+        R(c+.12,.425*L,-.44*L,hi-.054,.14,.08), R(f,.49*L,-.472*L,hi-.04,.11,.07)];
+      S.upper = [R(f,.49*L,-.472*L,hi+.105,.15,.074),
+        R(f+.082,.477*L,-.471*L,hi+.114,.13,.07),
+        R(T-.114,(cent ? .342 : .361)*L,-.457*L,hi+.092,.12,.08),
+        R(T,(cent ? .312 : .321)*L,-.449*L,hi+.056,.09,.06)];
+      break;
+    }
     case 't62':
     case 't72':
       S.lower = [R(c, L * 0.43, -L * 0.43, hi, 0.16, 0.12), R(f, L * 0.49, -L * 0.48, hi, 0.12, 0.09)];
@@ -250,19 +291,24 @@ const ap = (A, p) => [A[0] * p[0] + A[1] * p[1] + A[2] * p[2] + A[3], A[4] * p[0
 const an = (A, n) => { const x = A[0] * n[0] + A[1] * n[1] + A[2] * n[2], y = A[4] * n[0] + A[5] * n[1] + A[6] * n[2], z = A[8] * n[0] + A[9] * n[1] + A[10] * n[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 const col4 = A => new Float32Array([A[0], A[4], A[8], 0, A[1], A[5], A[9], 0, A[2], A[6], A[10], 0, A[3], A[7], A[11], 1]); // 3x4 row-major -> 4x4 column-major
 
-// Paint by nation; scheme 1: three-tone over dark yellow, 2: winter whitewash, 3: Solomon's four colours (1916).
+// Paint by nation; scheme 1: three-tone over dark yellow, 2: winter whitewash,
+// 3: Solomon's four colours (1916), 4: Renault camouflage.
 const PAINT = {
-  od: [0.3, 0.31, 0.2], dg: [0.6, 0.52, 0.35], solomon: [0.56, 0.52, 0.42],
-  stone: [0.44, 0.42, 0.32], olive: [0.29, 0.34, 0.23], sage: [0.34, 0.37, 0.27],
+  french: [.32, .35, .23], od: [0.3, 0.31, 0.2], dg: [0.6, 0.52, 0.35], solomon: [0.56, 0.52, 0.42],
+  stone: [0.51, 0.47, 0.36], olive: [0.30, 0.34, 0.235], sage: [0.34, 0.37, 0.27],
   sand: [0.62, 0.53, 0.38], iraq: [0.5, 0.46, 0.33], // 1991: US CARC tan 686; Iraqi sand-olive
 };
 function paintOf(k, S, st, t) {
   const first = prep().stateAt[k];
   const paint = Array.isArray(M.platforms[k].paint) ? M.platforms[k].paint : null;
-  let scheme = paint ? 0 : S.paint === 'dg' ? 1 : S.paint === 'solomon' ? 3 : 0;
+  let scheme = paint ? 0 : S.paint === 'french' ? 4 : S.paint === 'dg' ? 1 : S.paint === 'solomon' ? 3 : 0;
   if (BIO.snow && h2(k, 21) < 0.7) scheme = 2;
   const burn = st.destroyed ? 1 : st.burning ? clamp((t - first[2]) / 25, 0, 1) : 0;
-  const col = paint ? paint.map(c => c / 255) : PAINT[S.paint] || PAINT.od;
+  let col = paint ? paint.map(c => c / 255) : PAINT[S.paint] || PAINT.od;
+  if (!paint && (S.kind==='centurion' || S.kind==='t55')) {
+    const fade=h2(k,135)-.5;
+    col=col.map((c,j)=>c+fade*[.052,.046,.022][j]);
+  }
   return { col, scheme, burn, ko: st.ko && !burn ? 0.35 : 0 };
 }
 // Dust and mud by the season's ground.
@@ -271,17 +317,47 @@ function wearOf() {
   return [BIO.snow ? 0.1 : 0.4, mud, BIO.snow ? 1 : 0];
 }
 
+// At viewing distance the terrain is two triangles per cell (scene.js).
+// Sample their actual planes, especially at ridges where a bilinear height
+// interpolated under the hull centre can leave both tracks in the air.
+function contactHeight(x,y) {
+  const {cell,nx,ny,height} = TER;
+  const u=clamp(x/cell,0,nx-1.0001), v=clamp(y/cell,0,ny-1.0001);
+  const i=Math.floor(u), j=Math.floor(v), a=u-i, b=v-j, k=j*nx+i;
+  const z = a+b<=1 ? height[k]*(1-a-b)+height[k+1]*a+height[k+nx]*b
+    : height[k+nx+1]*(a+b-1)+height[k+1]*(1-b)+height[k+nx]*(1-a);
+  return z*TUNE.zEx;
+}
+
 // One vehicle's draws for this frame. Returns where things are for effects: { H, Tm, G, draws }.
 function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, { closeAt, fineAt }) {
   const [x, y, hd, tb] = pose, g = groundZ(x, y), T0 = S.T;
-  const lengthPx = S.L * sc * cam.zoom;
+  const lengthPx = S.L * sc * pixelsPerMetre(x,y,g);
   const close = detail && lengthPx >= closeAt, postwar = isPostwarTank(S);
-  const md = model(k, close && postwar);
+  const md = model(k, close && (postwar || S.kind === 'r35' || S.kind === 'rhomboid'));
   // tilt with the ground under the hull (exaggerated relief, as drawn)
   const c = Math.cos(hd), s = Math.sin(hd), ex = S.L * 0.4, ey = S.W * 0.4;
-  const dzx = clamp((groundZ(x + c * ex, y + s * ex) - groundZ(x - c * ex, y - s * ex)) / (2 * ex), -0.4, 0.4);
-  const dzy = clamp((groundZ(x - s * ey, y + c * ey) - groundZ(x + s * ey, y - c * ey)) / (2 * ey), -0.4, 0.4);
-  const H = [c * sc, -s * sc, 0, x, s * sc, c * sc, 0, y, dzx * sc, dzy * sc, sc, g];
+  let dzx, dzy, baseZ=g;
+  if (postwar && cam.field && lengthPx>28) {
+    // Least-squares plane through the front, centre and rear of each run.
+    const a=S.L*.315*sc, b=(S.W-S.tw)*.5*sc;
+    const h=(u,v)=>contactHeight(x+c*u-s*v,y+s*u+c*v);
+    const fl=h(a,b), fr=h(a,-b), cl=h(0,b), cr=h(0,-b), rl=h(-a,b), rr=h(-a,-b);
+    dzx=clamp((fl+fr-rl-rr)/(4*a),-.4,.4);
+    dzy=clamp((fl+cl+rl-fr-cr-rr)/(6*b),-.4,.4);
+    baseZ=(fl+fr+cl+cr+rl+rr)/6-.018*sc;
+  } else {
+    dzx=clamp((groundZ(x+c*ex,y+s*ex)-groundZ(x-c*ex,y-s*ex))/(2*ex),-.4,.4);
+    dzy=clamp((groundZ(x-s*ey,y+c*ey)-groundZ(x+s*ey,y-c*ey))/(2*ey),-.4,.4);
+  }
+  // Orthonormal axes keep wheels round and hold the turret perpendicular
+  // to the deck on a hillside. The horizontal bearing stays as recorded.
+  const forward = nrm([c,s,dzx]);
+  const up = nrm([-c*dzx+s*dzy, -s*dzx-c*dzy, 1]);
+  const left = cross(up,forward);
+  const H = [forward[0]*sc, left[0]*sc, up[0]*sc, x,
+             forward[1]*sc, left[1]*sc, up[1]*sc, y,
+             forward[2]*sc, left[2]*sc, up[2]*sc, baseZ];
   if (md.atgun) return gunMesh(k, v, S, pose, t, st, H, md, sel, detail);
   const shot = lastShot(k, t, 0), recoil = shot && t - shot.t < 0.35 ? (1 - (t - shot.t) / 0.35) * 0.3 : 0;
   let Tm = null;
@@ -289,16 +365,16 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, { closeAt, fineAt
   const ga = md.gunAt, onT = Tm && !md.casemate, G = mul(onT ? Tm : H, [1, 0, 0, ga[0] - recoil, 0, 1, 0, ga[1], 0, 0, 1, ga[2]]);
   if (!detail) return { H, Tm, G }; // the flash, dust and smoke still use these frames
   const P = paintOf(k, S, st, t), phase = distAt(k, t) / sc;
-  const photo = close && (postwar || md.gear);
+  const photo = close && (postwar || md.gear || md.rhomboid);
   const fine = photo && lengthPx >= fineAt;
-  const U = { paint: P.col, veh: [P.scheme, P.burn, P.ko, (k * 7.31) % 10], hl: sel ? 1.18 : 1, phase,
+  const U = { paint: P.col, veh: [P.scheme, P.burn, P.ko, (k * 7.31) % 10], hl: sel && !cam.field ? 1.18 : 1, phase,
     surface: photo ? clamp((lengthPx / closeAt - 1) * 2 + 0.15, 0, 1) : 0,
     fine: fine ? clamp((lengthPx - fineAt) / 62 + 0.2, 0, 1) : 0,
     turretContact: fine && Tm ? [v.turret.ring_x_m, v.turret.length_m * 0.43, v.turret.width_m * 0.43, T0] : null,
     turretAngle: tb - hd };
   const hullMatrix = col4(H);
   const draws = [{ o: md.hull, M: hullMatrix, zoff: 0, U }];
-  if (fine) {
+  if (fine && !md.rhomboid && S.kind !== 'r35') {
     const key = JSON.stringify([S.kind, S.L, S.W, S.T]);
     if (!LIVE.fittings.has(key)) LIVE.fittings.set(key, tankFittings(S));
     draws.push({ o: LIVE.fittings.get(key), M: hullMatrix, zoff: 0, U });
@@ -324,9 +400,12 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, { closeAt, fineAt
     const base = md.hz[si] ?? (onTur ? v.turret.height_m : T0);
     const eye = who >= 0 && open && sl[4] > 0 ? (onTur ? sl[4] - T0 : sl[4]) : 0;
     const fig = eye > 0 && FIGON && LOOK.crewSlot && LOOK.crewSlot[v.side] !== undefined;
-    DYN.set(A); hatch(sx, sy, base, open, cmd ? 0.6 : 0.52, P, fig ? 0 : eye, crewCol, v.side, cmd);
+    DYN.set(A); hatch(sx, sy, base, open, cmd ? 0.6 : 0.52, P, fig ? 0 : eye, crewCol, v.side, cmd,
+      close && (S.kind==='centurion' || S.kind==='t55'));
     if (fig) { // the man standing in the hatch, as a 3D figure (forearms on the rim)
-      const p = ap(A, [sx, sy, eye - 1.64]);
+      // The figure stands upright even if the hatch is on a slope.
+      const p = ap(A, [sx, sy, base]);
+      p[2] += (eye-base-1.64)*sc;
       pushFigure(LOOK.crewSlot[v.side], p[0], p[1], p[2], onTur ? tb : hd, sc, sel ? 1.15 : 1, 'crew', 0, 0, t, -1, (k * 3 + si) % 7);
     }
   });
@@ -346,21 +425,37 @@ function gunMesh(k, v, S, pose, t, st, H, md, sel, detail) {
 }
 // A hatch at (x, y) on a roof at z: shut, a lid; open, the lid stands up behind it; head: eye
 // height of a man out of it (0: nobody), drawn as head and shoulders in his crew dress.
-// cmd: the commander's round cupola hatch; the others are smaller rectangular lids.
-function hatch(x, y, z, open, size, P, head, crewCol, side, cmd) {
-  const r = cmd ? size / 2 : 0.2, hw = 0.17;
+// The commander's cupola and the detailed cast hatch rims have round lids.
+function hatch(x, y, z, open, size, P, head, crewCol, side, cmd, detailed) {
+  const r = cmd ? size / 2 : 0.2, hw = 0.17, round = cmd || detailed;
   const lid = P.col.map(q => q * (P.burn ? 0.25 : 0.95));
   DYN.mat(9);
   if (!open) {
     DYN.push(T3(x, y, z));
-    if (cmd) DYN.tube([0, 0, -0.01], [0, 0, 0.035], r, r * 0.94, 14, lid); else DYN.box(-r, r, -hw, hw, -0.01, 0.03, lid, 0.012);
+    if (round) DYN.tube([0, 0, -0.01], [0, 0, 0.035], r, r * 0.94, 14, lid); else DYN.box(-r, r, -hw, hw, -0.01, 0.03, lid, 0.012);
+    if (detailed) {
+      const steel=lid.map(q=>q*.55);
+      DYN.tube([-r,-.09,.039],[-r,.09,.039],.026,.026,7,steel);
+      DYN.tube([r*.46,-.072,.081],[r*.46,.072,.081],.013,.013,6,steel);
+      for (const y of [-.072,.072]) DYN.tube([r*.46,y,.027],[r*.46,y,.087],.014,.014,6,steel);
+    }
     DYN.pop(); return;
   }
   DYN.mat(1); DYN.push(T3(x, y, z + 0.004));
-  if (cmd) DYN.tube([0, 0, -0.02], [0, 0, 0.005], r * 0.98, r * 0.98, 14, [0.03, 0.03, 0.03]); else DYN.box(-r * 0.92, r * 0.92, -hw * 0.9, hw * 0.9, -0.02, 0.006, [0.03, 0.03, 0.03]);
+  if (round) DYN.tube([0, 0, -0.02], [0, 0, 0.005], r * 0.98, r * 0.98, 14, [0.03, 0.03, 0.03]); else DYN.box(-r * 0.92, r * 0.92, -hw * 0.9, hw * 0.9, -0.02, 0.006, [0.03, 0.03, 0.03]);
   DYN.pop();
-  DYN.mat(9); DYN.push(T3(x - r - 0.02, y, z)); DYN.push([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0]); // lid hinged at the rear, standing up
-  if (cmd) DYN.tube([-r, 0, 0], [-r, 0, 0.035], r, r * 0.94, 14, lid); else DYN.box(-2 * r, 0, -hw, hw, 0, 0.03, lid, 0.012);
+  DYN.mat(9); DYN.push(T3(x - r - 0.02, y, z));
+  const a=detailed ? .57 : Math.PI/2, c=Math.cos(a), s=Math.sin(a);
+  DYN.push([c,0,s,0, 0,1,0,0, -s,0,c,0]); // lid folds back clear of the crew
+  if (round) DYN.tube([-r, 0, 0], [-r, 0, 0.035], r, r * 0.94, 14, lid); else DYN.box(-2 * r, 0, -hw, hw, 0, 0.03, lid, 0.012);
+  if (detailed) {
+    const dark=lid.map(q=>q*.61);
+    DYN.tube([-.016,-.136,0],[-.016,.136,0],.035,.035,8,dark);
+    DYN.tube([-r,0,.035],[-r,0,.049],r*.81,r*.8,14,dark);
+    const b=-1.4*r;
+    DYN.tube([b,-.077,.094],[b,.077,.094],.012,.012,6,lid);
+    for (const y of [-.077,.077]) DYN.tube([b,y,.02],[b,y,.101],.014,.014,6,lid);
+  }
   DYN.pop(); DYN.pop();
   if (head > 0) { // head and shoulders (the man stands in the hatch)
     DYN.mat(7); DYN.push(T3(x, y, 0));
@@ -372,11 +467,13 @@ function hatch(x, y, z, open, size, P, head, crewCol, side, cmd) {
 }
 const T3 = (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z];
 
-// Share geometry across matching postwar tanks. Older vehicles keep their individual markings.
+// Share geometry across matching postwar tanks and R35s. Individually marked
+// meshes on other vehicles remain separate.
 // Include every replay dimension or attachment that changes the generated geometry.
 function tankGeometryKey(v, S) {
   return JSON.stringify([S.kind, v.hull.length_m, v.hull.width_m, v.hull.height_m, v.hull.clearance_m,
-    v.turret.length_m, v.turret.width_m, v.turret.height_m, v.mounts?.find(m => m[3] === 'gun')?.[2],
+    v.turret.length_m, v.turret.width_m, v.turret.height_m,
+    v.mounts?.map(([,part,pos,kind]) => [part,pos,kind]),
     v.slots?.map(([role, part, pos, hatch]) => [role, part, pos, hatch])]);
 }
 function vehicleCache(src = null) {
@@ -401,7 +498,7 @@ function model(k, close = false) {
     const shared = new Map(), specs = prep().spec, t0 = performance.now();
     let tris = 0;
     (M.platforms || []).forEach((v, j) => {
-      const S = specs[j], key = isPostwarTank(S) ? tankGeometryKey(v, S) : j;
+      const S = specs[j], key = isPostwarTank(S) || S.kind === 'r35' ? tankGeometryKey(v, S) : j;
       let entry = shared.get(key);
       if (!entry) {
         entry = { base: buildModel(v, j, S, LIVE.gear), near: null };
@@ -412,7 +509,7 @@ function model(k, close = false) {
       LIVE.models[j] = entry;
     });
     for (const { base } of LIVE.gear.values()) tris += base.count / 3;
-    const sharedGear = LIVE.gear.size ? ` and ${LIVE.gear.size} shared running gear meshes` : '';
+    const sharedGear = LIVE.gear.size ? ` and ${LIVE.gear.size} shared running gear mesh${LIVE.gear.size === 1 ? '' : 'es'}` : '';
     console.log(`vehicle models: ${LIVE.models.length} vehicles, ${LIVE.entries.length} base meshes${sharedGear}, ${tris} triangles, ${(performance.now() - t0).toFixed(0)} ms`);
   }
   const entry = LIVE.models[k];
@@ -484,30 +581,85 @@ export function buildVehicles(C) {
   const { lines, dec, add, alp, fx, A, effS, t, wind } = C, pxm = cam.zoom * Math.min(2, window.devicePixelRatio || 1);
   const dust = BIO.dust, icons = !document.body.classList.contains('noui');
   M.platforms.forEach((v, k) => {
+    if (C.belief && C.belief.vehicle !== k) return;
     const pose = poseAt(k, t); if (!pose) return;
-    const S = prep().spec[k], st = statusAt(k, t), rec = recAt(k, t), sc = vehScale(v, C.k), sel = Selection.veh === k, hov = Selection.vhover === k;
+    const S = prep().spec[k], st = statusAt(k, t), rec = recAt(k, t), sc = vehScale(v, C.k), sel = icons && Selection.veh === k, hov = icons && Selection.vhover === k;
     const [x, y, hd] = pose, g = groundZ(x, y), L = S.L * sc, W = S.W * sc, c = Math.cos(hd), s = Math.sin(hd);
     const [sx, sy] = project(x, y, g);
     // Leave room for the barrel and nearby cast shadows as vehicles pass the edge of the view.
-    const pad = 24 + (L + W + 10 * sc) * cam.zoom;
-    const detail = (!icons || L * cam.zoom >= 5) && sx > -pad && sx < cam.W + pad && sy > -pad && sy < cam.H + pad;
+    const scale = pixelsPerMetre(x,y,g);
+    const pad = 24 + (L + W + 10 * sc) * scale;
+    const detail = (!icons || L * scale >= 5) && sx > -pad && sx < cam.W + pad && sy > -pad && sy < cam.H + pad;
     const fr = buildMesh(k, v, S, pose, t, st, rec, sc, sel || hov, detail, fidelity);
     FR[k] = { pose, S, fr, st, sc, t };
-    // shadows: a contact shadow under the hull and the cast shadow along the sun
-    decRect(dec, A.shadow, x, y, g, c, s, L * 0.58, W * 0.6, SHM.on ? 0.5 : 0.6);
+    // The cast shadow disappears behind the hull when the camera looks
+    // along the sun. The sheltered ground under each track stays dark.
+    // Short, terrain-sampled patches keep the soft edges on sloping ground.
+    decRect(dec, A.shadow, x, y, g, c, s, L * .6, W * .65, SHM.on ? .54 : .6);
+    if (cam.field && detail && v.class === 'tank') {
+      const mark = S.kind === 'rhomboid';
+      const halfRun = L*(mark ? .205 : .32), offset = mark ? Math.min(W*.31,1.34*sc) : (W-S.tw*sc)*.5;
+      const width = W*(mark ? .22 : .34);
+      const rise = Math.min(.115, .6*(halfRun*Math.abs(fr.H[8])+width*Math.abs(fr.H[9]))/sc);
+      for (const side of [-offset,offset]) for (const f of [-halfRun*.75,0,halfRun*.75]) {
+        const px = x+c*f-s*side, py = y+s*f+c*side;
+        decRect(dec, A.shadow, px, py, groundZ(px,py)+rise, c,s, halfRun*.91,width,.47);
+      }
+    }
     if (S.kind === 'atgun') { const r = gunAt(k, t); if (r && r.sink > 0.05) decRect(dec, A.shadow, x - c * 0.6 * sc, y - s * 0.6 * sc, g, c, s, 2.6 * sc, 1.9 * sc, 0.75); } // its pit (when the file has no excavation for it)
     if (!SHM.on) for (const f of [-0.3, 0, 0.3]) dec.push(x + c * L * f, y + s * L * f, g, (S.T + (v.turret ? v.turret.height_m * 0.6 : 0)) * sc, W * 0.5, W * 0.55, 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.42);
     // side marker: an oval ring round the hull in the side's colour, as round the men
     const mc = SIDES[v.side % SIDES.length].marker;
-    if (C.markers || sel || hov) decRect(dec, A.ring, x, y, g, c, s, L * 0.62 + 0.6, W * 0.7 + 0.6, (C.fig3d ? 0.5 : 1) * (sel ? 0.95 : hov ? 0.8 : 0.45), mc.map(q => q / 255));
-    // moving: dust from the tracks, trailing along the path behind
-    const spd = speedAt(k, t);
-    if (spd > 0.6 && !BIO.snow) for (let j = 0; j < 8; j++) {
-      const age = ((t * 0.7 + j / 8) % 1) * 2.6, pp = poseAt(k, t - age); if (!pp) continue;
-      const sd = j % 2 ? 1 : -1, cc = Math.cos(pp[2]), ss = Math.sin(pp[2]);
-      const px = pp[0] - cc * L * 0.5 - ss * sd * W * 0.38, py = pp[1] - ss * L * 0.5 + cc * sd * W * 0.38;
-      fx.push([px + wind[0] * age * 0.4, py + wind[1] * age * 0.4, groundZ(px, py) + 0.4 + age * 0.6, (1.6 + age * 2) * Math.max(1, sc * 0.6), 'puff' + (j % 3), dust.map(q => q * 0.5 + 105), 0.9 * (1 - age / 2.6) * clamp(spd / 3, 0.3, 1)]);
+    if (cam.field) {
+      const h=(S.T+(v.turret?.height_m || .12))*sc;
+      markField(vehicles,k,v.side,x,y,g,h,Math.max(W*.45,L*.38),sel||hov,st.ko);
+    } else if (C.markers || sel || hov) decRect(dec, A.ring, x, y, g, c, s, L * 0.62 + 0.6, W * 0.7 + 0.6, (C.fig3d ? 0.5 : 1) * (sel ? 0.95 : hov ? 0.8 : 0.45), mc.map(q => q / 255));
+    // Reconstruct puffs from fixed emission times. The source stays on the
+    // original patch of ground while the wind moves the dust. A stop leaves
+    // the last puffs to settle normally, including on a seek or rewind.
+    const sand = SCENE.desert && v.class === 'tank';
+    const life = BIO.mud ? 2.4 : sand ? 9.6 : BIO.rock ? 5.1 : 3.95;
+    // Keep the fast vehicles' wake continuous over open, dry ground.
+    const samples = sand ? 43 : BIO.rock ? 26 : 14, period = life/samples;
+    const margin = (L+life*18)*scale;
+    if (TUNE.smoke && !BIO.snow && sx > -margin && sx < cam.W+margin && sy > -margin && sy < cam.H+margin && distAt(k,t)-distAt(k,t-life) > .1) {
+      const phase = h2(k,19), latest = Math.floor(t/period-phase);
+      // The dense skirt at the tracks stays earth-coloured. The fine
+      // grains higher in the wake scatter more sunlight.
+      const soil = sand ? [265,219,161] : dust.map(q => q*.91+92);
+      for (let i=latest; i>latest-samples; i--) {
+        const born = (i+phase)*period;
+        if (born < 0) break;
+        if (TUNE.smoke===1 && i%5) continue; // sparse marks, still alternating tracks
+        const spd = speedAt(k,born);
+        if (spd < .35) continue;
+        const pp = poseAt(k,born); if (!pp) continue;
+        const age = t-born, u = age/life, seed = h2(k,i);
+        const cc = Math.cos(pp[2]), ss = Math.sin(pp[2]);
+        // Neighbouring emissions share a gust. Small differences at birth
+        // break up the straight edge without jittering on a pause or seek.
+        const gust = Math.sin(born*1.32+phase*6.283), curl = h2(i,k+73)-.5;
+        const lateral = (i%2 ? 1 : -1)*(W*.376+u*(seed+.27)) + age*(gust*.17+curl*.36);
+        const drift = age*(.12+.34*u+.045*gust);
+        const px = pp[0]-cc*L*.44-ss*lateral+wind[0]*drift;
+        const py = pp[1]-ss*L*.44+cc*lateral+wind[1]*drift;
+        const size = (1.5+.95*seed+age*(1.6+seed)+clamp((spd-3)*.19,0,1.7)) * Math.max(1,sc*.65);
+        const opacity = Math.min(1,age*6)*(1-u)**1.48*clamp((spd-.3)*.234,0,.84)*(.81+curl*.38+gust*.12);
+        const lift = .35+age*(.49+seed*.31+curl*.18);
+        const light = Math.min(1,age*.59)*(.91+curl*.18);
+        const tint = sand ? [soil[0]+57*light,soil[1]+64*light,soil[2]+67*light] : soil;
+        fx.push([px,py,groundZ(px,py)+lift,size,'puff'+(i%3),tint,
+          opacity*(BIO.mud ? .23 : sand ? .74 : BIO.rock ? .58 : .9),lift]);
+        // At close range both tracks shed a low, short-lived spray.
+        if (sand && TUNE.smoke===2 && age<1.3 && L*scale>50) {
+          const qx=px+ss*lateral*2, qy=py-cc*lateral*2, height=.28+age*.26;
+          fx.push([qx,qy,groundZ(qx,qy)+height,size*.72,'puff'+((i+1)%3),soil,
+            opacity*.46*(1-age/1.3)*clamp((L*scale-50)/60,0,1),height]);
+        }
+      }
     }
+    // The exact aim and impacts would give away another unit's position.
+    if (C.belief) return;
     // firing: flash, blast, smoke; tracer to the aim point; MG bursts
     const shots = prep().shots[k];
     let lo = 0, hi = shots.length; while (lo < hi) { const m = (lo + hi) >> 1; if (shots[m].t <= t - 6 * effS) lo = m + 1; else hi = m; }
@@ -522,7 +674,7 @@ export function buildVehicles(C) {
           if (S.gun.brake) for (const sd of [1, -1]) add.push(mz[0] - uy * sd * 0.9, mz[1] + ux * sd * 0.9, mz[2], 1, fs * 0.55, fs * 0.55, 0.5, 0, A.flash.u0, A.flash.v0, A.flash.u1, A.flash.v1, 1, 0.85, 0.6, u * 0.8);
           if (u > SCENE.flash[3] * 0.9) { SCENE.flash[0] = mz[0]; SCENE.flash[1] = mz[1]; SCENE.flash[2] = mz[2]; SCENE.flash[3] = Math.max(SCENE.flash[3], u * 0.6); }
         }
-        if (age < 0.5 * effS) { const u = age / (0.5 * effS), r = 2 + 7 * Math.sqrt(u), gz = groundZ(mz[0] + ux * 3, mz[1] + uy * 3); dec.push(mz[0] + ux * 3, mz[1] + uy * 3, gz, 0, r, 0, 0, r, A.shock.u0, A.shock.v0, A.shock.u1, A.shock.v1, 0.85, 0.8, 0.7, 0.45 * (1 - u)); }
+        if (!cam.field && age < 0.5 * effS) { const u = age / (0.5 * effS), r = 2 + 7 * Math.sqrt(u), gz = groundZ(mz[0] + ux * 3, mz[1] + uy * 3); dec.push(mz[0] + ux * 3, mz[1] + uy * 3, gz, 0, r, 0, 0, r, A.shock.u0, A.shock.v0, A.shock.u1, A.shock.v1, 0.85, 0.8, 0.7, 0.45 * (1 - u)); }
         if (age < 3.5 * effS) for (let j = 0; j < 6; j++) { // muzzle smoke and blast dust thrown up in front
           const u = age / (3.5 * effS), r1 = h2(q * 13 + j, 7), fwd = (1.5 + 5 * r1) * Math.sqrt(u) + 1;
           const px = mz[0] + ux * fwd + (r1 - 0.5) * 3 * u + wind[0] * age * 0.6, py = mz[1] + uy * fwd + (h2(j, q) - 0.5) * 3 * u + wind[1] * age * 0.6;
@@ -585,16 +737,16 @@ export function buildVehicles(C) {
       for (let j = 0; j < 5; j++) { const a = ((t * 0.2 + j / 5) % 1); fx.push([p0[0] + wind[0] * a * 4, p0[1] + wind[1] * a * 4, p0[2] + a * 7, 0.8 + a * 3, 'puff' + (j % 3), [120, 118, 112], 0.3 * (1 - a)]); }
     }
     // hit marks at their points, when zoomed in far enough to see them
-    if (cam.zoom * sc > 3.2) for (const h of v.hits || []) {
+    if (icons && (!cam.field || (C.markers && (sel || hov))) && scale*sc > 3.2) for (const h of v.hits || []) {
       if (h[0] > t) break;
       const hp = hitPoint(v, S, fr, h).p, res = hitResult(h), cl = HIT_COL[res];
-      const r = Math.max(0.1 * sc, 3 / cam.zoom), cr = [Math.cos(cam.yaw), Math.sin(cam.yaw)], w = r * pxm;
+      const r = cam.field ? 3 / scale : Math.max(0.1 * sc, 3 / cam.zoom), cr = [Math.cos(cam.yaw), Math.sin(cam.yaw)], w = r * pxm * scale / cam.zoom;
       const dot = (rr, ww, c3, a) => lines.push(hp[0] - cr[0] * rr, hp[1] - cr[1] * rr, hp[2], ww, hp[0] + cr[0] * rr, hp[1] + cr[1] * rr, hp[2], 1, c3[0], c3[1], c3[2], a, 0, 0, 0, 0);
       dot(r * 1.3, w * 1.3, [0.05, 0.04, 0.03], 0.9); dot(r, w, cl, 1);
       if (res === 'perforated') dot(r * 0.4, w * 0.4, [0.05, 0.03, 0.02], 1);
     }
   });
-  buildMissiles(C);
+  if (!C.belief) buildMissiles(C);
 }
 // Guided missiles (replay `missiles`, render/SCHEMA.md, docs/66): the missile along its recorded
 // track with the flare at its tail and the motor's smoke behind it, the wire it pays out lying
@@ -694,13 +846,13 @@ const ID4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 // Overlay: a map symbol when a vehicle is too small to read (oriented hull, turret and gun in
 // the side's colour), status badges (immobilised, gun out, burning, knocked out), the label of
 // the selected or hovered vehicle.
-export function drawVehicleOverlay(og) {
+export function drawVehicleOverlay(og, belief = null) {
   if (!M.platforms || !M.platforms.length) return;
   M.platforms.forEach((v, k) => {
     const F = FR[k]; if (!F) return;
     const [x, y, hd, tb] = F.pose, g = groundZ(x, y), [sx, sy] = project(x, y, g + 1);
     if (sx < -40 || sy < -40 || sx > cam.W + 40 || sy > cam.H + 40) return;
-    const lenPx = v.hull.length_m * F.sc * cam.zoom, small = lenPx < 18, st = F.st;
+    const lenPx = v.hull.length_m * F.sc * pixelsPerMetre(x,y,g), small = !cam.field && lenPx < 18, st = F.st;
     const selected = Selection.veh === k, hovered = Selection.vhover === k;
     const mc = SIDES[v.side % SIDES.length].marker;
     const scr = (a, d) => { const p = project(x + Math.cos(a) * d, y + Math.sin(a) * d, g + 1); const dx = p[0] - sx, dy = p[1] - sy, l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
@@ -729,17 +881,18 @@ export function drawVehicleOverlay(og) {
       og.restore();
     }
     // At the widest zoom the wreck cross carries the status until the vehicle is inspected.
-    if (selected || hovered || (lenPx >= 5 && lenPx < 60)) {
+    const labelY=cam.field && vehicles.has(k) ? Math.max(20,vehicles.get(k).my-17) : sy-Math.max(26,lenPx*.5+18);
+    if (selected || hovered || (!cam.field && lenPx >= 5 && lenPx < 60)) {
       const badges = [];
       if (st.burning) badges.push('fire'); else if (st.destroyed) badges.push('wreck');
       if (st.mob) badges.push('M'); if (st.fire) badges.push('F');
-      let bx = small ? sx + 13 : sx + 8, by = small ? sy - 14 : sy - Math.max(26, lenPx * 0.5 + 18) - 22;
+      let bx = small ? sx + 13 : sx + 8, by = small ? sy - 14 : labelY - 22;
       for (const b of badges) { badge(og, bx, by, b); bx += 13; }
     }
     // a faint aim line to the commander's current target when the vehicle is selected (docs/15)
-    if (selected && !st.ko) {
+    if (!belief && selected && !st.ko) {
       const tp = targetPos(taskAt(k, F.t), F.t);
-      if (tp) {
+      if (tp && (!cam.field || depth(tp[0],tp[1],groundZ(tp[0],tp[1])+1) > cam.near)) {
         const [tx, ty] = project(tp[0], tp[1], groundZ(tp[0], tp[1]) + 1);
         og.save(); og.strokeStyle = rgb(mc, 1, 0.45); og.lineWidth = 1.2; og.setLineDash([5, 4]);
         og.beginPath(); og.moveTo(sx, sy); og.lineTo(tx, ty); og.stroke(); og.setLineDash([]);
@@ -747,11 +900,13 @@ export function drawVehicleOverlay(og) {
       }
     }
     if (selected || hovered) {
-      const txt = `${v.name} · ${v.type}`, ty = sy - Math.max(26, lenPx * 0.5 + 18);
-      og.font = '11px "Courier New", monospace'; const w = og.measureText(txt).width + 10;
-      og.fillStyle = 'rgba(24,22,17,.82)'; og.fillRect(sx - w / 2, ty - 14, w, 16);
-      og.strokeStyle = rgb(mc, 1, 0.8); og.strokeRect(sx - w / 2 + 0.5, ty - 13.5, w - 1, 15);
-      og.fillStyle = '#ece3cc'; og.textAlign = 'center'; og.fillText(txt, sx, ty - 3); og.textAlign = 'left';
+      const txt = `${v.name} · ${v.type}`, ty = Math.max(18,labelY);
+      og.font = '11px "Courier New", monospace';
+      const w = Math.min(cam.W-12,og.measureText(txt).width + 10);
+      const x = clamp(sx,w/2+6,cam.W-w/2-6);
+      og.fillStyle = 'rgba(24,22,17,.82)'; og.fillRect(x - w / 2, ty - 14, w, 16);
+      og.strokeStyle = rgb(mc, 1, 0.8); og.strokeRect(x - w / 2 + 0.5, ty - 13.5, w - 1, 15);
+      og.fillStyle = '#ece3cc'; og.textAlign = 'center'; og.fillText(txt, x, ty - 3,w-10); og.textAlign = 'left';
     }
   });
 }
@@ -783,6 +938,7 @@ export function drawVehiclesMinimap(mg, X, Y, t, mapScale) {
 // ---------------------------------------------------------------------------------------------
 // Picking: the vehicle under a screen point (its hull outline, or its symbol), or -1.
 export function pickVehicle(px, py) {
+  if (cam.field) return pickMark(vehicles,px,py);
   if (!M.platforms) return -1;
   let best = -1, bd = 1e9;
   M.platforms.forEach((v, k) => {
@@ -819,11 +975,29 @@ export function vehicleInspect(k, t) {
     return [ROLE(c[0]), who, where + cond, ps.status >= 2 && who >= 0 ? 'bad' : where === 'bailed out' ? 'warn' : ''];
   });
   const state = stateWord(st);
+  const loss = lossAt(v,t);
+  // This crew record describes the instant of the loss. The live "Crew"
+  // section below follows the cursor, including later exits and injuries.
+  const knockout = loss && {
+    id:'vloss', title:'Knockout', note:lossRule(loss),
+    rows:[
+      ['At',fmtTick(loss.t),'',
+        `<button class="impactTime" data-time="${loss.t}" title="Go to knockout">${fmtTick(loss.t)}</button>`],
+      ['Perforations',String(loss.perforations)],
+      ...loss.crew.map((seat,i) => {
+        const role = ROLE(v.crew[i][0]);
+        if (!seat) return [role,'empty'];
+        const [who, condition] = seat, label = condition.replaceAll('_',' ');
+        return [role, `${pname(who)} · ${label}`, '',
+          `<a class="plink" data-p="${who}">#${who}</a> <i class="${condition==='able' ? '' : 'bad'}">${esc(label)}</i>`];
+      }),
+    ],
+  };
   const flags = [st.mob && 'mobility kill', st.fire && 'firepower kill'].filter(Boolean).join(', ');
   const spd = speedAt(k, t);
   const task = taskAt(k, t), lastShot = X.shots[k].filter(s => s.t <= t).pop();
   // a fixed set of rows ('—' when empty), so the panel keeps its shape as the battle runs
-  const rows = [['Type', ROLE(v.class)], ['Model', v.type], ['Side', M.meta.sides?.[v.side] || SIDES[v.side % SIDES.length].name],
+  const rows = [['Type', ROLE(v.class)], ['Model', v.type], ['Side', M.sideNames?.[v.side] || SIDES[v.side % SIDES.length].name],
     ['State', state, st.destroyed || st.ko || st.burning ? 'bad' : ''], ['Damage', flags || 'none', flags ? 'warn' : ''],
     ['Task', task ? task.why || '—' : '—'], ['Target', task ? TGT(task) : '—'],
     ['Last shot', lastShot ? `${fmtT(lastShot.t)} ${lastShot.round}` : '—'],
@@ -844,31 +1018,43 @@ export function vehicleInspect(k, t) {
     if (!sub.length) ammo.push([m[0], 'none']);
     sub.forEach(([r, n], q) => ammo.push([q ? '' : m[0], r === 'in breech' ? `in breech: ${n}` : `${r}: ${n}`]));
   });
-  const hits = (v.hits || []).filter(h => h[0] <= t);
+  const log = X.impacts[k];
+  const {count,late,perforated,uncertain} = impactsAt(log,t);
+  const hits = log.detail.slice(0,count);
   const vehOf = i => { for (const [kk, w] of M.platforms.entries()) if (X.crew0[kk].includes(i)) return w.name; return null; };
-  const nPerf = hits.filter(h => hitResult(h) === 'perforated').length;
-  const hitHtml = hits.slice().reverse().map(h => {
+  const stamp = time => `<button class="impactTime" data-time="${Number(time)}" title="Go to impact">${fmtTick(time)}</button>`;
+  const hitNote = count ? `${count}${uncertain ? '+' : ''} · ${perforated}${uncertain ? '+' : ''} perforated` : 'none yet';
+  const notice = uncertain ? 'The detailed record is full. The total may be higher.' :
+    late ? `${late} later ${late === 1 ? 'hit' : 'hits'} from the event log. Impact locations are available for the first ${hits.length}.` : '';
+  const page = latestImpacts(log,late);
+  const recent = page.rows.map(([time,who,round,perf,range]) =>
+    `<div class="vhit ${perf ? 'perforated' : ''}"><div>${stamp(time)}<b>${perf ? 'PERFORATED' : 'HIT'}</b> · ${range} m</div>` +
+    `<div class="from">${esc(pname(who))}${round ? ' · '+esc(round) : ''}</div></div>`).join('');
+  const earlier = page.earlier !== undefined ? `<button class="impactTime" data-time="${page.earlier}">Earlier hits</button>` : '';
+  const hitHtml = (notice ? `<p class="hitNotice">${notice}</p>` : '') + recent + earlier + hits.reverse().map(h => {
     const res = hitResult(h), shooter = vehOf(h[1]), ang = h[13] !== undefined ? `${h[13]}°` : '';
     const l1 = `${res.toUpperCase()} · ${h[3].toLowerCase()} ${h[4].toLowerCase()} · ${h[6]} mm plate${ang ? ' at ' + ang : ''} · ${h[7]} mm vs ${h[8]} mm`;
     const l2 = `${shooter ? `${shooter} (${pname(h[1])})` : pname(h[1])} · ${h[2]} · ${h[10]} m`;
-    return `<div class="vhit ${res}"><div title="${esc(l1)}"><span class="t">${fmtT(h[0])}</span> <b>${res.toUpperCase()}</b>${esc(l1.slice(res.length))}</div>` +
+    return `<div class="vhit ${res}"><div title="${esc(l1)}">${stamp(h[0])}<b>${res.toUpperCase()}</b>${esc(l1.slice(res.length))}</div>` +
       `<div class="from" title="${esc(l2)}">${esc(l2)}</div>` + (h[12] ? `<div class="fx" title="${esc(h[12])}">${esc(h[12])}</div>` : '') + '</div>';
   }).join('');
   const sections = [
-    { id: 'vcrew', title: 'Crew', note: `${crew.filter(c => c[1] >= 0 && c[3] !== 'bad' && /^(in|head)/.test(c[2])).length} of ${crew.length} aboard, able`,
+    { id: 'vcrew', title: 'Crew', note: `${rec.crew.filter(pid=>pid>=0).length} of ${crew.length} seats occupied`,
       rows: crew.map(([role, who, where, cls]) => [role, `${pname(who)} · ${where}`, '', `${who >= 0 ? `<a class="plink" data-p="${who}">${esc(pname(who))}</a>` : '—'} <i class="${cls}">${esc(where)}</i>`]) },
     { id: 'vparts', title: 'Parts', note: nX || nD ? [nX && `${nX} destroyed`, nD && `${nD} damaged`].filter(Boolean).join(', ') : 'all working',
       rows: parts.map(([n, s, note]) => [n, note || SC[s][0], SC[s][1]]) },
     ...(ammo.length ? [{ id: 'vammo', title: 'Ammunition', note: '', rows: ammo }] : []),
-    { id: 'vhits', title: 'Hits', note: hits.length ? `${hits.length}${nPerf ? `, ${nPerf} perforated` : ''}` : 'none yet', rows: [], html: hitHtml },
+    { id: 'vhits', title: 'Hits', note: hitNote, rows: [], html: hitHtml },
   ];
-  const key = k + '|' + rec.t + '|' + (task ? task.t : '') + '|' + (lastShot ? lastShot.t : '') + '|' + hits.length + '|' + state + '|' + (spd > 0.3 ? Math.round(spd * 2) : 0) + '|' + (p ? Math.round(p[0] / 5) + ',' + Math.round(p[1] / 5) : '') + '|' + crew.map(c => c[2]).join();
-  return { key, title: v.name, kicker: `Vehicle · #${k} · ${ROLE(v.class)}`, rows, sections };
+  const key = k + '|' + (loss ? loss.t : '') + '|' + rec.t + '|' + (task ? task.t : '') + '|' + (lastShot ? lastShot.t : '') + '|' + count + '|' + state + '|' + (spd > 0.3 ? Math.round(spd * 2) : 0) + '|' + (p ? Math.round(p[0] / 5) + ',' + Math.round(p[1] / 5) : '') + '|' + crew.map(c => c[2]).join();
+  return { key, title: v.name, kicker: `Vehicle · #${k} · ${ROLE(v.class)}`, rows, sections, knockout };
 }
 // A crewman's vehicle, for his own inspector: { k, name, type, model, state (text), cls, hits }.
 export function vehicleInfo(k, t) {
   const v = M.platforms[k], st = statusAt(k, t);
-  const hits = (v.hits || []).filter(h => h[0] <= t).length;
+  const {count,uncertain} = impactsAt(prep().impacts[k],t);
+  const hits = uncertain ? count+'+' : count;
   return { k, name: v.name, type: ROLE(v.class), model: v.type, state: stateWord(st) + (st.mob ? ', immobilised' : '') + (st.fire ? ', gun out' : ''), cls: st.destroyed || st.ko || st.burning ? 'bad' : st.mob || st.fire ? 'warn' : '', hits };
 }
 export function vehiclePos(k, t) { const p = poseAt(k, t); return p ? [p[0], p[1]] : null; }
+export { poseAt as vehiclePose, recAt as vehicleState, taskAt as vehicleTask };

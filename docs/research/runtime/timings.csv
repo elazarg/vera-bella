@@ -1,0 +1,13 @@
+scenario,seed,limit_s,pair,build,user_s,system_s,elapsed_s,peak_rss_kib,movement_s,perceive_s
+montcornet,1,120,1,parent,60.43,0.41,61.36,774304,55.176,0.214
+montcornet,1,120,1,revised,3.96,0.05,4.13,71764,1.792,0.209
+montcornet,1,120,2,revised,3.24,0.03,3.27,71748,1.407,0.161
+montcornet,1,120,2,parent,55.44,0.37,55.85,774204,50.025,0.162
+montcornet,1,120,3,parent,55.20,0.40,55.64,774256,49.818,0.162
+montcornet,1,120,3,revised,3.22,0.03,3.26,71524,1.402,0.161
+la-haye-sainte-1815,1,60,1,parent,41.77,0.54,42.44,930140,0.152,29.142
+la-haye-sainte-1815,1,60,1,revised,39.83,0.43,40.28,784296,0.128,27.771
+la-haye-sainte-1815,1,60,2,revised,39.90,0.44,40.37,784316,0.132,27.886
+la-haye-sainte-1815,1,60,2,parent,39.52,0.50,40.05,929888,0.130,27.559
+la-haye-sainte-1815,1,60,3,parent,39.60,0.52,40.14,930068,0.129,27.663
+la-haye-sainte-1815,1,60,3,revised,40.07,0.41,40.51,784496,0.128,27.964

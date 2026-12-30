@@ -11,6 +11,8 @@ use rb_core::{MsgId, PersonId, Side, UnitId, V2};
 
 use crate::*;
 
+mod platform_orders;
+
 // The 1944 doctrine tables of the built-in pack, and its role traits (`Billet::traits`).
 fn pack_1944() -> &'static rb_data::Pack {
     rb_data::install_roles(None).expect("built-in role table");
@@ -181,6 +183,104 @@ fn moves(acts: &[Act]) -> Vec<(V2, Pace)> {
     acts.iter().filter_map(|a| if let Act::Move { to, pace } = a { Some((*to, *pace)) } else { None }).collect()
 }
 
+fn turn(acts: &[Act]) -> Option<f64> {
+    acts.iter().find_map(|a| if let Act::Face(b) = a { Some(*b) } else { None })
+}
+
+#[test]
+fn an_uncertain_firer_changes_the_watch_immediately_but_must_hold_to_turn_the_body() {
+    use rb_core::belief::{ContactSource, ThreatSector};
+    use std::f64::consts::FRAC_PI_2;
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut me = me_at(12, V2::new(500.0, 500.0), None);
+    me.posture = Posture::Prone;
+    let mut ind = Individual::new(billet.role, us());
+    let mut step = |t, error| {
+        let mut belief = Belief::default();
+        belief.under_fire_at = Some(10.0);
+        belief.situation.threat.push(ThreatSector { intensity: 0.8, at: 10.0, ..Default::default() });
+        belief.contacts.push(Contact {
+            err_m: error, heard_only: true, source: ContactSource::Heard, side: None,
+            ..enemy(7, V2::new(500.0, 600.0), t, false, true)
+        });
+        let obs = Observation { t, me: &me, percepts: &[], inbox: &[], belief: &belief,
+            billet: &billet, map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        assert!(sit.target.is_none());
+        let mut plan = util::Plan::default();
+        ind.reflex(&obs, &sit, &mut plan);
+        (sit.threat_bearing.unwrap(), ind.finish(&obs, &sit, plan))
+    };
+    let limit = 100.0 * individual::PLACED_BEARING_TAN;
+    assert_eq!(step(10.0, limit + 1.0).0, 0.0);
+    let (b, acts) = step(10.5, limit - 0.1);
+    assert_eq!(b, FRAC_PI_2);
+    assert!(acts.contains(&Act::Watch(Some((b, 0.5)))));
+    assert_eq!(turn(&acts), None);
+    // Half a second of ageing puts the estimate outside the threshold.
+    let (b, acts) = step(11.0, limit + 0.4);
+    assert_eq!((b, turn(&acts)), (0.0, None));
+    assert_eq!(turn(&step(11.5, limit - 1.0).1), None);
+    assert_eq!(turn(&step(12.0, limit - 0.5).1), Some(FRAC_PI_2));
+}
+
+#[test]
+fn fresh_fire_a_visible_target_and_an_assigned_sector_turn_without_waiting() {
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut me = me_at(12, V2::new(500.0, 500.0), Some(WeaponClass::Rifle));
+    me.posture = Posture::Prone;
+    let mut ind = Individual::new(billet.role, us());
+    let mut step = |t, me: &SelfView, percepts: &[Percept], belief: &Belief, watch| {
+        let obs = Observation { t, me, percepts, inbox: &[], belief, billet: &billet,
+            map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        let mut plan = util::Plan { watch, ..Default::default() };
+        ind.reflex(&obs, &sit, &mut plan);
+        if sit.target.is_some() { ind.weapon(&obs, &sit, &mut plan); }
+        ind.finish(&obs, &sit, plan)
+    };
+    let mut belief = Belief::default();
+    belief.threat_bearing = Some(1.0);
+    let first = turn(&step(10.0, &me, &[], &belief, None)).unwrap();
+    assert!((first - 1.0).abs() < 1e-6);
+    me.facing = first;
+    let incoming = Percept::NearMiss { miss_m: 1.0, from_bearing: Some(-1.0), supersonic: true };
+    let alert = turn(&step(10.5, &me, &[incoming], &belief, None)).unwrap();
+    assert!((alert + 1.0).abs() < 1e-6);
+    me.facing = alert;
+    belief.contacts.push(enemy(7, V2::new(600.0, 500.0), 11.0, true, true));
+    let acts = step(11.0, &me, &[], &belief, None);
+    assert_eq!(turn(&acts), Some(0.0));
+    assert!(acts.iter().any(|a| matches!(a, Act::Aim(AimPoint::Contact(ContactKey(7))) | Act::Fire { at: AimPoint::Contact(ContactKey(7)), .. })));
+    me.facing = 0.0;
+    belief.contacts.clear();
+    step(11.5, &me, &[], &belief, None);
+    assert_eq!(turn(&step(12.0, &me, &[], &belief, Some(Some((-2.0, 0.6))))), Some(-2.0));
+}
+
+#[test]
+fn conflicting_bearings_cannot_leave_a_stationary_man_facing_away_indefinitely() {
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let me = me_at(12, V2::new(500.0, 500.0), None);
+    let mut ind = Individual::new(billet.role, us());
+    let mut step = |t, bearing| {
+        let mut belief = Belief::default();
+        belief.threat_bearing = Some(bearing);
+        let obs = Observation { t, me: &me, percepts: &[], inbox: &[], belief: &belief,
+            billet: &billet, map: &fx.map, seed: 1, wind: fx.wind, vehicle: None };
+        let sit = ind.assess(&obs);
+        turn(&ind.finish(&obs, &sit, util::Plan::default()))
+    };
+    assert_eq!(step(10.0, 0.0), None);
+    for i in 1..6 {
+        assert_eq!(step(10.0 + 0.5 * i as f64, if i % 2 == 1 { -1.0 } else { 1.0 }), None);
+    }
+    assert!(step(13.0, 1.0).is_some());
+}
+
 #[test]
 fn rifleman_under_near_miss_goes_prone_and_returns_fire() {
     let fx = Fx::new();
@@ -238,6 +338,36 @@ fn rifleman_under_fire_rushes_to_nearby_cover() {
     assert_eq!(mv.len(), 1, "{acts:?}");
     assert_eq!(mv[0].1, Pace::Rush);
     assert!(mv[0].0.y < 306.0 && mv[0].0.dist(me.pos) < 15.0, "cover on the near side of the wall: {:?}", mv[0].0);
+}
+
+#[test]
+fn contested_cover_uses_free_space_along_the_wall_or_gets_down() {
+    let mut fx = Fx::new();
+    let wall = Wall { a: V2::new(480.0, 306.0), b: V2::new(520.0, 306.0),
+        height_m: 1.2, thickness_m: 0.5, material: Material::Stone };
+    fx.map.walls.push(wall);
+    let billet = squad_billet(Billet::Rifleman, false);
+    let threat = V2::new(500.0, 500.0);
+    let start = V2::new(500.0, 300.0);
+    let centre = fx.map.cover_from_here(start, threat, 15.0).unwrap();
+    let choose = |id, pos, friends| {
+        let me = me_at(id, pos, Some(WeaponClass::Rifle));
+        let mut c = controller_for(billet.role, us());
+        let mut b = Belief::default();
+        b.under_fire_at = Some(10.0);
+        b.contacts.push(enemy(7, threat, 10.0, true, true));
+        b.friends = friends;
+        moves(&fx.step(c.as_mut(), 10.0, &me, &[], &[], &b, &billet)).first().map(|m| m.0)
+    };
+    let mark = |id, p| friend(id, p, 10.0, FriendStatus::Ok);
+    let one = choose(12, start, vec![mark(11, centre)]).unwrap();
+    let two = choose(13, start, vec![mark(11, centre)]).unwrap();
+    assert!(one.x < centre.x && two.x > centre.x && one.y == centre.y && two.y == centre.y);
+    assert_eq!(choose(12, start, vec![mark(11, centre), mark(13, one)]), Some(two));
+    assert_eq!(choose(12, start, vec![mark(11, centre), mark(13, one), mark(14, two)]), None);
+    assert_eq!(choose(12, centre, vec![mark(11, centre)]), None, "do not drive someone out of cover");
+    assert_eq!(choose(12, start, vec![friend(11, centre, 0.0, FriendStatus::Ok)]), Some(centre));
+    assert_eq!(choose(12, start, vec![FriendMark { aboard: true, ..mark(11, centre) }]), Some(centre));
 }
 
 #[test]
@@ -481,6 +611,90 @@ fn support_squad_occupies_position_and_reports() {
 }
 
 #[test]
+fn competing_attention_delays_a_status_update_once_and_lets_urgent_reports_pass() {
+    use rb_core::belief::{Attention, AttentionKind, Focus};
+    use rb_core::c2::Report;
+
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::SquadLeader, true);
+    let mut me = me_at(10, V2::new(300., 200.), None);
+    let mut b = Belief::default();
+    b.friends.push(friend(1, V2::new(301., 200.), 1., FriendStatus::Ok));
+    b.friends.push(friend(11, V2::new(315., 200.), 1., FriendStatus::Wounded));
+    b.under_fire_at = Some(5.);
+    let report = |c: &mut Soldier, t, me: &SelfView, b: &Belief| {
+        fx.step(c, t, me, &[], &[], b, &billet).into_iter().find(|a| matches!(a, Act::Say { .. }))
+    };
+    let to_superior = |r| Act::Say {
+        channel: Channel::Voice { shout: false }, to: Addressee::Person(PersonId(1)), content: Content::Report(r),
+    };
+    let count = to_superior(Report::Casualties { wounded: 1, killed: 0 });
+    let mut normal = Soldier::new(billet.role, us());
+    assert_eq!(report(&mut normal, 11.5, &me, &b), Some(count.clone()));
+
+    b.attention = Some(Box::new(Attention {
+        focus: Some(Focus { since: 11., until: 14., kind: AttentionKind::Visual, sector: Some(0) }),
+        ..Default::default()
+    }));
+    let mut leader = Soldier::new(billet.role, us());
+    assert_eq!(report(&mut leader, 11.5, &me, &b), None);
+    assert!(leader.reason().contains("status report"), "{}", leader.reason());
+    // A fresh report that half the squad is pinned gets through first.
+    for i in 12..18 {
+        b.friends.push(friend(i, V2::new(300., 200. + i as f64), 12., FriendStatus::Pinned));
+    }
+    assert_eq!(report(&mut leader, 12., &me, &b), Some(to_superior(Report::Pinned)));
+    // Still occupied, but a full second has passed since preparation.
+    assert_eq!(report(&mut leader, 12.5, &me, &b), Some(count.clone()));
+    me.refused.push((count.clone(), "busy"));
+    assert_eq!(report(&mut leader, 13., &me, &b), Some(count));
+    me.refused.clear();
+    assert_eq!(report(&mut leader, 13.5, &me, &b), None);
+    assert!(!leader.reason().contains("status report"));
+}
+
+#[test]
+fn a_status_update_waits_for_focus_to_clear_or_the_original_deadline() {
+    use rb_core::belief::{Attention, AttentionKind, Focus};
+    use rb_core::c2::Report;
+
+    let fx = Fx::new();
+    let mut billet = squad_billet(Billet::SquadLeader, true);
+    // A single remaining member has no squad briefing to give first.
+    billet.unit_members.truncate(1);
+    billet.member_roles.truncate(1);
+    let mut me = me_at(10, V2::new(300., 200.), None);
+    let mut b = Belief::default();
+    b.orders.push(order(1, 1, Task::Move { to: me.pos, pace: Pace::Walk, formation: Formation::Wedge }, Trigger::Now));
+    b.friends.push(friend(1, V2::new(301., 200.), 1., FriendStatus::Ok));
+    let focused_until = |until| Some(Box::new(Attention {
+        focus: Some(Focus { since: 1., until, kind: AttentionKind::Visual, sector: Some(0) }),
+        ..Default::default()
+    }));
+    for (until, speaking, send_at) in [(2., None, 2.), (4., Some(2.5), 2.5)] {
+        let mut leader = Soldier::new(billet.role, us());
+        b.attention = focused_until(until);
+        me.speaking_until = speaking;
+        let first = fx.step(&mut leader, 1.5, &me, &[], &[], &b, &billet);
+        assert!(!first.iter().any(|a| matches!(a, Act::Say { .. })));
+        assert_eq!(leader.reason().contains("status report"), speaking.is_none(), "{}", leader.reason());
+        me.speaking_until = None;
+        let next = fx.step(&mut leader, send_at, &me, &[], &[], &b, &billet);
+        assert!(next.iter().any(|a| matches!(a, Act::Say { content: Content::Report(Report::Complete), .. })), "{next:?}");
+    }
+
+    // On reaching a defensive position, the drill command goes out
+    // immediately. Only the subsequent report to the platoon waits.
+    let mut leader = Soldier::new(billet.role, us());
+    b.attention = focused_until(4.);
+    b.orders[0].task = Task::Defend { pos: me.pos, facing: me.facing };
+    let mut step = |t| fx.step(&mut leader, t, &me, &[], &[], &b, &billet);
+    assert!(step(1.5).iter().any(|a| matches!(a, Act::Say { content: Content::Command(Command::GetDown), .. })));
+    assert!(!step(2.).iter().any(|a| matches!(a, Act::Say { .. })));
+    assert!(step(2.5).iter().any(|a| matches!(a, Act::Say { content: Content::Report(Report::InPosition), .. })));
+}
+
+#[test]
 fn platoon_leader_assault_orders_three_squads() {
     let fx = Fx::new();
     let mut c = explaining_controller_for(Billet::PlatoonLeader, us());
@@ -655,10 +869,30 @@ fn whistle_code_triggers_held_assault() {
     me_busy.busy = Busy::Speaking { until: 100.0 }; // suppress the order briefing in this test
     let acts = fx.step(c.as_mut(), 1.0, &me_busy, &[], &[], &belief, &billet);
     assert!(moves(&acts).is_empty(), "waits for the signal: {acts:?}");
+    assert_eq!(c.active_order(), None);
     let mut whistle = heard(77, 1, 2.0, Content::Code(2));
     whistle.msg.channel = Channel::Whistle;
     let acts = fx.step(c.as_mut(), 2.0, &me_busy, &[], &[whistle], &belief, &billet);
     assert!(moves(&acts).iter().any(|m| m.0.y > 200.0), "{acts:?}");
+    assert_eq!(c.active_order(), Some(5));
+}
+
+#[test]
+fn a_waiting_infantry_order_is_not_reported_active_before_its_trigger() {
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let me = me_at(12, V2::new(200.0, 200.0), None);
+    let line = Trigger::OnLine { unit: billet.unit, a: V2::new(230.0, 300.0), b: V2::new(230.0, 100.0) };
+    for trigger in [Trigger::AtTime(10.0), line] {
+        let mut c = controller_for(billet.role, us());
+        let mut b = Belief::default();
+        b.orders.push(order(3, 1, Task::Defend { pos: me.pos, facing: 0.0 }, trigger));
+        fx.step(c.as_mut(), 9.5, &me, &[], &[], &b, &billet);
+        assert_eq!(c.active_order(), None);
+        b.friends.push(friend(10, V2::new(235.0, 200.0), 10.0, FriendStatus::Ok));
+        fx.step(c.as_mut(), 10.0, &me, &[], &[], &b, &billet);
+        assert_eq!(c.active_order(), Some(3));
+    }
 }
 
 #[test]
@@ -1835,7 +2069,91 @@ fn clearing_drill_the_others_follow_the_leader_in_file_along_the_trench() {
     let belief = clearing_belief(20.0, 430.0);
     let acts = fx.step(c.as_mut(), 20.0, &me, &[], &[], &belief, &billet);
     let mv = moves(&acts);
-    assert!(mv.iter().any(|(to, _)| (to.x - 426.0).abs() < 1.0 && (to.y - 500.0).abs() < 1.0), "{acts:?}");
+    assert!(mv.iter().any(|(to, _)| (to.x - 426.0).abs() < 1.0 && (to.y - 500.0).abs() <= 0.25), "{acts:?}");
+}
+
+#[test]
+fn clearing_drill_queues_the_file_short_of_the_mouth_until_there_is_room() {
+    let fx = trench_fx();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mouth = V2::new(400.0, 500.0);
+    for (id, approach, gap) in [(14, V2::new(375.0, 500.0), 4.0), (15, V2::new(400.0, 475.0), 8.0)] {
+        let mut c = controller_for(Billet::Rifleman, us());
+        let mut me = me_at(id, approach, Some(WeaponClass::Rifle));
+        let acts = fx.step(c.as_mut(), 19.0, &me, &[], &[], &clearing_belief(19.0, 402.0), &billet);
+        let to = first_move(&acts).unwrap_or_else(|| panic!("{acts:?}"));
+        assert!(to.dist(mouth + (approach - mouth).norm() * gap) < 0.01, "{acts:?}");
+        me.pos = to;
+        let waiting = fx.step(c.as_mut(), 20.0, &me, &[], &[], &clearing_belief(20.0, 402.0), &billet);
+        assert!(first_move(&waiting).is_none(), "{waiting:?}");
+        let acts = fx.step(c.as_mut(), 21.0, &me, &[], &[], &clearing_belief(21.0, 414.0), &billet);
+        let to = first_move(&acts).unwrap_or_else(|| panic!("{acts:?}"));
+        assert!((to.x - (414.0 - gap)).abs() < 0.01 && (to.y - 500.0).abs() <= 0.25, "{acts:?}");
+    }
+}
+
+#[test]
+fn clearing_drill_waiting_file_keeps_cover_and_does_not_backtrack_to_a_slot() {
+    let mut fx = trench_fx();
+    fx.map.walls.push(Wall { a: V2::new(380.0, 490.0), b: V2::new(380.0, 510.0), height_m: 1.2, thickness_m: 0.5, material: Material::Stone });
+    let billet = squad_billet(Billet::Rifleman, false);
+    for x in [379.0, 398.0] {
+        let mut c = controller_for(Billet::Rifleman, us());
+        let mut me = me_at(14, V2::new(x, 500.0), Some(WeaponClass::Rifle));
+        me.moving_to = Some(V2::new(400.0, 500.0));
+        let acts = fx.step(c.as_mut(), 19.0, &me, &[], &[], &clearing_belief(19.0, 402.0), &billet);
+        assert!(first_move(&acts).is_none() && acts.iter().any(|a| matches!(a, Act::Stop)), "{acts:?}");
+    }
+}
+
+#[test]
+fn clearing_drill_never_sends_a_waiting_follower_back_out_of_the_trench() {
+    let fx = trench_fx();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut c = controller_for(Billet::Rifleman, us());
+    let mut me = me_at(15, V2::new(400.5, 500.0), Some(WeaponClass::Rifle));
+    me.moving_to = Some(V2::new(390.0, 500.0));
+    let acts = fx.step(c.as_mut(), 19.0, &me, &[], &[], &clearing_belief(19.0, 402.0), &billet);
+    assert!(first_move(&acts).is_none() && acts.iter().any(|a| matches!(a, Act::Stop)), "{acts:?}");
+    assert!(acts.iter().any(|a| matches!(a, Act::Posture(Posture::Kneeling))), "{acts:?}");
+}
+
+#[test]
+fn clearing_drill_file_takes_the_last_step_from_the_lip_into_the_cut() {
+    let fx = trench_fx();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut c = controller_for(Billet::Rifleman, us());
+    let mut me = me_at(14, V2::new(406.0, 500.7), Some(WeaponClass::Rifle));
+    me.moving_to = Some(V2::new(406.0, 500.65));
+    me.pace = Pace::Quick;
+    let acts = fx.step(c.as_mut(), 19.0, &me, &[], &[], &clearing_belief(19.0, 410.0), &billet);
+    let to = first_move(&acts).unwrap_or_else(|| panic!("{acts:?}"));
+    assert!(me.pos.dist(to) < 1.0 && fx.map.excavation_at(to).is_some(), "{acts:?}");
+}
+
+#[test]
+fn clearing_drill_file_stays_in_the_cut_around_traverses_in_either_trace_order() {
+    for reverse in [false, true] {
+        let mut fx = Fx::new();
+        let a = V2::new(410.0, 502.0);
+        let b = V2::new(420.0, 500.0);
+        let mut trace = vec![V2::new(400.0, 500.0), a, b, V2::new(430.0, 502.0), V2::new(700.0, 500.0)];
+        if reverse { trace.reverse(); }
+        fx.map.excavations.push(rb_core::terrain::Excavation::trench(trace));
+        let cut = &fx.map.excavations[0];
+        let billet = squad_billet(Billet::Rifleman, false);
+        let mut c = controller_for(Billet::Rifleman, us());
+        let start = if reverse { V2::new(409.2, 501.84) } else { V2::new(403.0, 500.6) };
+        let mut me = me_at(14, start, Some(WeaponClass::Rifle));
+        let _ = fx.step(c.as_mut(), 19.0, &me, &[], &[], &clearing_belief(19.0, 410.0), &billet);
+        for (t, x) in [(20.0, a.x), (21.0, b.x), (22.0, 426.0)] {
+            let acts = fx.step(c.as_mut(), t, &me, &[], &[], &clearing_belief(t, 430.0), &billet);
+            let to = first_move(&acts).unwrap_or_else(|| panic!("{acts:?}"));
+            assert!((to.x - x).abs() < 0.5, "{acts:?}");
+            assert!((0..=40).all(|k| cut.contains(me.pos.lerp(to, k as f64 / 40.0))), "{acts:?}");
+            me.pos = to + (me.pos - to).norm() * 0.3; // arrival margin
+        }
+    }
 }
 
 #[test]

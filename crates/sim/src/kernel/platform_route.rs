@@ -6,7 +6,7 @@
 use super::*;
 use super::platform::CLIMB_MAX_M;
 use rb_core::platform::*;
-use rb_core::terrain::{Material, Wall};
+use rb_core::terrain::{Excavation, Material, Terrain, Wall};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
@@ -49,11 +49,19 @@ pub fn step_m(ty: &PlatformType) -> f64 { ty.mobility.step_m.as_ref().map_or(CLI
 /// where it crosses the cut's centre line. None with no `trench_m` (every cut is crossed, as
 /// before), or none in the way (docs/33 §8). Width at the top against the span: a Mark I
 /// spans about 3 m, a Sherman about 2.3 m, a T-55 2.7 m; a 1944 fire trench is 1.2 m wide.
-pub fn wide_cut(t: &rb_core::terrain::Terrain, ty: &PlatformType, a: V2, b: V2) -> Option<f64> {
-    let span = ty.mobility.trench_m.as_ref()?.v();
+pub fn wide_cut(t: &Terrain, ty: &PlatformType, a: V2, b: V2) -> Option<f64> {
+    first_crossing(wide_cuts(t, ty), a, b)
+}
+
+fn wide_cuts<'a>(t: &'a Terrain, ty: &PlatformType) -> impl Iterator<Item = &'a Excavation> {
+    let span = ty.mobility.trench_m.as_ref().map(|p| p.v());
+    span.into_iter().flat_map(move |span| t.excavations.iter()
+        .filter(move |e| !(e.width_m <= span || e.trace().len() < 2)))
+}
+
+fn first_crossing<'a>(cuts: impl Iterator<Item = &'a Excavation>, a: V2, b: V2) -> Option<f64> {
     let mut best: Option<f64> = None;
-    for e in &t.excavations {
-        if e.width_m <= span || e.trace().len() < 2 { continue }
+    for e in cuts {
         let (lo, hi) = e.bbox();
         if a.x.max(b.x) < lo.x || a.x.min(b.x) > hi.x || a.y.max(b.y) < lo.y || a.y.min(b.y) > hi.y { continue }
         for w in e.trace().windows(2) {
@@ -76,7 +84,11 @@ pub fn ground_speed(t: &rb_core::terrain::Terrain, ty: &PlatformType, p: V2, dir
 
 /// Time to drive the straight leg a→b, s, sampled every 4 m, with the walls on it; None if it
 /// cannot be driven. `lenient_from`: the start may be in ground it cannot cross (creeps out).
-pub fn leg_time(t: &rb_core::terrain::Terrain, ty: &PlatformType, a: V2, b: V2, lenient_from: bool) -> Option<f64> {
+pub fn leg_time(t: &Terrain, ty: &PlatformType, a: V2, b: V2, lenient_from: bool) -> Option<f64> {
+    leg_time_with_cuts(t, ty, a, b, lenient_from, wide_cuts(t, ty))
+}
+
+fn leg_time_with_cuts<'a>(t: &Terrain, ty: &PlatformType, a: V2, b: V2, lenient_from: bool, cuts: impl Iterator<Item = &'a Excavation>) -> Option<f64> {
     let d = b - a;
     let len = d.len();
     if len < 1e-6 { return Some(0.0) }
@@ -92,7 +104,7 @@ pub fn leg_time(t: &rb_core::terrain::Terrain, ty: &PlatformType, a: V2, b: V2, 
         secs += step / v;
     }
     // A cut wider than it spans: the leg cannot be driven.
-    if wide_cut(t, ty, a, b).is_some() { return None }
+    if first_crossing(cuts, a, b).is_some() { return None }
     let mut extra = 0.0;
     let mut ok = true;
     if !t.walls.is_empty() {
@@ -118,6 +130,10 @@ pub fn plan(t: &rb_core::terrain::Terrain, ty: &PlatformType, from: V2, to: V2) 
     // The open-ground case: the straight leg at full cross-country speed over level ground.
     let free = from.dist(to) / ty.mobility.cross_mps.v().max(0.1);
     if direct.is_some_and(|d| d <= free * 1.02 + 1.0) { return vec![] }
+    // A field of foxholes may have no trenches at all. Filter once per
+    // plan, keeping the terrain order for every grid leg and shortcut.
+    let cuts: Vec<_> = wide_cuts(t, ty).collect();
+    let leg = |a, b, leaving| leg_time_with_cuts(t, ty, a, b, leaving, cuts.iter().copied());
     let c = ROUTE_CELL_M;
     let margin = ROUTE_MARGIN_M.max(0.5 * from.dist(to));
     let lo = t.clamp(V2::new(from.x.min(to.x) - margin, from.y.min(to.y) - margin));
@@ -140,10 +156,13 @@ pub fn plan(t: &rb_core::terrain::Terrain, ty: &PlatformType, from: V2, to: V2) 
     heap.push(Open { f: h(start), node: start as u32 });
     let mut best = (h(start), start);
     const STEPS: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
-    while let Some(Open { f: _, node }) = heap.pop() {
+    while let Some(Open { f, node }) = heap.pop() {
         let k = node as usize;
         if k == goal { best = (0.0, goal); break }
         let hk = h(k);
+        // A cheaper arrival put this same node on the heap again. The old
+        // entry cannot improve any leg, even when reopening nodes is needed.
+        if f > g[k] + hk { continue }
         if hk < best.0 { best = (hk, k); }
         let (i, j) = ((k % nx) as i32, (k / nx) as i32);
         let p = if k == start { from } else { at(i as usize, j as usize) };
@@ -151,8 +170,11 @@ pub fn plan(t: &rb_core::terrain::Terrain, ty: &PlatformType, from: V2, to: V2) 
             let (ni, nj) = (i + di, j + dj);
             if ni < 0 || nj < 0 || ni >= nx as i32 || nj >= ny as i32 { continue }
             let n = nj as usize * nx + ni as usize;
+            // Travel, climbing and breaching take non-negative time. Skip
+            // the terrain and wall queries if even a free leg cannot help.
+            if g[n] <= g[k] { continue }
             let q = at(ni as usize, nj as usize);
-            let Some(dt) = leg_time(t, ty, p, q, k == start) else { continue };
+            let Some(dt) = leg(p, q, k == start) else { continue };
             let gn = g[k] + dt;
             if gn < g[n] { g[n] = gn; prev[n] = k as u32; heap.push(Open { f: gn + h(n), node: n as u32 }); }
         }
@@ -171,7 +193,7 @@ pub fn plan(t: &rb_core::terrain::Terrain, ty: &PlatformType, from: V2, to: V2) 
     while i + 1 < pts.len() {
         let mut j = i + 1;
         while j + 1 < pts.len() {
-            match leg_time(t, ty, pts[i].0, pts[j + 1].0, i == 0) { Some(s) if s <= (pts[j + 1].1 - pts[i].1) * 1.05 + 0.5 => j += 1, _ => break }
+            match leg(pts[i].0, pts[j + 1].0, i == 0) { Some(s) if s <= (pts[j + 1].1 - pts[i].1) * 1.05 + 0.5 => j += 1, _ => break }
         }
         out.push(pts[j].0);
         i = j;
@@ -179,4 +201,33 @@ pub fn plan(t: &rb_core::terrain::Terrain, ty: &PlatformType, from: V2, to: V2) 
     // As good as the straight leg after all: drive straight.
     if let (Some(d), Some(l)) = (direct, pts.last()) { if end == goal && d <= l.1 * 1.05 { return vec![] } }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rb_core::data::{Grade, Param};
+
+    #[test]
+    fn route_checks_only_traced_cuts_wider_than_this_hull_spans() {
+        let mut ty = crate::pack::current().catalogue.platforms.iter().find(|p| p.class.armoured()).unwrap().clone();
+        let mut t = Terrain::flat(128., 96., 4.);
+        let (a, b) = (V2::new(8., 48.), V2::new(120., 48.));
+        let trench = |x| Excavation::trench(vec![V2::new(x, 20.), V2::new(x, 76.)]);
+        t.excavations.extend([trench(68.), trench(52.)]);
+        ty.mobility.trench_m = Some(Param::new(1.0, "m", Grade::T, "test"));
+        assert_eq!(wide_cut(&t, &ty, a, b), Some(44. / 112.));
+        let detour = plan(&t, &ty, a, b);
+        assert_eq!(detour.last(), Some(&b));
+        for (start, end) in std::iter::once(&a).chain(&detour).zip(&detour) {
+            assert!(leg_time(&t, &ty, *start, *end, false).is_some());
+        }
+        t.excavations.push(Excavation::gun_pit(V2::new(32., 48.)));
+        assert_eq!(plan(&t, &ty, a, b), detour);
+        ty.mobility.trench_m = Some(Param::new(t.excavations[0].width_m, "m", Grade::T, "test"));
+        assert!(wide_cuts(&t, &ty).next().is_none());
+        assert!(plan(&t, &ty, a, b).is_empty());
+        ty.mobility.trench_m = None;
+        assert!(wide_cut(&t, &ty, a, b).is_none());
+    }
 }

@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Check a standalone checkout without generating a public gallery or using the build queue."""
+import argparse
+from collections import Counter
+import os
+from pathlib import Path
+import runpy
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGET = Path(os.environ.get("CARGO_TARGET_DIR", "target"))
+PROFILE = os.environ.get("RB_PROFILE", "release")
+RB = TARGET / ("debug" if PROFILE == "dev" else PROFILE) / "rb"
+
+
+def run(*args, **env):
+    print("\n+", shlex.join(map(str, args)), flush=True)
+    subprocess.run(args, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1", **env), check=True)
+
+
+def tools():
+    python = sys.executable
+    run(python, "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py")
+    # Keep these modules isolated. Two research directories have a review.py.
+    for folder in sorted({p.parent for p in Path("docs/research").rglob("test_*.py")}):
+        run(python, "-m", "unittest", "discover", "-s", folder, "-p", "test_*.py")
+    run("tools/test-commit.sh")
+    run(python, "tools/replay-audit", "render/examples/starter.json")
+    # The historical inventory is revision-bound. The family register is local.
+    run(python, "tools/panel", "audit", "--rev", "HEAD", "--strict-families")
+    for script in sorted(Path("tools").glob("test-*.mjs")):
+        if script.stem in ("test-browser", "test-day-office", "test-office-ui", "test-library", "test-loading", "test-simulator", "test-review-reader"):
+            continue
+        extra = ["--starter"] if script.stem == "test-viewer-pages" else []
+        flags = ["--experimental-vm-modules"] if script.stem == "test-litter" else []
+        run("node", *flags, script, *extra)
+
+
+def evidence():
+    """Exercise all local scenario statistics at the Rust → Python boundary."""
+    # Short observations deliberately exercise missing values. They have
+    # no historical interpretation and never go into the results archive.
+    sys.dont_write_bytecode = True
+    from panel_evidence import read_experiments
+    panel = runpy.run_path("tools/panel")
+    expected = Counter((pack, band["scenario"], band["label"], band["metric"], band["lo"], band["hi"])
+                       for pack, band in panel["bands_of"](panel["band_files"]()) if band.get("scenario"))
+    seen = Counter()
+    print("\n+ Check per-seed contributions with one-second validation runs", flush=True)
+    for pack in sorted({key[0] for key in expected}):
+        args = [RB, "validate", "--pack", Path("data/eras") / pack, "--runs", "2",
+                "--limit", "1", "--seed0", "7", "--stats"]
+        result = subprocess.run(args, env=dict(os.environ, RB_WIP="1", RB_THREADS="1", RB_SIM_THREADS="1"),
+                                check=True, text=True, stdout=subprocess.PIPE)
+        for case in read_experiments(result.stdout, panel["parse_validate"], pack):
+            exp = case["experiment"]
+            if exp["pack"] != pack or exp["options"]["time_limit_s"] != 1:
+                raise ValueError(f"{pack} exported a different experiment")
+            for band in case["bands"]:
+                rows = band.get("evidence", {}).get("seeds", [])
+                if [(row["scenario"], row["seed"]) for row in rows] != [(case["scenario"], seed) for seed in ("7","8")]:
+                    raise ValueError(f"{pack}/{case['scenario']} missing evidence for {band['label']}")
+                seen[pack, case["scenario"], band["label"], band["evidence"]["metric"], band["lo"], band["hi"]] += 1
+    if expected != seen or not expected:
+        raise ValueError(f"scenario measurements differ from the packs. Missing {expected - seen}, extra {seen - expected}")
+    print(f"Verified {seen.total()} measurements in {len({k[:2] for k in seen})} scenarios.")
+
+
+def native():
+    run("tools/test.sh", "--locked", RB_TEST_ROOT=str(ROOT))
+    run("cargo", "test", "--locked", "--workspace", "--doc", "--profile", PROFILE)
+    run("cargo", "build", "--locked", "--profile", PROFILE, "--bin", "rb")
+    packs = sorted(p.parent for p in Path("data/eras").glob("*/pack.toml"))
+    run(RB, "check-pack", *packs, RB_WIP="1")
+    evidence()
+
+
+def wasm(browser):
+    triple = "wasm32-unknown-unknown"
+    run("cargo", "build", "--locked", "--release", "-p", "rb-harness",
+        "--example", "browser", "--example", "day_office", "--target", triple)
+    examples = TARGET / triple / "release/examples"
+    with tempfile.TemporaryDirectory(prefix="rb-wasm-") as tmp:
+        dest = Path(tmp)
+        shutil.copyfile(examples / "browser.wasm", dest / "browser.wasm")
+        run(sys.executable, "tools/wasm-packs", dest)
+        for pack in sorted(dest.glob("*.pack")):
+            run("node", "tools/test-browser.mjs", dest, pack.stem, "90")
+        office = dest / "day.html"
+        run(sys.executable, "tools/day-office", "--wasm", examples / "day_office.wasm", "--out", office)
+        run("node", "tools/test-day-office.mjs", office, RB)
+        if browser:
+            run("node", "tools/test-office-ui.mjs", office)
+            simulator = dest / "simulator.html"
+            run(sys.executable, "tools/viewer-offline", "--catalogue", examples / "browser.wasm",
+                "--watch", "--out", simulator)
+            run("node", "tools/test-simulator.mjs", simulator)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, epilog=(
+        "Default runs Python, shell, Node, native Rust and all on-disk packs. "
+        "Use Python 3.11+, Node 20.19+ and the pinned Rust toolchain. "
+        "Browser checks use a temporary profile on loopback."))
+    parser.add_argument("--quick", action="store_true", help="skip native Rust and pack construction")
+    parser.add_argument("--browser", action="store_true", help="also test the UI in Chrome or Chromium (CHROME_BIN)")
+    parser.add_argument("--wasm", action="store_true", help="also test checkpoints and the Day Office (rustup target add wasm32-unknown-unknown)")
+    parser.add_argument("--benchmarks", action="store_true",
+                        help="also run the five optional perception benchmarks in sequence")
+    parser.add_argument("--all", action="store_true", help="include browser, WebAssembly, benchmarks and historical registers (requires Git history)")
+    args = parser.parse_args()
+    if args.quick and args.benchmarks:
+        parser.error("the benchmarks need a native Rust build, omit --quick")
+    if args.quick and (args.wasm or args.all):
+        parser.error("the WebAssembly comparison needs the native CLI, omit --quick")
+    os.chdir(ROOT)
+    start = time.monotonic()
+    tools()
+    if args.all:
+        with tempfile.TemporaryDirectory(prefix="rb-reviews-") as temp:
+            register, brief = (Path(temp) / name for name in ("reviews.html", "brief.html"))
+            run(sys.executable, "tools/battle-review", "coverage", "--html", register)
+            packet = "docs/research/judgment/quatre-bras/napoleonic/quatre-bras-1815-69th.json.gz"
+            run(sys.executable, "tools/battle-review", "brief", packet, "--out", brief)
+            run("node", "tools/test-review-reader.mjs", register, brief)
+    if not args.quick:
+        native()
+    if args.all or args.benchmarks:
+        run("tools/test.sh", "--locked", "-p", "rb-senses", "--lib", "--",
+            "--ignored", "--nocapture", "--test-threads=1", "bench_", RB_TEST_ROOT=str(ROOT))
+    if args.all or args.wasm:
+        wasm(args.all or args.browser)
+    if args.all or args.browser:
+        run("node", "tools/test-loading.mjs")
+        run("node", "tools/test-library.mjs")
+    print(f"\nAll requested checks passed in {time.monotonic()-start:.1f} s.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"Check failed ({error.returncode}) · {shlex.join(map(str,error.cmd))}")
+    except (OSError, ValueError) as error:
+        sys.exit(f"Could not run checks · {error}")

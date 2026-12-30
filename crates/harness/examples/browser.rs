@@ -152,6 +152,52 @@ unsafe impl std::alloc::GlobalAlloc for Zeroing {
 #[global_allocator]
 static ALLOCATOR: Zeroing = Zeroing;
 
+// Each Wasm memory.grow can retire a host ArrayBuffer. On dense runs
+// growing 64 KiB at a time this can cost more than the perception pass.
+// When the system allocator actually grows, offer it a little spare
+// capacity. No roster estimate, additional heap, or change to live data.
+// Checkpoint publishing with zeroing keeps its own allocator above.
+#[cfg(all(target_arch = "wasm32", not(feature = "zeroing")))]
+mod growth {
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::arch::wasm32::memory_size;
+
+    struct Buffered;
+    #[global_allocator]
+    static ALLOCATOR: Buffered = Buffered;
+
+    #[inline]
+    fn with_room(allocate: impl FnOnce() -> *mut u8) -> *mut u8 {
+        let before = memory_size::<0>();
+        let ptr = allocate();
+        let pages = memory_size::<0>();
+        if pages > before && pages >= 64 && pages < 49152 && !ptr.is_null() {
+            // Between 512 KiB and 64 MiB. Failure is harmless. System
+            // bypasses this wrapper, so the hint cannot recurse.
+            if let Ok(layout) = Layout::from_size_align((pages / 8).min(1024) << 16, 8) {
+                // SAFETY: a nonzero layout, released unchanged on success.
+                unsafe {
+                    let spare = System.alloc(layout);
+                    std::hint::black_box(spare);
+                    if !spare.is_null() { System.dealloc(spare, layout); }
+                }
+            }
+        }
+        ptr
+    }
+
+    // SAFETY: all pointers, sizes and layouts pass through to the same
+    // system allocator unchanged. The spare allocation never escapes.
+    unsafe impl GlobalAlloc for Buffered {
+        unsafe fn alloc(&self, l: Layout) -> *mut u8 { with_room(|| unsafe { System.alloc(l) }) }
+        unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 { with_room(|| unsafe { System.alloc_zeroed(l) }) }
+        unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
+            with_room(|| unsafe { System.realloc(p, l, n) })
+        }
+        unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }
+    }
+}
+
 struct Live {
     experiment: Experiment,
     sim: Sim,
@@ -225,6 +271,9 @@ pub extern "C" fn open() -> *const u8 {
         let experiment = rb_harness::opts::experiment(&opt, &sc, seed);
         let sim = experiment.sim(&(sc.terrain)(), true);
         let mut recorder = Recorder::new(&opt, &experiment, &sim, sc.name, sc.summary);
+        // At about 768 people even a single mutual sighting between
+        // half of them produces more than a 6 MiB window of raw rows.
+        if sim.w.persons.len() >= 768 { recorder.index_observers(); }
         recorder.start(&sim);
         let info = format!("{{\"scenario\":\"{}\",\"pack\":\"{}\",\"pack_hash\":\"{}\",\"build\":\"{}\",\"persons\":{},\"vehicles\":{},\"limit_s\":{},\"hz\":{}}}",
             sc.name, pack.id, pack.hash_hex(), rb_harness::BUILD_ID, sim.w.persons.len(), sim.w.platforms.len(), opt.cfg.time_limit_s, opt.hz);
@@ -269,6 +318,9 @@ pub extern "C" fn held() -> usize { LIVE.with_borrow(|r| r.as_ref().unwrap().rec
 /// The replay document of the window so far (render/SCHEMA.md), the recording left as it is.
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn emit() -> *const u8 {
+    // The host reads the output before its next call. Free the old
+    // document before assembling its replacement on the same heap.
+    drop(OUTPUT.take());
     LIVE.with_borrow(|r| {
         let r = r.as_ref().unwrap();
         output(r.recorder.emit(&r.sim, &r.outcome.map_or(String::new(), |o| format!("{o:?}"))))
@@ -278,9 +330,10 @@ pub extern "C" fn emit() -> *const u8 {
 /// Begin a new window at the current time.
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn restart() {
+    drop(OUTPUT.take());
     LIVE.with_borrow_mut(|slot| {
         let r = slot.as_mut().unwrap();
-        r.recorder = r.recorder.restart(&r.experiment, &r.sim);
+        r.recorder.restart_in_place(&r.experiment, &r.sim);
         r.window = r.sim.w.t;
     })
 }

@@ -275,6 +275,9 @@ fn staff(seed: u64) -> (Sim, [Mailbox; 3]) {
         kit.load.equipment_kg = 0.;
         kit.load.role_kg = 0.;
     }
+    // Preserve the two independent walking routes used to time this
+    // exercise, even with a roster borrowed from a combat pack.
+    sim.separate_walking_routes();
     sim.policy.enabled = false;
     sim.rates.enabled = false;
     (sim, ports)

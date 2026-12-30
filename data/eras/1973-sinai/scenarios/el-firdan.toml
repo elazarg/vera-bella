@@ -88,6 +88,24 @@ seeds = 1
 [weather]
 ground = "dusty"
 
+# Starting expectations, identical in both variants. The confidence and how far
+# the briefing spread are assumptions (D). In docs/65 §65.4 [RAB], Yaguri's
+# officers lacked news of Adini's failure. Allow for opposition on the canal
+# approach without telling crews which weapons they might face.
+[[enemy_estimate]]
+side = "israel"
+bearing_deg = 180
+kind = "resistance"
+confidence = "possible"
+
+# The Egyptian division had advance warning [GAW] p. 49 and had seen the
+# morning attack (docs/65 §§65.1, 65.4). Assume word reached the defenders.
+[[enemy_estimate]]
+side = "egypt"
+bearing_deg = 0
+kind = "armour"
+confidence = "likely"
+
 [points]
 bridge = [627, 1250]
 kill_zone = [2150, 1500]

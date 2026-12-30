@@ -86,7 +86,7 @@ pub fn report(name: &str, rs: &[RunSummary]) {
     // Prisoners and area fire: printed only where there were any (raids), so other reports keep
     // their lines.
     for k in 0..2 {
-        if rs.iter().any(|r| r.sides[k].surrendered > 0) { line(&format!("{} gave themselves up", era.sides[k].name), &|r| r.sides[k].surrendered as f64); }
+        if rs.iter().any(|r| r.sides[k].surrendered > 0) { line(&format!("{} taken prisoner", era.sides[k].name), &|r| r.sides[k].surrendered as f64); }
         if rs.iter().any(|r| r.vehicles.fielded[k] > 0) {
             let nm = era.sides[k].name;
             line(&format!("{nm} vehicles knocked out"), &|r| r.vehicles.knocked_out[k] as f64);

@@ -12,6 +12,7 @@ use rb_core::ports::{MountShot, PlatformStrike};
 #[derive(Clone, Debug, Default)]
 pub struct PlatState {
     pub pending: Vec<(PersonId, Time, Option<(PlatformId, u8)>)>,
+    pub(super) calls: Vec<super::crew_calls::Channel>,
 }
 
 // Gun laying (range error, bracketing, lead, lay settling, on the move) and ammunition fires
@@ -38,12 +39,98 @@ pub const FUEL_LEAK_LPS: f64 = 1.0;
 
 fn able(p: &rb_core::person::Person) -> bool { p.can_act() && !p.is_casualty() }
 
-/// The crewman who perceives and decides for a coarse vehicle: its commander, else the first
-/// able man aboard.
+/// The usual step down, 1.2 m out from his side. A man already there
+/// (including one who just got out this tick) makes him land a pace along
+/// the hull instead. Try his own end first, then the other side if boxed in.
+fn dismount_spot(w: &World, a: Aboard) -> V2 {
+    let pl = w.platform(a.platform);
+    let ty = w.catalogue.platform(pl.ty);
+    let seat = ty.slots[a.slot as usize].seat;
+    let fwd = V2::from_angle(pl.heading);
+    let side = if seat.y >= 0.0 { 1.0 } else { -1.0 };
+    let along: f64 = if seat.x >= 0.0 { 1.0 } else { -1.0 };
+    let step = fwd.perp() * (side * (0.5 * ty.hull.width_m + 1.2));
+    let map = &w.terrain;
+    let mut crowded = None;
+    for across in [step, -step] {
+        for n in [0.0, along, -along, 2.0*along, -2.0*along, 3.0*along, -3.0*along] {
+            let x = -0.5 + n;
+            if x.abs() > 0.5 * ty.hull.length_m { continue }
+            let out = pl.pos + across + fwd * x;
+            if !map.contains(out) || rb_core::nav::leg_blocked(map, pl.pos, out)
+                || rb_core::nav::outside(map, out).is_some() { continue }
+            if w.platforms.iter().any(|other| {
+                if other.id == pl.id { return false }
+                let h = &w.catalogue.platform(other.ty).hull;
+                let u = V2::from_angle(other.heading);
+                let d = out - other.pos;
+                d.dot(u).abs() < 0.5 * h.length_m + super::hulls::HULL_CLEAR_M
+                    && d.dot(u.perp()).abs() < 0.5 * h.width_m + super::hulls::HULL_CLEAR_M
+            }) { continue }
+            if !w.persons.iter().any(|p| p.pos.dist_le(out, 0.85) && w.aboard_of(p.id).is_none()) {
+                return out
+            }
+            crowded.get_or_insert(out);
+        }
+    }
+    // A crowded exit cannot delay getting out of a burning vehicle. If
+    // completely enclosed, retain the existing bounded landing.
+    crowded.unwrap_or_else(|| map.clamp(pl.pos + step - fwd * 0.5))
+}
+
+/// Keep the condition order of the knockout check. A served gun remains in
+/// action when its crew leave their posts. A practice target requires no crew.
+fn knockout_rule(w: &World, pl: &Platform) -> Option<KnockoutRule> {
+    use KnockoutRule::*;
+    let ty = w.catalogue.platform(pl.ty);
+    if pl.destroyed { Some(Destroyed) }
+    else if pl.burning.is_some() { Some(Burning) }
+    else if pl.target { None }
+    else if pl.gun.is_some() { (!pl.gun_ok(ty)).then_some(GunDisabled) }
+    else if !pl.can_move(ty) && !pl.gun_ok(ty) { Some(ImmobileAndDisarmed) }
+    else if able_aboard(w, pl) == 0 { Some(NoAbleCrew) }
+    else { None }
+}
+
+fn crew_condition(p: &rb_core::person::Person) -> CrewCondition {
+    use CrewCondition::*;
+    if able(p) { Able }
+    else if p.body.dead { Dead }
+    else if p.body.consciousness == rb_core::body::Consciousness::Unconscious { Unconscious }
+    else if p.out_of_action { OutOfAction }
+    else if !p.body.capacities.can_walk() { CannotWalk }
+    else { UnableToAct }
+}
+
+/// Capture before another action on this tick can change the evidence.
+fn record_knockout(w: &mut World, pid: PlatformId, rule: KnockoutRule) {
+    let pl = w.platform(pid);
+    debug_assert!(!pl.knocked_out && pl.loss.is_none());
+    let crew = pl.crew.iter().map(|&seat| {
+        let id = seat?;
+        w.aboard_of(id).filter(|a| a.platform == pid).map(|_| (id, crew_condition(w.person(id))))
+    }).collect();
+    let record = KnockoutRecord {
+        t: w.t, rule, crew, perforations: pl.impacts.perforations,
+        last_perforation: pl.impacts.last_perforation,
+    };
+    let pl = w.platform_mut(pid);
+    pl.loss = Some(Box::new(record));
+    pl.knocked_out = true;
+}
+
+pub(super) fn seated(w: &World, pl: &Platform, slot: usize) -> Option<PersonId> {
+    let id = pl.crew[slot]?;
+    (w.aboard_of(id) == Some(Aboard { platform: pl.id, slot: slot as u8 }) && able(w.person(id))).then_some(id)
+}
+
+/// The acting commander, also the representative when coarse. Use the
+/// same succession as the controller, even if a driver's seat comes first.
 pub fn crew_rep(w: &World, pl: &Platform) -> Option<PersonId> {
     let ty = w.catalogue.platform(pl.ty);
-    if let Some(c) = pl.crew_in(ty, SlotRole::Commander) { if able(w.person(c)) && w.aboard_of(c).is_some() { return Some(c) } }
-    pl.crew.iter().flatten().copied().find(|&c| able(w.person(c)) && w.aboard_of(c).is_some())
+    if let Some(id) = ty.slot_of(SlotRole::Commander).and_then(|s| seated(w, pl, s)) { return Some(id) }
+    ty.slots.iter().enumerate().filter_map(|(s, slot)| Some((slot.role.command_rank(), seated(w, pl, s)?)))
+        .min_by_key(|&(rank, _)| rank).map(|(_, id)| id)
 }
 
 /// A crewman's view of his vehicle (rb-core `VehicleView`).
@@ -53,7 +140,7 @@ pub fn vehicle_view(w: &World, id: PersonId) -> Option<VehicleView> {
     let pl = w.platform(a.platform);
     let ty = w.catalogue.platform(pl.ty);
     let slot = &ty.slots[a.slot as usize];
-    let crew: Vec<(SlotRole, bool)> = ty.slots.iter().zip(&pl.crew).map(|(s, c)| (s.role, c.is_some_and(|c| able(w.person(c)) && w.aboard_of(c).is_some()))).collect();
+    let crew: Vec<(SlotRole, bool)> = ty.slots.iter().enumerate().map(|(s, slot)| (slot.role, seated(w, pl, s).is_some())).collect();
     let mounts = ty.mounts.iter().zip(&pl.mounts).map(|(m, s)| MountView {
         name: m.name, gun: matches!(m.armament, Armament::Gun { .. }), turret: m.part == Part::Turret, operator: m.operator as u8,
         operator_able: crew[m.operator].1,
@@ -70,7 +157,7 @@ pub fn vehicle_view(w: &World, id: PersonId) -> Option<VehicleView> {
     Some(VehicleView { platform: pl.id, type_name: ty.name, class: ty.class, slot: a.slot, role: slot.role, pos: pl.pos, heading: pl.heading,
         turret_bearing: pl.turret_bearing(), speed: pl.speed, moving_to: pl.move_to, hatch_open: pl.hatch_open[a.slot as usize], has_hatch: slot.hatch,
         can_move: pl.can_move(ty), gun_ok: pl.gun_ok(ty), burning: pl.burning.is_some(), knocked_out: pl.knocked_out, crew, mounts, coarse: pl.coarse,
-        length_m: ty.hull.length_m, width_m: ty.hull.width_m, hit_at: pl.hits.last().map(|h| h.t), perforated_at: pl.hits.iter().rev().find(|h| h.perforated).map(|h| h.t), turretless: ty.turret.is_none(), reversing: pl.reversing, foes, gun: None })
+        length_m: ty.hull.length_m, width_m: ty.hull.width_m, hit_at: pl.impacts.hit_at, perforated_at: pl.impacts.last_perforation.map(|h| h.t), turretless: ty.turret.is_none(), reversing: pl.reversing, foes, gun: None })
 }
 
 /// Line-of-sight resistance of a face of a vehicle type to round `r` struck square on in the
@@ -371,7 +458,7 @@ impl Sim {
         match at {
             AimPoint::Area(x) => Some((x, 0.5, None)),
             AimPoint::Contact(k) => match key_platform(k) {
-                Some(pid) => b.vehicle(k).map(|v| (v.pos, 1.2, Some(pid))),
+                Some(pid) => b.vehicle(k).filter(|v| v.own_firing_mark()).map(|v| (v.pos, 1.2, Some(pid))),
                 None => b.contact(k).map(|c| (c.pos, 0.5, None)),
             },
         }
@@ -647,7 +734,7 @@ impl Sim {
     /// Who set a vehicle burning or blew it up: the firer of the last round through its armour
     /// (burns and the explosion are put down to him, so kill causes read right; docs/14).
     fn fire_cause(&self, pid: PlatformId) -> Option<PersonId> {
-        self.w.platform(pid).hits.iter().rev().find(|h| h.perforated).map(|h| h.by)
+        self.w.platform(pid).impacts.last_perforation.map(|h| h.by)
     }
 
     fn catastrophe(&mut self, pid: PlatformId, rng: &mut Rng) {
@@ -692,13 +779,13 @@ impl Sim {
         // put down to its firer (`fire_cause`), not to the victims (docs/65 §65.18.2).
         let rec = PlatformHit { t, by: s.shooter, round: rname, at: s.local, part: s.part, face: s.face, plate_mm: d.plate_mm, obliquity: d.obliquity, los_mm: d.los_mm, pen_mm: d.pen_mm,
             perforated: d.perforated, range_m: s.range_m, nearest: aft.nearest, effects: aft.notes.clone() };
-        { let pm = self.w.platform_mut(pid); if pm.hits.len() < 200 { pm.hits.push(rec); } }
+        self.w.platform_mut(pid).record_hit(rec);
         let ty = self.w.platform_type(pid).clone();
         for &(c, fire) in &aft.components { self.disable(pid, c, fire, &format!("{} hit", ty.components[c].name)); }
         let pm = self.w.platform_mut(pid);
         // A range target is called knocked out at its first perforation (the umpire's rule).
         if pm.target && d.perforated && !pm.knocked_out {
-            pm.knocked_out = true;
+            record_knockout(&mut self.w, pid, KnockoutRule::TargetPerforated);
             self.w.log.push(Event::PlatformState { t, platform: pid, what: "knocked out (range target perforated)".into() });
         }
     }
@@ -723,12 +810,7 @@ impl Sim {
                 None => {
                     let Some(a) = self.w.aboard_of(who) else { continue };
                     if !self.w.person(who).can_act() { continue }
-                    let pl = self.w.platform(a.platform);
-                    let ty = self.w.catalogue.platform(pl.ty);
-                    let seat = ty.slots[a.slot as usize].seat;
-                    let side = if seat.y >= 0.0 { 1.0 } else { -1.0 };
-                    let out = pl.pos + V2::from_angle(pl.heading).perp() * (side * (0.5 * ty.hull.width_m + 1.2)) + V2::from_angle(pl.heading) * (-0.5);
-                    let out = self.w.terrain.clamp(out);
+                    let out = dismount_spot(&self.w, a);
                     let pid = a.platform;
                     self.w.platform_mut(pid).crew[a.slot as usize] = None;
                     self.w.aboard[who.0 as usize] = None;
@@ -759,11 +841,9 @@ impl Sim {
                 if t - since > self.w.catalogue.platform(self.w.platforms[i].ty).ammo_fire.cook_off_s.v() && !self.w.platforms[i].destroyed { self.catastrophe(pid, &mut r); }
             }
             let pl = &self.w.platforms[i];
-            let ty = self.w.catalogue.platform(pl.ty);
-            // A served gun is out when wrecked or its gun is (its men may leave and come back).
-            let ko = pl.destroyed || pl.burning.is_some() || (!pl.target && pl.gun.is_some() && !pl.gun_ok(ty)) || (!pl.target && pl.gun.is_none() && ((!pl.can_move(ty) && !pl.gun_ok(ty)) || able_aboard(&self.w, pl) == 0));
-            if ko && !pl.knocked_out {
-                self.w.platforms[i].knocked_out = true;
+            if pl.knocked_out { continue }
+            if let Some(rule) = knockout_rule(&self.w, pl) {
+                record_knockout(&mut self.w, pid, rule);
                 self.w.platforms[i].move_to = None;
                 self.w.log.push(Event::PlatformState { t, platform: pid, what: "knocked out".into() });
             }
@@ -1111,3 +1191,89 @@ fn seg_seg_dist(a0: V2, a1: V2, b0: V2, b1: V2) -> f64 {
 
 use rb_core::body::{Mechanism, Region};
 use rb_core::geom::V3;
+
+#[cfg(test)]
+mod knockout_tests {
+    use super::*;
+    use crate::stats::{summarise, Outcome};
+
+    fn tanks() -> World {
+        let sc = crate::scenario::find("singling").unwrap();
+        (sc.build)(&Default::default(), &(sc.terrain)())
+    }
+
+    #[test]
+    fn the_seat_snapshot_distinguishes_departure_from_incapacity() {
+        let mut w = tanks();
+        let pid = w.platforms[0].id;
+        assert_eq!(knockout_rule(&w, w.platform(pid)), None);
+        let crew = w.platform(pid).crew.clone();
+        let driver = crew[1].unwrap();
+        for &id in crew.iter().flatten() { w.person_mut(id).body.dead = true; }
+        w.person_mut(driver).body.dead = false;
+        assert_eq!(knockout_rule(&w, w.platform(pid)), None);
+        // The current rule requires the ability to walk, even inside a vehicle.
+        w.person_mut(driver).body.capacities.gait = Gait::Crawl;
+        assert!(w.person(driver).can_act());
+        assert_eq!(knockout_rule(&w, w.platform(pid)), Some(KnockoutRule::NoAbleCrew));
+        w.platform_mut(pid).crew[0] = None;
+        w.aboard[crew[0].unwrap().0 as usize] = None;
+        w.t = 1262.1;
+        record_knockout(&mut w, pid, KnockoutRule::NoAbleCrew);
+        w.platform_mut(pid).crew[1] = None;
+        w.aboard[driver.0 as usize] = None;
+        w.person_mut(driver).body.dead = true;
+        let loss = w.platform(pid).loss.as_ref().unwrap();
+        assert_eq!(loss.t, 1262.1);
+        assert_eq!(loss.crew[0], None);
+        assert_eq!(loss.crew[1], Some((driver, CrewCondition::CannotWalk)));
+        assert_eq!(loss.crew[2], Some((crew[2].unwrap(), CrewCondition::Dead)));
+    }
+
+    #[test]
+    fn knockout_rules_keep_the_first_applicable_condition() {
+        let w = tanks();
+        let mut pl = w.platforms[0].clone();
+        let ty = w.catalogue.platform(pl.ty);
+        for (state,c) in pl.components.iter_mut().zip(&ty.components) {
+            if c.kind.mobility() { *state = CompState::Destroyed; }
+        }
+        assert_eq!(knockout_rule(&w, &pl), None);
+        pl.components.fill(CompState::Destroyed);
+        assert_eq!(knockout_rule(&w, &pl), Some(KnockoutRule::ImmobileAndDisarmed));
+        pl.target = true;
+        pl.crew.fill(None);
+        assert_eq!(knockout_rule(&w, &pl), None);
+        pl.burning = Some(10.0);
+        assert_eq!(knockout_rule(&w, &pl), Some(KnockoutRule::Burning));
+        pl.destroyed = true;
+        assert_eq!(knockout_rule(&w, &pl), Some(KnockoutRule::Destroyed));
+    }
+
+    #[test]
+    fn a_later_round_cannot_be_credited_for_an_earlier_loss() {
+        let mut w = tanks();
+        let round = w.catalogue.rounds.iter().find(|r| r.kind == RoundKind::Ap).unwrap().name;
+        let hit = Perforation { t: 4.0, by: PersonId(0), round, range_m: 95.0 };
+        let side = w.platforms[0].side;
+        let mut tanks = w.platforms.iter().filter(|pl| pl.side == side).map(|pl| pl.id);
+        let a = tanks.next().unwrap();
+        let b = tanks.next().unwrap();
+        w.platform_mut(a).impacts.last_perforation = Some(hit);
+        w.platform_mut(a).impacts.perforations = 1;
+        w.t = 5.0;
+        for pid in [a,b] {
+            w.platform_mut(pid).burning = Some(w.t);
+            record_knockout(&mut w, pid, KnockoutRule::Burning);
+            // Even another hit later on the same tick must be excluded.
+            let impacts = &mut w.platform_mut(pid).impacts;
+            impacts.last_perforation = Some(Perforation { t: 5.0, range_m: 93.0, ..hit });
+            impacts.perforations += 1;
+        }
+        let r = summarise(&w, &Stats::default(), Outcome::TimeLimit, 1, 0.0);
+        let k = side.0 as usize;
+        assert_eq!(r.vehicles.perforations[k], 3);
+        assert_eq!(r.vehicles.ko_by[k], [1,0,1]);
+        assert_eq!(r.vehicles.ko_range_sum[k], 95.0);
+    }
+}

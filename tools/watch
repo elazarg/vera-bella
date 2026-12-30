@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Build the live simulator and serve it on this computer."""
+import argparse
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGET = "wasm32-unknown-unknown"
+WATCH = ROOT / "out/watch"
+
+
+def build(engine):
+    if engine is None:
+        subprocess.run(["cargo", "build", "--locked", "--release", "--target", TARGET,
+                        "-p", "rb-harness", "--example", "browser"], cwd=ROOT, check=True)
+        engine = ROOT / os.environ.get("CARGO_TARGET_DIR", "target") / TARGET / "release/examples/browser.wasm"
+    WATCH.mkdir(parents=True, exist_ok=True)
+    # A failed build must leave the previous working link in place.
+    with tempfile.TemporaryDirectory(dir=WATCH) as tmp:
+        html = Path(tmp) / "index.html"
+        subprocess.run([sys.executable, "-B", ROOT / "tools/viewer-offline", "--watch",
+                        "--catalogue", engine, "--out", html], check=True)
+        design = Path(tmp) / "design.html"
+        shutil.copyfile(ROOT / "docs/real-time.html", design)
+        design.replace(WATCH / design.name)
+        html.replace(WATCH / html.name)
+    print(f"Offline simulator   {(WATCH / 'index.html').as_uri()}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wasm", type=Path, help="use a prebuilt browser.wasm instead of Cargo")
+    parser.add_argument("--port", type=int, default=8765, help="loopback port (default 8765)")
+    parser.add_argument("--build-only", action="store_true", help="refresh out/watch/index.html and exit")
+    args = parser.parse_args()
+    if not 0 <= args.port <= 65535:
+        parser.error("choose a port between 0 and 65535")
+    build(args.wasm)
+    if args.build_only:
+        return
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), SimpleHTTPRequestHandler)
+    except OSError as error:
+        parser.error(f"{error}. The HTML file is ready. Use --port to select a different port.")
+    with server:
+        os.chdir(WATCH)
+        url = f"http://127.0.0.1:{server.server_port}/"
+        print(f"Start simulation   {url}\nScenarios          {url}?library=all\n"
+              f"Performance        {url}design.html\nPress Ctrl+C to stop.", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

@@ -15,6 +15,7 @@ measured before and after on every battle with `panel diff`.
   tools/panel heldout [SOURCE] [--runs N] [--seed0 S] [--packs P,..] [--plan [--pool-cpus C]] [--cut NAME=S,..] [--force] [--max-job-min M] [--out FILE]
                                            collect held-out measurements including work in progress
                                            --plan estimates cost without running. --cut NAME=S shortens a run.
+  tools/panel evidence LOG [...] --out FILE.html   inspect per-seed results from validate --stats offline
   tools/panel report FILE.json [...]       show each saved panel with all its measurements
   tools/battle-review --help               prepare multi-seed evidence for independent LLM reviews
 
@@ -83,7 +84,7 @@ def jnum(x):
 
 # ---------------------------------------------------------------- parsing validate's output
 
-def parse_validate(text):
+def parse_validate(text, *, keep_samples=False):
     """Blocks of a validate output: {'pack_wide': [bands], 'scenarios': {name: {summary, bands}}}."""
     out = {"pack_wide": [], "scenarios": {}, "runs": None}
     cur = None
@@ -93,7 +94,10 @@ def parse_validate(text):
             opts = experiment["options"]
             if (not cur or "experiment" in cur or experiment.get("version") != 1
                     or opts["scenario"] != name or opts["runs"] != out["runs"]
-                    or [r["seed"] for r in experiment["seeds"]] != list(range(opts["seed0"], opts["seed0"] + opts["runs"]))):
+                    or type(opts["seed0"]) is not int or not 0 <= opts["seed0"] < 2**64
+                    or len(experiment["seeds"]) != out["runs"]
+                    or any(type(r["seed"]) is not int or r["seed"] != opts["seed0"] + i or r["seed"] >= 2**64
+                           for i, r in enumerate(experiment["seeds"]))):
                 die("unmatched validation experiment or incomplete seed list")
             cur["experiment"] = experiment
             continue
@@ -109,15 +113,22 @@ def parse_validate(text):
             rows[-1]["evidence"] = evidence
             continue
         if line.startswith("#stat "):
-            # Pair by position AND label. Keep the divisor for means, never quantile arrays.
+            # The panel archive stores counts. Only the offline report checks raw quantile samples.
             fields, _, label = line[6:].partition(" | ")
-            lo, hi, value, fin, sums, _ = fields.split()
+            lo, hi, value, fin, sums, consts = fields.split()
             rows = cur["bands"] if cur else out["pack_wide"]
             if not rows or rows[-1]["label"] != label.strip() or "fin" in rows[-1]:
                 die(f"unmatched statistic: {label}")
             rows[-1].update(lo=float(lo), hi=float(hi), value=jnum(float(value)), fin=fin)
+            if fin in ("mean", "ratio", "ratio-max1", "one-minus-ratio", "means-ratio"):
+                rows[-1]["stat_sums"] = [float(x) for x in sums.split(",")]
             if fin == "mean":
-                rows[-1]["mean_n"] = int(float(sums.split(",")[1]))
+                rows[-1]["mean_n"] = int(rows[-1]["stat_sums"][1])
+            if fin == "quantile":
+                rows[-1]["observations"] = 0 if sums == "-" else sums.count(",") + 1
+                if keep_samples:
+                    rows[-1]["quantile"] = float(consts)
+                    rows[-1]["samples"] = [] if sums == "-" else [float(x) for x in sums.split(",")]
             continue
         m = HEADER.match(line)
         if m:
@@ -797,6 +808,13 @@ OUTCOME_METRICS = ("attacker_wins", "attacker_fails", "defender_holds", "outcome
 
 def main():
     argv = sys.argv[1:]
+    if argv and argv[0] == "evidence":
+        sys.dont_write_bytecode = True
+        import panel_evidence
+        try:
+            return panel_evidence.main(argv[1:], parse_validate)
+        except (ValueError, KeyError, OSError, TypeError, IndexError, OverflowError, AttributeError) as e:
+            die(str(e))
     if argv and argv[0] in ("audit", "study"):
         sys.dont_write_bytecode = True
         import panel_audit

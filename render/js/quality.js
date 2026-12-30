@@ -3,12 +3,15 @@
 // vehicle-detail.js's), the sun shadow map close up, and how many trees of the woods are drawn.
 // Each choice is kept in localStorage; a URL parameter (fig3d, fig3dmax, shadows, trees) overrides
 // it for that page. The defaults are the viewer's usual settings.
+import { preferences } from './preferences.js';
 import { TUNE } from './config.js';
 
 const Q = new URLSearchParams(location.search);
 const SETTINGS = [
+  { id:'qOptics', key:'rb.optics', param:'optics', def:1, set:v=>{ TUNE.optics = !!v; },
+    opts:[[1,'Photographic'],[0,'Direct (faster)']] },
   { id:'qSmoke', key:'rb.smoke', param:'smoke', def:1, set:v => { TUNE.smoke = v; },
-    opts:[[1,'Symbolic (default)'],[2,'Full effects'],[0,'Hidden']] },
+    opts:[[1,'Symbolic'],[2,'Full effects'],[0,'Hidden']] },
   { id: 'qFig3d', key: 'rb.fig3d', param: 'fig3d', def: 14, set: v => { TUNE.fig3dPx = v; },
     opts: [[8, 'from 8 px tall (more)'], [14, 'from 14 px tall (default)'], [24, 'from 24 px tall (fewer)'], [9999, 'never (sprites only)']] },
   { id: 'qFig3dMax', key: 'rb.fig3dMax', param: 'fig3dmax', def: 400, set: v => { TUNE.fig3dMax = v; },
@@ -18,8 +21,14 @@ const SETTINGS = [
   { id: 'qTrees', key: 'rb.trees', param: 'trees', def: 1, set: v => { TUNE.vegDensity = v; },
     opts: [[1, 'every tree (default)'], [0.6, '60% of the trees'], [0.3, '30% of the trees']] },
 ];
+let smokeChosen = Q.has('smoke') || preferences.getItem('rb.smoke') !== null;
+export function cameraQuality(field) {
+  if (smokeChosen) return;
+  TUNE.smoke = field ? 2 : 1;
+  document.getElementById('qSmoke').value = String(TUNE.smoke);
+}
 for (const S of SETTINGS) {
-  const stored = localStorage.getItem(S.key), fromURL = Q.has(S.param);
+  const stored = preferences.getItem(S.key), fromURL = Q.has(S.param);
   let v = fromURL ? +Q.get(S.param) : stored !== null ? +stored : S.def;
   if (!Number.isFinite(v)) v = S.def;
   S.set(v);
@@ -29,7 +38,8 @@ for (const S of SETTINGS) {
   el.value = String(v);
   el.addEventListener('change', () => {
     const x = +el.value; S.set(x);
-    if (x === S.def) localStorage.removeItem(S.key); else localStorage.setItem(S.key, String(x));
+    if (S.param === 'smoke') smokeChosen = true;
+    if (x === S.def && S.param !== 'smoke') preferences.removeItem(S.key); else preferences.setItem(S.key, String(x));
     if (Q.has(S.param)) { const url = new URL(location.href); url.searchParams.delete(S.param); history.replaceState(history.state, '', url); }
   });
 }

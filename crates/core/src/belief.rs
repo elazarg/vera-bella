@@ -4,6 +4,10 @@ use crate::data::WeaponClass;
 use crate::{PersonId, Side, Time, V2};
 
 pub mod places;
+mod attention;
+pub use attention::{AttendedMessage, AttendedSound, Attention, AttentionKind, Focus};
+mod expectation;
+pub use expectation::{EnemyExpectation, ExpectedEnemy};
 
 /// Opaque handle for something perceived. Controllers must treat it as a label only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -129,10 +133,17 @@ pub struct Belief {
     pub orders: Vec<Order>,
     /// Time of the last incoming fire noticed.
     pub under_fire_at: Option<Time>,
+    /// Most recent familiar distant fire. No direction, range, side or
+    /// identity. Distinct from incoming fire and from a located contact.
+    pub background_fire_at: Option<Time>,
+    /// A short personal commitment, allocated only for the shared attention experiment.
+    pub attention: Option<Box<Attention>>,
     /// Bearing of the most recent incoming fire, radians, if known.
     pub threat_bearing: Option<f64>,
     /// What this man makes of the fight from what he has seen and heard (docs/04 §3).
     pub situation: SituationEstimate,
+    /// Broad, possibly mistaken expectation. Never a located contact.
+    pub expectation: Option<EnemyExpectation>,
     /// Thrown objects (grenades) he has seen coming down or lying, or heard land, near him and
     /// not yet burst as far as he knows.
     pub incoming: Vec<IncomingMark>,
@@ -198,6 +209,8 @@ impl std::fmt::Debug for Belief {
         let mut d = f.debug_struct("Belief");
         d.field("contacts", &self.contacts).field("friends", &self.friends).field("elements", &self.elements).field("orders", &self.orders)
             .field("under_fire_at", &self.under_fire_at).field("threat_bearing", &self.threat_bearing).field("situation", &self.situation).field("incoming", &self.incoming);
+        if let Some(a) = &self.attention { d.field("attention", a); }
+        if let Some(at) = self.background_fire_at { d.field("background_fire_at", &at); }
         if !self.formations.is_empty() { d.field("formations", &self.formations); }
         if !self.places.is_empty() { d.field("places", &self.places); }
         if !self.vehicles.is_empty() { d.field("vehicles", &self.vehicles); }
@@ -212,12 +225,30 @@ impl std::fmt::Debug for Belief {
     }
 }
 
+/// The information a crew or radio warning can convey. Its position and
+/// uncertainty include the speaker's error in describing the place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VehicleReport {
+    pub key: ContactKey,
+    pub sender: PersonId,
+    pub side: Side,
+    pub class: crate::platform::PlatformClass,
+    pub pos: V2,
+    pub err_m: f64,
+    pub observed_at: Time,
+}
+
 /// A vehicle known to him: by contact key (rb-core `platform::platform_key`), believed
 /// position and error, side if made out, kind if recognised, heading and turret bearing when
 /// seen, whether it moved or fired, when last seen and heard.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VehicleContact {
     pub key: ContactKey,
+    /// The observer has personally made out the silhouette. A radio
+    /// classification alone gives no knowledge of hull or turret orientation.
+    pub visually_identified: bool,
+    /// Source of the position. Hearing an engine does not update the vehicle's orientation.
+    pub source: ContactSource,
     pub pos: V2,
     pub err_m: f64,
     pub side: Option<Side>,
@@ -234,8 +265,70 @@ pub struct VehicleContact {
     /// Its type, once recognised (seen within `RECOGNISE_M`, docs/14 §2).
     pub type_name: Option<&'static str>,
 }
+impl VehicleContact {
+    /// A contact for direct laying has to be in sight or at the last place
+    /// the observer personally saw and identified it. A new report or sound
+    /// can update that position without making it a point target.
+    pub fn own_firing_mark(&self) -> bool {
+        self.source == ContactSource::Seen && !self.heard_only && (self.visible || self.visually_identified)
+    }
+
+    /// An indistinct shape and a warning have to agree to within twice the
+    /// combined position error before the warning can classify the shape.
+    pub fn matches_position(&self, at: V2, err_m: f64) -> bool {
+        self.pos.dist(at) <= 2.0 * self.err_m.hypot(err_m)
+    }
+
+    /// A bearing and a rough range, with no access to the vehicle itself.
+    /// Prefer a recent sight or report to a less precise sound.
+    pub fn by_sound(key: ContactKey, t: Time, pos: V2, err_m: f64, prior: Option<&Self>) -> Self {
+        if let Some(prev) = prior {
+            let mut next = prev.clone();
+            next.visible = false;
+            next.last_heard = t;
+            if t - prev.last_seen >= 20.0 {
+                next.pos = pos;
+                next.err_m = err_m;
+                next.source = ContactSource::Heard;
+            }
+            return next;
+        }
+        Self {
+            key, visually_identified: false, source: ContactSource::Heard, pos, err_m,
+            side: None, class: None, heading: 0.0, turret_bearing: None,
+            moving: false, visible: false, heard_only: true, last_seen: -1e9,
+            last_heard: t, last_fired: -1e9, knocked_out: false, type_name: None,
+        }
+    }
+}
 impl Belief {
     pub fn vehicle(&self, k: ContactKey) -> Option<&VehicleContact> { self.vehicles.iter().find(|v| v.key == k) }
+
+    /// A warning can identify an indistinct shape. Keep the receiver's own
+    /// sight or newer fix and never copy another observer's visual detail.
+    pub fn note_vehicle_report(&mut self, r: VehicleReport) {
+        let source = ContactSource::Reported(r.sender);
+        if let Some(v) = self.vehicles.iter_mut().find(|v| v.key == r.key) {
+            let keep = v.visible || v.last_seen >= r.observed_at;
+            if v.knocked_out || v.side.is_some_and(|s| s != r.side) || (keep && !v.matches_position(r.pos, r.err_m)) { return }
+            v.side.get_or_insert(r.side);
+            v.class.get_or_insert(r.class);
+            v.heard_only = false;
+            if !keep {
+                v.pos = r.pos;
+                v.err_m = r.err_m;
+                v.last_seen = r.observed_at;
+                v.source = source;
+            }
+        } else {
+            self.vehicles.push(VehicleContact {
+                key: r.key, source, side: Some(r.side), class: Some(r.class), pos: r.pos,
+                err_m: r.err_m, last_seen: r.observed_at, visually_identified: false,
+                heading: 0.0, turret_bearing: None, moving: false, visible: false, heard_only: false,
+                last_heard: -1e9, last_fired: -1e9, knocked_out: false, type_name: None,
+            });
+        }
+    }
 }
 
 /// A grenade (or other thrown object) known to be coming down or lying at `at`, from his own

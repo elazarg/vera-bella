@@ -67,8 +67,14 @@ class ViewerStageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             output = Path(d) / "relay.html"
             subprocess.run([sys.executable, "-B", TOOLS / "viewer-offline", "--manifest",
-                            examples / "index.json", manifest["featured"], "--out", output], check=True)
+                            examples / "index.json", manifest["featured"], "--watch", "--out", output], check=True)
             html = output.read_text()
+            self.assertIn('<html lang="en" data-watch>', html)
+            textures = json.loads(re.search(r'globalThis\.rbTextures = (.+);\n', html)[1])
+            for name in ("meadow.webp", "crop.webp", "shrub_01.webp", "kloofendal.webp"):
+                mime, encoded = textures[name].split(",", 1)
+                self.assertEqual(mime, "data:image/webp;base64")
+                self.assertEqual(base64.b64decode(encoded), (examples.parent / "textures" / name).read_bytes())
             data = json.loads(re.search(r'const recordings = (.+);\n', html)[1])
             payload = base64.b64decode(data["gallery/" + entry["file"]])
             self.assertEqual(gzip.decompress(payload) if payload.startswith(b"\x1f\x8b") else payload, raw)

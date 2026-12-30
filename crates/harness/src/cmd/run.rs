@@ -31,7 +31,7 @@ fn main(args: &[String]) {
 fn timeline(sim: &rb_sim::Sim) {
     let w = &sim.w;
     let name = |p: rb_core::PersonId| { let x = w.person(p); format!("{} {}", w.unit(x.unit).name, x.name) };
-    for e in &w.log.events {
+    for (event_index, e) in w.log.events.iter().enumerate() {
         let line = match e {
             Event::Hit { t, shooter, victim, region, range_m, .. } => Some((*t, format!("HIT     {} hits {} ({:?}) at {:.0} m", name(*shooter), name(*victim), region, range_m))),
             Event::Wounded { t, who, region, ais } => Some((*t, format!("WOUND   {} {:?} AIS {}", name(*who), region, ais))),
@@ -41,7 +41,10 @@ fn timeline(sim: &rb_sim::Sim) {
             Event::MsgSent { t, sender, channel, summary, .. } => Some((*t, format!("SAY     {} via {:?}: {}", name(*sender), channel, summary))),
             Event::MsgLost { t, why, .. } => Some((*t, format!("LOST    message ({why})"))),
             Event::Succession { t, unit, new_leader } => Some((*t, format!("COMMAND {} now led by {}", w.unit(*unit).name, name(*new_leader)))),
-            Event::Surrendered { t, who } => Some((*t, format!("SURRENDER {} gives himself up", name(*who)))),
+            Event::Surrendered { t, who } => Some((*t, match crate::export::prisoners::captor(&w.log.events, event_index) {
+                Some(by) => format!("CAPTURE {} taken prisoner by {}", name(*who), name(by)),
+                None => format!("SURRENDER {} surrenders", name(*who)),
+            })),
             Event::FidelityChange { t, unit, to } => Some((*t, format!("LOD     {} -> {:?}", w.unit(*unit).name, to))),
             Event::Grenade { t, thrower, .. } => Some((*t, format!("GRENADE {}", name(*thrower)))),
             Event::Note { t, text, .. } => Some((*t, format!("NOTE    {text}"))),
@@ -61,10 +64,10 @@ fn timeline(sim: &rb_sim::Sim) {
     }
     for p in &w.platforms {
         let ty = w.catalogue.platform(p.ty);
-        let perf = p.hits.iter().filter(|h| h.perforated).count();
+        let (count, perf) = (p.impacts.count, p.impacts.perforations);
         let dead: Vec<&str> = ty.components.iter().zip(&p.components).filter(|(_, s)| **s != rb_core::platform::CompState::Ok).map(|(c, _)| c.name).collect();
         let crew = p.crew.iter().flatten().filter(|c| w.aboard_of(**c).is_some() && w.person(**c).can_act()).count();
-        println!("  vehicle {}: at ({:.0}, {:.0}) heading {:.0} deg, {} hits ({perf} perforated), crew able aboard {crew}, {}{}{}, parts out: {:?}", p.name, p.pos.x, p.pos.y, p.heading.to_degrees(), p.hits.len(),
+        println!("  vehicle {}: at ({:.0}, {:.0}) heading {:.0} deg, {count} hits ({perf} perforated), crew able aboard {crew}, {}{}{}, parts out: {:?}", p.name, p.pos.x, p.pos.y, p.heading.to_degrees(),
             if p.destroyed { "destroyed" } else if p.knocked_out { "knocked out" } else { "running" }, if p.burning.is_some() { ", burning" } else { "" }, if p.coarse { ", coarse" } else { "" }, dead);
     }
 }

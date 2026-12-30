@@ -59,6 +59,7 @@ fn print_trace(sim: &rb_sim::Sim) {
                 Event::MsgLost { t, id, receiver: Some(r), why } if *r == me => Some((*t, format!("MISSED   msg {} ({why})", id.0))),
                 Event::MsgInterrupted { t, id, sender, said } if *sender == me => Some((*t, format!("BROKE OFF msg {} after {:.0}%", id.0, said * 100.0))),
                 Event::OrderAdopted { t, who, order, msg, task } if *who == me => Some((*t, format!("ADOPTED  order {} from msg {}: {}", order, msg.0, task))),
+                Event::OrderGivenOnCue { t, who, order, task } if *who == me => Some((*t, format!("ADOPTED  order {order} on cue: {task}"))),
                 Event::Reason { t, who, why } if *who == me => Some((*t, format!("REASON   {why}"))),
                 Event::ActiveOrder { t, who, order } if *who == me => Some((*t, order.map_or("ACTIVE   no order".into(), |o| format!("ACTIVE   order {o}")))),
                 Event::ActRefused { t, who, act, why } if *who == me => Some((*t, format!("REFUSED  {act}: {why}"))),

@@ -1,9 +1,10 @@
 // Optional WebAssembly source for the regular viewer. A recorded run never
 // creates a worker. A live run keeps just a short moving display window.
-import { M, set, playing, tNow } from './state.js';
+import { M, set, playing, speed, tNow } from './state.js';
 import { pastActivity } from './playback.js';
 import { actionSpans } from './activity.js';
 import { decode } from './decode.js';
+import { motionShots } from './tracks.js';
 import { fmtT } from './math.js';
 
 // The published viewer holds the engine and each pack as files beside it (`sim/`, written by
@@ -74,9 +75,20 @@ export async function openLive(entry, signal, status) {
         if (data.buffered != null) session.buffered = data.buffered;
         if (data.header) {
           session.header = {...data.header, summary:entry.description};
+          // A dense run can start with only the opening pose. Request
+          // its first motion sample while the UI is building terrain.
+          if (data.doc && data.buffered === 0 && !data.ended) {
+            session.pending = 0;
+            worker.postMessage({time:0, through:0});
+          }
           return resolve({...session.header, ...windowOf(data), session});
         }
-        if (M?.session !== session) return;
+        if (M?.session !== session) {
+          // A very fast reply can precede the installation of this scene.
+          // Let the normal playback request retry it once the scene exists.
+          if (data.doc && data.target === session.pending) session.pending = null;
+          return;
+        }
         // The run's end, once known, is the model's (a note between answers carries no window).
         if (data.ended && data.duration < M.duration) { M.duration = data.duration; if (tNow > M.duration) set({tNow:M.duration, playing:false}); }
         if (data.target === undefined || data.target !== session.pending) return;
@@ -99,17 +111,29 @@ export async function openLive(entry, signal, status) {
             session.past = {origin:window.origin, ...pastActivity(session.history,window.origin,next.np)};
           }
           next.past = session.past;
+          motionShots(next, session.history.get(window.origin));
         }
-        if (M.watch) next.watch = Object.assign(M.watch, {spans:actionSpans(next)});
-        set({M: Object.assign(next, {session, tlMarks, section:M.section, origin:window.origin, saved:window.saved, sceneKey:M.sceneKey || M, screen:M.screen})});
-        session.closed = data.closed;
+        Object.assign(next,{tlMarks, origin:window.origin, saved:window.saved});
         session.pending = null;
-        if (session.waiting) { status(''); session.waiting = false; }
-        if (tNow > M.duration) set({tNow:M.duration, playing:false});
+        // Decode at most one adjacent window. Keep its inspector, activity
+        // spans and timeline out of the visible model until the shared pose.
+        if (session.closed && data.target === M.T[M.ns-1] &&
+            tNow >= M.T[0] && tNow < next.T[0]) {
+          session.next = {model:next, closed:data.closed};
+        } else install(session, next, data.closed);
       } catch (err) { fail(err); }
     };
     worker.postMessage({init});
   });
+}
+
+function install(session, next, closed) {
+  if (M.watch) next.watch = Object.assign(M.watch,{spans:actionSpans(next)});
+  set({M:Object.assign(next,{session, section:M.section, sceneKey:M.sceneKey || M, screen:M.screen})});
+  session.closed = closed;
+  session.next = null;
+  if (session.waiting) { session.status(''); session.waiting = false; }
+  if (tNow > M.duration) set({tNow:M.duration, playing:false});
 }
 
 // Pause the viewer clock while seeking. Never interpolate before the window
@@ -125,13 +149,31 @@ export function liveReady(model) {
     return false;
   }
   const hi = model.T[model.ns-1];
-  const out = tNow < model.T[0] || tNow > hi;
+  // Closed windows share an end pose with the next window. Events
+  // resolved on that tick belong to the following interval, so a seek
+  // exactly to the seam must use that interval as well.
+  const out = tNow < model.T[0] || tNow > hi || (!!s.closed && tNow === hi && hi < model.duration);
+  if (out && s.next) {
+    const {model:next, closed} = s.next;
+    s.next = null;
+    if (tNow >= next.T[0] && tNow <= next.T[next.ns-1]) {
+      // A separate end notice can arrive during the prefetch.
+      next.duration = Math.min(model.duration, next.duration);
+      install(s,next,closed);
+      return liveReady(next);
+    }
+  }
   const t = Math.floor(tNow);
-  const prefetch = playing && !s.closed && hi < model.duration && hi - tNow < 6;
+  // Start fetching across a seam only when the simulation is already
+  // ahead. Ordinary prefetch still extends the current, open window.
+  const prefetch = playing && !out && !s.next && hi < model.duration &&
+    (s.closed ? s.buffered > hi && hi - tNow < Math.min(6,1.5*speed) : hi - tNow < 6);
   if ((out && (s.pending === null || t < s.pending || t > s.pending + 10)) ||
       (prefetch && s.pending === null)) {
-    s.pending = t;
-    s.worker.postMessage({time:t});
+    s.pending = prefetch && s.closed ? hi : t;
+    // On prefetch, ask for at least one new sample. A slow simulation
+    // can send a short window well before its 12 s look-ahead is ready.
+    s.worker.postMessage({time:s.pending, through:out || s.closed ? -1 : hi});
   }
   if (s.waiting !== out) {
     s.waiting = out;

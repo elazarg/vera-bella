@@ -34,6 +34,8 @@ pub enum Event {
     OrderAccepted { t: Time, who: PersonId, order: u64 },
     /// An order entered `who`'s belief (belief integration adopted it), from message `msg`.
     OrderAdopted { t: Time, who: PersonId, order: u64, msg: MsgId, task: String },
+    /// A scenario order entered this holder's belief when its cue fired, without a message.
+    OrderGivenOnCue { t: Time, who: PersonId, order: u64, task: String },
     /// The kernel refused an act (`act` names its kind) for the reason `why`.
     ActRefused { t: Time, who: PersonId, act: &'static str, why: &'static str },
     /// The controller's dominant reason changed (sampled at decisions; verbose logs only).
@@ -45,7 +47,8 @@ pub enum Event {
     Detected { t: Time, observer: PersonId, target: PersonId, range_m: f64 },
     FidelityChange { t: Time, unit: UnitId, to: Fidelity },
     Succession { t: Time, unit: UnitId, new_leader: PersonId },
-    /// `who` gave himself up (Act::Surrender): out of the fight, a prisoner.
+    /// Prisoner. A casualty taken by the enemy has a captor note immediately
+    /// after this event. Act::Surrender has only the event itself.
     Surrendered { t: Time, who: PersonId },
     Note { t: Time, who: Option<PersonId>, text: String },
     /// One carrier lifts (`carrying = true`) or releases a casualty.

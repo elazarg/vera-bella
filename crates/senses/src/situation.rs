@@ -5,7 +5,7 @@
 //! percepts and what the belief step noticed (`Noticed`). Reads nothing but the man's own
 //! percepts, belief and organisational knowledge (his unit's succession list): P3.
 use crate::params as k;
-use rb_core::belief::{Belief, Evidence, FriendStatus, LeaderState, SituationEstimate, ThreatSector, THREAT_SECTORS};
+use rb_core::belief::{Belief, Evidence, FriendMark, FriendStatus, LeaderState, SituationEstimate, ThreatSector, THREAT_SECTORS};
 use rb_core::c2::Task;
 use rb_core::data::WeaponClass;
 use rb_core::geom::angle_diff;
@@ -140,6 +140,23 @@ fn looks_pinned(c: &PersonCues, under_fire: bool) -> bool {
 
 struct Rear { who: PersonId, pos: V2, c: PersonCues }
 
+/// A volley often strikes the same part of a formation. Resume at the
+/// previous matching mark and wrap once. This is an existence test over
+/// one observer's unchanged beliefs, so the order of marks is immaterial.
+/// The caller still applies every piece of evidence in percept order.
+fn strikes_near_friends(friends: &[FriendMark]) -> impl FnMut(V2) -> bool + '_ {
+    let mut start = 0;
+    move |toward| {
+        let near = |m: &FriendMark| m.status != FriendStatus::Down && m.pos.dist_lt(toward, 5.0);
+        let (before, rest) = friends.split_at(start);
+        let found = rest.iter().position(near).map(|i| start + i)
+            .or_else(|| before.iter().position(near));
+        let Some(i) = found else { return false };
+        start = i;
+        true
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &mut Noticed, members: &[PersonId], unit_leaders: &[bool], cohesion: f64, isolated: bool, t: Time, kc: &Consts) {
     let dt = kc.dt;
@@ -201,6 +218,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &mut Noticed, members: 
     let mut rear: Vec<Rear> = Vec::new();
     let mut leader_seen: Option<PersonCues> = None;
     let mut visible = 0u16;
+    let mut near_friend = strikes_near_friends(friends);
     let leader_id = s.leader_id;
     for x in ps {
         match *x {
@@ -280,7 +298,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &mut Noticed, members: 
             }
             Percept::SawFire { from: None, toward, .. } => {
                 // Strikes around a friend: fire is coming in on us; the main threat is reinforced.
-                if friends.iter().any(|m| m.status != FriendStatus::Down && m.pos.dist_lt(toward, 5.0)) {
+                if near_friend(toward) {
                     if let Some((b, _)) = s.main_threat() { threat_add(s, b, kc.keep_strikes, None, false, t); }
                 }
             }
@@ -420,4 +438,24 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &mut Noticed, members: 
     s.severity = (appraisal + k::SEV_W_THREAT.v() * threat + if isolated { k::SEV_W_ISOLATED.v() } else { 0.0 } + if wounded { k::SEV_W_WOUND.v() } else { 0.0 }).clamp(0.0, 1.0);
     s.momentum = (s.momentum_ev.v * 0.5).tanh();
     s.updated_at = t;
+}
+
+#[test]
+fn successive_strikes_match_a_full_scan_of_this_observers_marks() {
+    let mut friends = Vec::new();
+    let mut positions = vec![V2::ZERO, V2::new(3.0, 4.0), V2::new(3.0, 3.999999999)];
+    for i in 0..128 {
+        let pos = V2::new(i as f64 * 12.0, 0.0);
+        let status = if i % 4 == 1 { FriendStatus::Down } else { FriendStatus::Pinned };
+        friends.push(FriendMark { who: PersonId(i), pos, at: 0.0, status, aboard: false });
+        positions.extend([pos, pos, pos + V2::new(5.0, 0.0)]);
+    }
+    // Wrap to earlier marks, miss everyone, and start again with a shorter list.
+    for marks in [&friends[..], &friends[..4], &friends[..1], &friends[..0]] {
+        let mut nearby = strikes_near_friends(marks);
+        for &p in positions.iter().chain(positions.iter().rev()).chain(&positions) {
+            let expected = marks.iter().any(|m| m.status != FriendStatus::Down && m.pos.dist(p) < 5.0);
+            assert_eq!(nearby(p), expected, "{p:?} with {} marks", marks.len());
+        }
+    }
 }

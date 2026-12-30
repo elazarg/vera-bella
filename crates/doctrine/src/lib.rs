@@ -39,6 +39,7 @@ mod individual;
 mod messenger;
 mod opening;
 mod pack;
+mod platform_orders;
 mod platoon;
 mod squad;
 pub mod supply;
@@ -261,6 +262,10 @@ pub fn controller_for(role: Billet, doc: Arc<DoctrineParams>) -> Box<dyn Control
 /// Same as [`controller_for`], keeping access to [`Explain`].
 pub fn explaining_controller_for(role: Billet, doc: Arc<DoctrineParams>) -> Box<dyn ExplainingController> { Box::new(Soldier::new(role, doc)) }
 
+/// Which drill supplied the last decision. A man who leaves a gun can act as infantry even
+/// though his observation still includes the gun.
+enum LastDrill { Individual, Crew, Gun }
+
 /// One person's AI: the individual layer plus whichever leader / messenger layer the billet
 /// currently calls for.
 pub struct Soldier {
@@ -286,6 +291,7 @@ pub struct Soldier {
     /// Ammunition (docs/53; idle without `[doctrine.<id>.supply]`).
     pub supply: supply::Supply,
     log: util::ReasonLog,
+    last_drill: LastDrill,
 }
 
 impl Soldier {
@@ -306,6 +312,7 @@ impl Soldier {
             coop: Default::default(),
             supply: Default::default(),
             log: util::ReasonLog::default(),
+            last_drill: LastDrill::Individual,
         }
     }
     pub fn role(&self) -> Billet { self.role }
@@ -325,12 +332,18 @@ impl Controller for Soldier {
         // A towed gun's detachment on foot: the gun drill while they serve it (docs/21); a man
         // who leaves it falls through to the infantry layers.
         if let Some((v, g)) = obs.vehicle.and_then(|v| v.gun.as_ref().map(|g| (v, g))) {
-            if let Some(acts) = self.gun.step(obs, v, g, &self.doc) { self.log.note(obs.t, self.gun.why); return acts; }
+            if let Some(acts) = self.gun.step(obs, v, g, &self.doc) {
+                self.last_drill = LastDrill::Gun;
+                self.log.note(obs.t, self.gun.why);
+                return acts;
+            }
         } else if let Some(v) = obs.vehicle {
             let acts = self.crew.step(obs, v, &self.doc);
+            self.last_drill = LastDrill::Crew;
             self.log.note(obs.t, self.crew.why);
             return acts;
         }
+        self.last_drill = LastDrill::Individual;
         if self.crew.bailed.is_some() && obs.vehicle.is_none() {
             // A crewman on foot is a man on foot: with the enemy on him, his nerve gone or
             // nothing to fight with, and no way out, he gives himself up before the drill sends
@@ -448,7 +461,13 @@ impl Controller for Soldier {
         }
     }
     fn reason(&self) -> &str { self.log.last }
-    fn active_order(&self) -> Option<u64> { self.individual.active_order() }
+    fn active_order(&self) -> Option<u64> {
+        match self.last_drill {
+            LastDrill::Individual => self.individual.active_order(),
+            LastDrill::Crew => self.crew.order_id,
+            LastDrill::Gun => self.gun.order_id,
+        }
+    }
     /// A squad leader's section checked by fire ("checked": down, returning fire, the advance
     /// stopped, reported up; docs/31 §8.1), for the replay's unit state. None otherwise (going
     /// on again is the advance: no state word).

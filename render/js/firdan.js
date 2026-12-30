@@ -1,12 +1,5 @@
 // A historical sequence, kept out of the simulation registry and seed results.
 // Map anchors are illustration coordinates. There are no surveyed tracks.
-export const firdan = {
-  scenario: 'el-firdan-1973', file: 'study:el-firdan-1973', study: true,
-  pack: {id:'1973'}, title:'El Firdan · The Egyptian bridgehead',
-  section:'history', sides:[{name:'Egypt'},{name:'Israel'}],
-  description:'Yom Kippur War (October War) on the Suez Canal in Sinai. Compare the field record with reports to headquarters, and the influence of training and doctrine after 1967. Also indexed under El Ferdan and 9M14 Malyutka (Sagger).',
-};
-
 // The clock follows Gawrych, printed pp. 37–39 and 44–53. Text and map
 // change together on each stop. Each chapter gets equal reading time.
 export const chapters = [
@@ -61,7 +54,7 @@ export const chapters = [
   },
 ];
 export const seconds = 16;
-firdan.duration_s = chapters.length*seconds;
+
 
 export const background = [
   ['Egypt · Training for a limited war','After the defeat of 1967, Egypt rebuilt its army. President Anwar Sadat believed that even a limited war could change the diplomatic situation. Repeated exercises brought soldiers, engineers and headquarters staff together to rehearse the canal crossing. Holding the east bank had political as well as military significance.'],

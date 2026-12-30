@@ -7,6 +7,7 @@
 //     the same dusk law as scene.js buildScene (day at 0.5 and above).
 //   meta.weather = {rain_mm_h, ground}: rain drawn as falling streaks round the middle of the
 //     view, as many as the rate says (a drizzle sparse, 6 mm/h steady), slanted by the wind.
+import { preferences } from './preferences.js';
 import { BIO, M, set } from './state.js';
 import { BIOMES } from './catalogue.js';
 import { clamp, h2 } from './math.js';
@@ -24,7 +25,7 @@ import { groundZ } from './scene.js';
 //     the simulation). Day (a >= 0.5, or no meta.light) is never touched: pixel for pixel as before.
 // The simulated light is the export's and is not changed.
 const ADAPT_NIGHT = 0.66, ADAPT_LOW = 0.04, ADAPT_HIGH = 0.5;
-const LIT = { asLit: (() => { try { return localStorage.getItem('rb.asLit') === '1'; } catch { return false; } })() };
+const LIT = { asLit: preferences.getItem('rb.asLit') === '1' };
 const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 // Sun, sky and background colours for ambient a < 0.5 over the day biome `day`.
 function nightLight(a, day) {
@@ -37,7 +38,7 @@ function nightLight(a, day) {
   return { sun: tint(sun, day.sun), amb: tint(amb, day.amb), bg: day.bg.map(v => v * (0.6 + 0.4 * f)) };
 }
 function toggleAsLit() {
-  LIT.asLit = !LIT.asLit; try { localStorage.setItem('rb.asLit', LIT.asLit ? '1' : '0'); } catch { /* private mode */ }
+  LIT.asLit = !LIT.asLit; preferences.setItem('rb.asLit', LIT.asLit ? '1' : '0');
   return LIT.asLit ? 'Light as lit: the simulated level, as a camera would record it' : 'Light as the eye adapts (the tint says night, dawn or dusk)';
 }
 let dayOf = null, dayKey = null;

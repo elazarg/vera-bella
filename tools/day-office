@@ -21,9 +21,10 @@ if not payload.startswith(b"\0asm") or b"office_read" not in payload:
 for key, content in (
     ("DAY_CSS", (source / "office.css").read_text()),
     ("DAY_WORKER", (source / "worker.js").read_text()),
-    ("DAY_CLIENT", (source / "client.js").read_text()),
+    ("DAY_CLIENT", "\n".join((source / name).read_text() for name in ("client.js", "ledger.js"))),
     ("DAY_WASM", base64.b64encode(gzip.compress(payload, mtime=0)).decode("ascii")),
 ):
     assert html.count(key) == 1
     html = html.replace(key, content)
+args.out.parent.mkdir(parents=True, exist_ok=True)
 args.out.write_text(html)

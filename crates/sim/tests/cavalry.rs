@@ -106,7 +106,20 @@ fn charge_at_line(men_face_him: bool) -> (u64, f64) {
         sim.step();
         closest = closest.min(sim.w.persons[i].pos.y - 100.0);
     }
-    men.clear();
+    let contacts = &sim.horse_contacts;
+    assert_eq!(contacts.len() as u64, sim.stats.line.ridden_down.iter().sum::<u64>());
+    for hit in contacts {
+        assert_eq!(hit.rider, rider);
+        assert!(men.contains(&hit.person));
+        assert!(!hit.falling);
+        assert_eq!(hit.posture, rb_core::person::Posture::Standing);
+        assert!(hit.speed_m_s > 0.0);
+        assert!(hit.facing_offset_rad > FRAC_PI_2);
+        assert!(hit.horse_at.y >= hit.person_at.y);
+        assert!(sim.w.log.events.iter().any(|e| matches!(e,
+            rb_core::events::Event::Note { t, who: Some(id), text } if
+            *t == hit.t && *id == hit.person && text.starts_with("horse: ridden down at "))));
+    }
     (sim.stats.line.ridden_down.iter().sum(), closest)
 }
 

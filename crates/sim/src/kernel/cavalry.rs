@@ -20,6 +20,27 @@ use rb_core::ports::{Hit, Stimulus};
 use rb_core::rng::{tag, Rng};
 use rb_core::{PersonId, World, V2};
 
+/// A person on foot knocked over by a horse (docs/22). Recorded before
+/// changing the person's posture. `rider` identifies the horse by its
+/// assigned rider, who may already be out of the saddle in a fall.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HorseContact {
+    pub t: f64,
+    pub person: PersonId,
+    pub rider: PersonId,
+    pub falling: bool,
+    pub speed_m_s: f64,
+    pub posture: Posture,
+    pub reloading: bool,
+    pub in_square: bool,
+    pub broken: bool,
+    pub person_at: V2,
+    /// Centre used in the path test, before the move or slide.
+    pub horse_at: V2,
+    /// Absolute angle from the person's facing to that centre.
+    pub facing_offset_rad: f64,
+}
+
 const fn p(v: f64, unit: &'static str, g: Grade, s: &'static str) -> Param { Param::new(v, unit, g, s) }
 
 /// Acceleration and braking of a ridden horse, m/s².
@@ -255,7 +276,7 @@ impl Sim {
         }
         let mut v = v;
         for q in struck {
-            self.knock_down(q, rider, v, "ridden down");
+            self.knock_down(q, rider, v, pos, false);
             v *= RIDE_DOWN_SLOW.v();
         }
         v
@@ -263,8 +284,18 @@ impl Sim {
 
     /// A man knocked over by a horse at `v` m/s (ridden down, or struck by a falling horse): down
     /// on the ground, perhaps hurt (a blunt injury), and he feels it as a hit.
-    fn knock_down(&mut self, who: PersonId, by: PersonId, v: f64, what: &'static str) {
+    fn knock_down(&mut self, who: PersonId, by: PersonId, v: f64, horse_at: V2, falling: bool) {
         let t = self.w.t;
+        let what = if falling { "struck by a falling horse" } else { "ridden down" };
+        let q = self.w.person(who);
+        self.horse_contacts.push(HorseContact {
+            t, person: who, rider: by, falling, speed_m_s: v, posture: q.posture,
+            reloading: matches!(q.busy, rb_core::person::Busy::Reloading { .. }),
+            in_square: q.nerve.in_square,
+            broken: q.nerve.state == rb_core::person::NerveState::Broken,
+            person_at: q.pos, horse_at,
+            facing_offset_rad: rb_core::geom::angle_diff(q.facing, (horse_at - q.pos).angle()).abs(),
+        });
         let mut rng = self.rng(&[tag::BALLISTICS, 0xCA1, who.0 as u64, self.w.tick]);
         {
             let q = self.w.person_mut(who);
@@ -456,7 +487,7 @@ impl Sim {
                 if along < 0.0 || along > slide + 1.2 || rel.cross(dir).abs() > RIDE_DOWN_LATERAL_M.v() { continue }
                 struck.push(q.id);
             }
-            for q in struck { self.knock_down(q, rider, v, "struck by a falling horse"); }
+            for q in struck { self.knock_down(q, rider, v, pos, true); }
         }
     }
 

@@ -1,0 +1,14 @@
+time_s,person,rider,speed_m_s,before,activity_before,observed,requested,refused,at_impact,reloading,after,activity_after,busy_until_s_before,busy_until_s_after,facing_offset_rad
+500.4,384,728,3.771592,Standing,reloading,,,,Standing,True,Prone,reloading,506.95,506.95,2.45292371
+500.5,384,728,3.217273,Prone,reloading,Prone,Standing,,Standing,True,Prone,reloading,506.95,506.95,2.463104398
+501.0,384,728,3.059055,Prone,reloading,Prone,Standing,,Standing,True,Prone,reloading,506.95,506.95,2.243283026
+505.1,384,730,3.2,Standing,reloading,,,,Standing,True,Prone,reloading,506.95,506.95,2.991968327
+510.0,384,793,4.145268,Standing,reloading,Standing,,,Standing,True,Prone,reloading,529.37662,529.37662,2.556655445
+514.9,384,770,4.447092,Standing,reloading,,,,Standing,True,Prone,reloading,529.37662,529.37662,2.358568541
+515.0,384,770,3.757674,Prone,reloading,Prone,Standing,,Standing,True,Prone,reloading,529.37662,529.37662,2.358135678
+522.9,384,789,4.676779,Standing,reloading,,,,Standing,True,Prone,reloading,529.37662,529.37662,2.770930542
+533.9,384,752,4.512251,Standing,reloading,,,,Standing,True,Prone,reloading,548.194951,548.194951,2.340860869
+534.0,384,752,3.809801,Prone,reloading,Prone,Standing,,Standing,True,Prone,reloading,548.194951,548.194951,2.338757975
+686.1,384,598,3.08,Standing,reloading,,,,Standing,True,Prone,reloading,699.35,699.35,2.43618213
+686.5,384,598,3.264,Prone,reloading,Prone,Standing,,Standing,True,Prone,reloading,699.35,699.35,3.089954509
+695.7,384,656,3.95374,Standing,reloading,,,,Standing,True,Prone,reloading,699.35,699.35,3.071078418

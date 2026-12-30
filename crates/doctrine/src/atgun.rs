@@ -16,7 +16,8 @@
 //! infantry closing on it (the gun's close protection, FM 7-10 / FM 18-5 1944; German Pak
 //! sections were given infantry cover in the same way; grade C for the practice, D for the ranges).
 use crate::individual::Sit;
-use crate::util::{current_order, Plan};
+use crate::platform_orders::PlatformOrders;
+use crate::util::Plan;
 use rb_core::belief::ContactKey;
 use rb_core::c2::Task;
 use rb_core::control::{Act, AimPoint, GunView, Observation, VehicleView};
@@ -49,6 +50,8 @@ pub struct GunDrill {
     /// Leading the detachment at the last step (for the replay), and its target.
     pub commanding: bool,
     pub target: Option<AimPoint>,
+    pub(super) order_id: Option<u64>,
+    orders: PlatformOrders,
     /// Believed spotted since.
     spotted_at: Option<Time>,
     /// Displacing to this place.
@@ -114,6 +117,8 @@ impl GunDrill {
         let t = obs.t;
         self.commanding = false;
         self.target = None;
+        self.order_id = None;
+        self.orders.listen(obs);
         if g.mode != GunMode::InAction { self.in_action_since = None; } else if self.in_action_since.is_none() { self.in_action_since = Some(t); }
         // Coming into action (at a new place): no longer located.
         if matches!(g.mode, GunMode::Emplacing { .. }) { self.spotted_at = None; }
@@ -132,7 +137,8 @@ impl GunDrill {
         }
         let mut acts = vec![];
         let leads = obs.billet.is_leader;
-        let order = current_order(obs, &[&obs.belief.orders], &[]);
+        let (order, waiting) = self.orders.select(obs);
+        if leads { self.order_id = order.as_ref().map(|o| o.id); }
         let place = order.as_ref().and_then(|o| match o.task { Task::Defend { pos, .. } | Task::Move { to: pos, .. } | Task::SupportByFire { pos, .. } => Some(pos), _ => None });
         let fire_at_will = order.as_ref().is_none_or(|o| o.fire_at_will);
         let under_fire = obs.belief.under_fire_at.is_some_and(|u| t - u < 10.0);
@@ -150,7 +156,7 @@ impl GunDrill {
         // man of the detachment judges it from what he perceives.
         let fired_lately = t - g.last_fired < SPOTTED_AFTER_FIRE_S;
         let gun_on_us = obs.belief.vehicles.iter().any(|c| c.side.is_some_and(|s| s != me.side) && c.visible && !c.knocked_out && c.class.is_some_and(|k| k.armoured())
-            && angle_diff(c.turret_bearing.unwrap_or(c.heading), (v.pos - c.pos).angle()).abs() < GUN_ON_US_RAD && c.pos.dist(v.pos) < 1500.0);
+            && c.visually_identified && angle_diff(c.turret_bearing.unwrap_or(c.heading), (v.pos - c.pos).angle()).abs() < GUN_ON_US_RAD && c.pos.dist(v.pos) < 1500.0);
         if fired_lately && (under_fire || gun_on_us) && self.spotted_at.is_none() { self.spotted_at = Some(t); }
         if self.spotted_at.is_some_and(|s| t - s > 300.0) { self.spotted_at = None; }
         // Fire discipline: under a hold-fire order, a flank within the effective range or any
@@ -205,6 +211,12 @@ impl GunDrill {
         self.commanding = true;
         match g.mode {
             GunMode::Limbered => {
+                // Stay ready to move. Emplacing here would prevent a delayed move when due.
+                if waiting && self.displacing.is_none() {
+                    self.why = "gun: waiting for order";
+                    if v.moving_to.is_some() { acts.push(Act::Drive { to: None, speed: 0.0 }); }
+                    return Some(acts)
+                }
                 // Displacing or going to the order's place: push it there, then into action.
                 let dest = self.displacing.or(place.filter(|p| p.dist(v.pos) > 5.0));
                 match dest {

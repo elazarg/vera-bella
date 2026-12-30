@@ -93,6 +93,10 @@ pub struct ComponentType { pub name: &'static str, pub kind: ComponentKind, pub 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SlotRole { Commander, Gunner, Loader, Driver, BowGunner, Passenger }
 impl SlotRole {
+    /// Succession aboard a vehicle. The first able seat of equal rank takes command.
+    pub fn command_rank(self) -> u8 {
+        match self { Self::Commander => 0, Self::Gunner => 1, Self::Loader => 2, Self::Driver => 3, Self::BowGunner => 4, Self::Passenger => 5 }
+    }
     pub fn name(self) -> &'static str { match self { SlotRole::Commander => "commander", SlotRole::Gunner => "gunner", SlotRole::Loader => "loader", SlotRole::Driver => "driver", SlotRole::BowGunner => "bow_gunner", SlotRole::Passenger => "passenger" } }
     pub fn from_name(s: &str) -> Option<SlotRole> {
         use SlotRole::*;
@@ -547,6 +551,45 @@ pub struct PlatformHit {
     pub effects: Vec<String>,
 }
 
+/// Last round through the armour. Cause attribution and the crew's view
+/// both need the latest event, including after the detail buffer fills.
+#[derive(Clone, Copy, Debug)]
+pub struct Perforation {
+    pub t: Time,
+    pub by: PersonId,
+    pub round: &'static str,
+    pub range_m: f64,
+}
+
+/// Fixed-size state independent of impact geometry and the event log.
+#[derive(Clone, Debug, Default)]
+pub struct ImpactSummary {
+    pub count: u32,
+    pub perforations: u32,
+    pub hit_at: Option<Time>,
+    pub last_perforation: Option<Perforation>,
+}
+
+/// First applicable knockout rule. A perforation alone only counts on the range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KnockoutRule { TargetPerforated, Destroyed, Burning, GunDisabled, ImmobileAndDisarmed, NoAbleCrew }
+
+/// A crew member's ability at the instant the vehicle was lost.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CrewCondition { Able, Dead, Unconscious, OutOfAction, CannotWalk, UnableToAct }
+
+/// Evidence at the first transition. Later hits, fires and dismounts can
+/// change every one of these facts before the end of a run.
+#[derive(Clone, Debug)]
+pub struct KnockoutRecord {
+    pub t: Time,
+    pub rule: KnockoutRule,
+    /// In seat order. Empty seats are distinct from incapacitated occupants.
+    pub crew: Vec<Option<(PersonId, CrewCondition)>>,
+    pub perforations: u32,
+    pub last_perforation: Option<Perforation>,
+}
+
 /// A vehicle on the field. `crew[i]` is the man in slot i; `hatch_open[i]` his hatch.
 #[derive(Clone, Debug)]
 pub struct Platform {
@@ -578,12 +621,18 @@ pub struct Platform {
     pub destroyed: bool,
     /// Knocked out: abandoned by its crew or unable to move and fire.
     pub knocked_out: bool,
+    /// Present for a knockout observed by the kernel, including with logging off.
+    pub loss: Option<Box<KnockoutRecord>>,
     /// Coarse (commander perceives for the crew) or fine.
     pub coarse: bool,
     pub refined_at: Time,
     /// Pushing through a wall: (wall index, done at).
     pub breaching: Option<(usize, Time)>,
+    /// First HIT_DETAIL_LIMIT impacts, including local geometry and damage.
+    /// The event log also records all subsequent strikes without that geometry.
     pub hits: Vec<PlatformHit>,
+    /// All strikes. Use record_hit to update both views together.
+    pub impacts: ImpactSummary,
     /// Last time it fired a main gun (flash, sound).
     pub last_fired: Time,
     /// A range target: no crew, never counted knocked out for want of one.
@@ -609,13 +658,28 @@ pub struct Platform {
     pub sink_m: f64,
 }
 impl Platform {
+    pub const HIT_DETAIL_LIMIT: usize = 200;
+
+    /// Keep every hit in the running totals, including simultaneous strikes.
+    pub fn record_hit(&mut self, hit: PlatformHit) {
+        self.impacts.count += 1;
+        self.impacts.hit_at = Some(hit.t);
+        if hit.perforated {
+            self.impacts.perforations += 1;
+            self.impacts.last_perforation = Some(Perforation {
+                t: hit.t, by: hit.by, round: hit.round, range_m: hit.range_m,
+            });
+        }
+        if self.hits.len() < Self::HIT_DETAIL_LIMIT { self.hits.push(hit); }
+    }
+
     /// A vehicle of type `ty` at `pos` heading `heading`, crewless, its mounts stowed, every
     /// part working, fine (the policy coarsens it).
     pub fn new(id: PlatformId, tyid: PlatformTypeId, ty: &PlatformType, name: String, side: Side, pos: V2, heading: f64) -> Platform {
         Platform { id, ty: tyid, name, side, unit: None, pos, heading, turret_az: 0.0, turret_to: 0.0, speed: 0.0, move_to: None, speed_cmd: 0.0,
             crew: vec![None; ty.slots.len()], hatch_open: vec![false; ty.slots.len()], mounts: ty.mounts.iter().map(initial_mount).collect(),
-            components: vec![CompState::Ok; ty.components.len()], burning: None, destroyed: false, knocked_out: false, coarse: false, refined_at: 0.0,
-            breaching: None, hits: vec![], last_fired: -1e9, target: false, slew_to: None, reversing: false, detour: vec![],
+            components: vec![CompState::Ok; ty.components.len()], burning: None, destroyed: false, knocked_out: false, loss: None, coarse: false, refined_at: 0.0,
+            breaching: None, hits: vec![], impacts: ImpactSummary::default(), last_fired: -1e9, target: false, slew_to: None, reversing: false, detour: vec![],
             route: vec![], route_for: None, fuel_l: ty.mobility.fuel.map_or(f64::INFINITY, |f| f.capacity_l.v()), fuel_leak_l: 0.0, engine_s: 0.0,
             gun: ty.gun.map(|_| GunState { mode: GunMode::InAction, dug_in: false, camouflaged: false, servers: 0, pushing: false, shifting_since: None }), sink_m: 0.0 }
     }

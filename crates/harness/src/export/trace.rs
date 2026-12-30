@@ -15,7 +15,8 @@ pub fn addressee_name(a: rb_core::c2::Addressee) -> String {
 
 /// Schema v3 order trace (render/SCHEMA.md): the messages sent, the reason texts, and
 /// per-person trace rows (receipts, losses, interruptions, adoptions, changes of the order
-/// acted on, reason changes, refusals). Initial orders (held before the run) appear as adoptions at t = 0 with message -1.
+/// acted on, reason changes, refusals). Orders given without a message use -1 as the message
+/// id, at t = 0 for initial orders and at the time of issue for orders given on a cue.
 /// To keep the file bounded the export leaves out: overheard receptions of anything but orders,
 /// losses on receivers already incapacitated, subsecond reasons except on a message send, and a
 /// refusal repeating the person's previous one within 5 s. `rb trace` prints everything.
@@ -55,6 +56,7 @@ pub fn trace_json_with(w: &rb_core::World, orders0: &[(usize, u64, String)], rep
             Event::MsgLost { t, id, receiver, why } => { write!(tr, "[{:.2},\"lost\",{},{},0,\"{}\"],", t, receiver.map_or(-1, |r| r.0 as i64), id.0, esc(why)).unwrap(); }
             Event::MsgInterrupted { t, id, sender, said } => { write!(tr, "[{:.2},\"interrupt\",{},{},{:.2},\"\"],", t, sender.0, id.0, said).unwrap(); }
             Event::OrderAdopted { t, who, order, msg, task } => { write!(tr, "[{:.2},\"adopt\",{},{},{},\"{}\"],", t, who.0, msg.0, order, esc(task)).unwrap(); }
+            Event::OrderGivenOnCue { t, who, order, task } => { write!(tr, "[{:.2},\"adopt\",{},-1,{},\"{}\"],", t, who.0, order, esc(task)).unwrap(); }
             Event::ActiveOrder { t, who, order } => { write!(tr, "[{:.2},\"active\",{},-1,{},\"\"],", t, who.0, order.map_or(-1, |o| o as i64)).unwrap(); }
             Event::Reason { t, who, why } if keep_reason[k] => {
                 let ix = *reason_ix.entry(why.clone()).or_insert_with(|| { reasons.push(why.clone()); reasons.len() - 1 });

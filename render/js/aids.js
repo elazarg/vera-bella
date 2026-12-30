@@ -14,6 +14,7 @@
 // URL: ?canopy=cut|trunks|ghost|full, ?xray=0|1, ?cursor=X,Y (CSS px; a fixed cursor for scripted
 // screenshots).
 import { M, SCENE, Selection, tNow } from './state.js';
+import { beliefView } from './beliefs.js';
 import { SIDES, TUNE } from './config.js';
 import { clamp } from './math.js';
 import { PS, cloudAt, personAt, sampleAt } from './query.js';
@@ -35,6 +36,19 @@ if (Q.has('cursor')) { const [x, y] = Q.get('cursor').split(',').map(Number); AI
 
 addEventListener('mousemove', e => { AIDS.mx = e.clientX; AIDS.my = e.clientY; AIDS.over = e.target === glc; });
 glc.addEventListener('mouseleave', () => { AIDS.over = false; });
+// Each camera keeps its own visibility preferences. A field shot starts
+// with solid cover. The map retains its automatic cutaway and silhouettes.
+let mapAids, fieldAids;
+export function cameraAids(field) {
+  if (field && !mapAids) {
+    mapAids = [VEG.mode, AIDS.xray];
+    [VEG.mode, AIDS.xray] = fieldAids ?? [Q.has('canopy') ? VEG.mode : 0, Q.get('xray') === '1'];
+  } else if (!field && mapAids) {
+    fieldAids = [VEG.mode, AIDS.xray];
+    [VEG.mode, AIDS.xray] = mapAids;
+    mapAids = null;
+  }
+}
 function say(text) { const el = document.getElementById('status'); if (!el) return; el.textContent = text; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2500); }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea, [contenteditable]') || !M) return;
@@ -52,7 +66,10 @@ function aidsPreFrame() {
   const r = clamp(18 * cam.zoom, 90, 360);
   C.fill(0);
   const put = (k, x, y, z) => { const [sx, sy] = project(x, y, z); C.set([sx * dpr, Hd - sy * dpr, r * dpr, 1], k * 4); };
-  if (Selection.id >= 0 && Selection.id < M.np) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, Selection.id, s0, s1, fr, ST); put(0, st.x, st.y, groundZ(st.x, st.y) + 1); }
+  const belief = beliefView();
+  if (belief) {
+    if (belief.pos) put(0,belief.pos[0],belief.pos[1],groundZ(...belief.pos)+1);
+  } else if (Selection.id >= 0 && Selection.id < M.np) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, Selection.id, s0, s1, fr, ST); put(0, st.x, st.y, groundZ(st.x, st.y) + 1); }
   else if (Selection.veh >= 0) { const p = vehiclePos(Selection.veh, tNow); if (p) put(0, p[0], p[1], groundZ(p[0], p[1]) + 1.5); }
   const cur = AIDS.fixed || (AIDS.over ? [AIDS.mx, AIDS.my] : null);
   const centre = !cur && cam.zoom >= CLOSE_ZOOM && (VEG.mode === 1 || VEG.mode === 3) && vegCount() > 0;
@@ -68,7 +85,7 @@ function aidsPreFrame() {
   if (w.u.u_roofMode) gl.uniform1i(w.u.u_roofMode, VEG.mode);
   // live smoke clouds nearest the view, for the silhouettes of men inside them
   AIDS.smoke.length = 0;
-  if (TUNE.smoke === 2 && AIDS.xray && M.clouds) {
+  if (TUNE.smoke === 2 && AIDS.xray && M.clouds && !document.body.classList.contains('belief')) {
     for (const c of M.clouds) { const s = cloudAt(c, tNow); if (s) AIDS.smoke.push([s.x, s.y, Math.max(1, s.sig), s.dep * s.fade, (s.x - cam.tx) ** 2 + (s.y - cam.ty) ** 2]); }
     AIDS.smoke.sort((a, b) => a[4] - b[4]); AIDS.smoke.length = Math.min(16, AIDS.smoke.length);
   }
@@ -100,7 +117,7 @@ function drawFigs(p, colour) {
 }
 // After everything else (frame.js: the last draw, SCENE.dyn.lines), with premultiplied blending on.
 function drawXray() {
-  if (!AIDS.xray || !M || !SCENE) return;
+  if (!AIDS.xray || !M || !SCENE || document.body.classList.contains('belief') || document.body.classList.contains('noui')) return;
   if (!P) P = { fig: compile(SH.figVS, SH.silFS), veh: compile(SH.meshVS, SH.silFS), ghost: compile(SH.ghostVS, SH.ghostFS) };
   const cp = Math.cos(TUNE.pitch), sp = Math.sin(TUNE.pitch), view = [-camF[0] * cp, -camF[1] * cp, sp];
   const hasVeh = M.platforms && M.platforms.length > 0;

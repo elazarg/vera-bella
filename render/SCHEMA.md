@@ -59,14 +59,57 @@ counter-clockwise.
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
 | `frames2` | 2 | change-only samples at `meta.hz`, plus exact-time effects (see below) |
 | `events` | 1 | `[t, text]` log lines |
-| `events2` | 2 | `[t, kind, a, b, text]`. `a` and `b` are person indices or -1. For `care` events, they identify the carrier and patient. |
+| `events2` | 2 | `[t, kind, a, b, text]`. `a` and `b` are person indices or -1. For `care` events, they identify the carrier and patient. For `surrender`, they identify the prisoner and any recorded captor. |
+| `prisoners` | additive | One entry per `surrender` event, in event order. See [prisoners](#prisoners). |
+| `horse_contacts` | additive | One entry per person knocked down by a horse. See [horse contacts](#horse-contacts). |
 | `outcome`, `scenario`, `summary` | 1 | strings |
 | `duration` | 2 | simulated seconds at the end of the run |
 | `stop` | 2+3 | Optional terminal observation. `rule` first matched at `met_s`. Recording ended at `end_s` with requested ceiling `limit_s` and standard gallery ceiling `gallery_s`. `at_limit` means the final check reached the ceiling. `deadline_rule` means the selected rule required that deadline. `run_on_s` gives the planned follow-up and `run_on_cut` indicates a shortened follow-up. A rule can be met at the ceiling independently of it. No terminal observation is shown during playback. |
 | `msgs` | 3 | every message sent, see [Order trace](#order-trace-v3) |
 | `reasons` | 3 | the distinct controller reason texts, indexed by `trace` rows of kind `reason` |
 | `trace` | 3 | per-person order-trace rows, see [Order trace](#order-trace-v3) |
-| `fbel`, `ebel`, `sightings` | 3 | what each man believes: his marks of his comrades, his contacts of the enemy, the enemy bodies reported to him. Additive (2026-12-11), each present only when it has rows; see [Beliefs](#beliefs-v3-additive) |
+| `beliefs`, `fbel`, `ebel`, `fbel_vlq`, `ebel_vlq`, `vbel`, `gbel`, `sbel`, `bgfire`, `attn`, `prior`, `sightings`, `belstop` | 3 | the observer's estimates of people, vehicles and groups, warnings, expectations, reports and end of observation. See [Beliefs](#beliefs-v3-additive) |
+
+### Prisoners
+
+The historical event kind `surrender` covers two paths into captivity.
+A person can act to surrender. An enemy can also
+[take an isolated casualty prisoner](../crates/sim/src/kernel/capture.rs).
+The aggregate `surrendered` includes both, even when someone later dies.
+A wounded prisoner can appear in both counts.
+
+Since 30 December 2026, the replay and `rb chronology` include the same
+`prisoners` array whenever anyone becomes a prisoner. Each object contains
+`t` in seconds, `person` as a roster index and `captor` as the enemy's
+index for a captured casualty or `null` for a personal surrender. Zero
+is a valid roster index. The capture rule logs the person and time, then
+a note naming the captor. The exporter requires the note to follow the
+event immediately with matching person and time.
+
+In `events2`, a recorded captor also occupies the second person slot.
+Earlier files put -1 there for either cause. When the array is absent,
+the cause of a prisoner event is unknown, even if the old event text
+says the person gave himself up. The viewer uses neutral wording then.
+
+The side totals count living prisoners separately from the dead, people
+down, people yet to arrive and those in action. The event takes effect
+at its recorded time, which can precede the next position sample. A
+later death moves the person to the dead count. The inspector retains
+the earlier prisoner event and the link to the captor when known.
+Rewinding before capture removes both. The viewer counts wounded and
+pinned or worse as overlapping subsets of those still in action.
+"Falling back" and "Routed" both contribute to "Pinned or worse".
+The full-run validation report can also count wounds to people who
+subsequently fell or became prisoners.
+
+### Side names in the viewer
+
+`meta.sides` preserves the original pack labels. The two Quatre Bras
+scenarios in the Napoleonic pack inherit the Maida label `Armée de Naples`.
+When that side has exactly one root unit with army `french` and a recorded
+name, the viewer shows `French ·` followed by the regiment's name. The
+derived `sideNames` array belongs to the viewer. The comparison uses the
+original recording, including its unmodified side names.
 
 ### meta.build and meta.options (v3)
 
@@ -307,7 +350,7 @@ a request to repeat). Files written before 2026-12-08 lack it; readers then take
 from the sent `text`.
 | `lost` | intended receiver, or -1 for all | message | 0 | why: `masked by noise`, `signal not seen`, `broken off before the gist`, … |
 | `interrupt` | sender | message | fraction said before he broke off (0–1) | (empty) |
-| `adopt` | person | message it came in, or -1 for an order held from the start | order id | the task as he holds it, e.g. `Move to (230, 300)` |
+| `adopt` | person | message it came in, or -1 for an initial order or a scenario cue | order id | the task as he holds it, e.g. `Move to (230, 300)` |
 | `active` | person | -1 | id of the order his controller now acts on, or -1 for none | (empty) |
 | `reason` | person | -1 | index into `reasons` | (empty) |
 | `refused` | person | -1 | 0 | `act: why`, e.g. `move: immobile` |
@@ -332,47 +375,97 @@ from the sent `text`.
 
 ### Beliefs (v3, additive)
 
-What each man believes, so a viewer can show his picture of the fight and not only the truth
-(the simulation's men act on their beliefs: docs/01). Read from rb-core `Belief` once a second
-(the vehicle tracks' rate), written only when something changed; a man who is down writes no
-more rows (his picture stays as it was when he fell). All three are flattened like `frames2`.
+The exporter samples each person's `Belief` once a second. The header
+`"beliefs":3` also appears when nobody has made an observation yet. An
+empty set of marks is meaningful. Older exports may omit whole channels.
+With `--thin`, `"fbel_of":"leaders"` means only the leaders' personal
+estimates of comrades are present.
 
-**`fbel`**: his marks of his comrades (rb-core `FriendMark`), rows of 7:
-`[t, holder, who, k, x, y, at, ...]`. `k`: -1 the mark is dropped (x, y, at 0); otherwise the
-status he believes, 0 ok, 1 pinned, 2 wounded, 3 down, plus 4 when the mark is **live**: refreshed
-within 4 s (once live, within 10 s) and within 2 m of where the man is, plus 1.5 times his speed (his velocity or the way he went in the last second, the more)
-times the mark's age (he sees or hears him now). A live mark is one row when it becomes live;
-while it stays live the reader draws the man where he is. A mark that is not live is written
-again when it moves 2 m or its time `at` moves 10 s; it is believed at (x, y), last made at `at` (its age is t - `at`).
-Times and places in `fbel` and `ebel` are whole seconds and metres. With `--thin S` (the gallery) a live mark
-that lapses for less than 2S s and comes back live in the same state is not written as a lapse
-(rows of men glimpsed every few seconds through a hedge were a third of a battle's file). With `--thin`
-`fbel` also holds only leaders' marks (`billet` a leader) and the top-level `"fbel_of":"leaders"`
-says so: a private's marks of his own column were 90% of the vedette's 6 MB; his enemy marks
-(`ebel`) are kept. A reader draws a private's comrades as they are.
+Large live windows can replace `fbel` and `ebel` by `fbel_vlq` and `ebel_vlq`.
+Each replacement contains one string per holder in person-index order. Empty
+strings are valid. Decode only the selected holder's changes, in order. The
+alphabet is `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/`.
+Each character contributes five bits of an unsigned integer, least significant
+group first. Bit 5 continues that integer. Each change begins with `t, key, k+1`.
+Zero in the third field deletes the mark and ends that change. Otherwise read
+signed `x, y, t-at` and, for `ebel_vlq` only, unsigned `err`. Signed fields use
+zigzag coding (0, −1, 1, −2, 2, …). Round both dates to whole seconds,
+ties to even, before subtracting. A key may exceed the signed 32-bit range.
+See [writer](../crates/harness/src/export/belief.rs) and
+[reader](js/observations.js). The mark semantics below are unchanged.
 
-**`ebel`**: his contacts that he does not believe to be of his own side (rb-core `Contact`),
-rows of 8: `[t, holder, key, k, x, y, seen, err, ...]`. `key`: a person index when below the
-number of persons; else a contact not tied to a man (a shot heard, keys from 2^31). `k`: -1
-forgotten; else bits: 1 live, in view now or (once live) seen within 10 s (a reader draws the
-man where he is, the estimate's own error not shown), 2 known only by sound, 4 believed down, 8 last from a report, 16 seen on a
-horse, 32 side made out. Rewritten when not live and it moves max(2 m, half its error) or `seen`
-(the time last seen or heard) moves 10 s. `err` is the 1-sd error radius when written, m
-(it grows while the contact is not seen: rb-senses ages it).
+Each of the following numeric arrays is flat. Read changes in time order through
+the requested time. Keep one record per holder for each of `sbel`, `bgfire`,
+`attn` and `prior`, and one per (channel, holder, key) for the four mark arrays.
+The holder `h` is a person index. A key is local to its channel. Never look
+up its true position, affiliation, class or current state in another
+track. `k = -1` removes a mark. Other values are bit fields. Times are in
+seconds, locations and position errors in metres, rounded to whole units.
 
-**`sightings[k]`** = `{t, h, sender, received_at, report}`: holder `h` took a report of an
-enemy body (rb-core `Belief::sightings`: one per witness, the latest observed; the witness's own
-sighting too, with `sender` = `h`). `report` as `msgs[k].report` of kind `sighting`. A reader
-holds, for each witness, the latest row at or before t.
+| Field | Width | Contents of each row |
+|---|---|---|
+| `fbel` | 7 | `[t,h,key,k,x,y,at]` for a comrade. Low two bits give 0 well, 1 pinned, 2 wounded or 3 down. Add 4 for a mark at most 2.1 s old and 8 for someone known to be aboard. |
+| `ebel` | 8 | `[t,h,key,k,x,y,at,err]` for a person or sound. Bits are 1 in sight, 2 heard only, 4 down, 8 reported, 16 mounted, 32 identified hostile, 64 most recent evidence from sound. |
+| `vbel` | 8 | Same fields for a vehicle or gun. Bits are 1 in sight, 2 heard, 4 believed knocked out, 8 reported, 16 friendly, 32 hostile, 64 armour, 128 gun, 256 identity known only by report, 512 report from a crewmate. A visible shape may still have no known side or class. |
+| `gbel` | 8 | Same fields for groups. Bits are 1 recent direct impression, 8 reported, 16 friendly and 32 hostile. For even keys (twice the friendly element unit index), `k >> 6` gives strength capped at 511. For odd keys (twice the local formation slot plus one), it gives 0 unclear, 1 several, 2 dozens or 3 many. Error includes the spread of the group. |
+| `bgfire` | 3 | `[t,h,at]` for the latest familiar background fire heard by this observer, sampled at `t`. `at` is in seconds to one decimal place. No identity, direction or location. Only generated by the habituation experiment. |
+| `attn` | 8 | Optional `[t,h,start,end,kind,sector,at,during]` for the shared attention experiment. Use the kind codes below. Only sight and sound have a sector in the `sbel` convention. Other kinds use −1. Independently, `at` and `during` give the listening time and kind of focus when distant firing was heard without a bearing, or −1 and 0. |
+| `sbel` | 6 | `[t,h,sector,direct,at,fire]` replaces the holder's previous warning. A sector from 0 to 15 runs counterclockwise from map east in 22.5° steps. The share of direct evidence is coded 0 below 25%, 1 below 75%, 2 otherwise. The strongest sector qualifies for 30 s at intensity ≥0.2. A missing direction has sector and observation time −1. Independently, `fire` is the time of the last incoming fire within 30 s, or −1. No range or target can be read from this row. |
+| `prior` | 6 | Optional `[t,h,sector,source,kind,strength]` replaces an expectation. Sectors follow `sbel`. Sector −1 clears it. Source 0 means inferred from the holder's orders, 1 a briefing. Kind 0 means resistance, 1 infantry, 2 armour. Strength 1 means possible, 2 likely. |
 
-Sizes (seed 1, `RB_WIP=1`, `--no-legacy`; fbel + ebel + sightings + reports, of the file):
-gallery settings (hz 1, thin 6): vedette-marsh-creek-1863 1.20 of 4.57 MB, drill-vedette 0.42 of
-2.93, lanzerath 2.24 of 7.66, hedgerow 1.23 of 4.20; hz 2 unthinned: jungle-patrol-day 13 kB of
-354 kB, vedette-marsh-creek-1863 6.5 of 24.4 MB (fbel 5.85: every man's marks of his column).
+`t` records the change. A `prior` row carries only a direction and a
+guess about opposition. It adds nothing to the contact list or counts.
+The writer reports “likely” while the [attention weight](../docs/11-scenario-authoring.md#210-expecting-opposition)
+is at least 0.5, “possible” down to 0.15, then clears the row. Use the saved
+changes directly. Files without `prior` supply no expectation. A warning
+can coexist with the expectation and does not clear it.
 
-Not exported (yet): beliefs about vehicles (`Belief::vehicles`), friendly units seen as groups
-(`elements`), group impressions (`formations`), mines and lanes believed (`mines`, `lanes`),
-the commander's estimate of the situation (`situation`).
+The `attn` codes describe the observer's evidence. Kind 0 clears the focus,
+1 is visual, 2 a sound, 3 a message and 4 a change of task. More specific
+sounds use 5 for movement, 6 for an engine and 12 for gunfire. A clear
+message uses 7 for an order, 8 for a contact report, 9 for an armour
+warning, 10 for a formation report, 11 for a report about a place and
+13 for several messages. Never read the original message to fill in a
+missing detail. The `during` field uses the same codes.
+
+An `attn` change becomes available at sample time `t`, just after a decision.
+The commitment runs over `[start,end)` in simulation seconds. These times can
+be fractional. A later row supersedes the previous one even if it cuts a
+commitment short. Never show the unplaced report before `at`, attribute it
+to a newer focus, or interpret the focus direction as a source of fire.
+An earlier interval can be described in the past tense. An observer who
+can no longer act has no active focus. Absence of the channel is normal.
+
+Use map coordinates for all directional channels.
+For a compass label, use `(90 − 22.5 × sector − north_deg) mod 360` degrees
+clockwise from true north, with `meta.sun.north_deg` defaulting to zero.
+
+For contact marks, `(x,y)` is the holder's estimate and `at` the
+time of the underlying observation. The writer coalesces repeated samples
+until displacement reaches the larger of 2 m and half the error, error
+changes by the larger of 2 m and a quarter of its previous value, or a
+flag changes. A current mark stays current until the next change. Loss of
+sight writes the last observation time immediately. For other marks the
+writer refreshes `at` when it changes by at least five seconds.
+
+`sightings` is an array of objects `{t,h,sender,received_at,report}`.
+Keep the latest report per witness available to that holder at the
+requested time. The `sighting` entry in the message table above describes the report content.
+`belstop` rows `[h,x,y,t]` preserve the time and location at which an
+observer could no longer act. A conscious casualty can still receive
+information. At the stop time, freeze the picture and let its marks age.
+Older records with three fields use the first down or death event.
+
+Live windows and replay pages carry forward each surviving mark, warning
+and expectation with its original change time. `distances` supplies
+the cumulative distance per person in metres at the first sample, so the
+viewer can continue the same stride. A live window's optional
+`motion_history` contains the preceding six seconds of person keys through
+the first shared sample, using the `frames2` encoding with independent
+deltas. An earlier key can anchor a long hold. The viewer uses this
+context only to continue a turn, foot placement or change of stance.
+Vehicle tracks can include up to 180 s before the start of the interval
+for dust and track marks.
 
 ### platforms and ptrack (v3, additive; docs/14-platforms.md)
 
@@ -389,9 +482,40 @@ Written only when the scenario has vehicles. `platforms[k]` (vehicle index k, th
 | `crew` | `[[role, person index or -1], …]` by seat |
 | `components` | `[[name, kind, part, [x, y, z], radius_m, state], …]`; state `Ok` / `Damaged` / `Destroyed` at the end |
 | `hits` | `[[t, shooter, round, part, face, [x, y, z], plate_mm, los_mm, pen_mm, perforated, range_m, nearest component or -1, effects, obliquity_deg], …]` in time order; the point in the part's frame (hull: x forward, y left, z up from the ground under the hull centre; turret: from the ring on the hull roof, turned with the turret); `obliquity_deg` (angle of the strike to the plate's normal) is absent in older files |
+| `later_hits` | Optional. After the first 200 impacts, `[[t, shooter, round, perforated, range_m], …]` on this platform, in event order. |
+| `loss` | Optional. The first knockout, including the seats and number of perforations then. |
 | `slots` | `[[role, part, [x, y, z] seat, hatch (bool), eye_open_z], …]` by seat (absent in older files): where each man sits, whether he has a hatch, the height of his eye above the ground with his head out |
 | `mounts` | `[[name, part, [x, y, z] muzzle, "gun" / "mg"], …]` (absent in older files) |
 | `state` | `running`, `knocked_out`, `burning`, `destroyed` at the end |
+
+Append `later_hits` to `hits` for a complete count on recent exports. Every row
+counts, even when two hits share a time and a shooter. Times are elapsed
+seconds, shooters are person IDs and ranges are rounded to metres. Only
+`hits` includes impact locations. An older recording can end the detailed
+list at 200 with further strikes still in `events2`. The viewer uses that
+log only for a unique platform name and a matching sequence of the first
+200 events. Otherwise it marks the count as a lower bound.
+
+`loss` records the simulation rule that first set the knockout flag. A later
+fire, dismount or impact cannot change that record. `perforations` counts
+rounds through the armour up to that decision, including earlier events on
+the same tick. In this example the commander was unconscious and the driver
+seat was empty.
+
+```json
+{"t":485.50,"rule":"no_able_crew","crew":[[158,"unconscious"],null],"perforations":0}
+```
+
+* Possible rules are `target_perforated`, `destroyed`, `burning`, `gun_disabled`,
+  `immobile_and_disarmed` and `no_able_crew`. The last two are for vehicles.
+  The loss of the gun alone suffices for a crew-served gun. An empty
+  detachment can return to an intact gun.
+* Each seat is `null` or a pair of person ID and condition. Conditions are
+  `able`, `dead`, `unconscious`, `out_of_action`, `cannot_walk` and `unable_to_act`.
+  The viewer shows this record only from `loss.t` on. If the decision falls
+  between samples, its seat list and observed incapacitations bridge the gap
+  to the next corresponding sample. Missing records in older files carry no
+  explanation of the loss.
 
 `ptrack[s]` = `[t, x, y, heading, turret_bearing, state, …]`: one sample a second, five numbers per
 vehicle in index order; bearings in rad (0 east, counter-clockwise); state 0 running, 1 knocked
@@ -404,12 +528,15 @@ persons' shots. `target_kind` / `target_id` (added later, absent in older files)
 commander was engaging when it was fired: `"v"` a vehicle (index in `platforms`), `"p"` a person
 (index in `persons`), `"a"` a point (the aim), `""` none (-1).
 
-`ptask` = `[[t, k, why, target_kind, target_id, target_x, target_y], …]` (added later, docs/15):
+`ptask` = `[[t, k, why, target_kind, target_id, target_x, target_y, observer], …]` (added later, docs/15):
 vehicle k's task as its commander's doctrine gives it (`why`: "drive", "wait for the infantry",
 "wait: infantry lead in close country", "overwatch halt", "engage tank", "HE on infantry", "HE on a
 target the infantry showed", "back out of a frontal threat", …) and its target (kinds as in
 `pshots`; the place is where the target was at `t`), written at the 1 s samples when either
-changes. The viewer shows them in the vehicle inspector and draws a faint aim line from a
+changes, or when responsibility changes. The trailing `observer` is the acting
+commander's or gun leader's person index, −1 when absent. For older rows
+without this field, the viewer uses the command seat. Outside Belief the
+viewer shows tasks in the vehicle inspector and draws a faint aim line from a
 selected vehicle to its target.
 
 `pstat` = `[[t, k, speed_mps, [person per seat or -1], [hatch open 0/1 per seat], parts, ammo, fuel_l], …]`:
@@ -580,7 +707,7 @@ ignores this extension may keep showing the last ground position. The two
 moments.rs): the moments of the run read from its record (rb-sim `stats::record`, docs/38 §13.1),
 chosen by kind, never by scenario. `kind`: per side `sight` (the first enemy man seen), `shot`,
 `hit` (the first on an enemy), `casualty` (the first man out of the fight: `side` his); per unit
-`rout` (its first man routed) and `surrender` (its first man to give himself up); every
+`rout` (its first man routed) and `surrender` (its first prisoner, by either route); every
 `knocked_out` vehicle (`who` its index in `platforms`, `other` the man whose round went through).
 `who` and `other` are person indices otherwise, -1 none; `x, y` the mark's own place or null (a man's
 place at `t` is in his track); `n` the number of marks of that kind and key in the run (the first of
@@ -599,17 +726,67 @@ from `events2`.
 (`?gallery=URL`, default `gallery/index.json` next to the page). Paths in it are relative to
 the manifest.
 
-A curated gallery can set `featured` to an entry's filename to open directly on that replay.
+A curated gallery can set `featured` to an entry's filename. The historical atlas
+selects that entry before loading a replay. Other galleries can open it directly.
 An entry's optional `opening` selects an initial viewing cue. Its `time_s` is in replay seconds.
 Optional fields are a button `label`, playback `speed`, camera `zoom` in pixels per metre,
 `rot` in quarter turns, a boolean `markers`, and either a person index `follow` or a
 ground position `x`, `y`. The whole recording remains
 seekable. The viewer offers the cue and the beginning as separate playback buttons.
+The optional `opening.field` directs the aerial camera. Supply one
+zero-based `person` or `vehicle` index and a nonempty `keys` array. Each
+key is `[time_s, range_m, yaw_deg, pitch_deg, dx_m, dy_m, lift_m]`.
+Times increase strictly. The positive range is measured to the point
+of interest. Pitch measures degrees down from horizontal. Offsets are in
+the map's x, y and vertical directions relative to the moving subject.
+The viewer interpolates framing between keys and holds the first or
+last key outside their interval. It always reads positions from the run.
+`camera=aerial` and `camera=map` choose the projection. `tilt` sets the
+downward angle in degrees and `shot=1` restores a directed view on a link.
+`shot=0` disables automatic tracking.
+
 For additional views of the same run, supply an array of cues in `opening.chapters`.
-Each adds a button with a label and timestamp. Supply a camera position or follow
-index, rotation, zoom, marker setting and speed for a reproducible view. Missing
+Each supplies a label and timestamp. The library can start on a cue, and
+the player shows buttons for up to five valid cues or a menu for longer lists.
+`chapter=N` in a link indexes the original `opening.chapters` array from zero.
+`chapter=-1` starts at time zero. An explicit `t` or `moment` overrides the
+chapter. Missing or invalid cues fall back to the opening. Supply a camera
+position or follow index, rotation, zoom, marker setting and speed for a
+reproducible view. Missing
 settings retain the current view, except that each jump clears any previous follow.
 Times outside the recording are ignored. These cues only affect playback.
+
+A person cue may set `sel` to open the state inspector for a zero-based
+index in `persons`. Use `follow` to move the camera with a person. The two
+indices can differ. A `path` or `trace` cue takes precedence over `sel`.
+A vehicle cue may set `veh` to inspect a zero-based index in `platforms`
+and `followVeh` to follow a vehicle with the camera. A person selection
+or follow takes precedence over its vehicle equivalent.
+
+Set `trail` on a vehicle cue to open the path inspector. The optional
+`compare` value on a path chapter is another seed in the same experiment.
+Position samples come from `ptrack` for a vehicle or `frames2` for a person.
+The common window ends at the current cursor. For example, in Montcornet
+seed 16 this button compares the last five minutes with seed 2.
+
+```json
+{"label":"Compare 2e Cie 9","time_s":480,"veh":26,"trail":300,"compare":2,"fit_path":true,"paused":true}
+```
+
+Set `path` to a zero-based person index to select that person and open the
+movement inspector. It takes precedence over `trace`. Optional `trail` values
+are 60, 300 (default) and 900 seconds. A chapter with `fit_path: true` frames
+the available movement when clicked. For example, this button pauses on
+Rifleman 8 in the starter Brécourt recordings.
+
+```json
+{"label":"Rifleman’s path","time_s":240,"path":8,"follow":8,"fit_path":true,"paused":true}
+```
+
+A view link can set `sel=8&tab=path&trail=300&compare=2&play=0` to compare
+with seed 2. A path link without an explicit camera frames the selected path.
+The [gallery guide](gallery/README.md#trace-one-person) describes how samples
+are measured and which other recordings can be compared.
 
 A cue with `trace` set to a valid zero-based person index opens that person's order trace.
 It can be combined with a fixed camera so several chapters show the same instant from
@@ -658,7 +835,8 @@ older grouping, kept for viewers that predate `section`.
 | `held_out` | additive (V5): the number of the scenario's validation bands kept back to test the model (`role = "held_out"`); the browser marks the scenario as a test. Absent: none |
 | `look_for` | additive (V5): the optional "what to look for" string from the scenario file's top-level `look_for` key |
 | `era_info` | additive (V5): the pack's `[look.era]` (`label`, `long`, `year`, ...), so the browser can name a pack its catalogue does not know |
-| `live` | additive: `true` for an entry with no recording, simulated in the page ([LIVE.md](LIVE.md)). `file` is then a name only (`<stem>.live`), `bytes` 0, and `outcome`, `duration_s` and `sides` are those of the run made when the entry was listed |
+| `sim.pending` | Optional. The local catalogue sets this to `true` when the browser runs a fresh experiment. `duration_s` is the scenario limit. Results and measured speed are unavailable at launch. |
+| `live` | additive: `true` for an entry with no recording, simulated in the page ([LIVE.md](LIVE.md)). `file` is then a name only (`<stem>.live`), `bytes` 0, and `outcome`, `duration_s` and `sides` describe the measured run unless `sim.pending` is set |
 | `sim` | additive, with `live`: `{args, persons, vehicles, speed, memory_mb, snapshots}`. `args` are the run's arguments as `rb replay` takes them; `speed` is how many times real time it ran in Node on the machine that listed it and `memory_mb` the engine's memory at the end; `snapshots[k]` = `{time, tick, file, bytes}` are saved points the run can resume from, files beside the manifest (gzip of the engine's memory at `time` as its difference from the memory at the start). The engine and the pack are `sim/engine.json` and `sim/<pack id>.pack.json` beside the page (gzip; the manifest's `sim` names the engine's hash and commit) |
 
 `title`, `subtitle`, `section`, `group` and `biome` were added with the presentation metadata on
@@ -695,9 +873,40 @@ result and losses. Enter opens it. `[ ]` step scenarios, and `, .` step its seed
   and excavations. Replays written before `excavations` existed drew foxholes and trenches as
   earth-wall rings or pairs; the renderer still recognises those by shape when a file has no
   `excavations` key (fallback only).
-* Each person's beliefs beyond his orders, his comrades' places, his contacts and the reports
-  he holds (those are in [Beliefs](#beliefs-v3-additive)): vehicles, groups, mines believed,
-  his estimate of the situation (`rb probe` prints them).
+* Beliefs about mines and clear lanes, and the full situation estimate.
+  [Beliefs](#beliefs-v3-additive) includes the strongest recent direction
+  of concern, the last incoming fire and a separate background expectation.
+
+## Horse contacts
+
+A replay and a chronology from the same run carry the same optional
+`horse_contacts` list. Each row is one person knocked over by a horse.
+The order follows the existing `horse` event notes about being ridden
+down or struck by a falling horse. The notes retain their original
+wording and rounded speeds. The table supplies the second identity and
+the state just before the kernel puts the person on the ground.
+
+| Field | Interpretation |
+|---|---|
+| `t` | Start of the tick, seconds. Multiple people can be struck in one tick. |
+| `person`, `rider` | Roster indices of the person struck and the horse's assigned rider. Zero is valid. The rider may already have left the saddle during a fall. |
+| `falling` | True for a sliding, fallen horse, which can hit either side. False for a ride-down. |
+| `speed_m_s` | Speed used for this impact. A horse loses speed after each person it rides down. |
+| `posture`, `reloading` | Posture and reload flag at impact. A request to stand can precede the impact within the same tick. |
+| `in_square`, `broken` | Individual formation and nerve flags. A person can have both flags set. |
+| `person_at`, `horse_at` | Two pairs of map coordinates in metres. The path test uses the horse's centre before its move or slide. |
+| `facing_offset_rad` | Absolute angle in radians from the person's facing to that centre, in [0, π]. Zero means facing the horse. |
+
+The table is omitted when there are no knockdowns. Earlier recordings
+can lack it even when the text describes a strike. A sampled position or
+posture alone cannot establish who was responsible, or whether a second
+impact occurred between samples. A contact does not imply a wound.
+The viewer follows each participant's events through the selected time.
+The **Last horse contact** section links the person on foot to the horse's
+assigned rider and vice versa. The time button pauses at the contact.
+For simultaneous contacts the section shows each person struck in that
+tick. **Earlier contacts** lists previous strikes. Moving the clock back
+removes later contacts from both sections.
 
 ## Horses (docs/22 §7)
 
@@ -716,8 +925,11 @@ Present only when the world has horses (additive; older readers ignore them).
   squadron's `halted`, `walk`, `trot`, `gallop`, `charge`, `rally`; "" none. Since V4
   (2026-12-11) written for every scenario, horses or not, when any unit reports a state (rb-core
   `Controller::formation_state`, the one public accessor of a body's state): the place for a
-  body's halt, recoil, rally or a section that is checked (N1, I4), which the viewer shows beside
-  the unit's name (`halted`, `recoil`/`recoiling` "falling back", `rally`, `checked`, `retire`).
+  body's halt, recoil, rally or a section that is checked (N1, I4), which the inspector shows as a
+  **Unit report** with the time of the last change. The report concerns the unit as a whole.
+  A member may have left the ranks. The square outline estimates the extent of the unit,
+  excluding people who are routed, down, dead, absent, prisoners or otherwise out of action.
+  The individual flag at an impact comes from `horse_contacts`.
 - `events2` kind `horse`: horse events (a horse goes down or is killed, men ridden down or
   struck by a falling horse, a colour taken), with the rider or victim as the first person.
 
@@ -765,18 +977,16 @@ Present only when the world has horses (additive; older readers ignore them).
 
 ## Viewer notes: beliefs, light, the sun, vehicle shapes (V3, 2026-12-11)
 
-- As he believes (`B`, the bar's Belief button; js/beliefs.js), on a replay with `fbel` / `ebel` /
-  `sightings`: with a man selected, every other man is drawn where the selected man believes him
-  (a live mark: where he is; an old one: where he was when last seen, heard or reported), faded
-  with the mark's age (0.3 + 0.7 e^(-age/90 s)), a dotted line to his true place (a small hollow
-  ring); men he has no mark of are not drawn; contacts not tied to a man (a shot heard) are a "?"
-  with their error circle; the enemy bodies reported to him are a dashed circle (the error) at
-  where they were, a line to the head with an arrow the way they went, and a label (how many,
-  which way, when seen, when the report came). A banner names whose picture it is. Shots, smoke
-  and effects stay the truth. A man down keeps the picture he had when he fell. The inspector
-  of any man counts his marks ("Comrades known: 5 of 15 fresh (<30 s), 12 marked; oldest mark
-  4:10", "Enemy known", "Reports held" with the latest four). No scenario names, no type names:
-  any replay with the sections works.
+- **Belief** (`B`) shows the selected person’s picture. Selecting a vehicle
+  uses its acting commander or gun leader. Choosing a seat switches to that
+  person's own observations. Filled marks indicate current impressions.
+  Hollow marks are older or indirect. Dotted circles indicate position
+  error. A broad dashed blue arc shows an expectation until a warning
+  or any unknown or hostile mark takes precedence. A solid orange arc
+  shows a suspected threat. Neither arc carries distance. The scene, minimap and
+  inspector share the same estimates. The viewer hides other actors,
+  actual fire, movement trails, global counts and event lists. The terrain
+  is a shared reference. Old recordings show only their saved estimates.
 - Light the eye adapts to (js/weather.js `nightLight`): under 0.5 of daylight the scene keeps the
   night or dawn tint and its brightness is raised on a log scale of the ambient level, from 0.66
   of the day's at the night grade (0.04) to the day's at 0.5. `L` (kept in localStorage

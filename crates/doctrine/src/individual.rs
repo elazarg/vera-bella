@@ -185,6 +185,10 @@ pub(crate) const PLACED_BEARING_TAN: f64 = 0.36;
 /// within MAIN_THREAT_FRESH_S (grade D: a few reports or one seen firer).
 const MAIN_THREAT_MIN: f64 = 0.2;
 const MAIN_THREAT_FRESH_S: f64 = 30.0;
+/// A change smaller than this does not call for a turn of the body (rad).
+const TURN_RAD: f64 = 0.35;
+/// How long incoming fire counts as immediate in the reflex drill (s).
+const UNDER_FIRE_S: f64 = 3.0;
 /// Within this distance of an ordered position (defend, support by fire) a man goes straight
 /// to his own fighting position instead of following in formation, m.
 const POSITION_REACH_M: f64 = 60.0;
@@ -325,6 +329,31 @@ pub(crate) enum Mode {
     Halt { since: Time, at: V2 },
 }
 
+/// An uncertain bearing can change with each shot heard and as a contact's
+/// growing error moves it across the placement threshold. Keep watching
+/// immediately, but check a changed direction at the next look before
+/// swinging the whole body and weapon. The first alert and renewed incoming
+/// fire take effect at once. Even conflicting cues cannot defer a turn for
+/// longer than the reflex window (grade D).
+struct ThreatTurn {
+    bearing: f64,
+    followed_at: Time,
+    under_fire: bool,
+}
+
+impl ThreatTurn {
+    fn follow(last: &mut Option<Self>, t: Time, bearing: f64, facing: f64, under_fire: bool) -> bool {
+        let check = last.get_or_insert(Self { bearing, followed_at: t, under_fire });
+        let follow = angle_diff(bearing, facing).abs() <= TURN_RAD
+            || angle_diff(bearing, check.bearing).abs() <= TURN_RAD
+            || (under_fire && !check.under_fire) || t - check.followed_at >= UNDER_FIRE_S;
+        check.bearing = bearing;
+        check.under_fire = under_fire;
+        if follow { check.followed_at = t; }
+        follow
+    }
+}
+
 /// The individual layer.
 pub struct Individual {
     pub(crate) role: Billet,
@@ -370,6 +399,8 @@ pub struct Individual {
     shifted: bool,
     enemy_bearing: Option<(f64, Time)>,
     order_id: Option<u64>,
+    /// A sole waiting order can be selected for the drill before it takes effect.
+    order_active: bool,
     /// Last local adjustment requested on this order. Only counts once reached.
     local_place: Option<V2>,
     /// Last interruption of routine station keeping on this order.
@@ -390,6 +421,7 @@ pub struct Individual {
     /// First fresh position of this leader during the current advance.
     advance_anchor: Option<(PersonId, V2)>,
     last_watch: Option<Option<(f64, f64)>>,
+    threat_turn: Option<ThreatTurn>,
     /// Allow unaimed assault fire while moving this step.
     pub(crate) assault_fire: bool,
     pub(crate) reports_in: Vec<InReport>,
@@ -452,6 +484,8 @@ pub struct Individual {
     clear_hold: Option<f64>,
     clear_burst: Option<(f64, Time)>,
     clear_at_hold: Option<Time>,
+    /// This decision's precise step into the trench or round a corner, if still the winning move.
+    file_step: Option<V2>,
     /// Base of fire: the direction its fire shifts along a work (latched once chosen).
     shift_dir: Option<bool>,
     /// When "shift fire" was taken (`party_front`: from then the party is presumed to work
@@ -489,7 +523,7 @@ pub struct Individual {
 
 impl Individual {
     /// Id of the order in force at the last decision (`current_order`), if any.
-    pub fn active_order(&self) -> Option<u64> { self.order_id }
+    pub fn active_order(&self) -> Option<u64> { self.order_id.filter(|_| self.order_active) }
     /// The way a comrade was going when I last saw him move, if I saw him move.
     pub(crate) fn gone_heading(&self, who: PersonId) -> Option<V2> { self.gone.get(&who.0).map(|g| g.2).filter(|h| *h != V2::ZERO) }
     /// The task of the order in force at the last decision, if any.
@@ -521,6 +555,7 @@ impl Individual {
             shifted: false,
             enemy_bearing: None,
             order_id: None,
+            order_active: false,
             local_place: None,
             interrupted_at: -INF,
             attack_dir: None,
@@ -537,6 +572,7 @@ impl Individual {
             bound_dest: None,
             advance_anchor: None,
             last_watch: None,
+            threat_turn: None,
             assault_fire: false,
             reports_in: Vec::new(),
             cmds_in: Vec::new(),
@@ -570,6 +606,7 @@ impl Individual {
             clear_hold: None,
             clear_burst: None,
             clear_at_hold: None,
+            file_step: None,
             shift_dir: None,
             shifted_at: -1e9,
             traverse_k: 0,
@@ -679,6 +716,7 @@ impl Individual {
         self.reports_in.clear();
         self.cmds_in.clear();
         self.assault_fire = false;
+        self.file_step = None;
         self.fight_posture = None;
 
         let mut cmds: Vec<(PersonId, Command)> = Vec::new();
@@ -1005,9 +1043,11 @@ impl Individual {
         }
         self.cmds_in = cmds;
 
+        // Re-evaluate every decision. A signal or phase line can release the same order id
+        // without changing the underlying drill or resetting a movement in progress.
+        self.order_active = order.as_ref().is_some_and(|o| trigger_met(o, obs, &self.codes));
         let advancing_to = order.as_ref().and_then(|o| match o.task {
-            Task::Move { to, .. } | Task::Assault { obj: to }
-                if trigger_met(o, obs, &self.codes) => Some(to),
+            Task::Move { to, .. } | Task::Assault { obj: to } if self.order_active => Some(to),
             _ => None,
         });
         if advancing_to.is_none() || !matches!(self.mode, Mode::Bounding { .. })
@@ -1017,7 +1057,7 @@ impl Individual {
         }
         Sit {
             advancing_to,
-            under_fire: last_fire_age <= 3.0,
+            under_fire: last_fire_age <= UNDER_FIRE_S,
             fire_recent: last_fire_age <= 30.0,
             last_fire_age,
             heavy: near >= 2 || hit || me.suppression > 1.0,
@@ -1261,9 +1301,12 @@ impl Individual {
                 self.clear_burst = None;
                 self.clear_at_hold = None;
                 self.consolidate(obs, sit, plan, obj, k, d.max(MIN_SPACING_M + 1.0));
+                self.keep_spacing(obs, sit, plan);
             }
         }
-        self.keep_spacing(obs, sit, plan);
+        // The clearing drill already specifies the file interval and
+        // which pair waits. A general dispersal order here made a man
+        // reverse every half-second between his place and a clear gap.
     }
 
     /// The clearing frame seen from `reference` (the clearing party's leader). When the enemy
@@ -1469,12 +1512,52 @@ impl Individual {
         self.clear_burst = None;
         // the others: in file behind the leader, staggered across the trench floor
         let j = rest.iter().position(|&m| m == me.id).unwrap_or(rest.len());
-        let s = (s_lp - FILE_GAP_M * (j as f64 + 1.0)).max(0.0);
-        let side = if !w.trench || w.traversed { 0.0 } else if j % 2 == 0 { 0.6 } else { -0.6 };
-        let spot = if w.traversed { w.point_in(obs.map, s) } else { w.point(s) + w.dir().perp() * side };
+        let s = s_lp - FILE_GAP_M * (j as f64 + 1.0);
+        if w.trench && s < 0.0 {
+            // No room yet. Queue at whole file intervals short of the mouth on each man's
+            // approach. Never send a man back to fill a gap or out of cover to join the queue.
+            let mouth = w.point_in(obs.map, 0.0);
+            let wait = (-s / FILE_GAP_M).ceil() * FILE_GAP_M;
+            let dug = in_cut(obs.map, me.pos);
+            let to = mouth + (me.pos - mouth).norm() * wait;
+            if me.pos.dist(mouth) > wait + SPOT_M && !dug && !sit.under_fire && !in_cut(obs.map, to)
+                && self.memo.prepared_position(obs.map, me.pos, sit.threat_bearing.unwrap_or(ahead)).is_none()
+                && !rb_core::nav::crosses_wall(obs.map, me.pos, to) && !rb_core::nav::leg_blocked(obs.map, me.pos, to)
+            {
+                plan.go(to, Pace::Quick, 72, "clearing: closing up short of the trench entrance");
+                self.assault_fire = true;
+            } else {
+                plan.stay(72, "clearing: waiting for room in the trench");
+                plan.set_posture(72, if dug { Posture::Kneeling } else { Posture::Prone });
+            }
+            if dug && j < CLEAR_THROWERS_IN_FILE && me.pos.dist(mouth) <= SPOT_M {
+                self.thrower_grenade(obs, sit, plan, f, &pair, j);
+            } else {
+                self.clear_at_hold = None;
+            }
+            return;
+        }
+        let spot = if w.traversed {
+            w.point_in(obs.map, s)
+        } else if w.trench {
+            // Leave room for shoulders and the last fraction of a step on either lip.
+            let p = w.point(s);
+            let side = obs.map.excavation_at(p).map_or(0.0, |e| (0.5 * e.width_m - 0.35).clamp(0.0, 0.25));
+            p + w.dir().perp() * if j % 2 == 0 { side } else { -side }
+        } else {
+            w.point(s)
+        };
         let dist = me.pos.dist(spot);
-        if !at_spot(obs.map, me.pos, spot) {
-            plan.go(spot, if dist > 8.0 { Pace::Rush } else { Pace::Quick }, 72, "clearing: following along the work, covering ahead");
+        if w.traversed && !in_cut(obs.map, spot) {
+            plan.stay(72, "clearing: waiting for a place in the trench");
+            plan.set_posture(72, if in_cut(obs.map, me.pos) { low } else { Posture::Prone });
+            self.clear_at_hold = None;
+        } else if !at_spot(obs.map, me.pos, spot) {
+            let to = if w.traversed { file_leg(obs.map, me.pos, spot) } else { spot };
+            if w.trench && (to != spot || dist <= 1.0) {
+                self.file_step = Some(to);
+            }
+            plan.go(to, if dist > 8.0 { Pace::Rush } else { Pace::Quick }, 72, "clearing: following along the work, covering ahead");
             self.assault_fire = true;
             self.clear_at_hold = None;
         } else {
@@ -2179,7 +2262,9 @@ impl Individual {
                     plan.go(g, Pace::Quick, 50, "gun number: staying with the gun");
                     return;
                 }
-                match self.memo.cover_near(obs.map, me.pos, obj, 15.0) {
+                let cover = if station.is_some() { self.memo.cover_from_here(obs.map, me.pos, obj, 15.0) }
+                    else { self.free_cover(obs, obj) };
+                match cover {
                     Some(c) if !sit.under_fire && c.dist(me.pos) > 1.5 && in_reach(c) && station.is_none_or(|g| g.dist(c) <= 3.0) => {
                         plan.go(c, Pace::Quick, 50, "base of fire: moving to a covered fire position");
                     }
@@ -2263,7 +2348,7 @@ impl Individual {
         let threat_dir = sit.threat_bearing.unwrap_or(me.facing);
         let in_hole = in_cut(obs.map, me.pos);
         let in_cover = in_hole || self.memo.prepared_position(obs.map, me.pos, threat_dir).is_some();
-        let cover_within = |memo: &mut TerrainMemo, r: f64| threat.and_then(|th| memo.cover_near(obs.map, me.pos, th, r)).filter(|c| c.dist(me.pos) > 1.0);
+        let cover_within = |memo: &mut TerrainMemo, r: f64| threat.and_then(|th| memo.cover_from_here(obs.map, me.pos, th, r)).filter(|c| c.dist(me.pos) > 1.0);
         if !caps.can_walk() {
             if !in_cover && sit.fire_recent {
                 if let Some(c) = cover_within(&mut self.memo, CASUALTY_CRAWL_M) {
@@ -2398,6 +2483,34 @@ impl Individual {
 
     // ------------------------------------------------------------------ reflex
 
+    /// If another man has the nearest cover, try either side of him along the same wall.
+    /// Keep our own place once there. There is no claim on unseen ground or another man's route.
+    fn free_cover(&mut self, obs: &Observation, threat: V2) -> Option<V2> {
+        const REACH: f64 = 15.0;
+        let me = obs.me;
+        let map = obs.map;
+        let spot = self.memo.cover_from_here(map, me.pos, threat, REACH)?;
+        if me.pos.dist(spot) <= SPOT_M { return Some(spot) }
+        let taken = |p: V2| obs.belief.friends.iter().find(|f| f.who != me.id && !f.aboard
+            && (0.0..=TOUCH_S).contains(&(obs.t - f.at)) && f.pos.dist(p) < MIN_SPACING_M);
+        let Some(other) = taken(spot) else { return Some(spot) };
+        let (_, wall) = crate::opening::wall_in_front(map, spot, (threat - spot).norm(),
+            map.max_wall_half_thickness() + 1.0, 0.5)?;
+        let along = (wall.b - wall.a).norm();
+        // Anchor the alternatives to the occupied place, not to a fresh step from our feet.
+        let centre = spot + along * (other.pos - spot).dot(along);
+        // In an exact tie let adjacent men in the file try opposite sides first.
+        let side = along * (MIN_SPACING_M + 0.5) * if me.id.0 % 2 == 0 { 1.0 } else { -1.0 };
+        [centre - side, centre + side].into_iter()
+            .filter(|&p| {
+                let (_, u) = point_segment(p, wall.a, wall.b);
+                u > 0.0 && u < 1.0 && map.contains(p) && me.pos.dist(p) <= REACH && taken(p).is_none()
+                    && !rb_core::nav::crosses_wall(map, me.pos, p) && !rb_core::nav::leg_blocked(map, me.pos, p)
+                    && map.obstacle_speed(p).is_none()
+            })
+            .min_by(|a,b| a.dist(me.pos).total_cmp(&b.dist(me.pos)))
+    }
+
     /// Immediate action under fire and the limits set by nerve.
     pub(crate) fn reflex(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
         let me = obs.me;
@@ -2438,7 +2551,7 @@ impl Individual {
                 plan.stay(70, "pinned: head down in the cut");
                 plan.set_posture(70, Posture::Kneeling);
                 if let Some(b) = sit.threat_bearing {
-                    plan.face = Some(b);
+                    plan.turn_to_threat(b);
                     plan.watch = Some(Some((b, 0.6)));
                 }
                 return;
@@ -2447,7 +2560,7 @@ impl Individual {
                 // His appraisal (docs/10 §6, fine model only) chose to crawl to cover a few
                 // metres off rather than lie in the open.
                 let crawl_to = if me.pin_choice == rb_core::person::PinChoice::Crawl {
-                    sit.threat.and_then(|th| self.memo.cover_near(obs.map, me.pos, th, 10.0)).filter(|c| c.dist(me.pos) > 1.5)
+                    sit.threat.and_then(|th| self.memo.cover_from_here(obs.map, me.pos, th, 10.0)).filter(|c| c.dist(me.pos) > 1.5)
                 } else { None };
                 match crawl_to {
                     Some(c) => plan.go(c, Pace::Crawl, 90, "pinned: crawling to cover"),
@@ -2455,7 +2568,7 @@ impl Individual {
                 }
                 plan.set_posture(90, Posture::Prone);
                 if let Some(b) = sit.threat_bearing {
-                    plan.face = Some(b);
+                    plan.turn_to_threat(b);
                     plan.watch = Some(Some((b, 0.6)));
                 }
                 return;
@@ -2464,7 +2577,7 @@ impl Individual {
         }
         if sit.under_fire {
             if let Some(b) = sit.threat_bearing {
-                plan.face = Some(b);
+                plan.turn_to_threat(b);
                 plan.watch = Some(Some((b, 0.5)));
             }
             let crawling = matches!(plan.motion, Some((Motion::Go(_, Pace::Crawl), p)) if p >= 45);
@@ -2475,9 +2588,7 @@ impl Individual {
                     plan.stay(60, "under fire: down in my hole");
                 }
             } else if !crawling {
-                // the nearest cover not already taken by a comrade
-                let taken = |c: V2| obs.belief.friends.iter().any(|f| f.who != me.id && obs.t - f.at <= 30.0 && sit.friend_pos(obs, f.who).unwrap_or(f.pos).dist(c) < MIN_SPACING_M);
-                let cover = sit.threat.and_then(|th| self.memo.cover_near(obs.map, me.pos, th, 15.0)).filter(|c| !taken(*c));
+                let cover = sit.threat.and_then(|th| self.free_cover(obs, th));
                 match cover {
                     Some(c) if c.dist(me.pos) > 1.5 && me.nerve == NerveState::Steady => plan.adjust(c, Pace::Rush, 60, "under fire: rushing to cover"),
                     Some(c) if c.dist(me.pos) > 1.5 => plan.adjust(c, Pace::Crawl, 60, "shaken: crawling to cover"),
@@ -2866,7 +2977,7 @@ impl Individual {
         if in_cut(obs.map, me.pos) && (sit.under_fire || holding) {
             plan.stay(85, "falling back: head down in the hole");
             plan.set_posture(85, Posture::Kneeling);
-            plan.face = Some(bearing(me.pos, th));
+            plan.turn_to_threat(bearing(me.pos, th));
             plan.hold_fire = true;
             return true;
         }
@@ -2894,7 +3005,7 @@ impl Individual {
         } else {
             plan.stay(85, "fallen back: in cover, recovering");
             plan.set_posture(85, Posture::Prone);
-            plan.face = Some(bearing(me.pos, th));
+            plan.turn_to_threat(bearing(me.pos, th));
             plan.watch = Some(Some((bearing(me.pos, th), 0.6)));
         }
         true
@@ -3907,6 +4018,10 @@ impl Individual {
                 motion = Some((Motion::Stay, p));
             }
         }
+        // A normal one-metre tolerance can strand a follower outside the lip or short of
+        // a turn. Resolve just that step to the movement kernel's arrival margin.
+        let precise = matches!(motion, Some((Motion::Go(to, _), _)) if self.file_step == Some(to));
+        let arrival = if precise { FILE_STEP_M } else { 1.0 };
         let mut posture = plan.posture;
         // In a dug position a man never lies down to fight: "down" is a crouch below the parapet
         // (covered, but he can neither fire nor observe over it); he stands to fire and observe
@@ -3915,7 +4030,7 @@ impl Individual {
         let dug = in_cut(obs.map, me.pos);
         let mut crouch_move = false;
         if let Some((Motion::Go(to, _), _)) = motion {
-            if dug && to.dist(me.pos) > 1.0 && in_cut(obs.map, to) {
+            if dug && to.dist(me.pos) > arrival && in_cut(obs.map, to) {
                 crouch_move = true;
             }
         }
@@ -3927,7 +4042,7 @@ impl Individual {
             }
         }
         if let Some((Motion::Go(to, pace), mp)) = motion.filter(|_| !crouch_move) {
-            if to.dist(me.pos) > 1.0 {
+            if to.dist(me.pos) > arrival {
                 if pace == Pace::Crawl {
                     posture = Some((Posture::Prone, 255));
                 } else if posture.is_none_or(|(_, pp)| mp >= pp) {
@@ -3949,13 +4064,14 @@ impl Individual {
         }
         let mut moving = false;
         match motion {
-            Some((Motion::Go(to, pace), _)) if to.dist(me.pos) > 1.0 => {
+            Some((Motion::Go(to, pace), _)) if to.dist(me.pos) > arrival => {
                 if can_move {
                     self.local_place = local.then_some(to);
                     // (through a gap if an obstacle belt lies across his way: `Terrain::obstacle_detour`)
                     let to = obs.map.obstacle_detour(me.pos, obs.map.clamp(to));
                     moving = true;
-                    if me.moving_to.is_none_or(|m| m.dist(to) > 1.5) || me.pace != pace {
+                    let retarget = if precise { FILE_STEP_M } else { 1.5 };
+                    if me.moving_to.is_none_or(|m| m.dist(to) > retarget) || me.pace != pace {
                         acts.push(Act::Move { to, pace });
                     }
                 }
@@ -3963,22 +4079,28 @@ impl Individual {
             Some(_) if me.moving_to.is_some() => acts.push(Act::Stop),
             _ => {}
         }
-        if !moving {
+        if moving {
+            self.threat_turn = None;
+        } else {
             // A man at rest with no explicit facing turns to his sector of observation, else to
             // the believed threat, else to the unit's direction of advance — never keeps the
             // direction he happened to be walking in (FM 21-100 1941 §§ on observation; FM 7-10
             // 1944: every man observes to his front or assigned sector when halted). Grade C.
             // Only a sector assigned now counts: the last one given (`last_watch`) may be minutes
             // old, from a halt or a shout of "enemy, half right!" long since overtaken.
-            let face = plan.face.or_else(|| match plan.watch {
-                Some(Some((b, _))) => Some(b),
-                _ => sit.threat_bearing.or_else(|| Some(self.heading(obs, sit))),
-            });
-            if let Some(b) = face {
-                if angle_diff(b, me.facing).abs() > 0.35 {
-                    acts.push(Act::Face(b));
-                }
-            }
+            let assigned = plan.face.or_else(|| plan.watch.flatten().map(|(b, _)| b));
+            let b = assigned.or(sit.threat_bearing).unwrap_or_else(|| self.heading(obs, sit));
+            let uncertain = (plan.face_threat || (assigned.is_none() && sit.threat_bearing.is_some()))
+                && sit.target.is_none() && me.moving_to.is_none()
+                && !plan.flat && plan.grenade.is_none() && plan.smoke.is_none()
+                && !plan.weapon.iter().any(|a| matches!(a, Act::Aim(_) | Act::Fire { .. }));
+            let turn = if uncertain {
+                ThreatTurn::follow(&mut self.threat_turn, t, b, me.facing, sit.under_fire)
+            } else {
+                self.threat_turn = None;
+                true
+            };
+            if turn && angle_diff(b, me.facing).abs() > TURN_RAD { acts.push(Act::Face(b)); }
         }
         if let Some(w) = plan.watch {
             let changed = match (self.last_watch, w) {
@@ -4090,6 +4212,26 @@ const WALL_SHORT_OF_H_M: f64 = 1.5;
 const WALL_SHORT_OF_M: f64 = 8.0;
 
 const SPOT_M: f64 = 1.5;
+const FILE_STEP_M: f64 = 0.3;
+
+/// `point_in` places the destination in the cut. Check the journey too, when the man is
+/// already in the same trench. Between consecutive corners the cut is convex, so a straight
+/// leg is safe if it passes within a half-width of each intervening corner, in either direction.
+fn file_leg(map: &rb_core::terrain::Terrain, from: V2, spot: V2) -> V2 {
+    let Some(cut) = map.excavations.iter().find(|e| e.kind == rb_core::terrain::ExcavationKind::Trench
+        && e.trace().len() > 2 && e.contains(from) && e.contains(spot)) else { return spot };
+    let tr = cut.trace();
+    let bay = |p| tr.windows(2).enumerate().map(|(i, s)| (i, point_segment(p, s[0], s[1]).0))
+        .min_by(|a, b| a.1.total_cmp(&b.1)).unwrap().0;
+    let (a, b) = (bay(from), bay(spot));
+    let n = a.abs_diff(b);
+    let corner = |i: usize| if a < b { tr[a + 1 + i] } else { tr[a - i] };
+    if (0..n).all(|i| point_segment(corner(i), from, spot).0 <= 0.5 * cut.width_m) {
+        return spot;
+    }
+    // A man inside the arrival margin of a corner is already in the next bay too.
+    (0..n).map(corner).find(|p| from.dist(*p) > FILE_STEP_M).unwrap_or(spot)
+}
 
 /// Is a man of the clearing party at his spot along the work: within 1.5 m of it, and in the
 /// cut if the spot is in one. The spots lie just inside an edge of the cut (`LinearWork::point_in`

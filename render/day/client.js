@@ -11,7 +11,8 @@ function clock(t, exact=false) {
 const num = job => '#' + pad(job.id+1);
 const label = job => num(job) + ' ' + sites[job.site];
 const note = (at,line) => '<div class="note"><span class="time">'+clock(at,true)+'</span><span>'+line+'</span></div>';
-const worker = new Worker(URL.createObjectURL(new Blob([$('worker').textContent],{type:'text/javascript'})));
+const workerURL = URL.createObjectURL(new Blob([$('worker').textContent],{type:'text/javascript'}));
+const worker = new Worker(workerURL);
 let state, selected, paused=false, busy=false, timer, takeover=false, replay=null, error='';
 const shapes = [
   '<path d="M32 61l5-28h12l5 28M34 32h18M37 31V21h12v10M33 21l10-7 10 7zM43 11v3M36 44l15-6m-16 16 17-6M39 61v-6h7v6M17 25l15 2m21 0 14-3M19 62q6-5 12 0t12 0 12 0 12 0M25 68q6-5 12 0t12 0 12 0"/>',
@@ -59,26 +60,7 @@ function orders() {
 
 function closing() {
   const r=state.review;
-  const stats=[[r.onTime+' / '+state.jobs.length,'Signed on time'],[r.late,'Signed late'],[r.unsigned,'Unsigned'],[r.unconfirmed,'Signed, no report']];
-  const pending=state.jobs.filter(j=>r.legs[j.id].signed!==null && j.reported===null);
-  const message=pending.length ? pending.map(j=>label(j)+' was signed at '+clock(r.legs[j.id].signed,true)+'.').join(' ')+' Still awaiting word at closing.' :
-    'All signed bags were confirmed by closing.';
-  $('review').innerHTML='<div class="balance">'+stats.map(([v,k])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+
-    '<button id="replay" style="background:var(--card)">Replay choices</button></div>'+
-    '<div class="section"><h2>Closing ledger</h2><button id="save">Save shift ↓</button></div><p style="margin-bottom:13px">'+message+'</p>'+
-    '<p class="muted">Times include seconds and tenths. Scroll across to compare the return with the spoken report.</p>'+
-    '<div class="panel scroll"><table><thead><tr>'+['Bag','Courier','Due','Signed','Result','Assigned','Called','Pickup','Reply','At stop','Service','At office','Reported'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+
-    state.jobs.map(j=>{
-      const l=r.legs[j.id],ok=l.signed!==null && l.signed<=j.due;
-      return '<tr><td class="site site'+j.site+'">'+label(j)+'</td><td>'+(people[j.courier]||'—')+'</td><td>'+clock(j.due)+'</td><td>'+clock(l.signed,true)+'</td>'+
-        '<td class="'+(ok?'ok':'over')+'">'+(ok?'On time':l.signed===null?'Unsigned':'Late')+'</td>'+
-        [j.issued,l.called,l.pickup,j.ack,l.reached,l.started,l.returned,j.reported].map(t=>'<td>'+clock(t,true)+'</td>').join('')+'</tr>';
-    }).join('')+'</tbody></table></div><div class="section"><h2>Staff at 16:00</h2><small>'+ (r.wait/10).toFixed(1)+' s in receiving queues</small></div>'+
-    '<div class="panel">'+r.people.map((p,i)=>{
-      const away=i && state.jobs.find(j=>j.courier===i-1 && r.legs[j.id].pickup!==null && r.legs[j.id].returned===null);
-      return '<div class="round"><strong>'+(['Clerk',...people][i])+'</strong><span>'+(p.bag!==null?'With '+num(state.jobs[p.bag]):away?'Returning':'At office')+'</span><span>'+(p.m/1000).toFixed(2)+' km</span><span>'+Math.round(p.kJ)+' kJ</span><span>'+ (p.endurance*100).toFixed(1)+'% endurance used</span></div>';
-    }).join('')+'</div><div class="section"><h2>Choices</h2><button id="again">Try this day again</button></div><div class="panel">'+
-    parseTape(r.tape).map(([at,c])=>note(at,!c?'Wait five minutes':c===200?'Hand desk to AI':c===201?'Take back the desk':'Call '+people[(c-1)%2]+' for '+label(state.jobs[Math.floor((c-1)/2)]))).join('')+'</div>';
+  showLedger($('review'),state,true);
   $('again').onclick=()=>openDay(state.seed,state.policy);
   $('replay').onclick=()=>{
     replay={steps:parseTape(r.tape),expected:JSON.stringify(state)};
@@ -134,6 +116,7 @@ function choice(code) {
 }
 function openDay(seed,policy,wasm) {
   clearTimeout(timer);selected=undefined; paused=false; error='';takeover=false;
+  $('review').replaceChildren();
   $('review').hidden=$('work').hidden=true; $('notice').hidden=false; $('notice').textContent='Opening the office…';
   ask({seed,oldest:policy==='Oldest',wasm});
 }
@@ -177,6 +160,69 @@ $('open').onsubmit=e=>{
 $('help').onclick=()=>{
   $('guide').querySelectorAll('p')[3].textContent='Wait holds the desk for five minutes. Hand to AI leaves your journal with the relief clerk, who picks the '+(state?.policy==='Oldest'?'oldest bag':'earliest deadline')+'. Take the desk back at any time. Pause to step a second or run to your next choice.';
   $('guide').showModal();
+};
+// Keep the live worker, including its mail and outstanding calls, intact.
+// Dismissing the dialog also cancels a pending file read or long replay.
+let checking;
+function finishCheck(message='',failed=false) {
+  checking?.terminate();
+  checking=undefined;
+  $('checkShift').disabled=$('ledgerFile').disabled=false;
+  $('checkProgress').hidden=true;
+  $('checkStatus').textContent=message;
+  $('checkStatus').className=failed?'over':'ok';
+}
+function clearCheck() {
+  finishCheck();
+  $('checked').replaceChildren();
+  $('archive').classList.remove('wide');
+}
+$('archiveOpen').onclick=()=>{
+  clearCheck();
+  $('loadLedger').reset();
+  $('archive').showModal();
+  $('archive').scrollTop=0;
+};
+$('archive').addEventListener('close',clearCheck);
+$('ledgerFile').onchange=clearCheck;
+$('loadLedger').onsubmit=async e=>{
+  e.preventDefault();
+  const file=$('ledgerFile').files[0];
+  if (!file || checking) return;
+  clearCheck();
+  if (file.size>4*1024*1024) return finishCheck('This file is larger than 4 MiB. Choose a saved shift.',true);
+  $('checkShift').disabled=$('ledgerFile').disabled=true;
+  $('checkStatus').textContent='Replaying the saved choices…';
+  const progress=$('checkProgress');
+  progress.removeAttribute('value');
+  progress.removeAttribute('aria-valuetext');
+  progress.hidden=false;
+  let reader;
+  try {
+    reader=checking=new Worker(workerURL);
+    reader.onerror=()=>{if (checking===reader) finishCheck('Could not start the local replay.',true);};
+    reader.onmessage=({data})=>{
+      if (checking!==reader || !$('archive').open) return;
+      if (data.error) return finishCheck(data.error,true);
+      if (data.progress!==undefined) {
+        progress.max=data.close;
+        progress.value=data.progress;
+        progress.setAttribute('aria-valuetext',clock(data.progress));
+        return;
+      }
+      const day=data.ledger;
+      const result=data.version?'Choices, ledger and version match.':'Choices and ledger match. The build or pack differs.';
+      finishCheck('Day '+pad(day.seed)+' · '+(day.policy==='Oldest'?'Oldest bag':'Earliest deadline')+'. '+result);
+      $('archive').classList.add('wide');
+      const root=$('checked');
+      showLedger(root,day);
+      root.insertAdjacentHTML('afterbegin',compareShifts(state,day));
+    };
+    const ledger=await file.text();
+    if (checking===reader && $('archive').open) reader.postMessage({wasm:$('module').textContent,ledger});
+  } catch {
+    if (checking===reader) finishCheck('Could not open this shift locally.',true);
+  }
 };
 document.querySelectorAll('dialog').forEach(d=>{
   d.querySelectorAll('button:not(form button)').forEach(b=>b.onclick=()=>d.close());d.onclose=run;

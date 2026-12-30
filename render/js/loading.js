@@ -5,21 +5,26 @@
 // leaves the current one in place. The first load uses the full-screen loading plate.
 // Each open takes a new load token and aborts the download of the one before (URL or file
 // alike); a superseded load stops at its next step: no progress, no parse, no scene, no history.
+import { setPathSeconds, fitOnOpen, resetComparison } from './path-panel.js';
+import { startShot, shotFocus, liveOpening } from './field-shot.js';
+import { freshSeed, runURL, simulation, hasHabituation, hasSharedAttention } from './simulation.js';
 import { actionSpans } from './activity.js';
+import { readRecording, textOf } from './transport.js';
 import { openPages } from './pages.js';
 import { openLive } from './live.js';
 import { selectFilm } from './film.js';
 import { BV } from './beliefs.js';
-import { M, SCENE, Selection, TER, loadToken, set, tNow } from './state.js';
+import { M, SCENE, Selection, TER, loadToken, playing, set, tNow } from './state.js';
 import { clamp, fmtTick, lerp } from './math.js';
 import { decode } from './decode.js';
 import { PS, openingCenter, personAt, sampleAt } from './query.js';
-import { cam, centerGround } from './camera.js';
+import { cam, centerGround, resizeViewport } from './camera.js';
 import { gl, glc } from './gl.js';
 import { BUILD_MS, buildScene, disposeScene, groundZ } from './scene.js';
 import { TUNE } from './config.js';
 import { $, resetHUD, setInspectTab, setupUI } from './ui.js';
-import { setMarkers, setSpeed, togglePlay } from './input.js';
+import { liveViewLink, viewParams } from './view-link.js';
+import { currentView, enterClose, setBelief, lens, setMarkers, setSpeed, togglePlay } from './input.js';
 import { GAL, renderGallery } from './browser.js';
 import { vehiclePos } from './vehicles.js';
 import { jumpTo, toggleMoments } from './moments.js';
@@ -29,12 +34,22 @@ function status(msg) {
   const el = $('status'); el.textContent = msg; el.style.display = msg ? 'block' : 'none';
 }
 function resetView() {
+  lens(false,true);
   set({ playing: false }); $('play').textContent = '▶ Play'; set({ tNow: 0 });
   Selection.id = -1; Selection.hover = -1; Selection.veh = -1; Selection.vhover = -1; cam.follow = -1; cam.followVeh = -1; cam.rot = 0; set({ drag: null });
   resetHUD();
+  setPathSeconds();
+  resetComparison();
+  setBelief(false);
+  toggleMoments(false);
+  if ($('people').open) $('people').close();
+  if ($('linkDialog').open) $('linkDialog').close();
+  $('brief').classList.remove('expanded');
+  $('briefMore').setAttribute('aria-expanded','false');
+  $('briefMore').textContent = 'Details ▾';
   $('ticker').innerHTML = ''; $('inspect').classList.remove('open'); $('inspect').innerHTML = '';
 }
-async function loadJSON(obj, initial, token, entry) {
+async function loadJSON(obj, initial, token, entry, chapter, view) {
   status('Building terrain and figures…');
   await new Promise(r => setTimeout(r, 20));
   if (token !== loadToken) return; // superseded by a later load
@@ -64,9 +79,7 @@ async function loadJSON(obj, initial, token, entry) {
   { const a = performance.now(); setupUI(); BUILD_MS.ui = performance.now() - a; }
   cam.tx = lerp(ax, obj2[0], 0.55); cam.ty = lerp(ay, obj2[1], 0.55);
   const span = Math.hypot(obj2[0] - ax, obj2[1] - ay) + 120;
-  cam.W = glc.clientWidth; cam.H = glc.clientHeight;
-  cam.maxZoom = next.care?.length ? 140 : 60;
-  cam.minZoom = Math.min(0.25, 0.8 * Math.min(cam.W, cam.H) / Math.hypot(TER.w, TER.h));
+  resizeViewport(glc.clientWidth,glc.clientHeight);
   cam.zoom = Math.min(12, Math.min(cam.W, cam.H * 1.3) / span);
   if (cam.zoom < 0.6) {
     // Fit the whole map when the usual opening view would crop a large engagement; on a map much
@@ -93,13 +106,41 @@ async function loadJSON(obj, initial, token, entry) {
     cam.zoom = Math.min(30, cam.W/30, cam.H*.65/(hi-lo+6));
   }
   set({ tNow: 0 });
+  if (entry?.sim?.pending) setSpeed(1);
   configureRange(entry, initial);
-  configureOpening(entry?.opening, initial);
-  if (initial) applyParams();
+  configureOpening(entry?.opening, initial, chapter);
+  const params = view || new URLSearchParams(initial ? location.search : '');
+  const close = params.get('camera') === 'close';
+  const aerial = close || ['aerial','field'].includes(params.get('camera'));
+  const scripted = ['x','y','rot','zoom','moment','chapter','sel','veh','follow','followVeh','tab','tilt'].some(k=>params.has(k))
+    || (params.has('t') && !aerial && !entry?.sim?.pending);
+  const pending = entry?.sim?.pending && !entry.opening;
+  const cue = entry?.opening || (pending && !M.grounds && !M.airlift && liveOpening([ax,ay],obj2,vehiclePos));
+  const authored = !scripted && chapter == null && cue?.field && params.get('shot')!=='0';
+  if (aerial || (!params.has('camera') && authored)) {
+    lens(true,true);
+    if (Number.isFinite(cue?.x) && Number.isFinite(cue.y)) centerGround(cue.x,cue.y);
+  }
+  if (initial || view) applyParams(params);
+  const auto = pending && !scripted && !params.has('play') && !params.has('t');
+  if ((auto || (initial && !location.search && document.documentElement.hasAttribute('data-watch'))) &&
+      !entry?.opening && !matchMedia('(prefers-reduced-motion: reduce)').matches) togglePlay();
+  if (!BV.on && cam.field && (authored || params.get('shot')==='1')) enterShot(cue);
+  if (close) enterClose(params);
   cam.zoomT = cam.zoom; cam.anchor = null;
   $('loading').style.display = 'none'; status('');
   console.log(`scene built in ${(performance.now() - t0).toFixed(0)} ms: ${M.np} persons, ${M.ns} samples, ${SCENE.statics.length} scenery sprites, ${M.nShots} shots`);
   console.log(`scene build: decode ${tDec.toFixed(0)} ms, ` + Object.entries(BUILD_MS).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') + ` ms; terrain ${TER.nx}x${TER.ny} nodes`);
+}
+function enterShot(cue) {
+  if (!startShot(cue)) return;
+  if (cam.followVeh >= 0) {
+    const p = vehiclePos(cam.followVeh,tNow);
+    if (p) centerGround(...shotFocus(tNow,...p));
+  } else {
+    const st = personAt(M,cam.follow,...sampleAt(M,tNow),{...PS});
+    centerGround(...shotFocus(tNow,st.x,st.y));
+  }
 }
 function configureRange(entry, initial) {
   const available = entry?.shelf === 'real' || entry?.shelf === 'typical';
@@ -128,15 +169,15 @@ function configureRange(entry, initial) {
     set({playing:false, tNow:0});
     togglePlay();
   };
-  $('longer').onclick = () => openReplay(entry.src, {extend:true});
+  $('longer').onclick = () => openReplay(entry.src, {extend:true, seed:entry.seed, history:entry.sim?.pending ? 'push' : null});
   // Preserve authored chapters, guided studies, and explicit playback links.
-  const automatic = !entry.extended && entry.scenario !== 'merville-paths' &&
+  const automatic = !entry.sim?.pending && !entry.opening && !entry.extended && entry.scenario !== 'merville-paths' &&
     !entry.scenario?.startsWith('vedette-') && !['t','moment','play','follow','sel','veh','ui'].some(k=>params.has(k));
   watch.setAction(automatic);
   if (automatic && !M.session && watch.spans.length) set({tNow:watch.spans[0].start});
 }
 
-function configureOpening(opening, initial) {
+function configureOpening(opening, initial, chapter) {
   const watch = $('watchCue'), beginning = $('watchBeginning');
   const chapters = $('watchChapters');
   chapters.replaceChildren();
@@ -146,15 +187,35 @@ function configureOpening(opening, initial) {
   if (!hasCue) return;
   const start = { x: cam.tx, y: cam.ty, zoom: cam.zoom };
   const startAt = (time, play, cue, manual = true) => {
-    if (manual) M.watch?.setAction(false);
+    if (manual) {
+      if (cam.field) lens(false, true);
+      M.watch?.setAction(false);
+      if ($('brief').classList.contains('expanded')) $('briefMore').click();
+    }
     set({ tNow: time, playing: false });
     $('play').textContent = '▶ Play';
     cam.follow = -1; cam.followVeh = -1; cam.anchor = null;
     // A trace selects the person independently of the camera. Several cues can
     // compare people at a single instant without moving the frame.
-    if (Number.isInteger(cue.trace) && cue.trace >= 0 && cue.trace < M.np) {
-      Selection.id = cue.trace; Selection.veh = -1;
-      setInspectTab('trace');
+    const person = cue.path ?? cue.trace ?? cue.sel;
+    Selection.id = Selection.veh = -1;
+    setInspectTab('state');
+    resetComparison();
+    if (Number.isInteger(person) && person >= 0 && person < M.np) {
+      Selection.id = person;
+      if (cue.path !== undefined) setInspectTab('path');
+      else if (cue.trace !== undefined) setInspectTab('trace');
+    }
+    if (person === undefined && Number.isInteger(cue.veh) && M.platforms[cue.veh]) {
+      Selection.veh = cue.veh;
+    }
+    if ((Selection.id >= 0 && cue.path !== undefined) || (Selection.veh >= 0 && cue.trail !== undefined)) {
+      setInspectTab('path');
+      setPathSeconds(cue.trail);
+      if (manual) {
+        resetComparison(cue.compare,cue.fit_path);
+        if (cue.fit_path) fitOnOpen();
+      }
     }
     if (Number.isFinite(cue.rot)) {
       cam.rot = cue.rot;
@@ -166,29 +227,55 @@ function configureOpening(opening, initial) {
       const [s0, s1, fr] = sampleAt(M, time);
       const person = personAt(M, cam.follow, s0, s1, fr, { ...PS });
       centerGround(person.x, person.y);
+    } else if (Number.isInteger(cue.followVeh) && M.platforms[cue.followVeh]) {
+      cam.followVeh = cue.followVeh;
+      const p = vehiclePos(cam.followVeh, time);
+      if (p) centerGround(p[0],p[1]);
     } else if (time === 0) {
       cam.tx = start.x; cam.ty = start.y;
     } else if (Number.isFinite(cue.x) && Number.isFinite(cue.y)) {
       centerGround(cue.x, cue.y);
     }
-    const zoom = time === 0 && cam.follow < 0 ? start.zoom : cue.zoom;
+    const zoom = time === 0 && cam.follow < 0 && cam.followVeh < 0 ? start.zoom : cue.zoom;
     if (Number.isFinite(zoom)) cam.zoom = cam.zoomT = clamp(M.grounds ? Math.min(zoom,cam.W/26,cam.H/24) : zoom, cam.minZoom, cam.maxZoom);
+    if (manual && cue.field && time===cue.time_s) { lens(true,true); enterShot(cue); }
     if (Number.isFinite(cue.speed) && cue.speed > 0) setSpeed(cue.speed);
     if (play && cue.paused !== true) togglePlay();
   };
   watch.textContent = (opening.label || 'Watch moment') + ' · ' + fmtTick(opening.time_s);
   watch.onclick = () => startAt(opening.time_s, true, opening);
-  for (const cue of Array.isArray(opening.chapters) ? opening.chapters.filter(valid) : []) {
+  const cues = Array.isArray(opening.chapters) ? opening.chapters.filter(valid) : [];
+  const label = cue => (cue.label || 'Jump') + ' · ' + fmtTick(cue.time_s);
+  // A long event list should leave the battlefield visible.
+  if (cues.length > 5) {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label','Replay moments');
+    select.add(new Option('Other moments ('+cues.length+')',''));
+    cues.forEach((cue,i) => select.add(new Option(label(cue),i)));
+    select.onchange = () => {
+      const cue = cues[select.value];
+      select.value = '';
+      if (cue) startAt(cue.time_s,true,cue);
+    };
+    chapters.append(select);
+  } else for (const cue of cues) {
     const button = document.createElement('button');
-    button.textContent = (cue.label || 'Jump') + ' · ' + fmtTick(cue.time_s);
+    button.textContent = label(cue);
     button.onclick = () => startAt(cue.time_s, true, cue);
     chapters.append(button);
   }
   beginning.onclick = () => startAt(0, true, { ...opening, paused: false });
   const params = new URLSearchParams(initial ? location.search : '');
   const explicitPlayback = ['t', 'moment', 'play'].some(key => params.has(key));
+  const play = !explicitPlayback && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (initial && params.get('chapter')?.trim()) chapter = Number(params.get('chapter'));
+  if (!params.has('t') && !params.has('moment') && Number.isInteger(chapter)) {
+    if (chapter === -1) return startAt(0, play, { ...opening, paused:false });
+    const cue = opening.chapters?.[chapter];
+    if (valid(cue)) return startAt(cue.time_s, play, cue);
+  }
   const time = params.has('t') && Number.isFinite(+params.get('t')) ? clamp(+params.get('t'), 0, M.duration) : opening.time_s;
-  startAt(time, !explicitPlayback && !matchMedia('(prefers-reduced-motion: reduce)').matches, opening, false);
+  startAt(time, play, opening, false);
 }
 
 // Box round everyone at sample s0 (men, and vehicles at the start; the outer 2% of each axis left
@@ -207,8 +294,7 @@ function forcesBox(s0) {
   const m = Math.max(150, 0.08 * Math.max(x1 - x0, y1 - y0));
   return [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(TER.w, x1 + m), Math.min(TER.h, y1 + m)];
 }
-function applyParams() { // URL parameters for scripted views: moments (1: the list open), moment (k: go to the k-th), t, zoom, rot, sel, follow, veh (select a vehicle and centre on it), x, y, play, speed, markers, tab (state|trace), ui (0: hide the plates)
-  const q = new URLSearchParams(location.search);
+function applyParams(q) { // URL parameters for scripted views: moments (1: the list open), moment (k: go to the k-th), t, zoom, rot, sel, follow, veh (select a vehicle and centre on it), x, y, play, speed, markers, tab (state|trace|path), trail (s), ui (0: hide the plates)
   const number = key => {
     const value = q.get(key)?.trim();
     return value && Number.isFinite(+value) ? +value : undefined;
@@ -217,30 +303,50 @@ function applyParams() { // URL parameters for scripted views: moments (1: the l
   const t = number('t'), rot = number('rot'), x = number('x'), y = number('y'), zoom = number('zoom');
   const sel = number('sel'), follow = number('follow'), veh = number('veh');
   if (t !== undefined) set({ tNow: clamp(t, 0, M.duration) });
-  if (rot !== undefined) { cam.rot = rot; cam.yaw = cam.yawTarget = cam.yaw0 + rot * Math.PI / 2; }
+  if (q.get('camera') !== 'close') {
+    if (cam.field && number('tilt') !== undefined) cam.tilt = clamp(number('tilt') * Math.PI/180,.31,Math.PI/2);
+    if (rot !== undefined) { cam.rot = rot; cam.yaw = cam.yawTarget = cam.yaw0 + rot * Math.PI / 2; }
+  }
   if (x !== undefined || y !== undefined) { cam.follow = -1; cam.followVeh = -1; }
   if (x !== undefined) cam.tx = x;
   if (y !== undefined) cam.ty = y;
   if (zoom > 0) cam.zoom = cam.zoomT = clamp(zoom, cam.minZoom, cam.maxZoom);
-  if (person(sel) || sel === -1) Selection.id = sel;
-  if (q.has('belief')) {
-    BV.on = q.get('belief') === '1';
-    $('bv').classList.toggle('on', BV.on);
-    $('bv').setAttribute('aria-pressed', String(BV.on));
+  if (person(sel) || sel === -1) { Selection.id = sel; Selection.veh = -1; }
+  const belief = q.get('belief') === '1';
+  if (q.has('tab')) setInspectTab(['trace','path'].includes(q.get('tab')) ? q.get('tab') : 'state');
+  if (q.has('trail')) setPathSeconds(number('trail'));
+  const vehicle = Number.isInteger(veh) && M.platforms[veh];
+  if (q.get('tab') === 'path' && (person(sel) || vehicle) && !belief) {
+    // A hand-written link needs a useful view. Preserve an explicitly
+    // copied camera, including a deliberately tighter frame.
+    const fit = [x,y,zoom,follow,number('followVeh')].every(v=>v === undefined || v === -1);
+    resetComparison(number('compare'),fit);
+    if (fit) fitOnOpen();
   }
-  if (q.has('tab')) setInspectTab(q.get('tab') === 'trace' ? 'trace' : 'state');
   if (follow === -1) cam.follow = -1;
   if (person(follow)) {
-    cam.follow = Selection.id = follow;
+    cam.follow = follow;
+    if (sel === undefined) Selection.id = follow;
     const st = personAt(M, follow, ...sampleAt(M, tNow), { ...PS });
     centerGround(st.x, st.y);
   }
-  if (Number.isInteger(veh) && M.platforms[veh]) {
+  if (vehicle && !person(sel)) {
     const p = vehiclePos(veh, tNow);
-    if (p) { Selection.veh = veh; if (x === undefined && y === undefined) centerGround(p[0], p[1]); }
+    if (p) { Selection.veh = veh; Selection.id = -1; if (x === undefined && y === undefined) centerGround(p[0], p[1]); }
   }
-  if (q.has('moments')) toggleMoments(q.get('moments') !== '0'); // the list of what happened (js/moments.js)
-  if (q.has('moment') && M.moments?.[+q.get('moment')]) jumpTo(M.moments[+q.get('moment')]);
+  const followVeh = number('followVeh');
+  if (Number.isInteger(followVeh) && M.platforms[followVeh]) {
+    cam.follow = -1;
+    cam.followVeh = followVeh;
+  }
+  if (belief) {
+    setBelief(true);
+    // A copied camera is authoritative. For a short observer link,
+    // frame the marks when the inspector's dimensions are available.
+    BV.fit = q.get('camera') !== 'close' && !['x','y','zoom','follow','followVeh','rot','tilt'].some(key=>q.has(key));
+  }
+  if (!belief && q.has('moments')) toggleMoments(q.get('moments') !== '0'); // the list of what happened (js/moments.js)
+  if (!belief && q.has('moment') && M.moments?.[+q.get('moment')]) jumpTo(M.moments[+q.get('moment')]);
   const speed = number('speed');
   if (speed > 0) setSpeed(speed);
   if (q.has('markers')) setMarkers(q.get('markers') !== '0');
@@ -249,11 +355,19 @@ function applyParams() { // URL parameters for scripted views: moments (1: the l
 }
 // The download in flight (an AbortController), aborted by the next open.
 let inflight = null;
+// A navigation back to the library or a study may not start another load.
+// Invalidate file reads, too, even though only a network request can abort.
+export function cancelLoad() {
+  set({loadToken: loadToken + 1});
+  inflight?.abort();
+  inflight = null;
+  status('');
+}
 class Superseded extends Error {}
 const current = token => { if (token !== loadToken) throw new Superseded('superseded'); };
 // A gallery entry may list `parts` (render/SCHEMA.md, "Gallery manifest"): one compressed file or
 // several fragments next to the manifest, for hosts that cap file size. Join before decompressing.
-async function fetchReplay(url, label, token, signal, e) {
+async function fetchReplay(url, token, signal, e) {
   if (e?.live && (e.sim || globalThis.rbLive)) return openLive(e, signal, status);
   if (e?.pages && !e.parts) {
     try { return await openPages(e, signal, status); }
@@ -262,37 +376,23 @@ async function fetchReplay(url, label, token, signal, e) {
       console.warn('Paged copy unavailable, opening the original recording.', error);
     }
   }
-  const urls = e?.parts?.length ? e.parts : [url];
-  const parts = []; let got = 0;
-  for (const u of urls) {
-    const r = await fetch(u, { signal }); current(token); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`);
-    // The response body has already been decoded when HTTP supplies a Content-Encoding header.
-    const total = urls.length > 1 ? e.transfer_bytes || e.bytes || 0 : r.headers.get('content-encoding') ? 0 : +r.headers.get('content-length') || 0;
-    const rd = r.body.getReader();
-    for (;;) {
-      const { done, value } = await rd.read();
-      if (token !== loadToken) { rd.cancel().catch(() => {}); throw new Superseded('superseded'); }
-      if (done) break; parts.push(value); got += value.length; status(`Loading ${label}… ${(got / 1048576).toFixed(1)}${total ? ' / ' + (total / 1048576).toFixed(1) : ''} MB`);
-    }
-  }
-  const text = await textOf(new Blob(parts)); current(token);
-  return JSON.parse(text);
-}
-// A replay's text: gzip-compressed files (.json.gz, magic 1f 8b) are inflated here; a server that
-// sent them with Content-Encoding: gzip has already done it.
-async function textOf(blob) {
-  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
-  if (head[0] !== 0x1f || head[1] !== 0x8b) return blob.text();
-  return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return readRecording(url, e, signal, status);
 }
 // src: a URL (string) or a File. Resolves true once shown, false if it failed or was superseded.
-async function openReplay(src, { initial = false, history: hist = null, extend = false } = {}) {
+async function openReplay(src, { initial = false, history: hist = null, extend = false, keepView = false, chapter, seed,
+  habituation = hasHabituation(M?.meta?.options), attention = hasSharedAttention(M?.meta?.options) } = {}) {
+  const view = keepView && M ? viewParams(currentView()) : null;
+  // Back and Forward should show both sides of a comparison at this instant.
+  const previous = view && hist === 'push' && liveViewLink(location.href,GAL.liveSource,view);
+  if (view && playing) togglePlay();
   const token = loadToken + 1; set({ loadToken: token }); const isFile = typeof src !== 'string', label = isFile ? src.name : src.split('/').pop();
   if (inflight) inflight.abort(); const ctl = isFile ? null : new AbortController(); inflight = ctl;
   if (!M) $('loading').style.display = 'flex';
+  let entry;
   try {
     status((isFile ? 'Reading ' : 'Loading ') + label + '…');
-    let entry = isFile ? undefined : GAL.entries.find(e => sameURL(e.src, src));
+    entry = isFile ? undefined : GAL.entries.find(e => sameURL(e.src, src));
+    if (entry?.sim?.pending) entry = simulation(entry, seed ?? freshSeed(M?.meta.seed), habituation, attention);
     if (extend) {
       // An independent simulation. Saved points contain the original deadline.
       const args = [...entry.sim.args], i = args.indexOf('--limit');
@@ -303,24 +403,37 @@ async function openReplay(src, { initial = false, history: hist = null, extend =
       entry = {...entry, extended:true, duration_s:limit, options:{...entry.options, time_limit_s:limit},
         sim:{...entry.sim, args, snapshots:[]}, film:null, opening:null};
     }
-    const obj = isFile ? await textOf(src).then(t => { current(token); return JSON.parse(t); }) : await fetchReplay(src, label, token, ctl.signal, entry);
+    const obj = isFile ? await textOf(src).then(t => { current(token); return JSON.parse(t); }) : await fetchReplay(src, token, ctl.signal, entry);
     if (token !== loadToken) return false;
-    await loadJSON(obj, initial, token, entry);
+    await loadJSON(obj, initial, token, entry, chapter, view);
     if (token === loadToken) selectFilm(entry, M.duration, initial);
     if (token !== loadToken) return false;
   } catch (err) {
     if (token !== loadToken || err instanceof Superseded) return false;
     if (M) setTimeout(() => { if (token === loadToken) status(''); }, 6000);
-    status(M ? `Could not load ${label}: ${err.message}` : `No replay loaded (${err.message}). Open a file generated by: rb replay --scenario NAME --out replay.json` + (GAL.entries.length ? ', or press G to browse the replays' : '')); console.error(err);
+    if (entry?.sim?.pending) {
+      status(`Could not start ${entry.cat?.title || entry.scenario}. ${err.message} Press G to browse scenarios.`);
+    } else {
+      status(M ? `Could not load ${label}: ${err.message}` : `No replay loaded (${err.message}). Open a file generated by: rb replay --scenario NAME --out replay.json` + (GAL.entries.length ? ', or press G to browse the replays' : ''));
+    }
+    console.error(err);
     return false;
   } finally {
     if (inflight === ctl) inflight = null;
   }
+  GAL.source = isFile || extend || M.session || location.protocol === 'file:' ? null : src;
+  GAL.liveSource = entry?.sim?.pending && location.protocol !== 'file:' ? entry : null;
+  $('copyView').hidden = !GAL.source && !GAL.liveSource;
   GAL.cur = isFile ? -1 : GAL.entries.findIndex(e => sameURL(e.src, src));
-  if (hist) { // keep ?replay= in step (the gallery= parameter is kept, view parameters are dropped)
+  if (entry?.sim?.pending && (hist || initial) && location.protocol !== 'file:') {
+    const address = view ? liveViewLink(location.href,entry,view) : runURL(location.href,entry,entry.seed,initial);
+    if (previous) history.replaceState(null, '', previous);
+    history[hist === 'push' ? 'pushState' : 'replaceState'](null, '', address);
+  } else if (hist && location.protocol !== 'file:') { // keep ?replay= in step (the gallery= parameter is kept, view parameters are dropped)
     const q = new URLSearchParams(location.search), g = q.get('gallery');
     const url = isFile ? location.pathname + (g ? '?gallery=' + encodeURIComponent(g) : '') : location.pathname + '?replay=' + src.split('/').map(encodeURIComponent).join('/') + (g ? '&gallery=' + encodeURIComponent(g) : '');
-    history[hist === 'push' ? 'pushState' : 'replaceState'](null, '', url);
+    const cue = !isFile && Number.isInteger(chapter) ? '&chapter='+chapter : '';
+    history[hist === 'push' ? 'pushState' : 'replaceState'](null, '', url+cue);
   }
   renderGallery();
   return true;

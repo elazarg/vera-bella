@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation budget · Vera Bella</title>
+<style>
+:root{color-scheme:light;--bg:#f6f4ee;--paper:#fffefa;--ink:#183531;--muted:#53685f;--rule:#d6dbd3;--good:#13705e;--amber:#965020;--brick:#a13829;--accent:#fac468}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+h1,h2,h3{font:normal 2.2rem/1.08 Charter,Georgia,serif;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(2.2rem,4.5vw,3.7rem)}h2{font-size:clamp(1.9rem,3.1vw,2.7rem)}
+h3{font-size:1.75rem}
+a{color:var(--good);text-underline-offset:.21em;text-decoration-thickness:1px}a:hover{text-decoration-thickness:2px}
+button{font:inherit;color:inherit;padding:0;cursor:pointer;border:0;background:none}
+button,a,summary{touch-action:manipulation}
+:focus-visible{outline:3px solid #b4661b;outline-offset:3px}
+.mono,.eyebrow,dt,.time,.status,.axis,.people{font-family:ui-monospace,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+.eyebrow,dt{font-weight:600;text-transform:uppercase;letter-spacing:.11em;font-size:.73rem}
+.eyebrow{color:var(--good)}
+main,nav{width:min(1180px,92%);margin:auto}
+nav{display:flex;justify-content:space-between;align-items:center;padding:1.2rem 0;border-bottom:1px solid var(--rule);gap:1rem;flex-wrap:wrap}
+nav strong{font:600 1.25rem Georgia,serif;letter-spacing:-.03em}
+nav span{font-size:.9rem;color:var(--muted);margin-left:1rem}
+nav a{font-size:.91rem;font-weight:600}
+header{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;margin:2rem 0 1.6rem}
+header p:last-child{margin-top:.65rem;max-width:66ch;color:var(--muted)}
+#pace{display:flex;gap:.32rem;border:1px solid #ced6ce;width:max-content;background:#e9ebe5;padding:.28rem;border-radius:.5rem;margin-top:.4rem}
+#pace button{min-width:3.3rem;padding:.43rem .6rem;border-radius:.3rem;font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums}
+#pace button:hover{background:#dce3dc}
+#pace button[aria-pressed=true]{background:var(--ink);color:white}
+.board{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(18.5rem,1fr);border-radius:14px;overflow:hidden;border:1px solid var(--rule);background:var(--paper)}
+.chart{padding:1.45rem 1.3rem 1.15rem;min-width:0}
+#budget{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
+#summary{color:var(--muted);font-size:.92rem;margin-top:.25rem}
+.key{font-size:.8rem;display:flex;align-items:center;gap:.45rem .95rem;flex-wrap:wrap;margin:1.2rem 0 1rem;color:var(--muted)}
+.key span{display:flex;align-items:center;gap:.4rem}
+.key i{width:.67rem;height:.67rem;display:inline-block;background:var(--good);border-radius:50%}
+.key .ring{border:2px solid var(--ink);background:var(--paper)}
+.key .limit{border-radius:0;background:var(--amber);width:2px;height:.9rem}
+.line{display:grid;grid-template-columns:12.2rem minmax(9rem,1fr) 6.25rem;gap:1.1rem;align-items:center;text-align:left;width:100%;padding:0 .7rem}
+.axis{font-size:.68rem;color:var(--muted);margin-bottom:.45rem}
+.axis>span:last-child{text-align:right}
+.axis .marks{position:relative;height:1rem}
+.marks i{position:absolute;transform:translateX(-50%);font-style:normal}
+button.line{border-top:1px solid #e6e9e2;min-height:3.42rem}
+button.line:hover{background:#f0f4ec}
+button.line[aria-pressed=true]{background:#e3eee7;box-shadow:inset 3px 0 var(--good)}
+button.line:focus-visible{position:relative;z-index:2;outline-offset:-2px}
+.label{display:flex;flex-direction:column;font-weight:600;font-size:.93rem;line-height:1.32}
+.people{font-size:.72rem;color:var(--muted);font-weight:400;margin-top:.08rem}
+.track{position:relative;height:100%;display:block;background:repeating-linear-gradient(to right,#bfcac160 0 1px,transparent 1px 20%)}
+.track:before{content:"";position:absolute;left:0;right:0;height:1px;top:50%;background:#cdd5ce}
+.track:after{content:"";position:absolute;top:-1px;bottom:0;left:var(--cutoff);border-left:2px solid #bb7031;z-index:0}
+.interval{position:absolute;height:4px;top:calc(50% - 2px);background:currentColor;left:var(--a);width:calc(var(--b) - var(--a));z-index:1}
+.interval:before,.interval:after{content:"";box-sizing:border-box;position:absolute;width:12px;height:12px;border-radius:50%;top:-4px;border:2px solid currentColor}
+.interval:before{left:-6px;background:currentColor}.interval:after{right:-6px;background:var(--paper)}
+.status{text-align:right;font-size:.77rem;font-weight:600}
+.fits .status,.fits .interval{color:var(--good)}
+.dips .status,.dips .interval{color:var(--amber)}
+.over .status,.over .interval{color:var(--brick)}
+.chart figcaption{font-size:.78rem;color:var(--muted);margin-top:1.1rem}
+aside{background:#193c37;color:#fcfaf3;padding:1.6rem;display:flex;flex-direction:column;gap:.85rem}
+aside .eyebrow{color:#b7d2c8}
+aside p{color:#dbe7e1;font-size:.91rem}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1rem;border-block:1px solid #71918a77;padding:1rem 0}
+dt{color:#b7d2c8;font-size:.65rem}
+dd{font-size:1.5rem;font-weight:500;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#margin{color:var(--accent);font-size:1.03rem;font-weight:600}
+#watch{margin-top:auto;display:inline-flex;align-self:flex-start;background:#f8ca80;color:#183531;font-weight:650;font-size:.9rem;padding:.56rem 1rem;border-radius:.35rem;text-decoration:none}
+#watch:hover{background:#ffdfac}
+#watch[hidden]{display:none}
+.observed{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem 3rem;align-items:center;border-top:1px solid var(--rule);margin-top:1.7rem;padding:1.45rem 0 .45rem}
+.observed p{color:var(--muted);font-size:.92rem;margin-top:.5rem}
+.observed h3{font-size:1.5rem}
+.observed table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+.observed :is(td,th){text-align:right;padding:.37rem .1rem;border-bottom:1px solid var(--rule)}
+.observed :is(td,th):first-child{text-align:left}
+.observed thead th{font-size:.75rem;color:var(--muted)}
+.observed tbody th{font-weight:500}
+.observed strong{color:var(--good)}
+@media(max-width:740px){.observed{grid-template-columns:1fr}.observed table{font-size:.8rem}}
+details{border-bottom:1px solid var(--rule);padding:1.15rem 0;margin-bottom:2.5rem;color:var(--muted)}
+summary{cursor:pointer;color:var(--ink);font-weight:550;font-size:.94rem}
+details p{font-size:.9rem;margin-top:.8rem;max-width:85ch}
+.case{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1.6rem,4vw,4.5rem);align-items:center}
+.case+.case{margin-top:2.6rem;padding-top:2.6rem;border-top:1px solid var(--rule)}
+#sequence a{display:grid;position:relative;align-items:baseline;grid-template-columns:4rem 1fr auto;gap:1.25rem;text-decoration:none;padding:.9rem 0}
+#sequence a:hover strong{text-decoration:underline;text-underline-offset:.2rem}
+#sequence a::before{content:"";position:absolute;left:4.29rem;top:0;bottom:0;width:1px;background:var(--rule)}
+#sequence a:first-of-type::before{top:1.63rem}
+#sequence a:last-of-type::before{bottom:calc(100% - 1.63rem)}
+#sequence a::after{content:"";position:absolute;left:4.04rem;top:1.35rem;width:.55rem;height:.55rem;background:var(--good);border-radius:50%;box-shadow:0 0 0 3px var(--paper)}
+#sequence a:last-of-type::after{background:var(--amber)}
+#sequence small{display:block;color:var(--muted);font-size:.87rem;line-height:1.4;margin-top:.2rem}
+#sequence .mono{font-size:.91rem;color:var(--ink)}
+#sequence figcaption{margin-top:.75rem}
+.case p:not(.eyebrow){margin-top:1rem;max-width:56ch}
+.case h2,section h2{margin-top:.6rem}
+.case figure{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:1.2rem;min-width:0}
+.case svg{width:100%;display:block}
+.case figcaption{font-size:.86rem;color:var(--muted);padding:.6rem 0 0;border-top:1px solid var(--rule)}
+.links{display:flex;flex-wrap:wrap;gap:.5rem 1.35rem;margin-top:1.3rem;font-weight:600;font-size:.95rem}
+section{padding:2.3rem 0;border-top:1px solid var(--rule);margin-top:2.6rem}
+ol{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;list-style:none;padding:0;margin:1.6rem 0 0}
+li{border-top:2px solid #64877c;padding-top:1rem}li h3{margin:.45rem 0 .65rem}li p{color:var(--muted);font-size:.95rem}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;border-top:1px solid var(--rule);padding:1.25rem 0 2.6rem;color:var(--muted);font-size:.84rem}
+@media(max-width:980px){.board{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;align-content:start}aside dl{grid-column:1/-1;grid-template-columns:repeat(4,1fr)}aside h3{grid-column:1/-1}aside .eyebrow{grid-column:1/-1}#watch{justify-self:start}header{align-items:start;flex-direction:column;gap:.9rem}.case{gap:1.4rem}}
+@media(max-width:740px){body{font-size:15px}.case,ol{grid-template-columns:1fr}header{margin-top:1.5rem}.chart{padding:1rem .7rem}.line{grid-template-columns:9.6rem minmax(4rem,1fr) 5.5rem;gap:.7rem;padding:0 .4rem}.label{font-size:.85rem}.people{font-size:.65rem}.marks i:nth-child(even){display:none}.case figure{padding:.55rem}.status{font-size:.7rem}nav span{display:none}}
+@media(max-width:560px){aside{display:flex;padding:1.2rem}aside dl{grid-template-columns:1fr 1fr}.line{grid-template-columns:minmax(0,1fr) 5.75rem;grid-template-rows:auto 1.5rem;gap:0 .5rem;padding:.6rem .7rem .4rem}.line .track{grid-column:1/-1;grid-row:2;height:1.5rem}.line .status{grid-row:1;grid-column:2}.axis{display:block;padding:0 .7rem;margin-bottom:0}.axis>span:not(.marks){display:none}.marks{width:100%;display:block}.marks i:nth-child(even){display:inline}.track:after{top:1px;bottom:1px}.label{flex-direction:row;align-items:center;flex-wrap:wrap;gap:.1rem .5rem;font-size:.91rem}.key{font-size:.72rem;margin:.8rem 0}.chart figcaption{margin:.8rem .3rem 0}.case p:not(.eyebrow){margin-top:.7rem}#pace button{min-width:2.85rem;padding-inline:.42rem}#budget{font-size:1.05rem}.status{font-size:.74rem}.case svg{min-height:124px}nav{padding-block:.85rem}}
+</style>
+<nav><div><strong>Vera Bella</strong><span>Simulation design</span></div><a data-run="?library=all" href="./?library=all">Open scenarios ↗</a></nav>
+<main>
+<header>
+ <div>
+  <h1>How fast can a battle run?</h1>
+  <p>Choose a playback speed. See which scenes can keep up and where a burst of activity would drain the buffer.</p>
+ </div>
+ <div><div class="eyebrow" id="pace-label">Playback target</div><div id="pace" role="group" aria-labelledby="pace-label"></div></div>
+</header>
+<div class="board">
+ <figure class="chart">
+  <div aria-live="polite"><p id="budget"></p><p id="summary"></p></div>
+  <div class="key"><span><i></i>Average cost</span><span><i class="ring"></i>Busiest 10 s</span><span><i class="limit"></i>Time available</span></div>
+  <div class="line axis" aria-hidden="true"><span>Workload</span><span class="marks"></span><span>At target</span></div>
+  <div id="workloads" role="group" aria-label="Inspect a workload"></div>
+  <figcaption>Milliseconds of work per simulated second, on a logarithmic scale. Lower is faster. Measured on one laptop CPU core with the viewer’s Wasm engine and data decoder. Graphics are excluded.</figcaption>
+ </figure>
+ <aside aria-live="polite">
+  <div class="eyebrow" id="sample"></div>
+  <h3 id="scenario"></h3>
+  <dl>
+   <div><dt>Average</dt><dd id="average"></dd></div>
+   <div><dt>Busiest 10 s</dt><dd id="busy"></dd></div>
+   <div><dt>Wasm memory</dt><dd id="memory"></dd></div>
+   <div><dt>Largest update</dt><dd id="update"></dd></div>
+  </dl>
+  <p id="margin"></p><p id="response"></p><p id="notes"></p>
+  <a id="watch" href="./">Simulate this seed ↗</a>
+ </aside>
+</div>
+<div class="observed">
+ <div>
+  <h3 id="drawn">What happens with graphics on?</h3>
+  <p>At 1280 × 720 in Chrome, El Firdan covered six minutes in 90.7 seconds. A later run with other builds in progress took 107.4 seconds (3.35×), including about 18 seconds waiting for data.</p>
+  <p>The table shows the first tests at fixed speeds. In a separate 1× test, preparing the next window in advance cut the median gap at El Firdan’s first minute from 135 ms to 18 ms.</p>
+ </div>
+ <table aria-labelledby="drawn">
+  <thead><tr><th>Scene</th><th>Target</th><th>Actual</th><th>Longest gap</th></tr></thead>
+  <tbody>
+   <tr><th scope="row">Brécourt</th><td>4×</td><td><strong>4.00×</strong></td><td>25 ms</td></tr>
+   <tr><th scope="row">El Firdan</th><td>4×</td><td><strong>3.97×</strong></td><td>522 ms</td></tr>
+   <tr><th scope="row">Maida</th><td>1×</td><td><strong>0.98×</strong></td><td>562 ms</td></tr>
+   <tr><th scope="row">Hougoumont</th><td>1×</td><td><strong>0.98×</strong></td><td>538 ms</td></tr>
+  </tbody>
+ </table>
+</div>
+<details>
+ <summary>How to read these measurements</summary>
+ <p>After the playback tests we changed how the viewer prepares the next batch of positions. We measured the gap across the same 60 s boundary three times per build, with the next 20 seconds already simulated. This cannot help when the simulation falls behind. The builds and machine load differed, so the two six-minute trials cannot isolate the effect of this change. A further Hougoumont trial under load reached 0.74×.</p>
+ <p>The playback table uses headless Chrome with Intel graphics, other work running on the laptop and a fresh browser for each trial. Startup is excluded. Brécourt covers 60 simulated seconds and El Firdan 360, one trial each. Maida and Hougoumont show the median per column across three 30 s trials. The longest gap is between advances with matching position data. In the slowest Hougoumont trial it reached 1.26 s.</p>
+ <p>Each chart point is the median of three runs with seed 1. The chart adds time for advancing, preparing documents, closing windows, decoding tracks and looking up one observer. The busiest interval is the slowest ten consecutive simulated seconds in each trial. A cold first call or a large document can contribute to that interval.</p>
+ <p>“Fits” means both measured costs fit the target. “Dips” means the overall rate fits but the busiest stretch would use up buffered time. “Over” means the average exceeds the budget. The buffer estimate assumes serial work. The browser can overlap some work but must also draw, handle input and copy data.</p>
+ <p>The read time is the median of the longest document decode in each trial. Wasm memory is the final allocated linear memory. The largest update is uncompressed JSON text. A browser needs additional space for assets, graphics, decoded state and caches. The formation experiment changes which individuals can be distinguished at a distance.</p>
+ <p>Node 20.20.1 · Intel Core Ultra 7 155U · one efficiency core · 30 December 2026. Opening the run, network access, checkpoints and drawing are outside the timing. See <code>docs/69-real-time-design.md</code> for the commands and limitations.</p>
+</details>
+<article class="case">
+ <div>
+  <p class="eyebrow">One listener · Seed 2 · 03:17</p>
+  <h2>Familiar fire, uncertain direction</h2>
+  <p>Rifleman 39 hears a pattern he recognises at 3:13.5. With habituation enabled it stays in the background. The noise still masks other sounds. A separate report gets his attention.</p>
+  <p>At 3:17 the two location estimates differ by 21 m. Each has about 144 m of uncertainty. The defender holds in both simulations, though the number of rounds fired changes.</p>
+  <p>In eight paired tests at most 0.73% of audible shot reports became background. The experiment still computes what reached each listener. It changes attention and offers little prospect of speeding up the simulation.</p>
+  <div class="links">
+   <a data-run="?scene=hedgerow&amp;seed=2&amp;sel=39&amp;belief=1&amp;camera=aerial&amp;t=197&amp;play=0" href="./">Standard hearing ↗</a>
+   <a data-run="?scene=hedgerow&amp;seed=2&amp;sel=39&amp;belief=1&amp;camera=aerial&amp;t=197&amp;play=0&amp;hearing=adaptive" href="./">With habituation ↗</a>
+  </div>
+ </div>
+ <figure>
+  <svg viewBox="0 0 488 259" role="img" aria-labelledby="map-title map-text">
+   <title id="map-title">Rifleman 39’s two estimates at 197 seconds</title>
+   <desc id="map-text">The centres are only 21 metres apart. The rings for 143 and 144 metres of estimated error almost coincide. The listener is about 715 metres to the south.</desc>
+   <defs><pattern id="grid" width="33" height="33" patternUnits="userSpaceOnUse"><path d="M33 0H0V33" fill="none" stroke="#d7e3dc"/></pattern></defs>
+   <rect width="488" height="246" fill="url(#grid)"/>
+   <g transform="translate(169 120) scale(.66 -.66)">
+    <circle r="143" fill="#249483" fill-opacity=".11" stroke="#116958" stroke-dasharray="6 5" stroke-width="2.5"/>
+    <circle cx="21" cy="1" r="144" fill="#b46125" fill-opacity=".06" stroke="#995324" stroke-dasharray="6 5" stroke-width="2.5"/>
+   </g>
+   <g fill="none" stroke-width="1.35">
+    <path stroke="#126a5b" d="M169 120l-37 -34V14H309"/>
+    <path stroke="#a65722" d="M183 119L247 155H309"/>
+    <path stroke="#293f36" d="M16 214v7h66v-7M22 49V18l-4 8m4-8 4 8"/>
+   </g>
+   <circle fill="#116958" stroke="white" cx="169" cy="120" r="5"/>
+   <path fill="#a65722" stroke="white" d="M183 113l6 6-6 6-6-6Z"/>
+   <g font-family="system-ui,sans-serif" font-size="14" fill="#233d35">
+    <text x="16" y="239">100 m</text><text x="17" y="13">N</text>
+    <text x="316" y="20" font-weight="600" fill="#116958">Standard</text>
+    <text x="316" y="41">±143 m</text>
+    <text x="316" y="160" font-weight="600" fill="#995324">With habituation</text>
+    <text x="316" y="181">±144 m</text>
+    <text x="316" y="93" font-size="24" font-weight="500">21 m</text>
+    <text x="316" y="111">between estimates</text>
+   </g>
+  </svg>
+  <figcaption>Plan view of the sound estimates. Dotted rings show the listener’s estimated error. The true source is hidden. The hearing rules are experimental.</figcaption>
+ </figure>
+</article>
+<article class="case" id="attention">
+ <div>
+  <p class="eyebrow">Shared attention · Lanzerath · Seed 1</p>
+  <h2>Can he follow a report and still hear danger?</h2>
+  <p>Watch the platoon leader for one second. He gets down under fire while taking in a contact report. He also hears distant shooting he can’t place. His warning and the unplaced sound are separate observations.</p>
+  <p>Choose a moment, then toggle <strong>Shared attention</strong> in Belief. The simulator will pause on the same person and time. These timings are experimental.</p>
+  <p><a data-run="?scene=hedgerow&amp;seed=2&amp;sel=47&amp;belief=1&amp;camera=aerial&amp;t=144&amp;play=0&amp;attention=shared" href="./">Compare Gunner 47’s view at 2:24 ↗</a>. Look south. He sees four unidentified figures with shared attention and two with it off.</p>
+  <div class="links">
+   <a data-run="?scene=hedgerow&amp;seed=2&amp;sel=39&amp;belief=1&amp;camera=aerial&amp;t=199&amp;play=0&amp;hearing=adaptive&amp;attention=shared" href="./">Try both settings with Rifleman 39 ↗</a>
+  </div>
+ </div>
+ <figure id="sequence">
+  <a data-run="?scene=lanzerath&amp;seed=1&amp;sel=0&amp;belief=1&amp;camera=aerial&amp;t=40.2&amp;play=0&amp;attention=shared" href="./"><span class="mono">0:40.0</span><span><strong>Contact report</strong><small>The leader takes in a shouted report. He has less time to scan.</small></span><span aria-hidden="true">↗</span></a>
+  <a data-run="?scene=lanzerath&amp;seed=1&amp;sel=0&amp;belief=1&amp;camera=aerial&amp;t=40.7&amp;play=0&amp;attention=shared" href="./"><span class="mono">0:40.5</span><span><strong>Getting down</strong><small>His response to incoming fire continues while he processes the message.</small></span><span aria-hidden="true">↗</span></a>
+  <a data-run="?scene=lanzerath&amp;seed=1&amp;sel=0&amp;belief=1&amp;camera=aerial&amp;t=41.2&amp;play=0&amp;attention=shared" href="./"><span class="mono">0:41.0</span><span><strong>Distant fire</strong><small>He hears more shooting. This sound adds no direction or target.</small></span><span aria-hidden="true">↗</span></a>
+  <figcaption>Event times from the simulation. Each link opens two tenths of a second later so the viewer can show the completed step.</figcaption>
+ </figure>
+</article>
+<section>
+ <p class="eyebrow">Development sequence · proposed</p>
+ <h2>Build each role around a consequential decision</h2>
+ <ol>
+  <li><span class="eyebrow">01 / Ground services</span><h3>Who can take this job?</h3><p>Give a relief officer a dated journal and a limited fleet. Let signals, transport, medical and recovery teams compete for the same time and resources.</p></li>
+  <li><span class="eyebrow">02 / Local coordination</span><h3>Is the route open?</h3><p>Connect an engineer’s report to a real queue. Let a local leader or observer request support, then discover what a late correction costs.</p></li>
+  <li><span class="eyebrow">03 / Air operations</span><h3>Which pickup can wait?</h3><p>Begin with two calls and one air ambulance. Carry fuel, loading, diversion and turnaround across both missions. Add reconnaissance, liaison and pilot decisions next.</p></li>
+ </ol>
+</section>
+<footer><span>Vera Bella · 30 December 2026</span><a data-run="?scene=el-firdan&amp;seed=1&amp;veh=32&amp;belief=1&amp;camera=aerial&amp;t=0&amp;play=0" href="./">Watch from a tank commander’s belief view ↗</a></footer>
+</main>
+<script id="measurements" type="application/json">
+[
+  {"id":"brecourt","title":"Brécourt","people":66,"duration":180,"avg":13.9567,"busy":66.3369,"mib":17.75,"doc":1.1425,"read":32.102},
+  {"id":"hedgerow","title":"Walled position","people":75,"duration":180,"avg":9.3489,"busy":21.2999,"mib":26.8125,"doc":3.1138,"read":46.3085},
+  {"id":"benouville-canal-bridge","title":"Bénouville","people":139,"duration":60,"avg":6.8372,"busy":11.0808,"mib":14.8125,"doc":0.5693,"read":7.9839},
+  {"id":"el-firdan","title":"El Firdan","people":548,"duration":360,"avg":149.7921,"busy":310.5039,"mib":83.0625,"doc":9.5719,"read":103.3703},
+  {"id":"maida-1806","title":"Maida","people":1197,"duration":30,"avg":625.8754,"busy":669.6426,"mib":1156.1875,"doc":56.4556,"read":100.7345},
+  {"id":"formation","title":"Maida · grouped","people":1197,"duration":30,"avg":395.2584,"busy":421.0515,"mib":737.5,"doc":36.7899,"read":126.2417},
+  {"id":"hougoumont-1815","title":"Hougoumont","people":1696,"duration":30,"avg":913.9056,"busy":1170.0686,"mib":1668.6875,"doc":35.2358,"read":108.4083}
+]
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const base=location.protocol==='file:' ? 'http://127.0.0.1:8765/' : new URL('./',location.href);
+const runLink=params=>new URL(params,base).href;
+for (const a of document.querySelectorAll('[data-run]')) a.href=runLink(a.dataset.run);
+const runs=JSON.parse(el('measurements').textContent);
+const notes={
+ 'brecourt':'A small assault. Even when the simulation is quick, preparing a fresh view can take longer than a frame.',
+ 'hedgerow':'An approach to a walled position. The two listening examples below use seed 2. These timings use seed 1.',
+ 'benouville-canal-bridge':'The opening minute covers the approach. A longer run would include different phases of the encounter.',
+ 'el-firdan':'The ground is open and many vehicles are looking for one another. Vehicle observation accounts for most kernel time in a native profile.',
+ 'maida-1806':'Dense ranks create many individual observations. Compare the same opening with distant formations grouped.',
+ 'formation':'This experiment represents some distant groups as a single uncertain observation. It can change decisions. Run with --variant formation_perception.',
+ 'hougoumont-1815':'Smoke and concentrated fire make some seconds particularly expensive. This sample covers only the first 30 seconds.'
+};
+const scale=ms=>100*Math.max(0,Math.min(1,Math.log2(ms/2)/10));
+const precision=n=>n>=100 ? Math.round(n).toString() : n>=10 ? n.toFixed(1) : n.toFixed(2);
+const speedLabel=ms=>precision(1000/ms)+'×';
+let pace=4, choice=runs.findIndex(r=>r.id==='el-firdan');
+const speeds=[1,2,4,16,64];
+function control(parent,caption,action) {
+ const b=document.createElement('button');
+ b.textContent=caption;
+ b.addEventListener('click',()=>{action();update();});
+ parent.append(b);
+ return b;
+}
+const paces=speeds.map(s=>control(el('pace'),s+'×',()=>{pace=s;}));
+for (const ms of [2,8,32,128,512,2048]) {
+ const i=document.createElement('i');
+ i.textContent=ms;
+ i.style.left=scale(ms)+'%';
+ document.querySelector('.marks').append(i);
+}
+const rows=runs.map((r,i)=>{
+ const b=control(el('workloads'),'',()=>{choice=i;});
+ b.style.setProperty('--a',scale(r.avg)+'%');
+ b.style.setProperty('--b',scale(r.busy)+'%');
+ b.innerHTML='<span class="label">'+r.title+'<span class="people">'+r.people.toLocaleString('en-US')+
+  ' people · '+r.duration+' s</span></span><span class="track"><span class="interval"></span></span><span class="status"></span>';
+ b.title=precision(r.avg)+' ms average · '+precision(r.busy)+' ms in the busiest ten seconds';
+ return b;
+});
+function update() {
+ const budget=1000/pace, primary=runs.filter(r=>r.id!=='formation');
+ el('workloads').style.setProperty('--cutoff',scale(budget)+'%');
+ paces.forEach((b,i)=>b.setAttribute('aria-pressed',speeds[i]===pace));
+ el('budget').textContent=budget+' ms available per simulated second';
+ const sustained=primary.filter(r=>r.busy<=budget).length;
+ const typical=primary.filter(r=>r.avg<=budget).length;
+ el('summary').textContent=typical+' of '+primary.length+' standard scenes fit '+pace+'× on average. '+sustained+' also fit through the busiest interval.';
+ rows.forEach((b,i)=>{
+   const r=runs[i], ok=r.avg<=budget;
+   const result=ok ? r.busy<=budget ? 'Fits' : 'Dips' : 'Over';
+   b.className='line '+result.toLowerCase();
+   b.setAttribute('aria-pressed',i===choice);
+   b.querySelector('.status').textContent=result;
+   b.setAttribute('aria-label',r.title+' · '+b.title+' · '+result);
+ });
+ const r=runs[choice], cost=r.busy*10/1000, deficit=cost*pace-10;
+ el('sample').textContent=r.id==='formation' ? 'Experiment · Seed 1' : 'Seed 1 · First '+r.duration+' seconds';
+ el('scenario').textContent=r.title;
+ el('average').textContent=speedLabel(r.avg);
+ el('busy').textContent=speedLabel(r.busy);
+ el('memory').textContent=Math.round(r.mib).toLocaleString('en-US')+' MiB';
+ el('update').textContent=r.doc.toFixed(1)+' MiB';
+ el('margin').textContent=deficit>0
+  ? 'The busiest 10 s would consume '+deficit.toFixed(1)+' s of buffered simulation at '+pace+'×.'
+  : 'The busiest 10 s take '+precision(cost)+' s of the '+(10/pace)+' s available at '+pace+'×.';
+ el('response').textContent='Average cost '+precision(r.avg)+' ms per simulated second. The longest decode took '+Math.round(r.read)+' ms.';
+ el('notes').textContent=notes[r.id];
+ el('watch').hidden=r.id==='formation';
+ el('watch').href=runLink('?scene='+encodeURIComponent(r.id)+'&seed=1&camera=aerial&play=1&speed='+pace);
+}
+update();
+</script>
+</html>

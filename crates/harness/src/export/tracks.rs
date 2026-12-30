@@ -171,6 +171,61 @@ impl Frames {
     /// The sample's effects and leader changes, written after its `p`.
     pub fn rest(&mut self, s: usize) -> &mut String { &mut self.rest[s] }
 
+    /// Cumulative path lengths where a live display window closes. Match
+    /// the viewer's distances between keys, including the final pending key.
+    /// The next window can keep stride phase without retaining past frames.
+    pub(super) fn end_distances(&self, initial: &[f64]) -> Vec<f64> {
+        let mut metres = initial.to_vec();
+        metres.resize(self.last.len(), 0.0);
+        let mut prev = vec![None; self.last.len()];
+        let mut add = |i: usize, row: Rec| {
+            if let Some((x, y)) = prev[i].replace((row[0], row[1])) {
+                metres[i] += ((row[0] - x) as f64).hypot((row[1] - y) as f64) / 10.0;
+            }
+        };
+        for &(i, r) in self.p.iter().flatten() { add(i, r); }
+        for (i, m) in self.men.iter().enumerate() {
+            if let Some(&(_, r)) = m.pend.last() { add(i, r); }
+        }
+        metres
+    }
+
+    /// Keep the previous six seconds of motion, including the segment
+    /// entering that interval. A turn uses up to 3 s of support changes
+    /// and checks adjacent glances. Keep the last key before the interval
+    /// per person at its original time, even if it was many minutes ago.
+    /// This is animation context only. No duplicated events or effects.
+    pub(super) fn motion_history(&self) -> String {
+        let Some(&end) = self.t.last() else { return String::new() };
+        let first = self.t.partition_point(|&t| t < end - 6.0);
+        let n = self.last.len();
+        let mut anchor = vec![None; n];
+        for (s, keys) in self.p[..first].iter().enumerate() {
+            for &(i, r) in keys { anchor[i] = Some((s, r)); }
+        }
+        let mut early = BTreeMap::<usize, Vec<(usize, Rec)>>::new();
+        for (i, row) in anchor.into_iter().enumerate() {
+            if let Some((s, r)) = row { early.entry(s).or_default().push((i, r)); }
+        }
+        let mut tail = Self::new(n, self.keyed);
+        for (s, keys) in early.into_iter().chain((first..self.t.len()).map(|s| (s, self.p[s].clone()))) {
+            tail.t.push(self.t[s]);
+            tail.p.push(keys);
+            tail.k.push(vec![]);
+            tail.kx.push(vec![]);
+            tail.rest.push(String::new());
+        }
+        // Use the same pending end key as flush(), including its facing.
+        for (i, m) in self.men.iter().enumerate() {
+            if let Some((_, ra)) = m.key {
+                if let Some(&(_, r)) = m.pend.last().filter(|_| m.pend.iter().any(|q| q.1 != ra)) {
+                    tail.p.last_mut().unwrap().push((i, r));
+                }
+            }
+        }
+        tail.assemble()
+    }
+
     /// `frames2`'s elements, comma-separated (without the brackets).
     pub fn finish(mut self) -> String {
         self.flush();
@@ -245,6 +300,33 @@ pub fn compact(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stride_continues_across_a_window_cut() {
+        for keyed in [true, false] {
+            let mut f = Frames::new(2, keyed);
+            for (i, x, y) in [(0, 0, 0), (1, 3, 4), (2, 6, 8), (3, 16, 8)] {
+                f.sample(i as f64, &[[x, y, 0, 0, 0], [60, 60, 0, 0, 0]]);
+            }
+            assert_eq!(f.end_distances(&[]), [2.0, 0.0]);
+            assert_eq!(f.end_distances(&[3.0, 1.0]), [5.0, 1.0]);
+        }
+    }
+
+    #[test]
+    fn turn_history_preserves_early_anchors_and_last_facing() {
+        for keyed in [true, false] {
+            let mut f = Frames::new(2, keyed);
+            for i in 0..=60 {
+                f.sample(i as f64, &[[80, 70, if i == 60 { 15 } else { 4 }, 2, 0], [60, 60, 0, 0, 0]]);
+            }
+            let tail = f.motion_history();
+            assert!(tail.starts_with(r#"{"t":0.00,"p":[0,80,70,4,2,0,1,60,60,0,0,0]}"#));
+            assert!(!tail.contains(r#""t":52.00"#));
+            assert!(tail.ends_with(r#"{"t":60.00,"p":[0,0,0,15,2,0]}"#));
+            assert_eq!(tail, f.motion_history());
+        }
+    }
 
     /// Suppression drifting by quarters is held within SUP_ERR of the key before; any other
     /// change of state is still a key at its sample.

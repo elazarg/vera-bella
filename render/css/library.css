@@ -1,0 +1,276 @@
+/* The same library opens on its own or above a running viewer. */
+body.library { background:#0e191d; }
+body.library :is(#hud,#ticker,#minimap,#bar,#inspect,#moments,#gl,#ov,#vig,#keys,#quality) { visibility:hidden; }
+#gallery {
+  --paper:#f5f1e7; --gold:#efc783; --note:#abbcbb; --line:#304144; --deep:#111e22;
+  --gutter:clamp(18px,2.3vw,44px);
+  inset:var(--edge) var(--edge) var(--above-bar); max-width:1700px; margin:auto;
+  background:var(--deep); color:var(--paper); border-color:var(--line); font:14px/1.45 var(--sans);
+  display:none; flex-direction:column; z-index:11; overflow:hidden;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+#gallery.open { display:flex; }
+.library #gallery { inset:0; border:0; border-radius:0; box-shadow:none; }
+#gallery button, #gallery select {
+  font:500 13px var(--sans); white-space:nowrap; letter-spacing:0;
+  background:#1a2a2e; color:var(--paper); border:1px solid #44575a; border-radius:5px;
+  box-shadow:none; padding:7px 12px;
+}
+#gallery button:disabled { opacity:.45; cursor:default; }
+#gallery button:hover:not(:disabled), #gallery select:hover { border-color:var(--gold); color:var(--gold); }
+#gallery :focus-visible { outline:2px solid var(--gold); outline-offset:-2px; }
+#gallery [hidden] { display:none !important; }
+#gallery .libraryHead, #galTools, #galNav, #galFoot {
+  flex:none; display:flex; align-items:center; gap:14px; padding-inline:var(--gutter); border-bottom:1px solid var(--line);
+}
+#gallery .libraryHead { gap:12px; padding-block:clamp(12px,2.1vh,24px); }
+#gallery .brand { display:flex; align-items:center; gap:12px; color:var(--gold); white-space:nowrap; margin-right:auto; }
+#gallery .brand strong { color:var(--paper); display:block; font:500 31px/1 var(--serif); letter-spacing:-.02em; }
+#gallery .brand span { display:block; margin-top:5px; font-size:10px; letter-spacing:.22em; font-weight:600; text-transform:uppercase; }
+.libraryFilters { display:flex; gap:12px; align-items:center; min-width:0; }
+#gallery .searchField, #gallery #galEras { background:#0e191c; border:1px solid #3b4c4f; border-radius:5px; height:39px; }
+.searchField { display:flex; align-items:center; color:var(--note); padding:0 11px; gap:9px; min-width:0; }
+.searchField:focus-within { border-color:var(--gold) !important; }
+#galSearch { background:transparent; color:var(--paper); border:0; width:clamp(115px,16vw,300px); min-width:0; font:14px var(--sans); padding:0; color-scheme:dark; }
+#gallery #galSearch:focus { outline:none; }
+#galSearch::placeholder { color:var(--note); }
+#gallery kbd { color:var(--note); background:#172529; border:1px solid #3e5155; border-radius:4px; padding:1px 5px; font:12px var(--mono); }
+#gallery #galEras { width:clamp(140px,16vw,245px); min-width:0; padding-left:10px; text-overflow:ellipsis; }
+#galEras option { background:#142428; color:var(--paper); }
+#gallery #galFile, #gallery #galClose { display:flex; align-items:center; gap:8px; height:39px; }
+#gallery #galFile { display:none; background:transparent; }
+body.library #gallery #galFile { display:flex; }
+#galNotice { padding:8px var(--gutter); background:#45342a; color:#ffe5b8; overflow-wrap:anywhere; }
+#galTools { background:#142328; }
+#galCategory { display:none; }
+#galTabs { display:flex; align-items:center; overflow-x:auto; scrollbar-color:#52676b transparent; scrollbar-width:thin; gap:clamp(12px,2vw,32px); margin-right:auto; }
+#galTabs button { position:relative; border:0; padding:15px 2px 16px; color:#c0cecd; background:none; font-size:14px; border-radius:0; }
+#galTabs .n { display:inline-block; margin-left:7px; padding:0 5px; font:12px/1.45 var(--sans); color:var(--note); border-radius:4px; background:#253539; }
+#galTabs button.on { color:var(--gold); }
+#galTabs button.on::after { content:""; position:absolute; inset:auto 0 0; height:3px; background:var(--gold); }
+#galTabs button.on .n { background:#443e31; color:#f4cf97; }
+#galTitle { font-size:13px; color:var(--note); white-space:nowrap; }
+#gallery #galReset { color:var(--gold); padding:4px 9px; }
+#galNav { padding-block:6px; }
+#galPos { flex:1; font-size:12px; text-align:center; color:var(--note); }
+.library #galNav { display:none; }
+
+/* Keep the map and the selected recording in the same column. */
+#galBody { --side:42%; position:relative; flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) var(--side); grid-template-rows:minmax(0,1fr); grid-template-areas:"peek list"; }
+#gallery.atlas #galBody { grid-template-areas:"atlas list" "peek list"; grid-template-rows:minmax(0,1fr) clamp(210px,27vh,286px); }
+#galList, #galPeek { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#546566 var(--deep); }
+#galList { grid-area:list; border-left:1px solid var(--line); background:#142226; scroll-padding-top:36px; }
+#galList .shelf, #galList .sub {
+  color:var(--note); background:#142226; padding:18px var(--gutter) 4px;
+  display:flex; align-items:center; gap:14px; text-transform:uppercase; font:600 11px/1.4 var(--sans); letter-spacing:.16em;
+}
+#galList .shelf::after, #galList .sub::after { content:""; flex:1; border-top:1px solid #354548; }
+#galList .shelf { background:#1c2e32; color:var(--gold); padding-block:12px; }
+#galList .sub { position:sticky; top:0; z-index:1; }
+#galList .row { display:flex; align-items:center; gap:10px; padding-right:var(--gutter); border-left:3px solid transparent; cursor:pointer; }
+#galList .row.pk, #galList .row:hover { background:#203337; }
+#galList .row.pk { border-left-color:var(--gold); }
+#galList .row.cur .nm { color:var(--gold); }
+#galList .watch { background:transparent; border:0; text-align:left; border-radius:0; flex:1; min-width:0; display:flex; align-items:center; white-space:normal; padding:clamp(14px,2.2vh,27px) 4px clamp(14px,2.2vh,27px) calc(var(--gutter) - 3px); gap:16px; }
+#galList .triangle { width:31px; height:31px; border-radius:50%; border:1px solid #54696a; font:11px/1 var(--sans); color:var(--gold); display:grid; place-items:center; flex:none; padding-left:2px; }
+#galPeek .readBackground { display:block; color:var(--gold); margin:14px 0 0; padding:8px 12px; }
+#galList .pk .triangle, #galList .watch:hover .triangle { background:var(--gold); color:#172528; border-color:var(--gold); }
+#galList .nm { font:500 clamp(17px,1.42vw,23px)/1.2 var(--serif); display:block; overflow-wrap:anywhere; }
+#galList .pl { display:block; color:var(--note); font-size:12px; font-weight:400; margin-top:6px; line-height:1.5; }
+#galList .tag { margin-left:6px; padding:2px 5px; border-radius:3px; font-size:10px; font-weight:500; color:#eacc94; background:#3a372e; letter-spacing:.05em; text-transform:uppercase; }
+#galPeek .hearingTrial { display:flex; align-items:center; gap:6px; margin-top:11px; color:var(--note); font-size:13px; cursor:pointer; }
+#galPeek .hearingTrial input { accent-color:var(--brass); margin:0; }
+#galPeek .simNote { margin:8px 0; color:var(--note); font-size:13px; line-height:1.4; }
+#galList .duration { color:#c1cecd; font:13px var(--mono); }
+#galList .seeds { display:flex; flex-wrap:wrap; justify-content:end; max-width:108px; gap:4px; }
+#galList .seed { padding:5px 7px; font-size:12px; }
+#galList .seed.cur { border-color:var(--gold); color:var(--gold); }
+#galList .info, #galPeek .back { display:none; }
+#gallery .empty { padding:var(--gutter); color:var(--note); overflow-wrap:anywhere; }
+#gallery .empty strong { color:var(--paper); font:22px var(--serif); }
+#galPeek { grid-area:peek; padding:clamp(24px,5vh,60px) var(--gutter); color:#c6d1cf; background:linear-gradient(130deg,#182a2d,var(--deep)); }
+.atlas #galPeek { padding-block:clamp(14px,2.2vh,28px); border-top:1px solid var(--line); }
+#galPeek .kick, .mapTitle span { text-transform:uppercase; color:var(--gold); letter-spacing:.16em; font:600 10.5px/1.45 var(--sans); }
+#galPeek h2 { margin:7px 0 4px; font:400 clamp(25px,2.6vw,40px)/1.1 var(--serif); color:var(--paper); letter-spacing:-.02em; overflow-wrap:anywhere; }
+.atlas #galPeek h2 { font-size:clamp(23px,2.2vw,36px); }
+#galPeek .pl { color:var(--note); font-size:13px; }
+#galPeek .excerpt { display:inline-block; color:#eacc94; }
+#galPeek .excerpt::before { content:" · "; }
+#galPeek .watchFor { max-width:76ch; margin:clamp(8px,1.2vh,16px) 0 clamp(12px,1.8vh,22px); font-size:clamp(13px,1vw,16px); line-height:1.5; }
+#galPeek .runs { display:inline-flex; flex-wrap:wrap; gap:8px; margin-right:10px; }
+#galPeek .liveSeed { display:flex; align-items:center; gap:9px; font-size:14px; color:var(--note); }
+#customSeed { width:104px; color:#f5f6f3; font:14px var(--mono); border:1px solid #667879; border-radius:4px; background:#0b161ad9; min-height:36px; padding:7px; }
+#customSeed::placeholder { color:#afbebd; }
+#galPeek .runs select { min-width:0; max-width:min(250px,100%); padding-inline:9px; min-height:36px; text-overflow:ellipsis; }
+#galPeek .run { color:var(--gold); border-color:#99865f; font-weight:600; padding:9px 14px; }
+#galPeek .run:first-of-type { background:var(--gold); border-color:var(--gold); color:#152426; }
+#galPeek .run:first-of-type:hover { background:#ffde9a; color:#152426; }
+#galPeek .run span { font-size:11px; margin-right:4px; }
+#galPeek .run small { font:12px var(--mono); padding-left:7px; }
+#galPeek details { display:inline-block; font-size:13px; margin-block:7px; }
+#galPeek details[open] { width:100%; }
+#galPeek summary { color:var(--note); cursor:pointer; }
+#galPeek summary:hover { color:var(--paper); }
+#galPeek code { color:var(--note); overflow-wrap:anywhere; }
+#galFoot { font-size:12px; color:var(--note); padding-block:11px; border-top:1px solid var(--line); border-bottom:none; justify-content:space-between; background:#0f1a1e; }
+#galFoot kbd:not(:nth-child(-n+2)) { margin-left:16px; }
+
+/* Atlas and the continuous year ruler. */
+#atlas { grid-area:atlas; min-width:0; min-height:0; display:none; }
+.atlas #atlas { display:flex; flex-direction:column; }
+.atlasFrame { position:relative; min-height:0; flex:1; }
+#galMap { position:absolute; inset:0; cursor:grab; touch-action:none; user-select:none; overflow:hidden; background:#102830; }
+#galMap.panning, #yearAxis.panning { cursor:grabbing; }
+#galMap canvas { display:block; width:100%; height:100%; }
+#galMap .pin { position:absolute; transform:translate(-50%,-50%); border-radius:50%; width:26px; height:26px; padding:0; border:2px solid #173037; color:#1e291e; background:#f2cc8b; box-shadow:0 0 0 1px #ffe6b5,0 2px 8px #0007; font:600 13px var(--sans); }
+#galMap .pin.active, #galMap .pin:hover:not(:disabled) { background:#ffefd0; color:#18272b; box-shadow:0 0 0 3px #eab664,0 0 0 9px #ffc96c38,0 2px 12px #0008; z-index:1; }
+.mapTitle, .atlasButtons, .mapKey { position:absolute; display:flex; align-items:center; gap:6px; }
+.mapTitle { top:16px; left:var(--gutter); pointer-events:none; }
+.mapTitle span, .mapKey { background:#0c2026d9; padding:5px 9px; border-radius:4px; }
+#galWorld { pointer-events:auto; }
+.atlasButtons { bottom:16px; left:var(--gutter); gap:3px; }
+#gallery :is(.atlasButtons,.yearButtons) button, #gallery #galWorld, #gallery #galWhen { min-width:30px; height:31px; padding:0 8px; background:#13262be8; }
+#gallery :is(#atlasMinus,#atlasPlus) { font-size:18px; }
+.mapKey { pointer-events:none; right:var(--gutter); bottom:16px; font-size:12px; color:#d5e1df; }
+.yearBar, .yearButtons { display:flex; align-items:center; }
+.yearBar { padding:12px var(--gutter); border-top:1px solid var(--line); gap:20px; background:#102025; }
+.yearButtons { gap:3px; }
+#galScale { display:none; }
+#galYears { display:none; min-width:0; overflow:auto; gap:4px; scrollbar-width:thin; scrollbar-color:#52676b transparent; }
+#galYears button { font-size:12px; padding:5px 6px; min-height:30px; }
+#galYears button[aria-pressed=true] { color:#171e19; background:var(--gold); }
+#galYear { position:absolute; width:1px; height:1px; clip-path:inset(50%); accent-color:var(--gold); }
+#galYear:focus-visible { position:static; clip-path:none; height:24px; width:100%; }
+#galYear:focus-visible ~ div { display:none; }
+#yearAxis { position:relative; flex:1; min-width:0; height:50px; touch-action:none; cursor:grab; user-select:none; font:11px var(--mono); color:var(--note); background:linear-gradient(transparent 29px,#566b68 29px 30px,transparent 30px); }
+#yearAxis > * { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+#yearAxis span { top:37px; }
+#yearAxis .first { transform:none; }
+#yearAxis .last { transform:translateX(-100%); }
+#yearAxis i { top:23px; background:var(--gold); width:2px; height:10px; }
+#yearAxis i.chosen { background:white; width:4px; }
+#yearAxis .pin { top:0; padding:2px 6px; font-size:11px; border-radius:4px; color:var(--gold); }
+#yearAxis .pin:is(.active,:hover:not(:disabled)) { color:#172328; background:var(--gold); }
+.singleYear #galYears { display:flex; }
+.singleYear .yearButtons { display:none; }
+
+@media (max-width:1120px), (max-height:820px) {
+  #gallery { --gutter:20px; }
+  #gallery .libraryHead { padding-block:12px; }
+  #galTabs button { padding-block:12px; }
+  #galList .watch { gap:10px; padding-block:15px; }
+  #galList .sub { padding-top:13px; }
+  .yearBar { padding-block:9px; gap:10px; }
+  .atlas #galPeek { padding-block:12px; }
+  #galPeek .watchFor { margin:7px 0 11px; }
+  #galPeek .run { padding:8px 10px; }
+  #galFoot { padding-block:7px; }
+}
+@media (max-width:990px), (max-height:720px) {
+  #gallery { --gutter:16px; }
+  #galBody { --side:47%; }
+  #gallery .brand strong { font-size:26px; }
+  #gallery .brand svg { width:36px; height:36px; }
+  #galFoot, .mapKey, #yearAxis, #gallery .yearButtons { display:none; }
+  #galYears { display:flex; }
+  #gallery #atlas:not(.singleYear) #galScale { display:block; margin-left:auto; padding:5px 8px; font-size:12px; }
+  #gallery .continuous:not(.singleYear) #yearAxis { display:block; }
+  #gallery .continuous:not(.singleYear) .yearButtons { display:flex; }
+  #gallery .continuous #galYears { display:none; }
+  #gallery .continuous #galWhen { display:none; }
+  #gallery .continuous .yearButtons button { min-width:25px; padding:0 5px; }
+  #galTabs button { font-size:13px; }
+  #galList .triangle { width:25px; height:25px; font-size:10px; }
+  #galList .nm { font-size:17px; }
+  #galList .pl { font-size:11px; }
+  #galList .watch { padding-block:12px; }
+  #gallery #galWhen { height:29px; }
+  #gallery .mapTitle, .atlasButtons { left:10px; }
+  #gallery .mapTitle { top:10px; }
+  .atlasButtons { bottom:10px; }
+}
+@media (max-width:800px), (max-height:620px) {
+  #gallery { --gutter:12px; }
+  #galTitle, .searchField kbd { display:none; }
+  #galTools, #gallery .libraryHead, #gallery .brand, .libraryFilters { gap:8px; }
+  #galTabs { scrollbar-width:none; }
+  #galTabs .n { margin-left:4px; font-size:11px; }
+  #galList .info { display:block; min-width:30px; height:30px; padding:0; border-radius:50%; font:italic 17px var(--serif); }
+  #galList .row { gap:7px; }
+  #galList .seeds { max-width:72px; }
+  #galList .seed { padding:5px; font-size:11px; }
+  #galBody, #gallery.atlas #galBody { grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr); grid-template-areas:"list"; }
+  #gallery.atlas #galBody { grid-template-columns:43% minmax(0,1fr); grid-template-areas:"atlas list"; }
+  #galPeek { display:none; }
+  #gallery.showDetails #galPeek { display:block; position:absolute; inset:0; grid-area:auto; z-index:3; padding:15px; }
+  #gallery.showDetails :is(#galList,#atlas) { visibility:hidden; }
+  #galPeek .back { display:block; margin-bottom:20px; }
+  #galPeek .runs { display:flex; margin:14px 0; }
+  #galPeek .runs select { flex:auto; }
+  #galPeek .runs:has(#previewChapter:not(:first-child)) { display:grid; grid-template-columns:auto minmax(0,1fr); }
+  #galPeek .runs:has(#previewChapter:not(:first-child)) .run { grid-column:1/-1; }
+  #galPeek .runs:has(#previewChapter:only-of-type) #previewChapter { flex:1 0 100%; max-width:100%; }
+  #galPeek .run { min-height:38px; }
+  #galPeek details { display:block; }
+  #galPeek .watchFor { font-size:14px; line-height:1.55; }
+}
+@media (max-width:680px) and (min-height:561px) {
+  #gallery .libraryHead { flex-wrap:wrap; gap:10px; padding:12px; }
+  .libraryFilters { flex:1 1 100%; order:1; }
+  #gallery .searchField { flex:1; }
+  #galSearch { width:100%; }
+  #gallery #galEras { width:39%; }
+  #gallery :is(#galEras,#galFile,#galClose,.searchField) { height:35px; font-size:12px; }
+  #gallery #galFile { padding-inline:9px; }
+  #gallery .brand span { margin-top:3px; font-size:9px; }
+
+  #galNav { gap:6px; }
+  #galNav button span { display:none; }
+  #gallery.atlas #galBody { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,41%) minmax(0,1fr); grid-template-areas:"atlas" "list"; }
+  #galList { border:0; }
+  #galList .sub { padding:10px 12px 4px; }
+  #galList .watch { gap:8px; }
+  #galList .duration { font-size:12px; }
+  #galList .nm { font-size:17px; }
+  .yearBar { border-bottom:1px solid var(--line); padding-block:6px; }
+  #galMap .pin { width:23px; height:23px; }
+  #gallery:not(.historical) .brand strong { font-size:23px; }
+  body:not(.library) .brand span, body:not(.library) .brand svg { display:none; }
+  body:not(.library) #gallery .libraryHead { padding-block:7px; gap:5px; }
+  body:not(.library) #galTabs button { padding-block:8px; }
+  body:not(.library) .mapTitle span { display:none; }
+}
+@media (max-height:560px) {
+  #gallery .libraryHead { padding-block:5px; }
+  #gallery .brand strong { font-size:20px; }
+  #gallery .brand span, #gallery .brand svg, #gallery .mapTitle span, #galNav button span, #galTitle { display:none; }
+  #gallery :is(.searchField,#galFile,#galEras,#galClose) { height:31px; font-size:12px; }
+  #gallery .searchField { width:min(27vw,220px); }
+  #gallery #galEras { width:min(21vw,180px); }
+  #gallery #galClose { padding:4px 7px; }
+  #galSearch { font-size:12px; }
+  #gallery #galTabs button { padding-block:8px; }
+  #gallery #galNav { padding-block:4px; }
+  #galNav button { padding:4px 8px; }
+  #galList .watch { padding-block:9px; }
+  #gallery #galList .sub { padding-block:7px 2px; }
+  .yearBar { padding:4px 8px; }
+  #galMap .pin { width:22px; height:22px; }
+}
+@media (max-width:500px) and (max-height:560px) {
+  #gallery .brand, #gallery #galFile svg, .searchField svg { display:none; }
+  .libraryFilters { flex:1; }
+  #gallery :is(.searchField,#galEras) { flex:1; width:0; }
+  #gallery.atlas #galBody { grid-template-columns:minmax(0,1fr); grid-template-areas:"list"; }
+  .atlas #atlas { display:none; }
+}
+
+/* One control for all categories where a horizontal row would clip the
+   later labels. The options carry the same counts as the wide tabs. */
+@media (max-width:680px) {
+  #galTabs { display:none; }
+  #galTools { padding-block:5px; }
+  #gallery #galCategory { display:block; min-width:0; flex:auto; padding:7px 9px; color:var(--gold); }
+  #gallery #galReset { font-size:12px; padding:7px 9px; }
+}
+#galList .many { color:var(--gold); padding-inline:9px; }

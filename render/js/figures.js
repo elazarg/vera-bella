@@ -7,14 +7,16 @@
 // place and facing, scale, tint, seed and which optional parts show), and each slot is one
 // instanced draw. Joints come from sprites.js pose() (the same poses as the sprites): walk, run
 // and crawl at a continuous phase of the gait, with timed blends between actions and levels.
-import { blendPose } from './motion.js';
-import { playing, speed } from './state.js';
-import { GAITS, pose } from './sprites.js';
+import { cam, pixelsPerMetre } from './camera.js';
+import { fatigues, fieldHelmet, head, webbing } from './field-kit.js';
+import { blendPose, crawlPose, hinge } from './motion.js';
+import { J, braceArms, courseAngle, groundKnee, pivotPose, postureChange, posturePath, steerStride, turnPlan } from './locomotion.js';
+import { M, playing, speed } from './state.js';
+import { GAITS, gaitPhase, pose } from './sprites.js';
 import { gl } from './gl.js';
 import { clamp, h2 } from './math.js';
 
 // Joints (indices into the texture row)
-const J = { pelvis: 0, chest: 1, neck: 2, head: 3, crown: 4, shL: 5, shR: 6, elL: 7, elR: 8, hL: 9, hR: 10, hipL: 11, hipR: 12, kneeL: 13, kneeR: 14, footL: 15, footR: 16, toeL: 17, toeR: 18, gun0: 19, gun1: 20, aux0: 21, aux1: 22 };
 const NJ = 23, TEX_W = 26;
 // Optional parts (bit = group): 1 weapon, 2 bipod, 3 grenade in hand, 4 field dressing, 5 pack, 6 bayonet
 const G_WPN = 1, G_BIPOD = 2, G_NADE = 3, G_DRESS = 4, G_PACK = 5, G_BAY = 6;
@@ -24,13 +26,16 @@ const FSTRIDE = 14; // a_loc 4, a_n 3, a_c 3, a_m 4
 // Mesh of one slot. Parts are built in the segment frame (axial, u = e1 lateral, w = e2) at a
 // nominal segment length, normals averaged over each part's grid.
 class FigBuilder {
-  constructor() { this.v = []; }
+  constructor(close) { this.v = []; this.close = close; }
   // Rings along segment (ja -> jb): [t, s, ru, rw, cu, cw, col?, tilt?]; n sides; Lnom: nominal length.
   // tilt lowers the ring at the back (+w) and raises it at the front (helmet skirts).
-  tube(ja, jb, Lnom, rings, n, col, mat, grp = 0, { phase = 0 } = {}) {
-    const R = rings.map(([t, s, ru, rw, cu = 0, cw = 0, c = null, tilt = 0]) => Array.from({ length: n }, (_, i) => {
+  tube(ja, jb, Lnom, rings, n, col, mat, grp = 0, { phase = 0, fold = 0 } = {}) {
+    if (this.close && grp !== G_WPN && n>=6) n = Math.max(n, mat === 8 ? 16 : 14);
+    const R = rings.map(([t, s, ru, rw, cu = 0, cw = 0, c = null, tilt = 0],j) => Array.from({ length: n }, (_, i) => {
       const a = (i / n + phase) * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
-      return { t, s: s - tilt * sa, u: cu + ru * ca, w: cw + rw * sa, ax: t * Lnom + s - tilt * sa, col: c || col };
+      const r = 1+fold*(Math.sin(5*a+j*.53+ja)+.48*Math.cos(a*3-j*.76));
+      const offset = s-tilt*sa+fold*.115*Math.cos(2*a+.74*j);
+      return { t, s:offset, u:cu+ru*ca*r, w:cw+rw*sa*r, ax:t*Lnom+offset, col:c||col };
     }));
     this.grid(R, ja, jb, mat, grp);
   }
@@ -40,7 +45,9 @@ class FigBuilder {
     const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const sb = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     const quads = [];
-    for (let r = 0; r + 1 < nr; r++) for (let i = 0; i < nc; i++) {
+    for (let r = 0; r + 1 < nr; r++) for (let i = 0; i < (nc === 2 ? 1 : nc); i++) {
+      // A strap is an open ribbon. Closing it again reversed its triangles
+      // and cancelled the accumulated normals, leaving a black strip.
       const j = (i + 1) % nc, a = P(R[r][i]), b = P(R[r][j]), c = P(R[r + 1][j]), d = P(R[r + 1][i]);
       const nn = cr(sb(c, a), sb(d, b)); quads.push([r, i, j]);
       for (const [rr, ii] of [[r, i], [r, j], [r + 1, j], [r + 1, i]]) { const q = N[rr][ii]; q[0] += nn[0]; q[1] += nn[1]; q[2] += nn[2]; }
@@ -78,14 +85,20 @@ const torsoAt = t => { for (let i = 3; i + 1 < TORSO.length; i++) { const a = TO
 // '1916' | '1944'. Classical (hoplites): a spear for the long arm, a round shield on the left side
 // before the body (S.shield, its face colour; bronze rim), a bronze helmet (helm 'corinthian'), bare
 // thighs (trousers in skin colour) and greaves (lower); no pack or crossbelts.
-function buildFigure(S, W, era, crew = false) {
-  const B = new FigBuilder();
+function buildFigure(S, W, era, crew = false, close = false) {
+  const B = new FigBuilder(close);
   const jac = c255(S.jacket), tro = c255(S.trousers), low = c255(S.lower || S.trousers), boot = c255(S.boots), skin = c255(S.skin || [196, 152, 120]);
   const kit = c255(S.kit), pack = c255(S.pack || S.kit), helm = c255(S.helmet), steel = [0.13, 0.13, 0.14], wood = c255(S.stock || [112, 74, 44]);
   const hop = era === 'classical', napo = era === 'napoleonic', ger = S.helm === 'm35' || S.helm === 'stahl', us = S.helm === 'm1' && !napo;
   // a pack's look (js/look.js): plate armour is steel from head to foot (material 1), a shield of
   // its own shape, a spear, pole or bow (W.arm)
   const cm = S.armour === 'plate' ? 1 : 7, spear = W.kind === 0 && (hop || W.arm === 'long' || W.arm === 'shield');
+  const uniform = close && !crew && !hop && !napo && cm === 7 && !S.shield;
+  const pk = crew || hop || S.noPack || S.armour === 'plate' || S.shield ? -1 : G_PACK;
+  if (uniform) {
+    fatigues(B,J,{jac,tro,boot,low,ger,us,cm});
+    webbing(B,J,{jac,kit,pack,ger,us,pk});
+  } else {
   // torso: trousers at the seat, jacket above; collar
   B.tube(J.pelvis, J.chest, 0.5, TORSO.map(([t, s, ru, rw, cw], i) => [t, s, ru, rw, 0, cw, i < 3 ? tro : jac]), 9, jac, cm);
   if (napo) B.tube(J.pelvis, J.chest, 0.5, [[0, -0.2, 0.13, 0.03, 0, 0.09], [0, -0.04, 0.15, 0.04, 0, 0.1], [0.3, 0, 0.15, 0.04, 0, 0.1]], 6, shade(jac, 0.9), 7); // coat tails
@@ -106,7 +119,6 @@ function buildFigure(S, W, era, crew = false) {
     if (!napo && !hop) for (const sd of [1, -1]) { strap([[0.12, 0, -Math.PI / 2 + sd * 0.55], [0.75, 0, -Math.PI / 2 + sd * 0.75], [1.0, 0.07, sd * 1.2], [0.85, 0.02, Math.PI / 2 - sd * 0.5], [0.3, 0, Math.PI / 2 - sd * 0.3]], 0.04, shade(kit, 0.85)); }
   }
   // pack, rolls, canteen, gas-mask can
-  const pk = crew || hop || S.noPack || S.armour === 'plate' || S.shield ? -1 : G_PACK;
   if (pk > 0) {
     if (napo) {
       B.box(J.pelvis, J.chest, 0.5, [0.42, 0], [0.98, 0], -0.17, 0.17, 0.1, 0.24, pack, 6, G_PACK);
@@ -118,12 +130,17 @@ function buildFigure(S, W, era, crew = false) {
       else { B.box(J.pelvis, J.chest, 0.5, [0.15, 0], [0.48, 0], -0.06, 0.06, 0.1, 0.15, [0.25, 0.22, 0.15], 1, G_PACK); B.tube(J.pelvis, J.chest, 0.5, [[0.02, 0, 0, 0, -0.13, 0.08], [0.04, 0, 0.045, 0.035, -0.13, 0.08], [0.3, 0, 0.045, 0.035, -0.13, 0.08], [0.32, 0, 0, 0, -0.13, 0.08]], 6, [0.35, 0.36, 0.25], 6, G_PACK); }
     }
   }
+  }
+  if (close) head(B,J,skin,us||ger);
+  else {
   // head, neck and headgear (segment head -> crown, 0.12 m; e2 points to the back of the head)
   B.tube(J.head, J.crown, 0.12, [[0, -0.2, 0.05, 0.05, 0, 0.01], [0, -0.07, 0.05, 0.05, 0, 0.01]], 6, skin, 8);
   B.tube(J.head, J.crown, 0.12, [[0, -0.115, 0, 0, 0, -0.005], [0, -0.1, 0.055, 0.06, 0, -0.005], [0, -0.04, 0.08, 0.095, 0, 0.0], [0, 0.04, 0.08, 0.095, 0, 0.008], [0, 0.11, 0, 0, 0, 0.01]], 7, skin, 8);
   B.box(J.head, J.crown, 0.12, [0, -0.04], [0, 0.0], -0.012, 0.012, -0.112, -0.09, shade(skin, 0.95), 8); // nose
+  }
   const H = S.helm;
-  if (H === 'bare' && !crew) { /* bare head */ }
+  if (uniform && (us || H === 'm35')) fieldHelmet(B,J,helm,us);
+  else if (H === 'bare' && !crew) { /* bare head */ }
   else if (!crew && (H === 'hood' || H === 'fur')) { // a cloth hood over head and neck, or a fur cap
     if (H === 'hood') B.tube(J.head, J.crown, 0.12, [[0, -0.16, 0.0, 0.0, 0, 0.02], [0, -0.15, 0.08, 0.085, 0, 0.02], [0, -0.04, 0.11, 0.115, 0, 0.012], [0, 0.06, 0.105, 0.11, 0, 0.01], [0, 0.13, 0.06, 0.065], [0, 0.15, 0, 0]], 10, helm, 7);
     else B.tube(J.head, J.crown, 0.12, [[0, 0.0, 0.0, 0.0], [0, 0.0, 0.11, 0.12], [0, 0.13, 0.115, 0.125], [0, 0.15, 0.09, 0.1], [0, 0.16, 0, 0]], 10, helm, 7);
@@ -162,13 +179,15 @@ function buildFigure(S, W, era, crew = false) {
   // arms: upper arm, forearm with cuff, hand
   const cuff = S.cuff ? c255(S.cuff) : shade(jac, 0.92);
   for (const [sh, el, h] of [[J.shL, J.elL, J.hL], [J.shR, J.elR, J.hR]]) {
+    if (!uniform) {
     B.tube(sh, el, 0.29, [[0, -0.075, 0, 0], [0, -0.04, 0.056, 0.056], [0, 0.0, 0.062, 0.062], [1, 0, 0.047, 0.047], [1, 0.04, 0, 0]], 6, jac, cm);
     B.tube(el, h, 0.27, [[0, -0.03, 0, 0], [0, -0.01, 0.044, 0.044], [0.8, 0, 0.037, 0.035], [0.82, 0, 0.042, 0.04, 0, 0, cuff], [0.95, 0, 0.042, 0.04, 0, 0, cuff], [0.96, 0, 0.0, 0.0, 0, 0, cuff]], 6, jac, cm);
+    }
     B.tube(el, h, 0.27, [[1, -0.045, 0, 0], [1, -0.03, 0.034, 0.022], [1, 0.03, 0.04, 0.025], [1, 0.075, 0, 0]], 5, skin, 8);
   }
   // legs: thigh, shin (gaiters, puttees, leggings or jackboots below), boot to the toe
   const lowT = ger ? 0.2 : napo ? 0.45 : 0.5;
-  for (const [hp, kn, ft, to] of [[J.hipL, J.kneeL, J.footL, J.toeL], [J.hipR, J.kneeR, J.footR, J.toeR]]) {
+  if (!uniform) for (const [hp, kn, ft, to] of [[J.hipL, J.kneeL, J.footL, J.toeL], [J.hipR, J.kneeR, J.footR, J.toeR]]) {
     B.tube(hp, kn, 0.46, [[0, -0.08, 0, 0], [0, -0.045, 0.072, 0.072], [0, 0, 0.088, 0.092], [0.5, 0, 0.075, 0.078], [1, 0, 0.06, 0.062], [1, 0.045, 0, 0]], 7, tro, cm);
     B.tube(kn, ft, 0.44, [[0, -0.04, 0, 0], [0, -0.005, 0.06, 0.062], [lowT - 0.02, 0, 0.056, 0.058], [lowT, 0, 0.058, 0.06, 0, 0, low], [1, 0, 0.046, 0.048, 0, 0, low], [1, 0.03, 0, 0, 0, 0, low]], 6, tro, cm);
     B.tube(ft, to, 0.13, [[0, -0.06, 0, 0, 0, 0.012], [0, -0.045, 0.044, 0.044, 0, 0.012], [0.5, 0, 0.047, 0.042, 0, 0.004], [1, 0, 0.04, 0.03, 0, -0.005], [1, 0.03, 0, 0, 0, -0.008]], 6, boot, 9);
@@ -218,13 +237,27 @@ function buildFigure(S, W, era, crew = false) {
 
 // ---------------------------------------------------------------------------------------------
 // Joints of a pose, as a flat array of NJ*3 (cached per weapon and pose; gait cycles at NPH phases).
-const NPH = 16, NPC = 8;
+const NPH = 16, NPC = 24;
 const JC = new Map();
 function jointsOf(W, anim, ph) {
   const key = `${W.kind}|${W.len}|${W.carry}|${W.arm}|${anim}|${ph}`;
   let A = JC.get(key); if (A) return A;
   const base = anim.replace(/\d+$/, ''), cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
   const P = anim === 'crew' ? crewPose() : anim === 'ride' ? ridePose(W) : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined);
+  if (base === 'crawl') crawlPose(P,ph/cyc,GAITS.crawl[0]);
+  if (base === 'lower') {
+    P.footL = [.43,.16,.055];
+    P.footR = [-.13,-.153,.06];
+    P.kneeL = hinge(P.hipL,P.footL,.46,.44,[1,.18,0]);
+    P.kneeR = hinge(P.hipR,P.footR,.46,.44,[1,-.18,0]);
+  }
+  if (base === 'brace' && P.gun && !W.arm) {
+    // The left hand keeps the long arm clear while the right takes weight.
+    const length = Math.hypot(...P.gun[0].map((x,j)=>x-P.gun[1][j]));
+    P.gun = [[.22,.09,.43],[.22+.99*length,.04,.43-.13*length]];
+    P.hL = [.58,.075,.38];
+    P.elL = hinge(P.shL,P.hL,.316,.332,[-.36,.52,-1]);
+  }
   A = packPose(P, base);
   JC.set(key, A);
   return A;
@@ -243,14 +276,19 @@ function packPose(P, base) {
     const f = P['foot' + s];
     if (P['toe' + s]) put(J['toe' + s], P['toe' + s]);
     else if (P.dead) put(J['toe' + s], [f[0] - 0.02, f[1], f[2] + 0.13]);
-    else if (flat) { put(J['foot' + s], [f[0], f[1], 0.13]); put(J['toe' + s], [f[0] + 0.03, f[1], 0.015]); }
+    else if (flat) { put(J['foot' + s], [-1.094, f[1], 0.13]); put(J['toe' + s], [-1.064, f[1], 0.021]); }
     else put(J['toe' + s], [f[0] + 0.13, f[1], Math.max(0.02, f[2] - 0.02)]);
+  }
+  if (flat) {
+    groundKnee(A,0,1,.079);
+    groundKnee(A,1,-1,.079);
   }
   if (P.gun) { put(J.gun0, P.gun[0]); put(J.gun1, P.gun[1]); } else { put(J.gun0, P.hR); put(J.gun1, [P.hR[0] + 0.01, P.hR[1], P.hR[2]]); }
   if (P.bipod) { put(J.aux0, P.bipod[0]); put(J.aux1, P.bipod[1]); }
   else if (P.nade) { put(J.aux0, P.nade); put(J.aux1, [P.nade[0] + 0.02, P.nade[1], P.nade[2] + 0.1]); }
   else if (P.dressing) { put(J.aux0, P.dressing); put(J.aux1, [P.dressing[0], P.dressing[1] - 0.1, P.dressing[2]]); }
   else { put(J.aux0, P.hR); put(J.aux1, [P.hR[0], P.hR[1], P.hR[2] + 0.1]); }
+  if (flat) braceArms(A);
   A.mask = (P.gun ? 1 << G_WPN : 0) | (P.bipod ? 1 << G_BIPOD : 0) | (P.nade ? 1 << G_NADE : 0) | (P.dressing ? 1 << G_DRESS : 0) | (1 << G_PACK) | (P.gun && !P.dead && !P.hurt ? 1 << G_BAY : 0);
   return A;
 }
@@ -272,32 +310,73 @@ function crewPose() {
 // ---------------------------------------------------------------------------------------------
 // Per replay: the slot meshes; per frame: the men drawn in 3D.
 const FIG = { slots: [], meshes: [], tex: null, texRows: 0, data: new Float32Array(0), list: [], counts: [], disp: null, cls: null, t0: null, snap: null, drawn: null, frame: 0 };
+const levels = ['idle','lower','kneel','brace','prone'];
+const travelling = base => base==='walk' || base==='run' || base==='crawl';
+function changeLevel(out,W,change,cls) {
+  const {from,gait,distance,u} = change, step = from<cls ? 1 : -1;
+  const n = gait === 'crawl' ? NPC : NPH;
+  const phase = gait ? Math.round(gaitPhase(gait,distance)*n)%n : 0;
+  const keys = [jointsOf(W,gait || levels[from*2],phase)];
+  if (from===cls) return blendPose(out,0,keys[0],out,null,u);
+  for (let i=from*2+step; i!==cls*2; i+=step) keys.push(jointsOf(W,levels[i],0));
+  keys.push(out);
+  posturePath(out,keys,u);
+  // The lead boot lands before the rear knee comes down. Preserve the
+  // interpolated bend direction while solving the two shortening limbs.
+  const level = 2*(from+(cls-from)*u);
+  if (level<2) {
+    const swing = level<1 ? 0 : 1;
+    const lift = .069*Math.sin(level*Math.PI)**2;
+    out[3*(J.footL+swing)+2] += lift;
+    out[3*(J.toeL+swing)+2] += lift*.8;
+  }
+  for (let side=0;side<2;side++) {
+    const h=3*(J.hipL+side), f=3*(J.footL+side), k=3*(J.kneeL+side);
+    const pole = [out[k]-out[h],out[k+1]-out[h+1],out[k+2]-out[h+2]];
+    const knee = hinge(out.subarray(h,h+3),out.subarray(f,f+3),.46,.44,pole);
+    const weight = Math.min(1,Math.sin(u*Math.PI)*2);
+    for (let j=0;j<3;j++) out[k+j] += (knee[j]-out[k+j])*weight;
+    out[k+2] = Math.max(.065,out[k+2]);
+  }
+}
 // slots: [{ S, W, crew }]; era: the era key.
+function figureMesh(sl, close) {
+  const d = buildFigure(sl.S,sl.W,FIG.era,sl.crew,close);
+  const vao = gl.createVertexArray(), buf = gl.createBuffer();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
+  const sz = [4,3,3,4], off = [0,4,7,10];
+  for (let k=0; k<4; k++) {
+    gl.enableVertexAttribArray(k);
+    gl.vertexAttribPointer(k,sz[k],gl.FLOAT,false,FSTRIDE*4,off[k]*4);
+  }
+  gl.bindVertexArray(null);
+  return {vao,buf,count:d.length/FSTRIDE};
+}
 function setupFigures(slots, era, np) {
-  for (const m of FIG.meshes) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buf); }
+  for (const m of FIG.meshes) if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buf); }
   FIG.slots = slots; FIG.meshes = []; FIG.era = era; let tris = 0;
   for (const sl of slots) {
-    const d = buildFigure(sl.S, sl.W, era, sl.crew), vao = gl.createVertexArray(), buf = gl.createBuffer();
-    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW);
-    const sz = [4, 3, 3, 4], off = [0, 4, 7, 10];
-    for (let k = 0; k < 4; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, sz[k], gl.FLOAT, false, FSTRIDE * 4, off[k] * 4); }
-    gl.bindVertexArray(null);
-    FIG.meshes.push({ vao, buf, count: d.length / FSTRIDE }); tris = Math.max(tris, d.length / FSTRIDE / 3);
+    const mesh = figureMesh(sl, false);
+    FIG.meshes.push(mesh);
+    tris = Math.max(tris, mesh.count / 3);
   }
   FIG.disp = new Float32Array(np * NJ * 3); FIG.cls = new Int8Array(np).fill(-1); FIG.t0 = new Float32Array(np); FIG.snap = new Float32Array(np * NJ * 3); FIG.drawn = new Int32Array(np).fill(-9);
   FIG.last = new Float64Array(np).fill(-Infinity);
   FIG.action = new Array(np);
   FIG.middle = new Array(np);
   FIG.duration = new Float32Array(np);
-  FIG.list = slots.map(() => []);
+  FIG.posed = [];
+  FIG.list = Array.from({length:slots.length*2},()=>[]);
   console.log(`3D figures: ${slots.length} slots, up to ${Math.round(tris)} triangles a man`);
 }
-function beginFigures() { FIG.frame++; for (const L of FIG.list) L.length = 0; }
+function beginFigures() { FIG.frame++; FIG.closeCount=0; FIG.poseCount=0; for (const L of FIG.list) L.length = 0; }
 // One man: slot, place, facing, scale, tint, anim (sprite names: idle aim fire walkN runN kneel
 // kneelAim kneelFire prone crawlN throw hurt deadA deadB, or crew), gait phase 0-1, posture class
 // (for blending), replay time; id: the person (-1: no blending), seed for the cloth noise.
 // `posed` supplies joints directly when two figures share an animation, as in casualty carry.
-function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, extraMask = 0, posed = null, busy = false) {
+function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, extraMask = 0, posed = null, busy = false, sample = -1, truth = f, fit = null) {
   const W = FIG.slots[slot].W, base = anim.replace(/\d+$/, '');
   const cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
   let Jt, mask;
@@ -312,7 +391,7 @@ function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, ex
   if (W.kind === 3) mask &= ~((1 << G_WPN) | (1 << G_BIPOD) | (1 << G_BAY));
   // Short movements within a posture also need a transition. Treat brief
   // variations of one action as one clip so they never restart the blend.
-  let out = Jt;
+  let out = Jt, head = 0;
   if (id >= 0) {
     const o = id*NJ*3, D = FIG.disp, prev = FIG.cls[id];
     // Abstract busy motion: dip the head and shoulders with a small
@@ -331,7 +410,9 @@ function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, ex
     const action = busy ? 'busy-'+base : base === 'fire' ? 'aim' : base === 'kneelFire' ? 'kneelAim' : base;
     const dt = t - FIG.last[id];
     const continuous = FIG.drawn[id] === FIG.frame-1 && dt >= 0 && dt <= Math.max(.25, speed*.12);
-    if (!continuous) FIG.t0[id] = -Infinity;
+    const recorded = sample >= 0 && prev < 3 && cls < 3;
+    const locomotion = travelling(base) || travelling(FIG.action[id]);
+    if (!continuous || (recorded && (prev !== cls || locomotion || base==='fire' || base==='kneelFire'))) FIG.t0[id] = -Infinity;
     else if (prev !== cls || FIG.action[id] !== action) {
       FIG.snap.set(D.subarray(o,o+NJ*3),o);
       const long = prev === 0 && cls === 2 || prev === 2 && cls === 0;
@@ -344,8 +425,50 @@ function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, ex
     else D.set(Jt,o);
     FIG.cls[id] = cls; FIG.action[id] = action; FIG.last[id] = t;
     FIG.drawn[id] = FIG.frame; out = D.subarray(o,o+NJ*3);
+    // Keep the unturned animation for action blends. Never write back into
+    // a cached clip or feed a previous frame's offsets into a new pivot.
+    if (sample >= 0 && cls < 3) {
+      const gait = !cyc ? null : travelling(base) ? base : undefined;
+      const track = M.motion && t-M.T[0]<6 ? M.motion : M;
+      const s = sample + (track.offset || 0);
+      const plan = gait!==undefined && turnPlan(track,id,s,t,cls,truth,fit);
+      const change = postureChange(track,id,s,t,cls,gait);
+      const course = base==='walk' || base==='run' ? courseAngle(track,id,s,t,plan?.face ?? truth) : 0;
+      if (plan || change || Math.abs(course)>.02) {
+        const pose = FIG.posed[FIG.poseCount++] ??= new Float32Array(NJ*3);
+        pose.set(out);
+        out = pose;
+      }
+      if (change?.from===cls) changeLevel(out,W,change,cls);
+      if (plan) {
+        f = plan.face;
+        head = plan.head;
+        if (!cyc || base==='crawl') {
+          if (base==='crawl') {
+            // Finish a pivot before resuming full crawling strokes.
+            const turn = Math.abs(Math.sin((truth-f)*.5));
+            blendPose(out,0,out,jointsOf(W,'prone',0),null,Math.min(1,turn*1.7));
+          }
+          pivotPose(out,cls,plan,cls===2 || action==='aim' || action==='kneelAim');
+        }
+      }
+      if (Math.abs(course)>.02) {
+        steerStride(out,course);
+        head = clamp(head+.38*Math.sin(course),-.86,.86);
+      }
+      if (change && change.from!==cls) changeLevel(out,W,change,cls);
+    }
   }
-  FIG.list[slot].push([out === TMP ? TMP.slice() : out, x, y, z, f, k, tint, seed, mask]);
+  // Pay for clothing seams, straps, pouches and faces only when they can
+  // be seen. Batch all close instances of the same uniform as one draw.
+  if (cam.field && pixelsPerMetre(x,y,z)*k > 48 && FIG.closeCount < 48) {
+    const id = slot + FIG.slots.length;
+    FIG.meshes[id] ??= figureMesh(FIG.slots[slot],true);
+    FIG.closeCount++;
+    slot = id;
+  }
+  FIG.list[slot].push([out === TMP ? TMP.slice() : out, x, y, z, f, k, tint, seed, mask, head]);
+  return f;
 }
 const TMP = new Float32Array(NJ * 3);
 // Upload this frame's men; then drawFigures(p) per pass.
@@ -357,9 +480,12 @@ function uploadFigures() {
   const D = FIG.data; let r = 0; FIG.counts = [];
   FIG.list.forEach((L, s) => {
     FIG.counts.push([s, r, L.length]);
-    for (const [Jt, x, y, z, f, k, tint, seed, mask] of L) {
+    for (const [Jt, x, y, z, f, k, tint, seed, mask, head] of L) {
       const o = (Math.floor(r / 8) * 8 * TEX_W + (r % 8) * TEX_W) * 4;
       for (let j = 0; j < NJ; j++) { D[o + j * 4] = Jt[j * 3]; D[o + j * 4 + 1] = Jt[j * 3 + 1]; D[o + j * 4 + 2] = Jt[j * 3 + 2]; D[o + j * 4 + 3] = 0; }
+      D[o + J.head*4 + 3] = -Math.sin(head);
+      D[o + J.crown*4 + 3] = Math.cos(head);
+      D[o + J.pelvis*4 + 3] = clamp((Jt[J.shL*3+2]-Jt[J.shR*3+2])/.4,-.25,.25);
       D[o + 92] = x; D[o + 93] = y; D[o + 94] = z; D[o + 95] = f; D[o + 96] = k; D[o + 97] = tint; D[o + 98] = seed; D[o + 99] = mask;
       r++;
     }
@@ -379,8 +505,13 @@ function drawFigures(p) {
   if (!FIG.n) return;
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, FIG.tex); gl.uniform1i(p.u.u_J, 3); gl.activeTexture(gl.TEXTURE0);
   if (p.u.u_veh) { gl.uniform4f(p.u.u_veh, 0, 0, 0, 0); gl.uniform4f(p.u.u_wear, 0.3, 0.35, 0, 1); }
+  if (p.u.u_mudCol) {
+    gl.uniform3f(p.u.u_mudCol,.19,.145,.10);
+    gl.uniform3f(p.u.u_dustCol,.47,.412,.33);
+  }
   for (const [s, base, cnt] of FIG.counts) {
     if (!cnt) continue;
+    if (p.u.u_tailored) gl.uniform1i(p.u.u_tailored, s >= FIG.slots.length);
     gl.uniform1i(p.u.u_base, base); gl.bindVertexArray(FIG.meshes[s].vao);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, FIG.meshes[s].count, cnt);
   }

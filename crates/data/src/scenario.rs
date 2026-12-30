@@ -10,6 +10,7 @@
 use crate::expr::Expr;
 use crate::read;
 use crate::{err, Error, Pack, Result, Table, Value};
+use rb_core::belief::{EnemyExpectation, ExpectedEnemy};
 use rb_core::c2::{Command, Task};
 use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::{Pace, Posture, Readiness};
@@ -33,6 +34,8 @@ pub struct ScenarioDef {
     /// `status = "ready"` (default) or `"wip"`.
     pub ready: bool,
     pub initial_positions: InitialPositions,
+    /// Pre-battle estimates, at most one per receiving side.
+    pub enemy_estimates: Vec<EnemyEstimateDef>,
     pub title: &'static str,
     pub subtitle: &'static str,
     /// One of `SECTIONS`.
@@ -78,6 +81,15 @@ pub struct ScenarioDef {
     pub outcome: OutcomeDef,
     /// Minefields and the measured crossing (docs/20 §6).
     pub eng: EngDef,
+}
+
+/// A `[[enemy_estimate]]` is a guess given once to a side's people or their leaders.
+/// The bearing is already rounded to a broad sector. No contact is implied.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EnemyEstimateDef {
+    pub side: u8,
+    pub leaders_only: bool,
+    pub expectation: EnemyExpectation,
 }
 
 /// Timed unarmed courses. Each lane is one written-out unit.
@@ -281,6 +293,15 @@ pub enum Area {
 }
 
 impl Area {
+    /// A box outside which the area cannot hold. The actual point test is
+    /// still needed inside it, including on its boundary.
+    pub fn bounds(&self) -> (V2, V2) {
+        match self {
+            Area::Formula(e) => e.bounds(),
+            Area::Polygon { lo, hi, .. } => (*lo, *hi),
+        }
+    }
+
     pub fn polygon(ring: Vec<V2>, holes: Vec<Vec<V2>>) -> Area {
         let mut lo = V2::new(f64::INFINITY, f64::INFINITY);
         let mut hi = V2::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
@@ -1701,6 +1722,47 @@ fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
     }
 }
 
+fn enemy_estimates(c: &Ctx, t: &Table) -> Vec<EnemyEstimateDef> {
+    let mut estimates = Vec::<EnemyEstimateDef>::new();
+    for (path, row) in c.ok(tables(t, "enemy_estimate", "scenario")).unwrap_or_default() {
+        let ctx = path.trim_start_matches("scenario.");
+        c.only(row, &["side", "bearing_deg", "kind", "confidence", "audience"], ctx);
+        let parse = || {
+            let side = c.side(read::get(row, "side", ctx)?, &format!("{ctx}.side"))?;
+            if estimates.iter().any(|e| e.side == side) {
+                return err(format!("{ctx}.side: duplicate estimate for {}", c.sides[side as usize]))
+            }
+            // Same axes as facing, but only a fixed number of degrees. A point
+            // or a "toward" expression would give each observer a different ray.
+            let degrees = read::num(row, "bearing_deg", ctx)?;
+            if !(-360.0..=360.0).contains(&degrees) {
+                return err(format!("{ctx}.bearing_deg: expected degrees in [-360, 360], counter-clockwise from +x"))
+            }
+            let kind = match read::string(row, "kind", ctx)? {
+                "resistance" => ExpectedEnemy::Resistance,
+                "infantry" => ExpectedEnemy::Infantry,
+                "armour" => ExpectedEnemy::Armour,
+                _ => return err(format!("{ctx}.kind: expected resistance, infantry or armour")),
+            };
+            // Relative weights for attention, not measured probabilities.
+            let confidence = match read::string(row, "confidence", ctx)? {
+                "possible" => 0.38,
+                "likely" => 0.62,
+                _ => return err(format!("{ctx}.confidence: expected possible or likely")),
+            };
+            let leaders_only = match opt_str(row, "audience", ctx)?.unwrap_or("everyone") {
+                "everyone" => false,
+                "leadership" => true,
+                _ => return err(format!("{ctx}.audience: expected everyone or leadership")),
+            };
+            let expectation = EnemyExpectation::briefing(degrees.to_radians(), kind, confidence);
+            Ok(EnemyEstimateDef { side, leaders_only, expectation })
+        };
+        if let Some(estimate) = c.ok(parse()) { estimates.push(estimate); }
+    }
+    estimates
+}
+
 fn platforms(c: &Ctx, t: &'static Table) -> Vec<PlatformDef> {
     c.ok(tables(t, "platform", "scenario")).unwrap_or_default().into_iter().filter_map(|(pc, p)| {
         let pc = pc.replacen("scenario.", "", 1);
@@ -1782,7 +1844,7 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], cues: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "initial_positions", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue", "course"], ctx);
+    c.only(t, &["name", "order", "status", "initial_positions", "enemy_estimate", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue", "course"], ctx);
     // The gallery reads this copy from the source table.
     let _ = c.ok(opt_str(t, "look_for", ctx));
     let r = parse_in(&mut c, path, t);
@@ -1827,6 +1889,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
             (gl, gh, gs) = (c.ok(opt_num(g, "limit_s", "gallery")).flatten(), c.ok(opt_u32(g, "hz", "gallery")).flatten(), c.ok(opt_u32(g, "seeds", "gallery")).flatten());
         }
     }
+    let enemy_estimates = enemy_estimates(c, t);
     let cues = cues(c, t);
     c.cues = cues.iter().map(|q| q.name).collect();
     let ftabs = tables(t, "force", ctx)?;
@@ -1987,7 +2050,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         Ok(kind)
     }).transpose()?;
     Ok(ScenarioDef {
-        course, path, name, order, ready, initial_positions, title,
+        course, path, name, order, ready, initial_positions, enemy_estimates, title,
         subtitle: c.ok(opt_str(t, "subtitle", ctx)).flatten().unwrap_or(""),
         section,
         group: c.ok(opt_str(t, "group", ctx)).flatten().unwrap_or(""),
@@ -2109,6 +2172,41 @@ objective = [50, 300]
             assert_eq!(def.initial_positions, mode);
         }
         assert!(parse_src(&format!("initial_positions = \"everyone\"\n{map}")).unwrap_err().contains("initial_positions"));
+    }
+
+    #[test]
+    fn enemy_estimate_is_optional_and_uses_fixed_map_sectors() {
+        let map = "[map]\nsize_m = [200, 200]\ncell_m = 4\n";
+        assert!(parse_src(map).unwrap().enemy_estimates.is_empty());
+        let row = "[[enemy_estimate]]\nside = 'us'\nbearing_deg = -88\nkind = 'infantry'\nconfidence = 'possible'\n";
+        let def = parse_src(&format!("{map}{row}")).unwrap();
+        assert_eq!(def.enemy_estimates, [EnemyEstimateDef {
+            side: 0, leaders_only: false,
+            expectation: EnemyExpectation::briefing(-FRAC_PI_2, ExpectedEnemy::Infantry, 0.38),
+        }]);
+        let leaders = parse_src(&format!("{map}{row}audience = 'leadership'")).unwrap();
+        assert!(leaders.enemy_estimates[0].leaders_only);
+        let duplicate = parse_src(&format!("{map}{row}{}", row.replace("'us'", "0"))).unwrap_err();
+        assert!(duplicate.contains("enemy_estimate[2].side: duplicate"), "{duplicate}");
+    }
+
+    #[test]
+    fn enemy_estimate_rejects_targets_timing_and_bad_categories() {
+        let src = "[map]\nsize_m = [200, 200]\ncell_m = 4\n[[enemy_estimate]]\nside = 'us'\nbearing_deg = 180\nkind = 'resistance'\nconfidence = 'likely'\naudience = 'everyone'\n";
+        parse_src(src).unwrap();
+        for (key, value, bad) in [
+            ("side", "'us'", "'absent'"), ("kind", "'resistance'", "'launcher'"),
+            ("confidence", "'likely'", "0.93"), ("confidence", "'likely'", "'certain'"),
+            ("audience", "'everyone'", "'gunner'"), ("bearing_deg", "180", "{toward = [20, 50]}"),
+            ("bearing_deg", "180", "361"), ("bearing_deg", "180", "1e999"),
+        ] {
+            let error = parse_src(&src.replace(value, bad)).unwrap_err();
+            assert!(error.contains(&format!("enemy_estimate[1].{key}")), "{error}");
+        }
+        let error = parse_src(&format!("{src}at = [10, 10]\ntarget = 3\non_cue = 'contact'\nat_s = 20")).unwrap_err();
+        for key in ["at", "target", "on_cue", "at_s"] {
+            assert!(error.contains(&format!("enemy_estimate[1]: unknown key {key}")), "{error}");
+        }
     }
 
     #[test]

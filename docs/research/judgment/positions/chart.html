@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Fière · From the post to the manor · Vera Bella</title>
+<style>
+:root{color-scheme:light;--paper:#f5f3eb;--ink:#162f34;--rule:#c9d0c7;--quiet:#4a6263;--teal:#046e6a;--rust:#a94225}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--ink);color:#fff}
+main,header>div{width:min(1100px,100%);margin:auto;padding:24px 30px}
+header>div{display:flex;gap:30px;align-items:center;justify-content:space-between}
+header p{margin:0;color:#d9e6e4;max-width:65ch}
+small,.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.145em;font-weight:700}
+.kicker{color:#f0c07f}
+h1,h2,p{margin:0}
+h1,h2{font-family:Georgia,serif;font-weight:400}
+h1{font-size:clamp(30px,4vw,43px);line-height:1.2;margin:.2em 0 .22em;letter-spacing:-.025em}
+h2{font-size:24px}
+header svg{width:242px;max-width:31%;flex:none}
+main{padding-top:18px}
+nav,.controls,.series,.legend,.links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{border-bottom:1px solid var(--rule);padding-bottom:15px}
+#seeds{display:flex;gap:5px;flex-wrap:wrap}
+button,a{color:inherit}
+button{font:inherit;font-weight:600;border-radius:4px;border:1px solid #95a9a5;min-height:36px;min-width:39px;background:transparent;padding:4px 11px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:disabled{cursor:default;opacity:.5}
+button:not(:disabled):hover{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ad6220;outline-offset:3px}
+.links{margin-left:auto;font-size:13px;color:var(--teal)}
+.controls{margin:15px 0;gap:7px}
+.controls output{font:25px ui-monospace,monospace;min-width:114px}
+input[type=range]{accent-color:var(--teal);min-width:120px;flex:1;cursor:pointer}
+.legend{color:var(--quiet);gap:8px 22px;font-size:13px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:24px;height:0;border-top:3px solid var(--teal)}
+.legend .target{border-top:2px dashed var(--rust)}
+.legend .dot{background:var(--rust);border:0;width:9px;height:9px;transform:rotate(45deg)}
+article{background:#fffefa;border:1px solid var(--rule);margin-top:14px;padding:14px 20px 13px}
+.series{gap:6px 22px;line-height:1.3}
+h2{margin-right:auto}
+.series p{color:var(--quiet);font-size:14px}
+.series b{font-weight:650;color:var(--ink)}
+.series .alarm{color:var(--rust)}
+canvas{display:block;width:100%;height:142px;touch-action:pan-y;cursor:crosshair;margin:5px 0}
+.reason{min-height:42px;display:flex;align-items:baseline;gap:4px 28px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:9px}
+.coords{color:var(--quiet);font-size:13px}
+.why{font-weight:600}
+footer{font-size:14px;color:var(--quiet);max-width:95ch;padding:17px 0 30px}
+footer p+p{margin-top:10px}
+@media(max-width:780px){
+  main,header>div{padding:18px 16px}
+  header svg{display:none}
+  header p{font-size:14px}
+  h2{width:100%;font-size:21px}
+  nav{gap:7px}
+  .links{margin-left:0}
+  .controls{display:grid;grid-template-columns:auto 1fr auto auto}
+  .controls output{font-size:20px;min-width:94px}
+  input[type=range]{grid-column:2/-1;width:100%;min-width:0}
+  .controls button{font-size:14px;padding:5px 8px}
+  #previous{grid-column:1/3}
+  .controls button{white-space:nowrap}
+  .legend{gap:5px 14px;font-size:12px}
+  article{padding:12px}
+  .series{gap:5px 14px}
+  .series p{font-size:13px}
+  .reason{font-size:14px}
+  .coords{font-size:12px}
+  canvas{height:120px}
+  #seeds{gap:4px}
+  #seeds button{min-width:29px;padding:3px 6px}
+}
+@media(max-width:460px){
+  nav{justify-content:space-between}
+  nav small{order:1}.links{order:2}#seeds{order:3;flex:1 0 100%}
+  #seeds button{flex:1}
+  .controls button{font-size:13px;padding:4px 6px}
+  .controls{display:flex;gap:6px;margin:10px 0}
+  .controls button{flex:auto}
+  .controls input{min-width:calc(100% - 110px)}
+  header>div{padding:13px 16px}h1{font-size:26px}
+  header p{font-size:13px}
+  main{padding-top:10px}nav{padding-bottom:10px}
+  .series{gap:4px 11px}.series p{font-size:12px}
+  .reason{min-height:0;padding-top:5px}
+  .legend{font-size:11px}
+  #seeds button{min-height:34px}
+  article{padding:10px}
+  canvas{height:113px}
+}
+</style>
+<header><div>
+  <div>
+    <p class="kicker"><!--GUIDE_HOME-->Vera Bella · La Fière · 6 June 1944</p>
+    <h1>From the post to the manor</h1>
+    <p>Watch person 62 of the 507th group in two runs of the same seed. The post is 15 metres from a stone wall. The closest cover can lie inside a building with no door.</p>
+  </div>
+  <svg viewBox="0 0 240 126" role="img" aria-label="Plan of the post at y 460 and the closed manor at y 430 to 445, fifteen metres away">
+    <g fill="#e4eeeb" font-family="system-ui,sans-serif" font-size="12">
+      <rect x="12" y="64" width="132" height="49.5" fill="#354e52" stroke="#ecd8ae" stroke-width="2"/>
+      <path d="M45 15v48" fill="none" stroke="#bed1cd" stroke-dasharray="4 4"/>
+      <circle cx="45" cy="15" r="5" fill="#f4c584"/>
+      <text x="59" y="19">Post · y 460</text>
+      <text x="56" y="46">15 m</text>
+      <text x="78" y="93" text-anchor="middle">Manor</text>
+      <text x="153" y="68">y 445</text><text x="153" y="117">y 430</text>
+      <path stroke="#bed1cd" fill="none" d="M221 43V14m-5 10 5-10 5 10"/>
+      <text x="221" y="60" text-anchor="middle">N</text>
+    </g>
+  </svg>
+</div></header>
+<main>
+  <nav aria-label="Choose a paired run">
+    <small>Seed</small><div id="seeds"></div>
+    <div class="links"><a href="positions.csv" download>Download all measurements</a></div>
+  </nav>
+  <div class="controls">
+    <output id="clock" for="cursor"></output>
+    <input type="range" id="cursor" aria-label="Simulation time in seconds" min="300" max="1800" step="0.1">
+    <button id="previous" aria-label="Previous request inside the manor">← Back</button>
+    <button id="next" aria-label="Next request inside the manor">Next request →</button>
+    <button id="zoom" aria-pressed="false">1 min</button>
+  </div>
+  <div class="legend">
+    <span><i></i>Position</span><span><i class="target"></i>Destination</span>
+    <span><i class="dot"></i>New destination inside the manor</span>
+  </div>
+  <section id="plots" aria-label="Paired movement traces"></section>
+  <footer>
+    <p>Click either trace or use the time slider to move both cursors. The vertical axis is the map’s northing in metres. The diamonds use both map coordinates. A destination can change before the person takes a step.</p>
+    <p>Totals cover minutes 5 to 30. Net distance is the straight line between the first and last positions in that window. The second run checks whether a closed chain of unclimbable walls separates the person from nearby cover. Once a decision changes, later threats and choices can differ. The quoted reason is the latest one supplied by the controller. The overlay shows simulation output, without a historical verdict.</p>
+  </footer>
+</main>
+<template id="trace">
+  <article>
+    <div class="series"><h2></h2><p><b class="metres"></b> travelled</p><p><b class="net"></b> net</p><p><b class="inside"></b> requests inside</p></div>
+    <canvas></canvas>
+    <div class="reason"><span class="why"></span><span class="coords"></span></div>
+  </article>
+</template>
+<script>
+'use strict';
+const views = /*DATA*/[];
+const $ = id => document.getElementById(id);
+const start = 300, end = 1800, step = .1;
+let current, time, zoomed = false, markers = [], yMin, yMax;
+const fmt = t => Math.floor((t+.001)/60) + '∶' + (t%60).toFixed(1).padStart(4,'0');
+function within([x,y]) { return x>680 && x<720 && y>430 && y<445; }
+function changed(rows,i) {
+  const a = rows[i-1]?.goal, b = rows[i].goal;
+  return i && b && (a?.[0] !== b[0] || a?.[1] !== b[1]) && within(b);
+}
+function clip(t) { return Math.max(start,Math.min(end,Math.round(t/step)*step)); }
+function windowStart() { return zoomed ? Math.max(start,Math.min(end-60,time-30)) : start; }
+function setTime(t) {
+  time = clip(t);
+  $('cursor').value = time;
+  $('cursor').setAttribute('aria-valuetext',fmt(time));
+  $('clock').textContent = fmt(time);
+  draw();
+}
+function jump(direction) {
+  const values = direction > 0 ? markers : [...markers].reverse();
+  setTime(values.find(t => direction*(t-time) > .05) ?? values[0]);
+}
+$('previous').onclick = () => jump(-1);
+$('next').onclick = () => jump(1);
+$('cursor').oninput = e => setTime(+e.target.value);
+$('zoom').onclick = () => {
+  zoomed = !zoomed;
+  $('zoom').setAttribute('aria-pressed',zoomed);
+  $('zoom').textContent = zoomed ? '25 min' : '1 min';
+  draw();
+};
+function show(i) {
+  current = views[i];
+  $('plots').replaceChildren();
+  markers = [];
+  let low = 442, high = 462;
+  [...$('seeds').children].forEach((b,k) => b.setAttribute('aria-pressed',k===i));
+  current.forEach(({samples,summary:s},index) => {
+    const fragment = $('trace').content.cloneNode(true);
+    const set = (selector,txt) => fragment.querySelector(selector).textContent = txt;
+    const label = index ? 'With the cover check' : 'Default rules';
+    set('h2',label);
+    set('.metres',s.path_m.toFixed(1)+' m');
+    set('.net',s.displacement_m.toFixed(1)+' m');
+    set('.inside',s.inside_goals);
+    fragment.querySelector('.inside').classList.toggle('alarm',s.inside_goals>0);
+    samples.forEach((r,k) => {
+      if(changed(samples,k)) markers.push(r.t);
+      for(const pt of [r.pos,r.goal]) if (pt) {
+        low = Math.min(low,pt[1]-1);
+        high = Math.max(high,pt[1]+1);
+      }
+    });
+    const c = fragment.querySelector('canvas');
+    c.setAttribute('role','img');
+    c.setAttribute('aria-label',label+' for seed '+s.seed+', '+s.path_m+' metres travelled and '+s.inside_goals+' destinations inside the manor');
+    let drag;
+    function seek(e) {
+      const box = c.getBoundingClientRect();
+      const f = (e.clientX-box.left-39)/(box.width-51);
+      setTime(drag+Math.max(0,Math.min(1,f))*(zoomed?60:end-start));
+    }
+    c.onpointerdown = e => {
+      if(e.button !== 0) return;
+      drag = windowStart();
+      c.setPointerCapture(e.pointerId);
+      seek(e);
+    };
+    c.onpointermove = e => { if (c.hasPointerCapture(e.pointerId)) seek(e); };
+    $('plots').append(fragment);
+  });
+  markers = [...new Set(markers)].sort((a,b)=>a-b);
+  $('previous').disabled = $('next').disabled = !markers.length;
+  yMin = Math.floor(low);
+  yMax = Math.ceil(high);
+  setTime(markers[0] ?? current.flatMap(x=>x.samples).filter(r=>r.goal).sort((a,b)=>a.t-b.t)[0]?.t ?? start);
+}
+function draw() {
+  if (!current) return;
+  const from = windowStart(), to = from + (zoomed ? 60 : end-start);
+  [...$('plots').children].forEach((article,i) => {
+    const rows = current[i].samples;
+    const c = article.querySelector('canvas');
+    const w = c.clientWidth, h = c.clientHeight;
+    const d = Math.min(devicePixelRatio || 1, 3);
+    if (c.width !== Math.round(w*d) || c.height !== Math.round(h*d)) {
+      c.width = Math.round(w*d);
+      c.height = Math.round(h*d);
+    }
+    const pen = c.getContext('2d');
+    pen.setTransform(d,0,0,d,0,0);
+    pen.clearRect(0,0,w,h);
+    const left=39, right=w-12, top=10, bottom=h-25;
+    const x = t => left+(right-left)*(t-from)/(to-from);
+    const y = m => bottom-(bottom-top)*(m-yMin)/(yMax-yMin);
+    pen.fillStyle='#f0e6d9';
+    pen.fillRect(left,y(445),right-left,bottom-y(445));
+    pen.font='12px system-ui';
+    pen.fillStyle='#4a6263';
+    pen.lineWidth=1;
+    pen.strokeStyle='#d7dcd5';
+    pen.textAlign='right';
+    pen.textBaseline='middle';
+    for(const m of [445,450,455,460]) {
+      pen.fillText(m,left-7,y(m));
+      pen.beginPath(); pen.moveTo(left,y(m)); pen.lineTo(right,y(m)); pen.stroke();
+    }
+    const intervals = w < 410 ? 3 : w < 650 ? 5 : 10;
+    for(let j=0;j<=intervals;j++) {
+      const t=from+(to-from)*j/intervals;
+      pen.textAlign=j===0?'left':j===intervals?'right':'center';
+      pen.fillText(fmt(Math.floor(t)).split('.')[0],x(t),h-10);
+      pen.beginPath(); pen.moveTo(x(t),top); pen.lineTo(x(t),bottom); pen.stroke();
+    }
+    pen.save();
+    pen.beginPath(); pen.rect(left,top,right-left,bottom-top); pen.clip();
+    // A sample marks a new state, held until a later sample replaces it.
+    for (const field of ['goal','pos']) {
+      const goal=field==='goal';
+      pen.strokeStyle=goal?'#a94225':'#046e6a';
+      pen.setLineDash(goal?[5,3]:[]);
+      pen.lineWidth=goal?1.6:2.3;
+      pen.beginPath();
+      for(let j=0;j<rows.length-1;j++) {
+        const a=rows[j], b=rows[j+1];
+        if (a.t>to || b.t<from || !a[field]) continue;
+        const height=y(a[field][1]);
+        if (j === 0 || !rows[j-1][field] || rows[j-1].t>to || a.t<=from) pen.moveTo(x(a.t),height);
+        pen.lineTo(x(b.t),height);
+        if(b[field]) pen.lineTo(x(b.t),y(b[field][1]));
+      }
+      pen.stroke();
+    }
+    pen.restore();
+    pen.fillStyle='#a94225';
+    rows.forEach((r,k)=>{
+      if(r.t<from || r.t>to || !changed(rows,k)) return;
+      const u=x(r.t), v=y(r.goal[1]);
+      pen.beginPath(); pen.moveTo(u,v-4.5); pen.lineTo(u+4.5,v); pen.lineTo(u,v+4.5);
+      pen.lineTo(u-4.5,v); pen.closePath(); pen.fill();
+    });
+    let j=0;
+    while (j+1<rows.length && rows[j+1].t<=time+.00001) j++;
+    const row=rows[j];
+    pen.strokeStyle='#162f34'; pen.lineWidth=1.3;
+    pen.beginPath(); pen.moveTo(x(time),top-5); pen.lineTo(x(time),bottom+3); pen.stroke();
+    for(const [p,color] of [[row.goal,'#a94225'],[row.pos,'#046e6a']]) if(p) {
+      pen.fillStyle=color; pen.strokeStyle='#fff'; pen.lineWidth=1.5;
+      pen.beginPath();
+      if (p===row.goal && within(p)) {
+        const u=x(time), v=y(p[1]);
+        pen.moveTo(u,v-6); pen.lineTo(u+6,v); pen.lineTo(u,v+6); pen.lineTo(u-6,v); pen.closePath();
+      } else pen.arc(x(time),y(p[1]),5,0,Math.PI*2);
+      pen.fill(); pen.stroke();
+    }
+    article.querySelector('.why').textContent = '“'+row.reason+'”';
+    const pair = p => '('+p.map(n=>n.toFixed(2)).join(', ')+')';
+    article.querySelector('.coords').textContent = 'Position '+pair(row.pos)+'  ·  '+
+      (row.goal?'Goal '+pair(row.goal)+(within(row.goal)?' · Inside the manor':''):'No movement goal');
+  });
+}
+views.forEach(([{summary}],i)=>{
+  const b = document.createElement('button');
+  b.textContent = summary.seed;
+  b.setAttribute('aria-label','Seed '+summary.seed);
+  b.onclick=()=>show(i);
+  $('seeds').append(b);
+});
+window.addEventListener('resize',draw);
+show(views.findIndex(([old])=>old.summary.seed===12));
+</script>
+</html>

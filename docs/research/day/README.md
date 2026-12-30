@@ -11,7 +11,10 @@ Open the [offline build](#build-and-repeat) in a browser. Choose a bag, then sen
 * **Hand to AI** leaves your journal and pending calls with the relief clerk. **Take the desk** returns control with any new reports. Use **New shift** to change the day number or the relief policy.
 * The clock stops at a choice. Between choices, pause and step a second to see a call and a reply arrive separately. The browser runs the Rust simulation in a local worker. Pause and takeover take effect at the end of the current request, up to five simulated minutes during normal play.
 * At closing, compare **Assigned**, **Called**, **Pickup** and **Reply**. A decision reserves the courier. A received call actually starts the trip. **At office** records physical return. **Reported** records the clerk hearing about it.
+* **Trace a bag** at closing shows how long it sat in the tray, the call and trip out, time at the receiving desk and the delay between signature and report. The diamond marks the deadline. The bar begins when the ticket opens. An unfinished stage runs to closing. Open **Full ledger** for each step to a tenth of a second.
 * **Replay choices** runs your inputs again and compares the entire closing record. **Save shift** downloads the JSON. **Try this day again** keeps the incoming work and receiving times fixed so you can change one choice.
+* **Open shift** checks a saved file locally, including in a new browser session. The current desk pauses. A second worker starts at 08:00 and replays the choices, then compares every field with the file. If only the version or pack label differs, it says so. Close the dialog to cancel the check or return to the desk. The file never replaces your shift.
+* With both shifts complete, open a save for the same day. The comparison checks that the incoming bags match and lists only changed signatures. Earlier and later refer to the shift on your desk relative to the file. This checks reproducibility. It cannot establish who played a shift or where a file came from.
 
 ### Read an example
 
@@ -19,11 +22,17 @@ In [day 1, earliest deadline first](shift.json), ticket 10 came from bird 6 at 1
 
 The last bag, ticket 18, left the tray at 15:44. The Bridge signed at 15:58:54.3, with 65.7 seconds to spare. Ellis was still on the way back at closing. From the desk you could count 17 reports. From the registers you can count 18 signatures, 17 on time. Those two counts of 17 describe different bags.
 
-In the [browser run](played.json) we sent Ellis to the Bridge, handed over, paused, stepped a second, reclaimed the desk, waited five minutes at the next choice and handed it back. The wait delayed ticket 1's signature by five minutes. It still met its deadline. Compare the timestamps in the two files to see a real change that the score misses.
+In the [browser run](played.json) we sent Ellis to the Bridge, handed over, paused, stepped a second, reclaimed the desk, waited five minutes at the next choice and handed it back. The wait delayed ticket 1's signature by five minutes. It still met its deadline. To see this in the browser, start day 1 with the earliest-deadline clerk and immediately choose **Hand to AI**. At closing use **Open shift** to check [played.json](played.json). Both shifts have 17 on time. Only the Harbour signature for ticket 1 changed. It was five minutes earlier on the uninterrupted shift.
 
 ## What persists through the day
 
 The [office](../../../crates/sim/src/day.rs) reuses the three people and unit hierarchy of the second relay exercise on a flat map. All three are unarmed. Movement, carried mass, exertion, speech and hearing run through the same kernel for 288,000 ticks of a tenth of a second each. The office keeps a separate register of custody. Nobody resets between rounds. There is no global war or training switch.
+
+The two rounds have independent walking space. The couriers still compete for
+work and queue at the same receiving desk. They do not negotiate passing room on
+the way there. This keeps the archived walking times reproducible when the
+borrowed 1944 roster enables [battlefield foot traffic](../../69-real-time-design.md#how-much-of-a-body-to-simulate).
+A shared, congested route would be a separate experiment.
 
 The [pigeon post](../post/README.md) runs with ordinary conditions and an even allocation. Only the first transcribed copy of each bundle ready before closing adds work. Its old estimate of final delivery is discarded. Those bags and regular post draw on the same two people. Each destination has one abstract receiving desk. It serves arrivals in order, breaking ties by ticket number. Service takes 3–11 minutes, drawn by seed, opening minute, destination and bird, independent of dispatch order.
 
@@ -61,13 +70,14 @@ Treat the closing energy numbers as model outputs. The discrepancy deserves an i
 
 ## Build and repeat
 
-Use a checkout with the Rust `wasm32-unknown-unknown` target installed, Python 3 for packaging and Node 22 for the worker test. From the repository root, on a standalone machine, run the following. On a shared checkout follow the [development loop](../../08-dev-loop.md).
+Use a checkout with the Rust `wasm32-unknown-unknown` target installed, Python 3 for packaging and Node 20 or newer for the worker test and Chromium for the [browser test](../../../tools/test-office-ui.mjs). From the repository root, on a standalone machine, run the following. On a shared checkout follow the [development loop](../../08-dev-loop.md).
 
 ```sh
 cargo build --release --locked -p rb-harness --bin rb
 cargo build --release --locked -p rb-harness --example day_office --target wasm32-unknown-unknown
 tools/day-office --out /tmp/day.html
 node tools/test-day-office.mjs /tmp/day.html target/release/rb
+node tools/test-office-ui.mjs /tmp/day.html
 target/release/rb day --bench
 target/release/rb day --compare
 target/release/rb day --seed 1

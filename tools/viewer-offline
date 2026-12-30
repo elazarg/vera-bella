@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 import runpy
+import subprocess
 import tempfile
 
 STAGE = runpy.run_path(str(Path(__file__).with_name("viewer-stage")))
@@ -44,17 +45,18 @@ def modules():
         if path.name == "vehicle-detail.js":
             code = replace_once(code, 'new URL(`../textures/armour-${textureSize}.png`, import.meta.url)',
                                 'globalThis.rbTextures[`armour-${textureSize}.png`]')
-        if path.name == "loading.js":
-            code = replace_once(code, 'if (hist) {', 'if (hist && location.protocol !== "file:") {')
         if path.name == "live.js":
             code = replace_once(code, 'new URL(`../sim/${name}`, import.meta.url)', '`sim/${name}`')
             code = replace_once(code, "new URL('./sim-worker.js', import.meta.url)",
                                 "import.meta.resolve('rb/sim-worker.js')")
+        # Identify the original module and line in offline error reports.
+        # Otherwise a browser stack can print the entire base64 module.
+        code += f"\n//# sourceURL=rb/{path.name}\n"
         result["rb/" + path.name] = data_url("text/javascript", code.encode())
     return result
 
 
-def export(manifest, entry, *more, source_dir=None):
+def export(manifest, entry, *more, source_dir=None, watch=False):
     entries, packs, recordings = [], [], {}
     simulated, seen = set(), set()
     with tempfile.TemporaryDirectory() as scratch:
@@ -75,8 +77,14 @@ def export(manifest, entry, *more, source_dir=None):
             if source["pack"] not in packs:
                 packs.append(source["pack"])
     manifest = dict(manifest, entries=entries, featured=entry["file"],
-                    total_bytes=sum(e["bytes"] for e in entries),
-                    build=entry.get("build"), packs=packs, pack=entry["pack"])
+                    total_bytes=sum(e["bytes"] for e in entries), packs=packs)
+    # A mixed export retains the provenance of each recording. The first
+    # recording's pack or build may not describe any of the others.
+    for key in ("build", "pack"):
+        if entry.get(key) and all(e.get(key) == entry[key] for e in entries):
+            manifest[key] = entry[key]
+        else:
+            manifest.pop(key, None)
     if simulated:
         root = (source_dir or ROOT / "gallery").resolve().parent
         size = 0
@@ -91,14 +99,29 @@ def export(manifest, entry, *more, source_dir=None):
         manifest["sim"] = dict(manifest["sim"], bytes=size, runs=sum("sim" in e for e in entries))
     else:
         manifest.pop("sim", None)
-    return document(manifest, recordings)
+    html = document(manifest, recordings)
+    if watch:
+        html = replace_once(html, '<html lang="en">', '<html lang="en" data-watch>')
+    return html
+
+
+def local_viewer(wasm, watch):
+    """The local simulator bundles scenario inputs, without recording any runs."""
+    with tempfile.TemporaryDirectory() as scratch:
+        directory = Path(scratch) / "gallery"
+        subprocess.run(["node", str(Path(__file__).with_name("gallery-live.mjs")), "catalogue",
+                        "--wasm", str(wasm), "--out", scratch], check=True)
+        manifest = json.loads((directory / "index.json").read_bytes())
+        rows = sorted(manifest["entries"], key=lambda e: e["file"] != manifest["featured"])
+        return export(manifest, *rows, source_dir=directory, watch=watch)
 
 
 def document(manifest, recordings, live=None):
     files = {"gallery/index.json": manifest}
     for path in sorted((ROOT / "catalogue").glob("*.json")):
         files["catalogue/" + path.name] = json.loads(path.read_bytes())
-    textures = {p.name: data_url("image/png", p.read_bytes()) for p in sorted((ROOT / "textures").glob("*.png"))}
+    textures = {p.name: data_url("image/" + p.suffix[1:], p.read_bytes())
+                for p in sorted((ROOT / "textures").iterdir()) if p.suffix in (".png", ".webp")}
     bridge = """<script>
 (() => {
   const files = """ + script_json(files) + """;
@@ -119,8 +142,10 @@ def document(manifest, recordings, live=None):
   };
 })();
 </script>"""
-    html = replace_once((ROOT / "index.html").read_text(), '<link rel="stylesheet" href="css/viewer.css">',
-                        '<style>' + (ROOT / "css/viewer.css").read_text() + '</style>')
+    html = (ROOT / "index.html").read_text()
+    for name in ("viewer", "library"):
+        html = replace_once(html, f'<link rel="stylesheet" href="css/{name}.css">',
+                            '<style>' + (ROOT / f"css/{name}.css").read_text() + '</style>')
     return replace_once(html, '<script type="module" src="js/main.js"></script>',
                         bridge + '<script type="importmap">' + script_json({"imports": modules()}) +
                         '</script><script type="module">import "rb/main.js";</script>')
@@ -128,14 +153,30 @@ def document(manifest, recordings, live=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=ROOT / "gallery/index.json",
-                        help="gallery index with recordings beside it and live assets in ../sim/")
+    parser.add_argument("--manifest", type=Path,
+                        help="gallery index (default render/gallery/index.json, or the included recordings if absent)")
     parser.add_argument("file", nargs="*", help="file fields in the manifest, opening entry first")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--simulated", action="store_true", help="include all entries run in the browser")
     group.add_argument("--all", action="store_true", help="include the whole gallery, including large recordings")
+    group.add_argument("--catalogue", type=Path, metavar="BROWSER.WASM",
+                       help="simulate every local scenario on demand, with no recordings")
+    parser.add_argument("--watch", action="store_true", help="open the featured scenario directly")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    if args.out.suffix.lower() != ".html":
+        parser.error("--out must end in .html")
+    if args.catalogue:
+        if args.file or args.manifest:
+            parser.error("--catalogue reads the local scenario packs and takes no recording arguments")
+        html = local_viewer(args.catalogue, args.watch)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(html)
+        return
+    if args.manifest is None:
+        args.manifest = ROOT / "gallery/index.json"
+        if not args.manifest.is_file():
+            args.manifest = ROOT / "examples/starter.json"
     manifest = json.loads(args.manifest.read_bytes())
     matches = []
     for name in args.file:
@@ -149,9 +190,8 @@ def main():
         matches.extend(rest)
     if not matches:
         parser.error("no entries selected, supply a filename, --all or --simulated with a live gallery")
-    if args.out.suffix.lower() != ".html":
-        parser.error("--out must end in .html")
-    args.out.write_text(export(manifest, *matches, source_dir=args.manifest.parent))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(export(manifest, *matches, source_dir=args.manifest.parent, watch=args.watch))
 
 
 if __name__ == "__main__":

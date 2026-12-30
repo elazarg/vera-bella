@@ -35,6 +35,12 @@ pub enum Percept {
     /// `foe`: whether the report is of an enemy weapon (true) or one of his own side's (false),
     /// when he recognised it (the same recognition as `class`: an MG 42 does not sound like a BAR).
     HeardShot { bearing: f64, bearing_err: f64, range_est_m: f64, class: Option<WeaponClass>, key: Option<ContactKey>, foe: Option<bool> },
+    /// Familiar distant firing continues. No new bearing, identity or
+    /// count was distinguished. It still counts as fire for readiness.
+    BackgroundFire,
+    /// Heard firing while occupied, without localising it. Time is the
+    /// listening pass, which can precede the next belief update.
+    UnplacedFire { at: Time, during: crate::belief::AttentionKind },
     /// Heard someone moving (footfalls, brush, kit; rb-senses `sound`, docs/37 §1): a bearing
     /// (radians) with its 1-sd error and a rough range. Not who, nor which side: the listener
     /// judges that from where he believes his own men are. Only with the pack switch HEAR_MOVE.
@@ -126,6 +132,10 @@ pub enum Sighted { Friend(PersonId), Contact(ContactKey) }
 
 /// Perception, belief and nerve (sections 3.2, 3.5 of the platoon document).
 pub trait SensesModel: Send {
+    /// Listener reports heard and those left in the background, for profiling.
+    fn hearing_counts(&self) -> (u64,u64) { (0,0) }
+    /// Individual reports left unplaced by shared attention, distinct from familiar fire.
+    fn unplaced_count(&self) -> u64 { 0 }
     /// Compute percepts for every person (index = PersonId) for this step. `events` are the
     /// physical stimuli produced during the last tick (shots, near misses, hits, blasts).
     fn perceive(&mut self, w: &World, stimuli: &[Stimulus], dt: f64, out: &mut Vec<Vec<Percept>>);

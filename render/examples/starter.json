@@ -1,0 +1,3628 @@
+{
+  "format": "rb-gallery",
+  "version": 1,
+  "featured": "recordings/brecourt-s1.json.gz",
+  "total_bytes": 50974322,
+  "entries": [
+    {
+      "file": "recordings/brecourt-s1.json.gz",
+      "scenario": "brecourt",
+      "title": "Brécourt Manor",
+      "subtitle": "6 Jun 1944 · Normandy · 13 paratroopers v a gun battery",
+      "section": "history",
+      "group": "",
+      "biome": "summer",
+      "description": "Brécourt Manor, 6 Jun 1944 (docs/03 V2): 13 men of E Co. 506th PIR, two M1919s as a base of fire, assault along a trench held by ~53 Germans at a 105 mm battery",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 1,
+      "flags": [],
+      "outcome": "DefenderHeld",
+      "duration_s": 1800.0,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 13,
+          "killed": 4,
+          "wounded": 5,
+          "incapacitated": 6,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 53,
+          "killed": 9,
+          "wounded": 5,
+          "incapacitated": 12,
+          "broken": 0
+        }
+      ],
+      "bytes": 1935980,
+      "stop": {
+        "rule": "defender_held",
+        "met_s": 1800,
+        "end_s": 1800,
+        "limit_s": 1800,
+        "gallery_s": 1800,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1944",
+        "hash": "662bfacad9da2992"
+      },
+      "options": {
+        "scenario": "brecourt",
+        "seed": 1,
+        "time_limit_s": 1800,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "held_out": 1,
+      "parts": [
+        "recordings/brecourt-s1.json.gz"
+      ],
+      "transfer_bytes": 333998,
+      "look_for": "The machine guns open from the hedgerow while a second group moves up to the trench. Follow the same rifleman in both runs and compare where he is after four minutes.",
+      "opening": {
+        "label": "At the trench",
+        "time_s": 90,
+        "zoom": 23,
+        "speed": 1,
+        "x": 123,
+        "y": 294,
+        "field": {
+          "person": 10,
+          "keys": [
+            [
+              90,
+              45,
+              -18,
+              60,
+              8.7,
+              3.6,
+              -0.64
+            ],
+            [
+              95,
+              45,
+              -18,
+              60,
+              4.4,
+              -2.9,
+              -0.7
+            ],
+            [
+              119,
+              45,
+              -14,
+              65,
+              9,
+              -0.4,
+              -0.74
+            ],
+            [
+              165,
+              54,
+              -11,
+              66,
+              11,
+              0.1,
+              -0.77
+            ],
+            [
+              255,
+              67,
+              -16,
+              64,
+              13,
+              -1,
+              -0.6
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "Covering fire",
+            "time_s": 7,
+            "zoom": 27,
+            "speed": 1,
+            "x": 174,
+            "y": 79
+          },
+          {
+            "label": "Rifleman’s path",
+            "time_s": 240,
+            "zoom": 10,
+            "speed": 1,
+            "follow": 8,
+            "path": 8,
+            "paused": true,
+            "fit_path": true
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/brecourt-s2.json.gz",
+      "scenario": "brecourt",
+      "title": "Brécourt Manor",
+      "subtitle": "6 Jun 1944 · Normandy · 13 paratroopers v a gun battery",
+      "section": "history",
+      "group": "",
+      "biome": "summer",
+      "description": "Brécourt Manor, 6 Jun 1944 (docs/03 V2): 13 men of E Co. 506th PIR, two M1919s as a base of fire, assault along a trench held by ~53 Germans at a 105 mm battery",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 2,
+      "flags": [],
+      "outcome": "AttackerBroken",
+      "duration_s": 930.0,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 13,
+          "killed": 4,
+          "wounded": 7,
+          "incapacitated": 10,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 53,
+          "killed": 1,
+          "wounded": 2,
+          "incapacitated": 2,
+          "broken": 0
+        }
+      ],
+      "bytes": 1450145,
+      "stop": {
+        "rule": "attacker_broken",
+        "met_s": 930,
+        "end_s": 930,
+        "limit_s": 1800,
+        "gallery_s": 1800,
+        "at_limit": false,
+        "deadline_rule": false,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1944",
+        "hash": "662bfacad9da2992"
+      },
+      "options": {
+        "scenario": "brecourt",
+        "seed": 2,
+        "time_limit_s": 1800,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "held_out": 1,
+      "parts": [
+        "recordings/brecourt-s2.json.gz"
+      ],
+      "transfer_bytes": 255201,
+      "look_for": "The machine guns open from the hedgerow while a second group moves up to the trench. Follow the same rifleman in both runs and compare where he is after four minutes.",
+      "opening": {
+        "label": "At the trench",
+        "time_s": 90,
+        "zoom": 23,
+        "speed": 1,
+        "x": 123,
+        "y": 294,
+        "field": {
+          "person": 10,
+          "keys": [
+            [
+              90,
+              47,
+              -16,
+              61,
+              8.5,
+              4.7,
+              -0.53
+            ],
+            [
+              100,
+              42,
+              -18,
+              63,
+              5.7,
+              -0.2,
+              -0.72
+            ],
+            [
+              145,
+              51,
+              -13,
+              65,
+              8.6,
+              0.1,
+              -0.66
+            ],
+            [
+              179,
+              68,
+              -13,
+              65,
+              11,
+              -0.2,
+              -0.7
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "Covering fire",
+            "time_s": 7,
+            "zoom": 27,
+            "speed": 1,
+            "x": 174,
+            "y": 79
+          },
+          {
+            "label": "Rifleman’s path",
+            "time_s": 240,
+            "zoom": 10,
+            "speed": 1,
+            "follow": 8,
+            "path": 8,
+            "paused": true,
+            "fit_path": true
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/vedette-marsh-creek-1863-s1.json.gz",
+      "scenario": "vedette-marsh-creek-1863",
+      "title": "Marsh Creek, 1 July 1863: word sent at once",
+      "subtitle": "A vedette post counts Heth's column and sends word to Gamble 3.2 km back · report at first sight",
+      "section": "history",
+      "group": "American Civil War",
+      "biome": null,
+      "description": "The 8th Illinois's picket at Marsh Creek sees the head of Heth's column on the Chambersburg Pike and sends a mounted orderly back to Col. Gamble; the corporal sends at the first sighting and again with the fuller count",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 1,
+      "flags": [
+        "--limit 600"
+      ],
+      "outcome": "TimeLimit",
+      "duration_s": 600.0,
+      "sides": [
+        {
+          "name": "Army of the Potomac",
+          "strength": 7,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "Army of Northern Virginia",
+          "strength": 290,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "bytes": 1398787,
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 600,
+        "end_s": 600,
+        "limit_s": 600,
+        "gallery_s": 1800,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1863",
+        "hash": "02470669e1c7d69e"
+      },
+      "options": {
+        "scenario": "vedette-marsh-creek-1863",
+        "seed": 1,
+        "time_limit_s": 600,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "status": "wip",
+      "parts": [
+        "recordings/vedette-marsh-creek-1863-s1.json.gz"
+      ],
+      "transfer_bytes": 218187,
+      "look_for": "Watch the picket after first sight. The corporal sends an orderly with a partial count. Follow the rider to see how far the report gets.",
+      "opening": {
+        "label": "Picket",
+        "time_s": 35,
+        "zoom": 21,
+        "speed": 2,
+        "x": 1554,
+        "y": 798,
+        "field": {
+          "person": 2,
+          "keys": [
+            [
+              35,
+              48,
+              25,
+              57,
+              -4,
+              1,
+              0
+            ],
+            [
+              64,
+              57,
+              20,
+              61,
+              -7,
+              0.7,
+              0
+            ],
+            [
+              100,
+              67,
+              13,
+              58,
+              -9,
+              1,
+              0
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "Dispatch",
+            "time_s": 66,
+            "zoom": 24,
+            "speed": 1,
+            "x": 1554,
+            "y": 798
+          },
+          {
+            "label": "Orderly",
+            "time_s": 100,
+            "zoom": 15,
+            "speed": 2,
+            "follow": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/flers-d1-1916-s1.json.gz",
+      "scenario": "flers-d1-1916",
+      "title": "D1 at Delville Wood",
+      "subtitle": "Somme · 15 September 1916 · Hop Alley, the first tank action",
+      "section": "history",
+      "group": "Flers-Courcelette 1916",
+      "biome": null,
+      "description": "The first tank action: a Mark I male with KOYLI bombers against the German pocket at Hop Alley, east of Delville Wood, 05:15, 15 Sept 1916",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 1,
+      "flags": [
+        "--limit 360"
+      ],
+      "outcome": "DefenderHeld",
+      "duration_s": 360.0,
+      "sides": [
+        {
+          "name": "British",
+          "strength": 49,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0,
+          "vehicles_fielded": 1,
+          "vehicles_knocked_out": 0
+        },
+        {
+          "name": "German",
+          "strength": 31,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "bytes": 518671,
+      "stop": {
+        "rule": "DefenderHeld",
+        "met_s": 360,
+        "end_s": 360,
+        "limit_s": 360,
+        "gallery_s": 1800,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1916",
+        "hash": "faf787e507f47416"
+      },
+      "options": {
+        "scenario": "flers-d1-1916",
+        "seed": 1,
+        "time_limit_s": 360,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "status": "wip",
+      "held_out": 4,
+      "parts": [
+        "recordings/flers-d1-1916-s1.json.gz"
+      ],
+      "transfer_bytes": 88266,
+      "look_for": "Find the Mark I among the British infantry. The tank fires its first six-pounder round at 1:26.5. Switch to the far trench to see where the rounds land.",
+      "opening": {
+        "label": "Mark I",
+        "time_s": 83,
+        "zoom": 15,
+        "speed": 1,
+        "x": 192,
+        "y": 82,
+        "field": {
+          "vehicle": 0,
+          "keys": [
+            [
+              83,
+              57,
+              27,
+              55,
+              -2,
+              5,
+              0
+            ],
+            [
+              99,
+              63,
+              32,
+              57,
+              1,
+              7,
+              0
+            ],
+            [
+              131,
+              77,
+              25,
+              61,
+              2,
+              10,
+              0
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "Infantry",
+            "time_s": 67,
+            "zoom": 14,
+            "speed": 1,
+            "x": 209,
+            "y": 73
+          },
+          {
+            "label": "Hop Alley",
+            "time_s": 92,
+            "zoom": 10,
+            "speed": 1,
+            "x": 276,
+            "y": 237
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/montcornet-s1.json.gz",
+      "scenario": "montcornet",
+      "title": "Montcornet: de Gaulle's tanks reach the bridges",
+      "subtitle": "Aisne, France · 17 May 1940",
+      "section": "history",
+      "group": "France 1940",
+      "biome": null,
+      "description": "17 May 1940, about noon: 30 French R35 of the 24e BCC (de Gaulle's 4e DCR), without infantry, drive into Lislet and Montcornet as far as the bridges, against Pak 36 and 2 cm Flak of the German rear services",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 1,
+      "flags": [
+        "--limit 2400",
+        "--pack data/eras/1940-france"
+      ],
+      "outcome": "TimeLimit",
+      "duration_s": 2400.0,
+      "sides": [
+        {
+          "name": "France",
+          "strength": 60,
+          "killed": 1,
+          "wounded": 1,
+          "incapacitated": 1,
+          "broken": 0,
+          "vehicles_fielded": 30,
+          "vehicles_knocked_out": 1
+        },
+        {
+          "name": "Germany",
+          "strength": 136,
+          "killed": 18,
+          "wounded": 16,
+          "incapacitated": 31,
+          "broken": 1,
+          "vehicles_fielded": 8,
+          "vehicles_knocked_out": 3
+        }
+      ],
+      "bytes": 7367054,
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 2400,
+        "end_s": 2400,
+        "limit_s": 2400,
+        "gallery_s": 2400,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1940-france",
+        "hash": "75d88b52e41a5b3c"
+      },
+      "options": {
+        "scenario": "montcornet",
+        "seed": 1,
+        "time_limit_s": 2400,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "status": "wip",
+      "held_out": 5,
+      "parts": [
+        "recordings/montcornet-s1.json.gz"
+      ],
+      "transfer_bytes": 853743,
+      "look_for": "In seed 1, follow 2e Cie 2 after a hit at 5:03.5. Compare 2e Cie 9 on its approach to Lislet. Seeds 2 and 16 were chosen for the contrast in French losses, zero and seven.",
+      "opening": {
+        "label": "First fire",
+        "time_s": 230,
+        "zoom": 3.4,
+        "speed": 1,
+        "x": 2298,
+        "y": 807,
+        "field": {
+          "vehicle": 23,
+          "keys": [
+            [
+              230,
+              82,
+              -43,
+              63,
+              -3,
+              -4,
+              0
+            ],
+            [
+              249,
+              89,
+              -40,
+              61,
+              0,
+              0,
+              0
+            ],
+            [
+              291,
+              96,
+              -34,
+              60,
+              5,
+              2,
+              0
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "R35 hit",
+            "time_s": 301,
+            "zoom": 15,
+            "speed": 1,
+            "x": 2194,
+            "y": 865,
+            "veh": 19,
+            "followVeh": 19,
+            "paused": false
+          },
+          {
+            "label": "Last exit",
+            "time_s": 315.9,
+            "zoom": 15,
+            "speed": 1,
+            "x": 2194,
+            "y": 865,
+            "veh": 19,
+            "followVeh": 19,
+            "paused": true
+          },
+          {
+            "label": "Lislet bridge",
+            "time_s": 451,
+            "zoom": 8,
+            "speed": 2,
+            "x": 2261,
+            "y": 1323
+          },
+          {
+            "label": "Serre bridge",
+            "time_s": 1097,
+            "zoom": 8,
+            "speed": 2,
+            "x": 1715,
+            "y": 2560
+          },
+          {
+            "label": "Compare 2e Cie 9",
+            "time_s": 480,
+            "zoom": 2,
+            "speed": 1,
+            "x": 2310,
+            "y": 980,
+            "veh": 26,
+            "trail": 300,
+            "compare": 16,
+            "paused": true,
+            "fit_path": true
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/montcornet-s2.json.gz",
+      "scenario": "montcornet",
+      "title": "Montcornet: de Gaulle's tanks reach the bridges",
+      "subtitle": "Aisne, France · 17 May 1940",
+      "section": "history",
+      "group": "France 1940",
+      "biome": null,
+      "description": "17 May 1940, about noon: 30 French R35 of the 24e BCC (de Gaulle's 4e DCR), without infantry, drive into Lislet and Montcornet as far as the bridges, against Pak 36 and 2 cm Flak of the German rear services",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 2,
+      "flags": [
+        "--limit 2400",
+        "--pack data/eras/1940-france"
+      ],
+      "outcome": "TimeLimit",
+      "duration_s": 2400.0,
+      "sides": [
+        {
+          "name": "France",
+          "strength": 60,
+          "killed": 0,
+          "wounded": 2,
+          "incapacitated": 1,
+          "broken": 0,
+          "vehicles_fielded": 30,
+          "vehicles_knocked_out": 0
+        },
+        {
+          "name": "Germany",
+          "strength": 136,
+          "killed": 20,
+          "wounded": 10,
+          "incapacitated": 32,
+          "broken": 1,
+          "vehicles_fielded": 8,
+          "vehicles_knocked_out": 4
+        }
+      ],
+      "bytes": 9263943,
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 2400,
+        "end_s": 2400,
+        "limit_s": 2400,
+        "gallery_s": 2400,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1940-france",
+        "hash": "75d88b52e41a5b3c"
+      },
+      "options": {
+        "scenario": "montcornet",
+        "seed": 2,
+        "time_limit_s": 2400,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "status": "wip",
+      "held_out": 5,
+      "parts": [
+        "recordings/montcornet-s2.json.gz"
+      ],
+      "transfer_bytes": 1153674,
+      "look_for": "All 30 R35s finish the run. Follow 2e Cie 9 on its approach to Lislet, then compare its position at eight minutes with seed 16.",
+      "opening": {
+        "label": "Lislet approach",
+        "time_s": 395,
+        "zoom": 12,
+        "speed": 2,
+        "x": 2265,
+        "y": 1200,
+        "veh": 26,
+        "followVeh": 26,
+        "field": {
+          "vehicle": 26,
+          "keys": [
+            [
+              395,
+              62,
+              -24,
+              66,
+              0,
+              1,
+              0
+            ],
+            [
+              425,
+              74,
+              -19,
+              68,
+              2,
+              6,
+              0
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "First fire",
+            "time_s": 230,
+            "zoom": 3.4,
+            "speed": 1,
+            "x": 2298,
+            "y": 807
+          },
+          {
+            "label": "Serre bridge",
+            "time_s": 1097,
+            "zoom": 8,
+            "speed": 2,
+            "x": 1715,
+            "y": 2560
+          },
+          {
+            "label": "Compare 2e Cie 9",
+            "time_s": 480,
+            "zoom": 2,
+            "speed": 1,
+            "x": 2310,
+            "y": 980,
+            "veh": 26,
+            "trail": 300,
+            "compare": 16,
+            "paused": true,
+            "fit_path": true
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/montcornet-s3.json.gz",
+      "scenario": "montcornet",
+      "title": "Montcornet: de Gaulle's tanks reach the bridges",
+      "subtitle": "Aisne, France · 17 May 1940",
+      "section": "history",
+      "group": "France 1940",
+      "biome": null,
+      "description": "17 May 1940, about noon: 30 French R35 of the 24e BCC (de Gaulle's 4e DCR), without infantry, drive into Lislet and Montcornet as far as the bridges, against Pak 36 and 2 cm Flak of the German rear services",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 3,
+      "flags": [
+        "--limit 2400",
+        "--pack data/eras/1940-france"
+      ],
+      "outcome": "TimeLimit",
+      "duration_s": 2400.0,
+      "sides": [
+        {
+          "name": "France",
+          "strength": 60,
+          "killed": 2,
+          "wounded": 2,
+          "incapacitated": 3,
+          "broken": 0,
+          "vehicles_fielded": 30,
+          "vehicles_knocked_out": 2
+        },
+        {
+          "name": "Germany",
+          "strength": 136,
+          "killed": 24,
+          "wounded": 2,
+          "incapacitated": 29,
+          "broken": 0,
+          "vehicles_fielded": 8,
+          "vehicles_knocked_out": 2
+        }
+      ],
+      "bytes": 7020240,
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 2400,
+        "end_s": 2400,
+        "limit_s": 2400,
+        "gallery_s": 2400,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1940-france",
+        "hash": "75d88b52e41a5b3c"
+      },
+      "options": {
+        "scenario": "montcornet",
+        "seed": 3,
+        "time_limit_s": 2400,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "status": "wip",
+      "held_out": 5,
+      "parts": [
+        "recordings/montcornet-s3.json.gz"
+      ],
+      "transfer_bytes": 786813,
+      "look_for": "2e Cie 1 has no perforations. At 21:02.1 the wounded driver can no longer walk. See who is still aboard at the instant of the knockout, then follow the driver out.",
+      "opening": {
+        "label": "Driver hit",
+        "time_s": 355,
+        "zoom": 15,
+        "speed": 1,
+        "x": 2172,
+        "y": 861,
+        "veh": 18,
+        "followVeh": 18,
+        "paused": false,
+        "field": {
+          "vehicle": 18,
+          "keys": [
+            [
+              355,
+              57,
+              -32,
+              59,
+              3,
+              4,
+              0
+            ],
+            [
+              391,
+              68,
+              -27,
+              60,
+              6,
+              5,
+              0
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "Knockout",
+            "time_s": 1262.1,
+            "zoom": 15,
+            "speed": 1,
+            "x": 2172,
+            "y": 861,
+            "veh": 18,
+            "followVeh": 18,
+            "paused": true
+          },
+          {
+            "label": "Driver leaves",
+            "time_s": 1276,
+            "zoom": 15,
+            "speed": 1,
+            "x": 2172,
+            "y": 861,
+            "veh": 18,
+            "followVeh": 18,
+            "paused": false
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/montcornet-s16.json.gz",
+      "scenario": "montcornet",
+      "title": "Montcornet: de Gaulle's tanks reach the bridges",
+      "subtitle": "Aisne, France · 17 May 1940",
+      "section": "history",
+      "group": "France 1940",
+      "biome": null,
+      "description": "17 May 1940, about noon: 30 French R35 of the 24e BCC (de Gaulle's 4e DCR), without infantry, drive into Lislet and Montcornet as far as the bridges, against Pak 36 and 2 cm Flak of the German rear services",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 16,
+      "flags": [
+        "--limit 2400",
+        "--pack data/eras/1940-france"
+      ],
+      "outcome": "TimeLimit",
+      "duration_s": 2400.0,
+      "sides": [
+        {
+          "name": "France",
+          "strength": 60,
+          "killed": 7,
+          "wounded": 0,
+          "incapacitated": 7,
+          "broken": 0,
+          "vehicles_fielded": 30,
+          "vehicles_knocked_out": 7
+        },
+        {
+          "name": "Germany",
+          "strength": 136,
+          "killed": 23,
+          "wounded": 2,
+          "incapacitated": 25,
+          "broken": 0,
+          "vehicles_fielded": 8,
+          "vehicles_knocked_out": 3
+        }
+      ],
+      "bytes": 8582879,
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 2400,
+        "end_s": 2400,
+        "limit_s": 2400,
+        "gallery_s": 2400,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1940-france",
+        "hash": "75d88b52e41a5b3c"
+      },
+      "options": {
+        "scenario": "montcornet",
+        "seed": 16,
+        "time_limit_s": 2400,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "status": "wip",
+      "held_out": 5,
+      "parts": [
+        "recordings/montcornet-s16.json.gz"
+      ],
+      "transfer_bytes": 1005078,
+      "look_for": "The 2e Cie loses seven tanks in just over two minutes. Follow 2e Cie 9 at 6:04.5 and compare how far it travelled in seed 2.",
+      "opening": {
+        "label": "First loss",
+        "time_s": 331,
+        "zoom": 15,
+        "speed": 1,
+        "x": 2300,
+        "y": 980,
+        "veh": 27,
+        "followVeh": 27,
+        "field": {
+          "vehicle": 27,
+          "keys": [
+            [
+              331,
+              75,
+              25,
+              58,
+              -7,
+              6,
+              0
+            ],
+            [
+              350,
+              70,
+              18,
+              61,
+              -4,
+              4,
+              0
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "2e Cie 9 hit",
+            "time_s": 362,
+            "zoom": 15,
+            "speed": 1,
+            "x": 2309,
+            "y": 964,
+            "veh": 26,
+            "followVeh": 26
+          },
+          {
+            "label": "Lislet bridge",
+            "time_s": 451,
+            "zoom": 8,
+            "speed": 2,
+            "x": 2261,
+            "y": 1323
+          },
+          {
+            "label": "Compare 2e Cie 9",
+            "time_s": 480,
+            "zoom": 2,
+            "speed": 1,
+            "x": 2310,
+            "y": 980,
+            "veh": 26,
+            "trail": 300,
+            "compare": 2,
+            "paused": true,
+            "fit_path": true
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/montcornet-s20.json.gz",
+      "scenario": "montcornet",
+      "title": "Montcornet: de Gaulle's tanks reach the bridges",
+      "subtitle": "Aisne, France · 17 May 1940",
+      "section": "history",
+      "group": "France 1940",
+      "biome": null,
+      "description": "17 May 1940, about noon: 30 French R35 of the 24e BCC (de Gaulle's 4e DCR), without infantry, drive into Lislet and Montcornet as far as the bridges, against Pak 36 and 2 cm Flak of the German rear services",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 20,
+      "flags": [
+        "--limit 2400",
+        "--pack data/eras/1940-france"
+      ],
+      "outcome": "TimeLimit",
+      "duration_s": 2400.0,
+      "sides": [
+        {
+          "name": "France",
+          "strength": 60,
+          "killed": 2,
+          "wounded": 1,
+          "incapacitated": 2,
+          "broken": 0,
+          "vehicles_fielded": 30,
+          "vehicles_knocked_out": 2
+        },
+        {
+          "name": "Germany",
+          "strength": 136,
+          "killed": 17,
+          "wounded": 7,
+          "incapacitated": 28,
+          "broken": 0,
+          "vehicles_fielded": 8,
+          "vehicles_knocked_out": 2
+        }
+      ],
+      "bytes": 8037828,
+      "stop": {
+        "rule": "time_limit",
+        "met_s": 2400,
+        "end_s": 2400,
+        "limit_s": 2400,
+        "gallery_s": 2400,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1940-france",
+        "hash": "75d88b52e41a5b3c"
+      },
+      "options": {
+        "scenario": "montcornet",
+        "seed": 20,
+        "time_limit_s": 2400,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "status": "wip",
+      "held_out": 5,
+      "parts": [
+        "recordings/montcornet-s20.json.gz"
+      ],
+      "transfer_bytes": 921269,
+      "look_for": "In 2e Cie 2 the commander loses consciousness. Watch the driver get out at 8:05.5. Compare the crew at the knockout with the same tank in seed 1.",
+      "opening": {
+        "label": "Commander hit",
+        "time_s": 397,
+        "zoom": 15,
+        "speed": 1,
+        "x": 2194,
+        "y": 856,
+        "veh": 19,
+        "followVeh": 19,
+        "paused": false,
+        "field": {
+          "vehicle": 19,
+          "keys": [
+            [
+              397,
+              58,
+              35,
+              61,
+              3,
+              7,
+              0
+            ],
+            [
+              423,
+              65,
+              43,
+              60,
+              0,
+              6,
+              0
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "Driver leaves",
+            "time_s": 481,
+            "zoom": 15,
+            "speed": 1,
+            "x": 2194,
+            "y": 856,
+            "veh": 19,
+            "followVeh": 19,
+            "paused": false
+          },
+          {
+            "label": "Knockout",
+            "time_s": 485.5,
+            "zoom": 15,
+            "speed": 1,
+            "x": 2194,
+            "y": 856,
+            "veh": 19,
+            "followVeh": 19,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/valley-of-tears-crisis-s1.json.gz",
+      "scenario": "valley-of-tears-crisis",
+      "title": "Valley of Tears: the crisis on the ramps",
+      "subtitle": "Golan Heights · 9 October 1973 · about 10:15",
+      "section": "history",
+      "group": "Vehicles",
+      "biome": "late",
+      "description": "Valley of Tears, 9 Oct 1973, at the crisis: 60 Syrian T-55s and T-62s at 50-1,000 yd of the ramps as the 77th's 15 Centurions come back up; Ben-Hanan's 13 on the flank a quarter of an hour later",
+      "kind": "historical vignette",
+      "variant": "",
+      "seed": 1,
+      "flags": [
+        "--limit 100"
+      ],
+      "outcome": "AttackerTookObjective",
+      "duration_s": 60.0,
+      "sides": [
+        {
+          "name": "Israel",
+          "strength": 112,
+          "killed": 2,
+          "wounded": 17,
+          "incapacitated": 9,
+          "broken": 0,
+          "vehicles_fielded": 28,
+          "vehicles_knocked_out": 14
+        },
+        {
+          "name": "Syria",
+          "strength": 240,
+          "killed": 3,
+          "wounded": 15,
+          "incapacitated": 10,
+          "broken": 0,
+          "vehicles_fielded": 60,
+          "vehicles_knocked_out": 11
+        }
+      ],
+      "bytes": 3773175,
+      "stop": {
+        "rule": "attacker_took_objective",
+        "met_s": 60,
+        "end_s": 60,
+        "limit_s": 100,
+        "gallery_s": 1800,
+        "at_limit": false,
+        "deadline_rule": false,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1973",
+        "hash": "fef593cbb08b5788"
+      },
+      "options": {
+        "scenario": "valley-of-tears-crisis",
+        "seed": 1,
+        "time_limit_s": 100,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "status": "wip",
+      "parts": [
+        "recordings/valley-of-tears-crisis-s1.json.gz"
+      ],
+      "transfer_bytes": 668969,
+      "look_for": "The first two tank losses are just one second apart. Watch the ramp at close range, then step back to see how many vehicles are in contact.",
+      "opening": {
+        "label": "On the ramp",
+        "time_s": 4,
+        "zoom": 14,
+        "speed": 1,
+        "x": 2356,
+        "y": 5116,
+        "field": {
+          "vehicle": 10,
+          "keys": [
+            [
+              4,
+              77,
+              -48,
+              56,
+              6,
+              4,
+              0
+            ],
+            [
+              24,
+              91,
+              -52,
+              55,
+              11,
+              4,
+              0
+            ],
+            [
+              60,
+              138,
+              -63,
+              60,
+              16,
+              6,
+              0
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "Across the slope",
+            "time_s": 4,
+            "zoom": 1.65,
+            "speed": 1,
+            "x": 2518,
+            "y": 5168
+          },
+          {
+            "label": "Sector",
+            "time_s": 12,
+            "zoom": 0.36,
+            "speed": 1,
+            "x": 2900,
+            "y": 4710
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/hedgerow-s1.json.gz",
+      "scenario": "hedgerow",
+      "title": "Attack on a walled position",
+      "subtitle": "Open rolling ground · ~1 km approach",
+      "section": "battle",
+      "group": "",
+      "biome": "summer",
+      "description": "US rifle platoon attacks a German platoon behind a stone wall across ~1 km of open rolling ground",
+      "kind": "battle",
+      "variant": "",
+      "seed": 1,
+      "flags": [
+        "--limit 900"
+      ],
+      "outcome": "DefenderHeld",
+      "duration_s": 900.0,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 41,
+          "killed": 1,
+          "wounded": 10,
+          "incapacitated": 7,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 34,
+          "killed": 1,
+          "wounded": 0,
+          "incapacitated": 1,
+          "broken": 0
+        }
+      ],
+      "bytes": 1418334,
+      "stop": {
+        "rule": "wall held at the time limit",
+        "met_s": 900,
+        "end_s": 900,
+        "limit_s": 900,
+        "gallery_s": 1800,
+        "at_limit": true,
+        "deadline_rule": true,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1944",
+        "hash": "662bfacad9da2992"
+      },
+      "options": {
+        "scenario": "hedgerow",
+        "seed": 1,
+        "time_limit_s": 900,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 1,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "parts": [
+        "recordings/hedgerow-s1.json.gz"
+      ],
+      "transfer_bytes": 283975,
+      "look_for": "The defenders see the advancing platoon well before opening fire. Compare the spacing of the platoon at first sight and under fire.",
+      "opening": {
+        "label": "Approach",
+        "time_s": 111,
+        "zoom": 5,
+        "speed": 4,
+        "x": 300,
+        "y": 300,
+        "field": {
+          "person": 13,
+          "keys": [
+            [
+              111,
+              75,
+              -16,
+              65,
+              -2,
+              5,
+              0
+            ],
+            [
+              147,
+              71,
+              -10,
+              61,
+              -3,
+              6,
+              0
+            ],
+            [
+              187,
+              81,
+              3,
+              63,
+              -3,
+              9,
+              0
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "Stone wall",
+            "time_s": 187,
+            "zoom": 10,
+            "speed": 1,
+            "x": 240,
+            "y": 1100
+          },
+          {
+            "label": "Return fire",
+            "time_s": 193,
+            "zoom": 12,
+            "speed": 1,
+            "x": 288,
+            "y": 470
+          }
+        ]
+      }
+    },
+    {
+      "file": "recordings/cqb-pair-grenade-s1.json.gz",
+      "scenario": "cqb-pair-grenade",
+      "title": "Pair assault with grenades",
+      "subtitle": "Two grenades a man",
+      "section": "cqb",
+      "group": "Trench fighting",
+      "biome": null,
+      "description": "Close combat: cqb-pair with two grenades a man",
+      "kind": "close-combat exercise",
+      "variant": "",
+      "seed": 1,
+      "flags": [
+        "--limit 180"
+      ],
+      "outcome": "DefenderBroken",
+      "duration_s": 40.0,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 1,
+          "killed": 0,
+          "wounded": 1,
+          "incapacitated": 1,
+          "broken": 0
+        }
+      ],
+      "bytes": 29784,
+      "stop": {
+        "rule": "DefenderBroken",
+        "met_s": 40,
+        "end_s": 40,
+        "limit_s": 180,
+        "gallery_s": 180,
+        "at_limit": false,
+        "deadline_rule": false,
+        "run_on_s": 0,
+        "run_on_cut": false
+      },
+      "build": "97d6a808879d-dirty",
+      "pack": {
+        "id": "1944",
+        "hash": "662bfacad9da2992"
+      },
+      "options": {
+        "scenario": "cqb-pair-grenade",
+        "seed": 1,
+        "time_limit_s": 180,
+        "us_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "ger_quality": {
+          "name": "trained",
+          "hold_mrad": 0.8,
+          "training_months": 8,
+          "proficiency": 0.6,
+          "cohesion": 0.6
+        },
+        "no_bar": false,
+        "no_mg": false,
+        "quality": [
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          },
+          {
+            "name": "trained",
+            "hold_mrad": 0.8,
+            "training_months": 8,
+            "proficiency": 0.6,
+            "cohesion": 0.6
+          }
+        ],
+        "variants": [],
+        "no_whistles": false,
+        "lod": true,
+        "umpire": null,
+        "hz": 5,
+        "no_legacy": true,
+        "thin_s": 6
+      },
+      "parts": [
+        "recordings/cqb-pair-grenade-s1.json.gz"
+      ],
+      "transfer_bytes": 4534,
+      "look_for": "Follow both attackers from the first shots through the final approach. At this scale a few seconds change the whole engagement.",
+      "opening": {
+        "label": "Contact",
+        "time_s": 1,
+        "zoom": 20,
+        "speed": 1,
+        "x": 80,
+        "y": 69,
+        "field": {
+          "person": 1,
+          "keys": [
+            [
+              1,
+              48,
+              9,
+              67,
+              -2,
+              10,
+              -0.5
+            ],
+            [
+              8,
+              48,
+              8,
+              67,
+              -2,
+              9,
+              -0.5
+            ],
+            [
+              30,
+              39,
+              4,
+              70,
+              -1,
+              4,
+              -0.5
+            ]
+          ]
+        },
+        "chapters": [
+          {
+            "label": "Final approach",
+            "time_s": 30,
+            "zoom": 23,
+            "speed": 1,
+            "x": 80,
+            "y": 75
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "relay2",
+      "section": "other",
+      "group": "Order relay",
+      "kind": "other",
+      "variant": "",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Who heard the order?",
+      "subtitle": "Voice relay · three accounts",
+      "description": "Two people hear the same instruction. Compare the three accounts at 0:08, then read the replies.",
+      "file": "relay2.json",
+      "bytes": 26387,
+      "duration_s": 145.0,
+      "outcome": "AttackerTookObjective",
+      "build": "797f81ea545b",
+      "pack": {
+        "id": "1944",
+        "hash": "5cf1857f3844d286"
+      },
+      "opening": {
+        "time_s": 8,
+        "label": "Leader",
+        "speed": 1,
+        "zoom": 11,
+        "x": 219,
+        "y": 108,
+        "chapters": [
+          {
+            "time_s": 8,
+            "label": "Recipient",
+            "speed": 1,
+            "zoom": 11,
+            "x": 219,
+            "y": 108,
+            "trace": 1,
+            "paused": true
+          },
+          {
+            "time_s": 8,
+            "label": "Bystander",
+            "speed": 1,
+            "zoom": 11,
+            "x": 219,
+            "y": 108,
+            "trace": 2,
+            "paused": true
+          },
+          {
+            "time_s": 18,
+            "label": "Replies",
+            "speed": 1,
+            "zoom": 11,
+            "x": 219,
+            "y": 108,
+            "trace": 0,
+            "paused": true
+          }
+        ],
+        "trace": 0,
+        "paused": true
+      }
+    },
+    {
+      "scenario": "drill-team-patient-transfer",
+      "section": "drill",
+      "group": "Casualty care",
+      "kind": "training drill",
+      "status": "wip",
+      "variant": "",
+      "seed": 2,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "When is the transfer complete?",
+      "subtitle": "Two bearers · one practice patient",
+      "description": "Why wait five seconds after setdown?",
+      "file": "transfer.json",
+      "bytes": 3882,
+      "duration_s": 33.0,
+      "outcome": "AttackerTookObjective",
+      "build": "797f81ea545b",
+      "pack": {
+        "id": "1944",
+        "hash": "5cf1857f3844d286"
+      },
+      "opening": {
+        "time_s": 3,
+        "label": "Ready",
+        "follow": 2,
+        "zoom": 68,
+        "markers": false,
+        "rot": 0.25,
+        "speed": 1,
+        "paused": true,
+        "chapters": [
+          {
+            "time_s": 3.5,
+            "label": "Lift",
+            "follow": 2,
+            "zoom": 68,
+            "markers": false,
+            "rot": 0.25,
+            "speed": 1,
+            "paused": true
+          },
+          {
+            "time_s": 12,
+            "label": "Carry",
+            "follow": 2,
+            "zoom": 68,
+            "markers": false,
+            "rot": 0.25,
+            "speed": 1,
+            "paused": true
+          },
+          {
+            "time_s": 28,
+            "label": "Set down",
+            "follow": 2,
+            "zoom": 68,
+            "markers": false,
+            "rot": 0.25,
+            "speed": 1,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-airlift",
+      "section": "drill",
+      "group": "Casualty care",
+      "kind": "training drill",
+      "status": "wip",
+      "variant": "",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "The air ambulance",
+      "subtitle": "Training field · two bearers and one helicopter",
+      "description": "Who waits for whom? Use the run arrows to compare three flights.",
+      "file": "airlift/flight-1.json",
+      "bytes": 7829,
+      "duration_s": 60.0,
+      "outcome": "AttackerTookObjective",
+      "build": "00082c26d430",
+      "pack": {
+        "id": "1944",
+        "hash": "061543c0bc6a16ce"
+      },
+      "opening": {
+        "label": "Approach",
+        "time_s": 16.5,
+        "x": 24.9,
+        "y": 40.6,
+        "zoom": 39,
+        "rot": 0.72,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Wait",
+            "time_s": 25,
+            "x": 27,
+            "y": 42,
+            "zoom": 43,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 35.0,
+            "x": 30,
+            "y": 44,
+            "zoom": 68,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Liftoff",
+            "time_s": 44.5,
+            "x": 25,
+            "y": 45,
+            "zoom": 40,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 57.0,
+            "x": 29,
+            "y": 44,
+            "zoom": 35,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-airlift",
+      "section": "drill",
+      "group": "Casualty care",
+      "kind": "training drill",
+      "status": "wip",
+      "variant": "",
+      "seed": 2,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "The air ambulance",
+      "subtitle": "Training field · two bearers and one helicopter",
+      "description": "Who waits for whom? Use the run arrows to compare three flights.",
+      "file": "airlift/flight-2.json",
+      "bytes": 6420,
+      "duration_s": 80.0,
+      "outcome": "TimeLimit",
+      "build": "00082c26d430",
+      "pack": {
+        "id": "1944",
+        "hash": "061543c0bc6a16ce"
+      },
+      "opening": {
+        "label": "Cancelled",
+        "time_s": 4,
+        "x": 32,
+        "y": 21,
+        "zoom": 50,
+        "rot": 0.72,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Carry",
+            "time_s": 15,
+            "x": 32,
+            "y": 32,
+            "zoom": 48,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Set down",
+            "time_s": 28.0,
+            "x": 30,
+            "y": 44,
+            "zoom": 49,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Still here",
+            "time_s": 79,
+            "x": 30,
+            "y": 44,
+            "zoom": 42,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-airlift",
+      "section": "drill",
+      "group": "Casualty care",
+      "kind": "training drill",
+      "status": "wip",
+      "variant": "",
+      "seed": 7,
+      "sides": [
+        {
+          "name": "US",
+          "strength": 3,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        },
+        {
+          "name": "German",
+          "strength": 0,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "The air ambulance",
+      "subtitle": "Training field · two bearers and one helicopter",
+      "description": "Who waits for whom? Use the run arrows to compare three flights.",
+      "file": "airlift/flight-7.json",
+      "bytes": 7927,
+      "duration_s": 68.0,
+      "outcome": "AttackerTookObjective",
+      "build": "00082c26d430",
+      "pack": {
+        "id": "1944",
+        "hash": "061543c0bc6a16ce"
+      },
+      "opening": {
+        "label": "Approach",
+        "time_s": 34.5,
+        "x": 24.9,
+        "y": 40.6,
+        "zoom": 39,
+        "rot": 0.72,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Wait",
+            "time_s": 30,
+            "x": 27,
+            "y": 42,
+            "zoom": 43,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 43.5,
+            "x": 30,
+            "y": 44,
+            "zoom": 68,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Liftoff",
+            "time_s": 53.0,
+            "x": 25,
+            "y": 45,
+            "zoom": 40,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 65.5,
+            "x": 29,
+            "y": 44,
+            "zoom": 35,
+            "rot": 0.72,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-shuttle",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Shuttle",
+      "briefing": "Practice",
+      "paint": true,
+      "status": "wip",
+      "variant": "Practice · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Shuttle run",
+      "subtitle": "Four lengths of 20 m. · Seed 1",
+      "description": "Go after each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "grounds/shuttle-practice-paint.json",
+      "bytes": 7287,
+      "duration_s": 46.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 20.0,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 7.2,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 43.9,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-shuttle",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Shuttle",
+      "briefing": "Practice",
+      "paint": false,
+      "status": "wip",
+      "variant": "Practice",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Shuttle run",
+      "subtitle": "Four lengths of 20 m. · Seed 1",
+      "description": "Go after each stop. Amber crossings cost no time.",
+      "file": "grounds/shuttle-practice.json",
+      "bytes": 7081,
+      "duration_s": 40.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 20.0,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 7.2,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 37.9,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-shuttle",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Shuttle",
+      "briefing": "Emergency",
+      "paint": true,
+      "status": "wip",
+      "variant": "Emergency · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Shuttle run",
+      "subtitle": "Four lengths of 20 m. · Seed 1",
+      "description": "Wait for green at each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "grounds/shuttle-emergency-paint.json",
+      "bytes": 7329,
+      "duration_s": 47.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 23.0,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 9.2,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 44.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-shuttle",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Shuttle",
+      "briefing": "Emergency",
+      "paint": false,
+      "status": "wip",
+      "variant": "Emergency",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Shuttle run",
+      "subtitle": "Four lengths of 20 m. · Seed 1",
+      "description": "Wait for green at each stop. Amber crossings cost no time.",
+      "file": "grounds/shuttle-emergency.json",
+      "bytes": 7322,
+      "duration_s": 47.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 23.0,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 9.2,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 44.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-pack",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Pack",
+      "briefing": "Practice",
+      "paint": true,
+      "status": "wip",
+      "variant": "Practice · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Loaded shuttle",
+      "subtitle": "Four lengths with 12 kg added. · Seed 1",
+      "description": "Go after each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "grounds/pack-practice-paint.json",
+      "bytes": 7310,
+      "duration_s": 49.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 21.1,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 7.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 46.6,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-pack",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Pack",
+      "briefing": "Practice",
+      "paint": false,
+      "status": "wip",
+      "variant": "Practice",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Loaded shuttle",
+      "subtitle": "Four lengths with 12 kg added. · Seed 1",
+      "description": "Go after each stop. Amber crossings cost no time.",
+      "file": "grounds/pack-practice.json",
+      "bytes": 7053,
+      "duration_s": 43.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 21.1,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 7.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 40.6,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-pack",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Pack",
+      "briefing": "Emergency",
+      "paint": true,
+      "status": "wip",
+      "variant": "Emergency · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Loaded shuttle",
+      "subtitle": "Four lengths with 12 kg added. · Seed 1",
+      "description": "Wait for green at each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "grounds/pack-emergency-paint.json",
+      "bytes": 7264,
+      "duration_s": 47.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 23.1,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 9.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 44.6,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-pack",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Pack",
+      "briefing": "Emergency",
+      "paint": false,
+      "status": "wip",
+      "variant": "Emergency",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 2,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Loaded shuttle",
+      "subtitle": "Four lengths with 12 kg added. · Seed 1",
+      "description": "Wait for green at each stop. Amber crossings cost no time.",
+      "file": "grounds/pack-emergency.json",
+      "bytes": 7257,
+      "duration_s": 47.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Turn",
+        "time_s": 23.1,
+        "x": 27,
+        "y": 21,
+        "zoom": 26,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Out",
+            "time_s": 9.4,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 44.6,
+            "x": 27,
+            "y": 21,
+            "zoom": 26,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-relay",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Relay",
+      "briefing": "Practice",
+      "paint": true,
+      "status": "wip",
+      "variant": "Practice · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 6,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Card relay",
+      "subtitle": "Meet for 1 s to pass the card. · Seed 1",
+      "description": "Go after each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "grounds/relay-practice-paint.json",
+      "bytes": 7148,
+      "duration_s": 33.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 8.8,
+        "x": 27,
+        "y": 37,
+        "zoom": 12,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 12.7,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 30.9,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-relay",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Relay",
+      "briefing": "Practice",
+      "paint": false,
+      "status": "wip",
+      "variant": "Practice",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 6,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Card relay",
+      "subtitle": "Meet for 1 s to pass the card. · Seed 1",
+      "description": "Go after each stop. Amber crossings cost no time.",
+      "file": "grounds/relay-practice.json",
+      "bytes": 7037,
+      "duration_s": 29.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 8.8,
+        "x": 27,
+        "y": 37,
+        "zoom": 12,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 9.7,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 26.9,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-relay",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Relay",
+      "briefing": "Emergency",
+      "paint": true,
+      "status": "wip",
+      "variant": "Emergency · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 6,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Card relay",
+      "subtitle": "Meet for 1 s to pass the card. · Seed 1",
+      "description": "Wait for green at each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "grounds/relay-emergency-paint.json",
+      "bytes": 7342,
+      "duration_s": 38.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 12.8,
+        "x": 27,
+        "y": 37,
+        "zoom": 12,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.7,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 35.9,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-relay",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Relay",
+      "briefing": "Emergency",
+      "paint": false,
+      "status": "wip",
+      "variant": "Emergency",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 6,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Card relay",
+      "subtitle": "Meet for 1 s to pass the card. · Seed 1",
+      "description": "Wait for green at each stop. Amber crossings cost no time.",
+      "file": "grounds/relay-emergency.json",
+      "bytes": 7263,
+      "duration_s": 35.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 12.8,
+        "x": 27,
+        "y": 37,
+        "zoom": 12,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.7,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Finish",
+            "time_s": 32.9,
+            "x": 27,
+            "y": 37,
+            "zoom": 12,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-dispatch",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Dispatch",
+      "briefing": "Practice",
+      "paint": true,
+      "status": "wip",
+      "variant": "Practice · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 5,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Joint dispatch",
+      "subtitle": "Deliver the card to call the flight. · Seed 1",
+      "description": "Go after each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "grounds/dispatch-practice-paint.json",
+      "bytes": 9578,
+      "duration_s": 67.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 9.3,
+        "x": 36,
+        "y": 29,
+        "zoom": 17,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.2,
+            "x": 36,
+            "y": 29,
+            "zoom": 17,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 42.7,
+            "x": 30,
+            "y": 44,
+            "zoom": 45,
+            "rot": 0.6,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 66.8,
+            "x": 36,
+            "y": 35,
+            "zoom": 16,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-dispatch",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Dispatch",
+      "briefing": "Practice",
+      "paint": false,
+      "status": "wip",
+      "variant": "Practice",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 5,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Joint dispatch",
+      "subtitle": "Deliver the card to call the flight. · Seed 1",
+      "description": "Go after each stop. Amber crossings cost no time.",
+      "file": "grounds/dispatch-practice.json",
+      "bytes": 9481,
+      "duration_s": 63.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 9.3,
+        "x": 36,
+        "y": 29,
+        "zoom": 17,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 10.2,
+            "x": 36,
+            "y": 29,
+            "zoom": 17,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 38.7,
+            "x": 30,
+            "y": 44,
+            "zoom": 45,
+            "rot": 0.6,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 62.8,
+            "x": 36,
+            "y": 35,
+            "zoom": 16,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-dispatch",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Dispatch",
+      "briefing": "Emergency",
+      "paint": true,
+      "status": "wip",
+      "variant": "Emergency · Paint",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 5,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Joint dispatch",
+      "subtitle": "Deliver the card to call the flight. · Seed 1",
+      "description": "Wait for green at each stop. Amber at the line earns a tag and a 3 s hold.",
+      "file": "grounds/dispatch-emergency-paint.json",
+      "bytes": 9656,
+      "duration_s": 69.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 12.3,
+        "x": 36,
+        "y": 29,
+        "zoom": 17,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.2,
+            "x": 36,
+            "y": 29,
+            "zoom": 17,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 44.7,
+            "x": 30,
+            "y": 44,
+            "zoom": 45,
+            "rot": 0.6,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 68.8,
+            "x": 36,
+            "y": 35,
+            "zoom": 16,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "drill-ground-dispatch",
+      "section": "drill",
+      "group": "Training grounds",
+      "kind": "training drill",
+      "course": "Dispatch",
+      "briefing": "Emergency",
+      "paint": false,
+      "status": "wip",
+      "variant": "Emergency",
+      "seed": 1,
+      "sides": [
+        {
+          "name": "Field day",
+          "strength": 5,
+          "killed": 0,
+          "wounded": 0,
+          "incapacitated": 0,
+          "broken": 0
+        }
+      ],
+      "title": "Joint dispatch",
+      "subtitle": "Deliver the card to call the flight. · Seed 1",
+      "description": "Wait for green at each stop. Amber crossings cost no time.",
+      "file": "grounds/dispatch-emergency.json",
+      "bytes": 9649,
+      "duration_s": 69.0,
+      "outcome": "AttackerTookObjective",
+      "build": "8f82be152a7c",
+      "pack": {
+        "id": "1944",
+        "hash": "32658a732ddd87d4"
+      },
+      "opening": {
+        "label": "Cross",
+        "time_s": 12.3,
+        "x": 36,
+        "y": 29,
+        "zoom": 17,
+        "rot": 0,
+        "speed": 1,
+        "markers": false,
+        "paused": true,
+        "chapters": [
+          {
+            "label": "Pass",
+            "time_s": 13.2,
+            "x": 36,
+            "y": 29,
+            "zoom": 17,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Load",
+            "time_s": 44.7,
+            "x": 30,
+            "y": 44,
+            "zoom": 45,
+            "rot": 0.6,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          },
+          {
+            "label": "Receipt",
+            "time_s": 68.8,
+            "x": 36,
+            "y": 35,
+            "zoom": 16,
+            "rot": 0,
+            "speed": 1,
+            "markers": false,
+            "paused": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -595,7 +595,7 @@ role = "Messenger"
 weapon = "Kar 98k"
 spare = 60
 grenades = 2
-at = [278, 296]
+at = [280, 296]  # between the two Geschütz 2 riflemen at x = 277.75 and 283.25
 on_trench = "battery trench"
 
 [[force.subunit]]

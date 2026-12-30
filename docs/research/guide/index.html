@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vera Bella · Field guide</title>
+<style>
+:root {
+  color-scheme:light;
+  --ink:#122e31; --sub:#4d6261; --line:#bec7ba; --paper:#f5f3ea;
+  --teal:#006e66; --amber:#ac411c; --night:#102d30;
+  font:16px/1.5 system-ui,sans-serif; color:var(--ink); background:var(--paper);
+}
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body,h1,h2,p,figure { margin:0 }
+a { color:var(--teal); text-decoration-thickness:1px; text-underline-offset:4px }
+a:hover { color:var(--amber) }
+:focus-visible { outline:3px solid #ed9238; outline-offset:4px }
+h1,h2,.brand { font-family:Georgia,serif; font-weight:normal; line-height:1.08 }
+.wrap { width:min(1190px,calc(100% - 8vw)); margin:auto }
+header { background:var(--night); color:white }
+header .wrap,nav,.actions,.key,.legend,.caption { display:flex; gap:18px; align-items:center; flex-wrap:wrap }
+header .wrap { min-height:78px; justify-content:space-between }
+.brand { display:flex; align-items:center; gap:12px; font-size:27px }
+.brand svg { width:38px; height:38px; color:#efbc69 }
+.label,header small { font:700 11px/1.4 system-ui,sans-serif; letter-spacing:.135em; text-transform:uppercase; color:var(--teal) }
+header small { color:#f2c47f; padding-left:16px; border-left:1px solid #52665f; margin-left:3px }
+nav a { font-size:14px; color:white; text-decoration:none }
+nav a:hover { color:#ffd695 }
+nav a:last-child { border:1px solid #748884; border-radius:5px; padding:8px 14px }
+.hero { display:grid; grid-template-columns: 1fr 1.24fr; column-gap:6%; align-items:center; padding:clamp(32px,4vw,56px) 0 }
+h1 { margin:16px 0; font-size:clamp(38px,4.5vw,60px); letter-spacing:-.03em; max-width:14ch }
+.intro > p { color:var(--sub); max-width:44ch; font-size:clamp(16px,1.3vw,19px) }
+.legend { margin:26px 0 12px; gap:10px 26px }
+.key { gap:8px; flex-wrap:nowrap; font-size:15px; color:var(--sub) }
+.key::before { content:""; width:24px; border-top:4px solid var(--teal) }
+.key + .key::before { border-color:var(--amber); border-top-style:dashed }
+.key b { font-variant-numeric:tabular-nums; color:var(--ink); min-width:5ch }
+#note { font-size:14px; min-height:3.1em }
+.actions { margin-top:24px; gap:12px }
+.action { text-decoration:none; display:inline-block; border-radius:5px; background:var(--teal); color:white; font-weight:600; font-size:15px; padding:12px 18px }
+.action:hover { background:var(--night); color:white }
+figure { border:1px solid #aab9ab; background:#eeeede; overflow:hidden; border-radius:5px }
+figure > svg { display:block; width:100%; max-height:375px; background:#eeeddd }
+.caption { gap:14px; background:var(--night); color:white; flex-wrap:nowrap; padding:10px 15px; font-size:14px }
+.caption label { color:#efdbab }
+#scrub { accent-color:#e9b968; flex:1; min-width:64px; height:28px; margin:0; cursor:pointer }
+output { font:17px ui-monospace,monospace; font-variant-numeric:tabular-nums }
+.studies { border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+article { display:flex; flex-direction:column; padding:30px clamp(20px,2.3vw,32px) }
+article:first-child { padding-left:0 }
+article:last-child { padding-right:0 }
+article + article { border-left:1px solid var(--line) }
+article .links { margin-top:auto; gap:10px 20px }
+h2 { font-size:clamp(25px,2.18vw,30px); margin:10px 0 }
+article p { font-size:16px; color:var(--sub); max-width:58ch; margin:0 0 17px }
+article a { font-size:15px; font-weight:600 }
+.links { display:flex; flex-wrap:wrap; gap:12px 24px }
+footer { display:flex; gap:6px 30px; flex-wrap:wrap; justify-content:space-between; color:var(--sub); font-size:13px; border-top:1px solid var(--line); padding:20px 0 32px }
+@media (max-width:980px) {
+  .studies { display:block }
+  article,article+article { border-left:0; padding:24px 0 }
+  article+article { border-top:1px solid var(--line) }
+  article p { max-width:68ch }
+}
+@media (max-width:830px) {
+  .hero { grid-template-columns:1fr; gap:22px }
+  .intro { display:grid; grid-template-columns:1fr auto; gap:8px }
+  .intro > p,h1 { grid-column:1/-1; max-width:56ch }
+  .legend { margin:8px 0; align-self:center }
+  h1 { margin:5px 0; font-size:40px }
+  .actions { margin:0; grid-area:4/2/5/3 }
+  #note { min-height:1.6em }
+  h1 br { display:none }
+  figure > svg { max-height:none }
+  header .wrap { padding:14px 0; gap:14px }
+}
+@media (max-width:610px) {
+  .wrap { width:calc(100% - 36px) }
+  header .wrap { min-height:0 }
+  .brand { font-size:23px }
+  .brand svg { width:28px; height:28px }
+  nav { width:100%; justify-content:space-between }
+  nav a:last-child { padding:5px 9px }
+  .hero { padding:24px 0; gap:17px }
+  .intro { display:contents }
+  h1 { margin:-7px 0 -4px; font-size:clamp(30px,8vw,36px) }
+  .intro > p { font-size:16px }
+  .legend { margin:0; gap:12px 20px }
+  .key { font-size:14px; gap:6px }
+  .key::before { width:16px }
+  figure { grid-row:4 }
+  figure svg text { font-size:20px }
+  nav a:only-child { margin-left:auto }
+  header .wrap:has(nav a:only-child) nav { width:auto }
+  header .wrap:has(nav a:only-child) .brand small { display:none }
+  .caption { padding:6px 10px; gap:10px }
+  .actions { grid-area:auto }
+  .action { text-align:center; width:100% }
+  #note { min-height:1.5em }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <g fill="none" stroke="currentColor">
+          <circle cx="20" cy="20" r="14"/>
+          <path d="M20 1L23 17L39 20L23 23L20 39L17 23L1 20L17 17Z"/>
+          <path d="M20 1V20H1M20 39V20H39"/>
+        </g>
+      </svg>
+      Vera Bella <small>Field guide</small>
+    </div>
+    <nav aria-label="Field guide">
+      __OFFICE__
+      <a href="replays.html">All __LIBRARY__ replays →</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="lead">
+    <div class="intro">
+      <div class="label">Brécourt Manor · 6 June 1944</div>
+      <h1 id="lead">One rifleman,<br> two paths</h1>
+      <p>Follow Rifleman 8 through the gap in the hedgerow. Move the clock to compare his first four minutes in two runs of the same scenario.</p>
+      <div class="legend">
+        <span class="key">Seed 1 <b id="first"></b></span>
+        <span class="key">Seed 2 <b id="second"></b></span>
+      </div>
+      <p id="note"></p>
+      <div class="actions"><a class="action" id="compare" href="replays.html">Inspect both paths →</a></div>
+    </div>
+    <figure>
+      <svg viewBox="0 0 600 376" role="img" aria-labelledby="mapTitle mapDesc" preserveAspectRatio="xMidYMid meet">
+        <title id="mapTitle">Rifleman 8 at Brécourt Manor</title>
+        <desc id="mapDesc">The teal line marks seed one and the dashed orange line marks seed two. Both start southwest of the trench. Distances are calculated from replay samples.</desc>
+        <defs>
+          <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+            <path d="M0 0 H80 V80" fill="none" stroke="#b7c2ab" stroke-width="1.2"/>
+            <path d="M0 40 H80 M40 0 V80" fill="none" stroke="#d6d9c5" stroke-width=".7"/>
+          </pattern>
+          <pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(38)">
+            <path d="M0 0 V5" stroke="#728566" stroke-width="2"/>
+          </pattern>
+        </defs>
+        <rect width="600" height="376" fill="url(#grid)"/>
+        <g fill="none" id="map"></g>
+        <g font-size="15" fill="#415550" font-family="system-ui,sans-serif">
+          <text x="376" y="34" letter-spacing="2">TRENCH</text>
+          <path d="M370 31 L345 31 L316 71" stroke="#53635a" fill="none"/>
+          <text x="15" y="135">Gap</text>
+          <path d="M60 130 H161" stroke="#53635a" fill="none"/>
+          <text x="77" y="350">Start</text>
+          <g transform="translate(560,137)" text-anchor="middle">
+            <path d="M0 -14 L8 10 L0 6 L-8 10 Z" fill="#223b35"/>
+            <text y="-21" font-weight="600">N</text>
+          </g>
+          <path d="M480 342 V349 H560 V342 M520 343 V349" fill="none" stroke="#304f45" stroke-width="2"/>
+          <text x="520" y="335" text-anchor="middle">20 m</text>
+        </g>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <polyline id="a" stroke="#006b65" stroke-width="5"/>
+          <polyline id="b" stroke="#bc4619" stroke-width="3.5" stroke-dasharray="7 6"/>
+        </g>
+        <circle id="endA" r="7" stroke="white" stroke-width="2.5" fill="#006b65"/>
+        <circle id="endB" r="6" stroke="white" stroke-width="2.5" fill="#bc4619"/>
+      </svg>
+      <figcaption class="caption">
+        <label for="scrub">Replay time</label>
+        <input id="scrub" type="range" min="1" max="240" value="240" step="1">
+        <output for="scrub" id="clock">4:00</output>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="studies" aria-label="Studies">
+    <article>
+      <div class="label">Montcornet · 17 May 1940</div>
+      <h2>Why did the tanks stop?</h2>
+      <p>Two of the 53 French tanks lost in 28 runs took no perforating hit. Check the crew at the instant of a knockout. Includes __REPLAYS__ replays.</p>
+      <div class="links">
+        <a href="montcornet/index.html">Explore the losses →</a>
+        <a href="replays.html?scene=montcornet&amp;seed=3&amp;chapter=0&amp;play=0">Inspect seed 3 →</a>
+      </div>
+    </article>
+    <article>
+      <div class="label">La Fière · 6 June 1944</div>
+      <h2>A house with no door</h2>
+      <p>A squad leader went back and forth looking for cover. Compare eight pairs of runs to see what changed when the closed house was ruled out.</p>
+      <div class="links">
+        <a href="la-fiere/index.html">Compare movements →</a>
+        <a href="la-fiere/positions.csv" download>Measurements ↓</a>
+      </div>
+    </article>
+    <article>
+      <div class="label">Quatre Bras · 16 June 1815</div>
+      <h2>When did the square form?</h2>
+      <p>Follow ten companies as the cavalry approaches. Six runs show when the infantry saw the riders and how often the same soldier was struck.</p>
+      <div class="links">
+        <a href="quatre-bras/index.html">Inspect the line →</a>
+        <a href="quatre-bras/index.html#unit=69th&amp;seed=1&amp;t=500.5&amp;person=384&amp;view=person">Follow #384 →</a>
+      </div>
+    </article>
+  </section>
+</main>
+<footer class="wrap">
+  <span>Distances follow the saved positions. Short movements between samples can be missed.</span>
+  __REVIEWS__
+  <span>Offline edition · Replays need WebGL 2</span>
+</footer>
+<script>
+const data=/*MAP*/null, $=id=>document.getElementById(id);
+// One scale for both axes. The view covers eastings 65 to 215 m and northings 218.5 to 312.5 m.
+const point=([x,y])=>[4*(x-65),4*(312.5-y)];
+function draw(points,stroke,width) {
+  const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+  line.setAttribute('points',points.map(point).join(' '));
+  line.setAttribute('stroke',stroke);
+  line.setAttribute('stroke-width',width);
+  $('map').append(line);
+}
+for(const [x,y,u,v,kind] of data.walls) {
+  const segment=[[x,y],[u,v]];
+  if(kind==='Hedge') {
+    draw(segment,'#b4c09d',12);
+    draw(segment,'url(#hatch)',11);
+  } else draw(segment,'#a1906c',3);
+}
+draw(data.trench,'#958365',11);
+draw(data.trench,'#dfcead',7);
+function plot(track,stop,line,dot,readout) {
+  let prev, metres=0;
+  const points=[];
+  for(const [t,x,y] of track.keys) {
+    let p=[x,y];
+    if(prev) {
+      const f=Math.min(1,(stop-prev.t)/(t-prev.t));
+      p=[prev.x+(x-prev.x)*f,prev.y+(y-prev.y)*f];
+      metres+=Math.hypot(p[0]-prev.x,p[1]-prev.y);
+    }
+    points.push(point(p));
+    if(t>=stop) break;
+    prev={t,x,y};
+  }
+  $(line).setAttribute('points',points.join(' '));
+  const [x,y]=points.at(-1);
+  $(dot).setAttribute('cx',x);
+  $(dot).setAttribute('cy',y);
+  $(readout).textContent=Math.round(metres)+' m';
+}
+function show() {
+  const t=$('scrub').valueAsNumber;
+  const clock=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+  $('clock').value=clock;
+  $('scrub').setAttribute('aria-valuetext',clock);
+  plot(data.paths[0],t,'a','endA','first');
+  plot(data.paths[1],t,'b','endB','second');
+  const reason=data.paths.map(({death},i)=>death!==null && death<=t ?
+    'In seed '+(i+1)+', the rifleman died at '+Math.floor(death/60)+':'+String(death%60).padStart(2,'0')+'.' : '').filter(Boolean);
+  $('note').textContent=reason.length?reason.join(' '):'The distances count every turn along the recorded paths.';
+  $('compare').href='replays.html?scene=brecourt&seed=1&t='+t+'&sel=8&tab=path&trail=300&compare=2&play=0';
+}
+$('scrub').addEventListener('input',show);
+show();
+</script>
+</body>
+</html>

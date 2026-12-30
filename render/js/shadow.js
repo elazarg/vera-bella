@@ -29,7 +29,7 @@ function ensure() {
 function updateShadow() {
   ensure();
   const viewW = cam.W / cam.zoom, viewD = cam.H / cam.zoom / Math.sin(TUNE.pitch);
-  const R = 0.5 * Math.hypot(viewW, viewD) + 6;
+  const R = cam.field ? Math.max(24, cam.distance * (TUNE.pitch > .84 ? 1.04 : 1.65)) : 0.5 * Math.hypot(viewW, viewD) + 6;
   SHM.on = TUNE.shadows !== false && !SHM.broken && R < TUNE.shadowMaxM;
   if (!SHM.on) { for (const f of SHM.pre) f(); return false; }
   const f = [-sunDir[0], -sunDir[1], -sunDir[2]];
@@ -37,7 +37,7 @@ function updateShadow() {
   const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
   // centre on the ground in view, snapped to whole texels so the shadows do not crawl when panning
   // (the ground at the middle of the screen: on high or low ground it is not the camera target)
-  const [cx, cy] = unproject(cam.W / 2, cam.H / 2), cz = groundZ(cx, cy), tex = 2 * R / SIZE;
+  const [cx, cy] = cam.field ? [cam.tx + camF[0]*R*.22, cam.ty + camF[1]*R*.22] : unproject(cam.W / 2, cam.H / 2), cz = groundZ(cx, cy), tex = 2 * R / SIZE;
   let a = cx * r[0] + cy * r[1] + cz * r[2], b = cx * u[0] + cy * u[1] + cz * u[2];
   a = Math.round(a / tex) * tex; b = Math.round(b / tex) * tex;
   const c = cx * f[0] + cy * f[1] + cz * f[2], D = 300;

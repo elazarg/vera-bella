@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Record the small gallery shipped with a checkout. Rebuild with the desired rb binary."""
+import argparse
+import gzip
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "render/examples"
+BUILTIN = tomllib.loads((ROOT / "data/eras/packs.toml").read_text())["order"]
+
+
+def cue(label, time, zoom, x=None, y=None, *, follow=None, speed=1):
+    point = dict(x=x, y=y) if follow is None else dict(follow=follow)
+    return dict(label=label, time_s=time, zoom=zoom, speed=speed, **point)
+
+
+# Opening positions and chapter times were checked against these particular seeds.
+# Leave outcome, deadline, pack identity and recording options to the exporter.
+BRECOURT = (
+    "The machine guns open from the hedgerow while a second group moves up to the trench. "
+    "Follow the same rifleman in both runs and compare where he is after four minutes.",
+    cue("At the trench", 90, 23, 123, 294),
+    cue("Covering fire", 7, 27, 174, 79),
+    dict(cue("Rifleman’s path", 240, 10, follow=8), path=8, paused=True, fit_path=True),
+)
+
+def montcornet_path(other):
+    return dict(cue("Compare 2e Cie 9", 480, 2, 2310, 980), veh=26, trail=300,
+                compare=other, paused=True, fit_path=True)
+
+
+def vehicle_moment(label, time, vehicle, x, y, *, paused=False):
+    return dict(cue(label, time, 15, x, y), veh=vehicle, followVeh=vehicle, paused=paused)
+
+
+RECORDINGS = [
+    ("1944", "brecourt-s1", 1800, BRECOURT),
+    ("1944", "brecourt-s2", 1800, BRECOURT),
+    ("1863", "vedette-marsh-creek-1863-s1", 600, (
+        "Watch the picket after first sight. The corporal sends an orderly with a partial count. "
+        "Follow the rider to see how far the report gets.",
+        cue("Picket", 35, 21, 1554, 798, speed=2),
+        cue("Dispatch", 66, 24, 1554, 798),
+        cue("Orderly", 100, 15, follow=2, speed=2),
+    )),
+    ("1916", "flers-d1-1916-s1", 360, (
+        "Find the Mark I among the British infantry. The tank fires its first six-pounder round "
+        "at 1:26.5. Switch to the far trench to see where the rounds land.",
+        cue("Mark I", 83, 15, 192, 82),
+        cue("Infantry", 67, 14, 209, 73),
+        cue("Hop Alley", 92, 10, 276, 237),
+    )),
+    ("1940-france", "montcornet-s1", 2400, (
+        "In seed 1, follow 2e Cie 2 after a hit at 5:03.5. Compare 2e Cie 9 on its approach "
+        "to Lislet. Seeds 2 and 16 were chosen for the contrast in French losses, zero and seven.",
+        cue("First fire", 230, 3.4, 2298, 807),
+        vehicle_moment("R35 hit", 301, 19, 2194, 865),
+        vehicle_moment("Last exit", 315.9, 19, 2194, 865, paused=True),
+        cue("Lislet bridge", 451, 8, 2261, 1323, speed=2),
+        cue("Serre bridge", 1097, 8, 1715, 2560, speed=2),
+        montcornet_path(16),
+    )),
+    ("1940-france", "montcornet-s2", 2400, (
+        "All 30 R35s finish the run. Follow 2e Cie 9 on its approach to Lislet, "
+        "then compare its position at eight minutes with seed 16.",
+        dict(cue("Lislet approach", 395, 12, 2265, 1200, speed=2), veh=26, followVeh=26),
+        cue("First fire", 230, 3.4, 2298, 807),
+        cue("Serre bridge", 1097, 8, 1715, 2560, speed=2),
+        montcornet_path(16),
+    )),
+    ("1940-france", "montcornet-s3", 2400, (
+        "2e Cie 1 has no perforations. At 21:02.1 the wounded driver can no longer walk. "
+        "See who is still aboard at the instant of the knockout, then follow the driver out.",
+        vehicle_moment("Driver hit", 355, 18, 2172, 861),
+        vehicle_moment("Knockout", 1262.1, 18, 2172, 861, paused=True),
+        vehicle_moment("Driver leaves", 1276, 18, 2172, 861),
+    )),
+    ("1940-france", "montcornet-s16", 2400, (
+        "The 2e Cie loses seven tanks in just over two minutes. Follow 2e Cie 9 "
+        "at 6:04.5 and compare how far it travelled in seed 2.",
+        dict(cue("First loss", 331, 15, 2300, 980), veh=27, followVeh=27),
+        dict(cue("2e Cie 9 hit", 362, 15, 2309, 964), veh=26, followVeh=26),
+        cue("Lislet bridge", 451, 8, 2261, 1323, speed=2),
+        montcornet_path(2),
+    )),
+    ("1940-france", "montcornet-s20", 2400, (
+        "In 2e Cie 2 the commander loses consciousness. Watch the driver get out at 8:05.5. "
+        "Compare the crew at the knockout with the same tank in seed 1.",
+        vehicle_moment("Commander hit", 397, 19, 2194, 856),
+        vehicle_moment("Driver leaves", 481, 19, 2194, 856),
+        vehicle_moment("Knockout", 485.5, 19, 2194, 856, paused=True),
+    )),
+    ("1973", "valley-of-tears-crisis-s1", 100, (
+        "The first two tank losses are just one second apart. Watch the ramp at close range, "
+        "then step back to see how many vehicles are in contact.",
+        cue("On the ramp", 4, 14, 2356, 5116),
+        cue("Across the slope", 4, 1.65, 2518, 5168),
+        cue("Sector", 12, .36, 2900, 4710),
+    )),
+    ("1944", "hedgerow-s1", 900, (
+        "The defenders see the advancing platoon well before opening fire. "
+        "Compare the spacing of the platoon at first sight and under fire.",
+        cue("Approach", 111, 5, 300, 300, speed=4),
+        cue("Stone wall", 187, 10, 240, 1100),
+        cue("Return fire", 193, 12, 288, 470),
+    )),
+    ("1944", "cqb-pair-grenade-s1", 180, (
+        "Follow both attackers from the first shots through the final approach. "
+        "At this scale a few seconds change the whole engagement.",
+        cue("Contact", 1, 20, 80, 69),
+        cue("Final approach", 30, 23, 80, 75),
+    )),
+]
+
+
+# Tracking shots apply only to these recorded openings. Each row is
+# [time, distance, yaw, tilt, east offset, north offset, height offset].
+# All angles in degrees. See render/js/field-shot.js.
+FIELD_SHOTS = {
+    "brecourt-s1": dict(person=10, keys=[
+        [90, 45, -18, 60, 8.7, 3.6, -.64],
+        [95, 45, -18, 60, 4.4, -2.9, -.7],
+        [119, 45, -14, 65, 9, -.4, -.74],
+        [165, 54, -11, 66, 11, .1, -.77],
+        [255, 67, -16, 64, 13, -1, -.6],
+    ]),
+    "brecourt-s2": dict(person=10, keys=[
+        [90, 47, -16, 61, 8.5, 4.7, -.53],
+        [100, 42, -18, 63, 5.7, -.2, -.72],
+        [145, 51, -13, 65, 8.6, .1, -.66],
+        [179, 68, -13, 65, 11, -.2, -.7],
+    ]),
+    "vedette-marsh-creek-1863-s1": dict(person=2, keys=[
+        [35, 48, 25, 57, -4, 1, 0],
+        [64, 57, 20, 61, -7, .7, 0],
+        [100, 67, 13, 58, -9, 1, 0],
+    ]),
+    "flers-d1-1916-s1": dict(vehicle=0, keys=[
+        [83, 57, 27, 55, -2, 5, 0],
+        [99, 63, 32, 57, 1, 7, 0],
+        [131, 77, 25, 61, 2, 10, 0],
+    ]),
+    "montcornet-s1": dict(vehicle=23, keys=[
+        [230, 82, -43, 63, -3, -4, 0],
+        [249, 89, -40, 61, 0, 0, 0],
+        [291, 96, -34, 60, 5, 2, 0],
+    ]),
+    "montcornet-s2": dict(vehicle=26, keys=[
+        [395, 62, -24, 66, 0, 1, 0],
+        [425, 74, -19, 68, 2, 6, 0],
+    ]),
+    "montcornet-s3": dict(vehicle=18, keys=[
+        [355, 57, -32, 59, 3, 4, 0],
+        [391, 68, -27, 60, 6, 5, 0],
+    ]),
+    "montcornet-s16": dict(vehicle=27, keys=[
+        [331, 75, 25, 58, -7, 6, 0],
+        [350, 70, 18, 61, -4, 4, 0],
+    ]),
+    "montcornet-s20": dict(vehicle=19, keys=[
+        [397, 58, 35, 61, 3, 7, 0],
+        [423, 65, 43, 60, 0, 6, 0],
+    ]),
+    "valley-of-tears-crisis-s1": dict(vehicle=10, keys=[
+        [4, 77, -48, 56, 6, 4, 0],
+        [24, 91, -52, 55, 11, 4, 0],
+        [60, 138, -63, 60, 16, 6, 0],
+    ]),
+    "hedgerow-s1": dict(person=13, keys=[
+        [111, 75, -16, 65, -2, 5, 0],
+        [147, 71, -10, 61, -3, 6, 0],
+        [187, 81, 3, 63, -3, 9, 0],
+    ]),
+    "cqb-pair-grenade-s1": dict(person=1, keys=[
+        [1, 48, 9, 67, -2, 10, -.5],
+        [8, 48, 8, 67, -2, 9, -.5],
+        [30, 39, 4, 70, -1, 4, -.5],
+    ]),
+}
+
+
+# Merge directions by recording so two seeds can share all the text and
+# chapter timings without sharing the same point of view.
+SELECTION = [
+    (era, stem, limit, (notes, dict(opening, field=FIELD_SHOTS[stem]), *chapters))
+    for era, stem, limit, (notes, opening, *chapters) in RECORDINGS
+]
+
+
+def exercises():
+    for subdir in ("", "airlift/", "grounds/"):
+        manifest = json.loads((EXAMPLES / subdir / "index.json").read_bytes())
+        for row in manifest["entries"]:
+            yield dict(row, file=subdir + row["file"])
+
+
+def record(rb, folder, era, stem, limit):
+    path = folder / (stem + ".json")
+    pack = ["--era", era] if era in BUILTIN else ["--pack", Path("data/eras") / era]
+    seed = int(stem.rsplit("-s", 1)[1])
+    output = subprocess.check_output(
+        [rb, "gallery", *pack, "--seed0", str(seed), "--one", stem, "--limit", str(limit), "--out", path],
+        env=dict(os.environ, RB_WIP="1", RB_THREADS="1", RB_GALLERY_GEN="g1-1"),
+        cwd=ROOT, text=True,
+    )
+    entry, = [json.loads(s.split(" ", 3)[3]) for s in output.splitlines() if s.startswith("ENTRY ")]
+    return entry, path.read_bytes()
+
+
+def generate(rb, dest):
+    entries = []
+    dest.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest) as tmp:
+        folder = Path(tmp)
+        for era, stem, limit, (notes, opening, *chapters) in SELECTION:
+            row, raw = record(rb, folder, era, stem, limit)
+            if row["bytes"] != len(raw) or any(c["time_s"] >= row["duration_s"] for c in (opening, *chapters)):
+                raise ValueError(f"Check the recording and cue times for {stem}")
+            name = "recordings/" + stem + ".json.gz"
+            path = folder / name
+            path.parent.mkdir(exist_ok=True)
+            with path.open("wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0, filename="") as out:
+                out.write(raw)
+            row.update(file=name, parts=[name], transfer_bytes=path.stat().st_size,
+                       look_for=notes, opening=dict(opening, chapters=chapters))
+            entries.append(row)
+        entries.extend(exercises())
+        manifest = dict(format="rb-gallery", version=1, featured=entries[0]["file"],
+                        total_bytes=sum(e["bytes"] for e in entries), entries=entries)
+        index = folder / "starter.json"
+        index.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (dest / "recordings").mkdir(exist_ok=True)
+        for path in (folder / "recordings").iterdir():
+            path.replace(dest / "recordings" / path.name)
+        index.replace(dest / index.name)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rb", type=Path, default=ROOT / "target/release/rb")
+    args = parser.parse_args()
+    generate(args.rb.resolve(), EXAMPLES)

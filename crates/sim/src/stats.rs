@@ -139,7 +139,7 @@ pub struct SideSummary {
     pub broken: usize,
     pub rounds: u64,
     pub hits: u64,
-    /// Men who gave themselves up (`Event::Surrendered`): prisoners of the other side.
+    /// Prisoners (`Event::Surrendered`), including casualties taken by the enemy.
     pub surrendered: usize,
     /// Men out of the fight as prisoners (gave up or were taken) and alive and unwounded at the
     /// end: the taken who are in neither `killed` nor `wounded`, so that killed + wounded +
@@ -212,7 +212,7 @@ pub struct RunSummary {
 }
 
 /// Vehicles of each side (index = side): how many were fielded, knocked out and destroyed
-/// (burnt out or blown up), what knocked them out (the last round through their armour: a
+/// (burnt out or blown up), the last round through their armour before the loss (a
 /// gun's armour-piercing shot, an infantry anti-tank weapon, anything else), the range of that
 /// round, and their crewmen incapacitated. Range targets are not counted.
 #[derive(Clone, Debug, Default)]
@@ -346,8 +346,8 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
     }
     for pl in &w.platforms {
         let k = pl.side.0 as usize;
-        vehicles.strikes[k] += pl.hits.len() as u32;
-        vehicles.perforations[k] += pl.hits.iter().filter(|h| h.perforated).count() as u32;
+        vehicles.strikes[k] += pl.impacts.count;
+        vehicles.perforations[k] += pl.impacts.perforations;
         if pl.target { continue }
         vehicles.fielded[k] += 1;
         if let Some(u) = pl.unit {
@@ -365,7 +365,9 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
             }
         }
         if pl.destroyed { vehicles.destroyed[k] += 1; }
-        let last = pl.hits.iter().rev().find(|h| h.perforated);
+        // A later hit on a wreck cannot explain an earlier knockout. A
+        // synthetic state can set the flag without a recorded transition.
+        let last = pl.loss.as_ref().map_or(pl.impacts.last_perforation, |r| r.last_perforation);
         let cause = last.and_then(|h| w.catalogue.rounds.iter().find(|r| r.name == h.round)).map_or(2, |r| match r.kind {
             rb_core::platform::RoundKind::Heat if r.weapon.is_some() => 1,
             rb_core::platform::RoundKind::Ap | rb_core::platform::RoundKind::Apcr | rb_core::platform::RoundKind::Heat => 0,

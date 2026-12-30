@@ -1,0 +1,53 @@
+// Live catalogue entries describe an experiment. Each launch owns its
+// arguments so changing the seed cannot modify a different run or link.
+export function readSeed(value) {
+  if (value == null || value === '') return undefined;
+  return /^\d+$/.test(value) && Number.isSafeInteger(+value) ? +value : null;
+}
+
+export function freshSeed(previous) {
+  // Short enough to jot down, and never repeat the last run by accident.
+  const n = 100000 + Math.floor(Math.random()*900000);
+  return n !== previous ? n : (n === 999999 ? 100000 : n+1);
+}
+
+export const hasHabituation = options => !!options?.variants?.includes('auditory_habituation');
+export const hasSharedAttention = options => !!options?.variants?.includes('shared_attention');
+
+export function simulation(entry, seed, habituation=false, attention=false) {
+  if (!entry?.sim?.pending) return entry;
+  const args = [...entry.sim.args], index = args.indexOf('--seed');
+  if (index < 0 || index+1 === args.length || !Number.isSafeInteger(seed) || seed < 0) {
+    throw Error('Choose a nonnegative integer seed.');
+  }
+  args[index+1] = String(seed);
+  const options = {...entry.options,seed};
+  for (const [enabled,name] of [[habituation,'auditory_habituation'],[attention,'shared_attention']]) {
+    if (enabled && !options.variants?.includes(name)) {
+      args.push('--variant',name);
+      options.variants = [...(options.variants || []),name];
+    }
+  }
+  return {...entry, seed, options,
+    sim:{...entry.sim, args, snapshots:[]}};
+}
+
+export function runURL(address, entry, seed, keepView=false) {
+  const url = new URL(address);
+  const gallery = url.searchParams.get('gallery');
+  if (!keepView) url.search = '';
+  if (gallery) url.searchParams.set('gallery',gallery);
+  url.searchParams.delete('replay');
+  url.searchParams.delete('library');
+  url.searchParams.set('scene',entry.scenario);
+  if (entry.variant) url.searchParams.set('variant',entry.variant);
+  else url.searchParams.delete('variant');
+  if (entry.extended) url.searchParams.set('extended','1');
+  else url.searchParams.delete('extended');
+  if (hasHabituation(entry.options)) url.searchParams.set('hearing','adaptive');
+  else url.searchParams.delete('hearing');
+  if (hasSharedAttention(entry.options)) url.searchParams.set('attention','shared');
+  else url.searchParams.delete('attention');
+  url.searchParams.set('seed',seed);
+  return url.href;
+}

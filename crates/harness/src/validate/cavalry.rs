@@ -3,7 +3,7 @@
 //! ridden down per man; horses of the attacker killed by fire per man, and their count per run; share of runs a colour
 //! is taken; the time half the defender stands in square (runs where it does) and the most of
 //! it ever in square at once.
-use super::{Ctx, Fin, Metric, Scope, Stat};
+use super::{Fin, Metric, Scope, Stat};
 use rb_sim::stats::RunSummary;
 
 pub const METRICS: &[Metric] = &[

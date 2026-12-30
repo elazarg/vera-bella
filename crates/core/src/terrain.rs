@@ -906,23 +906,31 @@ impl Terrain {
     pub fn clamp(&self, p: V2) -> V2 { V2::new(p.x.clamp(0.0, self.width_m()), p.y.clamp(0.0, self.depth_m())) }
     fn idx(&self, i: usize, j: usize) -> usize { j.min(self.ny - 1) * self.nx + i.min(self.nx - 1) }
     fn cell_of(&self, p: V2) -> (usize, usize) {
-        let i = (p.x / self.cell_m).floor().clamp(0.0, (self.nx - 1) as f64) as usize;
-        let j = (p.y / self.cell_m).floor().clamp(0.0, (self.ny - 1) as f64) as usize;
+        // Float-to-usize truncates and saturates negative coordinates at zero.
+        let i = ((p.x / self.cell_m) as usize).min(self.nx - 1);
+        let j = ((p.y / self.cell_m) as usize).min(self.ny - 1);
         (i, j)
     }
     /// Are a and b in the same cell (same vegetation, `veg_at`)?
     pub fn same_cell(&self, a: V2, b: V2) -> bool { self.cell_of(a) == self.cell_of(b) }
     /// Ground height at p (bilinear), m.
-    pub fn ground(&self, p: V2) -> f64 {
+    pub fn ground(&self, p: V2) -> f64 { self.ground_cell(p).0 }
+
+    /// Ground and the vegetation cell at the same point. At the far edge the
+    /// last cell still supplies vegetation, but ground interpolates from the
+    /// penultimate node. Keep the divisions exact at cell boundaries.
+    #[inline]
+    fn ground_cell(&self, p: V2) -> (f64, usize) {
         let fx = (p.x / self.cell_m).clamp(0.0, (self.nx - 1) as f64);
         let fy = (p.y / self.cell_m).clamp(0.0, (self.ny - 1) as f64);
-        let i = (fx.floor() as usize).min(self.nx.saturating_sub(2));
-        let j = (fy.floor() as usize).min(self.ny.saturating_sub(2));
+        let (ci, cj) = (fx as usize, fy as usize);
+        let i = ci.min(self.nx.saturating_sub(2));
+        let j = cj.min(self.ny.saturating_sub(2));
         let tx = fx - i as f64; let ty = fy - j as f64;
         let h = |a, b| self.height_m[self.idx(a, b)] as f64;
         let h0 = h(i, j) * (1.0 - tx) + h(i + 1, j) * tx;
         let h1 = h(i, j + 1) * (1.0 - tx) + h(i + 1, j + 1) * tx;
-        h0 * (1.0 - ty) + h1 * ty
+        (h0 * (1.0 - ty) + h1 * ty, cj * self.nx + ci)
     }
     pub fn veg_at(&self, p: V2) -> (f64, f64) {
         let (i, j) = self.cell_of(p);
@@ -998,17 +1006,20 @@ impl Terrain {
         // Index (crate::wallgrid): skip runs of samples provably above every ground node and
         // vegetation top they can touch; valid only while every per-sample test below can fire
         // only below that top.
-        let (mut run_end, mut run_clear) = (1, false);
         let runs = self.sight_runs(a, b, n);
-        for s in 1..n {
-            if s >= run_end { (run_end, run_clear) = runs.run(s); }
-            if run_clear { continue }
-            let t = s as f64 / n as f64;
-            let p = a.lerp(b, t);
-            let g = self.ground(p.xy());
-            if p.z < g && !self.cut_air(p) { return Sight { blocked: true, transmittance: 0.0 } }
-            let (vh, vk) = self.veg_at(p.xy());
-            if vk > 0.0 && p.z < g + vh { optical_depth += vk * (len / n as f64); }
+        let mut start = 1;
+        while start < n {
+            let (end, clear) = runs.run(start);
+            if !clear {
+                for s in start..end {
+                    let p = a.lerp(b, s as f64 / n as f64);
+                    let (g, cell) = self.ground_cell(p.xy());
+                    if p.z < g && !self.cut_air(p) { return Sight { blocked: true, transmittance: 0.0 } }
+                    let vk = self.veg_extinction[cell] as f64;
+                    if vk > 0.0 && p.z < g + self.veg_height_m[cell] as f64 { optical_depth += vk * (len / n as f64); }
+                }
+            }
+            start = end;
         }
         let dir = (b.xy() - a.xy()).norm();
         let opaque = self.any_wall_crossing(a.xy(), b.xy(), |_, w| {
@@ -1149,7 +1160,6 @@ impl Terrain {
             let (el, eh) = e.bbox();
             if lo.x > eh.x || hi.x < el.x || lo.y > eh.y || hi.y < el.y { continue }
             e.intervals(a2, b2, 0.0, &mut fi);
-            e.intervals(a2, b2, PARAPET_WIDTH_M, &mut oi);
             for &(f0, f1) in &fi {
                 let (z0, z1, g0, g1) = (z(f0), z(f1), g(f0), g(f1));
                 // the cut's walls: entering or leaving it below ground level
@@ -1169,6 +1179,7 @@ impl Terrain {
             }
             if e.parapet_height_m > 0.0 {
                 // parapet pieces: the widened intervals less the cut's
+                e.intervals(a2, b2, PARAPET_WIDTH_M, &mut oi);
                 for &(o0, o1) in &oi {
                     let mut s = o0;
                     let mut pieces: [(f64, f64); 8] = [(0.0, 0.0); 8];
@@ -1180,9 +1191,9 @@ impl Terrain {
                     }
                     if s < o1 && n < 8 { pieces[n] = (s, o1); n += 1; }
                     for &(p0, p1) in &pieces[..n] {
-                        if over_other(ei, 0.5 * (p0 + p1)) { continue }
                         let top = |t: f64| g(t) + e.parapet_height_m;
-                        if p0 > EPS && z(p0) < top(p0) { cand(p0) } else if p1 < 1.0 - EPS && z(p1) < top(p1) { cand(p1) }
+                        let hit = if p0 > EPS && z(p0) < top(p0) { p0 } else if p1 < 1.0 - EPS && z(p1) < top(p1) { p1 } else { continue };
+                        if !over_other(ei, 0.5 * (p0 + p1)) { cand(hit) }
                     }
                 }
             }
@@ -1266,6 +1277,16 @@ impl Terrain {
     /// Nearest point within `radius` that is behind a wall relative to `threat` (cover search).
     /// Returns None if there is no wall nearby. Simple M1 helper for doctrine.
     pub fn cover_near(&self, p: V2, threat: V2, radius: f64) -> Option<V2> {
+        self.cover_where(p, threat, radius, |_| true)
+    }
+
+    /// A short move from the person's actual position. A closed building
+    /// can put the nearest spot on the other side of an impassable wall.
+    pub fn cover_from_here(&self, p: V2, threat: V2, radius: f64) -> Option<V2> {
+        self.cover_where(p, threat, radius, |c| !crate::nav::sealed_apart(self, p, c))
+    }
+
+    fn cover_where(&self, p: V2, threat: V2, radius: f64, accept: impl Fn(V2) -> bool) -> Option<V2> {
         let mut best: Option<(f64, V2)> = None;
         self.for_walls_near(p, radius, |_, w| {
             let (d, t) = crate::geom::point_segment(p, w.a, w.b);
@@ -1275,7 +1296,7 @@ impl Terrain {
             let side = if (threat - on).dot(n) > 0.0 { -1.0 } else { 1.0 };
             let spot = on + n * (side * (w.thickness_m * 0.5 + 0.6));
             let dd = spot.dist(p);
-            if best.map_or(true, |(bd, _)| dd < bd) { best = Some((dd, spot)); }
+            if best.map_or(true, |(bd, _)| dd < bd) && accept(spot) { best = Some((dd, spot)); }
         });
         best.map(|b| b.1)
     }
@@ -1376,6 +1397,43 @@ impl Terrain {
 #[cfg(test)]
 mod mutation_tests {
     use super::*;
+
+    #[test]
+    fn sight_runs_match_individual_samples_including_the_last_row_and_column() {
+        let mut t = Terrain::flat(240.0, 120.0, 5.0);
+        for j in 0..t.ny {
+            for i in 0..t.nx {
+                let k = j * t.nx + i;
+                t.height_m[k] = (i + 2 * j) as f32 / 32.0;
+                if (20..24).contains(&i) || i == t.nx - 1 || j == t.ny - 1 {
+                    t.veg_height_m[k] = 4.0;
+                    t.veg_extinction[k] = (i + j) as f32 / 2048.0;
+                }
+            }
+        }
+        t.index_walls();
+        for (a, b) in [
+            (V3::new(-5., 10., 3.), V3::new(250., 98., 4.)),
+            (V3::new(240., 125., 5.), V3::new(240., -10., 3.)),
+            (V3::new(0., 120., 5.), V3::new(242., 120., 4.)),
+            (V3::new(230., 95., 7.), V3::new(0., 0., -1.)),
+            (V3::new(230., 95., 7.), V3::new(0., 0., 7.)),
+        ] {
+            let len = a.xy().dist(b.xy());
+            let n = (len / 2.5).ceil() as usize;
+            let mut depth = 0.0;
+            for s in 1..n {
+                let p = a.lerp(b, s as f64 / n as f64);
+                let g = t.ground(p.xy());
+                if p.z < g { depth = f64::INFINITY; break }
+                let (vh, vk) = t.veg_at(p.xy());
+                if vk > 0.0 && p.z < g + vh { depth += vk * (len / n as f64); }
+            }
+            let got = t.sight(a, b);
+            assert_eq!(got.blocked, depth.is_infinite());
+            assert_eq!(got.transmittance.to_bits(), (-depth).exp().to_bits());
+        }
+    }
 
     #[test]
     fn a_loophole_passes_sight_and_fire_in_its_cone_and_a_roof_stops_sight_from_above() {
@@ -1499,6 +1557,18 @@ mod excavation_tests {
     use super::*;
 
     fn field() -> Terrain { Terrain::flat(400.0, 400.0, 4.0) }
+
+    #[test]
+    fn a_parapet_only_blocks_below_its_crest_and_outside_other_cuts() {
+        let mut t = field();
+        let (a, b) = (V2::new(200., 200.), V2::new(204., 200.));
+        t.excavations.push(Excavation::foxhole(a, 0.0));
+        let crest = t.excavations[0].parapet_height_m;
+        assert!(t.cut_block(a.with_z(crest), b.with_z(crest)).is_none());
+        assert!(t.cut_block(a.with_z(0.1), b.with_z(0.1)).is_some());
+        t.excavations.push(Excavation::trench(vec![a, b]));
+        assert!(t.cut_block(a.with_z(0.1), b.with_z(0.1)).is_none());
+    }
 
     #[test]
     fn a_man_standing_in_a_foxhole_shows_head_and_shoulders_and_crouched_is_below_ground() {

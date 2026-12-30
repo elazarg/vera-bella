@@ -120,7 +120,7 @@ impl Coop {
             let help = own_near.is_some_and(|x| x.0 < cd.own_tank_m);
             if !in_cover && (gun_on_me || firing || r < 120.0) {
                 let steady = me.nerve == NerveState::Steady;
-                if let Some(cv) = obs.map.cover_near(me.pos, c.pos, COVER_M).filter(|cv| cv.dist(c.pos) > 10.0) {
+                if let Some(cv) = crate::util::cover_from_here(obs.map, me.pos, c.pos, COVER_M).filter(|cv| cv.dist(c.pos) > 10.0) {
                     plan.adjust(cv, if steady { Pace::Rush } else { Pace::Crawl }, 66, "tank: into cover from its guns");
                 } else if r < cd.withdraw_m && !means && !help {
                     let away = obs.map.clamp(me.pos + (me.pos - c.pos).norm() * 60.0);
@@ -246,7 +246,7 @@ impl Coop {
         }
         // Warn our tanks of enemy armour he sees.
         self.warned.retain(|w| t - w.1 < cd.warn_every_s);
-        if let Some(e) = obs.belief.vehicles.iter().find(|c| enemy_tank(obs, c) && c.visible && !self.warned.iter().any(|w| w.0 == c.key)) {
+        if let Some(e) = obs.belief.vehicles.iter().find(|c| enemy_tank(obs, c) && c.visible && c.visually_identified && !self.warned.iter().any(|w| w.0 == c.key)) {
             self.warned.push((e.key, t));
             self.tell(obs, plan, nearest, Content::Report(Report::Armour { key: Some(e.key), at: e.pos, observed_at: t }), cd);
             return;

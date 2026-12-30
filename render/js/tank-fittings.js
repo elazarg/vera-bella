@@ -1,6 +1,6 @@
 // Small exterior fittings for the closest view. Positions follow the deck geometry in models.js.
-import { MeshBuilder, meshVAO } from './mesh.js';
-import { postwarGear } from './models.js';
+import { MeshBuilder, Ry, T, meshVAO } from './mesh.js';
+import { postwarGear, trackShoes } from './models.js';
 
 const PAINT = [0.79, 0.79, 0.79], STEEL = [0.27, 0.26, 0.24], SCREEN = [0.17, 0.16, 0.14];
 
@@ -49,19 +49,185 @@ function fanScreen(mesh, x, y, z) {
 
 function roadWheelHubs(mesh, S) {
   const gear = postwarGear(S);
+  const detailed = S.kind==='centurion' || S.kind==='t55';
+  if (detailed) trackShoes(mesh,gear);
   for (const side of [-1, 1]) {
     const y = side * (gear.y0 + gear.tw);
+    if (detailed) {
+      const {x,z,r}=gear.idl, spin=1/r;
+      mesh.mat(0).lathe(x,z,[[r*.88,y-side*.029],[r*.84,y+side*.001],
+        [r*.74,y+side*.007],[r*.66,y-side*.007]],18,PAINT,{spin});
+      // Off-axis discs rotate around the axle, not each disc's own centre.
+      mesh.m = [1, x, z, spin];
+      for (let i=0;i<6;i++) {
+        const a=i*Math.PI/3;
+        mesh.disc(x+r*.54*Math.cos(a),y+side*.009,z+r*.54*Math.sin(a),r*.135,9,side,SCREEN);
+      }
+    }
     for (const { x, r } of gear.wheels) {
       const z = gear.th + r;
+      if (detailed) {
+        const spin=1/r;
+        // The rim, hub cap, relief holes and wheel nuts turn as a unit.
+        mesh.mat(0).lathe(x,z,[[r*.82,y-side*.019],[r*.79,y+side*.007],
+          [r*.737,y+side*.009],[r*.68,y-side*.005]],18,PAINT,{spin});
+        mesh.lathe(x,z,[[r*.48,y+side*.007],[r*.432,y+side*.034],
+          [r*.29,y+side*.035],[r*.245,y+side*.055]],14,[.665,.655,.637],{spin});
+        mesh.m = [1, x, z, spin];
+        for (let i=0;i<8;i++) {
+          const theta=i*Math.PI/4;
+          mesh.disc(x+r*.61*Math.cos(theta),y+side*.009,z+r*.61*Math.sin(theta),
+            r*.083,7,side,[.07,.065,.062]);
+        }
+      }
       mesh.m = [1, x, z, 1 / r]; // use the same wheel rotation as the underlying wheel
       mesh.tube([x, y + side * 0.041, z], [x, y + side * 0.07, z], r * 0.146, r * 0.124, 10, STEEL, { cap0: false });
       for (let i = 0; i < 6; i++) {
-        const a = i * Math.PI / 3, bx = x + Math.cos(a) * r * 0.43, bz = z + Math.sin(a) * r * 0.43;
-        mesh.tube([bx, y - side * 0.006, bz], [bx, y + side * 0.019, bz], 0.023, 0.018, 6, STEEL, { cap0: false });
+        const a = i * Math.PI / 3, radius = r*(detailed ? .368 : .43);
+        const bx=x+Math.cos(a)*radius, bz=z+Math.sin(a)*radius;
+        mesh.tube([bx,y+side*(detailed ? .028 : -.006),bz],[bx,y+side*(detailed ? .052 : .019),bz],
+          .023,.018,6,STEEL,{cap0:false});
       }
     }
   }
   mesh.mat(0);
+}
+
+// Follow the actual slope between the middle glacis rings. Stow spare
+// track shoes against that plate, clear of the driver's hatch.
+function glacis(mesh,S,cent) {
+  const [lo,hi]=S.upper.slice(1,3), run=lo[1]-hi[1], rise=hi[0]-lo[0];
+  const n=Math.hypot(run,rise);
+  mesh.push(T(lo[1],0,lo[0])).push(Ry(Math.atan2(rise,run)));
+  const tab=-n*.23;
+  mesh.mat(0).box(tab-.041,tab+.034,-.898,.898,-.021,.059,PAINT,.011);
+  for(const side of [-1,1]) {
+    const y=side*.852;
+    mesh.box(-.102,.029,y-.073,y+.073,-.018,.069,PAINT,.013);
+    mesh.mat(1);
+    mesh.tube([-.06,y,.034],[.029,y,.142],.032,.037,7,STEEL);
+    mesh.tube([.029,y,.142],[-.069,y,.174],.037,.033,7,STEEL);
+    mesh.mat(0);
+    for(let j=0;j<3;j++) bolt(mesh,tab,side*(.16+.336*j),.06,.019);
+  }
+  const y=cent ? .27 : -.275;
+  for (let i=0;i<3;i++) {
+    const x=tab-.132-i*.156;
+    mesh.mat(1).box(x-.071,x+.071,y-.29,y+.29,-.013,.052,STEEL,.005);
+    mesh.box(x-.029,x+.024,y-.271,y+.271,.049,.083,SCREEN,0);
+    for (const side of [-1,1]) mesh.box(x-.049,x+.046,y+side*.237-.018,y+side*.237+.018,.049,.099,STEEL,0);
+  }
+  for (const side of [-1,1]) {
+    const q=y+side*.127;
+    mesh.mat(0).box(tab-.555,tab-.049,q-.022,q+.022,.081,.104,PAINT,0);
+  }
+  mesh.pop().pop();
+}
+
+// Rear faces are particularly visible from just above and aft. Keep the
+// grilles and tank cradles on the sloped plate and the flaps on the fenders.
+function tail(mesh,S,cent) {
+  const {L,W,tw,f}=S, x=-.471*L, w=W*.5;
+  const charcoal=[.064,.058,.052], faded=[.94,.917,.87];
+  for (const side of [-1,1]) {
+    const y=side*(w-tw*.46);
+    mesh.mat(0);
+    mesh.box(-L*.5-.059,-L*.5+.012,y-tw*.47,y+tw*.47,f-.22,f-.133,PAINT,.009);
+    mesh.box(-L*.5-.091,-L*.5+.114,y-.129,y+.129,f-.112,f+.038,PAINT,.022);
+    mesh.mat(1).tube([-L*.5-.089,y,f-.039],[-L*.5-.116,y,f-.039],.069,.071,10,charcoal);
+    mesh.mat(9).tube([-L*.5-.116,y,f-.039],[-L*.5-.124,y,f-.039],.051,.048,10,[.39,.065,.033]);
+    for (const s of [-1,1]) {
+      const by=y+s*tw*.362;
+      mesh.mat(1).tube([-L*.5-.049,by,f-.172],[-L*.5-.078,by,f-.172],.023,.024,6,STEEL);
+    }
+  }
+
+  mesh.push(T(x,0,f)).push(Ry(.175));
+  for (const s of [-1,1]) {
+    const y=s*.517;
+    if (cent) {
+      // Twin louvred engine access doors. Leave deep shadow between vanes.
+      mesh.mat(0).box(-.079,.034,y-.491,y+.491,.037,.677,PAINT,.021);
+      mesh.mat(1).box(-.086,-.072,y-.437,y+.437,.137,.605,charcoal,0);
+      mesh.mat(0);
+      for (let i=0;i<7;i++) {
+        const z=.142+i*.066;
+        mesh.prismY([[-.148,z+.036],[-.084,z],[-.082,z+.03],[-.148,z+.061]],y-.428,y+.428,faded);
+      }
+      for(const dy of [-.399,.399]) {
+        mesh.box(-.123,-.066,y+dy-.044,y+dy+.044,.048,.119,PAINT,.006);
+        mesh.tube([-.119,y+dy-.084,.079],[-.119,y+dy+.084,.079],.027,.027,7,STEEL);
+      }
+      mesh.box(-.153,-.079,y-.021,y+.021,.134,.611,PAINT,0);
+      for (const dy of [-.424,.424]) mesh.tube([-.07,y+dy,.647],[-.102,y+dy,.647],.026,.023,6,PAINT);
+    } else {
+      // A pair of ribbed, strapped auxiliary drums on the T-55's rack.
+      const cx=-.267, z=.204;
+      mesh.mat(0).tube([cx,y-.47,z],[cx,y+.47,z],.243,.243,18,faded);
+      for(const d of [-.45,-.172,.172,.45]) {
+        mesh.tube([cx,y+d-.015,z],[cx,y+d+.015,z],.254,.254,18,PAINT);
+      }
+      for (const d of [-.316,.316]) {
+        mesh.mat(1).tube([cx,y+d-.024,z],[cx,y+d+.024,z],.252,.252,18,STEEL);
+        mesh.mat(0).box(-.414,.035,y+d-.042,y+d+.042,-.096,-.028,PAINT,.007);
+      }
+      mesh.tube([cx,y+.359,z+.237],[cx,y+.359,z+.266],.047,.043,8,PAINT);
+    }
+  }
+  mesh.pop();
+  // Shackles, a hanging tow cable, and a central pintle on the lower plate.
+  mesh.mat(0).box(-.043,.069,-1.052,1.052,-.107,.028,PAINT,.009);
+  for (const s of [-1,1]) {
+    const y=s*.888;
+    mesh.box(-.06,.185,y-.119,y+.119,-.281,-.087,PAINT,.017);
+    mesh.mat(1);
+    const path=[[-.069,y-.076,-.135],[-.142,y-.065,-.227],[-.135,y,-.279],
+      [-.142,y+.065,-.227],[-.069,y+.076,-.135]];
+    for(let j=1;j<path.length;j++) mesh.tube(path[j-1],path[j],.024,.024,6,STEEL);
+    mesh.tube([-.088,y-.11,-.145],[-.088,y+.11,-.145],.033,.033,7,STEEL);
+    mesh.mat(0);
+  }
+  mesh.box(-.071,.21,-.178,.178,-.328,-.095,PAINT,.02);
+  mesh.mat(1).tube([-.056,0,-.207],[-.225,0,-.207],.089,.065,10,STEEL);
+  mesh.tube([-.208,0,-.29],[-.208,0,-.13],.052,.061,8,STEEL);
+  const cable = u=>[-.082+.143*(1-u*u),u*.89,-.205-.286*(1-u*u)];
+  for(let j=-7;j<7;j++) mesh.tube(cable(j/7),cable((j+1)/7),.021,.021,6,SCREEN);
+  mesh.pop();
+}
+
+function engineDeck(mesh,S,cent) {
+  const {L,W,T:z}=S, w=W*.5, rear=-L*.425;
+  const end=cent ? -.222*L : -.239*L;
+  for(const side of [-1,1]) {
+    const y=side*w*.541;
+    mesh.mat(0).box(rear,end,y-.121,y+.121,z-.018,z+.043,PAINT,.009);
+    for (const x of [rear+.056,end-.05]) bolt(mesh,x,y,z+.043);
+    const a=end+.038, b=-L*(cent ? .15 : .115);
+    mesh.mat(1).box(a,b,side*.466-.445,side*.466+.445,z-.015,z+.014,SCREEN,.004);
+    mesh.mat(0).box(a+.02,b-.02,side*.466-.425,side*.466+.425,z+.009,z+.033,PAINT,.007);
+    handle(mesh,a+.106,side*.516,z+.03);
+    // Filler plugs and external handrails along the service walkway.
+    const edge = side*(S.upper.at(-1)[3]-.045);
+    for(const x of [rear+.237,end-.181]) {
+      mesh.mat(1).tube([x,y,z+.041],[x,y,z+.064],.086,.086,12,SCREEN);
+      mesh.mat(0).tube([x,y,z+.058],[x,y,z+.083],.069,.073,10,PAINT);
+    }
+    mesh.mat(1).tube([rear,edge,z+.08],[end,edge,z+.08],.019,.019,6,STEEL);
+    for(const x of [rear,(rear+end)*.5,end]) mesh.tube([x,edge,z-.03],[x,edge,z+.09],.018,.018,6,STEEL);
+  }
+  // Two different field loads break up the otherwise identical lids.
+  const y=w-S.tw*.46;
+  const lid=S.f+(cent ? .46 : .325)+.104;
+  const a=-L*.384, b=-L*(cent ? .222 : .247);
+  mesh.mat(6).tube([a,y,lid+.104],[b,y,lid+.117],.12,.119,11,[.374,.335,.237],
+    {rings:[[0,.091],[.04,.122],[.29,.112],[.51,.128],[.8,.11],[.93,.125],[1,.106]]});
+  for (const x of [a+.132,b-.132]) {
+    mesh.mat(1).tube([x-.018,y,lid+.112],[x+.018,y,lid+.112],.132,.132,11,STEEL);
+  }
+  mesh.mat(6).tube([a,-y,lid+.031],[b,-y,lid+.031],.022,.022,7,[.402,.288,.178]);
+  mesh.mat(1).box(b-.27,b+.037,-y-.083,-y+.083,lid+.015,lid+.042,STEEL,.009);
+  mesh.mat(0);
+  for (const x of [a+.074,b-.35]) mesh.box(x-.024,x+.024,-y-.055,-y+.055,lid-.003,lid+.063,PAINT,.007);
 }
 
 export function tankFittings(S) {
@@ -82,6 +248,11 @@ export function tankFittings(S) {
   } else {
     const centurion = kind === 'centurion', end = -L * (centurion ? 0.23 : 0.26);
     const start = -L * 0.429;
+    if (centurion || kind==='t55') {
+      tail(mesh,S,centurion);
+      engineDeck(mesh,S,centurion);
+      glacis(mesh,S,centurion);
+    }
     accessPanel(mesh, start, end, -hw * 0.46, -hw * 0.025, T + 0.042);
     accessPanel(mesh, start, end, hw * 0.025, hw * 0.46, T + 0.042);
     mesh.mat(1);

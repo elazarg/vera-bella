@@ -29,6 +29,23 @@ fn every_scenario_runs_and_is_deterministic() {
 }
 
 #[test]
+fn brecourt_battery_hq_has_room_between_the_gunners_in_the_trench() {
+    let sc = rb_sim::scenario::find("brecourt").unwrap();
+    let w = (sc.build)(&Default::default(), &(sc.terrain)());
+    let battery = w.units.iter().find(|u| u.name == "Batterie").unwrap();
+    assert_eq!(battery.members.len(), 3);
+    for &id in &battery.members {
+        let p = w.person(id);
+        assert!(w.terrain.excavation_at(p.pos).is_some());
+        for q in &w.persons {
+            if q.id != id {
+                assert!(p.pos.dist(q.pos) > 1.0, "{} too near {}", p.name, q.name);
+            }
+        }
+    }
+}
+
+#[test]
 fn different_seeds_differ() {
     let sc = rb_sim::scenario::find("hedgerow").unwrap();
     let t = (sc.terrain)();

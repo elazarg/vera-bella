@@ -1,5 +1,10 @@
 # 37. The senses as physics: a man moving heard, the other side's voices, light under a canopy, keeping touch
 
+[Repeated gunfire and attention](#12-repeated-gunfire-and-attention) covers the
+optional listening experiment, its assumptions and a matched comparison.
+[Shared attention](#13-shared-attention) adds competition from vision,
+messages and changes of task.
+
 Status: WIP, 2026-12-11 (expansion run, agent S1, stream G; docs/27). The missing mechanisms that
 the jungle patrol (docs/32 §6.1, §6.2, §6.4, §6.8, §6.3) found, built as general physical rules
 behind three `[params]` switches of a pack (0 = off: today's behaviour bit for bit), on in
@@ -1181,3 +1186,153 @@ heard by the attacker as a foe voice: that is the discovery event.
    `Belief::hostiles` directly: they do not pass the challenge (a figure within throwing range is
    inside 27 m anyway; noted, not changed).
 5. Time from alarm to a manned post: no source (docs/42 §30.5).
+
+## 12. Repeated gunfire and attention
+
+**Default.** Sound energy determines what gets through. Background noise,
+overlapping impulses and temporary changes in hearing can make a second sound
+harder to pick out. Multiple shots by the same shooter in a listening pass can
+already yield one directional cue. That grouping ends with the pass. The default
+listener does not learn that a recurring noise has become familiar.
+
+**Why try a second model?** A response to a repeated stimulus can diminish and
+recover after a break. The effect can be specific to the stimulus.
+[Rankin et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC2754195/) distinguish
+habituation from sensory adaptation and fatigue. A [human study of auditory
+distraction](https://pubmed.ncbi.nlm.nih.gov/22231726/) also found
+variation between individuals. Neither study supplies field estimates for these
+scenarios. In particular, important gunfire can remain important through hundreds
+of repetitions.
+
+**Experiment.** Use **Try habituation** in Belief or Details, or add
+`--variant auditory_habituation` to a run. The switch affects simulated attention.
+It does not change speaker volume. The Belief inspector shows the latest such
+impression for ten seconds without giving it a map position. This display time
+has no effect on the listener's decisions. The rules in
+[habituation.rs](../crates/senses/src/habituation.rs) are Grade D assumptions.
+
+1. Apply the usual propagation, masking, detection, direction and recognition
+   calculations. Keep the signal available for the independent near-miss pass.
+2. Protect a recognised enemy, an existing tracked source, a watched sector,
+   a recognised light or general-purpose machine gun and fire estimated within
+   `HEARD_FIRE_NEAR_M` (normally 200 m). A nearby source misjudged as distant
+   can still be mistaken. Use only what this listener perceived.
+3. Remember up to eight recurring patterns per listener. Match the apparent class
+   and side, a bearing within 22.5° of the first estimate and perceived range
+   within a factor of 1.8. No shooter ID crosses listening passes in this memory.
+   Several noises in one volley count as a single exposure to that pattern.
+4. After three previous passes and at least 1.5 s since first exposure, familiar
+   reports can contribute a single general fire cue with no new location. It
+   still counts for readiness. A 3 s gap or a 6 dB rise in signal relative to
+   noise starts a fresh pattern. Even a steady pattern gets an individual
+   assessment at least every 3 s when heard continuously. A different direction
+   can attract attention immediately.
+5. Leave speech, footsteps, alarms, vehicles, explosions and near misses on
+   their own paths. The listener can still have trouble hearing a voice over
+   the same noise. There is no automatic fade of all ambient sound.
+
+**How to judge it.** Keep the scenario and seed fixed. Compare the listener's
+first changed estimate, subsequent choice and downstream effects. Inspect a new
+sound hidden in an old pattern as well as a genuine repetition.
+`rb run --profile` reports audible and background counts. One count is one
+listener's detected shot report in a listening pass, after grouping by shooter.
+Many listeners can hear one shot. Once decisions diverge the two runs may
+produce different numbers of shots. See the [paired runs and performance
+budget](69-real-time-design.md#repeated-sound).
+
+## 13. Shared attention
+
+Try [Lanzerath at 0:41.2](http://127.0.0.1:8765/?scene=lanzerath&seed=1&sel=0&belief=1&camera=aerial&t=41.2&play=0&attention=shared).
+The platoon leader takes in a contact report at 0:40. At 0:40.5 he starts
+getting down under fire. At 0:41 he hears distant firing without getting
+a bearing. These are separate observations. **Shared attention** reruns
+this seed with the setting toggled. Both runs open on the same person.
+
+Enable the experiment with `--variant shared_attention`. It works
+independently of [repetition](#12-repeated-gunfire-and-attention).
+The default leaves both off.
+
+### How a person chooses a focus
+
+The [kernel](../crates/sim/src/kernel/attention.rs) makes one choice after
+a person decides. It uses that person's percepts, vehicle marks, understood
+receipts and active order. There is no lookup of a real shooter, original
+message or hidden vehicle. A commitment first affects *subsequent* listening
+and search. A newly seen person cannot change the chance of seeing a vehicle
+on that same pass.
+
+- A noticed hit, incoming object, close blast or near miss breaks the
+  commitment. The ordinary reactions have already had their turn.
+- A clear, substantive message addressed to the person or their unit
+  takes precedence. This includes a new order or a report about contacts,
+  armour, a formation, a sighting or a place. An acknowledgement, a shouted
+  drill command, a code, an overheard conversation or a garbled receipt
+  doesn't claim this slot. Delivery, readiness and order adoption keep
+  their existing rules. The separate internal crew warning path is outside
+  this experiment.
+- Changing the active order can take the slot once. Starting with a task,
+  resuming it after a pause or switching while taking in a message doesn't
+  charge a second interval.
+- Otherwise a new sight or localisable sound can draw attention for 0.75 s,
+  with 0.5 s of recovery before another incidental cue. A newly seen person
+  firing has priority over a single uncertain report. When the evidence
+  ties within a channel, prefer the closer estimate, then sector number.
+  No extra random draw is needed.
+
+Three histories cover sights, firing sounds and movement sounds. Each holds
+only the last observation time for 16 directions. Sound also refreshes the
+neighbouring sectors, two on either side when the bearing error exceeds
+22.5°. This prevents noise around a sector boundary from continually
+recapturing attention. Four seconds without evidence makes a sector fresh
+again. The time is updated even for cues that lose the contest. Footsteps
+can stand out inside an established pattern of firing. This memory is
+separate from the eight recurring patterns of §12.
+
+### What gets less time
+
+| Current focus | Effect |
+|---|---|
+| Sight or sound | Bias unassigned visual search toward the estimated sector. At full overlap the multiplier ranges from 0.65 opposite the cue to 1.35 along it. The mean around a full circle stays one. |
+| Processing a message or changing tasks | For 1.25 s, reduce the free search rate by 40%. The prior still allocates what remains. |
+| Sight, message or task | Distant, faint, unrecognised gunfire may remain unplaced. While watching a sector, sounds within 45° of it keep their bearing. |
+| Any active commitment | A squad leader may wait briefly before sending a fresh position-reached, task-complete or casualty-count report. Urgent reports can pass it in the queue. |
+
+[Search](../crates/core/src/belief/attention.rs) integrates only the fraction
+of the previous observation interval actually occupied. A directional cue
+replaces the corresponding share of the briefing bias. This changes the
+search for new people and vehicles. Explicit watches, the additive near-field
+response, established tracks, ports, recognition and group observers
+representing several pairs of eyes retain their old rules. A focus does
+not turn the body or aim a weapon.
+
+[Hearing](../crates/senses/src/habituation.rs) still computes detection,
+masking and recognition. After any habituation decision, the shared
+attention rule can withhold a fresh bearing only below 10 dB signal to
+noise, the existing low-precision region. It protects tracked sources,
+recognised sides and weapon classes, the assigned watch, and fire judged
+within `HEARD_FIRE_NEAR_M`. An unplaced report has its listening time and
+the cause of distraction. It conveys no position, identity, side or count.
+It can still wake the listener. A separate near miss keeps its own bearing.
+
+The [report queue](../crates/doctrine/src/squad.rs) applies the attention
+delay only at an otherwise possible speaking opportunity and only during
+the first second after preparation. A refusal does not restart the delay.
+Actual transmission still needs a free speaker and a reachable superior.
+No controller step, delivery, acknowledgement or warning is suppressed
+by this gate.
+
+### Evidence and limits
+
+[Dual-task research](https://pubmed.ncbi.nlm.nih.gov/7972591/) points to
+interference when choosing actions. [Molloy and colleagues](https://pubmed.ncbi.nlm.nih.gov/26658858/)
+found reduced sensitivity to incidental tones under high visual load.
+[Wickens](https://pubmed.ncbi.nlm.nih.gov/18689052/) describes multiple
+resources with different kinds of interference. The durations, priorities,
+angle widths, search effects and translation to battlefield sounds here
+are **grade D modelling assumptions**. Laboratory results do not establish
+those values. This pilot leaves much perception and action in parallel
+and puts a limit on deliberate orientation. It does not simulate individual
+eye movements, comprehension word by word or lasting auditory injury.
+
+[Paired results, performance and reproduction](69-real-time-design.md#shared-attention)
+separate a change in behaviour from evidence for its historical accuracy.

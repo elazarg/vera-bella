@@ -10,6 +10,7 @@ pub mod cmd;
 pub mod devtools;
 pub mod export;
 pub mod mem;
+mod observer;
 pub mod opts;
 pub mod pool;
 pub mod report;

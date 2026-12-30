@@ -1,6 +1,24 @@
 # Generalization, scale and ground support
 
+The [offline field guide](guide/README.md) opens a paired map of Brécourt,
+the replay library and three recent studies. The [project review](../68-project-review.md)
+covers the findings and the remaining work.
+
 ## New evidence
+
+* [What did the infantry see at Quatre Bras?](judgment/quatre-bras/README.md)
+  follows ten companies over six runs. Compare the order to form square
+  with the first mounted contacts. Inspect repeated strikes and what
+  soldiers saw at the moment they surrendered.
+
+* [From the post to the manor](judgment/positions/README.md) compares
+  the movements of a squad leader under two cover rules in eight seeds.
+  The same time slider shows the intended destination and the actual position.
+
+* [How many R35s make it through Montcornet?](montcornet/README.md)
+  follows two groups of seeds to the same 40-minute deadline. Inspect the
+  53 knockouts, 75 perforating rounds and missing range observations in
+  an offline report linked to each recording.
 
 * [Who heard the change of command at La Fière?](judgment/succession/README.md)
   follows a wounded leader's report through two matched runs and checks
