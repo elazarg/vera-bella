@@ -37,15 +37,16 @@ let tallyCache = '', lastTickerKey = '', inspectKey = '', inspectTab = 'state';
 function resetHUD() { tallyCache = ''; lastTickerKey = ''; inspectKey = ''; inspectTab = 'state'; setPathSeconds(300); mmBase = null; }
 function setInspectTab(tab) { inspectTab = tab; inspectKey = ''; }
 
-// Kicker: era and season. The season comes from a date in the place or summary line when there
-// is one (6 December 1944: winter), else from the ground's palette; no place name (the place line has it).
+// A historical site's campaign takes precedence over the equipment pack,
+// which can be years away from the action. Unlocated exercises still use
+// the pack and the season from the text or ground palette.
 const MONTH_SEASON = { january: 'winter', february: 'winter', march: 'early spring', april: 'spring', may: 'late spring', june: 'early summer', july: 'summer', august: 'late summer', september: 'early autumn', october: 'autumn', november: 'late autumn', december: 'winter' };
-function setKicker(status = M?.meta.status, firstPass = false) {
+function setKicker(status = M?.meta.status, firstPass = false, campaign = '') {
   if (!LOOK.E) return;
   const txt = `${$('place')?.textContent || ''} ${$('sub')?.textContent || ''} ${M?.summary || ''}`.toLowerCase();
   const m = txt.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?=[^.]*\b1[5-9]\d\d\b)/);
   const season = m ? MONTH_SEASON[m[1]] : BIO.season;
-  const era = M.airlift ? 'Rescue exercise' : [LOOK.E.label, season].filter(Boolean).join(' · ');
+  const era = M.airlift ? 'Rescue exercise' : campaign || [LOOK.E.label, season].filter(Boolean).join(' · ');
   const experiments = (hasHabituation(M.meta.options) ? 'Adaptive hearing · ' : '')+
     (hasSharedAttention(M.meta.options) ? 'Shared attention · ' : '');
   if (M.grounds) {

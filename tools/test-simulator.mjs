@@ -557,6 +557,15 @@ try {
   await until("cam.zoom===cam.minZoom && cam.zoom===cam.zoomT && !cam.close");
   assert.ok(await run("cam.distance>208 && cam.distance<=460.01 && !lensState().at(-1)"));
   console.log('ok   Lanzerath farms, aerial descent, over the shoulder and back to the zoom limit');
+  // This action borrows its equipment from 1811. The date belongs to
+  // the battle, even when it is outside the pack's naming year.
+  await run(`history.pushState(null,'','?scene=rolica-1808&seed=1&play=0');
+    dispatchEvent(new PopStateEvent('popstate'))`);
+  await until("viewer.M.scenario==='rolica-1808' && !viewer.playing && find('#place').textContent.includes('1808')");
+  const campaignTitle=await run("find('#kick').textContent");
+  assert.match(campaignTitle,/Peninsular War.*First pass/);
+  assert.doesNotMatch(campaignTitle,/1811/);
+  console.log('ok   a first pass uses the campaign name and date of the action');
   // A portrait display can see the horizon. Zooming out must not
   // displace the opening tank to fit the distant corners onto the map.
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

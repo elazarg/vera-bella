@@ -36,6 +36,28 @@ channel.fill(0, (cy-6)*nx, (cy+6)*nx);
 assert.deepEqual(channelProfile({ nx, ny, cell, water:channel }), [0,0,0]);
 assert.deepEqual(channelProfile({ nx, ny, cell }), [0,0,0]);
 
+// Preserve the wet/dry split even when the channel width is a fraction
+// of a grid interval. The bank at El Firdan moves 616 m in 3,000 m.
+for (const bearing of [616/3000,0,.25,-.173]) {
+  const wet=grid((x,y)=>Math.abs((x-bearing*y)*cell-.63)<46.79 ? 14 : 0);
+  const before=wet.slice();
+  const [centre,slope,half]=channelProfile({nx,ny,cell,water:wet});
+  assert.ok(half>0 && Math.abs(slope-bearing)<.01);
+  assert.deepEqual(wet,before);
+  for (let j=0;j<ny;j++) for (let i=0;i<nx;i++) {
+    const distance=Math.abs((i-j*slope)*cell-centre)-half;
+    assert.equal(distance<0,wet[j*nx+i]>0,"cell "+i+","+j+" on "+bearing);
+  }
+}
+// A single broken row, a second watercourse or a bend disqualifies a
+// straight-line fit, including discontinuities between coarse sample rows.
+for (const invalid of [
+  grid((x,y)=>Math.abs(x)<=5 && y!==0 ? 8 : 0),
+  grid((x,y)=>Math.abs(x)<=5 || x===20 && y===3 ? 8 : 0),
+  grid((x,y)=>Math.abs(x-Math.round(.05*Math.abs(y)))<=5 ? 8 : 0),
+  grid((x,y)=>Math.abs(x)<=5+(y===0 ? 2 : 0) ? 8 : 0),
+]) assert.deepEqual(channelProfile({nx,ny,cell,water:invalid}),[0,0,0]);
+
 // Sediment follows a dry valley floor without painting any water.
 const height = grid((x, y) => .23 * Math.abs(x) - .033 * y);
 const original = height.slice();

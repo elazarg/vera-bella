@@ -80,32 +80,53 @@ function convergence(height, nx, ny, cell) {
   return sediment;
 }
 
-// A continuous waterway entering and leaving the north and south edges has
-// a visible bearing. Continue its colour alone in the aerial backdrop.
+// If a straight channel explains *every* row of the depth grid, carry its
+// banks to the horizon. Otherwise keep the local wet/dry mask. Sampled rows
+// constrain the left bank to [first-1, first] and the right to [last, last+1].
+// No extra geometry or change to depths, slopes, bridge spans or traversability.
 export function channelProfile({ nx, ny, cell, water }) {
-  // The last grid row may be padding. Read just inside both ends and check
-  // that they describe the same uninterrupted channel across the map.
-  const empty = [0, 0, 0], pad = 4;
-  if (!water || ny <= 2*pad + 1) return empty;
-  function section(row) {
-    let first = -1, last = -1;
-    for (let i = 0; i < nx; i++) {
-      if (water[row*nx + i] <= .3) continue;
-      if (first < 0) first = i;
-      else if (i > last+1) return null;
-      last = i;
+  const empty=[0,0,0];
+  if (!water || ny<10 || nx<3) return empty;
+  const first=[], last=[];
+  for (let j=0; j<ny; j++) {
+    let a=-1, b=-1;
+    for (let i=0; i<nx; i++) {
+      if (water[j*nx+i]<=.3) continue;
+      if (a<0) a=i;
+      else if (i!==b+1) return empty;
+      b=i;
     }
-    return first < 0 ? null : { x:(first+last)*.5, width:last-first+1 };
+    if (a<0 && j===ny-1) break; // optional dry padding
+    if (a<1 || b===nx-1) return empty;
+    first.push(a); last.push(b);
   }
-  const start = section(pad), end = section(ny-1-pad);
-  if (!start || !end || Math.abs(start.width-end.width) > 2) return empty;
-  const slope = (end.x-start.x) / (ny-1-2*pad);
-  const origin = start.x - slope*pad;
-  for (let j = pad; j < ny-pad; j+=8) {
-    const sample = section(j);
-    if (!sample || Math.abs(sample.x-origin-slope*j) > 2) return empty;
+
+  // For a candidate bearing, intersect those intervals in coordinates
+  // parallel to the channel. The larger of the two spreads is convex in
+  // slope. Minimise it in a fixed number of linear passes, independent
+  // of the dimensions of the map.
+  let left, right;
+  function spread(slope) {
+    let lo=Infinity, hi=-Infinity, low=Infinity, high=-Infinity;
+    for (let j=0; j<first.length; j++) {
+      const a=first[j]-slope*j, b=last[j]-slope*j;
+      lo=Math.min(lo,a); hi=Math.max(hi,a);
+      low=Math.min(low,b); high=Math.max(high,b);
+    }
+    left=(lo+hi-1)*.5;
+    right=(low+high+1)*.5;
+    return Math.max(hi-lo,high-low);
   }
-  return [origin*cell, slope, start.width*cell*.5];
+  const n=first.length-1;
+  let lower=(first[n]-first[0]-1)/n, upper=lower+2/n;
+  for (let k=0;k<36;k++) {
+    const third=(upper-lower)/3;
+    if (spread(lower+third)<spread(upper-third)) upper-=third;
+    else lower+=third;
+  }
+  const slope=(lower+upper)/2;
+  if (spread(slope)>=1) return empty;
+  return [(left+right)*cell*.5,slope,(right-left)*cell*.5];
 }
 
 export const DESERT_GLSL = `
@@ -140,9 +161,11 @@ void desertSurface(vec2 wp, float fw, vec4 mt, inout vec3 alb, inout vec3 landNo
   vec2 st = p + 32.*warp;
   float edge = min(min(wp.x,u_size.x-wp.x),min(wp.y,u_size.y-wp.y));
   vec2 lookup = wp;
-  float channel = 0.;
-  if (u_channel.z > 0. && u_haze.a < 0.) {
-    float fromBank = abs(wp.x-u_channel.x-u_channel.y*wp.y)-u_channel.z;
+  float channel = 0., fromBank = 0.;
+  bool straight = u_channel.z > 0. && u_haze.a < 0.;
+  if (straight) {
+    fromBank = (abs(wp.x-u_channel.x-u_channel.y*wp.y)-u_channel.z)
+      * inversesqrt(1.+u_channel.y*u_channel.y);
     channel = 1.-smoothstep(58.,115.,fromBank);
     float row = clamp(wp.y,4.*u_cell,u_size.y-4.*u_cell);
     lookup += (row-wp.y)*vec2(u_channel.y,1.);
@@ -181,8 +204,15 @@ void desertSurface(vec2 wp, float fw, vec4 mt, inout vec3 alb, inout vec3 landNo
     vec3 plain = vec3(.637,.50,.34) + stain*vec3(1.85,1.75,1.52);
     plain *= 1.+.12*fines-.16*gravel;
     base = mix(base,plain,.4+.45*smoothstep(.08,.92,fw));
+    if (u_haze.a < 0.) {
+      // The wide layer spans about 1.4 m per texel. Rotate the smaller
+      // layer and use a different warp so erosion detail stays in focus
+      // over the space between that scale and the individual stones.
+      float pavement = sedimentAt((p-12.*warp)/103.).g;
+      base *= clamp(1.+pavement*(.88+.54*gravel-.36*fines),.72,1.27);
+    }
   }
-  float detail = u_hasSediment ? 1.-smoothstep(.23,2.1,fw) : 1.;
+  float detail = u_hasSediment ? 1.-smoothstep(.38,2.65,fw) : 1.;
   if (u_scans && detail > 0.) {
     // Retain photographic grain as the footprint grows from centimetres to
     // metres. Each layer filters down to its mean instead of a distance cut.
@@ -203,15 +233,27 @@ void desertSurface(vec2 wp, float fw, vec4 mt, inout vec3 alb, inout vec3 landNo
   if (u_haze.a >= 0.) ground = mix(vec3(dot(ground,vec3(.23,.61,.16))),ground,.71);
   alb = mix(ground,alb,smoothstep(.03,.68,contact));
 
-  // The simulation water mask alone defines the extent of the canal.
+  // Straight banks cross the same wet and dry samples as the grid.
+  // A damp strip and an irregular ripple fringe meet the sand. Widen the
+  // edge by a pixel with distance and keep the map's original coverage.
   float shore = max(0.,2.*rel.a-1.);
   float water = smoothstep(.39,.61,shore);
+  float line = 0.;
+  if (straight) {
+    float width = .11+.53*fw;
+    float wash = grain(p*vec2(.85,1.7),fw*1.7);
+    float fringe = fromBank*(1.+.64*wash+.34*fleck);
+    water = 1.-smoothstep(-width,width,fringe);
+    shore = 1.-smoothstep(-6.,6.,fromBank);
+    alb *= 1.-.31*(1.-smoothstep(0.,1.8+.67*fw,fringe+.36*fleck));
+    line = (1.-smoothstep(.0,width*1.6,abs(fringe+.14)))*(.081+.12*wash)/(1.+fw);
+  }
   float gusts = grain(p/vec2(43.,12.),fw/12.)+.54*fleck;
   float ripples = grain(p/vec2(2.,.68),fw/.68);
   vec3 canal = mix(vec3(.25,.38,.36),vec3(.104,.233,.285),smoothstep(.43,.99,shore));
   canal *= 1.+.16*gusts+.29*ripples;
   alb *= 1.-.19*smoothstep(.08,.39,shore);
-  alb = mix(alb,canal,water);
+  alb = mix(alb,canal,water)+line;
   landNormal = normalize(mix(landNormal,vec3(0.,0.,1.),water));
   n = normalize(mix(n,vec3(.14*ripples,.08*ripples,1.),water));
 }

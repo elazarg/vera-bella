@@ -605,11 +605,13 @@ function describeCurrent() {
     $('title').append(variant);
   }
   if (!GAL.open) document.title = name + ' · Vera Bella';
-  $('place').textContent = e?.cat.place ?? M.meta.subtitle ?? c?.subtitle ?? '';
+  const subtitle = e?.cat.place ?? M.meta.subtitle ?? c?.subtitle ?? '';
+  $('place').textContent = e?.site && !subtitle.includes(String(Math.abs(e.site.year)))
+    ? [e.site.label,subtitle].filter(Boolean).join(' · ') : subtitle;
   $('place').style.display = $('place').textContent ? '' : 'none';
   if (e) $('sub').textContent = blurbOf(e);
   $('siteBrief').innerHTML = siteNote(e);
-  GAL.setKicker?.(e?.status ?? M.meta.status, e && firstPass(e));
+  GAL.setKicker?.(e?.status ?? M.meta.status, e && firstPass(e), e?.site && e.campaign);
   const runs = e ? runsOf(GAL.cur) : [], k = runs.indexOf(GAL.cur), seed = M.meta.seed;
   const nav = $('runnav');
   const controls = courseControls(e);
