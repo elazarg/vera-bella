@@ -41,6 +41,8 @@ pub struct ScenarioDef {
     pub initial_positions: InitialPositions,
     /// Pre-battle estimates, at most one per receiving side.
     pub enemy_estimates: Vec<EnemyEstimateDef>,
+    /// Display names in the pack's side order. Army ids and equipment stay the same.
+    pub side_names: Option<Vec<&'static str>>,
     pub title: &'static str,
     pub subtitle: &'static str,
     /// One of `SECTIONS`.
@@ -1468,7 +1470,7 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
         }
         (None, Some(id)) => {
             let f = crate::formed::formed(c.pack, id).map_err(|e| Error(format!("{ctx}.formed: {e}")))?;
-            for k in ["layout", "frontage_m", "squad_formation", "side", "name", "echelon", "formation", "interval_m", "squad_prefix", "man", "subunit", "squad", "place", "commands", "briefed", "orders"] { if t.get(k).is_some() { return err(format!("{ctx}.{k}: not for formed bodies")) } }
+            for k in ["layout", "frontage_m", "squad_formation", "side", "echelon", "formation", "interval_m", "squad_prefix", "man", "subunit", "squad", "place", "commands", "briefed", "orders"] { if t.get(k).is_some() { return err(format!("{ctx}.{k}: not for formed bodies")) } }
             let companies = opt_u32(t, "companies", ctx)?.map(|n| n as usize);
             if companies.is_some_and(|n| n == 0 || n > f.companies.len()) { return err(format!("{ctx}.companies: 1 to {} ({id})", f.companies.len())) }
             let per_row = opt_u32(t, "per_row", ctx)?.map(|n| n as usize);
@@ -1850,7 +1852,7 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], cues: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "initial_positions", "enemy_estimate", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue", "course", "site", "battalion_relief"], ctx);
+    c.only(t, &["name", "order", "status", "initial_positions", "enemy_estimate", "side_names", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue", "course", "site", "battalion_relief"], ctx);
     // The gallery reads this copy from the source table.
     let _ = c.ok(opt_str(t, "look_for", ctx));
     c.ok(site::validate(t));
@@ -1882,6 +1884,12 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     }
     let map = map(c, mt)?;
     let section = c.ok(read::string(t, "section", ctx).and_then(|s| SECTIONS.iter().find(|x| **x == s).copied().ok_or_else(|| Error(format!("section {s:?}: one of {}", SECTIONS.join(", "))))));
+    let side_names = t.get("side_names").map(|v| {
+        let labels = v.as_array().filter(|v| v.len() == c.sides.len())
+            .ok_or_else(|| Error(format!("side_names: expected one label for each side ({})", c.sides.join(", "))))?;
+        labels.iter().map(|v| v.as_str().map(str::trim).filter(|s| !s.is_empty())
+            .ok_or_else(|| Error("side_names: expected nonempty text".into()))).collect::<Result<Vec<_>>>()
+    }).transpose()?;
     let initial_positions = c.ok(match opt_str(t, "initial_positions", ctx)?.unwrap_or("organization") {
         "organization" => Ok(InitialPositions::Organization),
         "unit" => Ok(InitialPositions::Unit),
@@ -2065,7 +2073,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         Some(relief::parse(read::table(t, "battalion_relief", ctx)?, &forces, outcome.attacker, casualty_transfer)?)
     } else { None };
     Ok(ScenarioDef {
-        course, battalion_relief, path, name, order, ready, initial_positions, enemy_estimates, title,
+        course, battalion_relief, path, name, order, ready, initial_positions, enemy_estimates, side_names, title,
         subtitle: c.ok(opt_str(t, "subtitle", ctx)).flatten().unwrap_or(""),
         section,
         group: c.ok(opt_str(t, "group", ctx)).flatten().unwrap_or(""),
@@ -2176,6 +2184,17 @@ objective = [50, 300]
         let src = format!("order = 1\ntitle = \"t\"\nsummary = \"s\"\nsection = \"drill\"\n{body}\n[[force]]\nunit = \"us_platoon\"\nlayout = \"squad_file\"\nat = [50, 150]\nfacing = \"north\"\n[outcome]\nkind = \"exercise\"\nattacker = \"us\"\nobjective = [50, 190]\n");
         let t: &'static Table = Box::leak(Box::new(crate::toml::parse(&src).unwrap()));
         parse(pack, "scenarios/x.toml", t).map_err(|e| e.0)
+    }
+
+    #[test]
+    fn side_names_follow_the_pack_order() {
+        let map = "[map]\nsize_m = [200, 200]\ncell_m = 4\n";
+        let with = |value: &str| parse_src(&format!("side_names = {value}\n{map}"));
+        assert_eq!(parse_src(map).unwrap().side_names, None);
+        assert_eq!(with("['North', 'South']").unwrap().side_names.unwrap(), ["North", "South"]);
+        for value in ["'North'", "['North']", "['North', ' ']", "['North', 1]", "['a', 'b', 'c']"] {
+            assert!(with(value).unwrap_err().contains("side_names"));
+        }
     }
 
     #[test]

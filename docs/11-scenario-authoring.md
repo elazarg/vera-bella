@@ -359,11 +359,45 @@ objective = [300, 1100]
 # No [[outcome.end]]: the built-in rules of `kind` (§4).
 ```
 
+### Locating a battle in the catalogue
+
+A pack can name a particular army that fought in one battle. Set
+`side_names = ["Union", "Confederate"]` at the top of a different scenario
+to give one display name per side, in the order from `pack.toml`. This leaves
+the army identifiers, equipment, clothing and behaviour unchanged. State
+any such substitutions in the scope.
+
+Use an optional `[site]` in the scenario file for the historical atlas.
+The gallery and live simulator read the same data. Give the date of the
+local action, even if the wider battle took several days. The pin is a place
+to start exploring. It does not set map coordinates, sun or force positions.
+
+```toml
+[site]
+date = 18630703
+name = "Gettysburg"
+region = "Pennsylvania"
+lat = 39.812
+lon = -77.236
+campaign = "American Civil War"
+source = "https://www.nps.gov/gett/learn/historyculture/index.htm"
+scope = "A short section of the final approach to Cemetery Ridge. Artillery is omitted."
+```
+
+Dates are integers in YYYYMMDD form. Use signed decimal degrees and an HTTPS
+link to an account of the action. Keep the campaign spelling consistent
+across related actions. Use `status = "wip"` at the top of a first pass and
+state the principal estimates and omissions. A place on the atlas carries
+no implication of historical validation.
+
+### Formed bodies and orders
+
 A formed body (close order, `[formed.<id>]` of the pack) takes the place of `unit`:
 
 ```toml
 [[force]]
 formed = "leger_battalion"
+# name = "Right wing"        # optional unit name, also used on its companies
 # companies = 4              # how many (default all)
 per_row = 2                  # companies abreast: 2 = column of divisions; default all (in line)
 at = [400, 400]              # front centre

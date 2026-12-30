@@ -10,10 +10,12 @@ def files(root):
     return [str(len(entries)), *(x for entry in entries for x in entry)]
 
 dest = Path(sys.argv[1])
-for year in ("1904", "1914", "1811"):
+# The small three-sector export has fixed entry points. Other scenarios in
+# these packs belong to the full catalogue and must not change that choice.
+for year, stem in [("1904", "nanshan-1904"), ("1914", "goeritten-1914"), ("1811", "barrosa-1811")]:
     root = Path("data/eras") / year
     base = tomllib.loads((root / "pack.toml").read_text())["base"]
-    scenario, = (root / "scenarios").glob("*.toml")
+    scenario = root / "scenarios" / (stem + ".toml")
     name = tomllib.loads(scenario.read_text())["name"]
     fields = [name, base, *files(root.parent / base), *files(root)]
     assert all("\0" not in x for x in fields)

@@ -436,7 +436,9 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
     // belong to the common starting map, even when far from the reader.
     w.terrain.rules.believed_maps = false;
     w.initial_positions = def.initial_positions;
-    w.sides = era.sides.iter().map(|a| SideInfo { name: a.name.into() }).collect();
+    w.sides = era.sides.iter().enumerate().map(|(i, a)| SideInfo {
+        name: def.side_names.as_ref().map_or(a.name, |names| names[i]).into(),
+    }).collect();
     if let Some(v) = def.wind { w.wind = v; }
     w.blank_fire = def.blank_fire;
     if let Some(l) = def.light {
@@ -491,7 +493,10 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
                 Body::Platoon { org, frontage_m } => build_unit(&mut b, org, f.at, f.facing, *frontage_m, &c),
                 Body::SquadFile { org } => squad_file(&mut b, org, f.at, f.facing, &c),
                 Body::Formed { id, companies, per_row } => {
-                    let body = rb_data::formed::formed(era.pack, id).unwrap_or_else(|e| panic!("pack {}: {e}", era.pack.id));
+                    let mut body = rb_data::formed::formed(era.pack, id).unwrap_or_else(|e| panic!("pack {}: {e}", era.pack.id));
+                    // A reusable organisation can stand for several wings at
+                    // once. Prefix each subordinate with its own parent's name.
+                    if let Some(name) = f.name { body.name = name; }
                     let n = companies.unwrap_or(body.companies.len());
                     let task = f.orders[0].task.clone();
                     let facing = f.facing;
