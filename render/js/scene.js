@@ -18,6 +18,7 @@ import { buildSpoil, clod, spoilMask, spoilZones, traceOffsets } from './earthwo
 import { engWire } from './engineering.js';
 import { daylight, nightLight } from './weather.js';
 import { channelProfile, desertRelief } from './desert.js';
+import { winterRoad } from './winter-road.js';
 import { VEG, buildVegetation, woodFloor, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegPreFrame } from './vegetation.js';
 
 function groundH(x, y) { // raw metres
@@ -300,15 +301,15 @@ function buildWire(walls) {
 
 // under 3D trees the ground is the forest floor (leaf litter and moss), not the canopy's colour
 const FLOOR = [122, 108, 72];
-function buildAlbedo(feat, zones) {
+function buildAlbedo(feat, zones, road) {
   const t = TER, ppm = Math.min(2, 2048 / Math.max(t.w, t.h));
   const W = Math.ceil(t.w * ppm), H = Math.ceil(t.h * ppm);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   // Both the material texture and the relief inset read this CPU raster.
   // Keeping it on the CPU avoids a round trip through the WebGL command queue.
   const g = cv.getContext('2d', {willReadFrequently:true}), img = g.createImageData(W, H), D = img.data, B = BIO;
-  // This raster is shared by every instant and observer. Only spoilMask and
-  // wallContact add disturbed soil to red. Vehicle ruts use ground-tracks.js.
+  // This raster is shared by every instant and observer. Static wear comes
+  // from roads, spoil and wall contact. Vehicle ruts use ground-tracks.js.
   const MT = new Uint8Array(W * H * 4); // disturbed soil, field (tree wells in snow), forest floor, mud
   const dormant = !B.snow && VEG.on && seasonCode() === 2;
   const vegBil = (x, y, arr) => { const fx = clamp(x / t.cell, 0, t.nx - 1.001), fy = clamp(y / t.cell, 0, t.ny - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * t.nx + i; return lerp(lerp(arr[k], arr[k + 1], u), lerp(arr[k + t.nx], arr[k + t.nx + 1], u), v); };
@@ -358,10 +359,18 @@ function buildAlbedo(feat, zones) {
         c = mix3(c, mix3([92, 118, 108], [34, 66, 84], smooth(0.3, 6, wd)).map(ch => ch * (0.94 + 0.12 * n2)), wet);
       }
       const detail = wet > 0.5 ? 1 : 0.95 + 0.10 * n3, o = (py * W + px) * 4;
-      D[o] = c[0] * detail; D[o + 1] = c[1] * detail; D[o + 2] = c[2] * detail; D[o + 3] = 255;
       MT[o + 1] = crop * 255 * dry;
       MT[o + 2] = forest * 255 * dry;
       MT[o + 3] = B.mud ? clamp((fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) - 0.5) * 900, 0, 255) * (1 - forest) * dry : 0;
+      if (road) {
+        const d = vegBil(x,y,road.offset);
+        if (d > -5.6 && d < 3.5) {
+          const worn = road.coverage(x,y,d,forest);
+          MT[o] = worn*255; MT[o+3] = worn*240; // thin the grass over packed gravel
+          c = mix3(c,[130,125,117],.85*worn); // map and relief inset
+        }
+      }
+      D[o] = c[0] * detail; D[o + 1] = c[1] * detail; D[o + 2] = c[2] * detail; D[o + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
@@ -554,9 +563,11 @@ function buildReliefTexture(desert) {
   return tex;
 }
 
-function buildVegTexture() {
+function buildVegTexture(road) {
   const t = TER, n = t.nx * t.ny, A = new Uint8Array(n * 4);
   for (let k = 0; k < n; k++) { A[k * 4] = clamp(t.vegH[k] / 25 * 255, 0, 255); A[k * 4 + 1] = clamp(t.vegK[k] * 1000, 0, 255); A[k * 4 + 2] = clamp((t.water?.[k] || 0) * 800,0,255); A[k * 4 + 3] = 255; }
+  // The unused alpha channel carries signed metres across the road (-8…8).
+  if (road) for (let k=0; k<n; k++) A[4*k+3] = clamp(Math.round(255*(.5+road.offset[k]/16)),0,255);
   const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, t.nx, t.ny, 0, gl.RGBA, gl.UNSIGNED_BYTE, A);
@@ -566,7 +577,7 @@ function buildVegTexture() {
 }
 
 // A freestanding mound has a rounded shoulder and tapers into the surrounding ground.
-function buildEarthBank(w, length, quad, shadow) {
+function buildEarthBank(w, length, quad, shadow, material) {
   const ux = (w.bx - w.ax) / length, uy = (w.by - w.ay) / length;
   const width = Math.max(0.08, w.th / 2), taper = Math.min(length / 4, width * 1.8);
   const steps = Math.min(320, Math.ceil(length / clamp(width * 0.45, 0.5, 1.5)));
@@ -585,7 +596,7 @@ function buildEarthBank(w, length, quad, shadow) {
       const shoulder = Math.cos(side * Math.PI / 2) ** 1.4;
       const height = crown * shoulder * (0.79 + 0.42 * vnoise(px * 2.8, py * 2.8 + 14));
       const turf = 0.48 + Math.abs(side) * 0.58 + 0.29 * (variation - 0.5);
-      return { pos: [px, py, groundZ(px, py) + height - 0.035], uv: [turf, height, 1.25] };
+      return { pos: [px, py, groundZ(px, py) + height - 0.035], uv: [turf, height, material] };
     });
     return { x, y, z: groundZ(x, y), crown, points };
   });
@@ -632,7 +643,7 @@ function roofPalette() {
   };
 }
 
-function buildWalls(scen, zones) {
+function buildWalls(scen, zones, road) {
   const V = [], B = BIO;
   const contact = wallContact(scen.surface);
   const quad = (p, n, c, m) => { // p: 4 corners (ccw), n: face or vertex normals, m: 4 [u,v,mat]
@@ -666,13 +677,14 @@ function buildWalls(scen, zones) {
       shadow(w.ax,w.ay,groundZ(w.ax,w.ay),w.bx,w.by,groundZ(w.bx,w.by),w.hgt,.34);
       continue;
     }
+    const ditch = road && road.ditch.includes(w);
     if (earth && !trenchWalls.has(w) && w.hgt > 0 && L >= 4 && ends.get(key(w.ax, w.ay)) === 1 && ends.get(key(w.bx, w.by)) === 1) {
-      buildEarthBank(w, L, quad, shadow);
+      buildEarthBank(w, L, quad, shadow, ditch ? 1.375 : 1.25);
       continue;
     }
     const tall = w.hgt >= 3 && (kindMat === 'Stone' || kindMat === 'Brick');
     if (tall) contact([w.ax, w.ay], [w.bx, w.by], w.th * .5);
-    const mat = bags ? 2 : earth || hedge ? 1 : kindMat === 'Timber' ? 3 : tall ? (kindMat === 'Brick' ? 11 : 10) : kindMat === 'Brick' ? 13 : 0;
+    const mat = ditch ? 1.375 : bags ? 2 : earth || hedge ? 1 : kindMat === 'Timber' ? 3 : tall ? (kindMat === 'Brick' ? 11 : 10) : kindMat === 'Brick' ? 13 : 0;
     const coping = (mat === 0 || mat === 13) && w.hgt >= 0.6;
     let col = wl?.col || (bags ? [150, 132, 98] : earth ? B.soil : hedge ? (w.th >= 1.4 ? mix3(B.soil, mix3(B.hedge, [30, 34, 22], 0.4), 0.45) : mix3(B.hedge, [30, 34, 22], 0.4)) : kindMat === 'Brick' ? [150, 84, 62] : kindMat === 'Timber' ? [110, 86, 60] : B.stone);
     // a hedge stands on its bank: a bocage bank (thick hedges: Normandy's banks are 1-2 m, with 3-5 m
@@ -866,14 +878,15 @@ function buildScene() {
   scen.feat = groundFeatures(); lap('look');
   scen.terrain = buildTerrainMesh(); lap('mesh');
   const zones = spoilZones(scen.feat.exc, TER.walls);
-  scen.albedoCv = buildAlbedo(scen.feat,zones);
+  const road = BIO.snow && winterRoad(M.scenario,TER);
+  scen.albedoCv = buildAlbedo(scen.feat,zones,road);
   scen.albedo = texFromCanvas(scen.albedoCv); lap('albedo');
   scen.surface = scen.albedoCv.mat; scen.albedoCv.mat = null;
   syncCraters(scen); scen.season = seasonCode();
   scen.desert = desert;
   scen.channel = desert ? channelProfile(TER) : [0, 0, 0];
-  scen.veg = buildVegTexture(); scen.rel = buildReliefTexture(desert);
-  lap('textures'); scen.walls = buildWalls(scen,zones);
+  scen.veg = buildVegTexture(road); scen.rel = buildReliefTexture(desert);
+  lap('textures'); scen.walls = buildWalls(scen,zones,road);
   scen.wallShadows.upload();
   scen.wireLines = engWire(() => tNow) || (scen.wire.length ? buildWire(scen.wire) : null); // belts by kind, gaps opening in time (js/engineering.js)
   scen.cuts = buildCuts(scen.feat.exc,zones);

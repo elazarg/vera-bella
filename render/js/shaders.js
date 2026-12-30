@@ -1,5 +1,6 @@
 // Shaders: GLSL sources of the WebGL2 programs (gl.js compiles them).
 import { DESERT_GLSL } from './desert.js';
+import { WINTER_ROAD_GLSL } from './winter-road.js';
 const NOISE_GLSL = `
 float hsh(vec2 p){ p = fract(p*vec2(127.31,311.73)); p += dot(p, p+34.23); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
@@ -93,6 +94,7 @@ ${SHADOW_GLSL}
 ${BUMP_GLSL}
 ${SURFACES_GLSL}
 ${DESERT_GLSL}
+${WINTER_ROAD_GLSL}
 // The aerial photographs have real edges. Crossfade each axis independently
 // so neither patch wraps in the middle of the other patch's blend.
 vec3 aerialAt(vec2 uv, float layer) {
@@ -182,6 +184,9 @@ void main(){
   // ---- ground materials close up (they fade to the albedo with distance)
   vec4 mt = texture(u_mat, uv);
   if (margin) mt = vec4(0.);
+  float acrossRoad = 16.*veg.a-8.;
+  float winterLane = u_snow>.5 && abs(acrossRoad)<6. ? mt.r : 0.;
+  if (winterLane>0.) mt.ra = vec2(0.);
   float wear = mt.r, field = u_snow>.5 ? 0. : mt.g, wood = mt.b, mud = mt.a;
   float det1 = 1.0 - smoothstep(0.06, 0.35, fw), det2 = 1.0 - smoothstep(0.03, 0.12, fw);
   // Angular stones in dry scree, shaded into the albedo as they resolve.
@@ -239,6 +244,7 @@ void main(){
   }
   if (snow && u_haze.a < 0.) {
     snowSurface(wp,fw,mt,margin,alb,n);
+    if (winterLane>0.) winterRoad(wp,fw,acrossRoad,winterLane*(1.-smoothstep(0.,.4,mt.g)),alb,n,wet);
   }
   if (u_desert) {
     // No simulated objects or tracks in the decorative margin.
@@ -544,7 +550,7 @@ void roofCut() {
   float keep = u_roofMode == 1 ? cutKeep() : u_roofMode == 3 ? .3 : 1.;
   if (keep < .999 && keep <= ign(gl_FragCoord.xy)) discard;
 }
-// mat: 0 stone/brick, 1 earth bank, 1.25 loose spoil, 2 sandbags, 3 planks, 4 cut earth;
+// mat: 0 stone/brick, 1 earth bank, 1.25 loose spoil, 1.375 snowy roadside, 2 sandbags, 3 planks, 4 cut earth;
 // buildings and dressings (js/buildings.js, scene.js): 8 rendered house wall with windows, 9 roof
 // tiles, 10 stone house front (upper windows), 11 brick house front (upper windows), 12 coping,
 // 13 brick wall, 14 brick house wall with windows.
@@ -642,7 +648,7 @@ void main(){
     earth *= vec3(.98,.94,.89) / max(.1,w.x+w.y+w.z);
     vec3 litter = diffuseAt(q*.49,4.) * vec3(.89,.86,.82);
     vec3 dirt = mix(earth,litter,smoothstep(.31,.79,broken));
-    vec3 grass = diffuseAt(q*.42,0.) * vec3(.51,.65,.48);
+    vec3 grass = mat>1.32 ? diffuseAt(q*.38,5.)*.84 : diffuseAt(q*.42,0.) * vec3(.51,.65,.48);
     c = mix(c,mix(dirt,grass,turf),.73) * (.72+.56*broken);
     vec2 micro = normalAt(st,2.);
     n = normalize(n + vec3(micro,0.)*.96);
@@ -667,7 +673,12 @@ void main(){
     // inner face and the lip darker than the snow on the outer shoulder.
     float broken = .64*vn(v_w.xy*1.9)+.36*vn(v_w.xy*6.2);
     float layer = smoothstep(.41,.91,n.z+.35*(broken-.5));
-    if (mat>1.125 && mat<1.5) layer *= smoothstep(.42,1.22,u+.6*broken)*(.55+.45*broken);
+    if (mat>1.32 && mat<1.5) {
+      // Snow catches on the crown and drifts up against the bank from below.
+      float drift = vn(v_w.xy*.57)+.33*broken;
+      float lip = 1.-smoothstep(.04,.27,v);
+      layer = smoothstep(.43,1.12,n.z*.62+drift*.57+.42*lip+.37*(broken-.5));
+    } else if (mat>1.125 && mat<1.5) layer *= smoothstep(.42,1.22,u+.6*broken)*(.55+.45*broken);
     c = mix(c,vec3(.86,.86,.85)*(.83+.26*broken),layer);
   }
   float ndl = max(dot(n,u_sun),0.);
