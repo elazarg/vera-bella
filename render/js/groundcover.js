@@ -62,6 +62,7 @@ void main(){
   world=root.xyz+vec3(off+wind*y*y*height,y*height-.022);
   float straw=clamp(plant.y+float(blade)*fract(seed*10.4)*.32,0.,1.);
   tone=mix(vec3(.285,.345,.146),vec3(.624,.545,.319),straw)*tint*plant.z;
+  if (plant.w>.5) tone=mix(vec3(.39,.313,.25),vec3(.63,.57,.45),seed)*tint;
   gl_Position=u_vp*vec4(world,1.);
 }`;
 const fs = `#version 300 es
@@ -140,7 +141,7 @@ function scatter(cx,cy,heading) {
   const {W,H,data:mask}=SCENE.surface;
   const fx=-Math.sin(heading), fy=Math.cos(heading);
   const dry=BIO.rock || SCENE.season>0;
-  const thin=SCENE.desert ? .025 : BIO.rock ? .2 : BIO.snow ? .035 : BIO.mud ? .5 : 1;
+  const thin=SCENE.desert ? .025 : BIO.rock ? .2 : BIO.snow ? .19 : BIO.mud ? .5 : 1;
   count=0;
   for(let i=cx-radius;i<cx+radius;i++) for(let j=cy-radius;j<cy+radius;j++) {
     const dx=i-cx, dy=j-cy, d=Math.hypot(dx,dy);
@@ -153,16 +154,16 @@ function scatter(cx,cy,heading) {
       const track=mask[idx]/255, crop=mask[idx+1]/255, shade=mask[idx+2]/255, mud=mask[idx+3]/255;
       const mass=vnoise(x*.81,y*.81)*.44+vnoise(x*.235,y*.235)*.56;
       // Occasional dry tufts clustered around the favourable patches only.
-      const cover=(1-.72*track)*(1-.85*shade)*(1-.89*mud)*thin*(SCENE.desert ? mass*mass : 1);
+      const cover=(1-.72*track)*(1-.85*shade)*(1-.89*mud)*thin*(SCENE.desert || BIO.snow ? mass*mass : 1);
       if(h3(i,j,n+40)>cover*(.74+.92*mass)) continue;
       const seed=h3(i,j,n+61);
       const height=(.09+.33*mass*mass+.082*seed+(seed>.96 ? .18 : 0)+crop*(dry ? 0 : .39))*(1-.49*track);
       const at=count++*8;
-      data[at]=x; data[at+1]=y; data[at+2]=z; data[at+3]=height;
+      data[at]=x; data[at+1]=y; data[at+2]=z; data[at+3]=BIO.snow ? height*.66 : height;
       data[at+4]=seed;
       data[at+5]=SCENE.desert ? 1 : dry ? .8 : h3(i,j,n+71)*.34+.29*crop+.7*(.56-mass);
       data[at+6]=(.79+mass*.27+seed*.21)*(1-shade*.18);
-      data[at+7]=0;
+      data[at+7]=BIO.snow ? 1 : 0;
     }
   }
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);

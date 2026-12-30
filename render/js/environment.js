@@ -109,14 +109,14 @@ export function bindSurfaces(p) {
   gl.activeTexture(gl.TEXTURE0);
 }
 function air() {
-  const day = BIO.rock ? [.84,.79,.69] : BIO.snow ? [.82,.86,.92] : [.73,.78,.81];
+  const day = BIO.rock ? [.84,.79,.69] : BIO.snow ? [.79,.82,.85] : [.73,.78,.81];
   return day.map((v,i) => v * Math.min(1,BIO.amb[i]+.67*BIO.sun[i]));
 }
 export function haze(p) {
   if (cam.field) {
     // In perspective, gl_FragCoord.w is reciprocal forward distance. Zooming
     // out increases viewing range so a whole battlefield remains legible.
-    const density = (BIO.rock ? .0013 : .00145) / (1+cam.distance/215);
+    const density = (BIO.rock ? .0013 : BIO.snow ? .0018 : .00145) / (1+cam.distance/215);
     gl.uniform4f(p.u.u_haze,...air(),TUNE.smoke ? -density : -1e-9);
   } else {
     const span = cam.H / cam.zoom / Math.sin(TUNE.pitch);
@@ -138,7 +138,7 @@ const skyFS = `#version 300 es
 precision highp float;
 uniform vec3 u_sun, u_air, u_ground;
 uniform float u_height, u_dry, u_cloud;
-uniform bool u_desert;
+uniform bool u_desert, u_snow;
 uniform sampler2D u_sky;
 in vec3 ray;
 out vec4 o;
@@ -161,7 +161,10 @@ void main() {
     c=mix(u_air*1.04,c*vec3(.81,.94,1.14),smoothstep(-.02,.17,h));
   } else c=mix(u_air*1.13,c,smoothstep(-.045,.18,h));
   float g=max(0.,dot(d,u_sun));
-  c+=u_air*vec3(1.,.86,.68)*(.34*pow(g,34.)+.78*pow(g,400.)+2.*smoothstep(.99994,.99999,g));
+  if (u_snow) { // A broad glow behind cloud rather than a hard disc.
+    vec3 grey = vec3(dot(c,vec3(.25,.62,.13)));
+    c=mix(u_air,mix(c,grey,.65),.46)+u_air*.13*pow(g,13.);
+  } else c+=u_air*vec3(1.,.86,.68)*(.34*pow(g,34.)+.78*pow(g,400.)+2.*smoothstep(.99994,.99999,g));
   // Distant, decorative ridgeline beyond the edge of the recorded terrain.
   float k=az*5.09296, drop=clamp(u_height*.00065,0.,.45);
   float line=u_desert ? .004+.009*wave(k)+.004*wave(3.*k) :
@@ -187,6 +190,7 @@ export function drawSky() {
   gl.uniform3fv(u.u_ground,BIO.grassA.map((c,i)=>c/255*(BIO.amb[i]+BIO.sun[i]*sunDir[2])));
   gl.uniform1f(u.u_dry,BIO.rock ? 1 : 0);
   gl.uniform1i(u.u_desert,+SCENE.desert);
+  gl.uniform1i(u.u_snow,+!!BIO.snow);
   gl.uniform1f(u.u_height,cam.distance*Math.sin(TUNE.pitch));
   const rain = M.meta.weather?.rain_mm_h || 0;
   gl.uniform1f(u.u_cloud,panorama ? (1-.65*clamp(rain/8,0,1)) : 0);

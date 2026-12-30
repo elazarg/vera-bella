@@ -27,6 +27,11 @@ import { groundZ } from './scene.js';
 const ADAPT_NIGHT = 0.66, ADAPT_LOW = 0.04, ADAPT_HIGH = 0.5;
 const LIT = { asLit: preferences.getItem('rb.asLit') === '1' };
 const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+// Diffuse skylight and snow bounce dominate a hazy winter morning. Keep
+// enough directional light for relief, people and their contact shadows.
+export function daylight(biome) {
+  return biome.snow ? { ...biome, amb: [.66,.69,.75], sun: [.65,.61,.55] } : biome;
+}
 // Sun, sky and background colours for ambient a < 0.5 over the day biome `day`.
 function nightLight(a, day) {
   const k = clamp(a * 2, 0.12, 1);
@@ -54,7 +59,7 @@ function lightFrame(t) {
   const L = M?.meta?.light, ch = L?.change; if (!ch && !(L?.ambient < 0.5)) return;
   if (dayKey !== M) { // the daylight biome this scene was built from (scene.js may have dimmed it)
     const base = String(BIO.label || '').replace(/ · (night|dusk)$/, '');
-    dayOf = Object.values(BIOMES).find(b => b.label === base) || BIOMES.summer; dayKey = M;
+    dayOf = daylight(Object.values(BIOMES).find(b => b.label === base) || BIOMES.summer); dayKey = M;
     set({ BIO: { ...BIO } }); // a copy: never change the catalogue's own biome
   }
   const a = ch ? ambientAt(ch, t) : L.ambient, d = dayOf;

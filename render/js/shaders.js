@@ -65,7 +65,7 @@ uniform mat4 u_vp; uniform float u_dz; out vec3 v_w; out vec3 v_n; out float v_a
 uniform vec2 u_size; uniform bool u_margin;
 void main(){
   v_w=a_p; v_n=a_n; v_ao=a_ao;
-  // In desert footage unfold the map's vertical skirt into a faded backdrop.
+  // In field footage unfold the map's vertical skirt into a faded backdrop.
   // The upper row still meets the surveyed edge at its precise height.
   if (u_margin && a_ao < -.5) {
     if (a_ao < -1.5) v_w.xy += (a_p.xy-.5*u_size)*(22000./min(u_size.x,u_size.y));
@@ -101,6 +101,51 @@ vec3 aerialAt(vec2 uv, float layer) {
   vec3 b = mix(diffuseAt(uv+vec2(0.,.5),layer),diffuseAt(uv+.5,layer),f.x);
   return mix(a,b,f.y);
 }
+// A thin, drifted covering on dormant grass. At Lanzerath the open
+// pasture had 2–4 inches of snow (Wijers, Battle of the Bulge vol. 1,
+// ch. 2). Draw it as a material. Nothing here raises the ground.
+void snowSurface(vec2 p, float fw, vec4 mt, bool margin, inout vec3 alb, inout vec3 n) {
+  // More grass tips on a shoulder, in the shelter of the pines and
+  // where the ground was disturbed. Keep variation continuous in metres.
+  float crest = texture(u_rel,(p/u_cell+.5)/u_vegN).b*4.-2.;
+  float well = mt.g, wood = mix(.48*mt.b,1.,well), wear = mt.r;
+  vec2 wind = mat2(.984,.178,-.178,.984)*p;
+  float broad = vn(wind*vec2(.019,.014)+2.1)-.5;
+  wind.x += broad*7.+1.8*vn(p*.071);
+  float bank = vn(wind*vec2(.087,.043)-4.8)-.5;
+  float ripple = grain(wind*vec2(.46,.147)+7.3,fw*.46);
+  float strands = grain(wind*vec2(2.4,.57),fw*2.4);
+  float drift = .25*broad+.24*bank+.19*ripple+.14*strands;
+  // The snow scan contains visible clumps. Use its high frequencies for
+  // individual tufts. Larger drifts follow the terrain and wind instead.
+  vec2 a = wind/12.7;
+  vec2 b = mat2(.8,.6,-.6,.8)*p/36.3 + vec2(.11,.10)*bank;
+  float tip;
+  vec3 straw = vec3(.45,.38,.29);
+  if (u_scans) {
+    float fleck = diffuseAt(a,10.).g-.53;
+    float flake = diffuseAt(b,10.).g-.53;
+    vec3 litter = diffuseAt(p*.45,4.);
+    vec3 hay = diffuseAt(p*.29,0.);
+    // Broad pasture variation and streaks of wind-packed snow remain
+    // visible at ranges where the fine blades no longer resolve.
+    float sod = diffuseAt(wind*vec2(.013,.008)+vec2(.03,.09)*bank,7.).g-.382;
+    drift += .92*sod;
+    straw = mix(hay*vec3(.71,.66,.57),litter*.82,wood);
+    tip = -.93*fleck-.78*flake-.73*(hay.g-.51);
+    vec2 micro = normalAt(a,10.) + .55*normalAt(b,10.);
+    n = normalize(n+vec3(micro*.92,0.));
+  } else tip = .31*grain(p*4.7,fw*4.7)+.17*grain(p*13.6,fw*13.6);
+  float exposure = drift + .077*clamp(crest,-1.,1.) + .21*wood + .38*wear + tip;
+  float tufts = smoothstep(.017,.395,exposure);
+  float frost = clamp(.91-.43*drift-.29*tip,.73,.98);
+  vec3 ice = vec3(frost-.015,frost-.008,frost);
+  vec3 surface = mix(ice,straw,.86*tufts);
+  // Preserve contact with walls, actual cuts and spoil, including
+  // in the fallback shown before scans arrive.
+  if (!margin) surface = mix(surface,alb,.09+.31*wear);
+  alb = surface*(1.-.08*wood-.24*well);
+}
 void main(){
   vec2 wp = v_w.xy; float fw = length(fwidth(wp));
   vec3 landNormal = normalize(v_n), n = landNormal;
@@ -119,10 +164,14 @@ void main(){
     o = vec4(haze(c*l), 1.); return;
   }
   vec2 uv = vec2(wp.x/u_size.x, 1.0 - wp.y/u_size.y);
-  vec3 alb = texture(u_alb, uv).rgb;
-  vec4 veg = texture(u_veg, (wp/u_cell + 0.5)/u_vegN);
+  // Continue the surrounding ground beyond the playable edge. Reflect
+  // the low-frequency colour so a last texel never stretches to infinity.
+  // Keep authored vegetation, roads and all activity inside the survey.
+  vec2 terrainUV = margin ? 1.-abs(mod(uv,2.)-1.) : uv;
+  vec3 alb = texture(u_alb, terrainUV).rgb;
+  vec4 veg = margin ? vec4(0.) : texture(u_veg, (wp/u_cell + 0.5)/u_vegN);
   float vh = veg.r*25.0;
-  float crop = smoothstep(0.35,0.6,vh)*(1.0-smoothstep(2.0,3.0,vh));
+  float crop = u_snow>.5 ? 0. : smoothstep(0.35,0.6,vh)*(1.0-smoothstep(2.0,3.0,vh));
   float rows = 0.5+0.5*sin(dot(wp, vec2(0.2,0.98))*8.37 + vn(wp*0.05)*2.0);
   alb *= mix(1.0, 0.86+0.24*rows, crop*(1.0-smoothstep(0.08,0.3,fw)));
   float det = clods * 0.20 + grit * 0.14 + grain(turned * 0.33 + 13.1, fw * 0.33) * 0.15;
@@ -131,7 +180,9 @@ void main(){
   // broad patches of greener and yellower grass (sward varies over tens of metres)
   if (u_snow < 0.5) { float tint = vn(wp*0.021 + 5.3) - 0.5; alb *= vec3(1.0 + 0.10*tint, 1.0 + 0.04*tint, 1.0 - 0.12*tint); }
   // ---- ground materials close up (they fade to the albedo with distance)
-  vec4 mt = texture(u_mat, uv); float wear = mt.r, field = mt.g, wood = mt.b, mud = mt.a;
+  vec4 mt = texture(u_mat, uv);
+  if (margin) mt = vec4(0.);
+  float wear = mt.r, field = u_snow>.5 ? 0. : mt.g, wood = mt.b, mud = mt.a;
   float det1 = 1.0 - smoothstep(0.06, 0.35, fw), det2 = 1.0 - smoothstep(0.03, 0.12, fw);
   // Angular stones in dry scree, shaded into the albedo as they resolve.
   if (u_rock.a > 0.5 && det1 > 0.0) {
@@ -149,12 +200,11 @@ void main(){
     alb = mix(alb, u_rock.rgb * light, stone * scatter * det1 * (1.0 - wear * 0.8));
   }
   bool snow = u_season > 2.5, winter = u_season > 1.5 && !u_desert;
-  if (field > 0.05 && u_season > 0.5) { // autumn and winter fields: ploughed, furrows 0.35 m apart, frost or snow in them
+  if (field > 0.05 && u_season > 0.5) { // furrows 0.35 m apart, with frost in winter
     float fq = dot(wp, vec2(0.2, 0.98)) + vn(wp*0.05)*1.5, f = fract(fq/0.35), ridge = sin(f*6.2832);
     vec3 nf = bump(n, v_w, ridge*0.05*det1, 1.0); n = normalize(mix(n, nf, field));
     vec3 soil = u_soil*(0.82 + 0.25*vn(wp*4.0))*(0.9 + 0.12*ridge);
-    if (snow) soil = mix(soil, vec3(0.9, 0.92, 0.96), smoothstep(-0.2, 0.6, -ridge)*0.85 + 0.1);
-    else if (winter) soil = mix(soil, vec3(0.62, 0.6, 0.56), smoothstep(0.3, 1.0, -ridge)*0.25);
+    if (winter) soil = mix(soil, vec3(0.62, 0.6, 0.56), smoothstep(0.3, 1.0, -ridge)*0.25);
     alb = mix(alb, soil, field*0.85);
   }
   if (wear > 0.03) { // trodden ground: tracks and assembly areas, ruts and puddles in the mud
@@ -182,13 +232,13 @@ void main(){
   float wet = 0.0;
   if (mud > 0.05 || (winter && !snow)) { // standing water in hollows of churned or wet ground
     float pd = smoothstep(0.62, 0.7, vn(wp*0.35 + 2.0)*0.7 + vn(wp*1.3)*0.3) * max(mud, winter ? wear*0.8 : 0.0);
-    wet = pd; alb = mix(alb, alb*0.55, pd);
+    // On winter pastures short grass and stiff stems break the reflection.
+    // A dark, continuous pool reads as standing water on a map.
+    wet = winter && !snow && u_scans ? pd*clamp(.61+.64*clods+.52*grit,.16,.94) : pd;
+    alb *= 1.-.45*wet;
   }
-  if (u_scans && snow) {
-    vec2 snowUV = turned/77.;
-    vec3 drift = diffuseAt(snowUV,10.);
-    alb = mix(alb,drift*vec3(1.13,1.11,1.08),.71*(1.-wear)*smoothstep(.1,.9,landNormal.z));
-    n = normalize(n+vec3(normalAt(snowUV,10.),0.)*.66);
+  if (snow && u_haze.a < 0.) {
+    snowSurface(wp,fw,mt,margin,alb,n);
   }
   if (u_desert) {
     // No simulated objects or tracks in the decorative margin.
@@ -238,6 +288,10 @@ void main(){
       vec3 greens = u_sward.rgb*mix(vec3(.62,.72,.70),vec3(.98,.87,.83),fresh);
       vec3 pasture = mix(greens,silt*vec3(.88,.96,.84),.46*bare);
       pasture *= 1.+sodVar*.63+siltVar*.30+tussock*.54;
+      if (winter) {
+        float stalks = diffuseAt((turned+drift*1.9)/52.,7.).g-.38;
+        pasture *= vec3(1.02,.97,.92)*(1.+1.55*stalks+.41*sodVar);
+      }
 
       if (u_sward.w>0.) {
         // Uneven hay swaths, intermittent flattened grass along their
@@ -333,7 +387,6 @@ void main(){
   float ao = margin ? .86 : u_desert ? mix(.86,clamp(v_ao,0.,1.),.24) : clamp(v_ao,0.,1.);
   vec3 amb = u_amb*(0.55+0.45*ao)*(0.74+0.26*landNormal.z); // sky fill follows the landform
   amb += vec3(0.05,0.04,0.02)*max(dot(landNormal,-vec3(u_sun.xy,0.)),0.);
-  if (u_snow > 0.5) amb *= vec3(0.92,0.97,1.08);
   float shd = margin ? 1. : shadowAt(v_w, n);
   shd = max(shd, (1.0 - cutKeep())*0.75); // inside a canopy cut-away (viewer aid) the ground is lit enough to read
   if (winter && !snow) { // winter without snow: hoar frost lingers where the sun does not reach
@@ -341,15 +394,11 @@ void main(){
     alb = mix(alb, vec3(0.74, 0.76, 0.78), fr*0.4*(1.0 - field*0.5));
   }
   vec3 c = alb*(amb*(0.85 + 0.15*shd) + u_sunCol*ndl*(0.7+0.3*ao)*shd);
-  if (u_season > 2.5) { // snow: glints in the sun, a cold blue in shade
-    float glint = step(0.985, hsh(floor(wp*14.0)))*det2*shd*ndl; c += vec3(0.6)*glint;
-    c = mix(c, c*vec3(0.88, 0.94, 1.08), (1.0 - shd)*0.6);
-  }
   if (wet > 0.0) { vec3 R = reflect(-u_sun, n); c += vec3(0.25, 0.27, 0.3)*wet*pow(max(R.z, 0.0), 6.0)*0.5 + wet*0.04; }
   // light of a detonation
   float fd = length(v_w - u_flash.xyz);
   c += alb*vec3(1.0,0.72,0.42)*u_flash.w*pow(max(0.0, 1.0 - fd/16.0), 2.0)*2.2;
-  if (u_relP.x > 0.0 && !u_desert) { // desert already uses the smoothed slopes
+  if (u_relP.x > 0.0 && !u_desert && !margin) { // desert already uses the smoothed slopes
     vec2 q = texture(u_rel, (wp/u_cell + 0.5)/u_vegN).rg*2.0 - 1.0, g = sign(q)*q*q*2.0;
     vec3 nh = normalize(vec3(-g*u_relP.y, 1.0));
     float hs = max(dot(nh, u_sun), 0.0)/max(u_sun.z, 0.25);
@@ -364,7 +413,9 @@ void main(){
   }
   // gentle edge darkening near the map border
   float e = min(min(wp.x, u_size.x-wp.x), min(wp.y, u_size.y-wp.y));
-  if (u_desert && u_haze.a < 0.) c = mix(c,u_haze.rgb,.22*smoothstep(0.,380.,-e));
+  if (snow && u_haze.a < 0.) c = mix(c,u_haze.rgb,.92*smoothstep(0.,185.,-e));
+  else if (u_desert && u_haze.a < 0.) c = mix(c,u_haze.rgb,.22*smoothstep(0.,380.,-e));
+  else if (u_haze.a < 0.) c = mix(c,u_haze.rgb,.84*smoothstep(0.,230.,-e));
   else c *= 0.82 + 0.18*smoothstep(0., 12., e);
   o = vec4(haze(c), 1.);
 }`,
@@ -605,7 +656,14 @@ void main(){
     c = mix(c,scan,bank > .5 ? .66 : mat > 3.5 ? .45 : .14);
     n = normalize(n + (micro.x*t + micro.y*b)*.84);
   }
-  if (u_snow > 0.5 && v > -0.05) c = mix(c, vec3(0.93,0.95,0.98), smoothstep(0.4,0.75,n.z));
+  if (u_snow > 0.5 && v > -0.05) {
+    // Wind and disturbed soil break the crust on exposed spoil. Keep the
+    // inner face and the lip darker than the snow on the outer shoulder.
+    float broken = .64*vn(v_w.xy*1.9)+.36*vn(v_w.xy*6.2);
+    float layer = smoothstep(.41,.91,n.z+.35*(broken-.5));
+    if (mat>1.125 && mat<1.5) layer *= smoothstep(.42,1.22,u+.6*broken)*(.55+.45*broken);
+    c = mix(c,vec3(.86,.86,.85)*(.83+.26*broken),layer);
+  }
   float ndl = max(dot(n,u_sun),0.);
   float ao = 0.65 + 0.35*clamp(v*1.4, 0., 1.);
   if (mat > 3.5 || v < -0.01) ao = mix(0.95, 0.53, clamp(-v/1.8, 0., 1.)) * (n.z > 0.5 ? 0.88 : 1.0); // deeper in a cut is darker
@@ -692,18 +750,22 @@ precision mediump float; out vec4 o; void main(){ o = vec4(0.); }`,
 // the point above the ground (dust and mud).
 meshVS: `#version 300 es
 layout(location=0) in vec3 a_p; layout(location=1) in vec3 a_n; layout(location=2) in vec3 a_c; layout(location=3) in vec4 a_m;
-uniform mat4 u_vp; uniform mat4 u_model; uniform float u_phase; uniform float u_zoff;
+uniform mat4 u_vp; uniform mat4 u_model; uniform float u_phase; uniform float u_trackTurn; uniform float u_zoff;
 out vec3 v_w; out vec3 v_n; out vec3 v_c; out vec4 v_m; out vec3 v_l; out vec3 v_ln; out float v_h;
 void main(){
   vec3 p = a_p, n = a_n;
+  // At positive yaw the left track (local +y) travels the shorter arc.
+  float offset = sign(a_p.y)*u_trackTurn;
+  float travel = u_phase-offset;
   if (a_m.w < 0.0) {
-    p.xz += a_m.yz*fract(u_phase/.155); // raised shoe, advance to the next link
+    p.xz += a_m.yz*fract(travel/.155); // raised shoe, advance to the next link
   } else if (a_m.w > 0.0) { // a wheel: turn it about its axle (local y) by the distance run / radius
-    float an = -u_phase*a_m.w, cs = cos(an), sn = sin(an); vec2 q = p.xz - a_m.yz;
+    float an = -travel*a_m.w, cs = cos(an), sn = sin(an); vec2 q = p.xz - a_m.yz;
     p.xz = a_m.yz + vec2(cs*q.x - sn*q.y, sn*q.x + cs*q.y); n.xz = vec2(cs*n.x - sn*n.z, sn*n.x + cs*n.z);
   }
   vec4 w = u_model*vec4(p, 1.0);
   v_w = w.xyz; v_n = mat3(u_model)*n; v_c = a_c; v_m = a_m.w != 0.0 ? vec4(a_m.x, 0.0, 0.0, a_m.w) : a_m;
+  if (a_m.x == 3.0) v_m.y += offset; // meshFS subtracts the centre travel from belt UVs
   // Surface wear travels with each tyre. Its contact shading and mud band
   // are based on the current height above ground.
   v_l = a_p; v_ln = a_n; v_h = p.z + u_zoff;
@@ -1020,13 +1082,17 @@ void main(){
   float mat = v_m.x; vec3 alb = v_c; float a = 1.0;
   float incidence = 1.;
   vec2 curl = vec2(0.);
+  float spray = 0.;
   bool leaf = mat > 0.5;
   if (mat > 0.5 && mat < 1.5) {
     float cell = round(v_m.w); vec2 cc = vec2(mod(cell, 2.0), floor(cell*0.5));
     vec4 t = texture(u_leaf, (cc + clamp(v_uv, 0.004, 0.996))*0.5);
     a = t.a;
     vec3 color = t.rgb/max(t.a,1e-3);
-    if (cell == 0. || cell == 3.) {
+    if (cell == 1.) {
+      spray = color.g;
+      color *= 1.27;
+    } else if (cell == 0. || cell == 3.) {
       // Long, thin leaf planes seen edge-on turn into solid lines when
       // their mip levels merge. Fade them into the branches behind.
       vec2 dx=dFdx(v_uv), dy=dFdy(v_uv);
@@ -1052,7 +1118,7 @@ void main(){
     // Warmer new growth on the upper crown and differing tints by plant.
     float tint = .78*v_m.z + .22*smoothstep(1.,8.,v_hz);
     alb *= mix(vec3(1.015,.97,.94), vec3(1.32,1.05,.84),tint);
-    alb *= .62 + .69*vn(v_crown*2.6) + .23*curl.y;
+    alb *= spray>0. ? .86+.21*spray : .62 + .69*vn(v_crown*2.6) + .23*curl.y;
   }
   if (mat > 1.5) alb *= 0.72 + 0.52*vn(v_crown*3.1);
   if (mat < 0.5) alb *= 0.8 + 0.3*vn(vec2((v_w.x + v_w.y)*9.0, v_w.z*1.7)); // bark furrows
@@ -1062,9 +1128,16 @@ void main(){
     alb = mix(alb,diffuseAt(st,6.)*.81,.8);
     N = normalize(N + .75*vec3(-micro.x*N.y,micro.x*N.x,micro.y));
   }
-  if (u_snow > 0.5) { // snow lying on branches and on the upper boughs
-    float up = smoothstep(0.25, 0.75, N.z)*smoothstep(0.3, 0.55, vn(v_w.xy*2.7 + v_w.z*1.9));
-    alb = mix(alb, vec3(0.9, 0.92, 0.96), up*(leaf ? 0.75 : 0.9));
+  if (u_snow > 0.5) {
+    // A little snow stays on top of the sprays. Leave their shadowed
+    // undersides, the interior of the tree and the bare twigs dark.
+    float up = smoothstep(.36,.92,N.z);
+    vec2 tip = v_uv * vec2(9.,6.)+ v_m.yz*27.;
+    float load = spray>0. ? .46*vn(tip)+.54*spray : vn(v_crown*2.25);
+    float dusting = spray>0. ? .71-.23*v_uv.y : .17;
+    float cover = smoothstep(.4,.72,load+.18*(v_m.z-.5));
+    alb = mix(alb,vec3(.85,.85,.84),dusting*up*cover);
+    if (spray>0.) alb *= .66+.32*v_m.y+.1*v_m.z;
   }
   float ao = v_m.y;
   float d = dot(N, u_sun);
@@ -1125,7 +1198,7 @@ void main(){
   vec4 c = texture(u_imp, v_uv); float a = c.a; if (a < 0.02) discard;
   float keep = u_mode == 1 ? cutKeep() : u_mode == 3 ? 0.3*cutKeep() : 1.0;
   if (keep < 0.999 && keep <= ign(gl_FragCoord.xy)) discard;
-  float s = clamp((a - 0.45)/max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0);
+  float s = clamp((a - v_t.a)/max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0);
   if (s <= 0.0 || (u_msaa == 0 && s < 0.5)) discard;
   o = vec4(haze(c.rgb/a*v_t.rgb), u_msaa == 0 ? 1.0 : s);
 }`,

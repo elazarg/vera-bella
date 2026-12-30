@@ -25,6 +25,7 @@ import { MeshBuilder, cross, freeVAO, meshVAO, nrm } from './mesh.js';
 import { buildMarks, buildModel, freeModel, isPostwarTank } from './models.js';
 import { ARMOUR_UNIT, armourSurface, tankDetail } from './vehicle-detail.js';
 import { tankFittings } from './tank-fittings.js';
+import { trackMotion } from './track-motion.js';
 import { SHM } from './shadow.js';
 import { pushFigure } from './figures.js';
 import { drawCarriage, gunAt, gunRows, isGun } from './atguns.js';
@@ -36,7 +37,7 @@ const MOB = /Engine|Transmission|Track/, FIRE = /MainGun|TurretRing/;
 // Replay data: per-vehicle state records, shots, aboard intervals (built once per replay).
 function prep() {
   if (M.vx && M.vx.src === M) return M.vx;
-  const P = M.platforms || [], n = P.length, X = { src: M, pst: P.map(() => []), shots: P.map(() => []), task: P.map(() => []), dist: [], stateAt: [], spec: [], aboard: new Map(), crew0: [] };
+  const P = M.platforms || [], n = P.length, X = { src: M, pst: P.map(() => []), shots: P.map(() => []), task: P.map(() => []), motion: [], stateAt: [], spec: [], aboard: new Map(), crew0: [] };
   X.impacts = indexImpacts(P,M.events);
   for (const r of M.pstatRaw || []) { const [t, k, speed, crew, hatch, comps, ammo] = r; if (k < n) X.pst[k].push({ t, speed, crew, hatch, comps, ammo }); }
   for (const s of M.pshotsRaw || []) { const [t, k, mount, by, round, fx, fy, ax, ay, tk, tid] = s; if (k < n) X.shots[k].push({ t, mount, by, round, fx, fy, ax, ay, tk: tk || '', tid: tid ?? -1 }); }
@@ -60,16 +61,15 @@ function prep() {
       X.aboard.set(pid, L);
     }));
     // cumulative distance along the track samples (track links, dust), first time in each state
-    const d = new Float64Array(M.ptrack.length), o = 1 + k * 5, first = [Infinity, Infinity, Infinity, Infinity];
+    const o = 1 + k * 5, first = [Infinity, Infinity, Infinity, Infinity];
     for (let s = 0; s < M.ptrack.length; s++) {
       const a = M.ptrack[s];
-      if (s) { const b = M.ptrack[s - 1]; d[s] = d[s - 1] + Math.hypot(a[o] - b[o], a[o + 1] - b[o + 1]); }
       for (let q = 1; q <= 3; q++) if (a[o + 4] >= q && first[q] === Infinity) first[q] = a[0];
     }
     if (v.loss) {
       for (let q = 1; q <= lossState(v.loss); q++) first[q] = Math.min(first[q],v.loss.t);
     }
-    X.dist[k] = d; X.stateAt[k] = first; X.spec[k] = specOf(v);
+    X.motion[k] = trackMotion(M.ptrack, o); X.stateAt[k] = first; X.spec[k] = specOf(v);
   });
   M.vx = X; return X;
 }
@@ -134,8 +134,8 @@ function poseAt(k, t) {
   };
   return [lerp(a[o], b[o], f), lerp(a[o + 1], b[o + 1], f), ang(a[o + 2], b[o + 2]), ang(a[o + 3], b[o + 3]), platformStateAt(M.platforms[k],t,a[o + 4])];
 }
-function distAt(k, t) {
-  const tr = M.ptrack, d = prep().dist[k]; if (!tr.length) return 0;
+function distAt(k, t, d = prep().motion[k].distance) {
+  const tr = M.ptrack; if (!tr.length) return 0;
   const i = trackSampleAt(t), j = Math.min(i + 1, tr.length - 1), f = tr[j][0] > tr[i][0] ? clamp((t - tr[i][0]) / (tr[j][0] - tr[i][0]), 0, 1) : 0;
   return lerp(d[i], d[j], f);
 }
@@ -164,12 +164,14 @@ const TUR = {
   r35: [[0, .84, .5, .18, .94, -.4, -.93, .54], [.3, 1, .54, .27, 1, -.44, -1, .51],
     [.83, .82, .47, .31, .80, -.44, -.87, .48], [1,.62,.27,.24,.67,-.33,-.72,.35]],
   box: [[0, 1, 1, 1, 1, -1, -1, 1], [1, .9, .9, .9, .9, -.9, -.9, .9]],
-  // 1991 (V4): the M1's flat faceted turret with the bustle full width; the T-72's low cast dome;
-  // the BMP-1's small cone; the Bradley's box.
-  m1: [[0, 1, .52, .62, 1, -.82, -1, .96], [.55, .97, .5, .6, 1, -.82, -1, .96], [1, .84, .44, .52, .92, -.8, -.97, .9]],
+  // Welded turret shells use all eight corners. Leave room for side
+  // lockers, the bustle rack and cheek armour inside the replay width.
+  m1: [[.11,.87,.20,.43,.835,-.74,-.967,.76], [.22,.914,.203,.45,.858,-.78,-1,.77],
+    [.86,.785,.20,.348,.829,-.73,-.985,.744], [1,.70,.18,.32,.77,-.71,-.96,.723]],
   t72: [[0, .92, .66, .46, .97, -.46, -.98, .62], [.3, 1, .68, .46, 1, -.47, -1, .64], [.75, .76, .54, .36, .86, -.40, -.86, .52], [1, .40, .34, .20, .56, -.32, -.58, .38]],
-  bmp1: [[0, 1, .9, .6, 1, -.6, -1, .9], [.6, .8, .7, .45, .8, -.45, -.8, .7], [1, .42, .38, .26, .46, -.28, -.46, .4]],
-  bradley: [[0, 1, .78, .62, 1, -.75, -1, .92], [1, .86, .66, .52, .92, -.7, -.95, .84]],
+  bmp1: [[.13,1,.9,.6,1,-.6,-1,.9], [.29,1,.86,.51,1,-.54,-1,.85], [1,.63,.4,.3,.69,-.3,-.67,.46]],
+  bradley: [[.12,.91,.32,.55,.9,-.72,-.98,.85], [.41,1,.32,.63,.99,-.78,-1,.89],
+    [.93,.743,.28,.43,.84,-.65,-.876,.78], [1,.684,.27,.38,.786,-.635,-.83,.762]],
 };
 // Models drawn in detail, by look id (the replay's `look`, or `lookOfName`): the spec over the box.
 const LOOK_SPEC = {
@@ -181,11 +183,11 @@ const LOOK_SPEC = {
   pz4: (t, v, c) => ({ kind: 'pz4', paint: 'dg', tw: 0.4, f: c + 0.55, wheels: { n: 8, r: 0.235, style: 'pairs' }, skirts: true, tskirts: true, tur: TUR.pz4, gun: { len: 3.0, r: 0.05, brake: 0.1 }, mantlet: 'box' }),
   centurion: (t, v, c, L) => ({ kind: 'centurion', paint: 'stone', tw:v.hull.width_m*.179, f:c+.49*v.hull.height_m, wheels:{ n:6, r:L*.051 }, skirts:true, tur:TUR.centurion, gun:{ len:L*.47, r:.06, collar:.36 } }),
   t55: (t, v, c, L) => ({ kind: 't55', paint: 'olive', tw:v.hull.width_m*.174, f:c+.52*v.hull.height_m, wheels:{ n:5, r:L*.065 }, tur:TUR.t55, gun:{ len:L*.50, r:.055, collar:.85 } }),
-  t62: (t, v, c, L) => ({ kind: 't62', paint: 'sage', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t62, gun: { len: L * 0.55, r: 0.06, collar: 0.59 } }),
-  m1a1: (t, v, c, L) => ({ kind: 'm1', paint: 'sand', f: c + 0.42 * v.hull.height_m, wheels: { n: 7, r: 0.32 }, skirts: true, tur: TUR.m1, gun: { len: L * 0.62, r: 0.065, collar: 0.5 } }),
-  t72: (t, v, c, L) => ({ kind: 't72', paint: v.side === 0 ? 'sand' : 'iraq', f: c + 0.5 * v.hull.height_m, wheels: { n: 6, r: 0.36 }, skirts: true, tur: TUR.t72, gun: { len: L * 0.62, r: 0.06, collar: 0.6 } }),
-  bmp1: (t, v, c, L) => ({ kind: 'bmp', paint: v.side === 0 ? 'sand' : 'iraq', f: c + 0.55 * v.hull.height_m, wheels: { n: 6, r: 0.33 }, tur: TUR.bmp1, gun: { len: 2.1, r: 0.045, brake: 0 } }),
-  bradley: (t, v, c, L) => ({ kind: 'bradley', paint: 'sand', f: c + 0.45 * v.hull.height_m, wheels: { n: 6, r: 0.3 }, skirts: true, tur: TUR.bradley, gun: { len: 2.7, r: 0.035, brake: 0 } }),
+  t62: (t, v, c, L) => ({ kind:'t62', paint:'sage', tw:v.hull.width_m*.173, f:c+.51*v.hull.height_m, wheels:{ n:5, r:L*.062 }, tur:TUR.t62, gun:{ len:L*.55, r:.064, collar:.59 } }),
+  m1a1: (t, v, c, L) => ({ kind:'m1', paint:'sand', tw:v.hull.width_m*.173, f:c+.505*v.hull.height_m, wheels:{ n:7, r:L*.042 }, skirts:true, tur:TUR.m1, gun:{ len:L*.49, r:.077, collar:.43, jacket:true } }),
+  t72: (t, v, c, L) => ({ kind:'t72', paint:v.side===0 ? 'sand' : 'iraq', tw:v.hull.width_m*.16, f:c+.50*v.hull.height_m, wheels:{ n:6, r:L*.054 }, skirts:true, tur:TUR.t72, gun:{ len:L*.61, r:.077, collar:.61, jacket:true } }),
+  bmp1: (t, v, c, L) => ({ kind:'bmp', paint:v.side===0 ? 'sand' : 'iraq', tw:v.hull.width_m*.102, f:c+.43*v.hull.height_m, wheels:{ n:6, r:L*.041 }, tur:TUR.bmp1, gun:{ len:L*.247, r:.051 } }),
+  bradley: (t, v, c, L) => ({ kind:'bradley', paint:'sand', tw:v.hull.width_m*.163, f:c+.441*v.hull.height_m, wheels:{ n:6, r:L*.047 }, skirts:true, tur:TUR.bradley, gun:{ len:L*.263, r:.026, brake:'flash' } }),
   r35: () => ({ kind:'r35', paint:'french', tw:.27, f:.91, wheels:{ n:5, r:.225 }, tur:TUR.r35, gun:{ len:.52, r:.037, brake:'' } }),
   rhomboid: () => ({ kind: 'rhomboid', paint: 'solomon', skirts: false, gun: { len: 1.75, r: 0.04, brake: '' } }), // rhomboid tanks of 1916-18 (models.js rhomboid)
 };
@@ -241,6 +243,8 @@ function specOf(v) {
     case 'tiger': S.lower = [R(c, L / 2 - 0.45, -L / 2 + 0.35, hi), R(f, L / 2 - 0.05, -L / 2 + 0.1, hi)];
       S.upper = [R(f, L / 2 - 0.05, -L / 2 + 0.1, hw - 0.02), R(f + 0.14, L / 2 - 0.5, -L / 2 + 0.1, hw - 0.02), R(T, L / 2 - 0.52, -L / 2 + 0.12, hw - 0.02)]; break;
     case 'centurion':
+    case 't62':
+    case 't72':
     case 't55': {
       // The bins and thin fenders overhang a considerably narrower armour
       // box. Retain the replay's roof height, turret ring and crew stations.
@@ -253,27 +257,21 @@ function specOf(v) {
         R(T,(cent ? .312 : .321)*L,-.449*L,hi+.056,.09,.06)];
       break;
     }
-    case 't62':
-    case 't72':
-      S.lower = [R(c, L * 0.43, -L * 0.43, hi, 0.16, 0.12), R(f, L * 0.49, -L * 0.48, hi, 0.12, 0.09)];
-      S.upper = [R(f, L * 0.49, -L * 0.48, hw - 0.04, 0.15, 0.11), R(T, L * (S.skirts ? 0.37 : 0.32), -L * 0.46, hw * (S.skirts ? 0.92 : 0.85), 0.11, 0.08)];
-      break;
-    case 'm1': // long low glacis, flat deck, square rear
-      S.lower = [R(c, L / 2 - 0.55, -L / 2 + 0.3, hi, 0.1, 0.1), R(f, L / 2 - 0.02, -L / 2 + 0.03, hi)];
-      S.upper = [R(f, L / 2 - 0.02, -L / 2 + 0.03, hw - 0.02, 0.06, 0.04), R(T, L / 2 - g(75, T - f), -L / 2 + 0.06, hw - 0.04, 0.04, 0.04)]; break;
-    case 'bmp': // the ribbed wedge nose, low sloping roof to the rear doors
-      S.lower = [R(c, L / 2 - 1.0, -L / 2 + 0.25, hi, 0.1, 0.1), R(f, L / 2, -L / 2 + 0.05, hi, 0.2, 0.05)];
-      S.upper = [R(f, L / 2, -L / 2 + 0.05, hw - 0.02, 0.3, 0.05), R(T, L / 2 - g(80, T - f), -L / 2 + 0.12, hw - 0.18, 0.1, 0.06)]; break;
-    case 'bradley': // tall box, short sloped glacis, vertical sides
-      S.lower = [R(c, L / 2 - 0.6, -L / 2 + 0.12, hi, 0.08, 0.04), R(f, L / 2 - 0.08, -L / 2 + 0.02, hi)];
-      S.upper = [R(f, L / 2 - 0.08, -L / 2 + 0.02, hw - 0.02, 0.06, 0.02), R(T, L / 2 - g(62, T - f), -L / 2 + 0.03, hw - 0.05, 0.05, 0.02)]; break;
+    case 'm1':
+      S.lower = [R(c,.368*L,-.424*L,hi-.17,.12,.1), R(f,.466*L,-.48*L,hi-.07,.13,.07)];
+      S.upper = [R(f,.466*L,-.48*L,hw-.133,.16,.07), R(f+.195,.492*L,-.482*L,hw-.11,.16,.07),
+        R(T,.198*L,-.48*L,hw-.156,.152,.084)]; break;
+    case 'bmp':
+      S.lower = [R(c,.345*L,-.455*L,hi-.141,.16,.085), R(f,.494*L,-.473*L,hi-.049,.13,.05)];
+      S.upper = [R(f,.494*L,-.473*L,hw-.062,.30,.05), R(T,.237*L,-.473*L,hw-.204,.14,.06)]; break;
+    case 'bradley':
+      S.lower = [R(c,.36*L,-.478*L,hi-.123,.11,.05), R(f,.49*L,-.478*L,hi-.034,.11,.05)];
+      S.upper = [R(f,.49*L,-.478*L,hw-.129,.18,.05), R(T,.236*L,-.478*L,hw-.163,.175,.046)]; break;
     default: S.lower = [R(c, L / 2 - 0.2, -L / 2 + 0.2, hi), R(f, L / 2, -L / 2, hi)]; S.upper = [R(f, L / 2, -L / 2, hw - 0.02), R(T, L / 2 - 0.15, -L / 2 + 0.05, hw - 0.06, 0.05, 0.05)];
   }
   S.T = T; S.L = L; S.W = W;
   return S;
 }
-const ringPts = (r) => { const [z, xf, xr, w, cf, cr] = r; return [[xf, -w + cf], [xf, w - cf], [xf - cf, w], [xr + cr, w], [xr, w - cr], [xr, -w + cr], [xr + cr, -w], [xf - cf, -w]].map(p => [p[0], p[1], z]); };
-const turPts = (r, Lh, Wh, Ht) => { const [z, xf, hf, xm, w, xb, xr, hr] = r; return [[xf, -hf], [xf, hf], [xm, w], [xb, w], [xr, hr], [xr, -hr], [xb, -w], [xm, -w]].map(p => [p[0] * Lh, p[1] * Wh, z * Ht]); };
 // Surface of a ring stack at height z: front x, rear x, half width (hit marks sit on the shape).
 function surfAt(rings, z) {
   if (z <= rings[0][0]) return rings[0];
@@ -296,7 +294,7 @@ const col4 = A => new Float32Array([A[0], A[4], A[8], 0, A[1], A[5], A[9], 0, A[
 const PAINT = {
   french: [.32, .35, .23], od: [0.3, 0.31, 0.2], dg: [0.6, 0.52, 0.35], solomon: [0.56, 0.52, 0.42],
   stone: [0.51, 0.47, 0.36], olive: [0.30, 0.34, 0.235], sage: [0.34, 0.37, 0.27],
-  sand: [0.62, 0.53, 0.38], iraq: [0.5, 0.46, 0.33], // 1991: US CARC tan 686; Iraqi sand-olive
+  sand: [.584, .482, .327], iraq: [.479, .432, .304], // 1991: US CARC tan 686; Iraqi sand-olive
 };
 function paintOf(k, S, st, t) {
   const first = prep().stateAt[k];
@@ -305,7 +303,7 @@ function paintOf(k, S, st, t) {
   if (BIO.snow && h2(k, 21) < 0.7) scheme = 2;
   const burn = st.destroyed ? 1 : st.burning ? clamp((t - first[2]) / 25, 0, 1) : 0;
   let col = paint ? paint.map(c => c / 255) : PAINT[S.paint] || PAINT.od;
-  if (!paint && (S.kind==='centurion' || S.kind==='t55')) {
+  if (!paint && isPostwarTank(S)) {
     const fade=h2(k,135)-.5;
     col=col.map((c,j)=>c+fade*[.052,.046,.022][j]);
   }
@@ -338,9 +336,11 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, { closeAt, fineAt
   // tilt with the ground under the hull (exaggerated relief, as drawn)
   const c = Math.cos(hd), s = Math.sin(hd), ex = S.L * 0.4, ey = S.W * 0.4;
   let dzx, dzy, baseZ=g;
-  if (postwar && cam.field && lengthPx>28) {
+  const tracks = md.gear?.config;
+  const gauge = tracks ? tracks.y0+tracks.tw*.5 : md.halfGauge ?? (S.W-S.tw)*.5-.025;
+  if ((postwar || tracks) && cam.field && lengthPx>28) {
     // Least-squares plane through the front, centre and rear of each run.
-    const a=S.L*.315*sc, b=(S.W-S.tw)*.5*sc;
+    const a=S.L*.315*sc, b=gauge*sc;
     const h=(u,v)=>contactHeight(x+c*u-s*v,y+s*u+c*v);
     const fl=h(a,b), fr=h(a,-b), cl=h(0,b), cr=h(0,-b), rl=h(-a,b), rr=h(-a,-b);
     dzx=clamp((fl+fr-rl-rr)/(4*a),-.4,.4);
@@ -364,19 +364,22 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, { closeAt, fineAt
   if (v.turret && md.turret) Tm = mul(H, rotZ(tb - hd, v.turret.ring_x_m, 0, T0));
   const ga = md.gunAt, onT = Tm && !md.casemate, G = mul(onT ? Tm : H, [1, 0, 0, ga[0] - recoil, 0, 1, 0, ga[1], 0, 0, 1, ga[2]]);
   if (!detail) return { H, Tm, G }; // the flash, dust and smoke still use these frames
-  const P = paintOf(k, S, st, t), phase = distAt(k, t) / sc;
+  const P = paintOf(k, S, st, t), motion = prep().motion[k];
+  const phase = distAt(k, t, motion.forward) / sc;
+  // The yaw contribution uses the local model gauge, independent of map scale.
+  const trackTurn = distAt(k, t, motion.angle) * gauge;
   const photo = close && (postwar || md.gear || md.rhomboid);
   const fine = photo && lengthPx >= fineAt;
-  const U = { paint: P.col, veh: [P.scheme, P.burn, P.ko, (k * 7.31) % 10], hl: sel && !cam.field ? 1.18 : 1, phase,
+  const U = { paint: P.col, veh: [P.scheme, P.burn, P.ko, (k * 7.31) % 10], hl: sel && !cam.field ? 1.18 : 1, phase, trackTurn,
     surface: photo ? clamp((lengthPx / closeAt - 1) * 2 + 0.15, 0, 1) : 0,
     fine: fine ? clamp((lengthPx - fineAt) / 62 + 0.2, 0, 1) : 0,
     turretContact: fine && Tm ? [v.turret.ring_x_m, v.turret.length_m * 0.43, v.turret.width_m * 0.43, T0] : null,
     turretAngle: tb - hd };
   const hullMatrix = col4(H);
   const draws = [{ o: md.hull, M: hullMatrix, zoff: 0, U }];
-  if (fine && !md.rhomboid && S.kind !== 'r35') {
+  if (fine && !md.rhomboid) {
     const key = JSON.stringify([S.kind, S.L, S.W, S.T]);
-    if (!LIVE.fittings.has(key)) LIVE.fittings.set(key, tankFittings(S));
+    if (!LIVE.fittings.has(key)) LIVE.fittings.set(key, tankFittings(S,tracks));
     draws.push({ o: LIVE.fittings.get(key), M: hullMatrix, zoff: 0, U });
   }
   if (md.gear) {
@@ -401,7 +404,7 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, { closeAt, fineAt
     const eye = who >= 0 && open && sl[4] > 0 ? (onTur ? sl[4] - T0 : sl[4]) : 0;
     const fig = eye > 0 && FIGON && LOOK.crewSlot && LOOK.crewSlot[v.side] !== undefined;
     DYN.set(A); hatch(sx, sy, base, open, cmd ? 0.6 : 0.52, P, fig ? 0 : eye, crewCol, v.side, cmd,
-      close && (S.kind==='centurion' || S.kind==='t55'));
+      close && (postwar || (cmd && md.gear)));
     if (fig) { // the man standing in the hatch, as a 3D figure (forearms on the rim)
       // The figure stands upright even if the hatch is on a slope.
       const p = ap(A, [sx, sy, base]);
@@ -596,7 +599,8 @@ export function buildVehicles(C) {
     // along the sun. The sheltered ground under each track stays dark.
     // Short, terrain-sampled patches keep the soft edges on sloping ground.
     decRect(dec, A.shadow, x, y, g, c, s, L * .6, W * .65, SHM.on ? .54 : .6);
-    if (cam.field && detail && v.class === 'tank') {
+    const tracked = v.class === 'tank' || isPostwarTank(S) || S.kind === 'stug';
+    if (cam.field && detail && tracked) {
       const mark = S.kind === 'rhomboid';
       const halfRun = L*(mark ? .205 : .32), offset = mark ? Math.min(W*.31,1.34*sc) : (W-S.tw*sc)*.5;
       const width = W*(mark ? .22 : .34);
@@ -617,7 +621,7 @@ export function buildVehicles(C) {
     // Reconstruct puffs from fixed emission times. The source stays on the
     // original patch of ground while the wind moves the dust. A stop leaves
     // the last puffs to settle normally, including on a seek or rewind.
-    const sand = SCENE.desert && v.class === 'tank';
+    const sand = SCENE.desert && tracked;
     const life = BIO.mud ? 2.4 : sand ? 9.6 : BIO.rock ? 5.1 : 3.95;
     // Keep the fast vehicles' wake continuous over open, dry ground.
     const samples = sand ? 43 : BIO.rock ? 26 : 14, period = life/samples;
@@ -817,6 +821,7 @@ export function drawVehicleMesh(p, depth = false) {
     if (!F || !F.fr.draws) continue;
     const U = F.fr.U;
     gl.uniform1f(p.u.u_phase, U.phase);
+    gl.uniform1f(p.u.u_trackTurn, U.trackTurn || 0);
     if (!depth) {
       gl.uniform3fv(p.u.u_paint, U.paint); gl.uniform4fv(p.u.u_veh, U.veh); gl.uniform4f(p.u.u_wear, wear[0], wear[1], wear[2], U.hl);
       gl.uniform2f(p.u.u_surface, steel ? U.surface || 0 : 0, U.fine || 0);
@@ -830,6 +835,7 @@ export function drawVehicleMesh(p, depth = false) {
       gl.bindVertexArray(d.o.vao); gl.drawArrays(gl.TRIANGLES, 0, d.o.count);
     }
   }
+  gl.uniform1f(p.u.u_trackTurn, 0);
   if (!depth) gl.uniform2f(p.u.u_surface, 0, 0); // dynamic world-space hatches and horses
   // hatches (world coordinates)
   if (DYN.n) {

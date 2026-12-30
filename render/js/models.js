@@ -5,10 +5,11 @@
 //   turret (turret frame: from the ring on the hull roof, turned with the turret)
 //   gun    (gun frame: from the mount, x along the bore; recoils)
 // Vehicle types with custom models include the Renault R35, Sherman, Pz.Kpfw. IV, Panther, StuG III,
-// Centurion, T-55 and T-62, and the rhomboid tanks of 1916-18 (Mark I). The geometry is generated from replay dimensions and visual presets.
+// postwar armour including the BMP and Bradley, and the rhomboid tanks of 1916-18.
 import { MeshBuilder, Rx, Ry, Rz, T, add, freeVAO, meshVAO, mul34 } from './mesh.js';
 import { h2 } from './math.js';
 import { buildGunModel } from './atguns.js';
+import { modernHull, modernTurret, skirtPanels, turretStores } from './modern-armour.js';
 const D2R = Math.PI / 180;
 // Colours: paint parts carry a grey factor (the paint itself is a uniform: nation and scheme).
 const P1 = [1, 1, 1], P9 = [0.9, 0.9, 0.9], P8 = [0.78, 0.78, 0.78], P6 = [0.6, 0.6, 0.6];
@@ -59,23 +60,26 @@ function belt(mb, C, y0, y1, th, step) {
 // A road wheel at (x, z), radius r, from yIn to yOut (the outer face; either side). style:
 // 'spoke' (Sherman pressed spokes), 'disc' (dished, Pz III/IV), 'dish' (Panther: large dished disc
 // with a bolted rim), 'steel' (no tyre: idler). Turns with the distance run.
-function wheel(mb, x, z, r, yIn, yOut, style, n = 14) {
-  const sd = Math.sign(yOut - yIn), spin = 1 / r, tyre = style === 'steel' ? 0 : r * 0.16, ri = r - tyre;
+function wheel(mb, x, z, r, yIn, yOut, style, n = 14, spin = 1 / r) {
+  const sd = Math.sign(yOut - yIn), tyre = style === 'steel' ? 0 : r * 0.16, ri = r - tyre;
   if (tyre) { mb.mat(2); mb.lathe(x, z, [[ri * 0.98, yIn], [r, yIn + sd * 0.012], [r, yOut - sd * 0.012], [ri * 0.98, yOut]], n, RUB, { spin }); }
   paint(mb);
   const rim = style === 'steel' ? [[r, yIn], [r, yOut], [r * 0.86, yOut]] : [[ri, yOut]];
   const dishD = style === 'dish' ? 0.045 : style === 'spoke' ? 0.012 : 0.03;
-  const prof = [...rim, [ri * 0.92, yOut + sd * 0.008], [ri * 0.55, yOut + sd * dishD], [r * 0.28, yOut + sd * (dishD + 0.012)], [r * 0.24, yOut + sd * (dishD + 0.05)], [r * 0.12, yOut + sd * (dishD + 0.06)], [0.001, yOut + sd * (dishD + 0.062)]];
+  // The bolt ring and pressed lip of a disc wheel live in the near
+  // fittings. Keep the underlying dish continuous without duplicating them.
+  const prof = style === 'disc' ? [...rim, [ri*.54,yOut+sd*.025],
+    [r*.242,yOut+sd*.056],[.001,yOut+sd*.061]] : [...rim, [ri * 0.92, yOut + sd * 0.008], [ri * 0.55, yOut + sd * dishD], [r * 0.28, yOut + sd * (dishD + 0.012)], [r * 0.24, yOut + sd * (dishD + 0.05)], [r * 0.12, yOut + sd * (dishD + 0.06)], [0.001, yOut + sd * (dishD + 0.062)]];
   mb.lathe(x, z, prof, n, P9, { spin });
   mb.lathe(x, z, [[ri, yIn], [0.001, yIn]], n, P6, { spin }); // the inner face
   const m0 = mb.m; mb.m = [0, x, z, spin];
   if (style === 'spoke') for (let i = 0; i < 6; i++) { // pressed spokes: ribs from hub to rim
     mb.push(mul34(T(x, yOut + sd * 0.008, z), Ry(i * Math.PI / 3)));
-    mb.box(r * 0.26, ri * 0.92, -0.012, 0.012, -0.028, 0.028, P8, 0.008); mb.pop();
+    mb.box(r * 0.26, ri * 0.92, -0.012, 0.012, -0.028, 0.028, P8, 0); mb.pop();
   } else if (style === 'dish') for (let i = 0; i < 12; i++) { // rim bolts
-    const a = i / 12 * 2 * Math.PI; mb.push(T(x + Math.cos(a) * ri * 0.88, yOut + sd * 0.012, z + Math.sin(a) * ri * 0.88)); mb.box(-0.012, 0.012, -0.012, 0.012, -0.012, 0.012, P8, 0.004); mb.pop();
+    const a = i / 12 * 2 * Math.PI; mb.push(T(x + Math.cos(a) * ri * 0.88, yOut + sd * 0.012, z + Math.sin(a) * ri * 0.88)); mb.box(-0.012, 0.012, -0.012, 0.012, -0.012, 0.012, P8, 0); mb.pop();
   } else if (style === 'steel') for (let i = 0; i < 6; i++) { // idler spokes
-    mb.push(mul34(T(x, yOut - sd * 0.02, z), Ry(i * Math.PI / 3))); mb.box(r * 0.2, r * 0.86, -0.02, 0.02, -0.03, 0.03, P8, 0.008); mb.pop();
+    mb.push(mul34(T(x, yOut - sd * 0.02, z), Ry(i * Math.PI / 3))); mb.box(r * 0.2, r * 0.86, -0.02, 0.02, -0.03, 0.03, P8, 0); mb.pop();
   }
   mb.m = m0;
 }
@@ -87,10 +91,11 @@ function sprocket(mb, x, z, r, yIn, yOut, teeth) {
     const yc = yIn + sd * w * yf;
     mb.lathe(x, z, [[r * 0.86, yc - sd * 0.025], [r * 0.9, yc], [r * 0.86, yc + sd * 0.025], [r * 0.35, yc + sd * 0.03], [0.001, yc + sd * 0.03]], 16, P9, { spin });
     const m0 = mb.m; mb.m = [0, x, z, spin];
-    for (let i = 0; i < teeth; i++) { mb.push(mul34(T(x, yc, z), Ry(i / teeth * 2 * Math.PI))); mb.box(r * 0.84, r * 1.06, -0.022, 0.022, -0.035, 0.035, P8, 0.01); mb.pop(); }
+    for (let i = 0; i < teeth; i++) { mb.push(mul34(T(x, yc, z), Ry(i / teeth * 2 * Math.PI))); mb.box(r * 0.84, r * 1.06, -0.022, 0.022, -0.035, 0.035, P8, 0, {bottom:true}); mb.pop(); }
     mb.m = m0;
   }
-  mb.lathe(x, z, [[r * 0.32, yOut + sd * 0.0], [r * 0.3, yOut + sd * 0.08], [r * 0.18, yOut + sd * 0.12], [0.001, yOut + sd * 0.13]], 12, P8, { spin }); // final drive hub
+  mb.lathe(x,z,[[r*.32,yIn],[r*.32,yOut],[r*.293,yOut+sd*.041],
+    [r*.19,yOut+sd*.065],[.001,yOut+sd*.066]],12,P8,{spin}); // final drive hub
 }
 // Running gear of one side: wheels, rollers, sprocket, idler and the belt. G: {th (track
 // thickness), tw (track width), y0 (inner edge, positive: left side), wheels: [{x, r, dual, inner}],
@@ -121,10 +126,21 @@ function runningGear(mb, G, sd, simple = false) {
   const gap = 0.02;
   for (const w of G.wheels) {
     const z = wz(w.r);
-    if (w.dual) { wheel(mb, w.x, z, w.r, yc + sd * gap, yo - sd * 0.02, G.style); wheel(mb, w.x, z, w.r, yc - sd * gap, yi + sd * 0.02, G.style, 10); }
+    if (w.dual) {
+      wheel(mb, w.x, z, w.r, yc + sd * gap, yo - sd * 0.02, G.style);
+      // The narrow gap and second tyre are visible end-on, but the
+      // inboard wheel needs no individual hub bevels or relief holes.
+      const r=w.r, y=yi+sd*.02;
+      mb.mat(2).lathe(w.x,z,[[r,yc-sd*gap],[r,y],[.83*r,y]],10,RUB,{spin:1/r});
+      paint(mb);
+      mb.lathe(w.x,z,[[.83*r,y],[.001,y]],10,P6,{spin:1/r});
+    }
     else { const off = w.inner ? -G.tw * 0.36 : 0; wheel(mb, w.x, z, w.r, yi + sd * (0.03 + Math.max(0, -off) * 0), yo - sd * 0.03 + sd * off, G.style); }
   }
-  if (G.rollers) for (const q of G.rollers) { mb.mat(2); wheel(mb, q.x, q.z, q.r, yc - sd * G.tw * 0.25, yc + sd * G.tw * 0.25, 'disc', 10); }
+  if (G.rollers && !G.skirts) for (const q of G.rollers) {
+    const d=sd*G.tw*.24;
+    mb.mat(2).lathe(q.x,q.z,[[.001,yc-d],[q.r,yc-d],[q.r,yc+d],[.001,yc+d]],10,RUB,{spin:1/q.r});
+  }
   sprocket(mb, G.spr.x, G.spr.z, G.spr.r, yi, yo, G.spr.teeth);
   wheel(mb, G.idl.x, G.idl.z, G.idl.r, yi + sd * 0.03, yo - sd * 0.03, G.idlStyle || 'steel');
 }
@@ -133,9 +149,8 @@ function runningGear(mb, G, sd, simple = false) {
 // the same closed belt as the scroll material. Each vertex carries the
 // displacement to the next link so meshVS can advance the entire chain
 // using only replay distance, with no mesh updates or additional draws.
-export function trackShoes(mesh,G) {
-  const P=beltPath(trackLoop(G)), s=[0];
-  P.push(P[0]);
+export function trackShoes(mesh,G,contour=beltPath(trackLoop(G))) {
+  const P=[...contour,contour[0]], s=[0];
   for (let i=1;i<P.length;i++) {
     const a=P[i-1].p, b=P[i].p;
     s.push(s[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]));
@@ -187,7 +202,7 @@ function sharedGear(cache, kind, G, addDetails) {
       }
       return meshVAO(mesh.data());
     };
-    gear = { base: build(true), near: null, buildNear: () => build(false) };
+    gear = { config: G, base: build(true), near: null, buildNear: () => build(false) };
     cache.set(key, gear);
   }
   return gear;
@@ -234,7 +249,17 @@ function gunTube(mb, G) {
     const x = L * G.collar;
     mb.tube([x - 0.20, 0, 0], [x + 0.20, 0, 0], G.r * 1.72, G.r * 1.59, 14, P8);
   }
-  if (G.brake === 'double') { // two-baffle muzzle brake
+  if (G.jacket) {
+    // Stepped thermal sleeve, bands and a reinforced muzzle.
+    for (const t of [.102, .292, .732, .913]) {
+      const r = G.r * (1.39 - .28 * t), x = L * t;
+      mb.tube([x-.018,0,0],[x+.018,0,0],r,r,12,P6);
+    }
+    mb.tube([L-.21,0,0],[L,0,0],G.r*1.15,G.r*1.23,14,P8,{cap1:false});
+    mb.box(L-.163,L-.069,-.028,.028,G.r,G.r+.049,P6,0);
+  } else if (G.brake === 'flash') {
+    mb.mat(1).tube([L-.136,0,0],[L,0,0],G.r*1.47,G.r*1.7,10,STEEL,{cap1:false});
+  } else if (G.brake === 'double') { // two-baffle muzzle brake
     mb.tube([L - 0.02, 0, 0], [L + 0.4, 0, 0], G.r * 1.7, G.r * 1.7, 14, P8, { rings: [[0, G.r * 1.45], [0.05, G.r * 1.8], [0.4, G.r * 1.8], [0.45, G.r * 1.45], [0.55, G.r * 1.45], [0.6, G.r * 1.8], [0.95, G.r * 1.8], [1, G.r * 1.55]] });
   } else if (G.brake === 'weight') mb.tube([L - 0.32, 0, 0], [L, 0, 0], G.r * 1.25, G.r * 1.25, 14, P8, { rings: [[0, G.r], [0.1, G.r * 1.3], [0.9, G.r * 1.3], [1, G.r * 1.2]] });
   else if (G.brake === 'thread') mb.tube([L - 0.12, 0, 0], [L, 0, 0], G.r * 1.15, G.r * 1.15, 14, P8);
@@ -244,12 +269,31 @@ function gunTube(mb, G) {
 }
 // stowage: tarp roll, boxes, cans (seeded per vehicle)
 function stowage(mb, k, x0, x1, y0, y1, z, us) {
-  const n = 2 + Math.floor(h2(k, 91) * 3);
-  for (let i = 0; i < n; i++) {
-    const r = h2(k, 100 + i), x = x0 + (x1 - x0) * (i + 0.5) / n, y = y0 + (y1 - y0) * h2(k, 120 + i);
-    if (r < 0.4) { mb.mat(6); mb.tube([x, y - 0.45, z + 0.13], [x, y + 0.45, z + 0.13], 0.13, 0.13, 10, CANVAS.map(c => c * (0.85 + 0.3 * h2(k, 130 + i)))); }
-    else if (r < 0.7) { mb.mat(6); mb.box(x - 0.2, x + 0.2, y - 0.28, y + 0.28, z, z + 0.25, WOOD.map(c => c * (0.8 + 0.3 * h2(k, 140 + i))), 0.01); }
-    else { mb.mat(9); for (let j = 0; j < 2; j++) mb.box(x - 0.17, x + 0.17, y - 0.25 + j * 0.27, y - 0.02 + j * 0.27, z, z + 0.47, us ? [0.3, 0.32, 0.2] : [0.36, 0.33, 0.24], 0.015); }
+  // Keep each load in a lane, clear of its neighbours and the turret.
+  const n = Math.max(1,Math.floor((x1-x0)/.39));
+  const canvas = us ? [.339,.319,.201] : CANVAS;
+  for (let i=0;i<n;i++) {
+    const pick=h2(k,100+i), x=x0+(x1-x0)*(i+.5)/n;
+    const y=(y0+y1)*.5+(y1-y0)*(h2(k,120+i)-.5)*.568;
+    const c=canvas.map(t=>t*(.83+.24*h2(k,130+i)));
+    mb.push(T(x,y,z)).push(Rz((h2(k,33+i)-.5)*.086));
+    if (pick < .44) {
+      mb.mat(6).tube([0,-.445,.134],[0,.445,.134],.14,.138,8,c,
+        {rings:[[0,.112],[.074,.147],[.226,.134],[.555,.157],[.776,.13],[.926,.146],[1,.108]]});
+      for (const a of [-.244,.244]) mb.tube([0,a-.021,.134],[0,a+.021,.134],.144,.144,8,STEEL);
+    } else if (pick < .78) {
+      mb.mat(6).box(-.163,.163,-.293,.293,0,.23,WOOD,.012);
+      mb.box(-.169,.169,-.297,.297,.224,.262,WOOD,0);
+      for (const a of [-.192,.192]) mb.box(-.174,.174,a-.022,a+.022,0,.266,c,0);
+    } else {
+      for (const a of [-.131,.131]) {
+        mb.mat(9).box(-.156,.156,a-.107,a+.107,0,.363,c,.027);
+        mb.box(-.079,.081,a-.037,a+.037,.353,.413,c,0);
+        mb.mat(1).tube([.119,a,.349],[.119,a,.391],.029,.027,6,STEEL);
+      }
+      mb.mat(6).box(-.159,.159,-.243,.243,.177,.216,STEEL,0);
+    }
+    mb.pop().pop();
   }
 }
 
@@ -379,10 +423,20 @@ function shermanBogieDetails(mb, sd, G) {
   const yc = sd * (G.y0 + G.tw / 2);
   for (const bx of [1.5, 0, -1.5]) {
     paint(mb);
-    mb.box(bx - 0.2, bx + 0.2, yc - 0.06, yc + 0.06, 0.28, 0.72, P8, 0.02);
-    mb.tube([bx, yc, 0.3], [bx, yc, 0.58], 0.1, 0.1, 10, P8);
-    for (const s of [1, -1]) mb.push(mul34(T(bx + s * 0.17, yc, 0.44), Ry(s * 0.6))).box(-0.04, 0.04, -0.1, 0.1, -0.14, 0.14, P8, 0.015).pop();
-    mb.box(bx - 0.25, bx - 0.05, yc - 0.05, yc + 0.05, 0.62, 0.76, P8, 0.015);
+    // A VVSS casting over each paired rocker. Its outboard arms
+    // pivot at the two wheel hubs and hold the raised return roller.
+    const y=sd*(G.y0+G.tw+.012);
+    mb.prismY([[bx-.186,.324],[bx+.186,.324],[bx+.242,.629],
+      [bx+.153,.754],[bx-.153,.754],[bx-.242,.606]],Math.min(y,yc),Math.max(y,yc),P8);
+    mb.box(bx-.24,bx-.066,yc-.082,yc+.082,.619,.827,P8,.013);
+    for (const s of [-1,1]) {
+      const x=bx+s*.33;
+      mb.tube([bx+s*.075,y,.536],[x,y,.304],.076,.058,7,P9);
+      mb.tube([x,y-sd*.068,.304],[x,y+sd*.055,.304],.084,.067,9,P8);
+      const a=bx+s*.097;
+      mb.box(a-.026,a+.026,y-.021,y+.021,.451,.698,P9,0);
+      mb.tube([a,y,.57],[a,y+sd*.055,.57],.046,.04,8,P6);
+    }
   }
 }
 
@@ -425,13 +479,25 @@ function sherman(H, Tu, v, k, is76, gearCache) {
   const Tt = v.turret, Lh = Tt.length_m / 2, Wh = Tt.width_m / 2, Ht = Tt.height_m;
   const gunAt = ((v.mounts || []).find(m => m[3] === 'gun') || [0, 0, [Lh, 0, Ht * 0.42]])[2];
   Tu.mat(0, 1);
-  if (!is76) castBody(Tu, [[-0.06, 0.82 * Lh, Lh * 0.98, Wh * 0.94], [0.12, 0.88 * Lh, Lh, Wh * 0.99], [0.55 * Ht, 0.87 * Lh, Lh * 0.99, Wh], [0.86 * Ht, 0.78 * Lh, 0.94 * Lh, 0.95 * Wh], [Ht, 0.6 * Lh, 0.86 * Lh, 0.84 * Wh]], P1, [2.4, 3.4]);
+  if (!is76) castBody(Tu, [[.016,.791*Lh,.91*Lh,.894*Wh],[.127,.886*Lh,Lh,.993*Wh],
+    [.406*Ht,.88*Lh,Lh,Wh],[.719*Ht,.803*Lh,.967*Lh,.946*Wh],[.931*Ht,.701*Lh,.888*Lh,.859*Wh],
+    [Ht,.546*Lh,.816*Lh,.758*Wh]],P1,[2.26,3.03]);
   else castBody(Tu, [[-0.06, 0.8 * Lh, Lh * 0.92, Wh * 0.92], [0.1, 0.86 * Lh, Lh * 0.98, Wh * 0.98], [0.45 * Ht, 0.84 * Lh, Lh, Wh], [0.85 * Ht, 0.7 * Lh, 0.95 * Lh, 0.9 * Wh], [Ht, 0.55 * Lh, 0.88 * Lh, 0.78 * Wh]], P1, [3.2, 4.2]);
+  Tu.mat(1).tube([0,0,-.037],[0,0,.048],Wh*.796,Wh*.891,16,DARK);
+  // Lifting eyes, welds and grab rails follow the curve of the casting.
+  for (const side of [-1,1]) {
+    const y=side*Wh;
+    paint(Tu);
+    Tu.tube([-.554*Lh,y*.902,.35],[-.51*Lh,y*1.062,.39],.017,.022,5,P8);
+    Tu.tube([.331*Lh,y*.878,.36],[.287*Lh,y*1.062,.39],.017,.022,5,P8);
+    Tu.tube([-.525*Lh,y*1.062,.39],[.299*Lh,y*1.062,.39],.022,.022,6,P8);
+    Tu.box(-.67*Lh,-.536*Lh,side*.382-.035,side*.382+.035,Ht-.065,Ht+.068,P8,.018);
+    Tu.mat(1).tube([-.604*Lh,side*.382-.039,Ht+.022],[-.604*Lh,side*.382+.039,Ht+.022],.026,.026,7,DARK);
+  }
   // mantlet (curved face plate) with the gun, coax and telescope openings
   const mx = gunAt[0] - 0.12, mz = gunAt[2], mw = is76 ? 0.55 : 0.5, mh = is76 ? 0.32 : 0.3;
   Tu.mat(0, 1);
   const mR = [mz - mh, mz - mh + 0.03, mz + mh - 0.03, mz + mh].map((z, i) => { const ins = i === 0 || i === 3 ? 0.03 : 0; return Array.from({ length: 14 }, (_, j) => { const u = j / 13 * 2 - 1; return [mx + 0.05 + (is76 ? 0.1 : 0.12) * Math.sqrt(Math.max(0, 1 - u * u * 0.9)) - ins, (u) * (mw - ins), z]; }).concat([[mx - 0.25, mw - ins, z], [mx - 0.25, -mw + ins, z]]); });
-  for (const r of mR) r.reverse();
   Tu.smooth(mR.map(r => r.slice()), P9, { top: true, bottom: true });
   Tu.mat(1); Tu.disc(mx + 0.2, 0, mz, 0.1, 10, 1, DARK); // placeholder for the bore (the gun covers it)
   Tu.push(T(mx + 0.18, -0.2, mz)); mg(Tu, 0.12, 0.018); Tu.pop();
@@ -448,7 +514,7 @@ function sherman(H, Tu, v, k, is76, gearCache) {
   paint(Tu); Tu.ellipsoid([0.0, 0.62 * Wh, Ht - 0.02], 0.13, 0.13, 0.08, 12, 4, P8, 0, 1);
   Tu.mat(1); Tu.tube([-0.82 * Lh, 0.5 * Wh, Ht], [-0.82 * Lh, 0.5 * Wh, Ht + 0.12], 0.05, 0.05, 8, STEEL); Tu.tube([-0.82 * Lh, 0.5 * Wh, Ht + 0.12], [-0.82 * Lh - 0.15, 0.5 * Wh, Ht + 2.0], 0.008, 0.004, 4, DARK, { cap1: false });
   const m50 = (v.mounts || []).find(m => /M2|\.50/.test(m[0]));
-  if (m50) { const [ax, ay, az] = m50[2]; Tu.mat(1); Tu.tube([ax - 0.05, ay, Ht + 0.05], [ax - 0.05, ay, az], 0.025, 0.025, 6, DARK); Tu.push(mul34(T(ax, ay, az + 0.05), Ry(-6 * D2R))); Tu.box(-0.45, 0.05, -0.07, 0.07, -0.08, 0.08, DARK, 0.012); Tu.tube([0.05, 0, 0.0], [1.2, 0, 0.0], 0.028, 0.024, 8, DARK); Tu.tube([1.1, 0, 0], [1.25, 0, 0], 0.03, 0.03, 8, DARK); Tu.mat(9); Tu.box(-0.3, -0.05, 0.08, 0.2, -0.12, 0.05, [0.32, 0.33, 0.21], 0.01); Tu.pop(); }
+  if (m50) { const ax=m50[2][0]+.234, ay=m50[2][1]-.224, az=Math.max(Ht+.339,m50[2][2]); Tu.mat(1); Tu.tube([ax - 0.05, ay, Ht + 0.05], [ax - 0.05, ay, az], 0.025, 0.025, 6, DARK); Tu.push(mul34(T(ax, ay, az + 0.05), Ry(-6 * D2R))); Tu.box(-0.45, 0.05, -0.07, 0.07, -0.08, 0.08, DARK, 0.012); Tu.tube([0.05, 0, 0.0], [1.2, 0, 0.0], 0.028, 0.024, 8, DARK); Tu.tube([1.1, 0, 0], [1.25, 0, 0], 0.03, 0.03, 8, DARK); Tu.mat(9); Tu.box(-0.3, -0.05, 0.08, 0.2, -0.12, 0.05, [0.32, 0.33, 0.21], 0.01); Tu.pop(); }
   // pistol port, lifting rings, bustle stowage
   paint(Tu); Tu.push(T(-0.25, Wh * 0.99, 0.42)).push(Rx(-Math.PI / 2)).tube([0, 0, 0], [0, 0, 0.05], 0.1, 0.09, 10, P8).pop().pop();
   if (h2(k, 9) < 0.6) { Tu.mat(6); Tu.tube([-Lh * 0.98, -0.5, 0.5], [-Lh * 0.98, 0.5, 0.5], 0.14, 0.14, 10, CANVAS); }
@@ -494,7 +560,7 @@ function pz4(H, Tu, v, k, cross, gearCache) {
   for (const s of [1, -1]) { H.mat(1); for (let i = 0; i < 6; i++) H.box(-1.6 + i * 0.09, -1.56 + i * 0.09, s * 0.6 - 0.25, s * 0.6 + 0.25, Tz + 0.015, Tz + 0.03, DARK, 0); }
   H.mat(1); H.tube([-hl - 0.15, -0.65, 0.85], [-hl - 0.15, 0.55, 0.85], 0.16, 0.16, 12, [0.24, 0.16, 0.1]); H.tube([-hl - 0.15, 0.55, 0.85], [-hl - 0.15, 0.55, 1.15], 0.05, 0.05, 8, [0.2, 0.13, 0.08]);
   // spare wheels and track links on the nose, tools on the fenders
-  for (const s of [1, -1]) wheel(H, hl - 0.4, 1.1, rw, s * (ti + 0.2), s * (ti + 0.32), 'disc', 12);
+  for (const s of [1, -1]) wheel(H, hl - 0.4, 1.1, rw, s * (ti + 0.2), s * (ti + 0.32), 'disc', 12, 0);
   H.push(onSlope(hl - 0.25, 0, 0.92, 72 * D2R)); for (let i = -3; i <= 3; i++) { H.mat(1); H.box(-0.08, 0.08, i * 0.17 - 0.07, i * 0.17 + 0.07, 0.0, 0.03, TRK, 0.01); } H.pop();
   H.mat(6); H.box(-1.2, -0.2, tOut - 0.15, tOut - 0.08, 1.0, 1.04, WOOD, 0.01);
   stowage(H, k, -hl + 0.5, -1.1, -0.5, 0.5, Tz + 0.02, false);
@@ -505,7 +571,15 @@ function pz4(H, Tu, v, k, cross, gearCache) {
     for (let i = 0; i < 5; i++) {
       if (h2(k * 7 + i, s > 0 ? 3 : 5) < 0.15) continue;
       const x0 = -hl + 0.42 + i * (L - 1.15) / 5 + 0.015, x1 = x0 + (L - 1.15) / 5 - 0.03, tilt = (h2(k * 7 + i, 9) - 0.5) * 0.06;
-      paint(H); H.push(mul34(T((x0 + x1) / 2, s * yS, 1.1), Rx(s * tilt))).box((x0 - x1) / 2, (x1 - x0) / 2, -0.004, 0.004, -0.72, 0.06, P1, 0.004).pop();
+      paint(H);
+      H.push(mul34(T((x0+x1)/2,s*yS,1.1),Rx(s*tilt)));
+      H.box((x0-x1)/2,(x1-x0)/2,-.005,.005,-.72,.06,P1,0,{bottom:true});
+      for (const p of [-.321,.321]) {
+        const x=p*(x1-x0);
+        H.box(x-.033,x+.033,-.022,.022,-.081,.087,P8,0);
+        H.box(x-.045,x+.045,Math.min(-s*.213,0),Math.max(-s*.213,0),.032,.083,P6,0);
+      }
+      H.pop();
     }
     if (cross) { const x = 0.25, y = s * (yS + 0.006), r = 0.24, z = 0.75; H.decal(s > 0 ? [[x + r, y, z - r], [x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r]] : [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]], MARK.uv.cross); }
   }
@@ -527,7 +601,16 @@ function pz4(H, Tu, v, k, cross, gearCache) {
   // turret Schuerzen: round the sides and rear on brackets, with doors
   const ring2 = [[0.55, 1.0], [-0.1, 1.12], [-0.75, 1.12], [-1.18, 0.88], [-1.26, 0.3], [-1.26, -0.3], [-1.18, -0.88], [-0.75, -1.12], [-0.1, -1.12], [0.55, -1.0]].map(([a, b]) => [a * Lh, b * (Wh + 0.12)]);
   paint(Tu);
-  for (let i = 0; i + 1 < ring2.length; i++) { const [a, b] = [ring2[i], ring2[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); Tu.push(mul34(T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -0.12), Rz(Math.atan2(dy, dx)))).box(-l / 2 - 0.005, l / 2 + 0.005, -0.006, 0.006, 0, Ht * 0.8, P1, 0.004).pop(); }
+  for (let i=0; i+1<ring2.length; i++) {
+    const [a,b]=[ring2[i],ring2[i+1]], dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy);
+    Tu.push(mul34(T((a[0]+b[0])/2,(a[1]+b[1])/2,-.066),Rz(Math.atan2(dy,dx))));
+    const h=Ht*.836;
+    Tu.box(-l*.5,l*.5,-.007,.007,0,h,P1,0,{bottom:true});
+    Tu.box(-l*.5,l*.5,-.013,.019,h-.029,h,P8,0);
+    Tu.box(-l*.5,-l*.5+.026,-.016,.013,0,h,P8,0);
+    if (l>.5) Tu.box(-.085,.085,-.033,.014,h-.153,h-.096,P6,0);
+    Tu.pop();
+  }
   for (const s of [1, -1]) { Tu.mat(1); Tu.tube([-0.2, s * Wh * 0.85, 0.45], [-0.2, s * (Wh + 0.1), 0.45], 0.012, 0.012, 4, DARK); }
   // the turret number on the skirt
   const num = MARK.uv.num[k]; if (num) for (const s of [1, -1]) { const x = -0.35, y = s * (Wh + 0.125), w = 0.36, z = 0.32, hh = 0.12; Tu.decal(s > 0 ? [[x + w, y, z - hh], [x - w, y, z - hh], [x - w, y, z + hh], [x + w, y, z + hh]] : [[x - w, y, z - hh], [x + w, y, z - hh], [x + w, y, z + hh], [x - w, y, z + hh]], num); }
@@ -643,34 +726,33 @@ function stug(H, v, k, cross, gearCache) {
 // Postwar tank silhouettes. The side panels, curved turret and deck details are visual geometry.
 // 1991 (V4): the T-72, M1, BMP-1 and Bradley are drawn the same way from their own rings and turret.
 export function isPostwarTank(S) { return ['centurion', 't55', 't62', 't72', 'm1', 'bmp', 'bradley'].includes(S.kind) && !!S.tur; }
-// Road wheels along the hull (fractions of its length, front first) and the turret's squareness
-// (castBody's exponents) by kind; others as the T-62.
-const WHEEL_X = { centurion: [.33,.219,.06,-.051,-.207,-.318], t55: [.301,.113,-.024,-.162,-.30],
-  t72: [0.34, 0.21, 0.08, -0.05, -0.18, -0.31], m1: [0.36, 0.25, 0.14, 0.03, -0.08, -0.19, -0.30],
-  bmp: [0.33, 0.2, 0.07, -0.06, -0.19, -0.32], bradley: [0.34, 0.21, 0.08, -0.05, -0.18, -0.31] };
-const TURRET_EXP = { centurion: [2.7, 3.8], m1: [5, 7], bradley: [5, 6] };
+// Axle stations from the centre in fractions of hull length, front first.
+const WHEEL_X = {
+  centurion:[.33,.219,.06,-.051,-.207,-.318], t55:[.301,.113,-.024,-.162,-.30],
+  t62:[.31,.172,.036,-.125,-.298], t72:[.321,.193,.071,-.049,-.175,-.304],
+  m1:[.338,.224,.116,.01,-.095,-.202,-.318],
+  bmp:[.312,.188,.065,-.057,-.182,-.308], bradley:[.32,.193,.067,-.055,-.18,-.306],
+};
 
 export function postwarGear(S) {
-  const halfLength = S.L / 2, halfWidth = S.W / 2, { n, r } = S.wheels;
-  const wheelX = WHEEL_X[S.kind] || [0.33, 0.19, 0.055, -0.122, -0.31];
-  const wheels = wheelX.slice(0, n).map(x => ({ x: S.L * x, r }));
-  if (S.kind==='centurion' || S.kind==='t55') {
-    const cent = S.kind==='centurion';
-    // Paired tyres leave room along the middle of each belt for its guides.
-    // On the T-55 the return run rides on the large road wheels themselves.
-    for (const wheel of wheels) wheel.dual=true;
-    return {
-      th:.066, tw:S.tw, y0:halfWidth-S.tw-.025, style:'disc', wheels, rearDrive:true,
-      spr:{x:-halfLength+r*1.18,z:S.f*.615,r:r*.93,teeth:14},
-      idl:{x:halfLength-r*1.12,z:S.f*.576,r:r*.825},
-      rollers:cent ? [.271,.093,-.09,-.276].map(x=>({x:x*S.L,z:S.f-.269,r:.142})) : null,
-    };
+  const {L,W,tw,f,kind}=S, {r}=S.wheels;
+  const wheels=WHEEL_X[kind].map(x=>({x:L*x, r, dual:true}));
+  const gear={th:.066, tw, y0:W/2-tw-.025, style:'disc', wheels, rearDrive:true, skirts:S.skirts};
+  if (kind==='centurion' || kind==='t55' || kind==='t62') {
+    // On the T-55 and T-62 the return run rides on the road wheels.
+    gear.spr={x:-L/2+r*1.18,z:f*.615,r:r*.93,teeth:14};
+    gear.idl={x:L/2-r*1.12,z:f*.576,r:r*.825};
+    if (kind==='centurion') gear.rollers=[.271,.093,-.09,-.276].map(x=>({x:x*L,z:f-.269,r:.142}));
+  } else {
+    // Both infantry fighting vehicles have a front power pack and drive.
+    const frontDrive=kind==='bmp' || kind==='bradley', direction=frontDrive ? -1 : 1;
+    gear.rearDrive=!frontDrive;
+    gear.th=kind==='bmp' ? .045 : .061;
+    gear.spr={x:-direction*L*.432,z:f*.592,r:r*.982,teeth:13};
+    gear.idl={x:direction*L*.435,z:f*.548,r:r*.91};
+    gear.rollers=[.255,.008,-.245].map(x=>({x:x*L,z:f-.243,r:.116}));
   }
-  return {
-    th: 0.05, tw: S.tw, y0: halfWidth - S.tw - 0.035, style: 'disc', wheels, rearDrive: true,
-    spr: { x: -halfLength + 0.43, z: S.f * 0.54, r: r * 0.78, teeth: 13 },
-    idl: { x: halfLength - 0.43, z: S.f * 0.53, r: r * 0.81 },
-  };
+  return gear;
 }
 
 // A narrow armour box, overhanging mudguards and separate side lockers.
@@ -844,113 +926,69 @@ function turretKit(Tu,v,S,cent,close,gunAt) {
 }
 
 function postwarTank(H, Tu, v, S, close) {
-  const halfLength = S.L / 2, halfWidth = S.W / 2;
   const { length_m: turretLength, width_m: turretWidth, height_m: turretHeight } = v.turret;
-  const centurion = S.kind === 'centurion', t62 = S.kind === 't62';
-  const classic = centurion || S.kind === 't55';
+  const centurion = S.kind === 'centurion';
+  const cast = centurion || S.kind === 't55' || S.kind === 't62' || S.kind === 't72';
   const gear = postwarGear(S);
-  for (const side of [-1, 1]) runningGear(H, gear, side, !close);
   paint(H);
-  H.loft(S.lower.map(row => ring(...row)), P8).loft(S.upper.map(row => ring(...row)), P1);
-  if (classic) trackGuards(H,S,centurion,close);
-  else for (const side of [-1, 1]) {
-    const y = side * (halfWidth - S.tw * 0.5);
-    paint(H);
-    H.box(-halfLength + 0.25, halfLength - 0.28, y - S.tw / 2, y + S.tw / 2, S.f - 0.03, S.f + 0.04, P8, 0.02);
-    headlight(H, S.L * 0.36, side * halfWidth * 0.82, S.f + 0.13);
-    if (close) {
-      const x = S.L * 0.37, z = S.f + 0.24, w = 0.11;
-      H.mat(1).tube([x, y - w, S.f], [x, y - w, z], 0.014, 0.014, 6, STEEL)
-        .tube([x, y - w, z], [x, y + w, z], 0.014, 0.014, 6, STEEL)
-        .tube([x, y + w, z], [x, y + w, S.f], 0.014, 0.014, 6, STEEL);
-      const binY = side * halfWidth * 0.66, start = -S.L * 0.27;
-      const end = start + S.L * (t62 ? 0.28 : 0.23);
+  H.loft(S.lower.map(row => ring(...row)), P6, {bottom:true,top:false})
+    .loft(S.upper.map(row => ring(...row)), P9, {bottom:true,topCol:P1});
+  const gunAt = (v.mounts || []).find(m => m[3] === 'gun')?.[2] || [turretLength * .48, 0, turretHeight * .46];
+  if (cast) {
+    trackGuards(H,S,centurion,close);
+    if (S.kind==='t72') skirtPanels(H,S,close);
+    const halfWidth=S.W/2;
+    for (const side of [-1, 1]) {
+      const y = side * halfWidth * 0.24, nw = halfWidth * 0.21;
+      const start = -S.L * 0.429, end = -S.L * (centurion ? 0.23 : side > 0 ? 0.29 : 0.25);
       paint(H);
-      H.box(start, end, binY - 0.13, binY + 0.13, S.T - 0.005, S.T + 0.12, P8, 0.018);
-      H.box(start - 0.015, end + 0.015, binY - 0.145, binY + 0.145, S.T + 0.12, S.T + 0.153, P9, 0.007);
-      // Rails, tool boxes and tied stowage break the flat aft deck's outline
-      // from above. Leave the turret ring and the centre vents unobstructed.
-      if (t62) {
-        const edge = side * (S.upper.at(-1)[3] - .036);
-        const rear = -S.L * .425, front = -S.L * .114;
-        H.mat(1);
-        H.tube([rear,edge,S.T+.09],[front,edge,S.T+.09],.026,.026,6,STEEL);
-        for (const x of [rear,(rear+front)*.5,front]) {
-          H.tube([x,edge,S.T-.06],[x,edge,S.T+.1],.023,.023,6,STEEL);
-        }
-        for (const x of [start+.14,end-.14]) {
-          H.box(x-.028,x+.028,binY-.15,binY+.15,S.T+.115,S.T+.16,STEEL,0);
-        }
-        const stop = start-.068;
-        if (side > 0) {
-          const z = S.T+.122;
-          H.mat(6);
-          H.tube([rear,binY,z],[stop,binY,z],.133,.14,10,CANVAS);
-          for (const x of [rear+.076,stop-.076]) {
-            H.tube([x-.022,binY,z],[x+.022,binY,z],.147,.147,10,STEEL);
-          }
-        } else {
-          paint(H);
-          H.box(rear,stop,binY-.175,binY+.175,S.T-.024,S.T+.146,P8,.02);
-          H.mat(1);
-          H.box(rear+.033,stop-.033,binY-.151,binY+.151,S.T+.143,S.T+.158,STEEL,0);
-        }
-        paint(H);
+      H.box(start - 0.022, end + 0.022, y - nw - 0.023, y + nw + 0.023, S.T - 0.01, S.T + 0.038, P8, 0.012);
+      H.mat(1).box(start, end, y - nw, y + nw, S.T + 0.036, S.T + 0.043, DARK);
+      const slats = close ? 18 : 6, dx = (end - start) / slats;
+      paint(H);
+      for (let i = 0; i < slats; i++) {
+        const x = start + i * dx;
+        H.box(x, x + dx * 0.46, y - nw, y + nw, S.T + 0.041, S.T + 0.058, P8, 0);
       }
-      const lo = side * halfWidth * 0.76, hi = side * halfWidth * 0.93;
-      H.box(-halfLength + 0.09, halfLength - 0.31, Math.min(lo, hi), Math.max(lo, hi), S.f, S.f + 0.072, P8, 0.012);
     }
-  }
-  for (const side of [-1, 1]) {
-    const y = side * halfWidth * 0.24, nw = halfWidth * 0.21;
-    const start = -S.L * 0.429, end = -S.L * (centurion ? 0.23 : side > 0 ? 0.29 : 0.25);
-    paint(H);
-    H.box(start - 0.022, end + 0.022, y - nw - 0.023, y + nw + 0.023, S.T - 0.01, S.T + 0.038, P8, 0.012);
-    H.mat(1).box(start, end, y - nw, y + nw, S.T + 0.036, S.T + 0.043, DARK);
-    const slats = close ? 18 : 6, dx = (end - start) / slats;
-    paint(H);
-    for (let i = 0; i < slats; i++) {
-      const x = start + i * dx;
-      H.box(x, x + dx * 0.46, y - nw, y + nw, S.T + 0.041, S.T + 0.058, P8);
-    }
-  }
 
-  paint(Tu, 1);
-  const rows = S.tur.map(([z, front, , , width, , rear]) => [
-    z * turretHeight, front * turretLength / 2, -rear * turretLength / 2, width * turretWidth / 2,
-  ]);
-  if (classic) {
+    paint(Tu, 1);
+    const rows = S.tur.map(([z, front, , , width, , rear]) => [
+      z * turretHeight, front * turretLength / 2, -rear * turretLength / 2, width * turretWidth / 2,
+    ]);
     // Recess the casting into the race, with more abrupt armoured cheeks
     // on the Centurion and the lower, domed profile of the T-55.
     rows[0][0]=.083;
     rows[0][1]*=.89; rows[0][2]*=.885; rows[0][3]*=.91;
     if (close) rows.splice(3,0,[turretHeight*.94,turretLength*(centurion ? .316 : .296),
       turretLength*(centurion ? .45 : .344),turretWidth*(centurion ? .412 : .349)]);
+    castBody(Tu, rows, P1, centurion ? [2.7, 3.8] : [2, 2.2], close ? 40 : 16);
+    turretKit(Tu,v,S,centurion,close,gunAt);
+    turretStores(Tu,v,S,close);
+  } else {
+    modernHull(H,S,close);
+    modernTurret(Tu,v,S,gunAt,close);
   }
-  castBody(Tu, rows, P1, TURRET_EXP[S.kind] || [2, 2.2], close ? 48 : 16);
-  const gunAt = (v.mounts || []).find(m => m[3] === 'gun')?.[2] || [turretLength * 0.48, 0, turretHeight * 0.46];
-  const [gx, gy, gz] = gunAt;
-  if (classic) turretKit(Tu,v,S,centurion,close,gunAt);
-  else {
-    Tu.ellipsoid([gx - 0.12, gy, gz], 0.17, 0.27, 0.18, 16, 6, P9);
-  }
+  // Draw the opaque hull and skirts first. The depth buffer can then
+  // reject concealed wheels and return runs before material shading.
+  for (const side of [-1, 1]) runningGear(H, gear, side, !close);
 
   const hz = {};
   (v.slots || []).forEach(([role, part, [x, y], hatch], slot) => {
     if (!hatch) return;
     const turret = part === 'Turret', mesh = turret ? Tu : H;
-    const [noseZ, noseX] = S.upper[0], [roofZ, roofX] = S.upper.at(-1);
-    const z = turret ? turretHeight : roofZ - Math.max(0, x - roofX) * (roofZ - noseZ) / (noseX - roofX);
-    const lift = role === 'commander' ? 0.13 : 0.035;
+    // Use the face under the station, including the M1's shallow upper glacis.
+    const [low,front] = S.upper.at(-2), [high,back] = S.upper.at(-1);
+    const roof = px => high - Math.max(0,px-back)*(high-low)/(front-back);
+    const z = turret ? turretHeight : roof(x);
+    const lift = role === 'commander' ? .13 : .035;
     paint(mesh);
-    mesh.tube([x, y, z - (turret && !classic ? 0.05 : 0.17)], [x, y, z + lift], 0.29, 0.27, 16, P9);
-    if (close && classic) {
+    mesh.tube([x,y,z-.17],[x,y,z+lift],.29,.27,close ? 16 : 10,P9);
+    if (close) {
       mesh.tube([x,y,z+lift-.023],[x,y,z+lift+.003],.304,.301,18,P8);
-      if (!turret) {
-        // Driver's episcopes sit in the sloped glacis ahead of the hatch.
-        const [, [low,front], [high,back]] = S.upper, px=x+.282;
-        const surface=low+(high-low)*(front-px)/(front-back);
-        for (const dy of [-.107,.107]) periscope(mesh,px,y+dy,surface-.017);
+      if (!turret && role==='driver') {
+        const px=x+.282;
+        for (const dy of [-.107,.107]) periscope(mesh,px,y+dy,roof(px)-.017);
       }
       if (role==='commander') {
         for (let i=0; i<6; i++) {
@@ -964,22 +1002,13 @@ function postwarTank(H, Tu, v, S, close) {
     }
     hz[slot] = z + lift;
   });
-  if (!classic) periscope(Tu, -turretLength * 0.15, -turretWidth * 0.22, turretHeight);
-  if (close) {
-    if (t62) {
-      paint(Tu);
-      Tu.box(-turretLength * 0.34, -turretLength * 0.24, -0.16, 0.16, turretHeight - 0.025, turretHeight + 0.022, P8, 0.008);
-    }
-    for (const side of [-1, 1]) {
-      const y = side * turretWidth * 0.235, x = -turretLength * 0.12;
-      paint(Tu);
-      Tu.tube([x - 0.095, y, turretHeight], [x - 0.075, y, turretHeight + 0.07], 0.017, 0.017, 8, P8)
-        .tube([x - 0.075, y, turretHeight + 0.07], [x + 0.075, y, turretHeight + 0.07], 0.017, 0.017, 8, P8)
-        .tube([x + 0.075, y, turretHeight + 0.07], [x + 0.095, y, turretHeight], 0.017, 0.017, 8, P8);
-    }
+  if (cast) {
+    // A flexible mast rooted in an insulated base at the rear of the turret.
+    const x=-.284*turretLength, y=.184*turretWidth;
+    paint(Tu);
+    Tu.tube([x,y,turretHeight*.58],[x,y,turretHeight+.08],.069,.043,8,P6);
+    Tu.mat(1).tube([x,y,turretHeight+.06],[x-.173,y+.085,turretHeight+1.16],.014,.005,5,DARK);
   }
-  Tu.mat(1);
-  Tu.tube([-turretLength * 0.29, turretWidth * 0.20, turretHeight * 0.89], [-turretLength * 0.34, turretWidth * 0.24, turretHeight + 0.93], 0.015, 0.006, 5, DARK);
   return { gunAt, gun: S.gun, hz, hullZ: S.T, casemate: false };
 }
 
@@ -1037,6 +1066,7 @@ function rhomboid(H, v, close) {
       }
     }
   }
+  if (close) trackShoes(H,{th,tw,y0:yi},path);
   paint(H);
   const bodyTop = Tz - 0.42;
   H.prismY([[C[0].x - 0.1, bodyTop - 0.5], [C[1].x + 0.2, 0.55], [C[2].x - 0.2, 0.55], [C[3].x - 0.1, C[3].z], [C[4].x, bodyTop], [C[5].x - 0.2, bodyTop]].reverse(), -yi - 0.03, yi + 0.03, P8);
@@ -1123,7 +1153,7 @@ function rhomboid(H, v, close) {
       }
     }
   }
-  return { gunAt: g0 ? g0[2] : [sx1, hw - 0.1, (sz0 + sz1) / 2], gun, hz: {}, hullZ: Tz, casemate: true, rhomboid: true };
+  return { gunAt: g0 ? g0[2] : [sx1, hw - 0.1, (sz0 + sz1) / 2], gun, hz: {}, hullZ: Tz, casemate: true, rhomboid: true, halfGauge:(yi+yo)*.5 };
 }
 
 // Any other type: bevelled boxes with tracks and wheels inside the replay's boxes.

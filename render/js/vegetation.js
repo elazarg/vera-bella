@@ -86,7 +86,7 @@ class TB {
     const P = [add(add(c, a, -1), b, -1), add(add(c, a, 1), b, -1), add(add(c, a, 1), b, 1), add(add(c, a, -1), b, 1)], U = [[0, 0], [1, 0], [1, 1], [0, 1]];
     // Light a leafy spray as a soft crown. A single face normal lights
     // every leaf together and exposes the plane at oblique angles.
-    const curve = cell === 0 || cell === 3 ? .74 / Math.hypot(...a) : 0;
+    const curve = (cell === 2 ? 0 : cell === 1 ? .38 : .74) / Math.hypot(...a);
     const N = curve ? P.map(p => nrm(add(ln, add(p, c, -1), curve))) : null;
     for (const k of [0, 1, 2, 0, 2, 3]) this.V(this.fol, P[k], N ? N[k] : ln, col, 1, ao, sway, cell, U[k][0], U[k][1]);
   }
@@ -216,33 +216,51 @@ function broadleaf(S, P, seed, lod, kind = 'oak') {
   return B.data();
 }
 function conifer(S, P, seed, lod) {
-  const rnd = k => h2(seed + 5000, k), B = new TB(), H = 18, zb = H * (0.28 + 0.1 * rnd(1)), Rc = H * (0.17 + 0.03 * rnd(2));
+  const rnd = k => h2(seed + 5000, k), B = new TB(), H = 18;
+  const zb = H * (.22 + .14*rnd(1)), radius = H * (.19 + .066*rnd(2));
   const trunk = bough([0, 0, -0.4], [0, 0, 1], H + 0.4, 0.3, 0.04, rnd, 3, 0.6, 5);
   B.tube(trunk.pts, trunk.rs, lod ? 5 : 7, P.bark, 0.6, H);
-  const cen = [0, 0, (zb + H) / 2], col = P.pine;
-  // dark inner cone, so the crown is not see-through between the boughs
-  { const n = lod ? 5 : 8, z0 = zb + 0.3, rr = Rc * (lod === 2 ? 0.95 : 0.55), cc = col.map(v => v * 0.62);
-    for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832; const p0 = [Math.cos(a0) * rr, Math.sin(a0) * rr, z0], p1 = [Math.cos(a1) * rr, Math.sin(a1) * rr, z0], top = [0, 0, H - 0.3];
-      for (const [p, a] of [[p0, a0], [p1, a1], [top, (a0 + a1) / 2]]) B.V(B.fol, p, nrm([Math.cos(a), Math.sin(a), 0.5]), cc, 2, 0.6, 0.3, 0, 0, 0); } }
-  const step = lod === 2 ? 99 : lod ? 1.5 : 0.75;
-  let w = 0;
-  for (let z = zb; z < H - 0.5; z += step * (0.85 + 0.3 * rnd(w + 7)), w++) {
-    const f = (z - zb) / (H - zb), L = Rc * Math.pow(1 - f, 0.85) + 0.35, nb = lod ? 4 : 5 + Math.floor(rnd(w) * 3);
-    for (let b = 0; b < nb; b++) {
-      const az = w * 2.1 + b / nb * 6.2832 + rnd(w * 13 + b) * 0.6;
-      const dir = nrm([Math.cos(az), Math.sin(az), -0.28 + 0.35 * f]);
-      const end = add([0, 0, z], dir, L);
-      if (!lod) B.tube([[0, 0, z], end], [0.03 + 0.03 * (1 - f), 0.012], 3, P.bark, 0.6, H);
-      const side = nrm(crs(dir, [0, 0, 1])), nup = nrm(add(crs(side, dir), dir, 0.35));
-      const ln = nrm(add(nrm([dir[0], dir[1], 0]), [0, 0, 1], 0.9));
-      const cc = col.map(v => v * (0.85 + 0.3 * rnd(w * 7 + b)));
-      for (const t of lod ? [0.55] : [0.4, 0.82]) {
-        const m = add([0, 0, z], dir, L * t), s = L * (lod ? 0.75 : 0.5);
-        B.card(add(m, nup, 0.05), add([0, 0, 0], dir, s * 1.05), add([0, 0, 0], side, s * 0.7), ln, cc, clamp(0.55 + 0.45 * t, 0, 1), 0.6, 1);
+  const col = P.pine, top = trunk.end;
+  // The dense, shaded interior is narrower than the hanging outer sprays.
+  const sides = lod ? 5 : 8, rr = radius * (lod === 2 ? .91 : .36);
+  const core = col.map(v=>v*.62);
+  for (let i=0; i<sides; i++) {
+    const a0=i/sides*6.2832, a1=(i+1)/sides*6.2832;
+    for (const [a,k] of [[a0,i],[a1,(i+1)%sides],[(a0+a1)/2,-1]]) {
+      const x=Math.cos(a), y=Math.sin(a), p=k<0 ? top : [x*rr,y*rr,zb+.8+rnd(k+67)];
+      B.V(B.fol,p,nrm([x,y,.37]),core,2,.6,.3,0,0,0);
+    }
+  }
+  if (lod === 2) return B.data();
+  // Whorls follow the actual bent trunk. Each bough has two sloping fans
+  // of secondary shoots sharing the branch as a spine. The tip thins
+  // towards the leader, with longer drooping branches below.
+  for (let w=0,z=zb; z<H-.45; z+=(lod ? 1.6 : .84)*(.81+.38*rnd(w+7)),w++) {
+    const f=(z-zb)/(H-zb), count=lod ? 4 : 5+Math.floor(rnd(w)*3);
+    let k=0;
+    while (k+2<trunk.pts.length && trunk.pts[k+1][2]<z) ++k;
+    const p=trunk.pts[k], q=trunk.pts[k+1];
+    const root=add(p,add(q,p,-1),(z-p[2])/(q[2]-p[2]));
+    for (let b=0; b<count; b++) {
+      const id=w*7+b;
+      const az=w*2.4 + b/count*6.2832 + .62*rnd(id+100);
+      const x=Math.cos(az), y=Math.sin(az);
+      const dir=nrm([x,y,-.42+.48*f+.27*rnd(id+200)]);
+      const L=(radius*Math.pow(1-f,.67)+.24)*(.75+.44*rnd(id+300));
+      if (!lod) B.tube([root,add(root,dir,L)],[.05-.03*f,.01],3,P.bark,.55,H);
+      const along=add([0,0,0],dir,L*.52);
+      const mid=add(root,along);
+      for (const s of [-1,1]) {
+        const r=rnd(id+400+s*300);
+        const half=(.135+.118*r)*L+.045;
+        const fan=[-s*y*half,s*x*half,-half*(.38+.51*r)];
+        const normal=nrm([.5*x-.47*s*y,.5*y+.47*s*x,.76]);
+        const tint=col.map(v=>v*(.68+.21*f+.39*r));
+        B.card(add(mid,fan,.91),along,fan,normal,tint,.64+.23*f+.12*r,.55,1);
       }
     }
   }
-  B.card([0, 0, H - 0.4], [0, 0, 0.7], [0.35, 0, 0], [0, 0, 1], col, 1, 0.6, 1); // leader
+  B.card(add(top,[0,0,-.28]),[0,0,.62],[.29,0,0],[0,0,1],col,1,.6,1);
   return B.data();
 }
 function bush(S, P, seed, lod) {
@@ -397,26 +415,36 @@ function leafTexture(scan) {
   };
   spray(0,0,1,scan ? 11.5 : 13);
   spray(C,C,3,scan ? 11 : 12);
-  { // needle spray: a stem with side shoots, each fringed with needles
-    g.save(); g.translate(C + C / 2, C * 0.95);
-    const spray = (x, y, a, len, depth) => {
-      const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
-      g.strokeStyle = 'rgb(110,96,70)'; g.lineWidth = depth ? 1.2 : 2.4; g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke();
-      const n = Math.round(len / 2.2);
-      for (let k = 0; k < n; k++) {
-        const t = k / n, px = x + (ex - x) * t, py = y + (ey - y) * t, nl = (depth ? 9 : 12) * (1 - t * 0.5);
-        for (const s of [-1, 1]) {
-          const na = a + s * (0.9 + 0.3 * rnd(k, s + depth * 7)), lv = Math.round(140 + 110 * rnd(k + 33, s + depth));
-          g.strokeStyle = `rgb(${lv},${lv},${Math.round(lv * 0.86)})`; g.lineWidth = 1.6;
-          g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(na) * nl, py + Math.sin(na) * nl); g.stroke();
+  { // Each side shoot carries a fringe of tapered, drooping sprays.
+    // The bough follows the card's +u axis, along the upper edge.
+    g.save(); g.translate(C+4,9); g.lineCap='round';
+    g.beginPath(); g.rect(0,-6,C-8,C-8); g.clip();
+    for (let i=0; i<14; i++) {
+      const t=i/14, ox=t*229, dx=(42+61*rnd(i,11))*(1-.52*t);
+      const dy=(.58+.42*rnd(i,12))*221*(1-.83*t*t);
+      const leaf=118+134*rnd(i,13);
+      g.strokeStyle='rgb(83,105,98)'; g.lineWidth=4;
+      g.beginPath(); g.moveTo(ox,0); g.lineTo(ox+dx,dy); g.stroke();
+      for (let j=0; j<18; j++) {
+        const f=j/18, x=ox+dx*f, y=dy*f;
+        const reach=(8+14*rnd(i,j+32))*(1-.58*f)*(1-.36*t);
+        const lv=leaf*(.55+.51*rnd(i,j+60));
+        const sx=j%2 ? 1 : -1;
+        g.strokeStyle='rgb('+lv+','+lv+','+(lv*.9)+')'; g.lineWidth=1.9;
+        g.beginPath();
+        for (let k=1; k<10; k++) {
+          const px=x+sx*k*reach/10, py=y+reach*k/12;
+          g.moveTo(x,y); g.lineTo(px,py);
+          g.moveTo(px-2,py+7); g.lineTo(px+3,py-4);
         }
+        g.stroke();
       }
-      if (depth < 1) for (let k = 1; k < 6; k++) { const t = k / 6.5; spray(x + (ex - x) * t, y + (ey - y) * t, a + (k % 2 ? 0.8 : -0.8), len * 0.42 * (1 - t * 0.4), depth + 1); }
-    };
-    spray(0, 0, -Math.PI / 2, C * 0.88, 0); g.restore();
+    }
+    g.restore();
   }
   { // bare twigs: fractal, thinning, slightly zig-zag
-    g.save(); g.translate(C / 2, C + C * 0.98); g.lineCap = 'round';
+    g.save(); g.beginPath(); g.rect(2,C+2,C-4,C-4); g.clip();
+    g.translate(C * .02, C * 1.5); g.rotate(Math.PI/2); g.lineCap = 'round';
     const tw = (x, y, a, len, w, d, s) => {
       if (d > 5 || len < 4) return;
       const mx = x + Math.cos(a) * len * 0.5 + (rnd(s, 1) - 0.5) * len * 0.15, my = y + Math.sin(a) * len * 0.5;
@@ -463,8 +491,10 @@ function drawInstanced(m, first, n, barkOnly = false) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Impostor capture: every impostor-able variant at four quarter turns, 256 px cells.
+// In winter split the four cells per tree between low and high views. The
+// narrow pines would otherwise stand upright in a near-vertical perspective.
 const CELL = 256;
+const aerialPitch = 67*Math.PI/180;
 function captureImpostors(V) {
   const P = progs(), list = V.variants.filter(v => v.imp);
   { const p = P.tree; gl.useProgram(p.p); treeUniforms(p); } // first: bindShadow may create the shadow map's framebuffer and unbind ours
@@ -478,7 +508,6 @@ function captureImpostors(V) {
   gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
   gl.viewport(0, 0, AW, AH); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.CULL_FACE);
-  const sp = Math.sin(TUNE.pitch), cp = Math.cos(TUNE.pitch);
   const p = P.tree; gl.useProgram(p.p);
   // the sun as the camera sees it, for a camera at yaw 0 (camera.js updateCamera)
   if (replaySun()) { // the replay's sun, relative to the opening view (trees turn with cam.yaw0)
@@ -487,13 +516,18 @@ function captureImpostors(V) {
   } else {
     const el = BIO.sunEl * Math.PI / 180, ce = Math.cos(el), hl = Math.hypot(0.86, 0.5);
     gl.uniform3f(p.u.u_sun, -0.86 / hl * ce, 0.5 / hl * ce, Math.sin(el));
-  } gl.uniform3f(p.u.u_view, 0, -cp, sp);
+  }
   gl.uniform4f(p.u.u_shP, 0, 0, 0, 0); gl.uniform4f(p.u.u_haze, 0, 0, 0, 0); gl.uniform1i(p.u.u_mode, 0); gl.uniform1i(p.u.u_msaa, 0); gl.uniform2f(p.u.u_wind, 0, 0);
   gl.uniform4f(p.u.u_flash, 0, 0, 0, 0);
   let cell = 0;
   for (const v of list) {
     v.cells = [];
     for (let r = 0; r < 4; r++, cell++) {
+      const overhead = V.S.winter && r>=2;
+      const pitch = overhead ? aerialPitch : V.S.winter ? 40*Math.PI/180 : TUNE.pitch;
+      const sp = Math.sin(pitch), cp = Math.cos(pitch);
+      gl.uniform3f(p.u.u_view,0,-cp,sp);
+      gl.uniform4f(p.u.u_haze,0,0,0,overhead ? -1e-9 : 0);
       const th = r * Math.PI / 2, c = Math.cos(th), s = Math.sin(th);
       // extent of the mesh on screen at this turn
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const D = v.hi.data;
@@ -572,7 +606,21 @@ function woodFloor(x, y, f) {
 }
 
 let V = null;
-function buildVegetation(groundZ, hedges) {
+// Less snow below a canopy, most noticeably right at the foot of the
+// trunk. Use the actual render positions so the litter and shade still
+// register when a tree switches to a distant view or the sun is hidden.
+function treeWell({data, W, H, ppm}, x, y, height, evergreen, snow) {
+  const r = Math.min(5.5,(snow ? .31 : .69)*height)*ppm;
+  const a = x*ppm-.5, b = (TER.h-y)*ppm-.5;
+  const x0 = Math.max(0,Math.ceil(a-r)), x1 = Math.min(W-1,Math.floor(a+r));
+  const y0 = Math.max(0,Math.ceil(b-r)), y1 = Math.min(H-1,Math.floor(b+r));
+  for (let j=y0; j<=y1; j++) for (let i=x0; i<=x1; i++) {
+    const t = Math.max(0,1-((i-a)**2+(j-b)**2)/(r*r));
+    const k = 4*(j*W+i)+(snow ? 1 : 2);
+    data[k] = Math.max(data[k],(evergreen || !snow ? 254 : 158)*t*t*t);
+  }
+}
+function buildVegetation(groundZ, hedges, surface) {
   disposeVegetation(); autoCanopy();
   const S = season(), Pl = palette(S);
   const variants = [];
@@ -587,6 +635,7 @@ function buildVegetation(groundZ, hedges) {
   // instances
   const I = { x: [], y: [], z: [], s: [], rk: [], tint: [], seed: [], sx: [], sy: [], sz: [], ang: [], v: [], dense: [] };
   const push = (x, y, s, v, rk, o = {}) => {
+    if (surface && v.imp && (S.snow || (S.winter && v.name==='apple'))) treeWell(surface,x,y,s*v.H,v.name==='pine',S.snow);
     I.x.push(x); I.y.push(y); I.z.push(groundZ(x, y) - 0.05); I.s.push(s); I.v.push(v.idx); I.rk.push(rk);
     I.tint.push(o.tint ?? 0.88 + 0.24 * h2(Math.round(x * 13), Math.round(y * 7))); I.seed.push(h2(Math.round(x * 7), Math.round(y * 11)));
     I.sx.push(o.sx ?? 1); I.sy.push(o.sy ?? 1); I.sz.push(o.sz ?? 1); I.ang.push(o.ang ?? NaN); I.dense.push(o.dense ? 1 : 0);
@@ -746,8 +795,20 @@ function vegPreFrame() {
     const q = sel[m], c = cls[q], v = V.variants[A.v[q]];
     const ang = Number.isNaN(A.ang[q]) ? yaw0 + A.rk[q] * Math.PI / 2 : A.ang[q];
     if (c === 2) { // impostor: the cell of this tree's quarter turn relative to the camera
-      const r = ((Math.round((ang - cam.yaw) / (Math.PI / 2)) % 4) + 4) % 4, ce = v.cells[r], S = ce.wm * A.s[q], tn = A.tint[q], hh = (fract(A.seed[q] * 7.31) - 0.5) * 0.12;
-      imp.push(A.x[q], A.y[q], A.z[q], ce.ox, S, S, ce.anchor, 0, ce.u0, ce.v0, ce.u1, ce.v1, tn * (1 + hh), tn, tn * (1 - hh), 1);
+      const r = ((Math.round((ang - cam.yaw) / (Math.PI / 2)) % 4) + 4) % 4;
+      const overhead = V.S.winter && cam.field && TUNE.pitch>.94;
+      const ce = v.cells[V.S.winter ? (r%2)+(overhead ? 2 : 0) : r];
+      // The capture has no self shadows from other boughs. Compensate
+      // for their average shade at the transition to the full tree.
+      const S = ce.wm * A.s[q], tn = A.tint[q]*(overhead && v.name==='pine' ? .72 : 1), hh = (fract(A.seed[q] * 7.31) - 0.5) * 0.12;
+      // Centre the high view at crown height. A quad anchored on the
+      // ground would hide its near half under the snow.
+      const lift = overhead ? v.H*.57*A.s[q] : 0;
+      const anchor = ce.anchor + lift*Math.cos(aerialPitch)/S;
+      // A leafless branch covers a small fraction of a distant texel.
+      // A lower cutoff preserves the crown instead of just the trunk.
+      const cutoff = V.S.winter && v.name!=='pine' ? .24 : .45;
+      imp.push(A.x[q], A.y[q], A.z[q]+lift, ce.ox, S, S, anchor, 0, ce.u0, ce.v0, ce.u1, ce.v1, tn * (1 + hh), tn, tn * (1 - hh), cutoff);
       continue;
     }
     const o = fill[A.v[q] * 2 + c]++ * IST;
@@ -838,7 +899,13 @@ function drawVegShadow(LM) {
   const wd=M.meta.wind || [2,0];
   gl.uniform3fv(p.u.u_leafSun, cam.field ? sunDir : [0,0,0]);
   gl.uniform2f(p.u.u_wind, cam.field ? Math.min(1,Math.hypot(...wd)/4+.35) : 0, tNow);
-  for (let b = 0; b < V.variants.length; b++) drawInstanced(cam.field ? V.variants[b].hiGL : V.variants[b].shGL, V.shadowStart[b], V.shadowCounts[b], VEG.mode === 2);
+  // Once shadow texels span ten centimetres, individual sprays no
+  // longer resolve. Keep the shape of each pine without its fine twigs.
+  const coarse = cam.field && V.S.snow && SHM.ext*2*SHM.texel>.10;
+  for (const [b,v] of V.variants.entries()) {
+    const mesh = !cam.field ? v.shGL : coarse && v.name==='pine' ? v.loGL : v.hiGL;
+    drawInstanced(mesh, V.shadowStart[b], V.shadowCounts[b], VEG.mode === 2);
+  }
   gl.bindVertexArray(null);
 }
 function disposeVegetation() {

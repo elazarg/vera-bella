@@ -16,7 +16,7 @@ import { aidsPreFrame, drawXray } from './aids.js';
 import { buildHouses } from './buildings.js';
 import { buildSpoil, clod, spoilMask, spoilZones, traceOffsets } from './earthworks.js';
 import { engWire } from './engineering.js';
-import { nightLight } from './weather.js';
+import { daylight, nightLight } from './weather.js';
 import { channelProfile, desertRelief } from './desert.js';
 import { VEG, buildVegetation, woodFloor, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegPreFrame } from './vegetation.js';
 
@@ -309,7 +309,8 @@ function buildAlbedo(feat, zones) {
   const g = cv.getContext('2d', {willReadFrequently:true}), img = g.createImageData(W, H), D = img.data, B = BIO;
   // This raster is shared by every instant and observer. Only spoilMask and
   // wallContact add disturbed soil to red. Vehicle ruts use ground-tracks.js.
-  const MT = new Uint8Array(W * H * 4); // disturbed soil, field, forest floor, mud
+  const MT = new Uint8Array(W * H * 4); // disturbed soil, field (tree wells in snow), forest floor, mud
+  const dormant = !B.snow && VEG.on && seasonCode() === 2;
   const vegBil = (x, y, arr) => { const fx = clamp(x / t.cell, 0, t.nx - 1.001), fy = clamp(y / t.cell, 0, t.ny - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * t.nx + i; return lerp(lerp(arr[k], arr[k + 1], u), lerp(arr[k + t.nx], arr[k + t.nx + 1], u), v); };
   for (let py = 0; py < H; py++) {
     const y = t.h - (py + 0.5) / ppm;
@@ -332,13 +333,18 @@ function buildAlbedo(feat, zones) {
         const scour = smooth(0.7, 0.86, n1 * 0.6 + n2 * 0.4);
         c = mix3(c, [150, 146, 118], scour * 0.55);
       }
-      const crop = smooth(0.3, 0.55, vh + edgeN * 0.25) * (1 - smooth(2.5, 3.2, vh));
+      // A transition from pasture to 14 m pines interpolates through 1 m.
+      // It isn't a standing crop. Don't plough a furrow round the winter wood.
+      const crop = B.snow ? 0 : smooth(0.3, 0.55, vh + edgeN * 0.25) * (1 - smooth(2.5, 3.2, vh));
       if (crop > 0) {
         const parcel = h2(Math.floor((x + 40 * n1) / 140), Math.floor((y + 40 * n1) / 120));
         const cropTone = mix3(B.crop, B.crop2, parcel).map(channel => channel * (0.89 + n3 * 0.22));
         c = mix3(c, cropTone, crop * 0.9);
       }
-      const forest = VEG.on ? woodFloor(x, y, smooth(2.5, 4.0, vh + edgeN * 1.5)) : smooth(2.5, 4.0, vh + edgeN * 1.5);
+      let forest = VEG.on ? woodFloor(x, y, smooth(2.5, 4.0, vh + edgeN * 1.5)) : smooth(2.5, 4.0, vh + edgeN * 1.5);
+      // Winter orchard rows admit light to the grass between trees.
+      // vegetation.js adds an individual patch of litter at each trunk.
+      if (dormant && vh >= 4.5 && vh < 6.5 && vegBil(x,y,t.vegK) <= .06) forest *= .2;
       if (forest > 0) { const fc = mix3(VEG.on && !B.snow ? FLOOR : B.forest, B.snow ? [140, 135, 120] : VEG.on ? [84, 74, 50] : [40, 36, 24], n3 * 0.5 * (B.snow ? 0.5 : 1)); c = mix3(c, fc, forest); }
       if (B.mud) { // churned ground: bare mud patches, wetter in their middle
         const m = fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) + (n3 - 0.5) * 0.25;
@@ -506,7 +512,7 @@ function terrainPreFrame() {
   gl.activeTexture(gl.TEXTURE0 + REL_UNIT); gl.bindTexture(gl.TEXTURE_2D, S.rel); gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(p.u.u_rel, REL_UNIT);
   gl.uniform1i(p.u.u_desert, +S.desert);
-  gl.uniform1i(p.u.u_margin, +(S.desert && cam.field));
+  gl.uniform1i(p.u.u_margin, +cam.field);
   gl.uniform3fv(p.u.u_channel, S.channel);
   gl.uniform1i(p.u.u_mat, MAT_UNIT); gl.uniform1i(p.u.u_crat, S.craters ? CRAT_UNIT : MAT_UNIT);
   gl.uniform1f(p.u.u_t, tNow); gl.uniform1f(p.u.u_season, S.season);
@@ -522,6 +528,7 @@ function buildReliefTexture(desert) {
   const sand = desert && desertRelief(t);
   const H = sand ? sand.surface : t.height;
   const hh = (i, j) => H[clamp(j, 0, ny - 1) * nx + clamp(i, 0, nx - 1)];
+  const span = Math.max(2, Math.round(24 / t.cell));
   const code = g => clamp(Math.round((0.5 + 0.5 * Math.sign(g) * Math.sqrt(Math.min(2, Math.abs(g)) / 2)) * 255), 0, 255);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = (j * nx + i) * 4;
@@ -530,6 +537,11 @@ function buildReliefTexture(desert) {
       const index = j * nx + i;
       A[k + 2] = clamp(Math.round(128 + (H[index] - sand.average[index]) * 32), 0, 255);
       A[k + 3] = sand.coverage[index];
+    } else if (BIO.snow) {
+      // Signed height above the local average in metres (B). Unlike absolute
+      // altitude, this picks up windswept shoulders on both survey and sketch.
+      const h = (hh(i-span,j)+hh(i+span,j)+hh(i,j-span)+hh(i,j+span))*.25;
+      A[k + 2] = clamp(Math.round(128 + 64 * (hh(i,j)-h)), 0, 255);
     }
   }
   const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + REL_UNIT); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -835,7 +847,7 @@ function buildScene() {
   const lap = k => { const n = performance.now(); BUILD_MS[k] = (BUILD_MS[k] || 0) + n - tLap; tLap = n; };
   set({ TER: M.ter }); set({ LOOK: buildLook() });
   const palette = name => BIOMES[LOOK.E.biomeAliases?.[name] ?? name];
-  set({ BIO: palette(M.meta.biome) || palette(manifestBiome.get(M.scenario)) || palette(SCENARIO_BIOME[M.scenario]) || palette(LOOK.E.biome) || BIOMES.summer });
+  set({ BIO: daylight(palette(M.meta.biome) || palette(manifestBiome.get(M.scenario)) || palette(SCENARIO_BIOME[M.scenario]) || palette(LOOK.E.biome) || BIOMES.summer) });
   const desert = BIO === BIOMES.desert;
   const amb = M.meta.light?.ambient ?? M.light?.ambient; // fraction of daylight, if the file says (absent: day)
   if (amb !== undefined && amb < 0.5) { // dusk or night: dim blue moonlight, so flashes and fires carry the scene
@@ -862,14 +874,14 @@ function buildScene() {
   scen.channel = desert ? channelProfile(TER) : [0, 0, 0];
   scen.veg = buildVegTexture(); scen.rel = buildReliefTexture(desert);
   lap('textures'); scen.walls = buildWalls(scen,zones);
-  const mt = scen.surface;
-  scen.matTex = rawTex(MAT_UNIT, mt.W, mt.H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, mt.data, gl.LINEAR);
   scen.wallShadows.upload();
   scen.wireLines = engWire(() => tNow) || (scen.wire.length ? buildWire(scen.wire) : null); // belts by kind, gaps opening in time (js/engineering.js)
   scen.cuts = buildCuts(scen.feat.exc,zones);
   lap('walls');
-  if (!VEG.on) buildScenery(scen); else buildVegetation(groundZ, scen.hedges);
+  if (!VEG.on) buildScenery(scen); else buildVegetation(groundZ, scen.hedges, scen.surface);
   lap('vegetation');
+  const mt = scen.surface;
+  scen.matTex = rawTex(MAT_UNIT, mt.W, mt.H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, mt.data, gl.LINEAR);
   scen.static = buildStaticBatches(scen);
   scen.atlasTex = texFromCanvas(atlas.cv);
   if (VEG.on) hookVegetation(scen);
