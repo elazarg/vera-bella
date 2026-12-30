@@ -4,12 +4,13 @@
 //          running gear (wheels turn with the distance run; track links scroll, meshVS / meshFS)
 //   turret (turret frame: from the ring on the hull roof, turned with the turret)
 //   gun    (gun frame: from the mount, x along the bore; recoils)
-// Vehicle types with custom models include the Renault R35, Sherman, Pz.Kpfw. IV, Panther, StuG III,
+// Vehicle types with custom models include the R35, H39, D2, B1 bis, Sherman, Pz.Kpfw. IV, Panther, StuG III,
 // postwar armour including the BMP and Bradley, and the rhomboid tanks of 1916-18.
 import { MeshBuilder, Rx, Ry, Rz, T, add, freeVAO, meshVAO, mul34 } from './mesh.js';
 import { h2 } from './math.js';
 import { buildGunModel } from './atguns.js';
 import { modernHull, modernTurret, skirtPanels, turretStores } from './modern-armour.js';
+import { charGear, charHull, apxTurret, lightTankDeck } from './french-armour.js';
 const D2R = Math.PI / 180;
 // Colours: paint parts carry a grey factor (the paint itself is a uniform: nation and scheme).
 const P1 = [1, 1, 1], P9 = [0.9, 0.9, 0.9], P8 = [0.78, 0.78, 0.78], P6 = [0.6, 0.6, 0.6];
@@ -126,7 +127,13 @@ function runningGear(mb, G, sd, simple = false) {
   const gap = 0.02;
   for (const w of G.wheels) {
     const z = wz(w.r);
-    if (w.dual) {
+    if (G.covered) {
+      // On the long French bogie trains only a small arc is visible
+      // under the armoured side. Model the steel rim and axle together.
+      const r=w.r, edge=yo-sd*.041;
+      mb.mat(0).lathe(w.x,z,[[r,yi],[r,edge],[r*.45,edge],
+        [r*.38,edge+sd*.031],[0,edge+sd*.031]],10,P6,{spin:1/r});
+    } else if (w.dual) {
       wheel(mb, w.x, z, w.r, yc + sd * gap, yo - sd * 0.02, G.style);
       // The narrow gap and second tyre are visible end-on, but the
       // inboard wheel needs no individual hub bevels or relief holes.
@@ -298,42 +305,51 @@ function stowage(mb, k, x0, x1, y0, y1, z, us) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The five road wheels of the Renault sit on a forward arm and two paired
-// bogies. Static suspension links share the spinning wheels' cached mesh.
-function renaultBogie(mb, sd, G) {
+// The Renault has a forward arm and two bogies. The Hotchkiss has three
+// bogies. Their static suspension links share the wheels' cached mesh.
+function lightTankBogie(mb, sd, G) {
   const y = sd * (G.y0 + G.tw - .008);
+  const hotchkiss = G.wheels.length===6;
   paint(mb);
-  for (const i of [0, 1, 3]) {
-    const pair = G.wheels.slice(i, i === 0 ? 1 : i+2);
-    const x = i === 0 ? pair[0].x - .13 : (pair[0].x + pair[1].x)/2;
+  for (const i of hotchkiss ? [0,2,4] : [0,1,3]) {
+    const pair = G.wheels.slice(i, !hotchkiss && i===0 ? 1 : i+2);
+    const x = pair.length===1 ? pair[0].x - .13 : (pair[0].x + pair[1].x)/2;
     const z = G.th + pair[0].r + .215;
     mb.tube([x, sd*(G.y0-.04), z], [x, y, z], .097, .09, 10, P8);
     for (const w of pair) mb.tube([x, y, z], [w.x, y, G.th+w.r], .068, .045, 7, P8);
     mb.disc(x, y+sd*.005, z, .046, 8, sd, P6);
+    if (hotchkiss) {
+      const yc=y-sd*.048;
+      mb.tube([x-.195,yc,z+.057],[x+.195,yc,z+.057],.059,.059,8,P6);
+      for (const s of [-1,1]) {
+        const a=x+s*.143;
+        mb.box(a-.052,a+.052,yc-.068,yc+.068,z-.034,z+.141,P9,.009);
+      }
+    }
   }
 }
 
-// Renault R35. The same rounded hull and turret contours that locate the
-// replay's impact marks also form the mesh. The hatches still open in the
-// animated pass, at the slot positions supplied by the recording.
-function renault(H, Tu, v, S, gearCache, close) {
+// Renault R35 and Hotchkiss H39 share the APX-R turret. The rounded
+// contours that locate impact marks also form the mesh.
+function lightTank(H, Tu, v, S, gearCache, close) {
   const { L, W, T:roof, tw, f } = S, w = W/2, n = close ? 32 : 12;
   const range = L/2, rim = w-tw, th = .046;
+  const hotchkiss=S.kind==='h39';
+  const wheels=hotchkiss ? [.268,.166,.051,-.051,-.166,-.268] : [.29,.143,.017,-.13,-.255];
   const gear = sharedGear(gearCache, S.kind, {
     th, tw, y0:rim, style:'disc',
-    wheels:[.29,.143,.017,-.13,-.255].map(x => ({ x:x*L, r:S.wheels.r, dual:true })),
+    wheels:wheels.map(x => ({ x:x*L, r:S.wheels.r, dual:true })),
     rollers:[.2,0,-.2].map(x => ({ x:x*L, z:f-.18, r:.092 })),
     spr:{x:range-.34, z:f-.36, r:.309, teeth:14},
     idl:{x:.345-range, z:f-.442, r:.293},
-  }, renaultBogie);
+  }, lightTankBogie);
   // Impact contours store the signed rear position. Cast rings use a radius.
   const contour = ([z,front,rear,width]) => [z,front,-rear,width];
   paint(H);
   castBody(H, S.lower.map(contour), P8, [4,5], n);
   paint(H, 1);
   castBody(H, S.upper.map(contour), P1, [3.4,5], n);
-  // Track guards with a rolled edge and the louvred cover over the sloping
-  // rear deck. These break up the silhouette even on a high flyover.
+  // Track guards, rolled edges, towing eyes and the louvred engine deck.
   for (const sd of [-1,1]) {
     const y = sd*(w-tw*.52);
     paint(H);
@@ -347,23 +363,7 @@ function renault(H, Tu, v, S, gearCache, close) {
       H.tube([.475*L,sd*.42,f-.115],[.467*L,sd*.42,f-.06],.041,.036,8,STEEL);
     }
   }
-  H.push(onSlope(-.27*L,0,roof-.095,-.145));
-  paint(H);
-  H.box(-.407,.402,-.538,.539,-.072,.009,P8,.021);
-  H.mat(1);
-  H.box(-.372,.36,-.466,.07,.009,.021,DARK,0);
-  paint(H);
-  const slots = close ? 11 : 5;
-  for (let i=0; i<slots; i++) {
-    const x = -.36+.71*i/slots;
-    H.box(x,x+.38/slots,-.454,.057,.018,.054,P8,0);
-  }
-  H.box(-.355,.356,.122,.484,.008,.035,P9,.007);
-  H.pop();
-  // Rear silencer and its connection to the engine deck.
-  H.mat(1);
-  H.tube([-.44*L,-w+.104,f+.176],[-.212*L,-w+.104,f+.176],.084,.084,n,STEEL);
-  H.tube([-.46*L,-w+.128,f+.151],[-.437*L,-w+.104,f+.176],.04,.04,8,DARK);
+  lightTankDeck(H,S,close);
   paint(H,1);
   const driver = v.slots?.find(s => s[0] === 'driver')?.[2] || [1.1,.35];
   const [dx,dy] = driver;
@@ -392,6 +392,13 @@ function renault(H, Tu, v, S, gearCache, close) {
     if (part !== 'Turret' || kind !== 'mg') continue;
     Tu.push(T(...pos)); mg(Tu,.181,.029); Tu.pop();
   }
+  // Rear access flap on the curved APX-R shell, clear of the crew lid.
+  Tu.push(onSlope(-a*.951,0,h*.47,.204));
+  Tu.mat(1).box(-.047,.142,-.238,.238,-.184,.183,STEEL,0);
+  Tu.mat(0).box(-.067,-.041,-.217,.217,-.161,.159,P9,.008);
+  Tu.tube([-.056,-.234,-.135],[-.056,.234,-.135],.033,.033,8,P6);
+  if (close) Tu.tube([-.082,-.092,.123],[-.082,.092,.123],.021,.021,6,P6);
+  Tu.pop();
   const hz = {};
   (v.slots || []).forEach(([role,part,pos,hatch],i) => {
     if (!hatch) return;
@@ -411,10 +418,30 @@ function renault(H, Tu, v, S, gearCache, close) {
       Tu.mat(5); Tu.box(.048,.052,-.07,.07,-.023,.023,DARK,0);
       Tu.pop();
     }
-    Tu.mat(1);
-    Tu.tube([-.527,-.154,h*.68],[-.527,.154,h*.68],.038,.038,8,STEEL);
+    Tu.mat(0);
+    for (const s of [-1,1]) {
+      const y=s*b*.588;
+      Tu.tube([.04,y,h*.934],[.159,y,h*.946],.029,.029,7,P8);
+    }
   }
   return {gear, gunAt, gun:S.gun, hz, hullZ:roof};
+}
+
+// B1 bis and D2. Only the turret gun moves in the gun frame. The B1's
+// other gun and both tanks' fixed machine guns remain in the hull frame.
+function apx4Tank(H, Tu, v, S, gearCache, close) {
+  const gear = sharedGear(gearCache, S.kind, charGear(S));
+  const hz = {}, gunAt = v.mounts?.find(m => m[1] === 'Turret' && m[3] === 'gun')?.[2] || [.8,.05,.35];
+  H.mat(0).loft(S.lower.map(r => ring(...r)), P8);
+  H.loft(S.upper.map(r => ring(...r)), P1);
+  const hullMuzzle = charHull(H, v, S, hz, close);
+  apxTurret(Tu, v, S, gunAt, hz, close);
+  for (const [,part,pos,kind] of v.mounts || []) {
+    if (kind !== 'mg') continue;
+    const m = part === 'Hull' ? H : Tu;
+    m.push(T(...pos)); mg(m,.175,.026); m.pop();
+  }
+  return { gear, gunAt, gun:S.gun, hz, hullMuzzle, hullZ:S.T };
 }
 
 // Sherman M4A3(75)W and (76)W: welded hull with the 47-degree glacis and a cast nose, VVSS bogies,
@@ -1207,7 +1234,8 @@ function buildModel(v, k, S, gearCache, close = false) {
   const H = new MeshBuilder(16384), Tu = new MeshBuilder(8192), Gn = new MeshBuilder(1024);
   const ger = S.paint === 'dg', t = (v.type + ' ' + v.name).toLowerCase();
   let info;
-  if (S.kind === 'r35') info = renault(H, Tu, v, S, gearCache, close);
+  if (S.kind === 'r35' || S.kind === 'h39') info = lightTank(H, Tu, v, S, gearCache, close);
+  else if (S.kind === 'b1bis' || S.kind === 'd2') info = apx4Tank(H, Tu, v, S, gearCache, close);
   else if (S.kind === 'sherman') info = sherman(H, Tu, v, k, /76/.test(t), gearCache);
   else if (S.kind === 'pz4') info = pz4(H, Tu, v, k, ger, gearCache);
   else if (S.kind === 'panther') info = panther(H, Tu, v, k, ger, gearCache);

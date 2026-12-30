@@ -73,7 +73,7 @@ function roadWheelHubs(mesh, gear) {
       mesh.disc(x+r*.511*Math.cos(a),y+side*.014,z+r*.511*Math.sin(a),.019,6,side,STEEL);
     }
     for (const { x, r, inner } of gear.wheels) {
-      if (inner || gear.style==='dish') continue;
+      if (inner || gear.covered || gear.style==='dish') continue;
       const z=gear.th+r, spin=1/r;
       // The rim, hub cap, relief holes and wheel nuts turn as a unit.
       mesh.mat(0).lathe(x,z,[[r*.82,y-side*.019],[r*.79,y+side*.007],

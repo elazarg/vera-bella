@@ -163,6 +163,8 @@ const TUR = {
   t62: [[0, .91, .63, .47, .96, -.49, -.99, .58], [.25, 1, .66, .48, 1, -.49, -1, .62], [.72, .80, .55, .40, .89, -.43, -.92, .56], [1, .45, .39, .23, .65, -.38, -.73, .45]],
   r35: [[0, .84, .5, .18, .94, -.4, -.93, .54], [.3, 1, .54, .27, 1, -.44, -1, .51],
     [.83, .82, .47, .31, .80, -.44, -.87, .48], [1,.62,.27,.24,.67,-.33,-.72,.35]],
+  apx: [[.06,.84,.39,.37,.91,-.42,-.94,.52], [.17,.95,.47,.43,1,-.44,-1,.55],
+    [.71,.83,.42,.38,.89,-.43,-.97,.52], [.79,.74,.37,.38,.79,-.42,-.88,.49]],
   box: [[0, 1, 1, 1, 1, -1, -1, 1], [1, .9, .9, .9, .9, -.9, -.9, .9]],
   // Welded turret shells use all eight corners. Leave room for side
   // lockers, the bustle rack and cheek armour inside the replay width.
@@ -189,12 +191,19 @@ const LOOK_SPEC = {
   bmp1: (t, v, c, L) => ({ kind:'bmp', paint:v.side===0 ? 'sand' : 'iraq', tw:v.hull.width_m*.102, f:c+.43*v.hull.height_m, wheels:{ n:6, r:L*.041 }, tur:TUR.bmp1, gun:{ len:L*.247, r:.051 } }),
   bradley: (t, v, c, L) => ({ kind:'bradley', paint:'sand', tw:v.hull.width_m*.163, f:c+.441*v.hull.height_m, wheels:{ n:6, r:L*.047 }, skirts:true, tur:TUR.bradley, gun:{ len:L*.263, r:.026, brake:'flash' } }),
   r35: () => ({ kind:'r35', paint:'french', tw:.27, f:.91, wheels:{ n:5, r:.225 }, tur:TUR.r35, gun:{ len:.52, r:.037, brake:'' } }),
+  h39: (t,v) => ({ kind:'h39', paint:/\(f\)/i.test(v.type) ? 'dg' : 'french', tw:.295, f:.923, wheels:{ n:6, r:.202 }, tur:TUR.r35, gun:{ len:.759, r:.036 } }),
+  b1bis: () => ({ kind:'b1bis', paint:'french', tw:.50, f:1.91, wheels:{ n:16, r:.127 }, tur:TUR.apx, gun:{ len:.98, r:.043 } }),
+  d2: () => ({ kind:'d2', paint:'french', tw:.35, f:1.33, wheels:{ n:14, r:.123 }, tur:TUR.apx, gun:{ len:.98, r:.043 } }),
   rhomboid: () => ({ kind: 'rhomboid', paint: 'solomon', skirts: false, gun: { len: 1.75, r: 0.04, brake: '' } }), // rhomboid tanks of 1916-18 (models.js rhomboid)
 };
 LOOK_SPEC.mk1 = LOOK_SPEC.mk2 = LOOK_SPEC.mk4 = LOOK_SPEC.mk5 = LOOK_SPEC.rhomboid;
+const FRENCH_TANKS = new Set(['r35','h39','b1bis','d2']);
 // The fallback: a pattern on the type and name (replays without `look`), in the order they were tried.
 function lookOfName(t, v) {
   if (/\br[ -]?35\b/.test(t) && v.turret) return 'r35';
+  if (/\bh[ -]?39\b/.test(t) && v.turret) return 'h39';
+  if (/\bb[ -]?1\s*bis\b/.test(t) && v.turret) return 'b1bis';
+  if (/\bchar\s+d[ -]?2\b/.test(t) && v.turret) return 'd2';
   if (/m4|sherman/.test(t)) return /76/.test(t) ? 'sherman76' : 'sherman75';
   if (/stug|sturmgesch/.test(t)) return 'stug';
   if (/panther/.test(t)) return 'panther';
@@ -218,12 +227,29 @@ function specOf(v) {
   // when the platform carries them (render/SCHEMA.md "platforms", proposed V3), else a pattern on
   // the type name (older replays; a type the patterns do not know is a plain box with its turret).
   const look = LOOK_SPEC[v.look] ? v.look : v.shape === 'rhomboid' && !v.turret ? 'rhomboid' : v.shape && v.shape !== 'turreted' ? null : lookOfName(t, v);
-  if (look && (look !== 'r35' || v.turret)) Object.assign(S, LOOK_SPEC[look](t, v, c, L));
+  if (look && (v.turret || !FRENCH_TANKS.has(look))) Object.assign(S, LOOK_SPEC[look](t, v, c, L));
   if (isGun(v)) Object.assign(S, { kind: 'atgun', paint: v.side === 1 ? 'dg' : 'od', tur: null, skirts: false }); // towed gun (js/atguns.js)
   if (!v.turret) S.tur = null;
   const f = S.f, hi = hw - S.tw, R = (z, xf, xr, w, cf = 0, cr = 0) => [z, xf, xr, w, cf, cr];
   const g = (d, h) => Math.tan(d * D2R) * h; // run of a plate laid back d degrees over a rise h
   switch (S.kind) {
+    case 'b1bis':
+      S.lower = [R(c,.402*L,-.423*L,hi-.04,.08,.06), R(.93,.476*L,-.482*L,hi,.08,.08),
+        R(1.37,.465*L,-.482*L,hi,.07,.06), R(f,.329*L,-.456*L,hi,.07,.05)];
+      S.upper = [R(f,.329*L,-.456*L,hi,.07,.05), R(T-.224,.292*L,-.45*L,hi,.08,.08),
+        R(T-.19,.276*L,-.073*L,hi,.09,.08), R(T,.228*L,-.059*L,hi-.016,.11,.11)];
+      break;
+    case 'd2':
+      S.lower = [R(c,.383*L,-.407*L,hi-.06,.09,.06), R(.87,.485*L,-.47*L,hi,.08,.07),
+        R(f,.474*L,-.478*L,hi,.09,.08)];
+      S.upper = [R(f,.474*L,-.478*L,hi+.117,.13,.10), R(T-.401,.356*L,-.452*L,hi+.112,.13,.1),
+        R(T-.363,.338*L,-.139*L,hi+.098,.16,.125), R(T,.251*L,-.106*L,hi+.041,.18,.18)];
+      break;
+    case 'h39':
+      S.lower = [R(c,.376*L,-.376*L,hi-.044), R(c+.185,.449*L,-.423*L,hi), R(f,.465*L,-.443*L,hi)];
+      S.upper = [R(f,.465*L,-.445*L,hw-.06), R(f+.093,.454*L,-.436*L,hw-.069),
+        R(T-.096,.332*L,-.397*L,hw-.142), R(T-.031,.284*L,-.367*L,hw-.194), R(T,.259*L,-.194*L,hw-.246)];
+      break;
     case 'r35':
       S.lower = [R(c, L*.36, -L*.392, hi-.05), R(c+.26, L*.451, -L*.445, hi), R(f,L*.455,-L*.461,hi)];
       S.upper = [R(f, L*.461,-L*.464,hw-.032), R(f+.08,L*.446,-L*.45,hw-.038),
@@ -270,6 +296,7 @@ function specOf(v) {
     default: S.lower = [R(c, L / 2 - 0.2, -L / 2 + 0.2, hi), R(f, L / 2, -L / 2, hi)]; S.upper = [R(f, L / 2, -L / 2, hw - 0.02), R(T, L / 2 - 0.15, -L / 2 + 0.05, hw - 0.06, 0.05, 0.05)];
   }
   S.T = T; S.L = L; S.W = W;
+  S.sharedTank = isPostwarTank(S) || FRENCH_TANKS.has(S.kind);
   return S;
 }
 // Surface of a ring stack at height z: front x, rear x, half width (hit marks sit on the shape).
@@ -332,7 +359,7 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, { closeAt, fineAt
   const [x, y, hd, tb] = pose, g = groundZ(x, y), T0 = S.T;
   const lengthPx = S.L * sc * pixelsPerMetre(x,y,g);
   const close = detail && lengthPx >= closeAt, postwar = isPostwarTank(S);
-  const md = model(k, close && (postwar || S.kind === 'r35' || S.kind === 'rhomboid'));
+  const md = model(k, close && (S.sharedTank || S.kind === 'rhomboid'));
   // tilt with the ground under the hull (exaggerated relief, as drawn)
   const c = Math.cos(hd), s = Math.sin(hd), ex = S.L * 0.4, ey = S.W * 0.4;
   let dzx, dzy, baseZ=g;
@@ -470,7 +497,7 @@ function hatch(x, y, z, open, size, P, head, crewCol, side, cmd, detailed) {
 }
 const T3 = (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z];
 
-// Share geometry across matching postwar tanks and R35s. Individually marked
+// Share geometry across matching postwar and French tanks. Individually marked
 // meshes on other vehicles remain separate.
 // Include every replay dimension or attachment that changes the generated geometry.
 function tankGeometryKey(v, S) {
@@ -501,7 +528,7 @@ function model(k, close = false) {
     const shared = new Map(), specs = prep().spec, t0 = performance.now();
     let tris = 0;
     (M.platforms || []).forEach((v, j) => {
-      const S = specs[j], key = isPostwarTank(S) || S.kind === 'r35' ? tankGeometryKey(v, S) : j;
+      const S = specs[j], key = S.sharedTank ? tankGeometryKey(v, S) : j;
       let entry = shared.get(key);
       if (!entry) {
         entry = { base: buildModel(v, j, S, LIVE.gear), near: null };
@@ -536,6 +563,7 @@ function muzzleOf(v, S, fr, m, k) {
   const mt = (v.mounts || [])[m];
   if (!mt) return ap(fr.H, [S.L / 2, 0, S.T]);
   if (mt[3] === 'gun') { const md = model(k), g = md.gun; if (md.rhomboid && Math.abs(md.gunAt[1] - mt[2][1]) > 0.3) return ap(fr.H, [mt[2][0] + g.len, mt[2][1], mt[2][2]]); // a fixed sponson gun
+    if (mt[1] === 'Hull' && md.hullMuzzle) return ap(fr.H, md.hullMuzzle);
     return ap(fr.G, [g.len + (g.brake === 'double' ? 0.4 : 0), 0, 0]); }
   const A = mt[1] === 'Turret' && fr.Tm ? fr.Tm : fr.H;
   return ap(A, [mt[2][0] + 0.15, mt[2][1], mt[2][2]]);
