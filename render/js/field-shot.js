@@ -58,14 +58,21 @@ export function liveOpening([ax, ay], [gx, gy], vehiclePos, frameGroup=false) {
     const d = Math.hypot(x-ax-ux*lead,y-ay-uy*lead);
     if (d < nearest) { nearest=d; subject={id,x,y}; }
   }
-  M.platforms?.forEach((v,i)=>{
-    if (v.side !== side || v.class !== 'tank') return;
-    const p = vehiclePos(i,0);
-    if (p) consider({vehicle:i},...p);
-  });
-  if (!subject) M.persons.forEach((p,i)=>{
-    if (p.side===side) consider({person:i},M.X[i],M.Y[i]);
-  });
+  function findSubject(preferredSide) {
+    const eligible = p => preferredSide == null || p.side===preferredSide;
+    M.platforms?.forEach((v,i)=>{
+      if (!eligible(v) || v.class !== 'tank') return;
+      const p = vehiclePos(i,0);
+      if (p) consider({vehicle:i},...p);
+    });
+    if (!subject) M.persons.forEach((p,i)=>{
+      if (eligible(p)) consider({person:i},M.X[i],M.Y[i]);
+    });
+  }
+  findSubject(side);
+  // As in openingCenter, look at the people already on the field when
+  // the entire attacking force is scheduled to enter later.
+  if (!subject) findSubject();
   if (!subject) return null;
   const {id,x,y} = subject;
   // On the canal approach a 90 m crop holds one isolated tank. Frame

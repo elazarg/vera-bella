@@ -537,6 +537,15 @@ try {
   await run(`click('[data-speed="1"]'); click('#play')`);
   await until('viewer.playing && viewer.tNow>0 && viewer.tNow<viewer.M.duration');
   console.log('ok   full live run, later craters, outcome and restart');
+  // Attackers in this drill arrive at 90 s. Open on the waiting squad.
+  await run(`history.pushState(null,'','?scene=drill-kit-arrival&seed=1&play=0');
+    dispatchEvent(new PopStateEvent('popstate'))`);
+  await until("viewer.M.scenario==='drill-kit-arrival' && !viewer.playing");
+  assert.ok(await run(`cam.field && cam.shot && cam.follow>=0 &&
+    viewer.M.persons[cam.follow].side!==viewer.M.meta.attacker &&
+    Number.isFinite(viewer.M.X[cam.follow]) && viewer.tNow===0`));
+  console.log('ok   waiting squad in view before the attacking force arrives');
+
   // The approach and bridge use the same replay. Preserve the engine's
   // floodplain while dropping the visible river under the 3D deck.
   await run(`history.pushState(null,'','?scene=remagen-span&seed=1&play=0');
