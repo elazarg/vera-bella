@@ -33,7 +33,7 @@ const server = await serveViewer({ fixture(path, req, res) {
 // The desktop checks exercise CSS layout, picking, camera and playback.
 // Keep those viewports at full CSS size while limiting software raster work.
 const scale = width => width >= 800 ? .5 : 1;
-const {send, ready, built, finish} = await headless({width:1280, height:800,
+const {send, ready, built, loadDocument, finish} = await headless({width:1280, height:800,
   deviceScaleFactor:scale(1280), timeout:420000, verbose:!!process.env.RB_VERBOSE});
 async function run(expression) {
   const {result, exceptionDetails:e} = await send('Runtime.evaluate', {
@@ -358,7 +358,7 @@ try {
 
   await send('Network.enable');
   await send('Network.setBlockedURLs', {urls:['http://*','https://*']});
-  await send('Page.navigate',{url:pathToFileURL(offline).href});
+  await loadDocument(pathToFileURL(offline).href);
   await until("location.protocol === 'file:' && !!document.querySelector('body.library #gallery.open')");
   assert.equal(await run('glRequests'),0);
   await run(`find('#previewChapter').value='1'; click('#galPeek .run[data-i="0"]')`);
@@ -374,7 +374,7 @@ try {
   execFileSync('python3',['-B',fromTools('panel'),'evidence',
     ...['1-4','5-28'].map(range=>fromTools('../docs/research/montcornet/seeds-'+range+'.txt')),
     '--out',notebook]);
-  await send('Page.navigate',{url:pathToFileURL(notebook).href});
+  await loadDocument(pathToFileURL(notebook).href);
   await until("location.pathname.endsWith('evidence.html') && document.getElementById('value')?.textContent==='2'");
   assert.deepEqual(await run(`[find('#n').textContent,document.querySelectorAll('#table tr').length,
     document.querySelectorAll('.mark .zero').length]`), ['24 / 24',24,7]);
@@ -412,7 +412,7 @@ try {
   const guide = join(scratch,'guide');
   execFileSync('python3',['-B',fromTools('../docs/research/guide/build.py'),'--out',guide]);
   const local = page => pathToFileURL(join(guide,page)).href;
-  await send('Page.navigate',{url:local('index.html')});
+  await loadDocument(local('index.html'));
   await until("find('#second')?.textContent==='115 m'");
   assert.deepEqual(await run("[find('#first').textContent,find('#note').textContent,glRequests]"),
     ['161 m','In seed 2, the rifleman died at 1:56.',0]);
@@ -430,7 +430,7 @@ try {
   assert.equal(deepLink.href,local('replays.html'));
   await run("typeIn('#scrub','116')");
   assert.equal(await run("find('#note').textContent.includes('died')"),true);
-  await send('Page.navigate',{url:local('montcornet/index.html')});
+  await loadDocument(local('montcornet/index.html'));
   await until("find('#included button')?.textContent==='Seed 16'");
   assert.equal(await run("find('a[rel=home]').href"),local('index.html'));
   assert.equal(await run("find('#recording').hidden"),true);
@@ -441,7 +441,7 @@ try {
   assert.equal(await run("new URL(find('#leadIn').href).searchParams.get('t')"),'337.5');
   await run("click('.mark:nth-child(13)')");
   assert.equal(await run("find('#recording').hidden"),true);
-  await send('Page.navigate',{url:local('la-fiere/index.html')});
+  await loadDocument(local('la-fiere/index.html'));
   await until("document.querySelectorAll('#plots canvas').length===2");
   assert.deepEqual(await run("click('#zoom'); click('#next'); [find('#cursor').value,...Array.from(document.querySelectorAll('.inside'),e=>e.textContent)]"),
     ['371.6','15','0']);
@@ -451,8 +451,8 @@ try {
   await run("click('a[rel=home]')");
   await until("find('#second')?.textContent==='115 m'");
   assert.equal(await run("location.href"),local('index.html'));
-  await formations({run,local,send,until,screen});
-  await send('Page.navigate',{url:local('replays.html')});
+  await formations({run,local,loadDocument,until,screen});
+  await loadDocument(local('replays.html'));
   await until("find('#gallery.open a[rel=home]')");
   assert.equal(await run("find('a[rel=home]').href"),local('index.html'));
   console.log('ok   offline guide, synchronized paths and measured links to the available recordings');

@@ -11,10 +11,10 @@ async function layout({run,screen}) {
 }
 
 export async function formations(browser) {
-  const {run,local,send,until} = browser;
+  const {run,local,loadDocument,until} = browser;
   const start = local('quatre-bras/index.html');
   const incident = '#unit=69th&seed=1&t=500.5&person=384&view=person';
-  await send('Page.navigate',{url:start+incident});
+  await loadDocument(start+incident);
   await until("find('#clock')?.textContent==='8:20.5'");
   assert.equal(await run("find('a[rel=home]').href"),local('index.html'));
   assert.deepEqual(await run("[find('#person').value,find('#ticks').hidden,find('#atImpact button').textContent]"),
@@ -57,7 +57,7 @@ export async function formations(browser) {
   // A drag emits more inputs than Chromium permits history changes in a burst.
   await run(`for(let i=0;i<300;i++)typeIn('#time',i%90);click('#example')`);
   await until('location.hash==='+JSON.stringify(incident));
-  await send('Page.reload',{ignoreCache:true});
+  await loadDocument();
   await until("find('#clock')?.textContent==='8:20.5'&&find('#person').value==='384'");
   assert.equal(await run("find('#ticks').hidden"),false);
   console.log('ok   six formations, simultaneous strikes, overlapping groups and bookmark after scrubbing');

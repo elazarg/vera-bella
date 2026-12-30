@@ -81,6 +81,22 @@ export async function headless({width=800, height=600, timeout=180000, verbose=f
     pending.set(++id, {resolve, reject});
     chrome.stdio[3].write(JSON.stringify({id, sessionId, method, params}) + '\0');
   });
+  // Navigation and reload acknowledge before Chrome has necessarily
+  // replaced the old JavaScript context. Wait for the load that follows
+  // a new top-level document before evaluating conditions in it.
+  let documentReady, committed=false;
+  async function loadDocument(url) {
+    if (documentReady) throw Error('Overlapping page loads');
+    committed=false;
+    const loaded=new Promise(resolve=>{ documentReady=resolve; });
+    try {
+      const reply=url ? await send('Page.navigate',{url}) : await send('Page.reload',{ignoreCache:true});
+      if (reply.errorText) throw Error(reply.errorText);
+      if (!url || reply.loaderId) await loaded;
+    } finally {
+      documentReady=null;
+    }
+  }
   function receive(message) {
     const m = JSON.parse(message);
     const request = pending.get(m.id);
@@ -88,6 +104,10 @@ export async function headless({width=800, height=600, timeout=180000, verbose=f
       pending.delete(m.id);
       if (m.error) request.reject(Error(m.error.message));
       else request.resolve(m.result);
+    } else if (m.method==='Page.frameNavigated' && !m.params.frame.parentId) {
+      committed=true;
+    } else if (m.method==='Page.loadEventFired' && committed) {
+      documentReady?.();
     } else if (m.method === 'Runtime.consoleAPICalled') {
       const s = m.params.args.map(a => a.value ?? a.description).join(' ');
       if (verbose || m.params.type === 'error') console.log('console:', s);
@@ -121,5 +141,5 @@ export async function headless({width=800, height=600, timeout=180000, verbose=f
     observer.observe(document, {subtree:true, childList:true, attributes:true, attributeFilter:['class']});
   `});
   await send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor, mobile:false});
-  return {send, built, ready, finish};
+  return {send, built, ready, loadDocument, finish};
 }
