@@ -16,6 +16,7 @@ import { buildHorses, drawHorseMesh, rideAt } from './horses.js';
 import { lightFrame, rainFrame } from './weather.js';
 import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 import { beliefView } from './beliefs.js';
+import { dutyMasks } from './duty-kit.js';
 import { careAt, carePoses, stagedLitters, stepBack, teamPoses } from './care.js';
 import { flightAt } from './airlift.js';
 import { buildAmbulance, drawAmbulance } from './air-ambulance.js';
@@ -88,6 +89,7 @@ function buildFrame() {
   beginLitters();
   const hasVeh = M.platforms && M.platforms.length > 0;
   const bv = beliefView(); // "as he believes" (js/beliefs.js): others where the selected man believes them, or not at all
+  const kit = fig3d ? dutyMasks(M,t,bv) : null;
   const flight = !bv && M.airlift ? flightAt(M.airlift, t) : null;
   buildAmbulance(flight, M.airlift, t, groundZ, dec, A.shadow, SHM.on);
   const care = !bv && M.care?.length ? careAt(M.care, t) : null;
@@ -230,7 +232,7 @@ function buildFrame() {
     if (carrying) {
       pushFigure(LOOK.fslot[i], st.x, st.y, floor(st.x, st.y), carrying.face, k, hl * tr, 'carry', 0, 0, t, -1, (i * 0.618) % 7, 0, carrying.carrier);
     } else if (in3d) { // a 3D figure (figures.js): feet on the floor of a cut if he is in one; the ground hides the rest
-      facing = pushFigure(LOOK.fslot[i], st.x, st.y, z - dug + seat, facing, k, hl * tr, gaitB ? gaitB + '0' : seat > 0 && anim === 'idle' ? 'ride' : anim, gph, cls, t, i, (i * 0.618) % 7, 0, null, st.busy === 1 && !down, seat > 0 ? -1 : s0, st.f, fit);
+      facing = pushFigure(LOOK.fslot[i], st.x, st.y, z - dug + seat, facing, k, hl * tr, gaitB ? gaitB + '0' : seat > 0 && anim === 'idle' ? 'ride' : anim, gph, cls, t, i, (i * 0.618) % 7, kit?.get(i) || 0, null, st.busy === 1 && !down, seat > 0 ? -1 : s0, st.f, fit);
     } else if (dug > 0) {
       // In a cut: the figure stands on the floor or fire step and only the part above ground
       // shows (head and shoulders standing to fire; a helmet's crown when crouched).

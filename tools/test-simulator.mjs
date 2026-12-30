@@ -481,13 +481,13 @@ try {
   await watchTime(69,followStatus(4,'Taking cover'));
   assert.ok(await run("find('#duty').innerText.includes('40 rounds')"));
   await watchTime(80,followStatus(4,'24 to East'));
-  await watchTime(99,followStatus(101,'24 to East'));
+  await watchTime(104,followStatus(101,'24 to East'));
   assert.ok(await run("find('#duty').innerText.includes('16 rounds') && !find('#duty .watchFollow[data-person=\"4\"]')"));
   await run("click('#duty .watchFollow')");
   await until("cam.follow===101 && find('#inspect h2')?.innerText==='Reserve escort'");
-  await watchTime(130,"find('#duty').innerText.includes('24 · 0 confirmed')");
-  await watchTime(170,"find('#duty').innerText.includes('24 · 24 confirmed')");
-  await watchTime(78,followStatus(4,'24 to East'));
+  await watchTime(136,"find('#duty').innerText.includes('24 · 0 confirmed')");
+  await watchTime(182,"find('#duty').innerText.includes('24 · 24 confirmed')");
+  await watchTime(81,followStatus(4,'24 to East'));
   assert.ok(await run("find('#duty').innerText.includes('0 · 0 confirmed') && find('#duty').innerText.includes('16 rounds')"));
   console.log('ok   Crossroads, taking cover, following the escort, delivery, receipt and rewind');
 

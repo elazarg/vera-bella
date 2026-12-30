@@ -13,9 +13,9 @@ supply movements. The outcome depends on who holds the junction.
 
 ## Take the watch
 
-The officers change over at 48 seconds. At **1:05** decide whether to
-loan the scout to the quartermaster, then choose which accepted request
-gets the first 24 rounds. The reserve squad covers the other post if its
+The officers are due to change over at 48 seconds. At **1:05** decide
+whether to loan the scout to the quartermaster, then choose which accepted
+request gets the first 24 rounds. The reserve squad covers the other post if its
 request has also reached the book. A successful first delivery leaves
 16 rounds in stores. Use **People** to follow the **Reserve escort**, then
 use **Log** to compare the time the post receives the ammunition with
@@ -25,39 +25,59 @@ These are simulated seconds from seed 1 with the scout available for loan.
 
 | Choice | First delivery | First receipt | Second delivery | Second receipt |
 |---|---|---:|---|---:|
-| [Oldest first](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&t=64.9&play=0) or right | East 127.5 | 169.0 | West 272.2 | 317.7 |
-| [Left](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&dispatch=left&t=64.9&play=0) | West 124.5 | 167.4 | East 225.5 | 338.3 |
-| [Wait 25 seconds](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&dispatch=wait&t=64.9&play=0) | East 143.5 | 184.8 | West 247.0 | 346.5 |
+| [Oldest first](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&t=64.9&play=0) or right | East 134.6 | 180.9 | West 233.3 | 277.9 |
+| [Left](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&dispatch=left&t=64.9&play=0) | West 127.0 | 169.9 | East 228.2 | 298.9 |
+| [Wait 25 seconds](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&dispatch=wait&t=64.9&play=0) | East 148.1 | 189.4 | West 241.8 | 286.2 |
 
 Both requests arrived before the watch changed. On oldest first, fire
-stopped the detail at stores. They left at 76 seconds and changed bearers
-at 98.4. The scout returned with the receipt, then caught up with the
-reserve at 223.4 seconds. Waiting delayed the first delivery but put the
-second trip through the firefight at a different time. In this run the
-west post received its ammunition sooner. All three runs ended with the
-defenders holding. Other seeds can change the losses and timing.
+interrupted packing three times. The detail left at 78.5 seconds and
+changed bearers at 100.9. The scout returned with the receipt, then caught
+up with the reserve at 230.8 seconds. Sending the first load west brought
+the second delivery forward by 5.1 seconds. The carrier took cover
+repeatedly on his return, so headquarters waited 70.7 seconds for the
+second receipt. The defenders held in all three runs.
 
 ## Keep the scout with the squad
 
 Try [the same decision with the full reserve](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&scout=reserve&sel=101&t=64.9&play=0).
 With oldest first, the scout reaches the west post at **118.0 seconds**
-instead of 223.4. He has to hear and understand the reserve order like
+instead of 230.8. He has to hear and understand the reserve order like
 the other riflemen. The carrier goes directly to the east post, still
-stopping under fire. He delivers at 126.0 seconds and brings the receipt
-back at 169.7. If he falls, there is no escort to recover the load.
+stopping under fire. He delivers at 133.2 seconds and brings the receipt
+back at 181.7. If he falls, there is no escort to recover the load.
 
 The choice also works with [a 25-second wait](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&dispatch=wait&scout=reserve&t=89&play=0).
 In this run the scout reaches the west post at 142.7 seconds. The west
-post gets its ammunition at 276.6 seconds, 29.6 seconds later than it
+post gets its ammunition at 251.0 seconds, 9.2 seconds later than it
 did with the scout on loan.
 
-In [seed 14](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=14&t=110&play=0),
-the exchange closes at 115.2 seconds. The carrier keeps the load and
-delivers it alone. In [seed 2 after waiting](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=2&dispatch=wait&sel=101&t=213&play=0),
-watch the released scout go prone under fire on the way to the west post.
-He resumes the move when steady and reaches the reserve at 253.5 seconds.
+## When things go wrong
+
+In [seed 13](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=13&sel=8&t=23&play=0),
+the west runner dies at 25 seconds. The log marks the request lost one
+tick later. Only the east request reaches the book. West is unavailable
+as a first destination and the reserve has no second request to cover.
+
+In [seed 2](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=2&dispatch=wait&scout=reserve&sel=1&t=46&play=0),
+the incoming officer goes down at 47.5 seconds, half a second before the
+handover. Both requests are in the book. At 65 seconds the original duty
+officer retains command and assigns the oldest request with an escort,
+even though this link asks to wait and keep the scout. The log records
+the missed relief, and the load leaves at 69 seconds.
+
+In [seed 14](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=14&sel=101&t=90&play=0),
+the watch changes on time. Repeated fire keeps the party at stores until
+108 seconds. The escort takes the load at 130.5 and delivers it at 159.8.
 
 ## Who has the load?
+
+In a close view, look for the tan satchel on the bearer. It appears when
+stores issue the load and changes wearer at the recorded exchange. The
+smaller leather wallets identify messengers. These are visual cues for
+spectators. Belief hides them. The transfer is instantaneous on screen.
+Follow [the carrier](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&sel=4&follow=4&camera=close&t=96&play=0)
+or [the scout](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&sel=101&follow=101&camera=close&t=104&play=0)
+to see both sides of the handover.
 
 - The **officer** chooses among requests received and checked by signals.
   Unless the officer keeps the scout, the **quartermaster** can borrow

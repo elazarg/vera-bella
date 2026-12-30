@@ -10,6 +10,7 @@
 import { cam, pixelsPerMetre } from './camera.js';
 import { TUNE } from './config.js';
 import { fatigues, fieldHelmet, head, webbing } from './field-kit.js';
+import { cargo, dutyBag, wallet } from './duty-kit.js';
 import { blendPose, hinge } from './motion.js';
 import { J, braceArms, courseAngle, groundKnee, groundPose, pivotPose, postureChange, posturePath, steerStride, turnPlan } from './locomotion.js';
 import { M, TER, playing, speed } from './state.js';
@@ -19,7 +20,8 @@ import { clamp, h2, smooth } from './math.js';
 
 // Joints (indices into the texture row)
 const NJ = 23, TEX_W = 26;
-// Optional parts (bit = group): 1 weapon, 2 bipod, 3 grenade in hand, 4 field dressing, 5 pack, 6 bayonet
+// Optional parts (bit = group): 1 weapon, 2 bipod, 3 grenade in hand, 4 field
+// dressing, 5 pack, 6 bayonet. Groups 7 and 8 belong to duty-kit.js.
 const G_WPN = 1, G_BIPOD = 2, G_NADE = 3, G_DRESS = 4, G_PACK = 5, G_BAY = 6;
 const FSTRIDE = 14; // a_loc 4, a_n 3, a_c 3, a_m 4
 
@@ -340,7 +342,9 @@ function changeLevel(out,W,change,cls) {
 }
 // slots: [{ S, W, crew }]; era: the era key.
 function figureMesh(sl, close) {
-  const d = buildFigure(sl.S,sl.W,FIG.era,sl.crew,close);
+  return bindMesh(buildFigure(sl.S,sl.W,FIG.era,sl.crew,close));
+}
+function bindMesh(d) {
   const vao = gl.createVertexArray(), buf = gl.createBuffer();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -367,6 +371,7 @@ function setupFigures(slots, era, np) {
   FIG.middle = new Array(np);
   FIG.duration = new Float32Array(np);
   FIG.posed = [];
+  FIG.kit = [];
   FIG.list = Array.from({length:slots.length*2},()=>[]);
   console.log(`3D figures: ${slots.length} slots, up to ${Math.round(tris)} triangles a man`);
 }
@@ -481,6 +486,7 @@ function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, ex
 const TMP = new Float32Array(NJ * 3);
 // Upload this frame's men; then drawFigures(p) per pass.
 function uploadFigures() {
+  FIG.kit.length = 0;
   let n = 0; for (const L of FIG.list) n += L.length;
   FIG.n = n; if (!n) return;
   const rows = Math.ceil(n / 8), need = rows * 8 * TEX_W * 4;
@@ -495,6 +501,17 @@ function uploadFigures() {
       D[o + J.crown*4 + 3] = Math.cos(head);
       D[o + J.pelvis*4 + 3] = clamp((Jt[J.shL*3+2]-Jt[J.shR*3+2])/.4,-.25,.25);
       D[o + 92] = x; D[o + 93] = y; D[o + 94] = z; D[o + 95] = f; D[o + 96] = k; D[o + 97] = tint; D[o + 98] = seed; D[o + 99] = mask;
+      // Reuse this person's joint row in both colour and depth passes.
+      // No extra vertices in shared uniforms, pose rows or shadow budget.
+      if (mask & (cargo | wallet)) {
+        const load = !!(mask & cargo), slot = 2*FIG.slots.length + (load ? 0 : 1);
+        if (!FIG.meshes[slot]) {
+          const b = new FigBuilder(true);
+          dutyBag(b,J,load);
+          FIG.meshes[slot] = bindMesh(b.data());
+        }
+        FIG.kit.push([slot,r]);
+      }
       r++;
     }
   });
@@ -522,6 +539,11 @@ function drawFigures(p) {
     if (p.u.u_tailored) gl.uniform1i(p.u.u_tailored, s >= FIG.slots.length);
     gl.uniform1i(p.u.u_base, base); gl.bindVertexArray(FIG.meshes[s].vao);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, FIG.meshes[s].count, cnt);
+  }
+  if (FIG.kit.length && p.u.u_tailored) gl.uniform1i(p.u.u_tailored, true);
+  for (const [s,row] of FIG.kit) {
+    gl.uniform1i(p.u.u_base,row); gl.bindVertexArray(FIG.meshes[s].vao);
+    gl.drawArraysInstanced(gl.TRIANGLES,0,FIG.meshes[s].count,1);
   }
   gl.bindVertexArray(null);
 }

@@ -16,8 +16,8 @@ limit_s = 420
 seeds = 2
 
 [points]
-gate = [162, 81]
-crossroads = [162, 124]
+gate = [200, 81]
+crossroads = [200, 124]
 
 [battalion_relief]
 side = "us"
@@ -51,14 +51,16 @@ kind = "resistance"
 confidence = "likely"
 
 [map]
-size_m = [340, 400]
+# Allow 102 m on either side of a US platoon centre for its outer
+# squads and their wedges, plus room for individual placement jitter.
+size_m = [400, 400]
 cell_m = 2
 relief = "open_field"
-height = "2.2*exp(-((y-128)/53)^2) + 1.2*sin((x-162)/48)*sin(y/68) + 1.4*exp(-((y-342)/85)^2)"
+height = "2.2*exp(-((y-128)/53)^2) + 1.2*sin((x-200)/48)*sin(y/68) + 1.4*exp(-((y-342)/85)^2)"
 
 [[map.vegetation]]
 label = "north road"
-where = "abs(x-162) < 2.7"
+where = "abs(x-200) < 2.7"
 kind = "road"
 
 [[map.vegetation]]
@@ -68,83 +70,83 @@ kind = "road"
 
 [[map.vegetation]]
 label = "orchard rows beside the gate"
-where = "x>93 && x<156 && y>43 && y<77 && sin((x-92)*0.6)>-0.5"
+where = "x>131 && x<194 && y>43 && y<77 && sin((x-130)*0.6)>-0.5"
 kind = "forest"
 height_m = 5
 extinction = 0.072
 
 [[map.vegetation]]
 label = "orchard on the lower side of the track"
-where = "x>169 && x<250 && y>24 && y<67 && sin((x-168)*0.5)>-0.55"
+where = "x>207 && x<288 && y>24 && y<67 && sin((x-206)*0.5)>-0.55"
 kind = "forest"
 height_m = 6
 extinction = 0.087
 
 [[map.vegetation]]
 label = "standing grain"
-where = "x>36 && x<295 && abs(x-162)>4 && y>158+7*sin(x/31) && y<249"
+where = "x>74 && x<333 && abs(x-200)>4 && y>158+7*sin((x-38)/31) && y<249"
 height_m = 0.81
 extinction = 0.028
 
 [[map.vegetation]]
 label = "woods along the field margins"
-where = "x<27+8*sin(y/17) || x>323+5*cos(y/14) || y>360+12*cos(x/36)"
+where = "x<65+8*sin(y/17) || x>361+5*cos(y/14) || y>360+12*cos((x-38)/36)"
 kind = "forest"
 height_m = 12
 extinction = 0.14
 
 [[map.wall]]
 label = "west orchard bank"
-from = [105, 80]
-to = [128, 80]
+from = [143, 80]
+to = [166, 80]
 height_m = 1.2
 thickness_m = 0.5
 material = "stone"
 
 [[map.wall]]
 label = "gate return"
-from = [152, 84]
-to = [159, 84]
+from = [190, 84]
+to = [197, 84]
 height_m = 1.1
 thickness_m = 0.5
 material = "stone"
 
 [[map.wall]]
 label = "east gatepost"
-from = [166, 84]
-to = [174, 84]
+from = [204, 84]
+to = [212, 84]
 height_m = 1.05
 thickness_m = 0.5
 material = "stone"
 
 [[map.wall]]
 label = "western boundary"
-from = [31, 149]
-to = [83, 153]
+from = [69, 149]
+to = [121, 153]
 height_m = 1.25
 thickness_m = 0.8
 material = "hedge"
 
 [[map.wall]]
 label = "fold in the hedge"
-from = [250, 155]
-to = [315, 143]
+from = [288, 155]
+to = [353, 143]
 height_m = 1.3
 thickness_m = 0.8
 material = "hedge"
 
 [[map.wall]]
 label = "west yard wall"
-from = [125, 121]
-to = [138, 121]
+from = [163, 121]
+to = [176, 121]
 height_m = 1.7
 thickness_m = 0.41
 material = "stone"
 
 [[map.wall]]
 label = "east yard wall"
-from = [190, 121]
-to = [204, 121]
+from = [228, 121]
+to = [242, 121]
 height_m = 1.6
 thickness_m = 0.42
 material = "stone"
@@ -153,40 +155,40 @@ material = "stone"
 side = "us"
 name = "Battalion command post"
 echelon = "battalion"
-at = [162, 35]
+at = [200, 35]
 facing = "north"
 
 [[force.man]]
 role = "PlatoonLeader"
 weapon = "M1 carbine"
-at = [161.4, 35]
+at = [199.4, 35]
 
 [[force.man]]
 role = "PlatoonSergeant"
 weapon = "M1 carbine"
-at = [162.6, 35]
+at = [200.6, 35]
 
 [[force.man]]
 role = "Messenger"
 weapon = "M1 carbine"
-at = [161, 36.5]
+at = [199, 36.5]
 
 [[force.man]]
 role = "Guide"
 weapon = "M1 rifle"
 spare = 40
-at = [163.3, 36.5]
+at = [201.3, 36.5]
 
 [[force.man]]
 role = "AmmoBearer"
 weapon = "M1 rifle"
 spare = 0
-at = [164.5, 37.5]
+at = [202.5, 37.5]
 
 [[force.subunit]]
 name = "A Company"
 echelon = "company"
-at = [93, 84]
+at = [131, 84]
 order = { task = "defend", facing = "north", fire_at_will = true }
 
 [[force.subunit.man]]
@@ -194,45 +196,45 @@ role = "PlatoonLeader"
 weapon = "M1 carbine"
 spare = 45
 radio = "infantry"
-at = [93, 84]
+at = [131, 84]
 
 [[force.subunit.man]]
 role = "Messenger"
 weapon = "M1 carbine"
 spare = 30
-at = [91, 82]
+at = [129, 82]
 
 [[force.subunit.subunit]]
 name = "West post"
 echelon = "team"
-at = [124, 118]
+at = [162, 118]
 order = { task = "defend", facing = "north", fire_at_will = true }
 briefed = true
 
 [[force.subunit.subunit.man]]
 role = "SquadLeader"
 weapon = "M1 rifle"
-at = [124, 118]
+at = [162, 118]
 spare = 0
 foxhole_cover_m = 0.32
 
 [[force.subunit.subunit.man]]
 role = "Messenger"
 weapon = "M1 carbine"
-at = [125.5, 117]
+at = [163.5, 117]
 
 [[force.subunit.subunit]]
 unit = "us_platoon"
 name = "A Company rifle platoon"
 squad_prefix = "Able · "
-at = [75, 135]
+at = [113, 135]
 order = { task = "defend", facing = "north", fire_at_will = true }
 briefed = true
 
 [[force.subunit]]
 name = "B Company"
 echelon = "company"
-at = [245, 76]
+at = [283, 76]
 order = { task = "defend", facing = "north", fire_at_will = true }
 
 [[force.subunit.man]]
@@ -240,45 +242,45 @@ role = "PlatoonLeader"
 weapon = "M1 carbine"
 spare = 45
 radio = "infantry"
-at = [245, 76]
+at = [283, 76]
 
 [[force.subunit.man]]
 role = "Messenger"
 weapon = "M1 carbine"
 spare = 30
-at = [247, 74]
+at = [285, 74]
 
 [[force.subunit.subunit]]
 name = "East post"
 echelon = "team"
-at = [205, 119]
+at = [243, 119]
 order = { task = "defend", facing = "north", fire_at_will = true }
 briefed = true
 
 [[force.subunit.subunit.man]]
 role = "SquadLeader"
 weapon = "M1 rifle"
-at = [205, 119]
+at = [243, 119]
 spare = 0
 foxhole_cover_m = 0.32
 
 [[force.subunit.subunit.man]]
 role = "Messenger"
 weapon = "M1 carbine"
-at = [203.5, 118]
+at = [241.5, 118]
 
 [[force.subunit.subunit]]
 unit = "us_platoon"
 name = "B Company rifle platoon"
 squad_prefix = "Baker · "
-at = [248, 132]
+at = [286, 132]
 order = { task = "defend", facing = "north", fire_at_will = true }
 briefed = true
 
 [[force.subunit]]
 name = "Reserve squad"
 echelon = "squad"
-at = [162, 32]
+at = [200, 32]
 formation = "line"
 interval_m = 2
 
@@ -286,76 +288,76 @@ interval_m = 2
 role = "SquadLeader"
 weapon = "M1 rifle"
 spare = 40
-at = [161, 32]
+at = [199, 32]
 
 [[force.subunit.man]]
 role = "AsstSquadLeader"
 weapon = "M1 rifle"
 spare = 40
-at = [164, 32]
+at = [202, 32]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "M1 rifle"
 spare = 40
-at = [159, 32]
+at = [197, 32]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "M1 rifle"
 spare = 40
-at = [166, 32]
+at = [204, 32]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "M1 rifle"
 spare = 40
-at = [157, 32]
+at = [195, 32]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "M1 rifle"
 spare = 40
-at = [168, 32]
+at = [206, 32]
 
 [[force.subunit.man]]
 role = "Scout"
 weapon = "M1 rifle"
 spare = 24
-at = [164.9, 35.5]
+at = [202.9, 35.5]
 
 [[force]]
 label = "German company"
 side = "german"
 name = "Assault company"
 echelon = "company"
-at = [162, 351]
+at = [200, 351]
 facing = "south"
 
 [[force.man]]
 role = "PlatoonLeader"
 weapon = "MP 40"
 spare = 96
-at = [162, 351]
+at = [200, 351]
 
 [[force.man]]
 role = "PlatoonSergeant"
 weapon = "Kar 98k"
 spare = 48
-at = [165, 355]
+at = [203, 355]
 
 [[force.man]]
 role = "Messenger"
 weapon = "Kar 98k"
 spare = 48
-at = [159, 355]
+at = [197, 355]
 
 [[force.subunit]]
 label = "West approach"
 unit = "german_platoon"
 name = "1. Zug"
 squad_prefix = "I · "
-at = [103, 277]
+at = [141, 277]
 frontage_m = 103
 
 [[force.subunit]]
@@ -363,23 +365,23 @@ label = "East approach"
 unit = "german_platoon"
 name = "2. Zug"
 squad_prefix = "II · "
-at = [220, 276]
+at = [258, 276]
 frontage_m = 105
 
 [force.plan]
-rally = [162, 340]
+rally = [200, 340]
 briefed = true
 
 [[force.plan.task]]
 unit = "1. Zug"
 role = "assault"
-obj = [146, 121]
+obj = [184, 121]
 
 [[force.plan.task]]
 unit = "2. Zug"
 role = "assault"
 main_effort = true
-obj = [177, 123]
+obj = [215, 123]
 
 # A small flanking party arrives at the eastern field edge with orders
 # to sweep the road. It has no targeting information about the relay.
@@ -387,35 +389,35 @@ obj = [177, 123]
 side = "german"
 name = "Flank party"
 echelon = "team"
-at = [313, 97]
+at = [351, 97]
 facing = "west"
 arrive_s = 72
-order = { task = "support_by_fire", pos = [313, 97], target = [162, 101], fire_at_will = true }
+order = { task = "support_by_fire", pos = [351, 97], target = [200, 101], fire_at_will = true }
 briefed = true
 
 [[force.man]]
 role = "SquadLeader"
 weapon = "Kar 98k"
 spare = 48
-at = [313, 97]
+at = [351, 97]
 
 [[force.man]]
 role = "MgGunner"
 weapon = "MG 42"
 spare = 350
-at = [312, 93]
+at = [350, 93]
 
 [[force.man]]
 role = "MgAssistant"
 weapon = "Kar 98k"
 spare = 48
-at = [314, 93]
+at = [352, 93]
 
 [[force.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 48
-at = [313, 101]
+at = [351, 101]
 
 [outcome]
 kind = "attack"

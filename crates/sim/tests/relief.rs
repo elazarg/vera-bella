@@ -239,6 +239,25 @@ fn authorization_lost_on_the_return_leg_does_not_lift_the_patient() {
 const CROSSROADS: &str = "battalion-crossroads";
 
 #[test]
+fn battalion_deployments_and_reinforcement_entries_fit_the_map() {
+    for name in ["drill-battalion-relief", WATCH, CROSSROADS] {
+        for seed in [1, 2, 3, 8, 14] {
+            let (_, sim) = exercise(name, seed, "");
+            let w = &sim.w;
+            for (i, p) in w.persons.iter().enumerate() {
+                if !w.arrivals.held(i) {
+                    assert!(w.terrain.contains(p.pos), "{name} seed {seed}, person {i} at {:?}", p.pos);
+                }
+            }
+            // Reinforcements wait outside the world until their cue.
+            for (id, at) in w.arrivals.list.iter().flat_map(|a| &a.persons) {
+                assert!(w.terrain.contains(*at), "{name} seed {seed}, arrival {id:?} at {at:?}");
+            }
+        }
+    }
+}
+
+#[test]
 fn withholding_the_scout_requires_an_escort_but_allows_each_priority() {
     let mut cfg = ScenarioConfig::default();
     cfg.set_variant(KEEP_SCOUT);
