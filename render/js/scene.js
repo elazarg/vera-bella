@@ -24,6 +24,7 @@ import { engWire } from './engineering.js';
 import { pastureFence } from './pasture-fence.js';
 import { daylight, nightLight } from './weather.js';
 import { channelProfile, desertRelief } from './desert.js';
+import { wayLayout } from './ways.js';
 import { winterRoad } from './winter-road.js';
 import { VEG, buildVegetation, woodFloor, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegPreFrame } from './vegetation.js';
 
@@ -371,12 +372,19 @@ function buildAlbedo(feat, zones, road) {
       MT[o + 1] = crop * 255 * dry;
       MT[o + 2] = forest * 255 * dry;
       MT[o + 3] = B.mud ? clamp((fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) - 0.5) * 900, 0, 255) * (1 - forest) * dry : 0;
-      if (road) {
+      if (road && dry>0) {
         const d = vegBil(x,y,road.offset);
-        const worn = road.coverage(x,y,d,forest);
+        const worn = road.coverage(x,y,d,forest,1/ppm)*dry;
         if (worn>0) {
-          MT[o] = worn*255; MT[o+3] = worn*240; // thin the grass over packed gravel
-          c = mix3(c,[130,125,117],.85*worn); // map and relief inset
+          const gravel=B.snow ? [130,125,117] : B.mud ? [116,96,73] :
+            mix3(B.soil,[166,146,121],.47+.27*n3);
+          MT[o]=worn*255;
+          MT[o+1]*=1-worn;
+          MT[o+2]*=1-worn;
+          // Let wheel marks break up where several directions meet.
+          const line=road.confidence ? vegBil(x,y,road.confidence) : 1;
+          MT[o+3]=Math.max(MT[o+3],worn*line*240);
+          c=mix3(c,gravel,.86*worn); // map and relief inset
         }
       }
       D[o] = c[0] * detail; D[o + 1] = c[1] * detail; D[o + 2] = c[2] * detail; D[o + 3] = 255;
@@ -704,7 +712,7 @@ function buildWalls(scen, zones, road) {
       shadow(w.ax,w.ay,groundZ(w.ax,w.ay),w.bx,w.by,groundZ(w.bx,w.by),w.hgt,.34);
       continue;
     }
-    const ditch = road && road.ditch.includes(w);
+    const ditch = road?.ditch?.includes(w);
     if (earth && !trenchWalls.has(w) && w.hgt > 0 && L >= 4) {
       const joinedA = ends.get(key(w.ax, w.ay)) > 1, joinedB = ends.get(key(w.bx, w.by)) > 1;
       // A vehicle revetment can be a single bank or three walls in a U.
@@ -816,7 +824,16 @@ function buildWalls(scen, zones, road) {
   if (TER.decks) buildBridges(TER.decks,TUNE.zEx,quad);
   for (const f of layout.towers) bridgeTower(f,groundZ,quad);
   const inside=treeExclusion(layout.farms.concat(layout.towers));
-  scen.underRoof=TER.decks ? (x,y,r)=>inside?.(x,y,r) || deckHeight(TER.decks,x,y)!=null : inside;
+  const {W,H,ppm,data:mask}=scen.surface;
+  const hasRoad=!!road;
+  scen.underRoof=(x,y,r)=>{
+    if (inside?.(x,y,r) || (TER.decks && deckHeight(TER.decks,x,y)!=null)) return true;
+    // Forest edges can scatter scrub into the road even with empty optics.
+    if (!hasRoad) return false;
+    const i=Math.floor(x*ppm), j=Math.floor((TER.h-y)*ppm);
+    const k=4*(j*W+i);
+    return i>=0 && j>=0 && i<W && j<H && mask[k]>70 && (mask[k+3]>65 || mask[k]>154);
+  };
   const data = new Float32Array(V);
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -929,7 +946,9 @@ function buildScene() {
   scen.feat = groundFeatures(); lap('look');
   scen.terrain = buildTerrainMesh(); lap('mesh');
   const zones = spoilZones(scen.feat.exc, TER.walls);
-  const road = BIO.snow && winterRoad(M.scenario,TER);
+  // Lanzerath's ditch and surveyed village lanes resolve more detail
+  // than the coarse trafficability grid.
+  const road = (BIO.snow && winterRoad(M.scenario,TER)) || wayLayout(TER);
   scen.albedoCv = buildAlbedo(scen.feat,zones,road);
   scen.albedo = texFromCanvas(scen.albedoCv); lap('albedo');
   scen.surface = scen.albedoCv.mat; scen.albedoCv.mat = null;

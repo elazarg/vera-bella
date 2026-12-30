@@ -30,6 +30,14 @@ direct switch. Aerial range depends on map size and screen shape, with
 an upper limit of 460 m. **J** gives a separate full-map view. A copied
 link can also resume partway through a descent.
 
+Where a scenario specifies roads or tracks, the ground shows those
+routes before anyone moves. The viewer estimates the centre and width of
+each strip from the simulation grid. A fork may resolve into one area
+of worn soil at coarse resolution. The paired ruts are old traffic.
+They are also visible in Belief. A vehicle's new tracks come from its
+movement during this run and are hidden in Belief. The Lanzerath setups
+use the finer ditch and village geometry where available.
+
 For a crossing, try [Remagen](http://127.0.0.1:8765/?scene=remagen-span&seed=1).
 Follow the first file between the towers and zoom in under the truss.
 The deck and the people on it use the same grade. On the tactical map

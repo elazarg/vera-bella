@@ -191,8 +191,10 @@ void main(){
   vec4 mt = texture(u_mat, uv);
   if (margin) mt = vec4(0.);
   float acrossRoad = 16.*veg.a-8.;
-  float winterLane = u_snow>.5 && abs(acrossRoad)<6. ? mt.r : 0.;
+  float lane = !margin && abs(acrossRoad)<6. ? min(mt.r,mt.a*1.08) : 0.;
+  float winterLane = u_snow>.5 ? lane : 0.;
   if (winterLane>0.) mt.ra = vec2(0.);
+  else if (lane>0.) mt.a*=1.-.86*lane;
   float wear = mt.r, field = u_snow>.5 ? 0. : mt.g, wood = mt.b, mud = mt.a;
   float det1 = 1.0 - smoothstep(0.06, 0.35, fw), det2 = 1.0 - smoothstep(0.03, 0.12, fw);
   // Angular stones in dry scree, shaded into the albedo as they resolve.
@@ -361,6 +363,23 @@ void main(){
     alb = mix(alb*vec3(.93,.90,.97),base,surface*(.88-.23*field));
     n = normalize(n + vec3(micro,0.)*surface*.81);
     alb *= 1.+surface*(.18*siltVar+.11*sodVar+.09*grit);
+  }
+  if (lane>.015 && !snow && u_haze.a<0.) {
+    // Paired, interrupted wheel marks on the old road. Their spacing is
+    // in metres and does not change with zoom. The live tracks follow.
+    float drift=.52*(vn(wp*.076)-.5)+.14*clods+.042*grit;
+    float dist=abs(abs(acrossRoad+drift)-.89);
+    float mark=1.-smoothstep(.11,.38+min(.36,fw),dist);
+    float lip=1.-smoothstep(.02,.17+min(.32,fw),abs(dist-.32));
+    float fleck=grain(wp*1.83,fw*1.83)+.78*grain(wp*8.4,fw*8.4);
+    float stone=.5*fleck;
+    if (u_scans) stone+=diffuseAt(wp/3.1,5.).g-.43;
+    float strength=(1.-smoothstep(.2,.93,fw))*(.37+.8*vn(wp*.22));
+    float tone=1.+.33*stone+.16*(vn(turned*.4)-.5)+strength*(.081*lip-.208*mark);
+    vec3 gravel=mix(alb,u_desert ? vec3(.62,.54,.413) : vec3(.52,.439,.337),.32);
+    alb=mix(alb,gravel*tone,lane);
+    if (!u_desert) wet*=1.-lane*(1.-.35*mark);
+    n=normalize(mix(n,bump(n,v_w,(.023*stone-.026*mark+.013*lip)*strength,1.),lane*.69));
   }
   if (!u_desert && veg.b>.01 && u_haze.a<0.) {
     // A wind-ruffled surface below the decking. Use the depth mask,

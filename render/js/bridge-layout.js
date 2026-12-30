@@ -66,4 +66,3 @@ export function deckHeight(decks,x,y) {
     if (u>=-1e-6 && u<=d.length+1e-6 && Math.abs(v)<=d.half+1e-6) return d.height(u);
   }
 }
-

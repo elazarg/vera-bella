@@ -204,4 +204,3 @@ export function bridgeTower(f,groundZ,quad) {
     ([s,v])=>[f.ux*s+f.nx*v,f.uy*s+f.ny*v,z+h-.25]);
   quad(top,[0,0,1],dark,top.map(([x])=>[x,h,20]));
 }
-

@@ -11,8 +11,8 @@ function segment({ax,ay,bx,by}) {
   return {ax,ay,length,ux:(bx-ax)/length,uy:(by-ay)/length};
 }
 
-// Centre lines of the four tracks in lanzerath-farms.toml. The replay
-// exports vegetation height and extinction, which are both zero on tracks.
+// Centre lines of the four tracks in lanzerath-farms.toml. Here the
+// trafficability grid is coarser than the spacing of the wheel ruts.
 // Use real distances for the mask so neither an end nor a junction paints
 // a phantom lane between adjoining terrain samples.
 const laneBounds=(x,y)=>y<120 && x>390 && x<637;

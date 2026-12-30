@@ -537,6 +537,24 @@ try {
   await run(`click('[data-speed="1"]'); click('#play')`);
   await until('viewer.playing && viewer.tNow>0 && viewer.tNow<viewer.M.duration');
   console.log('ok   full live run, later craters, outcome and restart');
+  // The approach and bridge use the same replay. Preserve the engine's
+  // floodplain while dropping the visible river under the 3D deck.
+  await run(`history.pushState(null,'','?scene=remagen-span&seed=1&play=0');
+    dispatchEvent(new PopStateEvent('popstate'))`);
+  await until("viewer.M.scenario==='remagen-span' && !viewer.playing && cam.shot && viewer.TER.decks?.length===1");
+  const crossing=await run(`(async()=>{
+    const {groundZ}=await import('rb/scene.js'), {TER,M,SCENE}=viewer;
+    const node=(x,y)=>y/TER.cell*TER.nx+x/TER.cell;
+    const {W,ppm,data}=SCENE.surface;
+    const wear=(x,y)=>data[4*(Math.floor((TER.h-y)*ppm)*W+Math.floor(x*ppm))];
+    const k=node(290,176);
+    return [cam.field,cam.follow,TER.decks[0].railway,M.ter.height[k],TER.height[k],
+      groundZ(290,176)>0,groundZ(290,152)<0,TER.way[node(58,176)],
+      wear(58,176)>210,wear(58,152),lensState().at(-1)];
+  })()`);
+  assert.deepEqual(crossing,[true,0,true,0,-4,true,true,2,true,0,0]);
+  console.log('ok   Remagen approach, railway grade, visible river and unchanged simulation heights');
+
   // A smooth wheel descent should keep the opening subject through a
   // partial third-person transition, with a reversible zoom limit.
   await run(`history.pushState(null,'','?scene=lanzerath-farms&seed=1&play=0');

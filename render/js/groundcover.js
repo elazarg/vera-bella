@@ -7,6 +7,7 @@ import { gl, compile, MSAA } from './gl.js';
 import { HAZE_GLSL, SHADOW_GLSL } from './shaders.js';
 import { bindShadow } from './shadow.js';
 import { haze, foliage } from './environment.js';
+import { deckHeight } from './bridge-layout.js';
 import { clamp, h3, smooth, vnoise } from './math.js';
 
 const vs = `#version 300 es
@@ -116,6 +117,7 @@ function soil(x,y) {
   const t=TER, fx=x/t.cell, fy=y/t.cell, i=Math.floor(fx), j=Math.floor(fy);
   const u=fx-i, v=fy-j, n=t.nx, k=i+j*n, h=t.height;
   if (i<0 || j<0 || i+1>=n || j+1>=t.ny || t.water?.[k]>.03) return NaN;
+  if (t.decks && deckHeight(t.decks,x,y)!=null) return NaN;
   const z=u+v<1 ? (1-u-v)*h[k]+u*h[k+1]+v*h[k+n] :
     (u+v-1)*h[k+n+1]+(1-v)*h[k+1]+(1-u)*h[k+n];
   return z*TUNE.zEx;
@@ -177,6 +179,7 @@ function scatter(cx,cy,heading) {
       if(!Number.isFinite(z) || cut(x,y)) continue;
       const idx=4*(Math.floor(x*W/TER.w)+Math.floor((1-y/TER.h)*H)*W);
       const track=mask[idx]/255, crop=mask[idx+1]/255, shade=mask[idx+2]/255, mud=mask[idx+3]/255;
+      if (track>.83 && (mud>.75 || TER.way)) continue;
       const mass=vnoise(x*.81,y*.81)*.44+vnoise(x*.235,y*.235)*.56;
       const reach=range+10*mass;
       if (d>reach+pad) continue;
