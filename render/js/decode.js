@@ -35,6 +35,7 @@ function decodeTerrain(d) {
     let acc = 0; for (let k = 0; k < n; k++) { acc += t2.h_cm[k]; ter.height[k] = acc / 100; }
     ter.vegH = raster(t2.veg_h_dm, n, 0.1, 'vegetation height');
     ter.vegK = raster(t2.veg_k_milli, n, 0.001, 'vegetation extinction');
+    ter.way = t2.way===undefined ? null : raster(t2.way,n,1,'road or track',2);
     // Standing water (schema v2 `water`, additive): depth at every node, m; null on dry maps.
     ter.water = d.water ? raster(d.water.depth_dm, n, 0.1, 'water depth') : null;
   } else { // v1: half-resolution rasters, no vegetation height (guessed from extinction)

@@ -181,13 +181,14 @@ export function gridSize(d) {
 
 // Decode exactly one grid. An overlong or truncated run is a damaged
 // recording, not a request to keep filling outside the array or assume zero.
-export function raster(a, n, scale, name) {
+export function raster(a, n, scale, name, maxCode=null) {
   if (!Array.isArray(a) || a.length%2) invalid(name);
-  const out = new Float32Array(n);
+  const out = maxCode===null ? new Float32Array(n) : new Uint8Array(n);
   let k = 0;
   for (let i=0; i<a.length; i+=2) {
     const value = a[i], count = a[i+1];
     if (!Number.isFinite(value) || !Number.isSafeInteger(count) || count < 1 || count > n-k) invalid(name+' run');
+    if (maxCode!==null && (!Number.isInteger(value) || value<0 || value>maxCode)) invalid(name+' code');
     out.fill(value*scale,k,k+count);
     k += count;
   }

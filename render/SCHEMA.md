@@ -141,6 +141,12 @@ original recording, including its unmodified side names.
 | `h_cm` | ground height in cm, delta-coded in row-major order: h[k] = Σ_{m≤k} h_cm[m] / 100 |
 | `veg_h_dm` | vegetation height in dm, run-length coded as `[value, run, value, run, …]` |
 | `veg_k_milli` | optical extinction of the vegetation (1/m × 1000), run-length coded the same way. It is 0 where the vegetation height is 0 |
+| `way` | Optional road and track grid. Each run contains a code and count, in the same order as `veg_h_dm`. Code 0 means no way, 1 a track and 2 a road. Omitted on maps with no marked ways. |
+
+The `way` grid records the final ground type after overlapping vegetation,
+water and bridge layers. A bridge contributes road cells over the water.
+Use the separate `bridges` records for the exact width and endpoints of a
+deck. Older exports can omit `way` even when the ground contains roads.
 
 ### excavations[k]
 

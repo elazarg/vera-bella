@@ -60,6 +60,11 @@ checkRecording(d1);
 checkSamples(d1.frames,1,true);
 assert.equal(gridSize(d1),4);
 assert.deepEqual([...raster([20,1,10,2,0,1],4,.1,'veg')],[2,1,1,0]);
+const ways=raster([0,1,2,2,1,1],4,1,'way',2);
+assert.deepEqual(ways,new Uint8Array([0,2,2,1]));
+for (const value of [3,256,-1,.5,null]) {
+  assert.throws(()=>raster([value,1],1,1,'way',2),/Invalid replay/);
+}
 for (const runs of [[2,3],[2,5],[2,4,0],[2,-1],[2,1.25],[0,2**44],[Infinity,4]]) {
   assert.throws(()=>raster(runs,4,1,'veg'), /Invalid replay/);
 }

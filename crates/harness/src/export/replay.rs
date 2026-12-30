@@ -6,6 +6,39 @@ use rb_core::events::Event;
 use rb_sim::stats::Outcome;
 use std::collections::BTreeMap;
 
+/// Stream a raster without allocating an i64 per grid node in the browser.
+fn write_runs(s: &mut String, mut values: impl Iterator<Item = i64>) {
+    use std::fmt::Write as _;
+    let Some(mut previous) = values.next() else { return };
+    let mut count = 1usize;
+    for value in values {
+        if value == previous {
+            count += 1;
+        } else {
+            write!(s, "{previous},{count},").unwrap();
+            previous = value;
+            count = 1;
+        }
+    }
+    write!(s, "{previous},{count}").unwrap();
+}
+
+/// The palette is one-based. Export the final cell values after all patches
+/// (including water) have been applied. Never infer a way from bare ground.
+fn append_ways(s: &mut String, t: &rb_core::terrain::Terrain) {
+    use rb_core::terrain::Way;
+    if !t.goings.iter().any(|g| g.way != Way::None) { return }
+    let mut codes = [0i64; 256];
+    for (i, g) in t.goings.iter().enumerate() {
+        codes[i+1] = match g.way { Way::None => 0, Way::Track => 1, Way::Road => 2 };
+    }
+    let way = |&i: &u8| codes[i as usize];
+    if !t.going.iter().map(way).any(|v| v != 0) { return }
+    s.push_str(",\"way\":[");
+    write_runs(s, t.going.iter().map(way));
+    s.push(']');
+}
+
 /// Static portion of the viewer document through the persons array, without the closing brace.
 pub fn scene_header(o: &Opts, e: &rb_sim::experiment::Experiment, sim: &rb_sim::Sim) -> String {
     use std::fmt::Write as _;
@@ -35,16 +68,13 @@ pub fn scene_header(o: &Opts, e: &rb_sim::experiment::Experiment, sim: &rb_sim::
         let mut prev = 0i64;
         for &h in &t.height_m { let v = (h as f64 * 100.0).round() as i64; write!(s, "{},", v - prev).unwrap(); prev = v; }
         s.pop();
-        let rle = |s: &mut String, vals: Vec<i64>| {
-            let mut k = 0;
-            while k < vals.len() { let v = vals[k]; let mut n = 1; while k + n < vals.len() && vals[k + n] == v { n += 1; } write!(s, "{v},{n},").unwrap(); k += n; }
-            s.pop();
-        };
         s.push_str("],\"veg_h_dm\":[");
-        rle(&mut s, t.veg_height_m.iter().map(|&v| (v as f64 * 10.0).round() as i64).collect());
+        write_runs(&mut s, t.veg_height_m.iter().map(|&v| (v as f64 * 10.0).round() as i64));
         s.push_str("],\"veg_k_milli\":[");
-        rle(&mut s, t.veg_extinction.iter().zip(&t.veg_height_m).map(|(&k, &h)| if h > 0.0 { (k as f64 * 1000.0).round() as i64 } else { 0 }).collect());
-        s.push_str("]},");
+        write_runs(&mut s, t.veg_extinction.iter().zip(&t.veg_height_m).map(|(&k, &h)| if h > 0.0 { (k as f64 * 1000.0).round() as i64 } else { 0 }));
+        s.push(']');
+        append_ways(&mut s, t);
+        s.push_str("},");
     }
     // v2 (additive): dug positions (core `Excavation`), see render/SCHEMA.md.
     {
@@ -73,10 +103,7 @@ pub fn scene_header(o: &Opts, e: &rb_sim::experiment::Experiment, sim: &rb_sim::
     // [value, run, ...] (the ground height there is the water's surface). See render/SCHEMA.md.
     if !t.water_m.is_empty() {
         s.push_str("\"water\":{\"depth_dm\":[");
-        let vals: Vec<i64> = t.water_m.iter().map(|&d| (d as f64 * 10.0).round() as i64).collect();
-        let mut k = 0;
-        while k < vals.len() { let v = vals[k]; let mut n = 1; while k + n < vals.len() && vals[k + n] == v { n += 1; } write!(s, "{v},{n},").unwrap(); k += n; }
-        s.pop();
+        write_runs(&mut s, t.water_m.iter().map(|&d| (d as f64 * 10.0).round() as i64));
         s.push_str("]},");
     }
     if !t.bridges.is_empty() {
@@ -704,6 +731,33 @@ fn care_json(events: &[Event], litter_patient: Option<rb_core::PersonId>) -> Str
     json.pop();
     json.push(']');
     json
+}
+
+#[cfg(test)]
+mod terrain_tests {
+    use super::*;
+    use rb_core::terrain::{Going, Terrain};
+
+    #[test]
+    fn ways_preserve_the_current_grid_not_the_palette_order() {
+        let mut t = Terrain::flat(4.0, 1.0, 1.0);
+        let mut out = String::new();
+        append_ways(&mut out, &t);
+        assert!(out.is_empty());
+        let road = Going::kind("road").unwrap();
+        let track = Going::kind("track").unwrap();
+        t.set_going(0, road);
+        t.set_going(0, Going::OPEN);
+        append_ways(&mut out, &t);
+        assert!(out.is_empty(), "replaced road");
+        t.set_going(1, Going::kind("forest").unwrap());
+        t.set_going(3, road);
+        t.set_going(4, track);
+        t.set_going(5, track);
+        t.set_going(9, road);
+        append_ways(&mut out, &t);
+        assert_eq!(out, ",\"way\":[0,3,2,1,1,2,0,3,2,1]");
+    }
 }
 
 #[cfg(test)]
