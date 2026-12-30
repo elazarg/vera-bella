@@ -302,6 +302,7 @@ pub struct Scenario {
     pub kind: Kind,
     pub casualty_transfer: Option<rb_data::scenario::CasualtyTransfer>,
     pub course: Option<rb_data::scenario::Course>,
+    pub battalion_relief: Option<rb_data::scenario::ReliefDef>,
     /// Named end conditions (a data scenario's `[[outcome.end]]`) that replace the built-in
     /// rules of `kind` (`crate::outcome`); `None`: those rules.
     pub ends: Option<Arc<Vec<rb_data::scenario::End>>>,

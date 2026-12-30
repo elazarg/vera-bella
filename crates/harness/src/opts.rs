@@ -22,6 +22,7 @@ variant flags: --scenario NAME --quality SIDE=trained|green|veteran --variant NA
           --variant auditory_habituation experiments with recurring distant gunfire.
           --variant shared_attention shares attention between search, hearing, messages and tasks.
           Training grounds accept --variant emergency and --variant paint independently.
+          A battalion relief drill accepts one of --variant relief_left, relief_right or relief_wait.
           Work-in-progress scenarios (Status::Wip) run by name; RB_WIP=1 lists them in `all`.";
 
 /// The command table of this process (the binary's, `crate::dispatch`), for the usage text.
@@ -231,11 +232,19 @@ pub fn select_pack(a: &Opts) {
     if !a.cfg.variants.is_empty() {
         let era = rb_sim::pack::current();
         let known = era.variant_flags();
-        let ground = rb_sim::scenario::find(&a.scenario).is_some_and(|sc| sc.course.is_some());
+        let sc = rb_sim::scenario::find(&a.scenario);
+        let ground = sc.as_ref().is_some_and(|sc| sc.course.is_some());
+        let relief = sc.as_ref().is_some_and(|sc| sc.battalion_relief.is_some());
+        let choices = rb_sim::battalion::relief::VARIANTS;
+        if relief && choices.iter().filter(|v| a.cfg.variant(v)).count() > 1 {
+            eprintln!("choose only one relief decision");
+            std::process::exit(2);
+        }
         for v in a.cfg.variants.iter().filter(|v| {
             !matches!(v.as_str(), rb_sim::experiment::FORMATION_PERCEPTION_VARIANT | rb_sim::experiment::AUDITORY_HABITUATION_VARIANT | rb_sim::experiment::SHARED_ATTENTION_VARIANT)
                 && !known.contains(&v.as_str())
                 && !(ground && matches!(v.as_str(), rb_sim::drills::grounds::WARNING | rb_sim::drills::grounds::PAINT))
+                && !(relief && choices.contains(&v.as_str()))
         }) {
             eprintln!("note: variant {v:?} is named by no organisation table of pack {} (known: {})", era.pack.id, known.join(", "));
         }

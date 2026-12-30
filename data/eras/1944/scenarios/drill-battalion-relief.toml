@@ -1,0 +1,171 @@
+# Fictional battalion command-post problem, abbreviated posts and reserve.
+# See docs/battalion-roles.md. The duty roster, distances and deadlines are exercise inputs.
+order = 405
+status = "wip"
+title = "Two posts, one carrier"
+subtitle = "Battalion relief · Blank-fire exercise"
+section = "drill"
+group = "Battalion roles"
+summary = "Two posts are running short. A relief officer inherits the signals book, one carrier, a small reserve and enough ammunition for one full load and a partial one."
+look_for = "At 0:50 choose the first load. Watch who receives reserve cover and when the signed receipt actually gets back."
+blank_fire = true
+
+[gallery]
+limit_s = 210
+seeds = 1
+
+[battalion_relief]
+headquarters = "Battalion HQ"
+duty = "PlatoonLeader"
+relief = "PlatoonSergeant"
+signals = "Messenger"
+stores = "Guide"
+carrier = "AmmoBearer"
+left = "Left post"
+right = "Right post"
+reserve = "Battalion reserve"
+relief_s = 40
+decision_s = 50
+wait_s = 25
+call_rounds = 7
+load = 24
+
+[map]
+size_m = [130, 144]
+cell_m = 2
+relief = "open_field"
+
+[[map.vegetation]]
+label = "rear track"
+where = "abs(y - 20) < 2"
+kind = "road"
+
+[[map.vegetation]]
+label = "copse"
+where = "x < 17 + 3 * sin(y / 9) || x > 114 + 4 * sin(y / 7)"
+kind = "forest"
+height_m = 9
+extinction = 0.12
+
+[[force]]
+side = "us"
+name = "Battalion HQ"
+echelon = "battalion"
+at = [65, 24]
+facing = "north"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+at = [64.4, 24]
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "M1 carbine"
+at = [65.6, 24]
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [64, 25.5]
+
+[[force.man]]
+role = "Guide"
+weapon = "M1 rifle"
+spare = 32
+at = [66.3, 25.5]
+
+[[force.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 0
+at = [68, 26.2]
+
+[[force.subunit]]
+name = "Left post"
+echelon = "team"
+at = [41, 72]
+order = { task = "defend", facing = "north", fire_at_will = true }
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 0
+at = [41, 72]
+posture = "kneeling"
+
+[[force.subunit.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [42.5, 71]
+
+[[force.subunit]]
+name = "Right post"
+echelon = "team"
+at = [92, 78]
+order = { task = "defend", facing = "north", fire_at_will = true }
+briefed = true
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 0
+at = [92, 78]
+posture = "kneeling"
+
+[[force.subunit.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [90.5, 77]
+
+[[force.subunit]]
+name = "Battalion reserve"
+echelon = "team"
+at = [63, 21]
+formation = "line"
+interval_m = 3
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 16
+at = [63, 21]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 16
+at = [66, 21]
+
+[[force]]
+side = "german"
+name = "Field exercise opposition"
+echelon = "squad"
+at = [65, 114]
+facing = "south"
+order = { task = "defend", facing = "south", fire_at_will = true }
+briefed = true
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Kar 98k"
+spare = 48
+at = [42, 109]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 48
+at = [89, 116]
+posture = "kneeling"
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [65, 75]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

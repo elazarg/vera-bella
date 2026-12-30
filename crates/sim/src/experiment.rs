@@ -50,10 +50,14 @@ impl Experiment {
         sim.policy.enabled = self.lod;
         sim.quiet.interventions = self.umpire.active();
         if let Some(transfer) = self.sc.casualty_transfer {
-            crate::drills::care::setup(&mut sim, self.sc.attacker, self.sc.objective, transfer);
+            let party = self.sc.battalion_relief.and_then(|spec| spec.aid).map(|x| x.0);
+            crate::drills::care::setup(&mut sim, self.sc.attacker, self.sc.objective, transfer, party);
         }
         if let Some(course) = self.sc.course {
             crate::drills::grounds::setup(&mut sim, course, &self.cfg);
+        }
+        if let Some(watch) = self.sc.battalion_relief {
+            crate::battalion::relief::setup(&mut sim, self.sc.attacker, watch, &self.cfg);
         }
         sim
     }

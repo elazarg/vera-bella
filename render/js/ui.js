@@ -6,6 +6,7 @@ import { hourOfDay } from './sun.js';
 import { drawTrail } from './trail.js';
 import { drawCourse, laneAt, runnerRows } from './grounds.js';
 import { flightAt, flightStatus } from './airlift.js';
+import { updateDuty, markDuty } from './command-post.js';
 import { BIO, LOOK, M, SCENE, Selection, TER, playing, showMarkers, speed, tNow } from './state.js';
 import { vehicleState, drawVehicleOverlay, drawVehiclesMinimap, vehicleInfo, vehicleInspect, vehicleTally } from './vehicles.js';
 import { SIDES, TUNE } from './config.js';
@@ -337,6 +338,7 @@ function updateHUD() {
   $('stopInfo').textContent = (tNow >= M.duration && endingText(M.stop)) || note;
   $('outcome').textContent = tNow >= M.duration ? (completed ? 'Completed' : M.outcome.replace(/([a-z])([A-Z])/g, '$1 $2')) : (playing ? `▶ ${speed}×` : '❚❚ paused');
   updateTally();
+  updateDuty();
   if (BV.on) {
     $('ticker').replaceChildren();
     lastTickerKey = '';
@@ -431,7 +433,7 @@ function inspectorTabs(tab, trace, vehicle=false) {
 }
 function personHead(i, unit, name, tab, trace) {
   return `<div class="kicker" title="${escA(`#${i} · ${unit}`)}">Inspect · #${i} · ${esc(unit)}</div>
-    <h2 title="${escA(name)}">${esc(spaced(name))}</h2>${inspectorTabs(tab,trace)}`;
+    <h2 title="${escA(name)}">${esc(M.persons[i].duty || spaced(name))}</h2>${inspectorTabs(tab,trace)}`;
 }
 function inspectorActions(el, id, vehicle=false) {
   for (const b of el.querySelectorAll('.tabs [data-tab]')) b.onclick = () => setInspectTab(b.dataset.tab);
@@ -674,7 +676,7 @@ function updateInspect() {
     ...(M.grounds ? runnerRows(M.grounds,i,tNow) : []),
     ['Side', M.sideNames?.[P.side] || SIDES[P.side].name], ['Unit', unit || '—'],
     ...(report ? [['Unit report', unitState + ' · ' + fmtTick(report.t)]] : []),
-    ['Role', (spaced(P.billet) || '—') + (leads ? ' · leads' : ''), leads ? 'lead' : ''], ['Weapon', WCLASS[P.wclass] || P.wclass || '—'], ['Model', P.weapon || '—'],
+    ['Role', (P.duty || spaced(P.billet) || '—') + (leads ? ' · leads' : ''), leads ? 'lead' : ''], ['Weapon', WCLASS[P.wclass] || P.wclass || '—'], ['Model', P.weapon || '—'],
     ['Condition', captive && st.status!==3 ? 'Prisoner' : STATUS[st.status] + (st.ooa && st.status!==3 ? ' · out of action' : ''), st.status >= 2 ? 'bad' : st.status === 1 ? 'warn' : ''],
     ...(M.prisoners?.size ? [['Prisoner event', taken, '', link]] : []),
     ['Nerve', NERVE[st.nerve] || '?', st.nerve >= 3 ? 'bad' : st.nerve >= 1 ? 'warn' : ''], ['Suppression', st.sup.toFixed(2)],
@@ -862,7 +864,7 @@ function drawOverlay() {
     if (busy) drawBusyArc(x-w/2+10,y-6,tNow);
   }
   // objective: a brass diamond on a short staff where the scenario puts it
-  if ((!cam.field || showMarkers) && M.meta.objective && !M.airlift && !M.grounds) {
+  if ((!cam.field || showMarkers) && M.meta.objective && !M.relief && !M.airlift && !M.grounds) {
     const [ox, oy] = M.meta.objective, [x, y0] = project(ox, oy, groundZ(ox, oy)), y = y0 - 18;
     if (x > -20 && x < W + 20 && y0 > -20 && y0 < H + 20) {
       og.strokeStyle = 'rgba(20,16,10,.7)'; og.lineWidth = 3; og.beginPath(); og.moveTo(x, y0); og.lineTo(x, y + 6); og.stroke();
@@ -872,6 +874,7 @@ function drawOverlay() {
       og.font = '10px "Courier New", monospace'; og.fillStyle = 'rgba(236,227,204,.9)'; og.textAlign = 'center'; og.fillText('OBJ', x, y - 10); og.textAlign = 'left';
     }
   }
+  if (showMarkers && M.relief) markDuty(og);
   drawRiderGlyphs(og, showMarkers); drawCouriers(og, showMarkers); // riders at overview zoom; carried messages (js/messages.js)
   drawVehicleOverlay(og);
   // Place the ruler above the transport and beside the inset map. Limit

@@ -14,6 +14,7 @@ pub(crate) mod horse_contacts;
 pub mod look;
 mod moments;
 pub(crate) mod prisoners;
+mod relief;
 pub mod replay;
 mod tracks;
 pub mod trace;

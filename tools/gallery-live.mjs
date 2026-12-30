@@ -265,7 +265,7 @@ async function publish() {
   for (const id of used) { const z = gzipSync(read(join(work, 'packs', id + '.pack')), { level: 9 }); write(join(out, `sim/${id}.pack.json`), z); simBytes += z.length; }
   for (const r of live) for (const p of r.points) { write(join(out, 'gallery', p.file), read(join(snapdir, p.file))); simBytes += p.bytes; }
   // The index: a simulated entry takes the place of the recordings of the same run.
-  const KEPT = ['opening', 'film', 'look_for', 'era_info'];
+  const KEPT = ['opening', 'film', 'look_for', 'era_info', 'site'];
   const path = join(out, 'gallery/index.json');
   const index = existsSync(path) ? JSON.parse(read(path)) : { format: 'rb-gallery', version: 1, packs: [], hz: 1, thin_s: 6, kinds: ['battle', 'historical vignette', 'close-combat exercise', 'training drill', 'other'], entries: [] };
   // --entries FILE: manifest lines of recordings made since (`rb gallery --one`: "ENTRY kind bytes

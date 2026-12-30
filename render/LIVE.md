@@ -55,6 +55,17 @@ a starting memory image above the 192 MiB checkpoint budget. A rewind
 beyond the cached windows then recreates the starting state from the
 original module, pack and arguments.
 
+## Taking the watch
+
+The [battalion exercises](../docs/battalion-roles.md) offer one live
+decision. **Take the watch** pauses a tenth of a second before dispatch.
+The browser enables each named post only after its request reaches the duty
+book. Choosing a different priority restarts that seed with the matching
+`relief_left`, `relief_right` or `relief_wait` variant and resumes from
+the decision. The default takes the oldest accepted request. Use
+`dispatch=left`, `dispatch=right` or `dispatch=wait` to share a choice.
+Back returns to the earlier priority at the same clock time.
+
 ## Reading Belief
 
 Pause with **Space**, select a person or vehicle and press **B**. A

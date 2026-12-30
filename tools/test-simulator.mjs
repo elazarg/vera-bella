@@ -403,12 +403,39 @@ try {
   await until("picture()?.t===47 && !find('.unplacedFire')");
   console.log('ok   unplaced gunfire during a message, independent alarm, observer changes, rewind and expiry');
 
+  // Play a command decision twice. Only received reports can be acted
+  // upon. A receipt and the physical handover have different clocks.
+  await run(`history.pushState(null,'','?scene=drill-battalion-relief&seed=1&play=0');
+    dispatchEvent(new PopStateEvent('popstate'))`);
+  await until("viewer.M.relief && !find('#duty').hidden && find('#duty [data-decide]')");
+  await run("click('#duty [data-decide]')");
+  await until("find('#duty [data-policy=right]:enabled') && viewer.tNow===49.9");
+  assert.equal(await run("viewer.M.relief.roles.size"),11);
+  await run("click('#duty [data-policy=right]')");
+  await until("viewer.M.relief?.policy==='right' && viewer.playing");
+  await run("click('#play'); jump(86)");
+  await until("viewer.M.T.at(-1)>=86 && !viewer.M.session.waiting && find('#duty').innerText.includes('24 · 0 confirmed')");
+  assert.ok(await run("location.search.includes('dispatch=right') && viewer.M.meta.seed===1"));
+  assert.equal(await run("viewer.M.relief.events.find(e=>e.kind==='delivered').post"),1);
+  await run("click('#duty [data-watchtab=log]'); jump(2)");
+  await until("viewer.M.T[0]<=2 && !viewer.M.session.waiting && find('#clock').textContent==='0:02' && find('#duty [data-time]')");
+  assert.ok(await run("[...document.querySelectorAll('#duty [data-time]')].every(b=>+b.dataset.time<=2)"));
+  await run("click('#duty [data-watchtab=roles]'); click('#duty [data-person=\"4\"]')");
+  await until("cam.follow===4 && find('#inspect h2')?.innerText==='Carrier'");
+  await run("key('b')");
+  await until("picture()?.h===4 && find('#duty').hidden");
+  await run("history.back()");
+  await until("viewer.M.relief?.policy==='auto' && viewer.tNow===49.9 && find('#duty [data-policy=left]:enabled')");
+  assert.ok(await run("!viewer.playing && !location.search.includes('dispatch=')"));
+  console.log('ok   order, carrier, receipt, log rewind, observer privacy and return to decision');
+
   // Run a short scenario to completion. Its first twelve seconds have
   // no craters. Those must be added when later samples arrive.
   await run(`history.pushState(null,'','?scene=cqb-pair-grenade&seed=1&play=0');
     dispatchEvent(new PopStateEvent('popstate'))`);
   await until("viewer.M.scenario==='cqb-pair-grenade' && !viewer.playing");
   assert.equal(await run('viewer.SCENE.craters'),null);
+  assert.ok(await run("find('#duty').hidden"));
   assert.ok(await run("!picture() && !document.body.classList.contains('belief') && !find('#peopleBtn').disabled"));
   assert.equal(await run("find('#background').hidden"),true);
   await run(`click('[data-speed="64"]'); click('#play')`);

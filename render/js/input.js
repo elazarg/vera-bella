@@ -6,7 +6,7 @@ import { preferences } from './preferences.js';
 import { M, Selection, TER, drag, playing, set, showMarkers, speed, tNow } from './state.js';
 import { TUNE } from './config.js';
 import { clamp } from './math.js';
-import { boundAerial, cam, camF, camR, centerGround, focalLength, setProjection, unproject, updateCamera } from './camera.js';
+import { boundAerial, fitContacts, cam, camF, camR, centerGround, focalLength, setProjection, unproject, updateCamera } from './camera.js';
 import { cameraView, closeSubject, closeZoom, readDescent, updateClose, zoomOnShot } from './close-follow.js';
 import { glc } from './gl.js';
 import { timelineInput } from './timeline.js';
@@ -322,6 +322,7 @@ export function setBelief(on) {
     toggleMoments(false);
     if ($('brief').classList.contains('expanded')) $('briefMore').click();
   }
+  if (!on && BV.on) fitContacts();
   BV.on = on;
   BV.focus = null;
   BV.fit = false;

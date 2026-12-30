@@ -1,0 +1,286 @@
+# Fictional field exercise with two company detachments. Each has one
+# complete rifle platoon and a small forward command post on the line.
+order = 406
+status = "wip"
+title = "Battalion watch"
+subtitle = "Company detachments · Litter clearance · Blank fire"
+section = "drill"
+group = "Battalion roles"
+summary = "Two companies hold the line with a rifle platoon each. The battalion desk has one carrier and a reserve section. A litter party needs clearance through the same signals clerk."
+look_for = "Follow a runner into headquarters. At 1:25 decide which forward post gets the full load. Watch the reserve move to the other post and follow the signed litter request back to the medic."
+blank_fire = true
+
+[gallery]
+limit_s = 300
+seeds = 1
+
+[battalion_relief]
+headquarters = "Battalion command post"
+duty = "PlatoonLeader"
+relief = "PlatoonSergeant"
+signals = "Messenger"
+stores = "Guide"
+carrier = "AmmoBearer"
+left = "A Company post"
+right = "B Company post"
+reserve = "Reserve section"
+aid = "Forward aid party"
+relief_s = 70
+decision_s = 85
+wait_s = 25
+call_rounds = 7
+load = 32
+
+[casualty_transfer]
+bearer = "Medic"
+assistant = "Engineer"
+patient = "MgAssistant"
+litter_kg = 6.8
+# Earliest time for the clearance request. Pickup requires an answer.
+pickup_at_s = 58
+
+[points]
+aid_post = [210, 30]
+
+[map]
+size_m = [420, 262]
+cell_m = 2
+relief = "open_field"
+
+[[map.vegetation]]
+label = "lane to the aid post"
+where = "abs(x - 210) < 2 && y < 112"
+kind = "road"
+
+[[map.vegetation]]
+label = "track behind headquarters"
+where = "abs(y - 33) < 2"
+kind = "road"
+
+[[map.vegetation]]
+label = "wooded margins"
+where = "((y < 50 || y > 120) && (x < 21 + 5*sin(y/9) || x > 396 + 4*cos(y/6))) || y > 237 + 7*cos(x/17)"
+kind = "forest"
+height_m = 11
+extinction = 0.12
+
+[[map.vegetation]]
+label = "orchard behind the line"
+where = "(x < 101 || x > 322) && y < 26 && y > 4"
+kind = "forest"
+height_m = 5
+extinction = 0.04
+
+[[force]]
+side = "us"
+name = "Battalion command post"
+echelon = "battalion"
+at = [222, 38]
+facing = "north"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+at = [221.4, 38]
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "M1 carbine"
+at = [222.6, 38]
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [221, 39.5]
+
+[[force.man]]
+role = "Guide"
+weapon = "M1 rifle"
+spare = 48
+at = [223.3, 39.5]
+
+[[force.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+at = [225, 40.2]
+spare = 0
+
+[[force.subunit]]
+name = "A Company"
+echelon = "company"
+at = [121, 60]
+order = { task = "defend", facing = "north", fire_at_will = false }
+
+[[force.subunit.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 30
+radio = "infantry"
+at = [121, 60]
+
+[[force.subunit.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+spare = 30
+at = [123, 58]
+
+[[force.subunit.subunit]]
+name = "A Company post"
+echelon = "team"
+at = [136, 116]
+order = { task = "defend", facing = "north", fire_at_will = true }
+briefed = true
+
+[[force.subunit.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 0
+at = [136, 116]
+posture = "kneeling"
+
+[[force.subunit.subunit.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [137.5, 115]
+
+[[force.subunit.subunit]]
+unit = "us_platoon"
+name = "A Company rifle platoon"
+squad_prefix = "A · "
+at = [115, 109]
+order = { task = "defend", facing = "north", fire_at_will = true }
+briefed = true
+
+[[force.subunit]]
+name = "B Company"
+echelon = "company"
+at = [300, 60]
+order = { task = "defend", facing = "north", fire_at_will = false }
+
+[[force.subunit.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 30
+radio = "infantry"
+at = [300, 60]
+
+[[force.subunit.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+spare = 30
+at = [302, 58]
+
+[[force.subunit.subunit]]
+name = "B Company post"
+echelon = "team"
+at = [280, 121]
+order = { task = "defend", facing = "north", fire_at_will = true }
+briefed = true
+
+[[force.subunit.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 0
+at = [280, 121]
+posture = "kneeling"
+
+[[force.subunit.subunit.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [278.5, 120]
+
+[[force.subunit.subunit]]
+unit = "us_platoon"
+name = "B Company rifle platoon"
+squad_prefix = "B · "
+at = [305, 113]
+order = { task = "defend", facing = "north", fire_at_will = true }
+briefed = true
+
+[[force.subunit]]
+name = "Reserve section"
+echelon = "squad"
+at = [222, 35]
+formation = "line"
+interval_m = 3
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 24
+at = [220, 35]
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 24
+at = [224, 35]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 24
+at = [218.5, 35]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 24
+at = [225.5, 35]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 24
+at = [217, 35]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 24
+at = [227, 35]
+
+[[force]]
+side = "us"
+name = "Forward aid party"
+echelon = "team"
+at = [210, 108]
+facing = "south"
+
+[[force.man]]
+role = "Medic"
+weapon = "M1 carbine"
+at = [210, 106.9]
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 carbine"
+at = [210, 109.1]
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "M1 carbine"
+at = [210, 108]
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 carbine"
+at = [211.5, 106]
+
+[[force]]
+unit = "german_platoon"
+name = "Exercise opposition"
+at = [210, 160]
+frontage_m = 220
+facing = "south"
+order = { task = "defend", facing = "south", fire_at_will = true }
+briefed = true
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = "aid_post"
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

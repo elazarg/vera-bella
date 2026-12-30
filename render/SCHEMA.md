@@ -54,6 +54,7 @@ counter-clockwise.
 | `care` | 3 | additive: casualty carry associations with pickup and release times, see [Casualty carry](#casualty-carry) |
 | `grounds` | 3 | Optional [field day](#training-grounds) stations and clock records |
 | `missiles` | 3 | additive (docs/66): guided missiles' flights, present only when the run had any; see [platforms and ptrack](#platforms-and-ptrack-v3-additive-docs14-platformsmd) |
+| `relief` | 3 | Optional [battalion duty book](#battalion-duty-book) with assigned roles and dated events |
 | `airlift` | 3 | Optional [patient transport](#air-ambulance) log and local flight track |
 | `persons[i]` | 1+2 | `{name, side, unit, billet}`. v2 adds `weapon` (catalogue name), `wclass` (`Rifle Carbine Smg Lmg Gpmg Pistol Grenade None`) and `leader` (billet is a leader billet) |
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
@@ -719,6 +720,26 @@ and lists them beside it (`K`, the bar's Moments button): a line jumps to a few 
 moment, centres the view on its place and selects the man. Replays without `moments` get the firsts
 from `events2`.
 
+## Battalion duty book
+
+`relief` records the watch in [two blank-fire exercises](../docs/battalion-roles.md).
+`policy` is `auto`, `left`, `right` or `wait`. `relief_s` and `decision_s` are
+instants on the simulation clock. `wait_s` is the optional delay. `load` and
+`stock` count the carrying capacity and initial rounds at the store.
+
+- `roles` holds rows of `[person, duty, unit]` with a person index and two
+  display strings. A duty can be more specific than the underlying billet.
+- `events` holds `[t, kind, actor, other, post, request, rounds, text]` in
+  time order. Actors are person indices. Post 0 is left and 1 is right.
+  Request IDs start at 1. Absent other, post or request values use −1.
+- Each live window includes the preceding events. Read only through the
+  displayed time. A request joins the queue at `accepted`. A load leaves
+  stock at `loaded`, reaches the post at `delivered` and is confirmed at
+  `receipt`. An undelivered return credits `returned`. Events prefixed
+  `aid_` describe the litter party.
+- This log combines witnesses across the field. Belief hides it. A running
+  simulation can branch on the dispatch choice. Saved recordings are read-only.
+
 ## Gallery manifest
 
 `rb gallery --out DIR` writes the replays (each a normal v3 file, `--no-legacy`, by default
@@ -833,6 +854,7 @@ older grouping, kept for viewers that predate `section`.
 | `build`, `pack` | build id and era pack (`{id, hash}`) that wrote it, as `meta.build`, `meta.pack`, `meta.pack_hash` |
 | `options` | the replay's `meta.options` |
 | `held_out` | additive (V5): the number of the scenario's validation bands kept back to test the model (`role = "held_out"`); the browser marks the scenario as a test. Absent: none |
+| `site` | Optional historical location, date, campaign, source and scope from the scenario's `[site]` table |
 | `look_for` | additive (V5): the optional "what to look for" string from the scenario file's top-level `look_for` key |
 | `era_info` | additive (V5): the pack's `[look.era]` (`label`, `long`, `year`, ...), so the browser can name a pack its catalogue does not know |
 | `sim.pending` | Optional. The local catalogue sets this to `true` when the browser runs a fresh experiment. `duration_s` is the scenario limit. Results and measured speed are unavailable at launch. |

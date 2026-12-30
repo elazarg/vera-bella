@@ -654,6 +654,7 @@ pub(crate) fn write_exercise(s: &mut String, sim: &rb_sim::Sim) {
     s.push_str(&care_json(&sim.w.log.events, sim.litter_patient()));
     if let Some(flight) = sim.airlift() { write_airlift(s, flight); }
     if let Some(g) = sim.grounds.as_deref() { super::grounds::write_grounds(s, g); }
+    if let Some(watch) = sim.relief.as_deref() { super::relief::write(s, watch); }
 }
 
 /// Observer record of the local flight and actual service transitions.

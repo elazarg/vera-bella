@@ -23,7 +23,7 @@ export function roster(model) {
   return model.persons.map((p,id) => {
     const unit = model.units[p.unit]?.name || '';
     const side = (model.sideNames || model.meta.sides)?.[p.side] || 'Side '+(p.side+1);
-    const name = spaced(p.name || p.billet || 'Person '+id);
+    const name = p.duty || spaced(p.name || p.billet || 'Person '+id);
     return {id, name, side, sideId:p.side, unit, weapon:p.weapon, leader:p.leader,
       text:fold([name, unit, side, p.weapon, p.name, p.billet, spaced(p.billet || '')].join(' '))};
   });

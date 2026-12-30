@@ -667,11 +667,10 @@ node tools/benchmark-live.mjs --json --variant shared_attention out/budget \
   brecourt:180 hedgerow:240 lanzerath:120 el-firdan:120 hougoumont-1815:30
 ```
 
-The browser catalogue check opened all 145 live templates for 124 scenarios in
+Before the catalogue expansion, the browser check opened all 145 live templates for 124 scenarios in
 21 packs, advanced one second and decoded their first documents. It establishes
 startup coverage only. The two El Firdan seed 1 runs were also followed to
 completion, comparing vehicle tracks, motion and each holder's picture at window
 cuts. At a shared boundary, the pose is continuous but an event resolved on
 the new tick can change the state immediately. An exact seek uses the newer
 window.
-

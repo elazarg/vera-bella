@@ -5,6 +5,7 @@
 mod couriers;
 mod desk;
 pub mod field;
+pub mod relief;
 mod links;
 mod loan;
 pub use loan::{Loan, Request, BORROWER, LENDER, TRANSFER};

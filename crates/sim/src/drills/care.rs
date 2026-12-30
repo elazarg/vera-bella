@@ -22,10 +22,16 @@ struct Bearer {
     started: bool,
     released: bool,
     assistant: bool,
+    cleared: bool,
 }
 
 impl Controller for Bearer {
     fn kind(&self) -> &'static str { if self.assistant { "assistant bearer" } else { "exercise bearer" } }
+    fn reason(&self) -> &str {
+        if !self.cleared { "" }
+        else if self.released { "At the aid post" }
+        else { "Cleared to take the litter to the aid post" }
+    }
 
     fn step(&mut self, obs: &Observation) -> Vec<Act> {
         if self.released {
@@ -45,9 +51,10 @@ impl Controller for Bearer {
 }
 
 /// Configure the exercise participants selected by the scenario data.
-pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyTransfer) {
+pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyTransfer, party: Option<&str>) {
     let assigned = |role| {
-        let mut people = sim.w.persons.iter().filter(|p| p.side == side && p.billet == role);
+        let mut people = sim.w.persons.iter().filter(|p| p.side == side && p.billet == role &&
+            party.is_none_or(|name| sim.w.unit(p.unit).name == name && sim.w.unit(p.unit).parent.is_none()));
         let who = people.next()?.id;
         people.next().is_none().then_some(who)
     };
@@ -86,7 +93,7 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyT
     for &(who, station) in &stations {
         sim.controllers[who.0 as usize] = Box::new(Bearer {
             patient, aid_post: station, pickup_at_s: transfer.pickup_at_s,
-            started: false, released: false, assistant: who != bearer,
+            started: false, released: false, assistant: who != bearer, cleared: party.is_some(),
         });
     }
     sim.assign_casualty_transfer(stations, patient, aid_post, transfer.litter_kg, transfer.airlift);

@@ -1,0 +1,219 @@
+// The duty book is a spectator tool. A choice branches the live run at
+// the handover using its seed. No commands are posted to a saved replay.
+import { M, Selection, set, playing, tNow } from './state.js';
+import { cam, focalLength } from './camera.js';
+import { BV } from './beliefs.js';
+import { GAL } from './browser.js';
+
+import { clamp, fmtT, fmtTick } from './math.js';
+import { dutyAt } from './relief.js';
+
+const $=id=>document.getElementById(id);
+const panel=$('duty');
+let leaveClose, togglePlay, setInspectTab;
+export function setupDuty(controls) {
+  ({leaveClose, togglePlay, setInspectTab}=controls);
+}
+const escape=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]);
+const side=['Left','Right'];
+const choices={auto:'Oldest first',left:'Left first',right:'Right first',wait:'Wait'};
+const postNames={request:'Runner sent',accepted:'In the book',empty:'Out of rounds',assigned:'Assigned',
+  loaded:'In transit',delivered:'Delivered',resumed:'Firing again',refused:'Refused'};
+const compact=matchMedia('(max-width:760px), (max-height:540px)');
+let owner, tab, folded, last, busy=false;
+
+export function frameDuty() {
+  // The two forward posts and HQ define the working area. Ground outside
+  // the exercise and the opposition's locations play no part in this fit.
+  const positions=[...M.relief.roles.keys()].filter(i=>Number.isFinite(M.X[i]+M.Y[i]));
+  if (!positions.length) return;
+  const x=positions.map(i=>M.X[i]), y=positions.map(i=>M.Y[i]);
+  const left=Math.min(...x),right=Math.max(...x),bottom=Math.min(...y),top=Math.max(...y);
+  const side=compact.matches ? 0 : 274;
+  const width=Math.max(cam.W*.78,cam.W-side-120);
+  const height=Math.max(cam.H*.4,cam.H-(compact.matches ? 335 : 260));
+  const fit=Math.min(width/(right-left+18),height/(top-bottom+24));
+  cam.tilt=1.28;
+  cam.yaw=cam.yawTarget=0;
+  cam.rot=-cam.yaw0*2/Math.PI;
+  cam.zoom=cam.zoomT=clamp(fit,cam.minZoom,cam.maxZoom);
+  cam.tx=(left+right)/2-side*.33/cam.zoom;
+  cam.ty=(bottom+top)/2;
+  if (cam.field) cam.ty-=.03*focalLength()/cam.zoom;
+}
+
+function find(id) {
+  if (!M.relief?.roles.has(id)) return;
+  leaveClose(false);
+  cam.anchor=cam.shot=cam.approach=null;
+  Selection.id=cam.follow=id;
+  Selection.veh=cam.followVeh=-1;
+  setInspectTab('state');
+  if (compact.matches) folded=true;
+}
+
+function seek(t) {
+  if (playing) togglePlay();
+  M.watch?.setAction(false);
+  set({tNow:clamp(t,0,M.duration)});
+}
+
+async function choose(policy) {
+  const entry=GAL.entries[GAL.cur];
+  if (!M.session || !entry?.sim?.pending || busy) return;
+  const scene=M.scenario, seed=M.meta.seed;
+  const checkpoint=Math.max(0,M.relief.decision_s-.1);
+  seek(checkpoint);
+  if (policy!==M.relief.policy) {
+    busy=true;
+    last=null;
+    updateDuty();
+    try {
+      if (!await GAL.openReplay(entry.src,{history:'push',keepView:true,seed,
+        extend:M.watch?.extended,dispatch:policy})) return;
+    } finally {
+      busy=false;
+      last=null;
+      updateDuty();
+    }
+  }
+  if (M?.scenario===scene && M.meta.seed===seed && !BV.on && !GAL.open) {
+    tab='watch';
+    if (compact.matches) folded=true;
+    if (!playing) togglePlay();
+  }
+}
+
+function place(role,id,unit) {
+  const n=role==='Post leader' || role==='Post runner';
+  return `<button data-person="${id}" class="watchRole" aria-pressed="${Selection.id===id}">
+    <span>${escape(role)}</span><small>${n ? escape(unit) : 'No. '+id}</small></button>`;
+}
+
+function logLine(r,e) {
+  const name=r.roles.get(e.id)?.role || 'No. '+e.id;
+  const who=(side[e.post] ? side[e.post]+' · ' : '')+name;
+  return `<button class="watchEvent" data-time="${e.t}"><time>${fmtTick(e.t)}</time>
+    <span><small>${escape(who)}</small>${escape(e.text)}</span></button>`;
+}
+
+function book(r,s,live,deciding) {
+  const officer=r.roles.get(s.officer);
+  const status=s.carrier, supply=status?.rounds || 0;
+  const transfer=!status ? 'Available' : ({
+    assigned:'Collecting '+supply, loaded:supply+' to '+side[status.post].toLowerCase(),
+    delivered:'Returning with receipt',interrupted:'Returning to stores',
+    receipt:'Handing in receipt',returned:'Unloading'
+  })[status.kind] || 'On duty';
+  const reserve=s.reserve ? (s.reserve.kind==='joined'?'At ':'Sent to ')+side[s.reserve.post].toLowerCase()+' post' : 'Standing by';
+  const row=(key,value)=>`<div><dt>${key}</dt><dd>${escape(value)}</dd></div>`;
+  let action='';
+  if (deciding) {
+    const pick=p=>`<button data-policy="${p}" ${['left','right'].includes(p) && !s.queue.some(e=>side[e.post].toLowerCase()===p) ? 'disabled' : ''}>${choices[p]}${p==='wait' ? ' '+r.wait_s+'s' : ''}</button>`;
+    action=`<div class="dispatch"><h3>Who gets the first load?</h3>
+      <p>${s.queue.length} in the book · One carrier · Up to ${r.load} rounds</p>
+      <div>${pick('left')}${pick('right')}${pick('wait')}${pick('auto')}</div></div>`;
+  } else if (live) {
+    const label=tNow<r.decision_s ? 'Take the watch' : 'Revisit decision';
+    action=`<button class="watchDecision" data-decide>${label}<span>${fmtT(r.decision_s)} ↗</span></button>`;
+  }
+  const request=(p,i)=>`<div><small>${side[i]} post</small><strong>${postNames[p.state?.kind] || 'On watch'}</strong></div>`;
+  const recent=s.journal.at(-1);
+  return `<div class="dutyPosts">${s.posts.map(request).join('')}</div>
+    <dl>${row('Watch',officer?.role || 'Awaiting orders')}${row('In stores',s.stock+' rounds')}
+    ${row('Carrier',transfer)}${row('Reserve',reserve)}
+    ${s.aid ? row('Aid party',s.aid.text) : ''}
+    ${row('Delivered',s.delivered+' · '+s.confirmed+' confirmed')}</dl>
+    ${action}
+    ${!deciding && recent ? logLine(r,recent) : ''}`;
+}
+
+export function updateDuty() {
+  if (!M?.relief || BV.on) {
+    panel.hidden=true;
+    return;
+  }
+  const r=M.relief, key=M.session || M;
+  const live=!!M.session && !!GAL.entries[GAL.cur]?.sim?.pending;
+  const deciding=live && tNow>=r.decision_s-.15 && tNow<r.decision_s && !playing;
+  if (owner!==key) {
+    owner=key;
+    tab='watch';
+    folded=compact.matches && !deciding;
+    last=null;
+  }
+  const watch=dutyAt(r,tNow);
+  panel.hidden=false;
+  const token=[watch.journal.length,tab,folded,busy,deciding,live,Selection.id,
+    tNow>=r.decision_s,r.policy,innerWidth,innerHeight].join('|');
+  if (last===token) return;
+  last=token;
+  panel.classList.toggle('folded',folded);
+  panel.classList.toggle('deciding',deciding && tab==='watch');
+  const old=panel.querySelector('.watchBody')?.scrollTop || 0;
+  const tabs=[['watch','Watch'],['roles','People'],['log','Log']];
+  const body=tab==='watch' ? book(r,watch,live,deciding) : tab==='roles' ?
+    [...r.roles.values()].map(a=>place(a.role,a.id,a.unit)).join('') :
+    watch.journal.reverse().map(e=>logLine(r,e)).join('');
+  const title=busy ? 'Applying choice…' : folded && deciding ? 'Choose first load' : 'Battalion duty';
+  const choice=choices[r.policy]+(r.policy==='wait' ? ' '+r.wait_s+'s' : '');
+  const active=panel.contains(document.activeElement) ? document.activeElement.dataset : null;
+  panel.innerHTML=`<button class="watchHeader" data-expand aria-expanded="${!folded}">
+    <span>${title}</span><small>${choice}</small><b>${folded ? '+' : '−'}</b></button>
+    ${folded ? '' : `<div class="watchTabs">${tabs.map(([name,label])=>
+      `<button data-watchtab="${name}" aria-pressed="${tab===name}">${label}</button>`).join('')}</div>
+      <div class="watchBody">${body}</div>`}`;
+  const contents=panel.querySelector('.watchBody');
+  if (contents && tab!=='watch') contents.scrollTop=old;
+  if (busy) for (const b of panel.querySelectorAll('button')) b.disabled=true;
+  if (active) for (const button of panel.querySelectorAll('button')) {
+    if (Object.keys(active).some(k=>button.dataset[k]===active[k])) {
+      button.focus({preventScroll:true});
+      break;
+    }
+  }
+}
+
+panel.onclick=e=>{
+  const b=e.target.closest('button');
+  if (!b || !M?.relief || BV.on || busy) return;
+  const d=b.dataset;
+  if ('expand' in d) folded=!folded;
+  if (d.watchtab) tab=d.watchtab;
+  if (d.person) find(+d.person);
+  if (d.time) seek(+d.time);
+  if ('decide' in d) {
+    seek(M.relief.decision_s-.1);
+    if (compact.matches) {
+      leaveClose(false);
+      cam.follow=cam.followVeh=Selection.id=Selection.veh=-1;
+    }
+  }
+  if (d.policy) return void choose(d.policy);
+  updateDuty();
+};
+
+// Screen-space annotations attach only to people the renderer drew.
+// Keep labels apart as the carrier passes the signals desk or a post.
+export function markDuty(ctx) {
+  if (!M.relief || !M.screen || BV.on || cam.close) return;
+  const labels=[], watch=dutyAt(M.relief,tNow);
+  ctx.save();
+  ctx.font='600 11px system-ui';
+  ctx.textAlign='left';
+  ctx.textBaseline='middle';
+  for (const {id,role,unit} of M.relief.roles.values()) {
+    const text=role==='Post leader' ? unit : role==='Carrier' || role==='Reserve leader' || role==='Medic' ?
+      role : id===watch.officer ? 'Battalion HQ' : '';
+    const x=M.screen[id*3], y=M.screen[id*3+1]-21;
+    if (!text || !Number.isFinite(x+y) || y<18 || y>cam.H-42 || x<0 || x>cam.W) continue;
+    const w=ctx.measureText(text).width+14;
+    if (labels.some(b=>Math.abs(x-b.x)<(w+b.w)/2+5 && Math.abs(y-b.y)<25)) continue;
+    labels.push({x,y,w});
+    ctx.fillStyle='rgba(10,22,24,.82)';
+    ctx.fillRect(x-w/2,y-10,w,19);
+    ctx.fillStyle=role==='Carrier' ? '#ffe3a2' : '#e9f2e4';
+    ctx.fillText(text,x-w/2+7,y);
+  }
+  ctx.restore();
+}

@@ -45,6 +45,11 @@ runs that seed again and opens paused. It needs the same local server,
 engine, scenario data and options. Large engagements can take longer to start
 or seek. The units act under AI control. You can inspect their decisions.
 
+In [Battalion watch](http://127.0.0.1:8765/?scene=drill-battalion-watch&seed=1&t=84.9&play=0)
+you can choose which company receives the first load of ammunition. Follow
+a runner or the medic in **Battalion duty → People**. The [smaller exercise](http://127.0.0.1:8765/?scene=drill-battalion-relief&seed=1&play=0)
+has 13 people. **Take the watch** jumps to the decision. [How the duty book works](docs/battalion-roles.md).
+
 Drag to pan. Right-drag or Shift-drag to change the viewing direction.
 Use **J** for the tactical map, **M** for markers and **U** to hide or
 restore the interface. Scroll or pinch toward someone to descend smoothly

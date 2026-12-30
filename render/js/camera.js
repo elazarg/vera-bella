@@ -18,14 +18,24 @@ function focalLength() {
   // visible on a phone, and avoid a fisheye on an ultrawide monitor.
   return Math.max(cam.W * .52, Math.min(cam.H * 1.24, cam.W * 1.12));
 }
+// A requested Belief fit may need to include reports kilometres apart.
+// Keep zoom-out bounded by that picture until the observer view closes.
+let contacts = Infinity;
+export function fitContacts(zoom=Infinity) {
+  contacts=zoom;
+  resizeViewport(cam.W,cam.H);
+}
 function zoomLimits() {
   const {W,H,field} = cam, f = focalLength();
   if (!TER || !(W>0 && H>0)) return;
   // The map is the overview. Limit aerial range in metres, including on
   // small maps and portrait screens, so a wheel gesture can't shrink the
   // entire terrain down to a small, low-contrast patch in the distance.
-  const range = clamp(.56*Math.min(TER.w,TER.h)*f/Math.max(W,H),36,460);
-  cam.minZoom = field ? f/range : Math.min(.25,.8*Math.min(W,H)/Math.hypot(TER.w,TER.h));
+  // A command exercise needs the routes between both posts and HQ in view.
+  const range = clamp(M?.relief ? 1.2*Math.max(TER.w,TER.h) :
+    .56*Math.min(TER.w,TER.h)*f/Math.max(W,H),36,460);
+  const overview=Math.min(.25,.8*Math.min(W,H)/Math.hypot(TER.w,TER.h));
+  cam.minZoom = field ? Math.min(f/range,Math.max(contacts,overview)) : overview;
   cam.maxZoom = field ? Math.max(180,f/2.5) : M?.care?.length ? 140 : 60;
 }
 export function resizeViewport(w,h) {
@@ -41,7 +51,7 @@ export function resizeViewport(w,h) {
 // corners on the focus plane. At low altitude the user can still fly
 // along an edge, and tracking is never displaced by a map boundary.
 export function boundAerial() {
-  if (!cam.field || cam.close || cam.shot || cam.follow>=0 || cam.followVeh>=0) return;
+  if (!cam.field || cam.close || cam.shot || Number.isFinite(contacts) || cam.follow>=0 || cam.followVeh>=0) return;
   const f=focalLength(), d=f/cam.zoom;
   const weight=smooth(45,138,d)*smooth(.54,.92,cam.tilt);
   if (!weight) return;

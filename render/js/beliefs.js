@@ -3,7 +3,7 @@
 import { M, Selection, tNow } from './state.js';
 import { clamp, fmtT } from './math.js';
 import { PS, personAt, sampleAt } from './query.js';
-import { cam, centerGround, depth, project, pixelsPerMetre, updateCamera } from './camera.js';
+import { cam, centerGround, fitContacts, depth, project, pixelsPerMetre, updateCamera } from './camera.js';
 import { groundZ } from './scene.js';
 import { aboardAt, vehicleState, vehiclePos, vehicleTask } from './vehicles.js';
 import { alertAt, priorAt, backgroundAt, attentionAt, observations, picture, describe } from './observations.js';
@@ -139,6 +139,7 @@ export function fitPicture(v, right, bottom) {
   const factor = cam.field ? .72 : .82;
   const fit=factor*Math.min(right/Math.max(1,x1-x0),(bottom-top)/Math.max(1,y1-y0));
   const cap=points.length < 2 ? cam.zoom : v.vehicle >= 0 ? 4 : 14;
+  if (cam.field) fitContacts(Math.min(cap,fit));
   cam.zoomT = cam.zoom = clamp(Math.min(cap,fit),cam.minZoom,cam.maxZoom);
   updateCamera();
   centerGround(((x0+x1)*c-(y0+y1)*s)/2,((x0+x1)*s+(y0+y1)*c)/2,1,right/2,(bottom+top)/2);

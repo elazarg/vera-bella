@@ -1,3 +1,5 @@
+import { isDuty, policies } from './relief.js';
+
 // Live catalogue entries describe an experiment. Each launch owns its
 // arguments so changing the seed cannot modify a different run or link.
 export function readSeed(value) {
@@ -14,7 +16,11 @@ export function freshSeed(previous) {
 export const hasHabituation = options => !!options?.variants?.includes('auditory_habituation');
 export const hasSharedAttention = options => !!options?.variants?.includes('shared_attention');
 
-export function simulation(entry, seed, habituation=false, attention=false) {
+export function dutyPolicy(options) {
+  return policies.find(p=>options?.variants?.includes('relief_'+p)) || 'auto';
+}
+
+export function simulation(entry, seed, habituation=false, attention=false, dispatch='auto') {
   if (!entry?.sim?.pending) return entry;
   const args = [...entry.sim.args], index = args.indexOf('--seed');
   if (index < 0 || index+1 === args.length || !Number.isSafeInteger(seed) || seed < 0) {
@@ -27,6 +33,11 @@ export function simulation(entry, seed, habituation=false, attention=false) {
       args.push('--variant',name);
       options.variants = [...(options.variants || []),name];
     }
+  }
+  if (isDuty(entry.scenario) && dispatch!=='auto') {
+    if (!policies.includes(dispatch)) throw Error('Unknown dispatch choice.');
+    args.push('--variant','relief_'+dispatch);
+    options.variants=[...(options.variants || []),'relief_'+dispatch];
   }
   return {...entry, seed, options,
     sim:{...entry.sim, args, snapshots:[]}};
@@ -48,6 +59,9 @@ export function runURL(address, entry, seed, keepView=false) {
   else url.searchParams.delete('hearing');
   if (hasSharedAttention(entry.options)) url.searchParams.set('attention','shared');
   else url.searchParams.delete('attention');
+  const choice=dutyPolicy(entry.options);
+  if (isDuty(entry.scenario) && choice!=='auto') url.searchParams.set('dispatch',choice);
+  else url.searchParams.delete('dispatch');
   url.searchParams.set('seed',seed);
   return url.href;
 }

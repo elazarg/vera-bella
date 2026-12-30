@@ -270,7 +270,10 @@ fn shelf_extras(name: &str) -> String {
     let held = era.pack.root.get("band").and_then(Value::as_array).map_or(0, |b| b.iter().filter_map(Value::as_table)
         .filter(|t| t.get("scenario").and_then(Value::as_str) == Some(name) && t.get("role").and_then(Value::as_str) == Some("held_out")).count());
     let mut o = if held > 0 { format!(",\"held_out\":{held}") } else { String::new() };
-    if let Some(l) = crate::export::look::scenario_table(name).and_then(|t| t.get("look_for")).and_then(Value::as_str) { write!(o, ",\"look_for\":{}", js(l)).unwrap(); }
+    if let Some(t) = crate::export::look::scenario_table(name) {
+        if let Some(l) = t.get("look_for").and_then(Value::as_str) { write!(o, ",\"look_for\":{}", js(l)).unwrap(); }
+        if let Some(s) = t.get("site").and_then(Value::as_table) { write!(o, ",\"site\":{}", crate::export::look::table_json(s)).unwrap(); }
+    }
     let look = crate::export::look::look_table(era.pack);
     if let Some(e) = look.get("era").and_then(Value::as_table) { write!(o, ",\"era_info\":{}", crate::export::look::table_json(e)).unwrap(); }
     o

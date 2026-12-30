@@ -6,6 +6,7 @@
 // Each open takes a new load token and aborts the download of the one before (URL or file
 // alike); a superseded load stops at its next step: no progress, no parse, no scene, no history.
 import { setPathSeconds, fitOnOpen, resetComparison } from './path-panel.js';
+import { frameDuty, setupDuty } from './command-post.js';
 import { startShot, shotFocus, liveOpening } from './field-shot.js';
 import { freshSeed, runURL, simulation, hasHabituation, hasSharedAttention } from './simulation.js';
 import { actionSpans } from './activity.js';
@@ -18,13 +19,13 @@ import { M, SCENE, Selection, TER, loadToken, playing, set, tNow } from './state
 import { clamp, fmtTick, lerp } from './math.js';
 import { decode } from './decode.js';
 import { PS, openingCenter, personAt, sampleAt } from './query.js';
-import { cam, centerGround, resizeViewport } from './camera.js';
+import { cam, centerGround, fitContacts, resizeViewport } from './camera.js';
 import { gl, glc } from './gl.js';
 import { BUILD_MS, buildScene, disposeScene, groundZ } from './scene.js';
 import { TUNE } from './config.js';
 import { $, resetHUD, setInspectTab, setupUI } from './ui.js';
 import { liveViewLink, viewParams } from './view-link.js';
-import { currentView, enterClose, setBelief, lens, setMarkers, setSpeed, togglePlay } from './input.js';
+import { currentView, enterClose, leaveClose, setBelief, lens, setMarkers, setSpeed, togglePlay } from './input.js';
 import { GAL, renderGallery } from './browser.js';
 import { vehiclePos } from './vehicles.js';
 import { jumpTo, toggleMoments } from './moments.js';
@@ -76,6 +77,7 @@ async function loadJSON(obj, initial, token, entry, chapter, view) {
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     BUILD_MS.gpu = performance.now() - a;
   }
+  setupDuty({leaveClose, togglePlay, setInspectTab});
   { const a = performance.now(); setupUI(); BUILD_MS.ui = performance.now() - a; }
   cam.tx = lerp(ax, obj2[0], 0.55); cam.ty = lerp(ay, obj2[1], 0.55);
   const span = Math.hypot(obj2[0] - ax, obj2[1] - ay) + 120;
@@ -115,12 +117,13 @@ async function loadJSON(obj, initial, token, entry, chapter, view) {
   const scripted = ['x','y','rot','zoom','moment','chapter','sel','veh','follow','followVeh','tab','tilt'].some(k=>params.has(k))
     || (params.has('t') && !aerial && !entry?.sim?.pending);
   const pending = entry?.sim?.pending && !entry.opening;
-  const cue = entry?.opening || (pending && !M.grounds && !M.airlift && liveOpening([ax,ay],obj2,vehiclePos));
+  const cue = entry?.opening || (pending && !M.relief && !M.grounds && !M.airlift && liveOpening([ax,ay],obj2,vehiclePos));
   const authored = !scripted && chapter == null && cue?.field && params.get('shot')!=='0';
-  if (aerial || (!params.has('camera') && authored)) {
+  if (aerial || (!params.has('camera') && (authored || M.relief))) {
     lens(true,true);
     if (Number.isFinite(cue?.x) && Number.isFinite(cue.y)) centerGround(cue.x,cue.y);
   }
+  if (M.relief && !scripted) frameDuty();
   if (initial || view) applyParams(params);
   const auto = pending && !scripted && !params.has('play') && !params.has('t');
   if ((auto || (initial && !location.search && document.documentElement.hasAttribute('data-watch'))) &&
@@ -310,6 +313,7 @@ function applyParams(q) { // URL parameters for scripted views: moments (1: the 
   if (x !== undefined || y !== undefined) { cam.follow = -1; cam.followVeh = -1; }
   if (x !== undefined) cam.tx = x;
   if (y !== undefined) cam.ty = y;
+  if (cam.field && q.get('belief')==='1' && zoom>0) fitContacts(zoom);
   if (zoom > 0) cam.zoom = cam.zoomT = clamp(zoom, cam.minZoom, cam.maxZoom);
   if (person(sel) || sel === -1) { Selection.id = sel; Selection.veh = -1; }
   const belief = q.get('belief') === '1';
@@ -379,7 +383,7 @@ async function fetchReplay(url, token, signal, e) {
   return readRecording(url, e, signal, status);
 }
 // src: a URL (string) or a File. Resolves true once shown, false if it failed or was superseded.
-async function openReplay(src, { initial = false, history: hist = null, extend = false, keepView = false, chapter, seed,
+async function openReplay(src, { initial = false, history: hist = null, extend = false, keepView = false, chapter, seed, dispatch,
   habituation = hasHabituation(M?.meta?.options), attention = hasSharedAttention(M?.meta?.options) } = {}) {
   const view = keepView && M ? viewParams(currentView()) : null;
   // Back and Forward should show both sides of a comparison at this instant.
@@ -392,7 +396,8 @@ async function openReplay(src, { initial = false, history: hist = null, extend =
   try {
     status((isFile ? 'Reading ' : 'Loading ') + label + '…');
     entry = isFile ? undefined : GAL.entries.find(e => sameURL(e.src, src));
-    if (entry?.sim?.pending) entry = simulation(entry, seed ?? freshSeed(M?.meta.seed), habituation, attention);
+    if (entry?.sim?.pending) entry = simulation(entry, seed ?? freshSeed(M?.meta.seed), habituation, attention,
+      dispatch ?? (M?.scenario===entry.scenario ? M.relief?.policy : undefined));
     if (extend) {
       // An independent simulation. Saved points contain the original deadline.
       const args = [...entry.sim.args], i = args.indexOf('--limit');

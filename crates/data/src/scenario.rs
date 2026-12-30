@@ -22,7 +22,12 @@ use std::f64::consts::{FRAC_PI_2, PI};
 
 #[path = "scenario_eng.rs"]
 mod eng;
+#[path = "scenario_site.rs"]
+mod site;
 pub use eng::{EngDef, MinefieldDef};
+#[path = "scenario_relief.rs"]
+mod relief;
+pub use relief::ReliefDef;
 
 /// A scenario as written in its file, checked.
 #[derive(Clone, Debug)]
@@ -78,6 +83,7 @@ pub struct ScenarioDef {
     /// Explicit participant assignments for a casualty-transfer drill.
     pub casualty_transfer: Option<CasualtyTransfer>,
     pub course: Option<Course>,
+    pub battalion_relief: Option<ReliefDef>,
     pub outcome: OutcomeDef,
     /// Minefields and the measured crossing (docs/20 §6).
     pub eng: EngDef,
@@ -1844,9 +1850,10 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], cues: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "initial_positions", "enemy_estimate", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue", "course"], ctx);
+    c.only(t, &["name", "order", "status", "initial_positions", "enemy_estimate", "title", "subtitle", "section", "group", "biome", "summary", "look_for", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing", "casualty_transfer", "cue", "course", "site", "battalion_relief"], ctx);
     // The gallery reads this copy from the source table.
     let _ = c.ok(opt_str(t, "look_for", ctx));
+    c.ok(site::validate(t));
     let r = parse_in(&mut c, path, t);
     let mut errs = c.errs.into_inner();
     match r {
@@ -2049,8 +2056,16 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         }
         Ok(kind)
     }).transpose()?;
+    let battalion_relief = if t.get("battalion_relief").is_some() {
+        if section != "drill" || outcome.kind != "exercise" || !blank_fire ||
+            course.is_some() ||
+            !outcome.ends.iter().any(|e| e.when == [Cond::TimeUp] && e.result == "time_limit") {
+            return err("battalion_relief: requires a blank-fire drill with a timed exercise end");
+        }
+        Some(relief::parse(read::table(t, "battalion_relief", ctx)?, &forces, outcome.attacker, casualty_transfer)?)
+    } else { None };
     Ok(ScenarioDef {
-        course, path, name, order, ready, initial_positions, enemy_estimates, title,
+        course, battalion_relief, path, name, order, ready, initial_positions, enemy_estimates, title,
         subtitle: c.ok(opt_str(t, "subtitle", ctx)).flatten().unwrap_or(""),
         section,
         group: c.ok(opt_str(t, "group", ctx)).flatten().unwrap_or(""),

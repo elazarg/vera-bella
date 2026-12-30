@@ -610,3 +610,51 @@ body.belief #inspect .tabs [data-seat][aria-pressed=true] { color:var(--brass); 
 .observations .observation small { font:11px var(--mono); color:var(--dim); }
 .observations .obsIcon { color:var(--contact); font-size:15px; line-height:1; }
 .observations button.observation:is(:hover,[aria-pressed=true]) { background:#f5cf8117; color:var(--contact); }
+
+/* The watch, duty roster and time-indexed log share one panel. */
+#duty { z-index:2; bottom:var(--above-bar); left:var(--edge); width:min(286px,calc(100% - 2 * var(--edge))); max-height:calc(100dvh - var(--above-bar) - 122px); overflow:hidden; display:flex; flex-direction:column; }
+#duty[hidden], .belief #duty, body:has(#gallery.open) #duty, body:has(#brief.expanded) #duty,
+body:has(#duty:not([hidden])) #ticker { display:none; }
+#duty button { margin:0; cursor:pointer; color:inherit; height:auto; background:none; border:0; border-radius:3px; padding:6px; font:inherit; line-height:1.25; text-transform:none; letter-spacing:normal; white-space:normal; }
+#duty button:enabled:is(:hover,:focus-visible) { background:#d9ce9b25; color:white; }
+#duty button:disabled { opacity:.55; cursor:default; }
+#duty button:focus-visible { outline:2px solid var(--brass); outline-offset:-2px; }
+#duty .watchHeader, #duty .watchRole, #duty .watchDecision { display:flex; align-items:center; justify-content:space-between; width:100%; gap:7px; text-align:left; }
+#duty .watchHeader { flex:none; padding:10px 12px; border-bottom:1px solid var(--rule); color:var(--ink); font:600 17px/1.2 var(--serif); }
+#duty .watchHeader small { margin-left:auto; color:var(--brass); font:500 11px/1.15 var(--sans); }
+#duty .watchHeader b { color:var(--dim); font:16px/1 var(--sans); }
+#duty .watchTabs { display:flex; padding:5px 8px 0; gap:3px; }
+#duty .watchTabs button { flex:1; font:600 12px/1.2 var(--sans); }
+#duty .watchTabs [aria-pressed=true], #duty .watchRole[aria-pressed=true] { background:#efd28923; color:var(--brass); }
+#duty .watchBody { min-height:0; overflow:auto; padding:9px 10px 10px; scrollbar-width:thin; scrollbar-color:#92ad9f88 transparent; overscroll-behavior:contain; }
+#duty .dutyPosts, #duty .dispatch>div { display:grid; gap:5px; grid-template-columns:1fr 1fr; }
+#duty .dutyPosts>div { background:#b8d1bb15; border-radius:3px; padding:7px 9px; }
+#duty small { font-size:11px; color:var(--faint); }
+#duty .dutyPosts small { display:block; font-size:10px; font-weight:600; color:#bdd2c7; letter-spacing:.09em; text-transform:uppercase; }
+#duty .dutyPosts strong { display:block; font:600 15px/1.4 var(--serif); }
+#duty dl { margin:7px 0; }
+#duty dl>div { display:grid; grid-template-columns:auto 1fr; gap:8px; padding:4px 2px; font-size:12px; border-bottom:1px solid #a3b7b31c; }
+#duty dt { color:var(--faint); }
+#duty dd { margin:0; text-align:right; font-weight:500; }
+#duty .dispatch h3 { font:600 16px/1.35 var(--serif); margin:10px 0 0; color:var(--ink); }
+#duty .dispatch p { font-size:11px; margin:1px 0 8px; color:var(--dim); }
+#duty .watchDecision, #duty .dispatch button { border:1px solid #e6c17491; padding:8px; color:var(--brass); font-size:12px; font-weight:600; }
+#duty .watchDecision, #duty .dispatch button:nth-child(-n+2) { background:#cd9c4926; }
+#duty .watchDecision span, #duty .watchEvent time { font:600 12px/1.3 var(--mono); color:var(--brass); }
+#duty .watchEvent { display:flex; align-items:start; gap:8px; padding:8px 2px; text-align:left; width:100%; font-size:12px; line-height:1.35; }
+#duty .watchEvent time { flex:none; }
+#duty .watchEvent small { display:block; margin-bottom:1px; }
+#duty .watchRole { min-height:34px; }
+#duty .watchEvent + .watchEvent, #duty .watchRole + .watchRole { border-top:1px solid #91ac9f28; }
+#duty .watchDecision + button { margin-top:4px; padding-bottom:0; }
+@media (max-width:760px), (max-height:540px) {
+  #duty { max-height:calc(100dvh - var(--above-bar) - 92px); }
+  body:has(#inspect.open) #duty, body:has(#duty:not([hidden]):not(.folded)) #minimap { display:none; }
+  #duty .watchRole, #duty .dispatch button, #duty .watchDecision { min-height:40px; }
+}
+@media (max-width:520px) {
+  body:has(#duty:not([hidden]):not(.folded)) #tally { display:none; }
+  #duty.folded { width:auto; }
+  #duty.folded .watchHeader small { display:none; }
+  #duty .watchHeader { font-size:16px; }
+}

@@ -174,6 +174,7 @@ pub struct Sim {
     pub horse_contacts: Vec<cavalry::HorseContact>,
     care: care::CareState,
     pub grounds: Option<Box<crate::drills::grounds::Grounds>>,
+    pub relief: Option<Box<crate::battalion::relief::Watch>>,
     stimuli: Vec<Stimulus>,
     percepts: Vec<Vec<Percept>>,
     /// Received since the last perception step (fed to belief integration).
@@ -353,6 +354,7 @@ impl Sim {
             horse_contacts: vec![],
             care: care::CareState::default(),
             grounds: None,
+            relief: None,
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None, end_met: None, quiet: Default::default(),
             speaking: vec![None; n], sent: vec![0; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], attention: None, last_reason: vec![String::new(); n], last_order: vec![None; n],
             lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), body: Default::default(), traffic: Default::default(), walls: Default::default(), believed, plat: Default::default(), vehicle_sight: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
@@ -472,6 +474,10 @@ impl Sim {
         if let Some(mut grounds) = self.grounds.take() {
             grounds.step(self);
             self.grounds = Some(grounds);
+        }
+        if let Some(mut watch) = self.relief.take() {
+            watch.step(self);
+            self.relief = Some(watch);
         }
     }
 
@@ -634,6 +640,7 @@ impl Sim {
             crate::fidelity::refine(self, u, "order");
         }
         if self.eng.on { self.eng_deliver(to, &r); }
+        if let Some(watch) = self.relief.as_mut() { watch.receive(to, &r); }
         self.inbox_ctrl[to.0 as usize].push(r.receipt());
         self.inbox_belief[to.0 as usize].push(r);
     }

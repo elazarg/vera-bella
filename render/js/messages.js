@@ -115,7 +115,7 @@ function label(og, x, y, txt, col) {
   og.fillStyle = '#ece3cc'; og.textAlign = 'center'; og.fillText(txt, x, y - 2); og.textAlign = 'left';
 }
 function drawCouriers(og, showMarkers) {
-  if (!M.couriers?.length) return;
+  if (!M.couriers?.length || (M.relief && !showMarkers)) return;
   const t = tNow, live = M.couriers.filter(c => c.t0 <= t && t < c.t1), few = live.length <= 6, overview = 1.8 * Math.cos(TUNE.pitch) * cam.zoom < 7;
   const done = M.couriers.length <= 12 ? M.couriers.filter(c => c.t1 <= t && c.got >= 0) : [];
   og.save();
@@ -129,11 +129,11 @@ function drawCouriers(og, showMarkers) {
     const T = trail(c.carrier, c.t0, t), [x, y] = T[T.length - 1];
     og.strokeStyle = 'rgba(20,16,10,.7)'; og.lineWidth = 4; poly(og, T); og.stroke(); og.strokeStyle = col; og.lineWidth = 2; og.stroke();
     if (c.to.p >= 0) { const r = at(c.to.p, t), [ax, ay] = scr(r.x, r.y); og.setLineDash([3, 5]); og.strokeStyle = 'rgba(239,230,207,.45)'; og.lineWidth = 1; og.beginPath(); og.moveTo(x, y); og.lineTo(ax, ay); og.stroke(); og.setLineDash([]);
-      if (overview || sel) label(og, ax, ay - 8, c.to.name.replace(/\s*\(.*\)\s*$/, ''), 'rgba(239,230,207,.6)'); }
+      if (!M.relief && (overview || sel)) label(og, ax, ay - 8, c.to.name.replace(/\s*\(.*\)\s*$/, ''), 'rgba(239,230,207,.6)'); }
     letter(og, x, y, col);
-    if (few && (overview || sel)) label(og, x, y - 26, `${c.kind} → ${c.to.name.replace(/\s*\(.*\)\s*$/, '')} · ${fmtT(t - c.t0)} out`, col);
+    if (!M.relief && few && (overview || sel)) label(og, x, y - 26, `${c.kind} → ${c.to.name.replace(/\s*\(.*\)\s*$/, '')} · ${fmtT(t - c.t0)} out`, col);
   }
-  for (const c of M.couriers) { // "knows since": the receiver, while the ring pulses and when selected
+  if (!M.relief) for (const c of M.couriers) { // "knows since": the receiver, while the ring pulses and when selected
     if (c.got < 0 || c.t1 > t || (t - c.t1 >= 30 && Selection.id !== c.got)) continue;
     const r = at(c.got, t), [x, y] = scr(r.x, r.y); label(og, x, y - 12, `${whoOf(c.got)}: ${c.kind} in at ${fmtT(c.t1)}`, '#efe6cf');
   }

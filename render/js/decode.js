@@ -11,6 +11,7 @@ import { decodeMoments } from './moments.js';
 import { decodeGrounds, courseEvents } from './grounds.js';
 import { decodeAirlift, serviceTicker } from './airlift.js';
 import { conditionChanges } from './impacts.js';
+import { decodeRelief } from './relief.js';
 import { decodeCare } from './care.js';
 
 // Model: everything the view needs, in dense arrays. Built once per replay.
@@ -100,6 +101,7 @@ function decode(d, terrain) {
   M.sideNames = displaySides(M.meta, M.units);
   M.persons = d.persons.map((p, i) => ({ id: i, name: p.name, side: p.side, unit: p.unit, billet: p.billet || '', weapon: p.weapon || '', wclass: p.wclass || guessClass(p.billet), leader: !!p.leader }));
   M.np = M.persons.length;
+  M.relief = decodeRelief(d.relief, M.persons);
   M.care = decodeCare(d, M);
   M.airlift = decodeAirlift(d.airlift, M.np);
   if (M.airlift) M.serviceTicker = serviceTicker(M.airlift, M.care);
