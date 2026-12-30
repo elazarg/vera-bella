@@ -12,6 +12,11 @@ const $=id=>document.getElementById(id);
 const panel=$('duty');
 let leaveClose, togglePlay, setInspectTab;
 export function setupDuty(controls) {
+  // Drop the previous session and its controls before the first frame
+  // of a new run. A suspended animation loop may draw much later.
+  owner=last=null;
+  panel.hidden=true;
+  panel.replaceChildren();
   ({leaveClose, togglePlay, setInspectTab}=controls);
 }
 const escape=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]);

@@ -144,7 +144,7 @@ addEventListener('drop', e=>{
   if (file) openReplay(file, {history:'replace'});
 });
 addEventListener('keydown', e=>{
-  if (player || document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey || e.target.closest('input,select,textarea') || (e.key === 'Enter' && e.target.closest('button,summary'))) return;
+  if (player || document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey || e.target.closest('a,input,select,textarea') || (e.key === 'Enter' && e.target.closest('button,summary'))) return;
   const k = e.key.toLowerCase();
   if (k === 'g' && !GAL.open) browse();
   else if (k === '/' && GAL.open) { e.preventDefault(); $('galSearch').focus(); }

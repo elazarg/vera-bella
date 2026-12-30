@@ -40,7 +40,7 @@ function setInspectTab(tab) { inspectTab = tab; inspectKey = ''; }
 // Kicker: era and season. The season comes from a date in the place or summary line when there
 // is one (6 December 1944: winter), else from the ground's palette; no place name (the place line has it).
 const MONTH_SEASON = { january: 'winter', february: 'winter', march: 'early spring', april: 'spring', may: 'late spring', june: 'early summer', july: 'summer', august: 'late summer', september: 'early autumn', october: 'autumn', november: 'late autumn', december: 'winter' };
-function setKicker(status = M?.meta.status) {
+function setKicker(status = M?.meta.status, firstPass = false) {
   if (!LOOK.E) return;
   const txt = `${$('place')?.textContent || ''} ${$('sub')?.textContent || ''} ${M?.summary || ''}`.toLowerCase();
   const m = txt.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?=[^.]*\b1[5-9]\d\d\b)/);
@@ -53,7 +53,7 @@ function setKicker(status = M?.meta.status) {
     $('kick').textContent = experiments + 'Field day · ' + briefing + (g.paint ? ' · Paint' : ' · Timed') + (M.session ? ' · Live · Seed '+M.meta.seed : ' · Exercise replay');
     return;
   }
-  $('kick').innerHTML = `${experiments}${M?.session ? 'Live · Seed '+esc(String(M.meta.seed))+' · ' : '<span class="replay-kicker">After-action replay · </span>'}${esc(era)}${status === 'wip' ? ' · <b class="wip">Work in progress</b>' : ''}`;
+  $('kick').innerHTML = `${experiments}${M?.session ? 'Live · Seed '+esc(String(M.meta.seed))+' · ' : '<span class="replay-kicker">After-action replay · </span>'}${esc(era)}${status === 'wip' ? ' · <b class="wip">'+(firstPass ? 'First pass' : 'Work in progress')+'</b>' : ''}`;
 }
 function setupUI() {
   $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1); // browser.js describeCurrent names it properly

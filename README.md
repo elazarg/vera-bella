@@ -6,8 +6,8 @@ Orders travel through a chain of command and can arrive late, be misunderstood, 
 
 The long-term goal is an RTS in which you play one person in that chain, with the information
 and authority of their billet. Today you can run AI-controlled engagements, inspect decisions
-and reports, and compare many runs. You can also play one live role as a dispatch clerk.
-Other roles still use AI controllers. See the [framework](docs/01-framework.md) and
+and reports, and compare many runs. You can play a dispatch clerk in the Day Office
+or choose which post receives the first delivery in the battalion exercises. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
 [Real-time design and role roadmap](docs/69-real-time-design.md) covers the cost of
@@ -23,6 +23,8 @@ or open [the standalone page](docs/real-time.html) from disk.
 ## Start a live simulation
 
 [Start Brécourt](http://127.0.0.1:8765/) · [Browse all scenarios](http://127.0.0.1:8765/?library=all) ·
+[Battle atlas](http://127.0.0.1:8765/?library=history) · [New battles](http://127.0.0.1:8765/?library=first) ·
+[Battalion duty](http://127.0.0.1:8765/?library=command) ·
 [Repeat seed 42](http://127.0.0.1:8765/?scene=brecourt&seed=42) ·
 [Watch El Firdan](http://127.0.0.1:8765/?scene=el-firdan&seed=1)
 
@@ -232,9 +234,17 @@ python3 -B tools/viewer-offline --manifest render/examples/starter.json --all --
 
 ## Explore the scenarios
 
-The current tree contains 124 scenario files in 21 packs. The live browser
-groups these under 123 entries. **El Firdan** offers a choice of runs with
-and without missile teams. Both have their own scenario files and links.
+The 21 packs contain 274 scenarios. The browser groups these into 258
+entries. Choose a setup for **Lanzerath**, **El Firdan** or another battle
+with related versions. Each setup keeps its own link. Use **Details** to
+switch setups while keeping the same seed.
+
+The [battle catalogue](docs/battle-catalogue.md) includes 148 new playable
+actions. **First pass** means the historical setting has a source and the
+local action uses estimates. Check the scope in the browser before drawing
+conclusions. Try [Gettysburg](http://127.0.0.1:8765/?scene=gettysburg-angle&seed=1)
+or browse [Normandy](http://127.0.0.1:8765/?campaign=Normandy).
+
 The archived
 [simulation review](docs/research/review/README.md) covers the 120 scenarios
 in the 19 packs available for that review, including unfinished cases and

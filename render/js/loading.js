@@ -117,7 +117,7 @@ async function loadJSON(obj, initial, token, entry, chapter, view) {
   const scripted = ['x','y','rot','zoom','moment','chapter','sel','veh','follow','followVeh','tab','tilt'].some(k=>params.has(k))
     || (params.has('t') && !aerial && !entry?.sim?.pending);
   const pending = entry?.sim?.pending && !entry.opening;
-  const cue = entry?.opening || (pending && !M.relief && !M.grounds && !M.airlift && liveOpening([ax,ay],obj2,vehiclePos));
+  const cue = entry?.opening || (pending && !M.relief && !M.grounds && !M.airlift && liveOpening([ax,ay],obj2,vehiclePos,!!entry.site?.scope));
   const authored = !scripted && chapter == null && cue?.field && params.get('shot')!=='0';
   if (aerial || (!params.has('camera') && (authored || M.relief))) {
     lens(true,true);

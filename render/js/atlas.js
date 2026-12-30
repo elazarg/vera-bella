@@ -26,7 +26,7 @@ const places = [
   [19440606, 'La Fière', 'Normandy', 49.41, -1.37, 'la-fiere'],
   [19440606, 'Brécourt Manor', 'Normandy', 49.391, -1.2265, 'brecourt brecourt-real'],
   [19441104, 'Kommerscheidt', 'Hürtgen Forest', 50.67, 6.41, 'kommerscheidt kommerscheidt-real'],
-  [19441206, 'Singling', 'Lorraine', 49.06, 7.2, 'singling'],
+  [19441206, 'Singling', 'Lorraine', 49.06, 7.2, 'singling singling-lite'],
   [19441216, 'Lanzerath', 'Ardennes', 50.36, 6.34, 'lanzerath lanzerath-real'],
   [19731008, 'El Firdan', 'Suez Canal · Egypt', 30.66, 32.33, 'el-firdan el-firdan-no-missiles'],
   [19731009, 'Valley of Tears', 'Golan Heights', 33.165, 35.805, 'valley-of-tears valley-of-tears-crisis'],
@@ -35,11 +35,34 @@ const places = [
 ];
 export const sites = new Map();
 export const yearLabel = y => y < 0 ? (y === -546 ? 'c. ' : '') + -y + ' BCE' : String(y);
-for (const [date, name, region, lat, lon, ids] of places) {
+function locality(date, name, region, lat, lon) {
   const year = date < 0 ? date : Math.floor(date / 10000);
   const label = date < 0 ? yearLabel(year) :
     (date % 100) + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[Math.floor(date/100)%100 - 1] + ' ' + year;
-  const site = {date, name, region, lat, lon, year, label};
+  return {date, name, region, lat, lon, year, label};
+}
+
+// The manifest can also be supplied by an external gallery. Only accept
+// actual coordinates and plain HTTPS links. Bad annotations leave a
+// scenario playable, with its older, known location where available.
+export function siteFrom(raw) {
+  if (!raw || typeof raw!=='object') return;
+  const {date,name,region,lat,lon,campaign,source,scope}=raw;
+  if (!Number.isInteger(date) || date<10101 || date>99991231 ||
+      !Number.isFinite(lat) || Math.abs(lat)>90 || !Number.isFinite(lon) || Math.abs(lon)>180 ||
+      ![name,region,source,campaign,scope].every(s=>typeof s==='string' && s.trim())) return;
+  const day=date%100,month=Math.trunc(date/100)%100,year=Math.trunc(date/10000);
+  const check=new Date(0);
+  check.setUTCFullYear(year,month-1,day);
+  if (check.getUTCDate()!==day || check.getUTCMonth()!==month-1) return;
+  let url;
+  try { url=new URL(source); } catch { return; }
+  if (url.protocol!=='https:' || url.username || url.password) return;
+  return {...locality(date,name,region,lat,lon),campaign,scope,source:url.href};
+}
+
+for (const [date, name, region, lat, lon, ids] of places) {
+  const site = locality(date,name,region,lat,lon);
   for (const id of ids.split(' ')) sites.set(id, site);
 }
 

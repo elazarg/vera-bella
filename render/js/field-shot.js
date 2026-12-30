@@ -8,7 +8,7 @@ import { clamp, lerp, smooth } from './math.js';
 // A new simulation has no authored cues or future path. Put a real member
 // of the approaching force in frame. Its average can lie in empty ground
 // between companies, so use the closest actual position to the approach.
-export function liveOpening([ax, ay], [gx, gy], vehiclePos) {
+export function liveOpening([ax, ay], [gx, gy], vehiclePos, frameGroup=false) {
   const side = M.meta.attacker ?? 0;
   // Brécourt starts with two widely separated groups. Follow a rifleman
   // in the assault group, keeping space ahead as he rounds the hedge.
@@ -25,8 +25,11 @@ export function liveOpening([ax, ay], [gx, gy], vehiclePos) {
   }
   const dir = Math.atan2(gy-ay,gx-ax), ux = Math.cos(dir), uy = Math.sin(dir);
   const lead = Math.min(60,.15*Math.hypot(gx-ax,gy-ay));
+  const group = [];
   let nearest = Infinity, subject;
   function consider(id,x,y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (frameGroup) group.push([x,y]);
     const d = Math.hypot(x-ax-ux*lead,y-ay-uy*lead);
     if (d < nearest) { nearest=d; subject={id,x,y}; }
   }
@@ -50,6 +53,25 @@ export function liveOpening([ax, ay], [gx, gy], vehiclePos) {
       [43, 256, yaw+9, 59, 7*ux, 7*uy, 0],
       [104, 320, yaw+14, 64, 11*ux, 11*uy, 0]
     ]}};
+  }
+  if (frameGroup) {
+    // Measure frontage in the initial camera plane. Leave room for the
+    // controls and exclude distant stragglers from the fit. Keep the
+    // nearest actual individual as the anchor for a later descent.
+    const armour = id.vehicle !== undefined;
+    const yaw = dir - 102*Math.PI/180, c = Math.cos(yaw), s = Math.sin(yaw);
+    const radii = group.map(([px,py])=>{
+      const dx = px-ax, dy = py-ay;
+      return Math.max(Math.abs(c*dx+s*dy)/(.36*cam.W),Math.abs(c*dy-s*dx)/(.225*cam.H));
+    }).sort((a,b)=>a-b);
+    const extent = radii[Math.floor(.94*radii.length)]*focalLength();
+    const range = armour ? clamp(extent+24,104,290) : clamp(extent+11,54,155);
+    const aim = (p,a,u,span) => {
+      const lead = Math.min(.08*range,.23*Math.hypot(gx-ax,gy-ay));
+      const pad = Math.min(.32*range,.5*span);
+      return clamp(clamp(a+lead*u,pad,span-pad)-p,-.28*range,.28*range);
+    };
+    return {field:{...id,keys:[[0,range,yaw*180/Math.PI,64,aim(x,ax,ux,M.ter.w),aim(y,ay,uy,M.ter.h),0]]}};
   }
   const range = id.vehicle !== undefined ? 91 : M.np>350 ? 103 : M.np>40 ? 66 : 49;
   // Leave space ahead of the subject and favour the inside of the map.

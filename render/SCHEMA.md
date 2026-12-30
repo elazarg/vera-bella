@@ -866,14 +866,22 @@ older grouping, kept for viewers that predate `section`.
 `render/catalogue/scenarios.json`, then to `kind` and the text before `:` in `description`, for
 manifests without them.
 
-The viewer's browser does not show `section` as is. It puts each scenario on one of four shelves
-(render/js/browser.js `SHELVES`): *Historical battles* (`history`, and `battle` scenarios whose
-`subtitle` carries a year, in date order), *Typical actions* (other `battle`), *Small fights*
-(`cqb`) and *Training and tests* (`drill`, `other`). Shelves are tabs and eras are chips, and
-both filter the list. Battles are sub-headed by era, the rest by `group`. The seeds of one scenario
-and variant are one row, with one outcome dot per seed. The peek pane beside the list shows the
-row under the pointer, or the one picked with ↑↓, in full: place, description, and each run's
-result and losses. Enter opens it. `[ ]` step scenarios, and `, .` step its seeds.
+The browser derives History, Battalion duty, Training, Typical actions,
+Small fights and Developer tests from the manifest, the site's date
+and the kind of scenario. Search, collections, the atlas and the year
+ruler filter those rows. A pending scenario with a historical site and
+`status = "wip"` carries the First pass label. The source and scope come
+from [the scenario](../docs/11-scenario-authoring.md).
+
+Live rows collect setups of one battle. A setup is identified by
+scenario and variant within the pack. Repeated seed templates use the
+same seed input. The list keeps all underlying files and their URLs.
+For recordings, a row can expose a seed picker and a chapter picker.
+El Firdan also retains a choice of defending force. The manifest never
+needs a fictional replay for explanatory text or a map.
+
+Use ↑↓ to browse and Enter to start a run. During a run, `[ ]` step
+through the visible rows. In a replay, `, .` step through its recordings.
 
 ## Streaming
 

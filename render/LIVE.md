@@ -33,7 +33,11 @@ link can also resume partway through a descent.
 The **Scenarios** control opens the live catalogue. A row starts with a
 random seed. Its details accept a nonnegative integer, including zero.
 A URL such as `?scene=el-firdan&seed=7` reruns that experiment.
-`?library=all` opens the entire list. **New run** draws another seed.
+Use `?library=all` for the complete list, `?library=history` for the atlas,
+`?library=first` for the new approximations and `?library=command` for
+battalion duty. A campaign name also works, for example
+`?campaign=American+Civil+War`. [Browse by theatre](../docs/battle-catalogue.md).
+**New run** draws another seed.
 When served over HTTP the URL records the selected scenario, variant and
 seed. Rerunning at twice the time limit adds `extended=1` to that URL.
 Back and Forward rerun the selected experiments. A seed link needs
@@ -43,7 +47,9 @@ The browser runs the same seed to that time and pauses. This can take a
 while in a large battle. A loopback link works on the machine running
 the server. Opening an HTML file directly leaves this button hidden.
 
-The catalogue lists playable scenarios only. **El Firdan** has one entry
+The catalogue groups related setups on one row. The setup picker
+accepts a custom seed. During playback the alternate setup buttons under
+**Details** retain the seed and hearing options. **El Firdan** has one entry
 with two variants. Choose **With missile teams** or **Without missile
 teams**. The links `?scene=el-firdan` and `?scene=el-firdan-no-missiles`
 still launch the corresponding variant. The **Historical background**
@@ -54,6 +60,18 @@ A large simulation without published snapshots avoids duplicating
 a starting memory image above the 192 MiB checkpoint budget. A rewind
 beyond the cached windows then recreates the starting state from the
 original module, pack and arguments.
+
+### What a track means
+
+On snow, marks on the ground follow the person's recorded distance and
+estimated gait. Running, walking and crawling leave different impressions.
+They fade between 65 and 180 simulated seconds. They do not affect what
+the soldiers know. The tactical map and Belief hide them.
+
+The live viewer retains up to 12 MiB of earlier snow marks per session
+for infantry windows of up to 131,072 person-samples. A direct jump to a
+checkpoint or a very large window can leave a shorter trail. Markers over
+a dense formation thin out on screen. The people remain selectable.
 
 ## Taking the watch
 

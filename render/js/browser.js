@@ -1,12 +1,14 @@
 import { readSeed, runURL, hasHabituation, hasSharedAttention } from './simulation.js';
-import { runGroup } from './comparison.js';
+import { battle, campaignOf, cardKey, conflictOf, familyOf, firstPass, groupRuns, hasBackground,
+  historyOnly, matchesCollection, runOrder, setupKey, setupName, setups } from './battle-index.js';
+import { isDuty } from './relief.js';
 import { preferences } from './preferences.js';
 import { courses } from './grounds.js';
 import { CAT, ERA_INFO, KIND_SEC, land } from './catalogue.js';
 import { M, manifestBiome } from './state.js';
 import { fmtT, fmtTick } from './math.js';
 import { yearRuler } from './years.js';
-import { atlasControls, drawAtlas, sites, yearLabel } from './atlas.js';
+import { atlasControls, drawAtlas, sites, siteFrom, yearLabel } from './atlas.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -19,7 +21,7 @@ function openReplay(src, options) {
 // hidden and the viewer works on a single replay (?replay=, Open…, drop) as before.
 const GAL = { entries: [], cur: -1, open: false, era: 'all', q: '', shelf: 'all', order: [], cards: [], peek: -1 };
 const SHELVES = [
-  ['real', 'History'], ['train', 'Training'], ['typical', 'Typical actions'],
+  ['real', 'History'], ['command', 'Battalion duty'], ['train', 'Training'], ['typical', 'Typical actions'],
   ['small', 'Small fights'], ['test', 'Developer tests'],
 ];
 // A held-out historical encounter still belongs with its historical peers.
@@ -35,6 +37,7 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 function shelfOf(e) {
   const s = e.cat.sec;
   if (e.site) return 'real';
+  if (isDuty(e.scenario)) return 'command';
   if (s === 'test' || tests.has(e.scenario)) return 'test';
   if (e.scenario?.startsWith('drill-')) return 'train';
   if (s === 'history' || (s === 'battle' && YEAR.test(e.cat.place))) return 'real';
@@ -68,22 +71,12 @@ function catOf(e) {
   return {
     sec: e.section || c?.section || KIND_SEC[e.kind] || 'other',
     sub: e.group ?? c?.group ?? '',
-    title: hasBackground(e.scenario) ? 'El Firdan' :
+    title: familyOf(e)?.title ||
       e.title || c?.title || (i > 0 && i < 60 ? d.slice(0, i) : (e.scenario || e.file)),
     place: e.subtitle ?? c?.subtitle ?? '',
   };
 }
-function hasBackground(id) {
-  return id === 'el-firdan' || id === 'el-firdan-no-missiles';
-}
-// El Firdan uses two separate pack files for a single battle. Keep the
-// original run IDs in links, the simulation and recording comparisons.
-const battle = e => e.scenario === 'el-firdan-no-missiles' ? 'el-firdan' : e.scenario;
-const defence = e => e.scenario === 'el-firdan-no-missiles' ? 'Without missile teams' : 'With missile teams';
-const cardKey = e => runGroup({ ...e, scenario: battle(e) });
-const runOrder = ([a], [b]) => Number(a.scenario !== battle(a)) - Number(b.scenario !== battle(b)) ||
-  (a.seed ?? 0) - (b.seed ?? 0);
-const hasVariants = entries => entries.some(e => e.scenario !== entries[0].scenario);
+const hasVariants = entries => setups(entries).length>1;
 function outcomeOf(e, sec) {
   if (e.live && (!e.sim || e.sim.pending)) return ['live simulation', 'n'];
   const o = e.outcome || '';
@@ -133,44 +126,133 @@ function setupGallery(man, url) {
   // a pack the catalogue does not know names its era itself (the entry's `era_info`, from the
   // pack's [look.era]: render/SCHEMA.md "Gallery manifest")
   for (const e of GAL.entries) { const id = e.pack?.id, x = e.era_info; if (id && x && !ERA_INFO[id] && x.label) ERA_INFO[id] = { label: x.label, long: x.long || x.label, year: Number.isFinite(x.year) ? x.year : 9999 }; }
-  for (const e of GAL.entries) { e.site = sites.get(e.scenario); e.cat = catOf(e); e.era = eraOf(e); e.shelf = shelfOf(e); e.sub = subOf(e, e.shelf); e.when = whenOf(e); e.hay = fold([e.site?.name, e.site?.region, e.site?.label, e.scenario, e.cat.title, e.cat.place, e.description, e.variant, ERA_INFO[e.era]?.long, e.era, outcomeOf(e, e.cat.sec)[0], ...(e.sides || []).map(x => x.name)].join(' ')); }
-  // A search for either setup should still offer both in the same card.
-  for (const e of GAL.entries.filter(e => hasBackground(e.scenario))) {
-    e.hay += ' el fierdan el ferdan ' + fold(defence(e));
+  const located=new Map();
+  for (const e of GAL.entries) {
+    let site=located.get(e.scenario);
+    if (!site) {
+      site=siteFrom(e.site) || sites.get(e.scenario);
+      if (site) located.set(e.scenario,site);
+    }
+    e.site=site;
+    e.cat=catOf(e);
+    e.era=eraOf(e);
+    e.shelf=shelfOf(e);
+    e.sub=subOf(e,e.shelf);
+    e.when=whenOf(e);
+    e.campaign=campaignOf(e);
+    e.hay=fold([site?.name,site?.region,site?.label,e.campaign,conflictOf(e),e.scenario,e.cat.title,
+      e.cat.place,e.description,e.variant,e.title,e.look_for,setupName(e),e.cat.sub,firstPass(e)?'first pass':'',
+      hasBackground(e.scenario)?'el fierdan el ferdan':'', ERA_INFO[e.era]?.long,e.era,
+      outcomeOf(e,e.cat.sec)[0],...(e.sides||[]).map(x=>x.name)].join(' '));
   }
+  GAL.groups=groupRuns(GAL.entries);
   document.querySelectorAll('#keys .galk').forEach(r => { r.style.display = 'table-row'; });
   const eras = [...new Set(GAL.entries.map(e => e.era))].sort((a, b) => (ERA_INFO[a]?.year ?? 9999) - (ERA_INFO[b]?.year ?? 9999));
   GAL.historical = GAL.entries.some(e => e.site);
   $('gallery').classList.toggle('historical', GAL.historical);
   if (!preferences.getItem(GAL.filterKey + '.tab') && GAL.historical && !GAL.simulator) GAL.shelf = 'real';
-  if (GAL.era !== 'all' && !eras.includes(GAL.era)) GAL.era = 'all';
-  if (GAL.shelf !== 'all' && !GAL.entries.some(e => e.shelf === GAL.shelf && (GAL.era === 'all' || e.era === GAL.era))) GAL.shelf = 'all';
-  const eraOption = (id, label) => new Option(label, id);
-  $('galEras').replaceChildren(eraOption('all', 'All eras'),
-    ...eras.map(k => eraOption(k, eraHeading(k))));
-  if (new URLSearchParams(location.search).get('library') === 'all') GAL.era = GAL.shelf = 'all';
+  const extended=GAL.simulator && GAL.entries.some(firstPass);
+  $('gallery').classList.toggle('extended',extended);
+  setupExplore(extended);
+  const menu=$('galEras');
+  const group=(label,options)=>{
+    const g=document.createElement('optgroup');
+    g.label=label;
+    g.append(...options.map(([value,text])=>new Option(text,value)));
+    menu.append(g);
+  };
+  menu.replaceChildren(new Option(extended ? 'All collections' : 'All eras','all'));
+  const packs=eras.map(k=>[k,eraHeading(k)]);
+  if (extended) {
+    const campaigns=new Map();
+    for (const e of GAL.entries) if (e.campaign) {
+      if (!campaigns.has(e.campaign)) campaigns.set(e.campaign,new Set());
+      campaigns.get(e.campaign).add(cardKey(e));
+    }
+    group('History',[['first','First passes'],['other','Original collection']]);
+    group('Campaigns and wars',[...campaigns].sort(([a],[b])=>a.localeCompare(b))
+      .map(([label,ids])=>['campaign:'+label,label+' · '+ids.size]));
+    group('Era packs',packs);
+  } else for (const [value,text] of packs) menu.add(new Option(text,value));
+  menu.setAttribute('aria-label',extended ? 'Filter by collection, campaign or era' : 'Filter by era');
+  if (![...menu.options].some(o=>o.value===GAL.era)) GAL.era='all';
+  if (GAL.shelf!=='all' && !GAL.entries.some(e=>e.shelf===GAL.shelf && matchesCollection(e,GAL.era))) GAL.shelf='all';
+  const params=new URLSearchParams(location.search);
+  const kind=params.get('library');
+  if (kind==='all') GAL.era=GAL.shelf='all';
+  else if (kind==='first' && extended) { GAL.era='first'; GAL.shelf='real'; }
+  else if (kind==='history' || kind==='command' && GAL.entries.some(e=>e.shelf==='command')) {
+    GAL.era='all';
+    GAL.shelf=kind==='command' ? kind : 'real';
+  }
+  if (params.has('campaign') && extended) {
+    const campaign=[...menu.options].find(o=>o.value.startsWith('campaign:') && fold(o.value.slice(9))===fold(params.get('campaign')));
+    if (campaign) { GAL.era=campaign.value; GAL.shelf='real'; }
+  }
   $('galFoot').innerHTML = '<span><kbd>↑</kbd> <kbd>↓</kbd> Browse <kbd>Enter</kbd> Open <kbd>/</kbd> Search</span><span>Drop a replay here · JSON or gzip</span>';
   renderGallery();
 }
+// Static frames from the simulator. Browsing requires no 3D context or
+// worker. A thumbnail starts a fresh run just like the main list.
+function setupExplore(extended) {
+  const nav = $('galExplore');
+  nav.replaceChildren();
+  if (!extended) return;
+  const firsts = new Set(GAL.entries.filter(firstPass).map(cardKey));
+  nav.innerHTML = `<h3>Start a simulation</h3>
+    <div class="features"></div>
+    <div class="collections">
+      <button data-show="real">Battle atlas</button>
+      <button data-show="first">First passes · ${firsts.size}</button>
+      <button data-show="command">Battalion duty</button>
+    </div>`;
+  for (const [scenario,title] of [
+    ['lanzerath-real','Lanzerath'],['eagle-troop-73-easting','73 Easting'],['gettysburg-angle','Gettysburg'],
+  ]) {
+    const i=GAL.entries.findIndex(e=>e.scenario===scenario && e.sim?.pending);
+    if (i<0) continue;
+    const button=document.createElement('button'), file='view-'+scenario+'.webp';
+    button.dataset.i=i;
+    button.title='Start '+GAL.entries[i].cat.title;
+    button.innerHTML=`<img width="444" height="234" alt=""><span>${title}</span>`;
+    button.firstChild.src=globalThis.rbTextures?.[file] ?? new URL('../textures/'+file,import.meta.url).href;
+    nav.querySelector('.features').append(button);
+  }
+  if (!GAL.entries.some(e=>e.shelf==='command')) nav.querySelector('[data-show="command"]').remove();
+  nav.onclick = event=>{
+    const b=event.target.closest('button');
+    if (!b) return;
+    if (b.dataset.show==='first') chooseCollection('first');
+    else if (b.dataset.show) chooseCategory(b.dataset.show);
+    else openReplay(GAL.entries[+b.dataset.i].src,{history:'push'});
+  };
+}
 function blurbOf(e) { // the description without its title prefix and internal dossier references
+  if (e.site?.scope) return e.description || '';
   let d = (e.description || '').replace(/\s*\((?:docs\/[^)]*|exercise after[^)]*)\)/g, '');
   // A timestamp such as 0:08 inside a sentence is part of the description.
   const i = d.search(/:\s/); if ((e.title || CAT[e.scenario]) && i > 0 && i < 70) d = d.slice(i + 1).trim();
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
-const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-// The runs (seeds) of the scenario and variant of entry i, in seed order.
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[’']/g,'').replace(/[-–—]/g,' ');
+// A full word match keeps WWI out of WWII. Place and unit names
+// still support partial spelling and multiple words in any order.
+function searchTerms() {
+  const words=fold(GAL.q.trim()).replace(/\bworld war (ii|i|2|1)\b/g,'ww$1').split(/\s+/).filter(Boolean);
+  return e=>words.every(w=>w==='wwi' ? /\bwwi\b/.test(e.hay) : e.hay.includes(w));
+}
+// All selectable setups of this battle, in setup and then seed order.
 function runsOf(i) {
   const e = GAL.entries[i]; if (!e) return [];
-  const group = cardKey(e);
-  return GAL.entries.map((x, j) => [x, j]).filter(([x]) => cardKey(x) === group).sort(runOrder).map(([, j]) => j);
+  return GAL.groups.get(cardKey(e)) || [];
 }
-// One row per scenario and variant. The map and date filters act only on
+// One row per battle. The map and date filters act only on
 // History. Keep all seeds available on the row and in the player.
 function cardsShown() {
-  const q = fold(GAL.q.trim()).split(/\s+/).filter(Boolean);
-  const inEra = GAL.entries.map((e, i) => [e, i]).filter(([e]) => GAL.era === 'all' || e.era === GAL.era);
-  const matches = new Set(inEra.filter(([e]) => q.every(w => e.hay.includes(w))).map(([e]) => cardKey(e)));
+  const query = searchTerms();
+  const inEra = GAL.entries.map((e, i) => [e, i]).filter(([e]) => matchesCollection(e,GAL.era));
+  const matches = new Set(inEra.filter(([e]) => query(e)).map(([e]) => cardKey(e)));
   const shown = inEra.filter(([e]) => matches.has(cardKey(e)));
   const out = [];
   for (const [shelf] of SHELVES) {
@@ -200,6 +282,7 @@ function renderGallery() {
   const { shown, cards } = cardsShown();
   const history = GAL.shelf === 'real' && GAL.historical;
   $('gallery').classList.toggle('atlas', history);
+  $('galExplore').hidden = !(GAL.shelf==='all' && GAL.era==='all' && !GAL.q && $('galExplore').childElementCount);
   $('galReset').hidden = !(GAL.year || GAL.area || GAL.q || GAL.era !== 'all');
   // shelf tabs with their counts under the era and search filters
   const scenarioKey = e => e.era+'/'+battle(e);
@@ -233,18 +316,18 @@ function renderGallery() {
     GAL.cards.push(first); for (const [, i] of runs) GAL.order.push(i);
     const cur = runs.some(([, i]) => i === GAL.cur), era = ERA_INFO[e.era];
 
-    const place = e.site ? e.site.label + ' · ' + e.site.region : e.cat.place || era?.label || e.era;
-    const variants = hasVariants(runs.map(([r]) => r));
-    const seeds = variants ? '<button class="many" aria-controls="galPeek" aria-label="Choose missile teams for El Firdan">2 variants</button>'
+    const place = placeOf(e, false) || era?.label || e.era;
+    const count = setups(runs.map(([r]) => r)).length;
+    const seeds = count>1 ? `<button class="many" aria-controls="galPeek" aria-label="Choose a setup for ${escA(e.cat.title)}">${count} setups</button>`
       : e.sim?.pending ? '' : runs.length > 6
       ? `<button class="many" aria-controls="galPeek" aria-label="Choose a seed for ${escA(e.cat.title)}">${runs.length} seeds</button>`
       : runs.length > 1 ? runs.map(([r,i]) => `<button class="seed${i===GAL.cur?' cur':''}" data-i="${i}" aria-label="Watch ${escA(e.cat.title)}, seed ${escA(r.seed)}, ${fmtT(r.duration_s)}" title="Seed ${escA(r.seed)} · ${fmtT(r.duration_s)}">#${esc(r.seed)}</button>`).join('') : '';
-    const mark = e.status === 'wip' ? 'WIP' : '';
-    const duration = e.sim?.pending ? 'Live' : e.duration_s ? fmtT(e.duration_s) : '';
+    const mark = firstPass(e) ? 'First pass' : e.status === 'wip' ? 'WIP' : '';
+    const duration = e.duration_s ? fmtT(e.duration_s) : '';
     html += `<div class="row${cur?' cur':''}" data-i="${first}">
       <button class="watch" data-i="${first}" title="${e.sim?.pending ? 'Start' : 'Watch'} ${escA(e.cat.title)}">
         <span class="triangle" aria-hidden="true">▶</span>
-        <span class="rowText"><span class="nm">${esc(e.cat.title)}${e.variant ? ' · ' + esc(e.variant) : ''}</span>
+        <span class="rowText"><span class="nm">${esc(e.cat.title)}${e.variant && !e.sim?.pending ? ' · ' + esc(e.variant) : ''}</span>
         <span class="pl">${esc(place)}${mark ? ` <b class="tag">${mark}</b>` : ''}</span></span>
       </button>
       <div class="rowTools">${seeds ? `<span class="seeds">${seeds}</span>` : `<span class="duration">${duration}</span>`}</div>
@@ -255,11 +338,13 @@ function renderGallery() {
     <p>Try another search or browse all categories.</p><button class="showAll">Show all scenarios</button></div>`;
   const scenarios = [...new Set(cards.map(c=>scenarioKey(c.e)))];
   const nScen = scenarios.length;
-  $('galTitle').textContent = `${nScen} scenario${nScen === 1 ? '' : 's'}`;
+  const count = GAL.simulator ? new Set(GAL.order.map(i=>GAL.entries[i].scenario)).size : nScen;
+  const listings = count===nScen ? '' : nScen+(nScen===1 ? ' entry' : ' entries')+' · ';
+  $('galTitle').textContent = listings+count+' scenario'+(count === 1 ? '' : 's');
   const pos = GAL.cards.findIndex(i => runsOf(i).includes(GAL.cur));
   $('galPrev').disabled = $('galNext').disabled = GAL.cards.length < 2;
   const filt = GAL.q || GAL.era !== 'all' || GAL.shelf !== 'all';
-  // Variants have separate rows but belong to one scenario in the counts.
+  // The ordinal counts battle families, including all their setups.
   const active = cards[pos]?.e;
   const ordinal = active ? (scenarios.indexOf(scenarioKey(active))+1)+' of ' : '';
   $('galPos').textContent = nScen ? ordinal+nScen+(filt ? ' shown' : '')+(active?.variant ? ' · variant' : '') : '';
@@ -326,16 +411,22 @@ function runPicker(el, runs) {
     if (variants) {
       const select = document.createElement('select');
       select.id = 'previewVariant';
-      select.setAttribute('aria-label', 'Defending force');
-      for (const i of runs) select.add(new Option(defence(GAL.entries[i]),i));
-      const query = fold(GAL.q.trim());
-      const match = runs.find(i => query && GAL.entries[i].hay.includes(query));
-      if (runs.includes(GAL.cur)) select.value = GAL.cur;
-      else if (match != null) select.value = match;
+      select.setAttribute('aria-label',hasBackground(entries[0].scenario) ? 'Defending force' : 'Battle setup');
+      const options = setups(entries);
+      for (const e of options) select.add(new Option(setupName(e),GAL.entries.indexOf(e)));
+      const query = searchTerms();
+      const current = runs.includes(GAL.cur) ? GAL.entries[GAL.cur] : null;
+      const chosen = current ? options.find(e=>setupKey(e)===setupKey(current))
+        : options.find(query);
+      if (chosen) select.value = GAL.entries.indexOf(chosen);
       select.onchange = () => {
         const e = GAL.entries[+select.value];
         controls.querySelector('.run').dataset.i = select.value;
         el.querySelector('.watchFor').textContent = e.look_for || blurbOf(e);
+        el.querySelector('.kick').textContent = provenance(e);
+        el.querySelector('.pl').textContent = placeOf(e);
+        el.querySelector('.siteNote').innerHTML = siteNote(e);
+        el.querySelector('.simNote').textContent = simNote(e);
       };
       controls.prepend(select);
       select.onchange();
@@ -360,7 +451,7 @@ function runPicker(el, runs) {
   seed.setAttribute('aria-label','Choose a recording');
   seed.id = 'previewSeed';
   if (choose) {
-    for (const i of runs) seed.add(new Option((variants ? defence(GAL.entries[i])+' · ' : '')+'Seed '+GAL.entries[i].seed,i));
+    for (const i of runs) seed.add(new Option((variants ? setupName(GAL.entries[i])+' · ' : '')+'Seed '+GAL.entries[i].seed,i));
     if (runs.includes(GAL.cur)) seed.value = GAL.cur;
   }
   const chapter = document.createElement('select');
@@ -413,28 +504,45 @@ function openPicked(button) {
   openReplay(GAL.entries[+button.dataset.i].src, {history:'push', chapter, seed,
     habituation:!!$('adaptiveHearing')?.checked, attention:!!$('sharedAttention')?.checked});
 }
+function siteNote(e) {
+  if (!e?.site?.source) return '';
+  return esc(e.site.scope.replace(/^First pass\. /,''))+' <a href="'+escA(e.site.source)+'" rel="noopener noreferrer" target="_blank">Historical source ↗</a>';
+}
+function provenance(e) {
+  return [e.live ? 'Live simulation' : 'Recorded simulation', e.held_out > 0 ? 'Held-out case' : '',
+    firstPass(e) ? 'First pass' : e.status === 'wip' ? 'Work in progress' : ''].filter(Boolean).join(' · ');
+}
+function placeOf(e, details=true) {
+  if (!e.site) return e.cat.place;
+  const {name,region,label} = e.site;
+  const place = fold(e.cat.title).includes(fold(name)) ? '' : name;
+  return [...new Set([label,place,region,details && e.campaign].filter(Boolean))].join(' · ');
+}
+function simNote(e) {
+  return 'Runs locally for up to '+fmtT(e.duration_s)+'. Reuse a seed to repeat a run.';
+}
 function renderPeek() {
   document.querySelectorAll('#galList .row').forEach(r=>r.classList.toggle('pk', +r.dataset.i === GAL.peek));
   highlight();
   const e = GAL.entries[GAL.peek], el = $('galPeek');
   if (!e) { el.replaceChildren(); return; }
   const runs = runsOf(GAL.peek);
-  const meta = [e.live ? 'Live simulation' : 'Recorded simulation',
-    e.held_out > 0 ? 'Held-out case' : '', e.status === 'wip' ? 'Work in progress' : ''].filter(Boolean);
   const details = e.look_for || blurbOf(e);
   const capped = e.stop?.at_limit && e.stop.limit_s < e.stop.gallery_s;
   const length = capped ? `<span class="excerpt">Opening ${fmtT(e.stop.limit_s)} of a ${fmtT(e.stop.gallery_s)} scenario</span>` : '';
   el.innerHTML = `<button class="back" aria-label="Back to scenarios">← Scenarios</button>
-    <div class="kick">${esc(meta.join(' · '))}</div>
-    <h2>${esc(e.cat.title)}${e.variant ? ' · ' + esc(e.variant) : ''}</h2>
-    <div class="pl">${esc(e.site ? e.site.label+' · '+e.site.region : e.cat.place)} ${length}</div>
+    <div class="kick">${esc(provenance(e))}</div>
+    <h2>${esc(e.cat.title)}${e.variant && !e.sim?.pending ? ' · ' + esc(e.variant) : ''}</h2>
+    <div class="pl">${esc(placeOf(e))} ${length}</div>
     <p class="watchFor" aria-live="polite">${esc(details)}</p>
     <div class="runs"></div>
-    ${e.sim?.pending ? `<label class="hearingTrial" title="Repeated distant gunfire can draw less attention. It still masks other sounds.">
+    <div class="siteNote">${siteNote(e)}</div>
+    ${e.sim?.pending ? `<p class="simNote">${simNote(e)}</p>
+    <details class="experimentOptions"><summary>Hearing and attention experiments</summary>
+    <label class="hearingTrial" title="Repeated distant gunfire can draw less attention. It still masks other sounds.">
       <input id="adaptiveHearing" type="checkbox"> Experiment with habituation to distant gunfire</label>
     <label class="hearingTrial" title="Watching a sector, receiving a message or changing tasks can make distant gunfire harder to place.">
-      <input id="sharedAttention" type="checkbox"> Share attention across senses and tasks</label>` : ''}
-    ${e.sim?.pending ? `<p class="simNote">Runs locally for up to ${fmtT(e.duration_s)} of simulated time. Use the same seed to repeat a run.</p>` : ''}
+      <input id="sharedAttention" type="checkbox"> Share attention across senses and tasks</label></details>` : ''}
     ${hasBackground(e.scenario) ? '<button class="readBackground">Historical background · Map &amp; sources</button>' : ''}
     ${e.sim?.pending ? '' : `<details><summary>Run details and results</summary>
       ${e.look_for ? '<p>'+esc(blurbOf(e))+'</p>' : ''}
@@ -488,17 +596,18 @@ function describeCurrent() {
   M.section = e?.cat.sec ?? M.meta.section ?? c?.section;
   const name = e?.cat.title || M.meta.title || c?.title || (M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1)).replace(/-/g, ' ');
   $('title').textContent = name;
-  if (e && hasBackground(e.scenario)) {
+  if (e && (familyOf(e) || e.sim?.pending && e.variant)) {
     const variant=document.createElement('span');
     variant.className='variant';
-    variant.textContent=' · '+defence(e);
+    variant.textContent=' · '+setupName(e);
     $('title').append(variant);
   }
   if (!GAL.open) document.title = name + ' · Vera Bella';
   $('place').textContent = e?.cat.place ?? M.meta.subtitle ?? c?.subtitle ?? '';
   $('place').style.display = $('place').textContent ? '' : 'none';
   if (e) $('sub').textContent = blurbOf(e);
-  GAL.setKicker?.(e?.status ?? M.meta.status);
+  $('siteBrief').innerHTML = siteNote(e);
+  GAL.setKicker?.(e?.status ?? M.meta.status, e && firstPass(e));
   const runs = e ? runsOf(GAL.cur) : [], k = runs.indexOf(GAL.cur), seed = M.meta.seed;
   const nav = $('runnav');
   const controls = courseControls(e);
@@ -509,8 +618,10 @@ function describeCurrent() {
     nav.innerHTML = '<button data-repeat="true">Restart seed '+esc(seed)+'</button>';
     nav.title = 'Start from the same inputs and seed';
     nav.innerHTML += experimentControls();
-    const other = runs.find(i => e.scenario !== GAL.entries[i].scenario);
-    if (other != null) nav.innerHTML += '<button data-defence="'+other+'" title="Run with the same seed">'+defence(GAL.entries[other])+'</button>';
+    for (const alt of setups(runs.map(i=>GAL.entries[i]))) {
+      if (setupKey(alt)===setupKey(e)) continue;
+      nav.innerHTML += '<button data-defence="'+GAL.entries.indexOf(alt)+'" title="Run with the same seed">'+esc(setupName(alt))+'</button>';
+    }
   } else if (controls) {
     nav.innerHTML = controls;
     nav.title = 'Matched runs · seed ' + e.seed;
@@ -599,18 +710,28 @@ $('galPeek').onclick = e => {
   const b = e.target.closest('.run');
   if (b) openPicked(b);
 };
-function chooseCategory(shelf) {
+function applySelection(shelf, collection) {
   GAL.area = GAL.year = null;
   GAL.shelf = shelf;
+  GAL.era = collection;
   preferences.setItem(GAL.filterKey + '.tab', shelf);
+  preferences.setItem(GAL.filterKey + '.era', collection);
+  $('galList').scrollTop = 0;
   renderGallery();
+}
+function chooseCategory(shelf) {
+  applySelection(shelf, shelf!=='real' && historyOnly(GAL.era) ? 'all' : GAL.era);
+}
+function chooseCollection(value) {
+  const keepShelf = GAL.entries.some(e=>e.shelf===GAL.shelf && matchesCollection(e,value));
+  applySelection(historyOnly(value) ? 'real' : keepShelf ? GAL.shelf : 'all', value);
 }
 $('galCategory').onchange = e => chooseCategory(e.target.value);
 $('galTabs').onclick = e => {
   const b = e.target.closest('button');
   if (b) chooseCategory(b.dataset.tab);
 };
-$('galEras').onchange = e => { GAL.area = GAL.year = null; GAL.era = e.target.value; preferences.setItem(GAL.filterKey + '.era', GAL.era); renderGallery(); };
+$('galEras').onchange = e => chooseCollection(e.target.value);
 $('galEras').onkeydown = e => { if (e.key === 'Escape') toggleGallery(false); };
 $('galReset').onclick = () => {
   ruler.fit();
@@ -667,7 +788,8 @@ $('runnav').onclick = e => {
   } else if (b.dataset.hearing || b.dataset.attention) {
     compareExperiment(b);
   } else if (b.dataset.defence !== undefined) {
-    openReplay(GAL.entries[+b.dataset.defence].src, {history:'push', seed:M.meta.seed, extend:M.watch?.extended});
+    openReplay(GAL.entries[+b.dataset.defence].src, {history:'push', seed:M.meta.seed, extend:M.watch?.extended,
+      habituation:hasHabituation(M.meta.options), attention:hasSharedAttention(M.meta.options)});
   } else if (b.dataset.entry !== undefined) {
     const i = +b.dataset.entry;
     if (i !== GAL.cur) openReplay(GAL.entries[i].src, { history: 'push' });

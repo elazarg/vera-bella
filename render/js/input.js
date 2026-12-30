@@ -356,7 +356,7 @@ $('tally').onclick = event => {
 };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-  if (e.target.closest?.('input, select, textarea, [contenteditable]')) return;
+  if (e.target.closest?.('a, input, select, textarea, [contenteditable]')) return;
   const k = e.key.toLowerCase(), pan = 120 / cam.zoom;
   if (k === '?' || k === 'h') { toggleKeys(); return; }
   if (k === 'escape' && $('keys').classList.contains('open')) { toggleKeys(false); return; }

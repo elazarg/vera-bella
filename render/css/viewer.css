@@ -658,3 +658,8 @@ body:has(#duty:not([hidden])) #ticker { display:none; }
   #duty.folded .watchHeader small { display:none; }
   #duty .watchHeader { font-size:16px; }
 }
+
+#siteBrief { display:none; font:12px/1.4 var(--sans); color:var(--dim); margin-top:6px; }
+#brief.expanded #siteBrief:not(:empty) { display:block; }
+#siteBrief a { color:var(--brass); white-space:nowrap; }
+body.belief #brief #siteBrief { display:none; }

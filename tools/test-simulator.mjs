@@ -129,18 +129,53 @@ try {
   assert.ok(await run('gallery.entries.every(e=>!e.study && e.live && e.sim?.pending && !e.bytes && !e.outcome)'),
     'only live simulations belong in the catalogue');
   assert.doesNotMatch(await run("find('#galList').innerText"),/\bstud(?:y|ies)\b/i);
-  const cards = scenarios.filter(id=>id!=='1973-sinai/el-firdan-no-missiles');
-  assert.equal(await run("find('#galTitle').textContent"),cards.length+' scenarios');
-  assert.ok(await run("find('#galPos').textContent.endsWith(' of "+cards.length+"')"));
-  const ids = await run(`[...new Set([...document.querySelectorAll('#galList .row')]
-    .map(row=>gallery.entries[row.dataset.i])
-    .map(e=>e.pack.id+'/'+e.scenario))].sort()`);
-  assert.deepEqual(ids,cards);
-  assert.deepEqual(await run('[...new Set(gallery.entries.map(e=>e.pack.id+"/"+e.scenario))].sort()'),scenarios);
+  // A setup must be reachable from its displayed row, including separate
+  // scenario files and multiple seed templates behind the same label.
+  const ids = await run(`(() => {
+    const all=[];
+    for (const row of document.querySelectorAll('#galList .row')) {
+      const open=row.querySelector('.many');
+      if (open) {
+        open.click();
+        for (const o of find('#previewVariant').options) all.push(gallery.entries[o.value]);
+      } else all.push(gallery.entries[row.dataset.i]);
+    }
+    return all.map(e=>e.pack.id+'/'+e.scenario).sort();
+  })()`);
+  const rows = await run("document.querySelectorAll('#galList .row').length");
+  assert.deepEqual([...new Set(ids)],scenarios);
+  assert.equal(rows,await run('gallery.cards.length'));
+  assert.equal(rows,scenarios.length-16); // fourteen pairs, one triple
+  assert.equal(await run("find('#galTitle').textContent"),rows+' entries · '+scenarios.length+' scenarios');
+  assert.ok(await run("find('#galPos').textContent.endsWith(' of "+rows+"')"));
+  assert.deepEqual(await run("gallery.order.slice().sort((x,y)=>x-y)"),await run("gallery.entries.map((e,i)=>i)"));
+  assert.ok(await run("find('#galExplore img').naturalWidth>0"));
+  assert.deepEqual(await run(`click('#galExplore [data-show="first"]');
+    [gallery.shelf,find('#galEras').value,!!find('#galMap .pin')]`),['real','first',true]);
+  assert.ok(await run("gallery.cards.length>=148 && gallery.cards.every(i=>gallery.entries[i].site?.scope)"));
+  assert.match(await run("find('#galPeek .siteNote a').href"),/^https:\/\//);
+  await run(`window.setFilter=(target,value)=>{
+    const el=find(target); el.value=value;
+    el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input'));
+  };
+  setFilter('#galEras','campaign:American Civil War'); setFilter('#galSearch','gettysburg angle')`);
+  assert.deepEqual(await run('gallery.cards.map(i=>gallery.entries[i].scenario)'),['gettysburg-angle']);
+  assert.match(await run("find('#galPeek .kick').textContent"),/First pass/);
+  assert.match(await run("find('#galPeek .siteNote').textContent"),/Pickett/);
+  await run("click('#galReset'); setFilter('#galSearch','World War I')");
+  assert.ok(await run("gallery.cards.length>20 && gallery.cards.every(i=>gallery.entries[i].site.year<1919)"));
+  await run("click('#galReset'); setFilter('#galSearch','lanzerath')");
+  assert.deepEqual(await run("[...find('#previewVariant').options].map(o=>gallery.entries[o.value].scenario)"),
+    ['lanzerath-real','lanzerath']);
+  await run("click('#galReset'); click('#galTabs [data-tab=command]')");
+  assert.ok(await run("gallery.cards.some(i=>gallery.entries[i].scenario==='drill-battalion-watch')"));
+  await run("click('#galTabs [data-tab=all]'); find('#galList .cur .many').click()");
+  assert.deepEqual(await run("[...find('#previewVariant').options].map(o=>gallery.entries[o.value].scenario)"),
+    ['brecourt','brecourt-real']);
   for (const seed of ['-1','2.5','oops','9007199254740992']) {
     assert.ok(await run(`startSeed('${seed}'); gallery.open && find('#customSeed').validity.customError && viewer.M.meta.seed===42`));
   }
-  console.log('ok   '+ids.length+' battles and drills in the catalogue and invalid custom seeds rejected');
+  console.log('ok   '+ids.length+' setups in '+rows+' listings, campaign search and custom seed validation');
 
   // Zero is valid. It must not be replaced by a random seed.
   const chosen = await checkRun("startSeed('0')",0);

@@ -34,18 +34,34 @@ export function pickMark(group,x,y){
   return nearest;
 }
 export function drawMarks(g) {
-  const used=new Set(), all=[...people.values(),...vehicles.values()];
-  all.sort((a,b)=>Number(b.focused)-Number(a.focused)||a.d-b.d);
+  const used=new Map(), all=[...people.values(),...vehicles.values()];
+  // In close order the ranks can be less than a pixel apart. Test
+  // neighbouring cells too, so symbols cannot pile up at a cell edge.
+  // Cull symbols only. Every body stays in the picking tables.
+  const spacing=all.length>65 ? 40 : 24;
+  all.sort((a,b)=>Number(b.focused)-Number(a.focused)||Number(b.vehicle)-Number(a.vehicle)||
+    (all.length>65 ? a.id-b.id : a.d-b.d));
   g.save();
   g.lineJoin='round'; g.lineCap='round';
-  for(const m of all) {
+  next: for(const m of all) {
+    m.drawn=false;
     if(!m.focused && (!showMarkers || m.down || m.d>Math.max(260,cam.distance*12))) continue;
     const x=Math.round(m.px), y=Math.round(m.my);
     if(x<0 || x>cam.W || y<5 || y>cam.H) continue;
-    const cell=Math.round(x/18)+Math.round(y/15)*4096;
-    if(!m.focused && used.has(cell)) continue;
-    used.add(cell); m.drawn=true;
-    const radius=m.focused ? 8 : m.d<40 ? 6 : 4.5;
+    const cell=Math.floor(x/spacing)+Math.floor(y/spacing)*4096;
+    if (!m.focused) for (let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) {
+      const bin=used.get(cell+dx+dy*4096);
+      if (!bin) continue;
+      for (const near of bin) {
+        const gap=near.side===m.side && !m.vehicle ? spacing : 20;
+        if ((x-near.px)**2+(y-near.my)**2<gap*gap) continue next;
+      }
+    }
+    if (!used.has(cell)) used.set(cell,[]);
+    used.get(cell).push(m);
+    m.drawn=true;
+    const compact=!m.focused && !m.vehicle && all.length>65;
+    const radius=m.focused ? 8 : compact ? 3.8 : m.d<40 ? 6 : 4.5;
     const c=colors[m.side%colors.length];
     g.globalAlpha=m.focused ? 1 : clamp(1.04-m.d*.0027,.59,1);
     g.beginPath();
@@ -57,8 +73,8 @@ export function drawMarks(g) {
     } else {
       g.moveTo(x-radius,y-3); g.lineTo(x,y+2); g.lineTo(x+radius,y-3);
     }
-    g.strokeStyle='rgba(9,14,12,.88)'; g.lineWidth=4.7; g.stroke();
-    g.strokeStyle=c; g.lineWidth=2.05; g.stroke();
+    g.strokeStyle='rgba(9,14,12,.88)'; g.lineWidth=compact ? 3.6 : 4.7; g.stroke();
+    g.strokeStyle=c; g.lineWidth=compact ? 1.7 : 2.05; g.stroke();
     if(m.focused) {
       g.beginPath(); g.arc(x,y,12,0,Math.PI*2);
       g.lineWidth=3; g.strokeStyle='#141b17bd'; g.stroke();
