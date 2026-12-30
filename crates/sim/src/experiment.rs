@@ -57,7 +57,7 @@ impl Experiment {
             crate::drills::grounds::setup(&mut sim, course, &self.cfg);
         }
         if let Some(watch) = self.sc.battalion_relief {
-            crate::battalion::relief::setup(&mut sim, self.sc.attacker, watch, &self.cfg);
+            crate::battalion::relief::setup(&mut sim, watch, &self.cfg);
         }
         sim
     }

@@ -2065,12 +2065,14 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         Ok(kind)
     }).transpose()?;
     let battalion_relief = if t.get("battalion_relief").is_some() {
-        if section != "drill" || outcome.kind != "exercise" || !blank_fire ||
-            course.is_some() ||
-            !outcome.ends.iter().any(|e| e.when == [Cond::TimeUp] && e.result == "time_limit") {
-            return err("battalion_relief: requires a blank-fire drill with a timed exercise end");
+        let tab = read::table(t, "battalion_relief", ctx)?;
+        let exercise = section == "drill" && outcome.kind == "exercise" && blank_fire &&
+            outcome.ends.iter().any(|e| e.when == [Cond::TimeUp] && e.result == "time_limit");
+        let engagement = section == "battle" && outcome.kind == "attack" && !blank_fire;
+        if course.is_some() || !(exercise || engagement) {
+            return err("battalion_relief: expected a timed blank-fire drill or a battle with an ammunition relay");
         }
-        Some(relief::parse(read::table(t, "battalion_relief", ctx)?, &forces, outcome.attacker, casualty_transfer)?)
+        Some(relief::parse(c, tab, &forces, &outcome, engagement, casualty_transfer)?)
     } else { None };
     Ok(ScenarioDef {
         course, battalion_relief, path, name, order, ready, initial_positions, enemy_estimates, side_names, title,

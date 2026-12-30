@@ -722,13 +722,16 @@ from `events2`.
 
 ## Battalion duty book
 
-`relief` records the watch in [two blank-fire exercises](../docs/battalion-roles.md).
+`relief` records the watch in [two blank-fire exercises](../docs/battalion-roles.md)
+and [a fictional engagement](../docs/battalion-engagement.md).
 `policy` is `auto`, `left`, `right` or `wait`. `relief_s` and `decision_s` are
 instants on the simulation clock. `wait_s` is the optional delay. `load` and
 `stock` count the carrying capacity and initial rounds at the store.
 
 - `roles` holds rows of `[person, duty, unit]` with a person index and two
   display strings. A duty can be more specific than the underlying billet.
+  The two `Post leader` rows are ordered left to right. Their unit names
+  label the posts in the viewer.
 - `events` holds `[t, kind, actor, other, post, request, rounds, text]` in
   time order. Actors are person indices. Post 0 is left and 1 is right.
   Request IDs start at 1. Absent other, post or request values use −1.
@@ -737,6 +740,11 @@ instants on the simulation clock. `wait_s` is the optional delay. `load` and
   stock at `loaded`, reaches the post at `delivered` and is confirmed at
   `receipt`. An undelivered return credits `returned`. Events prefixed
   `aid_` describe the litter party.
+- `escort` and `escort_released` name the quartermaster and the borrowed
+  rifleman. `escort_lost` names the unavailable rifleman. `halt` and
+  `continue` apply per person. `relay` and `takeover` name the new bearer,
+  then the old one. They do not debit stock. A takeover before packing
+  carries zero rounds. An `interrupted` exchange leaves custody unchanged.
 - This log combines witnesses across the field. Belief hides it. A running
   simulation can branch on the dispatch choice. Saved recordings are read-only.
 

@@ -1,7 +1,7 @@
 // A watch is a time-indexed record. Use only the prefix at the viewer's
 // clock even when the worker has already simulated the next minute.
 export const policies = ['auto','left','right','wait'];
-export const isDuty = scene => scene === 'drill-battalion-relief' || scene === 'drill-battalion-watch';
+export const isDuty = scene => ['drill-battalion-relief','drill-battalion-watch','battalion-crossroads'].includes(scene);
 const natural = x => Number.isSafeInteger(x) && x>=0;
 const seconds = x => Number.isFinite(x) && x>=0;
 
@@ -30,12 +30,17 @@ export function decodeRelief(raw, persons) {
     return {t,kind,id,other,post,request,rounds,text};
   });
   for (const [id,{role}] of roles) persons[id].duty=role;
-  return {...raw,roles,events};
+  // The roster places the two post leaders in slot order. Display the
+  // authored unit names before any requests arrive, also in saved runs.
+  const posts=[...roles.values()].filter(r=>r.role==='Post leader');
+  const names=['Left','Right'].map((fallback,i)=>posts[i]?.unit.trim().replace(/ post$/i,'') || fallback);
+  return {...raw,roles,events,names};
 }
 
 export function dutyAt(watch,time) {
   const queue=new Map(), posts=[{},{}], journal=[];
-  let officer,carrier,reserve,aid,stock=watch.stock,delivered=0,confirmed=0;
+  const halted=new Set();
+  let officer,carrier,bearer,escort,escortState,reserve,aid,stock=watch.stock,delivered=0,confirmed=0;
   for (const e of watch.events) {
     if (e.t>time) break;
     journal.push(e);
@@ -49,15 +54,41 @@ export function dutyAt(watch,time) {
       case 'watch': case 'handover': officer=id; break;
       case 'accepted': queue.set(request,e); break;
       case 'refused': queue.delete(request); break;
-      case 'assigned': queue.delete(request); carrier=e; break;
-      case 'loaded': stock-=rounds; carrier=e; break;
+      case 'assigned':
+        queue.delete(request); carrier=e; bearer=e.other;
+        halted.clear();
+        break;
+      case 'escort': escort=e.other; escortState='assigned'; break;
+      case 'escort_lost': escort=id; escortState='unavailable'; halted.delete(id); break;
+      case 'escort_released': escort=e.other; escortState='released'; halted.delete(escort); break;
+      case 'halt': halted.add(id); break;
+      case 'continue': halted.delete(id); break;
+      case 'loaded': stock-=rounds; carrier=e; bearer=id; break;
+      // Custody changes at the exchange. Only the original issue at
+      // stores debits stock. A pre-issue takeover carries zero rounds.
+      case 'relay': case 'takeover':
+        bearer=id;
+        escortState='carrying';
+        if (rounds) carrier=e;
+        break;
       case 'delivered': delivered+=rounds; carrier=e; break;
       case 'receipt': confirmed+=rounds; carrier=e; break;
       case 'returned': stock+=rounds; carrier=e; break;
-      case 'interrupted': carrier=e; break;
-      case 'released': carrier=null; break;
-      case 'reserve': case 'joined': reserve=e; break;
+      case 'interrupted':
+        if (e.other===escort && id===bearer && rounds) {
+          // An exchange can time out after the escort has been lost.
+          if (escortState==='assigned') escortState='returning';
+        } else {
+          carrier=e;
+          halted.delete(bearer);
+        }
+        break;
+      case 'released': carrier=null; bearer=undefined; halted.clear(); break;
+      case 'reserve': case 'joined':
+        if (kind==='joined' && id===escort) escortState='rejoined';
+        reserve=e;
+        break;
     }
   }
-  return {officer,carrier,queue:[...queue.values()],posts,reserve,aid,stock,delivered,confirmed,journal};
+  return {officer,carrier,bearer,escort,escortState,halted,queue:[...queue.values()],posts,reserve,aid,stock,delivered,confirmed,journal};
 }

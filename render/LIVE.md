@@ -75,14 +75,19 @@ a dense formation thin out on screen. The people remain selectable.
 
 ## Taking the watch
 
-The [battalion exercises](../docs/battalion-roles.md) offer one live
+The two [battalion exercises](../docs/battalion-roles.md) and the fictional
+[Crossroads engagement](../docs/battalion-engagement.md) offer a live
 decision. **Take the watch** pauses a tenth of a second before dispatch.
 The browser enables each named post only after its request reaches the duty
 book. Choosing a different priority restarts that seed with the matching
 `relief_left`, `relief_right` or `relief_wait` variant and resumes from
 the decision. The default takes the oldest accepted request. Use
 `dispatch=left`, `dispatch=right` or `dispatch=wait` to share a choice.
-Back returns to the earlier priority at the same clock time.
+Back returns to the earlier priority at the same clock time. The controls
+use the unit names from the scenario. At Crossroads, `left` is West and
+`right` is East. Click the highlighted status to follow the bearer. At a
+handoff, the scout takes over the load and becomes the new follow target
+for that button. The camera stays with the person you already chose.
 
 ## Reading Belief
 

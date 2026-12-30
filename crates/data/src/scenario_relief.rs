@@ -6,12 +6,15 @@ use super::*;
 #[derive(Clone, Copy, Debug)]
 pub struct ReliefDef {
     pub headquarters: &'static str,
+    pub side: u8,
     /// Slots in the headquarters roster, in order of duty, relief, signals,
     /// stores and carrier. The first two also form the succession list.
     pub staff: [usize; 5],
     /// Child index, optional post within that company, runner's local slot.
     pub posts: [(usize, Option<usize>, usize); 2],
     pub reserve: usize,
+    /// Reserve slot and briefed exchange point on the first trip.
+    pub relay: Option<(usize, V2)>,
     /// Name of the attached aid party and earliest request time.
     pub aid: Option<(&'static str, f64)>,
     pub relief_s: u32,
@@ -22,9 +25,11 @@ pub struct ReliefDef {
 }
 
 pub(super) fn parse(
+    c: &Ctx,
     t: &'static Table,
     forces: &[ForceDef],
-    side: u8,
+    outcome: &OutcomeDef,
+    engagement: bool,
     care: Option<CasualtyTransfer>,
 ) -> Result<ReliefDef> {
     let ctx = "battalion_relief";
@@ -40,6 +45,9 @@ pub(super) fn parse(
             "left",
             "right",
             "reserve",
+            "side",
+            "escort",
+            "exchange",
             "aid",
             "relief_s",
             "decision_s",
@@ -59,6 +67,18 @@ pub(super) fn parse(
         return err("battalion_relief: handover must precede the decision, with positive times and load");
     }
     let headquarters = text("headquarters")?;
+    let side = if engagement {
+        let side = c.side(read::get(t, "side", ctx)?, "battalion_relief.side")?;
+        if side == outcome.attacker || !forces.iter().any(|f| f.side == outcome.attacker) {
+            return err("battalion_relief: bind the defending headquarters opposite an attacking force");
+        }
+        side
+    } else {
+        if ["side", "escort", "exchange"].iter().any(|k| t.get(k).is_some()) {
+            return err("battalion_relief: side, escort and exchange belong to a battle");
+        }
+        outcome.attacker
+    };
     let mut hqs = forces.iter().filter(|f| {
         f.side == side
             && matches!(f.body, Body::Custom { name, echelon: Echelon::Battalion, .. } if name == headquarters)
@@ -113,7 +133,9 @@ pub(super) fn parse(
                 )
             })
             .filter(|(_, _, u)| matches!(u.body, Body::Custom { name, .. } if name == label));
-        let Some((k, j, u)) = units.next() else { return err(format!("{ctx}.{key}: expected named subunit")) };
+        let Some((k, j, u)) = units.next() else {
+            return err(format!("{ctx}.{key}: expected named subunit"));
+        };
         if units.next().is_some() || u.men.is_empty() || !u.men.iter().all(fixed) {
             return err(format!("{ctx}.{key}: expected one fixed roster"));
         }
@@ -144,6 +166,28 @@ pub(super) fn parse(
     {
         return err("battalion_relief: two different posts and a separate uncommitted reserve required");
     }
+    let relay = if engagement {
+        let role = crate::org::role(text("escort")?, "battalion_relief.escort")?;
+        let mut slots = unit.men.iter().enumerate().filter(|(_, m)| m.role == role);
+        let Some((i, escort)) = slots.next() else {
+            return err("battalion_relief.escort: missing reserve billet");
+        };
+        if i == 0
+            || slots.next().is_some()
+            || !matches!(role, Billet::Scout | Billet::Rifleman | Billet::Grenadier)
+            || escort.weapon != carrier.weapon
+            || !escort.at.dist_le(stores.at, 2.5)
+        {
+            return err("battalion_relief.escort: choose one non-command reserve rifleman beside stores with a matching weapon");
+        }
+        let at = c.point_at(t, "exchange", ctx)?;
+        if at.dist_le(stores.at, 2.5) {
+            return err("battalion_relief.exchange: choose a point away from stores");
+        }
+        Some((i, at))
+    } else {
+        None
+    };
     let aid = match (opt_str(t, "aid", ctx)?, care) {
         (None, None) => None,
         (Some(party), Some(c)) if c.airlift.is_none() && c.litter_kg > 0.0 => {
@@ -171,7 +215,20 @@ pub(super) fn parse(
         }
         _ => return err("battalion_relief.aid: attach a ground litter exercise and name its party together"),
     };
-    Ok(ReliefDef { headquarters, staff, posts, reserve, aid, relief_s, decision_s, wait_s, call_rounds, load })
+    Ok(ReliefDef {
+        headquarters,
+        side,
+        staff,
+        posts,
+        reserve,
+        relay,
+        aid,
+        relief_s,
+        decision_s,
+        wait_s,
+        call_rounds,
+        load,
+    })
 }
 
 #[test]
@@ -189,6 +246,32 @@ fn relief_requires_a_reproducible_chain_of_custody() {
     ] {
         let table = Box::leak(Box::new(crate::toml::parse(&src.replace(old, new)).unwrap()));
         let error = super::parse(pack, "scenarios/test.toml", table).unwrap_err().0;
+        assert!(error.contains("battalion_relief"), "{error}");
+    }
+}
+
+#[test]
+fn live_relay_requires_a_local_reserve_escort_and_a_real_opposing_force() {
+    let pack = crate::builtin("1944").unwrap();
+    let src = include_str!("../../../data/eras/1944/scenarios/battalion-crossroads.toml");
+    let parse = |src: &str| {
+        let t = Box::leak(Box::new(crate::toml::parse(src).unwrap()));
+        super::parse(pack, "scenarios/test.toml", t)
+    };
+    let def = parse(src).unwrap();
+    let spec = def.battalion_relief.unwrap();
+    assert_ne!(spec.side, def.outcome.attacker);
+    assert_eq!(spec.relay.unwrap().1, V2::new(162.0, 81.0));
+    for (a, b) in [
+        ("escort = \"Scout\"", "escort = \"SquadLeader\""),
+        ("escort = \"Scout\"", "escort = \"Rifleman\""),
+        ("escort = \"Scout\"", ""),
+        ("exchange = \"gate\"", "exchange = [163, 36]"),
+        ("at = [164.9, 35.5]", "at = [165, 60]"),
+        ("[battalion_relief]\nside = \"us\"", "[battalion_relief]\nside = \"german\""),
+        ("section = \"battle\"", "section = \"drill\""),
+    ] {
+        let error = parse(&src.replacen(a, b, 1)).unwrap_err().0;
         assert!(error.contains("battalion_relief"), "{error}");
     }
 }

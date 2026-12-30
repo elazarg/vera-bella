@@ -169,6 +169,7 @@ try {
     ['lanzerath-real','lanzerath']);
   await run("click('#galReset'); click('#galTabs [data-tab=command]')");
   assert.ok(await run("gallery.cards.some(i=>gallery.entries[i].scenario==='drill-battalion-watch')"));
+  assert.ok(await run("gallery.cards.some(i=>gallery.entries[i].scenario==='battalion-crossroads')"));
   await run("click('#galTabs [data-tab=all]'); find('#galList .cur .many').click()");
   assert.deepEqual(await run("[...find('#previewVariant').options].map(o=>gallery.entries[o.value].scenario)"),
     ['brecourt','brecourt-real']);
@@ -463,6 +464,31 @@ try {
   await until("viewer.M.relief?.policy==='auto' && viewer.tNow===49.9 && find('#duty [data-policy=left]:enabled')");
   assert.ok(await run("!viewer.playing && !location.search.includes('dispatch=')"));
   console.log('ok   order, carrier, receipt, log rewind, observer privacy and return to decision');
+
+  // The escort takes the actual load in a live engagement. Check the
+  // status, attribution and count on both sides of a window boundary.
+  await run(`history.pushState(null,'','?scene=battalion-crossroads&seed=1&t=64.9&play=0');
+    dispatchEvent(new PopStateEvent('popstate'))`);
+  await until("viewer.M.scenario==='battalion-crossroads' && !viewer.playing && find('#duty [data-policy=right]:enabled')");
+  assert.deepEqual(await run("[viewer.M.np,find('#duty [data-policy=left]').innerText,find('#duty [data-policy=right]').innerText]"),
+    [177,'West first','East first']);
+  const followStatus=(id,word)=>`find('#duty .watchFollow[data-person="${id}"]')?.innerText.includes('${word}')`;
+  const watchTime=async (time,check)=>{
+    await run('jump('+time+')');
+    await until("viewer.M.T[0]<=viewer.tNow && viewer.M.T.at(-1)>=viewer.tNow && !viewer.M.session.waiting && ("+check+")");
+  };
+  await watchTime(69,followStatus(4,'Taking cover'));
+  assert.ok(await run("find('#duty').innerText.includes('40 rounds')"));
+  await watchTime(80,followStatus(4,'24 to East'));
+  await watchTime(99,followStatus(101,'24 to East'));
+  assert.ok(await run("find('#duty').innerText.includes('16 rounds') && !find('#duty .watchFollow[data-person=\"4\"]')"));
+  await run("click('#duty .watchFollow')");
+  await until("cam.follow===101 && find('#inspect h2')?.innerText==='Reserve escort'");
+  await watchTime(130,"find('#duty').innerText.includes('24 · 0 confirmed')");
+  await watchTime(170,"find('#duty').innerText.includes('24 · 24 confirmed')");
+  await watchTime(78,followStatus(4,'24 to East'));
+  assert.ok(await run("find('#duty').innerText.includes('0 · 0 confirmed') && find('#duty').innerText.includes('16 rounds')"));
+  console.log('ok   Crossroads, taking cover, following the escort, delivery, receipt and rewind');
 
   // Run a short scenario to completion. Its first twelve seconds have
   // no craters. Those must be added when later samples arrive.

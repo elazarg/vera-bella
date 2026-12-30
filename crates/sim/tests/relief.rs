@@ -235,3 +235,196 @@ fn authorization_lost_on_the_return_leg_does_not_lift_the_patient() {
     assert!(records(&s, "aid_lift").is_empty());
     assert_eq!(records(&s, "delivered")[0].slip.unwrap().post, 0);
 }
+
+const CROSSROADS: &str = "battalion-crossroads";
+
+fn through(e: &Experiment, s: &mut Sim, kind: &'static str, by: f64) {
+    while s.w.t < by && !watch(s).events.iter().any(|r| r.kind == kind) {
+        e.step(s);
+    }
+    assert!(!records(s, kind).is_empty(), "missing {kind} by {by}");
+}
+
+#[test]
+fn crossroads_holds_the_issue_then_loans_a_rifleman_until_the_receipt() {
+    let (e, mut s) = exercise(CROSSROADS, 1, "");
+    let (q, c, guard) = (worker(&s, "Quartermaster"), worker(&s, "Carrier"), worker(&s, "Reserve escort"));
+    let role = |s: &Sim| s.controllers[guard.0 as usize].kind();
+    assert!(!s.w.blank_fire);
+    assert_ne!(s.w.person(q).side, e.sc.attacker);
+    let personal = stock(&s, guard);
+    let own_load = s.w.person(guard).kit.carried_kg;
+    through(&e, &mut s, "escort", 67.0);
+    assert_eq!(records(&s, "accepted").len(), 2);
+    assert_eq!(records(&s, "escort")[0].other, Some(guard));
+    assert_eq!(records(&s, "escort")[0].actor, q);
+    assert_eq!(role(&s), "battalion duty");
+    through(&e, &mut s, "halt", 75.0);
+    assert!(records(&s, "loaded").is_empty());
+    assert_eq!((stock(&s, q), stock(&s, c)), (40, 0));
+    through(&e, &mut s, "loaded", 90.0);
+    assert!(records(&s, "continue").iter().all(|r| s.w.t >= r.t + 4.0));
+    assert_eq!((stock(&s, q), stock(&s, c), stock(&s, guard)), (16, 24, personal));
+    through(&e, &mut s, "relay", 120.0);
+    let relay = records(&s, "relay")[0];
+    assert_eq!((relay.actor, relay.other, relay.rounds), (guard, Some(c), 24));
+    assert!(s.w.person(guard).pos.dist_le(s.w.person(c).pos, 2.5));
+    assert!(s.w.person(c).pos.dist_le(watch(&s).spec.relay.unwrap().1, 2.5));
+    assert_eq!((stock(&s, c), stock(&s, guard)), (0, personal + 24));
+    assert!(s.w.person(guard).kit.carried_kg > own_load);
+    through(&e, &mut s, "delivered", 150.0);
+    assert_eq!(records(&s, "delivered")[0].actor, guard);
+    assert_eq!(stock(&s, guard), personal);
+    assert!((s.w.person(guard).kit.carried_kg - own_load).abs() < 1e-6);
+    assert!(records(&s, "receipt").is_empty());
+    assert!(watch(&s).desk.outstanding.is_some());
+    assert!(records(&s, "joined").iter().all(|r| r.actor != guard));
+    through(&e, &mut s, "escort_released", 190.0);
+    assert_eq!(role(&s), "battalion reserve");
+    assert!(s.w.person(guard).pos.dist_le(s.w.person(q).pos, 2.5));
+    assert_eq!(records(&s, "receipt")[0].other, Some(guard));
+    assert!(watch(&s).desk.outstanding.is_none());
+    until(&e, &mut s, 240.0);
+    assert!(records(&s, "joined").iter().any(|r| r.actor == guard));
+    assert_eq!(records(&s, "escort").len(), 1);
+    assert_eq!(records(&s, "loaded")[1].actor, c);
+    assert_eq!(records(&s, "loaded")[1].rounds, 16);
+}
+
+#[test]
+fn an_escort_recovers_only_the_physical_issue_after_a_local_delay() {
+    let (e, mut s) = exercise(CROSSROADS, 2, "");
+    let (c, guard) = (worker(&s, "Carrier"), worker(&s, "Reserve escort"));
+    let personal = stock(&s, guard);
+    through(&e, &mut s, "loaded", 95.0);
+    let at = s.w.t;
+    let clip = s.w.person(c).kit.weapon.as_ref().unwrap().loaded;
+    s.w.person_mut(c).body.dead = true;
+    until(&e, &mut s, at + 4.9);
+    assert_eq!((stock(&s, c), stock(&s, guard)), (24, personal));
+    through(&e, &mut s, "takeover", at + 12.0);
+    assert!(s.w.person(guard).pos.dist_le(s.w.person(c).pos, 2.5));
+    assert_eq!(s.w.person(c).kit.weapon.as_ref().unwrap().loaded, clip);
+    assert_eq!((stock(&s, c), stock(&s, guard)), (0, personal + 24));
+    assert_eq!(watch(&s).desk.stock, 16);
+    assert_eq!(records(&s, "loaded").len(), 1);
+    assert!(records(&s, "receipt").is_empty());
+    assert!(watch(&s).desk.outstanding.is_some());
+}
+
+#[test]
+fn a_distant_loss_does_not_transfer_the_load_or_send_an_instant_report() {
+    let (e, mut s) = exercise(CROSSROADS, 2, "");
+    let (c, guard) = (worker(&s, "Carrier"), worker(&s, "Reserve escort"));
+    through(&e, &mut s, "loaded", 95.0);
+    let personal = stock(&s, guard);
+    s.w.person_mut(c).pos = rb_core::V2::new(76.0, 32.0);
+    s.w.person_mut(c).body.dead = true;
+    through(&e, &mut s, "escort_released", 160.0);
+    assert_eq!((stock(&s, c), stock(&s, guard)), (24, personal));
+    assert!(records(&s, "takeover").is_empty());
+    assert!(records(&s, "delivered").is_empty());
+    assert!(records(&s, "receipt").is_empty());
+    assert!(records(&s, "released").is_empty());
+    assert_eq!(records(&s, "assigned").len(), 1);
+    assert!(watch(&s).desk.outstanding.is_some());
+}
+
+#[test]
+fn losing_the_carrier_during_packing_requires_a_new_local_issue() {
+    let (e, mut s) = exercise(CROSSROADS, 2, "");
+    let (c, guard) = (worker(&s, "Carrier"), worker(&s, "Reserve escort"));
+    let personal = stock(&s, guard);
+    through(&e, &mut s, "assigned", 67.0);
+    s.w.person_mut(c).body.dead = true;
+    through(&e, &mut s, "takeover", 75.0);
+    let reassigned = s.w.t;
+    assert_eq!(records(&s, "takeover")[0].rounds, 0);
+    assert_eq!((watch(&s).desk.stock, stock(&s, guard)), (40, personal));
+    through(&e, &mut s, "loaded", 90.0);
+    assert!(s.w.t >= reassigned + 4.0);
+    assert_eq!(records(&s, "loaded")[0].actor, guard);
+    assert_eq!((watch(&s).desk.stock, stock(&s, guard)), (16, personal + 24));
+    through(&e, &mut s, "delivered", 155.0);
+    assert_eq!(records(&s, "delivered")[0].actor, guard);
+    assert!(records(&s, "relay").is_empty(), "the sole bearer cannot hand the load to himself");
+}
+
+#[test]
+fn losing_the_signed_receipt_never_releases_the_second_load() {
+    let (e, mut s) = exercise(CROSSROADS, 2, "");
+    through(&e, &mut s, "delivered", 155.0);
+    let guard = worker(&s, "Reserve escort");
+    assert_eq!(records(&s, "delivered")[0].actor, guard);
+    s.w.person_mut(guard).body.dead = true;
+    until(&e, &mut s, 190.0);
+    assert_eq!(records(&s, "escort_lost").len(), 1);
+    assert!(stock(&s, guard) > 0);
+    assert_eq!(records(&s, "interrupted")[0].rounds, 0, "only the receipt was lost");
+    assert!(records(&s, "receipt").is_empty());
+    assert!(records(&s, "escort_released").is_empty());
+    assert_eq!(records(&s, "loaded").len(), 1);
+    assert_eq!(watch(&s).desk.stock, 16);
+    assert!(watch(&s).desk.outstanding.is_some());
+}
+
+#[test]
+fn losing_an_escort_on_the_forward_leg_counts_only_the_issue() {
+    let (e, mut s) = exercise(CROSSROADS, 2, "");
+    let guard = worker(&s, "Reserve escort");
+    let personal = stock(&s, guard);
+    through(&e, &mut s, "relay", 120.0);
+    let issue = records(&s, "loaded")[0].rounds;
+    assert!(personal > 0);
+    s.w.person_mut(guard).body.dead = true;
+    through(&e, &mut s, "interrupted", 125.0);
+    assert_eq!(stock(&s, guard), personal + issue);
+    assert_eq!(records(&s, "interrupted")[0].rounds, issue);
+    assert!(records(&s, "delivered").is_empty());
+    assert!(watch(&s).desk.outstanding.is_some());
+}
+
+#[test]
+fn reserve_breaks_off_a_standing_move_and_resumes_only_its_own_order() {
+    use rb_core::c2::{Order, Task, Trigger};
+    use rb_core::control::{Act, Observation, SelfView};
+    use rb_core::person::{NerveState, Pace};
+
+    let (_, mut s) = exercise(CROSSROADS, 2, "");
+    let id = worker(&s, "Reserve escort");
+    let mut me = s.self_view(id);
+    let billet = s.billet_view(id);
+    let mut belief = s.w.person(id).belief.clone();
+    let order = Order {
+        id: 123,
+        issuer: worker(&s, "Relief officer"),
+        to: billet.unit,
+        task: Task::Defend { pos: rb_core::V2::new(136.0, 97.0), facing: 0.0 },
+        trigger: Trigger::Now,
+        issued_at: 0.0,
+        fire_at_will: true,
+    };
+    let controller = &mut s.controllers[id.0 as usize];
+    let mut decide = |t, me: &SelfView, belief: &rb_core::belief::Belief| {
+        controller.step(&Observation {
+            t, me, belief, billet: &billet, percepts: &[], inbox: &[], map: &s.w.terrain,
+            seed: s.w.seed, wind: s.w.wind, vehicle: None,
+        })
+    };
+    assert!(decide(0.0, &me, &belief).is_empty(), "no order received");
+    belief.orders.push(order);
+    let [Act::Move { to, pace: Pace::Quick }] = decide(1.0, &me, &belief)[..] else {
+        panic!("reserve did not start");
+    };
+    me.moving_to = Some(to);
+    me.pace = Pace::Quick;
+    me.nerve = NerveState::Pinned;
+    assert!(decide(2.0, &me, &belief).contains(&Act::Stop));
+    me.nerve = NerveState::Steady;
+    let mut casualty = me.clone();
+    casualty.wounded = true;
+    casualty.capacities.down(0.15);
+    assert!(decide(3.0, &casualty, &belief).contains(&Act::Stop));
+    me.moving_to = None;
+    assert_eq!(decide(4.0, &me, &belief), [Act::Move { to, pace: Pace::Quick }]);
+}

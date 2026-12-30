@@ -20,8 +20,12 @@ export function setupDuty(controls) {
   ({leaveClose, togglePlay, setInspectTab}=controls);
 }
 const escape=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]);
-const side=['Left','Right'];
-const choices={auto:'Oldest first',left:'Left first',right:'Right first',wait:'Wait'};
+const priority=['left','right'];
+function choice(r,policy) {
+  if (policy==='auto') return 'Oldest first';
+  if (policy==='wait') return 'Wait '+r.wait_s+'s';
+  return escape(r.names[priority.indexOf(policy)])+' first';
+}
 const postNames={request:'Runner sent',accepted:'In the book',empty:'Out of rounds',assigned:'Assigned',
   loaded:'In transit',delivered:'Delivered',resumed:'Firing again',refused:'Refused'};
 const compact=matchMedia('(max-width:760px), (max-height:540px)');
@@ -97,7 +101,7 @@ function place(role,id,unit) {
 
 function logLine(r,e) {
   const name=r.roles.get(e.id)?.role || 'No. '+e.id;
-  const who=(side[e.post] ? side[e.post]+' · ' : '')+name;
+  const who=(r.names[e.post] ? r.names[e.post]+' · ' : '')+name;
   return `<button class="watchEvent" data-time="${e.t}"><time>${fmtTick(e.t)}</time>
     <span><small>${escape(who)}</small>${escape(e.text)}</span></button>`;
 }
@@ -105,28 +109,35 @@ function logLine(r,e) {
 function book(r,s,live,deciding) {
   const officer=r.roles.get(s.officer);
   const status=s.carrier, supply=status?.rounds || 0;
-  const transfer=!status ? 'Available' : ({
-    assigned:'Collecting '+supply, loaded:supply+' to '+side[status.post].toLowerCase(),
-    delivered:'Returning with receipt',interrupted:'Returning to stores',
+  const transit=supply+' to '+(r.names[status?.post] || 'post');
+  const transfer=!status ? 'Available' : s.halted.has(s.bearer) ? 'Taking cover' : ({
+    assigned:'Collecting '+supply, loaded:transit, relay:transit, takeover:transit,
+    delivered:'Returning with receipt',interrupted:'Interrupted',
     receipt:'Handing in receipt',returned:'Unloading'
   })[status.kind] || 'On duty';
-  const reserve=s.reserve ? (s.reserve.kind==='joined'?'At ':'Sent to ')+side[s.reserve.post].toLowerCase()+' post' : 'Standing by';
-  const row=(key,value)=>`<div><dt>${key}</dt><dd>${escape(value)}</dd></div>`;
+  const escort=({assigned:'On escort duty', unavailable:'Unavailable', released:'Released to reserve',
+    rejoined:'With reserve',
+    carrying:s.bearer===s.escort ? 'Took over' : 'Returning', returning:'Returning to stores'})[s.escortState];
+  const reserve=s.reserve ? (s.reserve.kind==='joined'?'At ':'Sent to ')+r.names[s.reserve.post]+' post' : 'Standing by';
+  const row=(key,value,id)=>`<div><dt>${key}</dt><dd>${r.roles.has(id) ?
+    `<button class="watchFollow" data-person="${id}" title="Follow ${escape(r.roles.get(id).role).replace(/"/g,'&quot;')}">${escape(value)} ↗</button>` : escape(value)}</dd></div>`;
   let action='';
   if (deciding) {
-    const pick=p=>`<button data-policy="${p}" ${['left','right'].includes(p) && !s.queue.some(e=>side[e.post].toLowerCase()===p) ? 'disabled' : ''}>${choices[p]}${p==='wait' ? ' '+r.wait_s+'s' : ''}</button>`;
+    const pick=p=>`<button data-policy="${p}" ${priority.includes(p) && !s.queue.some(e=>priority[e.post]===p) ? 'disabled' : ''}>${choice(r,p)}</button>`;
     action=`<div class="dispatch"><h3>Who gets the first load?</h3>
-      <p>${s.queue.length} in the book · One carrier · Up to ${r.load} rounds</p>
+      <p>${s.queue.length} in the book · Up to ${r.load} rounds</p>
       <div>${pick('left')}${pick('right')}${pick('wait')}${pick('auto')}</div></div>`;
   } else if (live) {
     const label=tNow<r.decision_s ? 'Take the watch' : 'Revisit decision';
     action=`<button class="watchDecision" data-decide>${label}<span>${fmtT(r.decision_s)} ↗</span></button>`;
   }
-  const request=(p,i)=>`<div><small>${side[i]} post</small><strong>${postNames[p.state?.kind] || 'On watch'}</strong></div>`;
+  const request=(p,i)=>`<div><small>${escape(r.names[i])} post</small><strong>${postNames[p.state?.kind] || 'On watch'}</strong></div>`;
   const recent=s.journal.at(-1);
   return `<div class="dutyPosts">${s.posts.map(request).join('')}</div>
     <dl>${row('Watch',officer?.role || 'Awaiting orders')}${row('In stores',s.stock+' rounds')}
-    ${row('Carrier',transfer)}${row('Reserve',reserve)}
+    ${row(s.bearer!=null && s.bearer===s.escort ? 'Escort' : 'Carrier',transfer,s.bearer)}
+    ${escort && s.bearer!==s.escort ? row('Escort',s.halted.has(s.escort) ? 'Taking cover' : escort,s.escort) : ''}
+    ${row('Reserve',reserve)}
     ${s.aid ? row('Aid party',s.aid.text) : ''}
     ${row('Delivered',s.delivered+' · '+s.confirmed+' confirmed')}</dl>
     ${action}
@@ -161,10 +172,9 @@ export function updateDuty() {
     [...r.roles.values()].map(a=>place(a.role,a.id,a.unit)).join('') :
     watch.journal.reverse().map(e=>logLine(r,e)).join('');
   const title=busy ? 'Applying choice…' : folded && deciding ? 'Choose first load' : 'Battalion duty';
-  const choice=choices[r.policy]+(r.policy==='wait' ? ' '+r.wait_s+'s' : '');
   const active=panel.contains(document.activeElement) ? document.activeElement.dataset : null;
   panel.innerHTML=`<button class="watchHeader" data-expand aria-expanded="${!folded}">
-    <span>${title}</span><small>${choice}</small><b>${folded ? '+' : '−'}</b></button>
+    <span>${title}</span><small>${choice(r,r.policy)}</small><b>${folded ? '+' : '−'}</b></button>
     ${folded ? '' : `<div class="watchTabs">${tabs.map(([name,label])=>
       `<button data-watchtab="${name}" aria-pressed="${tab===name}">${label}</button>`).join('')}</div>
       <div class="watchBody">${body}</div>`}`;
@@ -207,9 +217,16 @@ export function markDuty(ctx) {
   ctx.font='600 11px system-ui';
   ctx.textAlign='left';
   ctx.textBaseline='middle';
-  for (const {id,role,unit} of M.relief.roles.values()) {
-    const text=role==='Post leader' ? unit : role==='Carrier' || role==='Reserve leader' || role==='Medic' ?
-      role : id===watch.officer ? 'Battalion HQ' : '';
+  // Draw the person with the load first. At a handoff the two people
+  // are within a few pixels and the earlier label would hide the new one.
+  const people=[...M.relief.roles.values()];
+  const first=people.findIndex(p=>p.id===watch.bearer);
+  if (first>0) people.unshift(...people.splice(first,1));
+  for (const {id,role,unit} of people) {
+    const carrying=id===watch.bearer;
+    const text=carrying ? role : role==='Post leader' ? unit :
+      role==='Carrier' || role==='Reserve leader' || role==='Medic' ? role :
+      id===watch.escort && watch.escortState==='assigned' ? 'Escort' : id===watch.officer ? 'Battalion HQ' : '';
     const x=M.screen[id*3], y=M.screen[id*3+1]-21;
     if (!text || !Number.isFinite(x+y) || y<18 || y>cam.H-42 || x<0 || x>cam.W) continue;
     const w=ctx.measureText(text).width+14;
@@ -217,7 +234,7 @@ export function markDuty(ctx) {
     labels.push({x,y,w});
     ctx.fillStyle='rgba(10,22,24,.82)';
     ctx.fillRect(x-w/2,y-10,w,19);
-    ctx.fillStyle=role==='Carrier' ? '#ffe3a2' : '#e9f2e4';
+    ctx.fillStyle=carrying ? '#ffe3a2' : '#e9f2e4';
     ctx.fillText(text,x-w/2+7,y);
   }
   ctx.restore();

@@ -53,6 +53,58 @@ for (const bad of [{policy:'guess'},{load:0},{stock:NaN},{relief_s:11},{roles:[[
   assert.throws(()=>decodeRelief({...raw,...bad}, people),/battalion/);
 }
 
+// Changing hands moves custody without a second debit at stores.
+const detail=more=>decodeRelief({...raw,stock:40,roles:[
+  [0,'Post leader','West post'],[1,'Post leader','East post'],
+  [2,'Reserve escort','Reserve squad'],[3,'Carrier','HQ']],
+  events:[
+    [10,'assigned',1,3,1,1,24,'First load'],
+    [10,'escort',0,2,1,1,0,'Escort'],
+    [11,'halt',3,-1,1,1,0,'Taking cover'],
+    [12,'continue',3,-1,1,1,0,'Clear'],
+    ...more,
+  ]},people);
+const loaded=[16,'loaded',3,0,1,1,24,'Issued'];
+const exchange=detail([loaded,
+  [25,'relay',2,3,1,1,24,'Handed over'],
+  [33,'delivered',2,1,1,1,24,'Arrived'],
+  [50,'receipt',0,2,1,1,24,'Received'],
+  [50,'released',1,2,1,1,0,'Available'],
+  [50,'escort_released',0,2,1,1,0,'May rejoin the reserve'],
+  [76,'joined',2,0,0,2,0,'With the reserve'],
+]);
+assert.deepEqual(exchange.names,['West','East']);
+const atPost=t=>dutyAt(exchange,t);
+assert.ok(atPost(11).halted.has(3));
+assert.equal(atPost(11).stock,40);
+assert.equal(atPost(12).halted.size,0);
+assert.equal(atPost(17).stock,16);
+assert.equal(atPost(25).stock,16);
+assert.equal(atPost(25).bearer,2);
+assert.equal(atPost(33).delivered,24);
+assert.equal(atPost(33).confirmed,0);
+assert.equal(atPost(50).confirmed,24);
+assert.equal(atPost(50).bearer,undefined);
+assert.equal(atPost(50).escortState,'released');
+assert.equal(atPost(76).escortState,'rejoined');
+assert.equal(atPost(24).bearer,3);
+assert.equal(atPost(24).escortState,'assigned');
+for (const rounds of [0,24]) {
+  const run=detail([...(rounds ? [loaded] : []),[20,'takeover',2,3,1,1,rounds,'Carrier down']]);
+  assert.equal(dutyAt(run,20).bearer,2);
+  assert.equal(dutyAt(run,20).stock,40-rounds);
+  assert.equal(dutyAt(run,20).carrier.kind,rounds?'takeover':'assigned');
+}
+for (const lost of [true,false]) {
+  const run=detail([loaded,...(lost ? [[20,'escort_lost',2,-1,1,1,0,'Escort lost']] : []),
+    [21,'interrupted',3,2,1,1,24,'No change of custody']]);
+  const state=dutyAt(run,21);
+  assert.equal(state.escortState,lost?'unavailable':'returning');
+  assert.equal(state.carrier.kind,'loaded');
+  assert.equal(state.bearer,3);
+  assert.equal(state.stock,16);
+}
+
 const base={scenario:'drill-battalion-watch',sim:{pending:true,args:['--seed','1']}};
 const page='http://localhost/?dispatch=wait&camera=aerial';
 for (const policy of ['auto','wait','left','right']) {
@@ -68,6 +120,9 @@ for (const policy of ['auto','wait','left','right']) {
 }
 assert.throws(()=>simulation(base,123,false,false,'bogus'),/dispatch/);
 assert.deepEqual(base.sim.args,['--seed','1']);
+const engagement=simulation({...base,scenario:'battalion-crossroads'},1,false,false,'left');
+assert.equal(dutyPolicy(engagement.options),'left');
+assert.equal(new URL(runURL(page,engagement,1,true)).searchParams.get('dispatch'),'left');
 const other=simulation({...base,scenario:'brecourt'},1,false,false,'right');
 assert.deepEqual(other.sim.args,base.sim.args);
 assert.equal(new URL(runURL(page,other,1,true)).searchParams.has('dispatch'),false);

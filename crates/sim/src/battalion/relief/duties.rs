@@ -2,10 +2,15 @@
 //! reserve soldier waits for an order in their own belief before moving.
 use super::*;
 use rb_core::control::{Controller, Observation};
-use rb_core::person::Pace;
+use rb_core::body::Gait;
+use rb_core::person::{NerveState, Pace};
 
 pub(super) fn duty(sim: &mut Sim, who: PersonId, task: &'static str, destination: Option<V2>) {
     sim.controllers[who.0 as usize] = Box::new(Duty { task, destination });
+}
+
+pub(super) fn suspend(sim: &mut Sim, who: PersonId, task: &'static str) -> Box<dyn Controller> {
+    std::mem::replace(&mut sim.controllers[who.0 as usize], Box::new(Duty { task, destination: None }))
 }
 
 struct Duty {
@@ -21,6 +26,9 @@ impl Controller for Duty {
     }
     fn step(&mut self, obs: &Observation) -> Vec<Act> {
         let Some(to) = self.destination else { return vec![] };
+        if !obs.me.capacities.can_walk() || obs.me.nerve.routed() {
+            return if obs.me.moving_to.is_some() { vec![Act::Stop] } else { vec![] };
+        }
         walk(obs, to, Pace::Quick)
     }
 }
@@ -56,9 +64,10 @@ impl Controller for Runner {
 }
 
 pub(super) fn reserve(sim: &mut Sim, who: PersonId, slot: usize) {
-    let c = &mut sim.controllers[who.0 as usize];
-    let soldier = std::mem::replace(c, Box::new(Duty { task: "On standby", destination: None }));
-    *c = Box::new(Reserve { soldier, slot, order: None, arrived: false });
+    let soldier = suspend(sim, who, "On standby");
+    sim.controllers[who.0 as usize] = Box::new(Reserve {
+        soldier, slot, order: None, arrived: false, combat: !sim.w.blank_fire, reacting: false,
+    });
 }
 
 pub(super) fn place(pos: V2, facing: f64, slot: usize) -> V2 {
@@ -70,13 +79,15 @@ struct Reserve {
     slot: usize,
     order: Option<(u64, V2)>,
     arrived: bool,
+    combat: bool,
+    reacting: bool,
 }
 impl Controller for Reserve {
     fn kind(&self) -> &'static str {
         "battalion reserve"
     }
     fn reason(&self) -> &str {
-        if self.arrived {
+        if self.arrived || self.reacting {
             self.soldier.reason()
         } else if self.order.is_some() {
             "Moving up to reinforce the post"
@@ -102,9 +113,14 @@ impl Controller for Reserve {
         }
         let Some((_, pos)) = self.order else { return vec![] };
         self.arrived |= obs.me.pos.dist_le(pos, 0.8);
-        if !self.arrived {
-            return walk(obs, pos, Pace::Quick);
+        // A standing Move survives between decisions. Let the ordinary
+        // soldier react to pinning, retreat or a disabling wound en route.
+        // On recovery resume the position this man actually understood.
+        self.reacting = self.combat
+            && (obs.me.nerve != NerveState::Steady || obs.me.capacities.gait <= Gait::Walk);
+        if self.arrived || self.reacting {
+            return self.soldier.step(obs);
         }
-        self.soldier.step(obs)
+        walk(obs, pos, Pace::Quick)
     }
 }

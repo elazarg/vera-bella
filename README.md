@@ -7,7 +7,7 @@ Orders travel through a chain of command and can arrive late, be misunderstood, 
 The long-term goal is an RTS in which you play one person in that chain, with the information
 and authority of their billet. Today you can run AI-controlled engagements, inspect decisions
 and reports, and compare many runs. You can play a dispatch clerk in the Day Office
-or choose which post receives the first delivery in the battalion exercises. See the [framework](docs/01-framework.md) and
+or choose which post receives the first delivery during a battalion action. See the [framework](docs/01-framework.md) and
 [growth plan](docs/18-growth-plan.md).
 
 [Real-time design and role roadmap](docs/69-real-time-design.md) covers the cost of
@@ -47,6 +47,11 @@ runs that seed again and opens paused. It needs the same local server,
 engine, scenario data and options. Large engagements can take longer to start
 or seek. The units act under AI control. You can inspect their decisions.
 
+[Take the watch at Crossroads](http://127.0.0.1:8765/?scene=battalion-crossroads&seed=1&t=64.9&play=0).
+Choose a post to supply in this fictional 177-person engagement. Follow the
+carrier and the scout from the reserve. Click the gold delivery status to
+find whoever has the load. [How the relay works](docs/battalion-engagement.md).
+
 In [Battalion watch](http://127.0.0.1:8765/?scene=drill-battalion-watch&seed=1&t=84.9&play=0)
 you can choose which company receives the first load of ammunition. Follow
 a runner or the medic in **Battalion duty → People**. The [smaller exercise](http://127.0.0.1:8765/?scene=drill-battalion-relief&seed=1&play=0)
@@ -56,7 +61,7 @@ Drag to pan. Right-drag or Shift-drag to change the viewing direction.
 Use **J** for the tactical map, **M** for markers and **U** to hide or
 restore the interface. Scroll or pinch toward someone to descend smoothly
 into third person. Zoom back out to rise above the action. The aerial camera
-stops closer to the ground on small maps. Use **J** for a full overview.
+stops closer to the ground on small maps and phones. Use **J** for a full overview.
 Select a person or vehicle and press **F** to follow. **Space** pauses or resumes.
 
 Press **P** for third person. Drag to orbit, then press **P** again to
@@ -234,7 +239,7 @@ python3 -B tools/viewer-offline --manifest render/examples/starter.json --all --
 
 ## Explore the scenarios
 
-The 21 packs contain 274 scenarios. The browser groups these into 258
+The 21 packs contain 275 scenarios. The browser groups these into 259
 entries. Choose a setup for **Lanzerath**, **El Firdan** or another battle
 with related versions. Each setup keeps its own link. Use **Details** to
 switch setups while keeping the same seed.

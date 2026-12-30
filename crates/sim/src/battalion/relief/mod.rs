@@ -3,6 +3,7 @@
 //! The observer log also describes events the officer cannot yet know.
 mod duties;
 mod medical;
+mod relay;
 mod transport;
 
 use crate::{scenario::ScenarioConfig, Sim};
@@ -111,6 +112,12 @@ struct Post {
     issued: Option<(Slip, f64)>,
 }
 
+impl Post {
+    fn rendezvous(&self) -> V2 {
+        self.at - V2::from_angle(self.facing) * 1.4
+    }
+}
+
 struct Reserve {
     unit: UnitId,
     order: Option<(u64, Slip, V2)>,
@@ -138,6 +145,7 @@ pub struct Watch {
     posts: [Post; 2],
     reserve: Reserve,
     aid: Option<medical::Detail>,
+    relay: Option<relay::Detail>,
     screening: VecDeque<(f64, Paper)>,
     next_request: u32,
     decided: bool,
@@ -162,7 +170,8 @@ fn spare(w: &World, id: PersonId) -> u32 {
     w.person(id).kit.weapon.as_ref().map_or(0, |k| k.spare)
 }
 
-pub(crate) fn setup(sim: &mut Sim, side: Side, spec: ReliefDef, cfg: &ScenarioConfig) {
+pub(crate) fn setup(sim: &mut Sim, spec: ReliefDef, cfg: &ScenarioConfig) {
+    let side = Side(spec.side);
     let hq = sim
         .w
         .units
@@ -199,7 +208,7 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, spec: ReliefDef, cfg: &ScenarioCo
         (officer, "Duty officer"),
         (incoming, "Relief officer"),
         (clerk, "Signals clerk"),
-        (stores, "Stores keeper"),
+        (stores, if spec.relay.is_some() { "Quartermaster" } else { "Stores keeper" }),
         (carrier, "Carrier"),
     ] {
         label(id, role);
@@ -210,7 +219,14 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, spec: ReliefDef, cfg: &ScenarioCo
     }
     let detail = sim.w.unit(reserve).members.clone();
     for (i, &id) in detail.iter().enumerate() {
-        label(id, if i == 0 { "Reserve leader" } else { "Reserve rifleman" });
+        let role = if i == 0 {
+            "Reserve leader"
+        } else if spec.relay.is_some_and(|(slot, _)| slot == i) {
+            "Reserve escort"
+        } else {
+            "Reserve rifleman"
+        };
+        label(id, role);
     }
 
     // These are staff appointments. Only the carrier and keeper need
@@ -250,6 +266,7 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, spec: ReliefDef, cfg: &ScenarioCo
         posts,
         reserve: Reserve { unit: reserve, order: None, joined: vec![] },
         aid: None,
+        relay: spec.relay.map(|(slot, at)| relay::Detail::new(detail[slot], at)),
         screening: VecDeque::new(),
         next_request: 1,
         decided: false,
@@ -430,6 +447,10 @@ impl Watch {
             }
         }
         self.advance_load(sim);
+        if let Some(mut relay) = self.relay.take() {
+            relay.check_return(self, sim);
+            self.relay = Some(relay);
+        }
         self.dispatch(sim);
         self.check_reserve(sim);
         if let Some(mut aid) = self.aid.take() {

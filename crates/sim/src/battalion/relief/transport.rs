@@ -3,13 +3,15 @@
 use super::*;
 
 pub(super) struct Job {
-    slip: Slip,
-    quantity: u32,
-    stage: Stage,
+    pub(super) slip: Slip,
+    pub(super) quantity: u32,
+    pub(super) bearer: PersonId,
+    pub(super) stage: Stage,
 }
 
-enum Stage {
+pub(super) enum Stage {
     Loading(f64),
+    Exchange { deadline: f64, handover: Option<(f64, bool)> },
     ToPost { deadline: Option<f64> },
     Issuing(f64),
     Returning { refused: bool },
@@ -89,7 +91,7 @@ impl Watch {
         let quantity = self.desk.stock.min(self.spec.load);
         self.desk.queue.retain(|s| s.id != slip.id);
         self.desk.outstanding = Some(slip);
-        self.job = Some(Job { slip, quantity, stage: Stage::Loading(t + 4.0) });
+        self.job = Some(Job { slip, quantity, bearer: self.carrier, stage: Stage::Loading(t + 4.0) });
         duty(sim, self.stores, "Packing the allocated rounds", None);
         duty(sim, self.carrier, "Collecting the load", None);
         self.record(
@@ -101,22 +103,40 @@ impl Watch {
             quantity,
             if quantity < self.spec.load { "Assigned the last partial load" } else { "Assigned a full load" },
         );
+        if let Some(mut relay) = self.relay.take() {
+            relay.attach(self, sim, slip);
+            self.relay = Some(relay);
+        }
     }
 
     pub(super) fn advance_load(&mut self, sim: &mut Sim) {
         let Some(mut j) = self.job.take() else { return };
         let t = sim.w.t;
-        let (c, slip, n) = (self.carrier, j.slip, j.quantity);
+        if let Some(mut relay) = self.relay.take() {
+            let held = relay.check_trip(self, sim, &mut j);
+            self.relay = Some(relay);
+            if held {
+                self.job = Some(j);
+                return;
+            }
+        }
+        let (c, slip, n) = (j.bearer, j.slip, j.quantity);
         let post = &self.posts[slip.post];
         let leader = post.leader;
         if !matches!(j.stage, Stage::Missing) && !present(&sim.w, c) {
+            // The escort carries personal ammunition too. An unissued load
+            // is still at stores, and a signed receipt carries no rounds.
+            let cargo = match j.stage {
+                Stage::Loading(_) | Stage::Returning { refused: false } => 0,
+                _ => n.min(spare(&sim.w, c)),
+            };
             self.record(
                 t,
                 "interrupted",
                 c,
                 None,
                 Some(slip),
-                spare(&sim.w, c),
+                cargo,
                 "Carrier lost. No receipt returned",
             );
             j.stage = Stage::Missing;
@@ -147,12 +167,13 @@ impl Watch {
                         j.quantity = sent;
                         j.stage = Stage::ToPost { deadline: None };
                         duty(sim, self.stores, "Guarding the ammunition stock", None);
-                        duty(
-                            sim,
-                            c,
-                            "Bringing rounds to the post",
-                            Some(post.at - V2::from_angle(post.facing) * 1.4),
-                        );
+                        if let Some(gate) =
+                            self.relay.as_ref().filter(|r| c == self.carrier && r.paired(slip))
+                        {
+                            j.stage = gate.depart(sim, c);
+                        } else {
+                            duty(sim, c, "Bringing rounds to the post", Some(post.rendezvous()));
+                        }
                         self.record(
                             t,
                             "loaded",
@@ -279,6 +300,9 @@ impl Watch {
         let unit = self.reserve.unit;
         if let Some((id, slip, pos)) = self.reserve.order {
             for (k, &member) in sim.w.unit(unit).members.iter().enumerate() {
+                if self.relay.as_ref().is_some_and(|r| r.detached(member)) {
+                    continue;
+                }
                 let p = sim.w.person(member);
                 let station = duties::place(pos, self.posts[slip.post].facing, k);
                 if !self.reserve.joined.contains(&member)
