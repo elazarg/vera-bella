@@ -44,7 +44,7 @@ function figureScale() {
   return clamp(TUNE.minFigurePx/(1.8*height*cam.zoom),1,TUNE.maxFigureScale);
 }
 
-function buildFrame() {
+function buildFrame(studyFigures) {
   resetMarks();
   const helpers = !document.body.classList.contains('noui');
   const S = SCENE, t = tNow, [s0, s1, fr] = sampleAt(M, t);
@@ -86,6 +86,7 @@ function buildFrame() {
   }
   const figCast = !(fig3d && r3d2 === Infinity && M.np > TUNE.figShadowMax) && (FIG.n || 0) <= TUNE.figShadowMax;
   beginFigures();
+  if (studyFigures) studyFigures();
   beginLitters();
   const hasVeh = M.platforms && M.platforms.length > 0;
   const bv = beliefView(); // "as he believes" (js/beliefs.js): others where the selected man believes them, or not at all
@@ -137,7 +138,7 @@ function buildFrame() {
       passengers.set(r.patient, p);
     }
   }
-  for (let i = 0; i < M.np; i++) {
+  for (let i = 0; i < (studyFigures ? 0 : M.np); i++) {
     // The only full body in this view is the observer. Everyone else's
     // marker comes from an observation, even when in plain sight.
     if (bv && (bv.frozen || i !== bv.h)) { M.screen[i * 3] = M.screen[i * 3 + 1] = NaN; continue; }
@@ -480,7 +481,7 @@ function buildFrame() {
   return bv;
 }
 
-function render() {
+function render(studyFigures) {
   const S = SCENE; if (!S) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = glc.clientWidth, H = glc.clientHeight;
@@ -488,7 +489,7 @@ function render() {
   if (cam.W !== W || cam.H !== H) resizeViewport(W,H);
   updateCamera();
   updateShadow();
-  const bv = buildFrame();
+  const bv = buildFrame(studyFigures);
   uploadFigures();
   uploadLitters();
   // sun shadow map: vehicles and men near the camera

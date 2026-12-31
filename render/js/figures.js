@@ -239,14 +239,17 @@ function buildFigure(S, W, era, crew = false, close = false) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Joints of a pose, as a flat array of NJ*3 (cached per weapon and pose; gait cycles at NPH phases).
-const NPH = 16, NPC = 24;
+// Joints of a pose, as a flat array of NJ*3 (cached per weapon and pose; denser sampling for fitted gaits).
+function phaseCount(base,classic=false) {
+  if (base==='walk' || base==='run') return classic ? 16 : 32;
+  return base==='crawl' ? 24 : GAITS[base] ? 16 : 0;
+}
 const JC = new Map();
-function jointsOf(W, anim, ph) {
-  const key = `${W.kind}|${W.len}|${W.carry}|${W.arm}|${anim}|${ph}`;
+function jointsOf(W, anim, ph, classic=false) {
+  const key = `${W.kind}|${W.len}|${W.carry}|${W.arm}|${anim}|${ph}|${+classic}`;
   let A = JC.get(key); if (A) return A;
-  const base = anim.replace(/\d+$/, ''), cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
-  const P = anim === 'crew' ? crewPose() : anim === 'ride' ? ridePose(W) : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined);
+  const base = anim.replace(/\d+$/, ''), cyc = phaseCount(base,classic);
+  const P = anim === 'crew' ? crewPose() : anim === 'ride' ? ridePose(W) : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined, classic);
   if (base === 'lower') {
     P.footL = [.43,.16,.055];
     P.footR = [-.13,-.153,.06];
@@ -315,7 +318,7 @@ const levels = ['idle','lower','kneel','brace','prone'];
 const travelling = base => base==='walk' || base==='run' || base==='crawl';
 function changeLevel(out,W,change,cls) {
   const {from,gait,distance,u} = change, step = from<cls ? 1 : -1;
-  const n = gait === 'crawl' ? NPC : NPH;
+  const n = phaseCount(gait);
   const phase = gait ? Math.round(gaitPhase(gait,distance)*n)%n : 0;
   const keys = [jointsOf(W,gait || levels[from*2],phase)];
   if (from===cls) return blendPose(out,0,keys[0],out,null,u);
@@ -386,13 +389,15 @@ function framePose(src) {
 // (for blending), replay time; id: the person (-1: no blending), seed for the cloth noise.
 // `posed` supplies joints directly when two figures share an animation, as in casualty carry.
 function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, extraMask = 0, posed = null, busy = false, sample = -1, truth = f, fit = null) {
+  const classic = anim.startsWith('classic-');
+  if (classic) anim=anim.slice(8);
   const W = FIG.slots[slot].W, base = anim.replace(/\d+$/, '');
-  const cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
+  const cyc = phaseCount(base,classic);
   let Jt, mask;
   if (posed) { Jt = packPose(posed, anim); mask = Jt.mask; }
   else if (cyc) { // between the two nearest cached phases
     const q = ((phase % 1) + 1) % 1 * cyc, i0 = Math.floor(q) % cyc, i1 = (i0 + 1) % cyc, fr = q - Math.floor(q);
-    const A = jointsOf(W, base, i0), B = jointsOf(W, base, i1); Jt = TMP; for (let j = 0; j < NJ * 3; j++) Jt[j] = A[j] + (B[j] - A[j]) * fr; mask = A.mask;
+    const A = jointsOf(W, base, i0, classic), B = jointsOf(W, base, i1, classic); Jt = TMP; for (let j = 0; j < NJ * 3; j++) Jt[j] = A[j] + (B[j] - A[j]) * fr; mask = A.mask;
   } else { const A = jointsOf(W, anim, 0); Jt = A; mask = A.mask; }
   if (FIG.slots[slot].crew || posed?.onLitter) mask &= ~(1 << G_PACK);
   mask |= extraMask;

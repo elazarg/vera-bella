@@ -1,3 +1,4 @@
+import { fittedStride } from './stride.js';
 // Sprites: procedural soldier / tree / effect sprites painted into atlases.
 import { TUNE } from './config.js';
 import { clamp, fbm, gauss, h2, lerp, mix3, rgb, smooth } from './math.js';
@@ -33,7 +34,7 @@ const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2],
 //   arm (a pack's look, js/look.js: 'long' spear or pole, 'shield' short arm and shield, 'bow';
 //   absent: by kind) }. A bow's "gun" is its stave: upright in the bow hand when he shoots.
 // phase (0-1, optional): the point in the gait cycle for walk, run and crawl (else the frame digit).
-function pose(anim, W, phase) {
+function pose(anim, W, phase, classic=false) {
   // Joints in body frame: x forward, y left, z up (metres). Returns a part list.
   const P = {}; let lean = 0;
   const mg = W.kind === 1, short = W.kind === 2, none = W.kind === 3, L = mg ? 1.0 : short ? 0.7 : W.len;
@@ -78,13 +79,14 @@ function pose(anim, W, phase) {
     if (anim === 'throw') { carried([0.25, 0.26, 0.72], [0.3, 0, 1], 0.4, 0.5); P.hR = [-0.18, -0.26, 1.95]; P.elR = [-0.22, -0.26, 1.62]; P.nade = P.hR; }
   } else if (anim.startsWith('walk') || anim.startsWith('run')) {
     const run = anim.startsWith('run'), step = phase ?? +anim.slice(-1)/NWALK;
-    const {height,shift,twist} = stridePose(P, step, GAITS[run?'run':'walk'][0], run);
+    const {height,shift,twist,roll=0,leanDelta=0} = (classic ? stridePose : fittedStride)(P, step, GAITS[run?'run':'walk'][0], run);
     const ph = 2*Math.PI*step;
-    lean = run ? .19 : .065;
+    lean = classic ? (run ? .19 : .065) : (run ? .23 : .095)+leanDelta;
     upper(height + (run ? .45 : .49), lean);
     P.pelvis[1] = shift;
     for (const p of [P.head,P.chest,P.shL,P.shR]) p[1] += shift*.55;
     P.shL[0] += twist; P.shR[0] -= twist;
+    P.shL[2] += roll; P.shR[2] -= roll;
     port();
     if (none) { const sw = Math.sin(ph) * (run ? 0.3 : 0.18); P.hL[0] -= sw; P.hR[0] += sw; }
     else { const sw = Math.sin(ph) * (run ? 0.035 : 0.015); for (const q of [P.gun[0], P.gun[1], P.hR, P.hL]) q[2] += sw; } // the arm swings the piece a little

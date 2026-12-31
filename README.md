@@ -28,6 +28,8 @@ or open [the standalone page](docs/real-time.html) from disk.
 [Repeat seed 42](http://127.0.0.1:8765/?scene=brecourt&seed=42) ·
 [Watch El Firdan](http://127.0.0.1:8765/?scene=el-firdan&seed=1)
 
+[Compare infantry gaits](http://127.0.0.1:8765/?scene=drill-march-us&seed=1&play=0&camera=aerial&stride=1) · [Motion study and measurements](docs/stride.md)
+
 These links use a server on your machine. From the repository root, install
 the WebAssembly target once and run `tools/watch`. The build uses the
 repository's Rust toolchain, Python 3.11+ and Node 20.19+.

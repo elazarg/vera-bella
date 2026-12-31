@@ -21,6 +21,7 @@
 // The selection (state.js `Selection`) is the hook for a future command layer.
 // =====================================================================================
 import { M, SCENE, Selection, playing, set, speed, tNow, showMarkers } from './state.js';
+import { strideStudy } from './stride-study.js';
 import { SHM } from './shadow.js';
 import './quality.js'; // the Quality plate: fidelity settings from localStorage (before the first frame)
 import { PS, personAt, sampleAt } from './query.js';
@@ -151,6 +152,7 @@ function frame(now) {
   if (M) {
     if (M.session && !liveReady(M)) { waitForFrame(); return; }
     if (M.pages && !pageReady(M)) { waitForFrame(); return; }
+    if (M.scenario==='drill-march-us' && strideStudy(dt,render)) { waitForFrame(); return; }
     const target = clock.tick(now, playing, tNow, speed);
     if (playing) {
       const next = Math.min(M.duration, target);
